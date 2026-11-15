@@ -1,8 +1,16 @@
-"""Custom !help: one embed per ~20 commands, grouped by category, with every description shown in full."""
+"""Custom !help / !ayuda: one embed per ~20 commands, grouped by category, with every description shown in full.
+
+Spanish readers (see pokebot/i18n.py) get the Spanish descriptions and see each command under its Spanish alias
+(`!caja` instead of `!box`), both in the list and in the examples inside the descriptions."""
 from __future__ import annotations
+
+import re
 
 import discord
 from discord.ext import commands
+
+from pokebot.i18n import current_lang, tr
+from pokebot.locales.aliases_es import COMMAND_ALIASES
 
 # category -> command names, in display order
 CATEGORIES = (
@@ -63,20 +71,70 @@ SHORT = {
 EMBED_BUDGET = 5500        # Discord caps an embed at 6000 characters in total
 FIELD_LIMIT = 1000         # ... and a field value at 1024
 
+# Help-screen wording that differs from a straight sentence translation (the rest goes through i18n.tr)
+ES = {
+    "title": "Pokémon Bot - comandos",
+    "title_cont": "Pokémon Bot - comandos (cont.)",
+    "intro": "Usa `{p}ayuda <comando>` para ver los detalles de un comando, p. ej. `{p}ayuda liberar`.",
+    "intro_en": "Use `{p}help <command>` for details on one command, e.g. `{p}help release`.",
+    "details": "Detalles",
+    "aliases": "Otros nombres",
+    "footer": "<obligatorio>  [opcional]",
+    "not_found": 'No existe ningún comando llamado "{0}".',
+    "see_all": "{0} Usa `{1}ayuda` para ver todos los comandos.",
+}
 
-def short_text(command):
-    return SHORT.get(command.name) or (command.help or "").strip().split("\n")[0] or "No description yet."
+
+def spanish(lang=None):
+    return (lang or current_lang()) == "es"
+
+
+def display_name(command, lang=None):
+    """The name a reader should type: the first registered Spanish alias for Spanish readers, else the English name."""
+    if spanish(lang):
+        for alias in COMMAND_ALIASES.get(command.name, ()):
+            if alias == command.name or alias in command.aliases:     # only names that really work (no clashes)
+                return alias
+    return command.name
+
+
+def _localize_commands(text, bot, prefix):
+    """`!box shiny` -> `!caja shiny`: swaps every `<prefix><english command>` for its Spanish alias."""
+    def swap(match):
+        command = bot.get_command(match.group(1).lower())
+        if command is None or command.name != match.group(1).lower():
+            return match.group(0)
+        return prefix + display_name(command, "es")
+    return re.sub(re.escape(prefix) + r"([A-Za-z]+)\b", swap, text)
+
+
+def short_text(command, bot=None, prefix="!", lang=None):
+    text = SHORT.get(command.name) or (command.help or "").strip().split("\n")[0] or "No description yet."
+    if spanish(lang):
+        text = tr(text, "es")
+        if bot is not None:
+            text = _localize_commands(text, bot, prefix)
+    return text
 
 
 class PokeHelp(commands.HelpCommand):
     def __init__(self):
         super().__init__(command_attrs={"help": SHORT["help"], "aliases": ["commands"]})
 
+    @property
+    def prefix(self):
+        return self.context.clean_prefix
+
+    def describe(self, command):
+        return short_text(command, self.context.bot, self.prefix)
+
     def usage(self, command):
-        return f"{self.context.clean_prefix}{command.qualified_name} {command.signature}".strip()
+        name = display_name(command)
+        parent = command.full_parent_name
+        return f"{self.prefix}{parent + ' ' if parent else ''}{name} {command.signature}".strip()
 
     async def send_bot_help(self, mapping):
-        prefix = self.context.clean_prefix
+        es = spanish()
         available = {c.name: c for c in self.context.bot.commands if not c.hidden}
         listed = {n for _, names in CATEGORIES for n in names}
         groups = [(title, [available[n] for n in names if n in available]) for title, names in CATEGORIES]
@@ -89,7 +147,9 @@ class PokeHelp(commands.HelpCommand):
         for title, cmds in groups:
             if not cmds:
                 continue
-            lines = [f"`{prefix}{c.name}` - {short_text(c)}" for c in cmds]
+            if es:
+                title = tr(title, "es")
+            lines = [f"`{self.prefix}{display_name(c)}` - {self.describe(c)}" for c in cmds]
             chunks, buf = [], ""
             for line in lines:                                           # split by lines, never mid-sentence
                 if buf and len(buf) + len(line) + 1 > FIELD_LIMIT:
@@ -105,28 +165,51 @@ class PokeHelp(commands.HelpCommand):
                 current.add_field(name=name, value=chunk, inline=False)
                 used += len(chunk) + len(name)
         embeds.append(current)
+        destination = self.get_destination()
         for embed in embeds:
-            await self.get_destination().send(embed=embed)
+            await destination.send(embed=embed)
 
     def new_embed(self, first):
-        prefix = self.context.clean_prefix
-        embed = discord.Embed(title="Pokemon Bot - commands" if first else "Pokemon Bot - commands (cont.)",
-                              color=discord.Color.blue())
+        es = spanish()
+        if es:
+            title = ES["title"] if first else ES["title_cont"]
+        else:
+            title = "Pokemon Bot - commands" if first else "Pokemon Bot - commands (cont.)"
+        embed = discord.Embed(title=title, color=discord.Color.blue())
         if first:
-            embed.description = f"Use `{prefix}help <command>` for details on one command, e.g. `{prefix}help release`."
+            embed.description = (ES["intro"] if es else ES["intro_en"]).format(p=self.prefix)
         return embed
 
     async def send_command_help(self, command):
-        embed = discord.Embed(title=self.usage(command), color=discord.Color.blue(),
-                              description=short_text(command))
+        es = spanish()
+        short = self.describe(command)
+        embed = discord.Embed(title=self.usage(command), color=discord.Color.blue(), description=short)
         docs = (command.help or "").strip()
-        if docs and docs != short_text(command):
-            embed.add_field(name="Details", value=docs[:1000], inline=False)
-        if command.aliases:
-            embed.add_field(name="Aliases", value=", ".join(f"`{self.context.clean_prefix}{a}`" for a in command.aliases),
-                            inline=False)
-        embed.set_footer(text="<required>  [optional]")
+        if es and docs:
+            translated = tr(docs, "es")
+            docs = _localize_commands(translated, self.context.bot, self.prefix) if translated != docs else ""
+            # (docstrings without a Spanish version are skipped: the Spanish summary above already covers them)
+        if docs and docs != short and docs != SHORT.get(command.name):
+            embed.add_field(name=ES["details"] if es else "Details", value=docs[:FIELD_LIMIT], inline=False)
+        shown = display_name(command)
+        names = [command.name] + list(command.aliases)
+        if es:                                                          # Spanish aliases first, English ones after
+            spanish_names = [a for a in COMMAND_ALIASES.get(command.name, ()) if a == command.name or a in command.aliases]
+            names = spanish_names + [n for n in names if n not in spanish_names]
+        others = [n for n in names if n != shown]
+        if others:
+            embed.add_field(name=ES["aliases"] if es else "Aliases",
+                            value=", ".join(f"`{self.prefix}{a}`" for a in others), inline=False)
+        embed.set_footer(text=ES["footer"] if es else "<required>  [optional]")
         await self.get_destination().send(embed=embed)
 
+    def command_not_found(self, string):
+        if spanish():
+            return ES["not_found"].format(string)
+        return super().command_not_found(string)
+
     async def send_error_message(self, error):
-        await self.get_destination().send(f"{error} Use `{self.context.clean_prefix}help` to see every command.")
+        if spanish():
+            await self.get_destination().send(ES["see_all"].format(error, self.prefix))
+        else:
+            await self.get_destination().send(f"{error} Use `{self.prefix}help` to see every command.")

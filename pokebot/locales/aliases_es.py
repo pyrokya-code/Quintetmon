@@ -5,7 +5,8 @@ Add more in COMMAND_ALIASES / ROUTE_ALIASES / TYPE_ALIASES - `apply_command_alia
 and skips any alias that would clash with an existing command.
 """
 
-# English command name -> Spanish aliases
+# English command name -> Spanish aliases. The first one is the name Spanish players see in `!ayuda`
+# (it may be the English name itself when that is what Spanish players say too, e.g. `!evs`, `!pokedex`).
 COMMAND_ALIASES = {
     "register": ["registrar", "registro", "inscribir"],
     "starter": ["inicial", "elegirinicial"],
@@ -24,7 +25,7 @@ COMMAND_ALIASES = {
     "moves": ["movimientos", "movs", "ataques"],
     "learn": ["aprender", "olvidar"],
     "evolve": ["evolucionar"],
-    "evs": ["puntosesfuerzo", "esfuerzo"],
+    "evs": ["evs", "puntosesfuerzo", "esfuerzo"],
     "lowerevs": ["quitarevs", "borrarevs", "reiniciarevs"],
     "use": ["usar", "utilizar"],
     "loweriv": ["bajariv", "reduciriv"],

@@ -11,8 +11,8 @@ from pokebot.custom.registry import (  # noqa: F401  (define_ability is re-expor
     CUSTOM_POKEMON, MEGA_LABELS, POKEMON_PATCHES, define_ability, slugify,
 )
 from pokebot.database import db
-from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_KEYS
-from pokebot.movedata import _MOVE_DEFAULTS, make_move, max_pp
+from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES
+from pokebot.movedata import _MOVE_DEFAULTS, make_move
 from pokebot.ownership import allocate_id, first_free_box_slot, first_free_slot
 
 
