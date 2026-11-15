@@ -140,11 +140,12 @@ ZUPER_AMPHAROSITE = register_mega("zuper-ampharosite", species="Zuper Ampharos",
 # No based_on = fully yours: types and stats are required. Sprites are URLs (None = the bot's placeholder);
 # copying them from an existing Pokemon with based_on="pichu" is the quickest way to get art.
 register_pokemon(
-    "Zuper Ampharos", id=90100, based_on="ampharos", types=["Electric", "Dragon"], stats=[120, 75, 85, 150, 90, 55], levelup={"static-lance": 585, "flux-focus": 107},)
+    "Zuper Ampharos", id=90100, based_on="ampharos", types=["Electric", "Dragon"], stats=[120, 75, 85, 150, 90, 55],
+)
 
 
 # =================================================================================================================
-# 6) GIFT PRESETS:  !give @player ampharos-z
+# 6) GIFT PRESETS:  !give @player zuper-ampharos
 # =================================================================================================================
 # Every key of give_pokemon() works here: species, level, moves (max 4, slugs), ability, held_item, nature, ivs, evs,
 # shiny, gender ("M" / "F" / "-"), nickname, friendship.
@@ -159,5 +160,4 @@ GIFTS = {
         nature="Timid", ivs=PERFECT_IVS,
         evs={"hp": 4, "special-attack": 252, "speed": 252},
     ),
-    "sparklet": dict(species="sparklet", level=20, moves=[STATIC_LANCE,]),
 }
