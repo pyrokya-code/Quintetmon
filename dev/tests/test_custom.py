@@ -82,6 +82,24 @@ play_turn(me, foe, api.MOVE_CACHE["draco-planet"], api.MOVE_CACHE["tackle"], log
 assert me["stat_stages"]["spa"] == min(6, s0 + 2), (me["stat_stages"], log)
 print("moves ok")
 
+# ---- Zuperbia Blessing: Electric hits Ground types, but Volt Absorb still blocks it (what its description says) ----
+z = run(build_pokemon("ampharos", level=50, ability="Zuperbia Blessing", nature="Hardy"))
+for case, ability in (("ground", "Overgrow"), ("volt absorb", "Volt Absorb")):
+    target = run(build_pokemon("hariyama", level=50, ability=ability, nature="Hardy"))
+    target["types"] = ["Ground"]; target["current_hp"] = target["max_hp"] = 9999
+    hp = target["current_hp"]; log = []
+    play_turn(z, target, api.MOVE_CACHE["thunderbolt"], api.MOVE_CACHE["tackle"], log, new_field([z], target))
+    if case == "ground":
+        assert target["current_hp"] < hp, log                         # the Ground immunity is ignored
+    else:
+        assert target["current_hp"] >= hp, log                        # Volt Absorb still absorbs it
+plain = run(build_pokemon("ampharos", level=50, ability="Static", nature="Hardy"))
+target = run(build_pokemon("hariyama", level=50, ability="Overgrow", nature="Hardy")); target["types"] = ["Ground"]
+target["current_hp"] = target["max_hp"] = 9999
+play_turn(plain, target, api.MOVE_CACHE["thunderbolt"], api.MOVE_CACHE["tackle"], [], new_field([plain], target))
+assert target["current_hp"] == 9999                                     # without the ability Ground is immune
+print("zuperbia immunity ok")
+
 # ---- buying the stone is refused ----
 ctx = Ctx(500); run(bot.get_command("buy").callback(ctx, order="zuper ampharosite")); assert "can't be bought" in ctx.text(), ctx.text()
 print("CUSTOM TESTS PASSED")
