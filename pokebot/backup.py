@@ -2,8 +2,8 @@
 
   * Every day at BACKUP_HOUR_UTC the bot copies the database (SQLite's backup API: safe while the bot is writing), drops
     the PokeAPI cache from the copy (it downloads itself again), compresses it and DMs it to the owner.
-  * Who gets it: the Discord user ids in BACKUP_DM_IDS (comma separated), or else the bot's owner from the Developer Portal.
-  * `!backup` (owner only) sends one right away.
+  * Who gets it: the bot's developers (config.DEV_IDS).
+  * `!backup` (developers only) sends one right away.
   * Restoring: upload the file as `restore.db.gz` next to the database (the folder with `pokebot`) and restart the bot. The
     current database is kept as `pokemon_bot.before-restore-<date>.db` first, and the restore file is renamed afterwards so it
     is never applied twice.
@@ -21,9 +21,10 @@ import sqlite3
 import tempfile
 
 import discord
-from discord.ext import commands, tasks
+from discord.ext import tasks
 
-from pokebot.config import BACKUP_DM_IDS, BACKUP_HOUR_UTC, DB_NAME, LOGGER
+from pokebot.checks import is_dev
+from pokebot.config import BACKUP_HOUR_UTC, DB_NAME, DEV_IDS, LOGGER
 
 DM_FILE_LIMIT = 10 * 1024 * 1024 - 256 * 1024       # Discord's 10 MB upload limit, with some room for the message
 NOT_BACKED_UP = ("api_cache", "open_battles")       # rebuilt by themselves: no need to keep them
@@ -67,18 +68,8 @@ def human_size(n):
     return f"{n / 1024:.0f} KB" if n < 1024 * 1024 else f"{n / 1024 / 1024:.1f} MB"
 
 
-async def recipient_ids(bot):
-    """BACKUP_DM_IDS, or the bot's owner (every member of the team if the app belongs to a team)."""
-    if BACKUP_DM_IDS:
-        return sorted(BACKUP_DM_IDS)
-    try:
-        info = await bot.application_info()
-    except discord.HTTPException as e:
-        LOGGER.warning("Could not find the bot's owner for the backup: %s", e)
-        return []
-    if getattr(info, "team", None):
-        return sorted(m.id for m in info.team.members)
-    return [info.owner.id] if getattr(info, "owner", None) else []
+def recipient_ids():
+    return sorted(DEV_IDS)
 
 
 async def send_backup(bot):
@@ -88,7 +79,7 @@ async def send_backup(bot):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d-%H%M")
     filename = f"quintetmon-{stamp}.db.gz"
     delivered = 0
-    for uid in await recipient_ids(bot):
+    for uid in recipient_ids():
         try:
             user = bot.get_user(uid) or await bot.fetch_user(uid)
             use_user(uid)                                     # the DM goes out in the owner's language
@@ -167,13 +158,10 @@ def setup_backups(bot):
     async def _failed(error):
         LOGGER.error("Daily backup failed", exc_info=error)
 
-    async def is_recipient(ctx):
-        return ctx.author.id in await recipient_ids(bot)
-
     @bot.command(name="backup", hidden=True)          # prefix only, like !give
-    @commands.check(is_recipient)
+    @is_dev()
     async def backup_now(ctx):
-        """Bot owner: get a database backup by DM right now."""
+        """Developer only: get a database backup by DM right now."""
         delivered = await send_backup(bot)
         await ctx.send("Sent you the backup by DM." if delivered else "I couldn't DM you: check that your DMs are open.")
 

@@ -79,4 +79,14 @@ ctx = C(); run(release(ctx, "box", slots="1 x")); assert "Usage" in ctx.sent[0],
 ctx = C(); run(release(ctx, "box", slots="")); assert "Usage" in ctx.sent[0], ctx.sent
 ctx = C(); run(release(ctx, "box", slots="1, 2")); assert ctx.sent and "Usage" not in ctx.sent[0], ctx.sent
 print("release ok")
+
+# ---- dev commands: only the developer in config.DEV_IDS, and never shown to players ----
+from pokebot.config import DEV_IDS
+assert DEV_IDS == frozenset({348211542979903499})
+for name in ("give", "backup"):
+    cmd = bot.get_command(name)
+    assert cmd.hidden and len(cmd.checks) >= 1, name
+    dev_check = cmd.checks[-1]
+    assert dev_check(Obj(author=Obj(id=348211542979903499))) and not dev_check(Obj(author=Obj(id=1))), name
+print("dev ok")
 print("SCALE TESTS PASSED")
