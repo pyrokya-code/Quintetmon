@@ -1,4 +1,4 @@
-"""Round 3: EXP for catching, Ability Patch, !removeevs, shop/bag order, merged evolution menu, refund of removed items."""
+"""Round 3: EXP for catching, Ability Patch, !lowerevs, shop/bag order, merged evolution menu, refund of removed items."""
 import asyncio, json
 from fakes import *
 from discord.ext import commands as dcmds
@@ -139,27 +139,27 @@ async def main():
     ctx = Ctx(); await call("use", ctx, item="pomeg-berry"); assert "can't be used here" in ctx.text(), ctx.text()
     print("patch command ok")
 
-    # ---- !removeevs ----------------------------------------------------------------------------------------------------
+    # ---- !lowerevs - ----------------------------------------------------------------------------------------------------
     def evs(slot="1"): return json.loads(find_owned(55, slot)["evs"])
-    ctx = Ctx(); await call("removeevs", ctx, args=""); assert "Usage" in ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="banana"); assert "Usage" in ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="attack 20"); assert "lost 20 Atk EVs (30 left)" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args=""); assert "Usage" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="banana"); assert "Usage" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="attack 20"); assert "lost 20 Atk EVs (30 left)" in ctx.text(), ctx.text()
     assert evs()["attack"] == 30
-    ctx = Ctx(); await call("removeevs", ctx, args="atk 0"); assert "at least 1" in ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="speed pikachu"); assert "lost 30 Spe EVs (0 left)" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="speed"); assert "has no Spe EVs to remove" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="hp 9999"); assert "lost 100 HP EVs (0 left)" in ctx.text(), ctx.text()     # never below 0
-    ctx = Ctx(); await call("removeevs", ctx, args="all"); assert "lost all of its EVs (-30)" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="atk 0"); assert "at least 1" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="speed pikachu"); assert "lost 30 Spe EVs (0 left)" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="speed"); assert "has no Spe EVs to remove" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="hp 9999"); assert "lost 100 HP EVs (0 left)" in ctx.text(), ctx.text()     # never below 0
+    ctx = Ctx(); await call("lowerevs", ctx, args="all"); assert "lost all of its EVs (-30)" in ctx.text(), ctx.text()
     assert all(v == 0 for v in evs().values())
-    ctx = Ctx(); await call("removeevs", ctx, args="all"); assert "has no EVs to remove" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="speed all 3"); assert "Party Slot 1" not in ctx.text()                  # slot 3 is empty
-    ctx = Ctx(); await call("removeevs", ctx, args="all nobody"); assert "don't have a Pokemon named **nobody**" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="all"); assert "has no EVs to remove" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="speed all 3"); assert "Party Slot 1" not in ctx.text()                  # slot 3 is empty
+    ctx = Ctx(); await call("lowerevs", ctx, args="all nobody"); assert "don't have a Pokemon named **nobody**" in ctx.text()
     with db() as c: c.execute("UPDATE pokedex SET evs = ? WHERE user_id = 55 AND id = 2", (json.dumps({"hp": 4, "attack": 8}),))
-    ctx = Ctx(); await call("removeevs", ctx, args="special attack 5 2"); assert "no SpA EVs" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("removeevs", ctx, args="atk all 2"); assert "lost 8 Atk EVs (0 left)" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="special attack 5 2"); assert "no SpA EVs" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="atk all 2"); assert "lost 8 Atk EVs (0 left)" in ctx.text(), ctx.text()
     assert evs("2")["hp"] == 4 and evs("2")["attack"] == 0
-    assert bot.get_command("quitarevs") is bot.get_command("removeevs")
-    print("removeevs ok")
+    assert bot.get_command("quitarevs") is bot.get_command("lowerevs")
+    print("lowerevs ok")
 
     # ---- evolution stones now live in the evolution menu and still work --------------------------------------------------
     assert ITEMS["fire-stone"]["category"] == "evolution"

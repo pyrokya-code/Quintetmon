@@ -2,12 +2,9 @@
 from __future__ import annotations
 
 import importlib
-import os
-from dotenv import load_dotenv
 
 from pokebot.bot import bot
-from pokebot.config import TOKEN
-from pokebot.config import LOGGER
+from pokebot.config import LOGGER, TOKEN
 from pokebot.database import init_db
 from pokebot.items import refund_removed_items
 
@@ -36,8 +33,6 @@ def load_features():
 
 
 def main():
-    load_dotenv()
-    TOKEN = os.getenv("DISCORD_TOKEN")
     if not TOKEN:
         raise SystemExit("Set the DISCORD_TOKEN environment variable before starting the bot.")
     load_features()

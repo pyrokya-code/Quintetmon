@@ -5,6 +5,11 @@ from __future__ import annotations
 import logging
 import os
 
+try:                                    # read a local .env file (DISCORD_TOKEN, POKEMON_DB ...) before anything below
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:                     # python-dotenv is optional: plain environment variables work too
+    pass
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -13,6 +18,10 @@ LOGGER = logging.getLogger("pokebot")
 
 
 TOKEN = os.getenv("DISCORD_TOKEN")
+
+
+# Discord user ids allowed to use `!give` (comma separated in GIFT_ADMIN_IDS to override)
+GIFT_ADMIN_IDS = {int(x) for x in os.getenv("GIFT_ADMIN_IDS", "348211542979903499").replace(" ", "").split(",") if x.isdigit()}
 
 
 DB_NAME = os.getenv("POKEMON_DB", "pokemon_bot.db")
