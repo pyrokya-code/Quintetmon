@@ -90,7 +90,8 @@ DRACO_PLANET = register_move(
 # set_weather(field, "rain", log, text), inflict_status(p, "par", log, src), ab(p) = the ability slug.
 # Stat keys: atk def spa spd spe acc eva.   mtype = the type of the move that is actually used ("Electric", "Fire"...).
 
-# --- Zuperbia Blessing: Ignores electric inmunity, electric terrain
+# --- Zuperbia Blessing: Electric Terrain on entry, special moves x1.5 on it, Electric moves hit Ground types.
+#     Only the type chart's immunity is ignored: Volt Absorb / Lightning Rod / Motor Drive still work.
 def _zuper_entry(att, dfn, log, field):
     set_terrain(field, "electric", log, f"{att['label']}'s Zuperbia's Blessing lit up the battlefield!")
     
@@ -104,9 +105,11 @@ def _zuper_ignore_immunity(att, dfn, move, mtype, field):
 
 define_ability(
     "Zuperbia Blessing",
-    "Sets Electric Terrain on entry. Special moves are 1.5x stronger on Electric Terrain. Electric moves hit Ground types.",
+    "Sets Electric Terrain on entry. Special moves are 1.5x stronger on Electric Terrain. Electric moves can hit Ground "
+    "types (Ground counts as neutral); abilities like Volt Absorb still block them.",
     desc_es="Activa el Electric Terrain al entrar. Los movimientos especiales hacen 1.5x de daño con Electric Terrain. "
-            "Los movimientos de tipo Electric afectan a los tipo Ground.",
+            "Los movimientos de tipo Electric pueden golpear a los tipo Ground (cuenta como daño neutro); habilidades "
+            "como Volt Absorb los siguen bloqueando.",
     on_entry=_zuper_entry, power_mult=_zuper_power,
     ignore_immunity=_zuper_ignore_immunity,
 )
