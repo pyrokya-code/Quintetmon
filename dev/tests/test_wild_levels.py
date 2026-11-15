@@ -39,4 +39,18 @@ check(EEVEE, "vaporeon", (2, 26))
 check(MANKEY, "annihilape", (28, 52))    # Primeape is 28 at the earliest
 check(HAUNTER, "gengar", (25, 49))       # trade evolution inherits Haunter's 25
 check(HAUNTER, "haunter", (25, 29))
+
+# more lines shaped like PokeAPI's data
+TRADE = lambda item=None: [{"trigger": {"name": "trade"}, "min_level": None, "held_item": {"name": item} if item else None}]
+SNORUNT = node("snorunt", kids=[node("glalie", lvl(42)), node("froslass", stone("dawn-stone", gender=1))])
+TOGEPI = node("togepi", kids=[node("togetic", FRIEND, [node("togekiss", stone("shiny-stone"))])])
+SWINUB = node("swinub", kids=[node("piloswine", lvl(33), [node("mamoswine", [{"trigger": {"name": "level-up"}, "min_level": None,
+                                                                            "known_move": {"name": "ancient-power"}}])])])
+PAWNIARD = node("pawniard", kids=[node("bisharp", lvl(52), [node("kingambit", OTHER)])])
+PORYGON = node("porygon", kids=[node("porygon2", TRADE("up-grade"), [node("porygon-z", TRADE("dubious-disc"))])])
+check(SNORUNT, "froslass", (2, 26))      # Dawn Stone on a female Snorunt: as low as Snorunt itself
+check(TOGEPI, "togekiss", (2, 26))       # friendship + stone: nothing adds a level
+check(SWINUB, "mamoswine", (33, 57))     # move-based evolution inherits Piloswine's 33
+check(PAWNIARD, "kingambit", (52, 60))   # Bisharp is 52 at the earliest; capped at the wild maximum
+check(PORYGON, "porygon-z", (2, 26))     # two trade evolutions in a row
 print("all good")
