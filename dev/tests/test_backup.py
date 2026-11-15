@@ -39,10 +39,12 @@ class User:
 
 
 class Bot:
-    def __init__(self, users, owner): self.users, self.owner = users, owner
+    def __init__(self, users, owner=None): self.users = users
     def get_user(self, uid): return self.users.get(uid)
     async def fetch_user(self, uid): return self.users[uid]
-    async def application_info(self): return Obj(owner=Obj(id=self.owner), team=None)
+
+
+B.DEV_IDS = frozenset({10})                                # the test's "developer"
 
 
 owner = User(10)
@@ -55,10 +57,8 @@ assert spanish.startswith("Copia de seguridad de la base de datos: 1 entrenadore
 assert tr("Sent you the backup by DM.", "es") == "Te mandé la copia de seguridad por mensaje directo."
 closed = User(10, closed=True)
 assert run(B.send_backup(Bot({10: closed}, 10))) == 0      # DMs closed: logged, no crash
-B.BACKUP_DM_IDS = {10, 11}
 a, b = User(10), User(11)
-assert run(B.send_backup(Bot({10: a, 11: b}, 99))) == 2     # BACKUP_DM_IDS replaces the owner
-B.BACKUP_DM_IDS = set()
+assert run(B.send_backup(Bot({10: a, 11: b}))) == 1 and b.sent == []      # only developers get it
 old_limit, B.DM_FILE_LIMIT = B.DM_FILE_LIMIT, 10
 big = User(10)
 assert run(B.send_backup(Bot({10: big}, 10))) == 0 and "10 MB" in big.sent[0][0] and big.sent[0][1] is None

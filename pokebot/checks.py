@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from discord.ext import commands
 
+from pokebot.config import DEV_IDS
+
 
 ACTIVE_BATTLES = set()
 
@@ -24,3 +26,8 @@ def not_busy():
             raise BusyError("You're in the middle of a trade! Finish it or use `!canceltrade` first.")
         return True
     return commands.check(predicate)
+
+
+def is_dev():
+    """Command check: only the bot's developers (config.DEV_IDS)."""
+    return commands.check(lambda ctx: ctx.author.id in DEV_IDS)

@@ -17,12 +17,12 @@ class HelpCommand:
 class Command:
     def __init__(self, fn, name=None, aliases=(), **kw):
         self.callback, self.name, self.aliases = fn, name or fn.__name__, list(aliases)
-        self.help = fn.__doc__; self.hidden = False; self.checks = getattr(fn, "__checks__", [])
+        self.help = fn.__doc__; self.hidden = kw.get("hidden", False); self.checks = getattr(fn, "__checks__", [])
 class Bot:
     def __init__(self, *a, **k): self.commands = set(); self.all_commands = {}; self._before = None
     def command(self, name=None, aliases=(), **kw):
         def deco(fn):
-            c = Command(fn, name, aliases); self.commands.add(c); self.all_commands[c.name] = c
+            c = Command(fn, name, aliases, **kw); self.commands.add(c); self.all_commands[c.name] = c
             for a in c.aliases: self.all_commands[a] = c
             return c
         return deco

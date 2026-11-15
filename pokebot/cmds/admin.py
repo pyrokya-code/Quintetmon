@@ -1,4 +1,4 @@
-"""!give: admins hand out the presets defined in custom/content.py (GIFTS)."""
+"""!give: the developer hands out the presets defined in custom/content.py (GIFTS)."""
 
 from __future__ import annotations
 
@@ -8,16 +8,16 @@ from discord.ext import commands
 from pokebot.api import normalize_name
 from pokebot.bot import bot
 from pokebot.builder import gender_tag
-from pokebot.config import GIFT_ADMIN_IDS
+from pokebot.checks import is_dev
 from pokebot.custom.content import GIFTS
 from pokebot.custom.tools import give_pokemon
 
 
 @bot.command(name="give", hidden=True)   # prefix only: no slash command for a bot-admin tool
 @commands.guild_only()
-@commands.check(lambda ctx: ctx.author.id in GIFT_ADMIN_IDS)
+@is_dev()
 async def give(ctx, member: discord.Member = None, preset: str = None):
-    """Bot admins only: give a player a preset Pokemon from custom/content.py, e.g. `!give @player zuper-ampharos`."""
+    """Developer only: give a player a preset Pokemon from custom/content.py, e.g. `!give @player zuper-ampharos`."""
     key = normalize_name(preset or "")
     if member is None or key not in GIFTS:
         names = ", ".join(f"`{n}`" for n in GIFTS) or "none yet"

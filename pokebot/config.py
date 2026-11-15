@@ -26,16 +26,16 @@ MESSAGE_CONTENT_INTENT = os.getenv("MESSAGE_CONTENT_INTENT", "1") != "0"
 SLASH_SYNC = os.getenv("SLASH_SYNC", "0") == "1"      # 1 = re-send the slash commands to Discord at every start
 
 
-# Discord user ids allowed to use `!give` (comma separated in GIFT_ADMIN_IDS to override)
-GIFT_ADMIN_IDS = {int(x) for x in os.getenv("GIFT_ADMIN_IDS", "348211542979903499").replace(" ", "").split(",") if x.isdigit()}
+# The bot's developers: the only Discord users who can use the dev commands (!give, !backup) and who get the daily
+# database backup by DM. Fixed here on purpose: no environment variable can add anyone.
+DEV_IDS = frozenset({348211542979903499})
 
 
 DB_NAME = os.getenv("POKEMON_DB", "pokemon_bot.db")
 
 
-# Daily database backup sent by DM (see backup.py): hour in UTC, and who gets it (empty = the bot's owner)
+# Daily database backup sent by DM to the developers (see backup.py): hour in UTC
 BACKUP_HOUR_UTC = int(os.getenv("BACKUP_HOUR_UTC", "6"))
-BACKUP_DM_IDS = {int(x) for x in os.getenv("BACKUP_DM_IDS", "").replace(" ", "").split(",") if x.isdigit()}
 
 
 API = "https://pokeapi.co/api/v2"
