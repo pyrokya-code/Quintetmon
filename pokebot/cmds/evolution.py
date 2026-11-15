@@ -13,15 +13,14 @@ from pokebot.checks import not_busy
 from pokebot.database import db
 from pokebot.evolution import EVOLUTION_ITEMS, check_item_evolution, check_pokemon_evolution
 from pokebot.items import STONE_ITEMS, get_inventory, item_name, remove_item
-from pokebot.ownership import find_owned
+from pokebot.ownership import party_target
 
 
 @bot.command(name="evolve")
 @not_busy()
 async def evolve(ctx, *, pokemon_name: str = None):
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Party Slot 1 is empty.")
         return
     friendship = row["friendship"] if row["friendship"] is not None else 70
     pname = row["pokemon_name"]

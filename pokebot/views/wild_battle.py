@@ -44,7 +44,7 @@ from pokebot.evs import add_evs
 from pokebot.expshare import share_exp
 from pokebot.gamedata import STAT_LABELS, TYPE_BUTTON_STYLES
 from pokebot.items import FREE_BALL, ball_choices, ball_info, ev_gains, remove_item
-from pokebot.ownership import find_owned
+from pokebot.ownership import party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene
 from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
 from pokebot.wild import generate_wild
@@ -520,10 +520,11 @@ async def start_wild_battle(ctx, route, pokemon_name=None, opp_factory=None, vie
             return False
         party_rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
                                   (ctx.author.id,)).fetchall()
-    lead = find_owned(ctx.author.id, pokemon_name) if pokemon_name else None
-    if pokemon_name and not lead:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!")
-        return False
+    lead = None
+    if pokemon_name:                                   # `!explore lake 3`: party slot 3 leads
+        lead = await party_target(ctx, pokemon_name)
+        if not lead:
+            return False
     rows = (([lead] if lead else []) + [r for r in party_rows if not lead or r["id"] != lead["id"]])[:6]
     if not rows:
         await ctx.send("Your Party is empty. Use `!swap 1 <box_slot>` to assign a Lead!")

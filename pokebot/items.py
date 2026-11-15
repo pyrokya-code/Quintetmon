@@ -121,7 +121,7 @@ TRAINING_ITEMS["ability-patch"] = {
     "desc": "Turns a Pokemon's ability into its Hidden Ability. Use with !use."}
 TRAINING_ITEMS["silver-bottle-cap"] = {
     "name": "Silver Bottle Cap", "price": SILVER_CAP_PRICE, "kind": "silver-cap",
-    "desc": "Maxes one IV of your choice to 31: !use silver-bottle-cap <stat> [pokemon]."}
+    "desc": "Maxes one IV of your choice to 31: !use silver-bottle-cap <stat> [party slot]."}
 TRAINING_ITEMS["gold-bottle-cap"] = {
     "name": "Gold Bottle Cap", "price": GOLD_CAP_PRICE, "kind": "gold-cap",
     "desc": "Maxes every IV to 31. Use with !use."}

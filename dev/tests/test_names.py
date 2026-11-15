@@ -19,8 +19,9 @@ with db() as c:
                   "friendship, slot, shiny, ability, gender) VALUES (7, ?, 1, ?, 5, 0, '[]', '{}', '{}', 'Hardy', 70, ?, 0, 'x', '-')",
                   (9000 + i, name, i))
 assert relabel_species_names() == 2 and relabel_species_names() == 0
-for typed, expected in [("zuper-ampharos", "Zuper Ampharos"), ("Zuper Ampharos", "Zuper Ampharos"), ("mr. mime", "Mr. Mime"),
-                        ("Mr-Mime", "Mr. Mime"), ("pikachu", "Pikachu")]:
-    row = find_owned(7, typed)
-    assert row and row["pokemon_name"] == expected, (typed, row and row["pokemon_name"])
+# commands pick Pokemon by party slot only, never by name (two Pokemon can share a name)
+from pokebot.ownership import party_slot
+assert find_owned(7)["pokemon_name"] == "Zuper Ampharos" and find_owned(7, "2")["pokemon_name"] == "Mr. Mime"
+assert find_owned(7, "zuper-ampharos") is None and find_owned(7, "7") is None
+assert [party_slot(x) for x in (None, "", "3", " 6 ", "0", "7", "pikachu")] == [1, 1, 3, 6, None, None, None]
 print("NAME TESTS PASSED")

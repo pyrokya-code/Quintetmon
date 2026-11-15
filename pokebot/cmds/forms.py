@@ -12,11 +12,11 @@ from pokebot.database import db
 from pokebot.formchange import (
     FORMS, NORMAL_WORDS, form_slug, legal_moves, plan_form_change, remap_ability, species_forms,
 )
-from pokebot.ownership import find_owned
+from pokebot.ownership import party_target
 
 
 def split_form_args(text):
-    """'heat Rotom' -> ('heat', 'Rotom'); 'Rotom' -> (None, 'Rotom'); 'heat' -> ('heat', None)."""
+    """'heat 2' -> ('heat', '2'); '2' -> (None, '2'); 'heat' -> ('heat', None)."""
     words = (text or "").split()
     keys = {k for data in FORMS.values() for k in data["forms"]} | NORMAL_WORDS
     if words and normalize_name(words[0]) in keys:
@@ -27,13 +27,12 @@ def split_form_args(text):
 @bot.command(name="form", aliases=["forms"])
 @not_busy()
 async def form_cmd(ctx, *, args: str = ""):
-    """Changes the form of a Pokemon that has several (Rotom, Therian / Origin formes, fusions...): `!form heat Rotom`,
-    `!form therian Landorus`, `!form normal`. Free. Kyurem, Calyrex and Necrozma fuse with Zekrom / Reshiram,
+    """Changes the form of a Pokemon that has several (Rotom, Therian / Origin formes, fusions...): `!form heat`,
+    `!form therian 2` (party slot 2), `!form normal`. Free. Kyurem, Calyrex and Necrozma fuse with Zekrom / Reshiram,
     Glastrier / Spectrier and Solgaleo / Lunala, which you must own."""
     wanted, pokemon_name = split_form_args(args)
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     old_base = await get_pokemon_base(row["pokemon_id"])
     species = old_base["species"] if old_base else row["pokemon_name"]

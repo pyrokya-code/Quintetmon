@@ -129,7 +129,7 @@ async def main():
 
     # ---- Ability Patch (command) ------------------------------------------------------------------------------------
     ctx = Ctx(); await call("buy", ctx, order="ability patch 2"); assert "Bought **2x Ability Patch** for 150000" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="ability-patch", pokemon_name="hariyama"); assert "no Hidden Ability" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("use", ctx, item="ability-patch", pokemon_name="2"); assert "no Hidden Ability" in ctx.text(), ctx.text()
     assert get_inventory(55)["ability-patch"] == 2, "a refused patch must not be spent"
     ctx = Ctx(); await call("use", ctx, item="ability", pokemon_name="patch"); assert "Hidden Ability, **Lightning Rod**" in ctx.text(), ctx.text()
     r = find_owned(55, "1"); assert r["ability"] == "Lightning Rod" and r["is_hidden_ability"] == 1, dict(r)
@@ -146,14 +146,14 @@ async def main():
     ctx = Ctx(); await call("lowerevs", ctx, args="attack 20"); assert "lost 20 Atk EVs (30 left)" in ctx.text(), ctx.text()
     assert evs()["attack"] == 30
     ctx = Ctx(); await call("lowerevs", ctx, args="atk 0"); assert "at least 1" in ctx.text()
-    ctx = Ctx(); await call("lowerevs", ctx, args="speed pikachu"); assert "lost 30 Spe EVs (0 left)" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="speed all 1"); assert "lost 30 Spe EVs (0 left)" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("lowerevs", ctx, args="speed"); assert "has no Spe EVs to remove" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("lowerevs", ctx, args="hp 9999"); assert "lost 100 HP EVs (0 left)" in ctx.text(), ctx.text()     # never below 0
     ctx = Ctx(); await call("lowerevs", ctx, args="all"); assert "lost all of its EVs (-30)" in ctx.text(), ctx.text()
     assert all(v == 0 for v in evs().values())
     ctx = Ctx(); await call("lowerevs", ctx, args="all"); assert "has no EVs to remove" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("lowerevs", ctx, args="speed all 3"); assert "Party Slot 1" not in ctx.text()                  # slot 3 is empty
-    ctx = Ctx(); await call("lowerevs", ctx, args="all nobody"); assert "don't have a Pokemon named **nobody**" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="all nobody"); assert "**nobody** isn't a party slot" in ctx.text(), ctx.text()
     with db() as c: c.execute("UPDATE pokedex SET evs = ? WHERE user_id = 55 AND id = 2", (json.dumps({"hp": 4, "attack": 8}),))
     ctx = Ctx(); await call("lowerevs", ctx, args="special attack 5 2"); assert "no SpA EVs" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("lowerevs", ctx, args="atk all 2"); assert "lost 8 Atk EVs (0 left)" in ctx.text(), ctx.text()

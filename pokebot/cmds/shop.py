@@ -31,7 +31,7 @@ from pokebot.items import (
     shop_items,
     shop_sort_key,
 )
-from pokebot.ownership import find_owned
+from pokebot.ownership import party_target
 from pokebot.training import (
     fold_word, lower_iv, split_stat_arg, use_ability_capsule, use_ability_patch, use_gold_cap, use_mint, use_silver_cap,
 )
@@ -209,9 +209,8 @@ async def hold(ctx, item: str, *, pokemon_name: str = None):
     if not slug or slug not in HELD_ITEMS:
         await ctx.send(f"**{item}** isn't a held item. Check `!shop held`.")
         return
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     if not row["slot"]:
         await ctx.send("Only party Pokemon can hold items. Use `!withdraw` first.")
@@ -232,9 +231,8 @@ async def hold(ctx, item: str, *, pokemon_name: str = None):
 @not_busy()
 async def unhold(ctx, *, pokemon_name: str = None):
     """Removes a party Pokemon's held item and returns it to your bag."""
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     if not row["held_item"]:
         await ctx.send(f"**{row['pokemon_name']}** isn't holding anything.")
@@ -252,12 +250,11 @@ async def use_training_item(ctx, slug, meta, rest):
     if kind == "silver-cap":
         stat, pokemon_name = split_stat_arg(rest)
         if not stat:
-            await ctx.send("Pick the stat to max out: `!use silver-bottle-cap <stat> [pokemon]` "
+            await ctx.send("Pick the stat to max out: `!use silver-bottle-cap <stat> [party slot]` "
                            "(hp, attack, defense, special-attack, special-defense or speed).")
             return
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     name = row["pokemon_name"]
     if not get_inventory(ctx.author.id).get(slug):
@@ -292,8 +289,8 @@ async def use_training_item(ctx, slug, meta, rest):
 @bot.command(name="use")
 @not_busy()
 async def use_item(ctx, item: str, *, pokemon_name: str = None):
-    """Uses a training item (mint, Ability Capsule, Ability Patch, Bottle Cap): `!use adamant-mint Pikachu`, `!use ability-patch`,
-    `!use silver-bottle-cap speed Pikachu`. EVs are removed for free with `!lowerevs`."""
+    """Uses a training item (mint, Ability Capsule, Ability Patch, Bottle Cap): `!use adamant-mint 2`, `!use ability-patch`,
+    `!use silver-bottle-cap speed 2`. EVs are removed for free with `!lowerevs`."""
     slug, rest = split_item_words([item] + (pokemon_name or "").split())
     meta = ITEMS.get(slug) if slug else None
     if not meta or meta["category"] != "training":
@@ -305,17 +302,16 @@ async def use_item(ctx, item: str, *, pokemon_name: str = None):
 @bot.command(name="loweriv", aliases=["lowiv"])
 @not_busy()
 async def loweriv(ctx, *, args: str = ""):
-    """Lowers one IV of a Pokemon to a smaller value than it has now: `!loweriv speed 0 Pikachu`. It can never raise an IV."""
-    usage = "Usage: `!loweriv <stat> <new value> [pokemon]`, e.g. `!loweriv speed 0` or `!loweriv attack 10 Pikachu`."
+    """Lowers one IV of a Pokemon to a smaller value than it has now: `!loweriv speed 0 2`. It can never raise an IV."""
+    usage = "Usage: `!loweriv <stat> <new value> [party slot]`, e.g. `!loweriv speed 0` or `!loweriv attack 10 3`."
     stat, rest = split_stat_arg(args)
     words = (rest or "").split()
     if not stat or not words or not words[0].lstrip("-").isdigit():
         await ctx.send(usage)
         return
     value, pokemon_name = int(words[0]), " ".join(words[1:]) or None
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     ok, msg, changes = lower_iv(safe_json(row["ivs"]), stat, value, row["pokemon_name"])
     if not ok:
@@ -332,11 +328,11 @@ ALL_WORDS = {"all", "todo", "todos", "todas", "everything"}
 @bot.command(name="lowerevs", aliases=["resetevs", "clearevs"])
 @not_busy()
 async def lowerevs(ctx, *, args: str = ""):
-    """Removes EVs from a Pokemon for free: `!lowerevs speed` (all its Speed EVs), `!lowerevs speed 20 Pikachu` (just 20)
-    or `!lowerevs all [pokemon]` (every EV). To pick another Pokemon by party slot after a stat, write the amount too:
+    """Removes EVs from a Pokemon for free: `!lowerevs speed` (all its Speed EVs), `!lowerevs speed 20 3` (just 20, from party
+    slot 3) or `!lowerevs all [party slot]` (every EV). To pick another party slot after a stat, write the amount too:
     `!lowerevs speed all 2`."""
-    usage = ("Usage: `!lowerevs <stat> [amount] [pokemon]` or `!lowerevs all [pokemon]`, e.g. `!lowerevs speed`, "
-             "`!lowerevs attack 20 Pikachu` or `!lowerevs all`.")
+    usage = ("Usage: `!lowerevs <stat> [amount] [party slot]` or `!lowerevs all [party slot]`, e.g. `!lowerevs speed`, "
+             "`!lowerevs attack 20 3` or `!lowerevs all`.")
     words = args.split()
     if not words:
         await ctx.send(usage)
@@ -357,9 +353,8 @@ async def lowerevs(ctx, *, args: str = ""):
                 return
             rest = rest[1:]
     pokemon_name = " ".join(rest) or None
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     name = row["pokemon_name"]
     evs = clean_evs(safe_json(row["evs"]))
@@ -383,10 +378,9 @@ async def lowerevs(ctx, *, args: str = ""):
 
 @bot.command(name="evs", aliases=["ev"])
 async def evs_cmd(ctx, *, pokemon_name: str = None):
-    """Shows the EV spread of a party Pokemon (or the first one matching the name)."""
-    row = find_owned(ctx.author.id, pokemon_name)
+    """Shows the EV spread of a party Pokemon: `!evs [party slot]`."""
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     evs = clean_evs(safe_json(row["evs"]))
     lines = []

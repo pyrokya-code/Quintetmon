@@ -105,7 +105,7 @@ class LegendaryView(LocalizedView):
 @commands.guild_only()
 @not_busy()
 async def legendary(ctx, *, pokemon_name: str = None):
-    """Your own legendary of this 3-hour window. You can fight it once: `!legendary [lead pokemon]`."""
+    """Your own legendary of this 3-hour window. You can fight it once: `!legendary [party slot]`."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
             await ctx.send("You must first choose a starter using `!starter <name>`.")

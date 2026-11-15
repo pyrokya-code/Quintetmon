@@ -72,7 +72,7 @@ async def main():
     ctx = Ctx()
     await bot.get_command("nickname").callback(ctx, args="1 Sparky")
     assert "Sparky" in ctx.text(), ctx.text()
-    assert find_owned(77, "sparky")["nickname"] == "Sparky"
+    assert find_owned(77, "1")["nickname"] == "Sparky"
     row = find_owned(77, "1"); poke = await pokemon_from_row(row)
     assert poke["name"] == "Sparky" and poke["label"] == "Sparky"
     ctx = Ctx(); await bot.get_command("nickname").callback(ctx, args="1 @everyone"); assert "isn't allowed" in ctx.text()
