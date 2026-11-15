@@ -26,7 +26,7 @@ from pokebot.views.collection import BoxView
 from pokebot.views.summary import render_pokemon_summary
 
 
-@bot.command(name="info", aliases=["stats", "summary"])
+@bot.hybrid_command(name="info", aliases=["stats", "summary"])
 async def info(ctx, slot: int = 1):
     """Shows summary for a Pokemon in your active Party (slots 1-6)."""
     if not (1 <= slot <= 6):
@@ -41,7 +41,7 @@ async def info(ctx, slot: int = 1):
     await render_pokemon_summary(ctx, row)
 
 
-@bot.command(name="infobox", aliases=["boxinfo"])
+@bot.hybrid_command(name="infobox", aliases=["boxinfo"])
 async def infobox(ctx, box_slot: int):
     """Shows summary for a Pokemon stored in your Storage Box by its Box Slot (1, 2, 3...)."""
     row = get_box_pokemon(ctx.author.id, box_slot)
@@ -51,7 +51,7 @@ async def infobox(ctx, box_slot: int):
     await render_pokemon_summary(ctx, row)
 
 
-@bot.command(name="party", aliases=["team"])
+@bot.hybrid_command(name="party", aliases=["team"])
 async def party(ctx):
     with db() as conn:
         rows = conn.execute(
@@ -70,7 +70,7 @@ async def party(ctx):
     await ctx.send(embed=embed)
 
 
-@bot.command(name="box", aliases=["storage"])
+@bot.hybrid_command(name="box", aliases=["storage"])
 async def box(ctx, *, args: str = None):
     """Browse your Storage Box: `!box [page] [filters]`. Filters: species names or `#dex` numbers (comma separated), `-name` to
     exclude, `shiny`, `legendary`. Examples: `!box pikachu`, `!box pikachu, eevee 2`, `!box #25`, `!box shiny`."""
@@ -110,7 +110,7 @@ async def box(ctx, *, args: str = None):
     )
 
 
-@bot.command(name="swap", aliases=["switchpoke"])
+@bot.hybrid_command(name="swap", aliases=["switchpoke"])
 @not_busy()
 async def swap(ctx, party_slot: int, box_slot: int):
     """Swaps a Pokemon in your Party (slot 1-6) with a Pokemon in your Storage Box (slot 1, 2, 3...)."""
@@ -133,7 +133,7 @@ async def swap(ctx, party_slot: int, box_slot: int):
     await ctx.send(msg)
 
 
-@bot.command(name="reorder", aliases=["lead"])
+@bot.hybrid_command(name="reorder", aliases=["lead"])
 @not_busy()
 async def reorder(ctx, slot_a: int, slot_b: int):
     """Swaps two Pokemon inside your party, e.g. `!reorder 1 3` (slot 1 is your lead)."""
@@ -152,7 +152,7 @@ async def reorder(ctx, slot_a: int, slot_b: int):
     await ctx.send(f"Swapped **{a['pokemon_name']}** (Slot {slot_a}) with **{b['pokemon_name']}** (Slot {slot_b})!")
 
 
-@bot.command(name="deposit", aliases=["store"])
+@bot.hybrid_command(name="deposit", aliases=["store"])
 @not_busy()
 async def deposit(ctx, party_slot: int):
     """Sends a party Pokemon to your Storage Box, e.g. `!deposit 2`."""
@@ -174,7 +174,7 @@ async def deposit(ctx, party_slot: int):
     await ctx.send(f"Moved **{target['pokemon_name']}** from Party Slot {party_slot} into your Storage Box (Box Slot #{stored_at})!")
 
 
-@bot.command(name="withdraw", aliases=["retrieves"])
+@bot.hybrid_command(name="withdraw", aliases=["retrieves"])
 @not_busy()
 async def withdraw(ctx, box_slot: int):
     """Takes a Pokemon out of your Storage Box into the first free Party slot."""
@@ -261,16 +261,17 @@ class ReleaseConfirmView(LocalizedView):
                 pass
 
 
-@bot.command(name="release", aliases=["free"])
+@bot.hybrid_command(name="release", aliases=["free"])
 @not_busy()
-async def release(ctx, where: str = None, *slots: int):
+async def release(ctx, where: str = None, *, slots: str = ""):
     """Releases Pokemon for good: `!release party 3` or `!release box 5 8 12` (up to 10 box slots at once)."""
     where = (where or "").lower()
     usage = "Usage: `!release party <slot 1-6>` or `!release box <box slot> [more box slots...]`"
-    if where not in ("party", "box") or not slots:
+    words = str(slots or "").replace(",", " ").split()
+    if where not in ("party", "box") or not words or not all(w.isdigit() for w in words):
         await ctx.send(usage)
         return
-    slots = list(dict.fromkeys(slots))
+    slots = list(dict.fromkeys(int(w) for w in words))
     if len(slots) > RELEASE_MAX_AT_ONCE:
         await ctx.send(f"You can release at most {RELEASE_MAX_AT_ONCE} Pokemon at once.")
         return
@@ -326,7 +327,7 @@ def clean_nickname(text):
     return text
 
 
-@bot.command(name="nickname", aliases=["nick", "rename"])
+@bot.hybrid_command(name="nickname", aliases=["nick", "rename"])
 async def nickname(ctx, *, args: str = ""):
     """Gives one of your Pokemon a nickname (`reset` removes it)."""
     usage = ("Usage: `!nickname <party slot 1-6> <nickname>` or `!nickname box <box slot> <nickname>`.\n"

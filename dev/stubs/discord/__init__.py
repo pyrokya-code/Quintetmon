@@ -65,3 +65,5 @@ class WebhookMessage:
 class Interaction:
     locale = Locale.american_english
     async def edit_original_response(self, **kw): self.last = kw
+
+from discord import app_commands  # noqa: E402

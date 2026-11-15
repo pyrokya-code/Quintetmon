@@ -20,6 +20,7 @@ from __future__ import annotations
 import discord
 
 from pokebot.api import get_pokemon_base, normalize_name
+from pokebot.battle_store import resumable
 from pokebot.builder import attach_forms, build_pokemon
 from pokebot.config import LOGGER
 from pokebot.engine.ai import describe_field, trim_log
@@ -121,8 +122,11 @@ async def build_tower(stat):
     return dummies
 
 
+@resumable("tower")
 class TowerBattleView(BattleView):
     """BattleView where the foe is a queue of six dummies. Reuses all of the battle UI and engine plumbing."""
+
+    PERSIST = BattleView.PERSIST + ("tower", "tower_index", "stat")
 
     def __init__(self, owner, party, opp, route_name=None, tower=None, stat=None):
         self.tower = tower or [opp]

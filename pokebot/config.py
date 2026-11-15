@@ -20,6 +20,12 @@ LOGGER = logging.getLogger("pokebot")
 TOKEN = os.getenv("DISCORD_TOKEN")
 
 
+# `!commands` need Discord's privileged Message Content intent (Developer Portal -> Bot). Past 100 servers Discord has to
+# approve it; if it doesn't, set MESSAGE_CONTENT_INTENT=0: slash commands and `@Bot command` keep working.
+MESSAGE_CONTENT_INTENT = os.getenv("MESSAGE_CONTENT_INTENT", "1") != "0"
+SLASH_SYNC = os.getenv("SLASH_SYNC", "0") == "1"      # 1 = re-send the slash commands to Discord at every start
+
+
 # Discord user ids allowed to use `!give` (comma separated in GIFT_ADMIN_IDS to override)
 GIFT_ADMIN_IDS = {int(x) for x in os.getenv("GIFT_ADMIN_IDS", "348211542979903499").replace(" ", "").split(",") if x.isdigit()}
 
@@ -38,6 +44,10 @@ WILD_MIN_LEVEL = 2
 
 NON_LEVEL_MIN_SPAWN = WILD_MIN_LEVEL   # lowest level a stone / trade / friendship / "other" evolution can spawn at (raise to e.g. 15
                                        # if you do not want a level 2 Raichu or Gholdengo)
+
+
+SPRITE_CACHE_SIZE = int(os.getenv("SPRITE_CACHE_SIZE", "256"))    # downloaded sprites kept in memory (least used go first)
+FRAME_CACHE_SIZE = int(os.getenv("FRAME_CACHE_SIZE", "64"))        # resized sprite frame sets kept for battle images
 
 
 WILD_MAX_LEVEL = 60          # normal wild Pokemon never exceed this level

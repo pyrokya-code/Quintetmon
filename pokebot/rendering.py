@@ -6,13 +6,15 @@ import io
 import math
 import os
 import random
+import threading
 
 from PIL import Image
 from PIL import ImageDraw
 from PIL import ImageFont
 from PIL import ImageSequence
 
-from pokebot.api import SPRITE_CACHE, get_session
+from pokebot.api import SPRITE_CACHE, LRUCache, get_session
+from pokebot.config import FRAME_CACHE_SIZE
 from pokebot.engine.ai import new_field
 from pokebot.engine.core import wx
 from pokebot.gamedata import FORM_BADGES, GENDER_FEMALE, GENDER_MALE, STAGE_KEYS, STAT_LABELS, WEATHER_NAMES
@@ -80,7 +82,9 @@ FIELD_COLORS = {"rain": (70, 120, 220), "sun": (230, 160, 40), "sand": (190, 150
 SCREEN_COLORS = {"reflect": (255, 170, 60), "light-screen": (255, 110, 200), "aurora-veil": (90, 230, 200)}
 
 
-_FONTS, _BG, _FRAME_CACHE = {}, {}, {}
+_FONTS, _BG = {}, {}
+_FRAME_CACHE = LRUCache(FRAME_CACHE_SIZE)          # (id(sprite), size) -> (sprite, frames)
+_FRAME_LOCK = threading.Lock()                     # PIL seeks inside the image while reading frames: one reader at a time
 
 
 def get_font(size):
@@ -120,14 +124,15 @@ def get_background(idx):
 async def load_sprite(url):
     if not url:
         return None
-    if url in SPRITE_CACHE:
-        return SPRITE_CACHE[url]
+    cached = SPRITE_CACHE.get(url)
+    if cached is not None:
+        return cached
     s = await get_session()
     try:
         async with s.get(url) as r:
             if r.status == 200:
                 img = Image.open(io.BytesIO(await r.read()))
-                SPRITE_CACHE[url] = img
+                SPRITE_CACHE.put(url, img)
                 return img
     except Exception:
         pass
@@ -591,17 +596,30 @@ def _resize(f, max_size):
 
 
 def extract_sprite_frames(sprite, max_size):
-    """Resized RGBA frames of a (possibly animated) sprite. Cached - sprites are reused every turn."""
+    """Resized RGBA frames of a (possibly animated) sprite. Cached - sprites are reused every turn.
+    Only the first MAX_GIF_FRAMES are kept: a battle image never shows more (animated sprites often have 30-80)."""
     if not sprite:
         return []
     key = (id(sprite), max_size)
-    if key not in _FRAME_CACHE:
+    hit = _FRAME_CACHE.get(key)
+    if hit is not None and hit[0] is sprite:          # same object (an id can be reused after a sprite was forgotten)
+        return hit[1]
+    with _FRAME_LOCK:
         try:
-            frames = [_resize(fr.convert("RGBA"), max_size) for fr in ImageSequence.Iterator(sprite)]
+            frames = []
+            for fr in ImageSequence.Iterator(sprite):
+                frames.append(_resize(fr.convert("RGBA"), max_size))
+                if len(frames) >= MAX_GIF_FRAMES:
+                    break
         except Exception:
             frames = [_resize(sprite.convert("RGBA"), max_size)]
-        _FRAME_CACHE[key] = frames
-    return _FRAME_CACHE[key]
+        finally:
+            try:
+                sprite.seek(0)
+            except Exception:
+                pass
+    _FRAME_CACHE.put(key, (sprite, frames))
+    return frames
 
 
 def field_is_animated(field):

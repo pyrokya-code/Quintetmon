@@ -129,9 +129,9 @@ async def main():
 
     # ---- Ability Patch (command) ------------------------------------------------------------------------------------
     ctx = Ctx(); await call("buy", ctx, order="ability patch 2"); assert "Bought **2x Ability Patch** for 150000" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="ability-patch", pokemon_name="2"); assert "no Hidden Ability" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("use", ctx, item="ability-patch", options="2"); assert "no Hidden Ability" in ctx.text(), ctx.text()
     assert get_inventory(55)["ability-patch"] == 2, "a refused patch must not be spent"
-    ctx = Ctx(); await call("use", ctx, item="ability", pokemon_name="patch"); assert "Hidden Ability, **Lightning Rod**" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("use", ctx, item="ability", options="patch"); assert "Hidden Ability, **Lightning Rod**" in ctx.text(), ctx.text()
     r = find_owned(55, "1"); assert r["ability"] == "Lightning Rod" and r["is_hidden_ability"] == 1, dict(r)
     assert get_inventory(55)["ability-patch"] == 1
     ctx = Ctx(); await call("use", ctx, item="ability-patch"); assert "already has its Hidden Ability" in ctx.text(), ctx.text()
@@ -204,7 +204,7 @@ async def main():
     async def fake_pokemon(name, *a, **k): return (None, "not yet")
     CE.check_item_evolution, CE.check_pokemon_evolution = fake_check, fake_pokemon
     before = get_inventory(55)["fire-stone"]
-    ctx = Ctx(); await call("evolve", ctx, pokemon_name="1")
+    ctx = Ctx(); await call("evolve", ctx, slot="1")
     assert "Error fetching evolved Pokemon data." in ctx.text(), ctx.text()
     assert get_inventory(55)["fire-stone"] == before, "the stone must not be used up when the evolution fails"
     print("evolve item ok")

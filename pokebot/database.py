@@ -97,6 +97,10 @@ OTHER_SCHEMAS = (
     "CREATE TABLE IF NOT EXISTS api_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL)",
     # language per Discord user: lang 'en'/'es'; manual = 1 when chosen with !language (auto-detection never overwrites it)
     "CREATE TABLE IF NOT EXISTS user_lang (user_id INTEGER PRIMARY KEY, lang TEXT NOT NULL, manual INTEGER DEFAULT 0)",
+    # battles in progress, so they survive a restart (see battle_store.py)
+    """CREATE TABLE IF NOT EXISTS open_battles (
+        battle_key TEXT PRIMARY KEY, kind TEXT NOT NULL, channel_id INTEGER, message_id INTEGER,
+        user_ids TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)""",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.

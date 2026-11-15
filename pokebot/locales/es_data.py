@@ -784,6 +784,7 @@ TEMPLATES = {
     '<required>  [optional]': '<obligatorio>  [opcional]',
     '{0} Use `{1}help` to see every command.': '{0} Usa `{1}help` para ver todos los comandos.',
     "That nickname isn't allowed.": 'Ese apodo no está permitido.',
+    '{0}, the bot restarted: your battle continues here!': '{0}, el bot se reinició: ¡tu combate continúa aquí!',
     'Usage: `!nickname <party slot 1-6> <nickname>` or `!nickname box <box slot> <nickname>`.': 'Uso: `!nickname <espacio del equipo 1-6> <apodo>` o `!nickname box <espacio de caja> <apodo>`.',
     "Use `reset` as the nickname to remove it. Nicknames are 1-{0} characters: letters, numbers, spaces and ' - . ! ?": "Usa `reset` como apodo para quitarlo. Los apodos tienen de 1 a {0} caracteres: letras, números, espacios y ' - . ! ?",
     '**{0}** isn\'t a party slot: use a number from 1 to 6 (slot 1 is your lead). Check `!party`.': '**{0}** no es un espacio del equipo: usa un número del 1 al 6 (el 1 es tu líder). Revisa `!party`.',

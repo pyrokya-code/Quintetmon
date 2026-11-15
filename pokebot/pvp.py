@@ -13,6 +13,7 @@ from pokebot.i18n import LocalizedView
 from pokebot.battle_items import apply_on_entry_item
 from pokebot.bot import bot
 from pokebot.builder import OWNED_COLS, attach_forms, move_label, pokemon_from_row
+from pokebot.battle_store import drop_battle, resumable, save_battle
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.config import LOGGER
 from pokebot.database import db
@@ -93,10 +94,14 @@ async def load_pvp_party(user):
     return party
 
 
+@resumable("pvp")
 class PvPBattleView(LocalizedView):
     """Public trainer-vs-trainer battle message. Both trainers choose in private (ephemeral) menus - the ONLY hidden
     messages in the bot - so nobody, the opponent included, ever sees a moveset. The turn resolves as soon as both have locked in an action.
     No items, EXP, EVs or coins are involved: it is a pure skill duel and HP never carries over."""
+
+    PERSIST = ("parties", "field", "active", "log", "over", "turn", "actions", "pending_choice", "awaiting",
+               "mega_used", "mega_armed", "theme", "phase")
 
     def __init__(self, user_a, user_b, party_a, party_b):
         super().__init__(timeout=None)
@@ -124,6 +129,32 @@ class PvPBattleView(LocalizedView):
         self.phase = 0
         self.deadline = time.time() + PVP_TURN_SECONDS
         self.build_components()
+
+    # ---- surviving a restart ----------------------------------------------------------------------------
+    def persist_key(self):
+        return f"pvp:{self.users['player'].id}:{self.users['opp'].id}"
+
+    def persist_users(self):
+        return [self.users["player"].id, self.users["opp"].id]
+
+    @classmethod
+    def restore(cls, users, state):
+        view = cls.__new__(cls)
+        LocalizedView.__init__(view, timeout=None)
+        view.__dict__.update(state)
+        view.users = {"player": users[0], "opp": users[1]}
+        view.lock, view.message, view.img_no, view.filename = asyncio.Lock(), None, 0, "pvp_0.gif"
+        view.timer, view.deadline = None, time.time() + PVP_TURN_SECONDS
+        view.build_components()
+        return view
+
+    async def send_resumed(self, channel):
+        self.build_components()
+        file = await self.render_file()
+        mentions = " ".join(u.mention for u in self.users.values())
+        self.message = await channel.send(content=f"{mentions}, the bot restarted: your battle continues here!",
+                                          embed=self.make_embed(), view=self, file=file)
+        self.arm_timer()                     # a full turn timer again: the restart was nobody's fault
 
     # ---- small helpers ---------------------------------------------------------------------------------
     def side_of(self, user_id):
@@ -506,9 +537,14 @@ class PvPBattleView(LocalizedView):
         mentions = " ".join(u.mention for u in self.users.values())
         self.message = await channel.send(content=f"{mentions} - the battle begins!", embed=self.make_embed(), view=self, file=file)
         self.arm_timer()
+        save_battle(self)
 
     async def refresh(self):
         self.build_components()
+        if self.over:
+            drop_battle(self)
+        else:
+            save_battle(self)
         try:
             file = await self.render_file()
             await self.message.edit(embed=self.make_embed(), view=None if self.over else self, attachments=[file])
@@ -522,6 +558,7 @@ class PvPBattleView(LocalizedView):
                 pass
 
     async def update_status(self):
+        save_battle(self)                    # an action was locked in
         try:
             await self.message.edit(embed=self.make_embed())
         except discord.HTTPException:
@@ -609,7 +646,7 @@ async def start_pvp(channel, user_a, user_b):
         await channel.send("Error starting the trainer battle. Please try again.")
 
 
-@bot.command(name="challenge", aliases=["duel", "pvp"])
+@bot.hybrid_command(name="challenge", aliases=["duel", "pvp"])
 @commands.guild_only()
 @not_busy()
 async def challenge(ctx, opponent: discord.Member = None):

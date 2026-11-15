@@ -19,7 +19,7 @@ ON_WORDS = ("on", "show", "yes", "true", "1", "si", "activar", "encender")
 OFF_WORDS = ("off", "hide", "no", "false", "0", "desactivar", "apagar")
 
 
-@bot.command(name="register", aliases=["signup"])
+@bot.hybrid_command(name="register", aliases=["signup"])
 async def register(ctx):
     with db() as conn:
         if conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
@@ -30,7 +30,7 @@ async def register(ctx):
                    "Now pick your starter with `!starter <name>` (e.g. `!starter Charmander`).")
 
 
-@bot.command(name="starter")
+@bot.hybrid_command(name="starter")
 async def starter(ctx, *, starter_name: str = None):
     with db() as conn:
         count = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ?", (ctx.author.id,)).fetchone()[0]
@@ -79,7 +79,7 @@ async def starter(ctx, *, starter_name: str = None):
     await ctx.send(embed=embed)
 
 
-@bot.command(name="profile")
+@bot.hybrid_command(name="profile")
 async def profile(ctx):
     with db() as conn:
         trainer = conn.execute("SELECT name, coins, registration_date, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone()
@@ -95,7 +95,7 @@ async def profile(ctx):
     await ctx.send(embed=embed)
 
 
-@bot.command(name="expshare", aliases=["exp-share", "expall"])
+@bot.hybrid_command(name="expshare", aliases=["exp-share", "expall"])
 async def expshare_cmd(ctx, mode: str = None):
     """Turn the Exp. Share on or off: `!expshare on` / `!expshare off`. While on, the rest of your party (the ones still standing)
     gets half the EXP after every win. The Pokemon that lands the KO still gets the full EXP and the EVs."""
@@ -119,7 +119,7 @@ LANGUAGE_WORDS = {"en": "en", "eng": "en", "english": "en", "ingles": "en", "es"
                   "espanol": "es", "castellano": "es", "spa": "es"}
 
 
-@bot.command(name="language", aliases=["lang", "idioma", "lenguaje"])
+@bot.hybrid_command(name="language", aliases=["lang", "idioma", "lenguaje"])
 async def language_cmd(ctx, choice: str = None):
     """Choose the bot's language: `!language es` (Espanol) or `!language en` (English). `!language auto` goes back to using
     your Discord language. Without a choice it shows the current one."""

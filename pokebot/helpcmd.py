@@ -75,8 +75,10 @@ FIELD_LIMIT = 1000         # ... and a field value at 1024
 ES = {
     "title": "Pokémon Bot - comandos",
     "title_cont": "Pokémon Bot - comandos (cont.)",
-    "intro": "Usa `{p}ayuda <comando>` para ver los detalles de un comando, p. ej. `{p}ayuda liberar`.",
-    "intro_en": "Use `{p}help <command>` for details on one command, e.g. `{p}help release`.",
+    "intro": "Usa `{p}ayuda <comando>` para ver los detalles de un comando, p. ej. `{p}ayuda liberar`. "
+             "Todos los comandos funcionan también con `/` (`/caja`, `/equipo`...).",
+    "intro_en": "Use `{p}help <command>` for details on one command, e.g. `{p}help release`. "
+                "Every command also works as a slash command (`/box`, `/party`...).",
     "details": "Detalles",
     "aliases": "Otros nombres",
     "footer": "<obligatorio>  [opcional]",
@@ -124,6 +126,10 @@ class PokeHelp(commands.HelpCommand):
     @property
     def prefix(self):
         return self.context.clean_prefix
+
+    def get_destination(self):
+        # a slash /help must answer its interaction (ctx.send does), a text !help just posts in the channel
+        return self.context if getattr(self.context, "interaction", None) else super().get_destination()
 
     def describe(self, command):
         return short_text(command, self.context.bot, self.prefix)

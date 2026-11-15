@@ -29,9 +29,9 @@ def tower_list_embed():
     return embed
 
 
-@bot.command(name="evtower", aliases=["tower", "torre", "torreev"])
+@bot.hybrid_command(name="evtower", aliases=["tower", "torre", "torreev"])
 @not_busy()
-async def evtower(ctx, stat: str = None, *, pokemon_name: str = None):
+async def evtower(ctx, stat: str = None, *, slot: str = None):
     """EV Tower: faint six level 1 dummies that give 3 EVs each. `!evtower` lists the towers, `!evtower speed [party slot]` starts one.
     Stats: hp, attack, defense, special-attack, special-defense, speed (atk, def, spa, spd, spe also work)."""
     if not stat:
@@ -50,4 +50,4 @@ async def evtower(ctx, stat: str = None, *, pokemon_name: str = None):
     def make_view(owner, party, opp, route_name=None):
         return TowerBattleView(owner, party, opp, route_name=route_name, tower=towers["mons"], stat=key)
 
-    await start_wild_battle(ctx, {"name": f"EV Tower: {STAT_LABELS[key]}"}, pokemon_name, opp_factory=make_opp, view_factory=make_view)
+    await start_wild_battle(ctx, {"name": f"EV Tower: {STAT_LABELS[key]}"}, slot, opp_factory=make_opp, view_factory=make_view)

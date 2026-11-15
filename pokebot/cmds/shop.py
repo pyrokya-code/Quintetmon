@@ -123,7 +123,7 @@ class ShopView(LocalizedView):
         return callback
 
 
-@bot.command(name="shop", aliases=["mart"])
+@bot.hybrid_command(name="shop", aliases=["mart"])
 async def shop(ctx, *, category: str = None):
     """Browse the PokeMart. `!shop` for all categories, or `!shop <ball/held/evolution/training/mega>`."""
     key = CATEGORY_ALIASES.get(normalize_name(category)) if category else None
@@ -134,7 +134,7 @@ async def shop(ctx, *, category: str = None):
     await ctx.send(embed=view.make_embed(), view=view)
 
 
-@bot.command(name="buy", aliases=["purchase"])
+@bot.hybrid_command(name="buy", aliases=["purchase"])
 async def buy(ctx, *, order: str):
     """Buys an item from the shop, e.g. `!buy leftovers` or `!buy adamant mint`."""
     words = order.split()
@@ -181,7 +181,7 @@ def chunk_lines(lines, limit=1000):
     return chunks + [buf] if buf else chunks
 
 
-@bot.command(name="bag", aliases=["inventory", "items"])
+@bot.hybrid_command(name="bag", aliases=["inventory", "items"])
 async def bag(ctx):
     """Shows your item inventory, grouped by category."""
     inv = get_inventory(ctx.author.id)
@@ -199,17 +199,17 @@ async def bag(ctx):
     await ctx.send(embed=embed)
 
 
-@bot.command(name="hold")
+@bot.hybrid_command(name="hold")
 @not_busy()
-async def hold(ctx, item: str, *, pokemon_name: str = None):
+async def hold(ctx, item: str, *, slot: str = None):
     """Equips a held item on a party Pokemon from your bag, e.g. `!hold leftovers` or `!hold leftovers 3`."""
-    slug, rest = split_item_words([item] + (pokemon_name or "").split())
+    slug, rest = split_item_words([item] + (slot or "").split())
     if slug:
-        pokemon_name = rest
+        slot = rest
     if not slug or slug not in HELD_ITEMS:
         await ctx.send(f"**{item}** isn't a held item. Check `!shop held`.")
         return
-    row = await party_target(ctx, pokemon_name)
+    row = await party_target(ctx, slot)
     if not row:
         return
     if not row["slot"]:
@@ -227,11 +227,11 @@ async def hold(ctx, item: str, *, pokemon_name: str = None):
     await ctx.send(f"**{row['pokemon_name']}** is now holding a **{item_name(slug)}**{swap_note}!")
 
 
-@bot.command(name="unhold", aliases=["takeitem"])
+@bot.hybrid_command(name="unhold", aliases=["takeitem"])
 @not_busy()
-async def unhold(ctx, *, pokemon_name: str = None):
+async def unhold(ctx, *, slot: str = None):
     """Removes a party Pokemon's held item and returns it to your bag."""
-    row = await party_target(ctx, pokemon_name)
+    row = await party_target(ctx, slot)
     if not row:
         return
     if not row["held_item"]:
@@ -246,14 +246,14 @@ async def unhold(ctx, *, pokemon_name: str = None):
 
 async def use_training_item(ctx, slug, meta, rest):
     """Mints, Ability Capsule, Ability Patch and Bottle Caps. The pure rules live in pokebot/training.py."""
-    kind, stat, pokemon_name = meta["kind"], None, rest
+    kind, stat, slot = meta["kind"], None, rest
     if kind == "silver-cap":
-        stat, pokemon_name = split_stat_arg(rest)
+        stat, slot = split_stat_arg(rest)
         if not stat:
             await ctx.send("Pick the stat to max out: `!use silver-bottle-cap <stat> [party slot]` "
                            "(hp, attack, defense, special-attack, special-defense or speed).")
             return
-    row = await party_target(ctx, pokemon_name)
+    row = await party_target(ctx, slot)
     if not row:
         return
     name = row["pokemon_name"]
@@ -286,12 +286,12 @@ async def use_training_item(ctx, slug, meta, rest):
     await ctx.send(f"Used 1x **{item_name(slug)}**. {msg}")
 
 
-@bot.command(name="use")
+@bot.hybrid_command(name="use")
 @not_busy()
-async def use_item(ctx, item: str, *, pokemon_name: str = None):
+async def use_item(ctx, item: str, *, options: str = None):
     """Uses a training item (mint, Ability Capsule, Ability Patch, Bottle Cap): `!use adamant-mint 2`, `!use ability-patch`,
     `!use silver-bottle-cap speed 2`. EVs are removed for free with `!lowerevs`."""
-    slug, rest = split_item_words([item] + (pokemon_name or "").split())
+    slug, rest = split_item_words([item] + (options or "").split())
     meta = ITEMS.get(slug) if slug else None
     if not meta or meta["category"] != "training":
         await ctx.send(f"**{item}** can't be used here. Training items are listed in `!shop training`.")
@@ -299,7 +299,7 @@ async def use_item(ctx, item: str, *, pokemon_name: str = None):
     await use_training_item(ctx, slug, meta, rest)
 
 
-@bot.command(name="loweriv", aliases=["lowiv"])
+@bot.hybrid_command(name="loweriv", aliases=["lowiv"])
 @not_busy()
 async def loweriv(ctx, *, args: str = ""):
     """Lowers one IV of a Pokemon to a smaller value than it has now: `!loweriv speed 0 2`. It can never raise an IV."""
@@ -309,8 +309,8 @@ async def loweriv(ctx, *, args: str = ""):
     if not stat or not words or not words[0].lstrip("-").isdigit():
         await ctx.send(usage)
         return
-    value, pokemon_name = int(words[0]), " ".join(words[1:]) or None
-    row = await party_target(ctx, pokemon_name)
+    value, slot = int(words[0]), " ".join(words[1:]) or None
+    row = await party_target(ctx, slot)
     if not row:
         return
     ok, msg, changes = lower_iv(safe_json(row["ivs"]), stat, value, row["pokemon_name"])
@@ -325,7 +325,7 @@ async def loweriv(ctx, *, args: str = ""):
 ALL_WORDS = {"all", "todo", "todos", "todas", "everything"}
 
 
-@bot.command(name="lowerevs", aliases=["resetevs", "clearevs"])
+@bot.hybrid_command(name="lowerevs", aliases=["resetevs", "clearevs"])
 @not_busy()
 async def lowerevs(ctx, *, args: str = ""):
     """Removes EVs from a Pokemon for free: `!lowerevs speed` (all its Speed EVs), `!lowerevs speed 20 3` (just 20, from party
@@ -352,8 +352,8 @@ async def lowerevs(ctx, *, args: str = ""):
                 await ctx.send("The amount must be at least 1.")
                 return
             rest = rest[1:]
-    pokemon_name = " ".join(rest) or None
-    row = await party_target(ctx, pokemon_name)
+    slot = " ".join(rest) or None
+    row = await party_target(ctx, slot)
     if not row:
         return
     name = row["pokemon_name"]
@@ -376,10 +376,10 @@ async def lowerevs(ctx, *, args: str = ""):
     await ctx.send(text)
 
 
-@bot.command(name="evs", aliases=["ev"])
-async def evs_cmd(ctx, *, pokemon_name: str = None):
+@bot.hybrid_command(name="evs", aliases=["ev"])
+async def evs_cmd(ctx, *, slot: str = None):
     """Shows the EV spread of a party Pokemon: `!evs [party slot]`."""
-    row = await party_target(ctx, pokemon_name)
+    row = await party_target(ctx, slot)
     if not row:
         return
     evs = clean_evs(safe_json(row["evs"]))
