@@ -7,7 +7,7 @@ also need the Pokemon they fuse with: the trainer must own one (party or box). I
 
 from __future__ import annotations
 
-from pokebot.api import normalize_name
+from pokebot.api import normalize_name, species_label
 
 NORMAL_WORDS = {"normal", "base", "default", "original", "reset"}
 
@@ -82,7 +82,7 @@ def plan_form_change(species, current, wanted, owned_dex):
     """Decides what `!form` does. `current` is the stored form (None = normal), `wanted` the typed form word or None,
     `owned_dex` the set of Pokedex numbers the trainer owns. Returns (ok, message, target) - target None = back to normal."""
     forms = species_forms(species)
-    name = normalize_name(species).title()
+    name = species_label(species)
     if not forms:
         return False, f"{name} has no other forms.", None
     key = normalize_name(wanted) if wanted else None

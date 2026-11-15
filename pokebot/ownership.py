@@ -7,7 +7,7 @@ when another Pokemon leaves, and the lowest free box slot is the next one handed
 
 from __future__ import annotations
 
-from pokebot.api import normalize_name
+from pokebot.api import normalize_name, species_label
 from pokebot.builder import OWNED_COLS
 from pokebot.database import db
 
@@ -103,6 +103,22 @@ def get_box_pokemon(user_id, box_slot: int):
                             (user_id, box_slot)).fetchone()
 
 
+# SQL twin of normalize_name for the stored species name ("Mr. Mime" / "Zuper Ampharos" -> "mr-mime" / "zuper-ampharos")
+NAME_KEY_SQL = "REPLACE(REPLACE(REPLACE(LOWER(pokemon_name), ' ', '-'), '.', ''), '''', '')"
+
+
+def relabel_species_names():
+    """Rewrites stored species names in today's display form ("Zuper-ampharos" -> "Zuper Ampharos"). Returns rows changed."""
+    changed = 0
+    with db() as conn:
+        for row in conn.execute("SELECT DISTINCT pokemon_name FROM pokedex").fetchall():
+            name = row["pokemon_name"]
+            label = species_label(name)
+            if label != name:
+                changed += conn.execute("UPDATE pokedex SET pokemon_name = ? WHERE pokemon_name = ?", (label, name)).rowcount
+    return changed
+
+
 def find_owned(user_id, target=None):
     with db() as conn:
         if not target:
@@ -112,7 +128,7 @@ def find_owned(user_id, target=None):
             return conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ? LIMIT 1",
                                 (user_id, int(target_str))).fetchone()
         row = conn.execute(
-            f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND LOWER(pokemon_name) = ? "
+            f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND {NAME_KEY_SQL} = ? "
             "ORDER BY slot IS NULL, slot, id DESC LIMIT 1", (user_id, normalize_name(target_str))).fetchone()
         if row:
             return row

@@ -7,6 +7,7 @@ from pokebot.bot import bot
 from pokebot.config import LOGGER, TOKEN
 from pokebot.database import init_db
 from pokebot.items import refund_removed_items
+from pokebot.ownership import relabel_species_names
 
 FEATURE_MODULES = (
     "pokebot.cmds.trainer",
@@ -37,6 +38,9 @@ def main():
         raise SystemExit("Set the DISCORD_TOKEN environment variable before starting the bot.")
     load_features()
     init_db()
+    renamed = relabel_species_names()         # "Zuper-ampharos" -> "Zuper Ampharos" for Pokemon caught before the fix
+    if renamed:
+        LOGGER.info("Updated the species name of %d stored Pokemon", renamed)
     refunds = refund_removed_items()          # medicine / X items / EV berries no longer exist: pay owners back
     if refunds:
         LOGGER.info("Refunded removed items to %d trainer(s): %d coins in total", len(refunds), sum(refunds.values()))

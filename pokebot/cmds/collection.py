@@ -7,6 +7,7 @@ import discord
 from pokebot.i18n import LocalizedView
 from pokebot.bot import bot
 from pokebot.boxfilter import matches, parse_box_args
+from pokebot.api import species_label
 from pokebot.builder import OWNED_COLS, gender_tag, shown_name
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
@@ -348,7 +349,7 @@ async def nickname(ctx, *, args: str = ""):
     if not row:
         await ctx.send("You don't have a Pokemon there. Check `!party` / `!box`.")
         return
-    species = row["pokemon_name"].replace("-", " ").title()
+    species = species_label(row["pokemon_name"])
     if new.lower() in ("reset", "clear", "remove"):
         value = None
     else:
