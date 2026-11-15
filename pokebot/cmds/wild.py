@@ -21,9 +21,9 @@ async def battle(ctx, *, pokemon_name: str = None):
 @bot.command(name="explore", aliases=["route"])
 @not_busy()
 async def explore(ctx, route_name: str = None, *, pokemon_name: str = None):
-    """Wild battle on a route that only holds certain types, e.g. `!explore lake` or `!explore fire Charizard`."""
+    """Wild battle on a route that only holds certain types, e.g. `!explore lake` or `!explore fire 2`."""
     if not route_name:
-        await ctx.send("Pick a route: `!explore <route> [lead pokemon]`. See `!routes` for the list.")
+        await ctx.send("Pick a route: `!explore <route> [party slot]`. See `!routes` for the list.")
         return
     route = find_route(route_name)
     if not route:
@@ -36,7 +36,7 @@ async def explore(ctx, route_name: str = None, *, pokemon_name: str = None):
 async def routes_cmd(ctx):
     """Lists the routes you can explore."""
     embed = discord.Embed(title="Routes", color=discord.Color.green(),
-                          description="`!explore <route> [lead pokemon]` - a plain type name works too (`!explore ghost`).")
+                          description="`!explore <route> [party slot]` - a plain type name works too (`!explore ghost`).")
     for key, r in ROUTES.items():
         embed.add_field(name=f"{r['name']} (`{key}`)", value=r["desc"], inline=True)
     await ctx.send(embed=embed)

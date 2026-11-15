@@ -23,7 +23,7 @@ def tower_list_embed():
         title="EV Tower", color=discord.Color.purple(),
         description=(f"Six level 1 dummies per run, each giving **{EVS_PER_KO} EVs** in one stat (**{EVS_PER_KO * TOWER_SIZE} per run**). "
                      "They only know Celebrate and have No Guard, so nothing you throw at them can miss.\n"
-                     "`!evtower <stat> [lead pokemon]` - progress is saved after every KO."))
+                     "`!evtower <stat> [party slot]` - progress is saved after every KO."))
     for stat, species in TOWER_SPECIES.items():
         embed.add_field(name=STAT_LABELS[stat], value=f"`!evtower {stat}` ({species[0].capitalize()})", inline=True)
     return embed
@@ -32,7 +32,7 @@ def tower_list_embed():
 @bot.command(name="evtower", aliases=["tower", "torre", "torreev"])
 @not_busy()
 async def evtower(ctx, stat: str = None, *, pokemon_name: str = None):
-    """EV Tower: faint six level 1 dummies that give 3 EVs each. `!evtower` lists the towers, `!evtower speed [lead pokemon]` starts one.
+    """EV Tower: faint six level 1 dummies that give 3 EVs each. `!evtower` lists the towers, `!evtower speed [party slot]` starts one.
     Stats: hp, attack, defense, special-attack, special-defense, speed (atk, def, spa, spd, spe also work)."""
     if not stat:
         await ctx.send(embed=tower_list_embed())

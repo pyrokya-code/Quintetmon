@@ -10,7 +10,7 @@ from pokebot.bot import bot
 from pokebot.builder import build_move_entries, learnable_names, pokemon_from_row
 from pokebot.checks import not_busy
 from pokebot.database import db
-from pokebot.ownership import find_owned
+from pokebot.ownership import party_target
 from pokebot.views.collection import MovesView
 
 
@@ -25,9 +25,8 @@ async def moves_cmd(ctx, *, args: str = None):
             remaining.append(tok)
     pokemon_name = " ".join(remaining) or None
 
-    row = find_owned(ctx.author.id, pokemon_name)
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     async with ctx.typing():
         poke = await pokemon_from_row(row)
@@ -45,9 +44,11 @@ async def moves_cmd(ctx, *, args: str = None):
 @bot.command(name="learn", aliases=["relearn", "forget"])
 @not_busy()
 async def learn(ctx, new_move_name: str, old_move_name: str = None, *, pokemon_name: str = None):
-    row = find_owned(ctx.author.id, pokemon_name)
+    """Teaches a move: `!learn <new move> [move to replace] [party slot]`, e.g. `!learn thunderbolt tackle 2`."""
+    if pokemon_name is None and old_move_name and old_move_name.isdigit():     # `!learn thunderbolt 2`
+        old_move_name, pokemon_name = None, old_move_name
+    row = await party_target(ctx, pokemon_name)
     if not row:
-        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!" if pokemon_name else "Your Lead Party Slot 1 is empty.")
         return
     async with ctx.typing():
         poke = await pokemon_from_row(row)

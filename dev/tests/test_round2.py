@@ -41,7 +41,7 @@ with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (88, 't', 1000)")
     for rid, pid, name, slot, box, moves, ab in [(1, 25, "pikachu", 1, None, ["tackle", "ember"], "Static"),
                                                   (2, 479, "rotom", 2, None, ["tackle", "thunderbolt"], "Levitate"),
-                                                  (3, 646, "kyurem", None, 1, ["tackle"], "Pressure")]:
+                                                  (3, 646, "kyurem", 3, None, ["tackle"], "Pressure")]:
         c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, box_slot, nature, ivs, evs, moves, exp, ability, gender) "
                   "VALUES (88,?,?,?,30,?,?,'Timid',?,'{}',?,8000,?,'M')", (rid, pid, name, slot, box, IVS, json.dumps(moves), ab))
 
@@ -81,7 +81,7 @@ async def main():
     ctx = Ctx(); await call("loweriv", ctx, args="speed 5"); assert "lowered from 10 to **5**" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("loweriv", ctx, args="speed 7"); assert "only accepts a lower value" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("loweriv", ctx, args="speed 5"); assert "only accepts" in ctx.text()
-    ctx = Ctx(); await call("loweriv", ctx, args="attack 0 pikachu"); assert "to **0**" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("loweriv", ctx, args="attack 0 1"); assert "to **0**" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("loweriv", ctx, args="attack 0"); assert "already 0" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("loweriv", ctx, args="nonsense"); assert "Usage" in ctx.text()
     with db() as c: ivs = json.loads(c.execute("SELECT ivs FROM pokedex WHERE user_id=88 AND id=1").fetchone()["ivs"])
@@ -90,25 +90,25 @@ async def main():
 
     # ---- !form
     assert bot.get_command("form") is not None
-    ctx = Ctx(); await call("form", ctx, args="heat pikachu"); assert "no other forms" in ctx.text()
-    ctx = Ctx(); await call("form", ctx, args="rotom"); assert "Which form?" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("form", ctx, args="heat rotom"); assert "Heat" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="heat 1"); assert "no other forms" in ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="2"); assert "Which form?" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="heat 2"); assert "Heat" in ctx.text(), ctx.text()
     with db() as c: row = c.execute("SELECT * FROM pokedex WHERE user_id=88 AND id=2").fetchone()
     assert row["form"] == "heat" and row["pokemon_id"] == 479 and json.loads(row["moves"]) == ["tackle"], dict(row)
     poke = await pokemon_from_row(row)
     assert poke["id"] == 479 and poke["types"] == ["Electric", "Fire"] and poke["form_label"] == "Heat", poke["types"]
-    ctx = Ctx(); await call("form", ctx, args="heat rotom"); assert "already" in ctx.text()
-    ctx = Ctx(); await call("form", ctx, args="normal rotom"); assert "normal form" in ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="heat 2"); assert "already" in ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="normal 2"); assert "normal form" in ctx.text()
     with db() as c: assert c.execute("SELECT form FROM pokedex WHERE user_id=88 AND id=2").fetchone()["form"] is None
     # fusion needs the partner
-    ctx = Ctx(); await call("form", ctx, args="black kyurem"); assert "fusing with **Zekrom**" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="black 3"); assert "fusing with **Zekrom**" in ctx.text(), ctx.text()
     with db() as c:
         assert c.execute("SELECT form FROM pokedex WHERE user_id=88 AND id=3").fetchone()["form"] is None
         c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, ivs, evs, moves) VALUES (88,4,644,'zekrom',50,2,?,'{}','[\"tackle\"]')", (IVS,))
-    ctx = Ctx(); await call("form", ctx, args="black kyurem"); assert "fused with Zekrom" in ctx.text(), ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="black 3"); assert "fused with Zekrom" in ctx.text(), ctx.text()
     with db() as c: row = c.execute("SELECT * FROM pokedex WHERE user_id=88 AND id=3").fetchone()
     assert row["form"] == "black" and row["ability"] == "Teravolt", dict(row)
-    ctx = Ctx(); await call("form", ctx, args="white kyurem"); assert "Reshiram" in ctx.text()
+    ctx = Ctx(); await call("form", ctx, args="white 3"); assert "Reshiram" in ctx.text()
     print("form ok")
 
     # ---- every wild/menu message is public: only the PvP choice menu may be ephemeral

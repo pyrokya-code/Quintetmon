@@ -329,7 +329,7 @@ def clean_nickname(text):
 @bot.command(name="nickname", aliases=["nick", "rename"])
 async def nickname(ctx, *, args: str = ""):
     """Gives one of your Pokemon a nickname (`reset` removes it)."""
-    usage = ("Usage: `!nickname <party slot 1-6 or pokemon name> <nickname>` or `!nickname box <box slot> <nickname>`.\n"
+    usage = ("Usage: `!nickname <party slot 1-6> <nickname>` or `!nickname box <box slot> <nickname>`.\n"
              "Use `reset` as the nickname to remove it. Nicknames are 1-%d characters: letters, numbers, spaces and ' - . ! ?"
              % NICKNAME_MAX)
     parts = args.split()
@@ -343,8 +343,10 @@ async def nickname(ctx, *, args: str = ""):
         row = get_box_pokemon(ctx.author.id, int(parts[1]))
         new = " ".join(parts[2:])
     else:
-        from pokebot.ownership import find_owned
-        row = find_owned(ctx.author.id, parts[0])
+        from pokebot.ownership import party_target
+        row = await party_target(ctx, parts[0])
+        if not row:
+            return
         new = " ".join(parts[1:])
     if not row:
         await ctx.send("You don't have a Pokemon there. Check `!party` / `!box`.")

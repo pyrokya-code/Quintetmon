@@ -7,7 +7,7 @@ when another Pokemon leaves, and the lowest free box slot is the next one handed
 
 from __future__ import annotations
 
-from pokebot.api import normalize_name, species_label
+from pokebot.api import species_label
 from pokebot.builder import OWNED_COLS
 from pokebot.database import db
 
@@ -103,10 +103,6 @@ def get_box_pokemon(user_id, box_slot: int):
                             (user_id, box_slot)).fetchone()
 
 
-# SQL twin of normalize_name for the stored species name ("Mr. Mime" / "Zuper Ampharos" -> "mr-mime" / "zuper-ampharos")
-NAME_KEY_SQL = "REPLACE(REPLACE(REPLACE(LOWER(pokemon_name), ' ', '-'), '.', ''), '''', '')"
-
-
 def relabel_species_names():
     """Rewrites stored species names in today's display form ("Zuper-ampharos" -> "Zuper Ampharos"). Returns rows changed."""
     changed = 0
@@ -119,19 +115,32 @@ def relabel_species_names():
     return changed
 
 
+def party_slot(target):
+    """None / "" -> 1 (the lead); "1".."6" -> that slot; anything else (a name, 7, "box") -> None."""
+    text = "" if target is None else str(target).strip()
+    if not text:
+        return 1
+    return int(text) if text.isdigit() and 1 <= int(text) <= PARTY_SIZE else None
+
+
 def find_owned(user_id, target=None):
+    """The Pokemon in party slot `target` (1-6, default 1 = the lead), or None. Commands never pick a Pokemon by name:
+    two Pokemon can share one, so the party slot is the only unambiguous choice."""
+    slot = party_slot(target)
+    if slot is None:
+        return None
     with db() as conn:
-        if not target:
-            return conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = 1 LIMIT 1", (user_id,)).fetchone()
-        target_str = str(target).strip()
-        if target_str.isdigit() and 1 <= int(target_str) <= PARTY_SIZE:
-            return conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ? LIMIT 1",
-                                (user_id, int(target_str))).fetchone()
-        row = conn.execute(
-            f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND {NAME_KEY_SQL} = ? "
-            "ORDER BY slot IS NULL, slot, id DESC LIMIT 1", (user_id, normalize_name(target_str))).fetchone()
-        if row:
-            return row
-        return conn.execute(            # not a species name: maybe a nickname
-            f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND LOWER(nickname) = ? "
-            "ORDER BY slot IS NULL, slot, id DESC LIMIT 1", (user_id, target_str.lower())).fetchone()
+        return conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ? LIMIT 1",
+                            (user_id, slot)).fetchone()
+
+
+async def party_target(ctx, target=None):
+    """find_owned for commands: when there is no Pokemon to use it tells the player why and returns None."""
+    slot = party_slot(target)
+    if slot is None:
+        await ctx.send(f"**{target}** isn't a party slot: use a number from 1 to 6 (slot 1 is your lead). Check `!party`.")
+        return None
+    row = find_owned(ctx.author.id, slot)
+    if not row:
+        await ctx.send(f"Your Party Slot {slot} is empty!")
+    return row
