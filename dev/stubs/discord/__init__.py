@@ -1,0 +1,67 @@
+"""Minimal offline stand-in for discord.py, only for smoke tests (NOT shipped)."""
+import enum, copy
+
+class HTTPException(Exception): pass
+class Locale(str, enum.Enum):
+    american_english = "en-US"
+    spain_spanish = "es-ES"
+    latin_american_spanish = "es-419"
+    french = "fr"
+
+class ButtonStyle(enum.Enum):
+    primary = 1; secondary = 2; success = 3; danger = 4
+
+class Color:
+    @staticmethod
+    def blue(): return 1
+    gold = purple = green = red = teal = orange = blue
+
+class Embed:
+    def __init__(self, title=None, description=None, color=None, **kw):
+        self.title, self.description, self.color = title, description, color
+        self.fields = []; self.footer = None; self.author = None; self.thumbnail = None; self.image = None
+    def add_field(self, name, value, inline=True):
+        self.fields.append(type("F", (), {"name": name, "value": value, "inline": inline})()); return self
+    def set_footer(self, text=None, **k): self.footer = type("Ft", (), {"text": text, "icon_url": None})(); return self
+    def set_author(self, name=None, **k): self.author = type("A", (), {"name": name, "url": None, "icon_url": None})(); return self
+    def set_thumbnail(self, url=None): self.thumbnail = url; return self
+    def set_image(self, url=None): self.image = url; return self
+    def copy(self): return copy.deepcopy(self)
+    def set_field_at(self, i, name, value, inline=True):
+        self.fields[i] = type("F", (), {"name": name, "value": value, "inline": inline})(); return self
+
+class SelectOption:
+    def __init__(self, label, value=None, description=None, **k):
+        self.label, self.value, self.description = label, value, description
+
+class File:
+    def __init__(self, fp, filename=None): self.fp, self.filename = fp, filename
+
+class Member: pass
+
+from . import ui  # noqa
+
+class Intents:
+    message_content = False
+    @classmethod
+    def default(cls): return cls()
+
+class _Sender:
+    async def send(self, content=None, **kw): self._sent.append((content, kw)); return self
+class _abc:
+    class Messageable:
+        async def send(self, content=None, **kw):
+            self.sent = getattr(self, "sent", []); self.sent.append((content, kw))
+abc = _abc
+class Message:
+    async def edit(self, **kw): self.edited = kw
+class InteractionResponse:
+    async def send_message(self, content=None, **kw): self.last = ("send_message", content, kw)
+    async def edit_message(self, **kw): self.last = ("edit_message", None, kw)
+class Webhook:
+    async def send(self, content=None, **kw): self.last = ("webhook", content, kw)
+class WebhookMessage:
+    async def edit(self, **kw): self.last = kw
+class Interaction:
+    locale = Locale.american_english
+    async def edit_original_response(self, **kw): self.last = kw
