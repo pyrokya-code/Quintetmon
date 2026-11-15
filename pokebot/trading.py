@@ -208,7 +208,7 @@ class TradeView(LocalizedView):
         return True, f"Trade complete! {snap_a['name']} and {snap_b['name']} found new trainers."
 
 
-@bot.command(name="trade")
+@bot.hybrid_command(name="trade")
 @not_busy()
 async def trade(ctx, partner: discord.Member = None):
     """Starts a trade: `!trade @friend`, then both use `!offer` and confirm."""
@@ -231,7 +231,7 @@ async def trade(ctx, partner: discord.Member = None):
     view.message = await ctx.send(embed=view.make_embed(), view=view)
 
 
-@bot.command(name="offer")
+@bot.hybrid_command(name="offer")
 async def offer(ctx, *, pokemon_ref: str = None):
     """Chooses the Pokemon you put up in your open trade: `!offer 2` (party slot) or `!offer box 5`."""
     session = TRADES.get(ctx.author.id)
@@ -266,7 +266,7 @@ async def offer(ctx, *, pokemon_ref: str = None):
     await ctx.send(f"**{ctx.author.display_name}** offers **{snap['name']}** (Lv {snap['level']}).")
 
 
-@bot.command(name="canceltrade")
+@bot.hybrid_command(name="canceltrade")
 async def canceltrade(ctx):
     """Cancels your open trade."""
     session = TRADES.get(ctx.author.id)

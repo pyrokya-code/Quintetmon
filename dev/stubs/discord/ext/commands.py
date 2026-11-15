@@ -5,8 +5,11 @@ class NoPrivateMessage(Exception): pass
 class MissingRequiredArgument(Exception): pass
 class UserInputError(Exception): pass
 class BadArgument(Exception): pass
+class HybridCommandError(Exception):
+    def __init__(self, original=None): self.original = original
 class TextChannelConverter: pass
 class Context:
+    interaction = None
     async def send(self, content=None, **kw):
         self.sent = getattr(self, "sent", []); self.sent.append((content, kw))
 class HelpCommand:
@@ -27,6 +30,7 @@ class Bot:
     def before_invoke(self, fn): self._before = fn; return fn
     def add_listener(self, fn, name=None): pass
     def get_command(self, n): return self.all_commands.get(n)
+    hybrid_command = command
 def check(pred):
     def deco(fn):
         fn.__checks__ = getattr(fn, "__checks__", []) + [pred]; return fn
@@ -37,3 +41,8 @@ def guild_only():
 def has_permissions(**k):
     def deco(fn): return fn
     return deco
+
+def when_mentioned_or(*prefixes):
+    return lambda bot, msg: list(prefixes)
+
+AutoShardedBot = Bot

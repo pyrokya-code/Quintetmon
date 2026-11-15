@@ -101,10 +101,10 @@ class LegendaryView(LocalizedView):
                 pass
 
 
-@bot.command(name="legendary", aliases=["legend", "legendaries"])
+@bot.hybrid_command(name="legendary", aliases=["legend", "legendaries"])
 @commands.guild_only()
 @not_busy()
-async def legendary(ctx, *, pokemon_name: str = None):
+async def legendary(ctx, *, slot: str = None):
     """Your own legendary of this 3-hour window. You can fight it once: `!legendary [party slot]`."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
@@ -127,11 +127,11 @@ async def legendary(ctx, *, pokemon_name: str = None):
     embed.add_field(name="Type", value=" / ".join(base["types"]), inline=True)
     if base.get("front"):
         embed.set_thumbnail(url=base["front"])
-    view = LegendaryView(ctx, window, row["pokemon_id"], pokemon_name)
+    view = LegendaryView(ctx, window, row["pokemon_id"], slot)
     view.message = await ctx.send(embed=embed, view=view)
 
 
-@bot.command(name="legendchannel", aliases=["setlegendchannel"])
+@bot.hybrid_command(name="legendchannel", aliases=["setlegendchannel"])
 @commands.guild_only()
 @commands.has_permissions(manage_guild=True)
 async def legendchannel(ctx, target: str = None):

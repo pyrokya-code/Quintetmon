@@ -12,6 +12,7 @@ from pokebot.i18n import LocalizedView
 from pokebot.api import normalize_name
 from pokebot.battle_items import apply_on_entry_item
 from pokebot.builder import OWNED_COLS, attach_forms, move_label, moves_learned_between, pokemon_from_row
+from pokebot.battle_store import drop_battle, resumable, save_battle
 from pokebot.checks import ACTIVE_BATTLES
 from pokebot.config import LOGGER, WILD_LEVEL_MARGIN
 from pokebot.database import db, exp_share_enabled
@@ -66,11 +67,16 @@ class MenuPanel(LocalizedView):
                 pass
 
 
+@resumable("wild")
 class BattleView(LocalizedView):
     """Public battle message. The four moves are buttons right on the message (with their PP), next to Pokemon / Catch /
     More Pokeballs / Flee. Catch throws a Poke Ball at once; More Pokeballs opens the list of the other balls you own. The
     party and ball lists are long select menus, posted publicly under the battle. Hiding movesets is a PvP-only thing
     (see pvp.py)."""
+
+    # what is saved after every turn so the battle survives a restart (battle_store.py)
+    PERSIST = ("party", "opp", "field", "route_name", "active", "log", "over", "must_switch", "mega_used", "mega_armed",
+               "run_evs", "turn", "theme")
 
     def __init__(self, owner, party, opp, route_name=None):
         super().__init__(timeout=300)
@@ -95,6 +101,31 @@ class BattleView(LocalizedView):
         self.filename = "battle_0.gif"
         self.theme = TYPE_THEME.get(opp["types"][0], 0)
         self.build_components()
+
+    # ---- surviving a restart ----------------------------------------------------------------------------
+    def persist_key(self):
+        return f"battle:{self.owner.id}"
+
+    def persist_users(self):
+        return [self.owner.id]
+
+    @classmethod
+    def restore(cls, users, state):
+        """Rebuilds a saved battle (see battle_store.resume_battles) without running __init__ again."""
+        view = cls.__new__(cls)
+        LocalizedView.__init__(view, timeout=300)
+        view.__dict__.update(state)
+        view.owner = users[0]
+        view.lock, view.message, view.img_no = asyncio.Lock(), None, 0
+        view.private_ids, view.filename = set(), "battle_0.gif"
+        view.build_components()
+        return view
+
+    async def send_resumed(self, channel):
+        self.build_components()
+        file = await self.render_file()
+        self.message = await channel.send(content=f"{self.owner.mention}, the bot restarted: your battle continues here!",
+                                          embed=self.make_embed(), view=self, file=file)
 
     @property
     def player(self):
@@ -236,6 +267,7 @@ class BattleView(LocalizedView):
         self.build_components()                 # entry abilities / items may have changed what the move buttons show
         file = await self.render_file()
         self.message = await ctx.send(embed=self.make_embed(), view=self, file=file)
+        save_battle(self)
 
     async def refresh(self, interaction):
         private = interaction.id in self.private_ids
@@ -254,15 +286,19 @@ class BattleView(LocalizedView):
             await interaction.edit_original_response(**kwargs)
         if self.over:
             self.finish()
+        else:
+            save_battle(self)
 
     def finish(self):
         self.over = True
         ACTIVE_BATTLES.discard(self.owner.id)
+        drop_battle(self)
         self.stop()
 
     async def on_timeout(self):
         self.over = True
         ACTIVE_BATTLES.discard(self.owner.id)
+        drop_battle(self)
         if self.message:
             try:
                 await self.message.edit(view=None)
@@ -507,7 +543,7 @@ class BattleView(LocalizedView):
         return callback
 
 
-async def start_wild_battle(ctx, route, pokemon_name=None, opp_factory=None, view_factory=None):
+async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None):
     """Shared by !battle, !explore, !legendary and !evtower: loads the party, rolls a wild Pokemon for the route (or awaits
     `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
     subclass. Returns True once the battle is on."""
@@ -521,8 +557,8 @@ async def start_wild_battle(ctx, route, pokemon_name=None, opp_factory=None, vie
         party_rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
                                   (ctx.author.id,)).fetchall()
     lead = None
-    if pokemon_name:                                   # `!explore lake 3`: party slot 3 leads
-        lead = await party_target(ctx, pokemon_name)
+    if slot:                                   # `!explore lake 3`: party slot 3 leads
+        lead = await party_target(ctx, slot)
         if not lead:
             return False
     rows = (([lead] if lead else []) + [r for r in party_rows if not lead or r["id"] != lead["id"]])[:6]

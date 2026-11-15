@@ -67,12 +67,12 @@ async def main():
     ctx = Ctx(); await call("buy", ctx, order="potion 3"); assert "No item called **potion**" in ctx.text(), ctx.text()      # medicine is gone
 
     # ---- !use mint / capsule / caps
-    ctx = Ctx(); await call("use", ctx, item="adamant", pokemon_name="mint"); print(ctx.text()); assert "changed from Timid to **Adamant**" in ctx.text()
+    ctx = Ctx(); await call("use", ctx, item="adamant", options="mint"); print(ctx.text()); assert "changed from Timid to **Adamant**" in ctx.text()
     ctx = Ctx(); await call("use", ctx, item="adamant-mint"); assert "already has a Adamant nature" in ctx.text()
     ctx = Ctx(); await call("use", ctx, item="ability-capsule"); print(ctx.text()); assert "Lightning Rod" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("use", ctx, item="ability-capsule"); assert "don't have any Ability Capsule" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("use", ctx, item="silver-bottle-cap"); assert "Pick the stat" in ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="silver-bottle-cap", pokemon_name="velocidad"); print(ctx.text()); assert "IV rose from 10 to **31**" in ctx.text()
+    ctx = Ctx(); await call("use", ctx, item="silver-bottle-cap", options="velocidad"); print(ctx.text()); assert "IV rose from 10 to **31**" in ctx.text()
     ctx = Ctx(); await call("use", ctx, item="gold-bottle-cap"); print(ctx.text()); assert "all raised to **31**" in ctx.text()
     ctx = Ctx(); await call("use", ctx, item="gold-bottle-cap"); assert "don't have any Gold Bottle Cap" in ctx.text(), ctx.text()
     with db() as c:

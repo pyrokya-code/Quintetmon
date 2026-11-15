@@ -14,7 +14,7 @@ from pokebot.ownership import party_target
 from pokebot.views.collection import MovesView
 
 
-@bot.command(name="moves")
+@bot.hybrid_command(name="moves")
 async def moves_cmd(ctx, *, args: str = None):
     """Lists learnable moves for a Pokemon with optional category filtering (physical, special, status)."""
     filter_class, remaining = None, []
@@ -23,9 +23,9 @@ async def moves_cmd(ctx, *, args: str = None):
             filter_class = normalize_name(tok)
         else:
             remaining.append(tok)
-    pokemon_name = " ".join(remaining) or None
+    slot = " ".join(remaining) or None
 
-    row = await party_target(ctx, pokemon_name)
+    row = await party_target(ctx, slot)
     if not row:
         return
     async with ctx.typing():
@@ -41,13 +41,13 @@ async def moves_cmd(ctx, *, args: str = None):
     await ctx.send(embed=view.make_embed(), view=view)
 
 
-@bot.command(name="learn", aliases=["relearn", "forget"])
+@bot.hybrid_command(name="learn", aliases=["relearn", "forget"])
 @not_busy()
-async def learn(ctx, new_move_name: str, old_move_name: str = None, *, pokemon_name: str = None):
+async def learn(ctx, new_move_name: str, old_move_name: str = None, *, slot: str = None):
     """Teaches a move: `!learn <new move> [move to replace] [party slot]`, e.g. `!learn thunderbolt tackle 2`."""
-    if pokemon_name is None and old_move_name and old_move_name.isdigit():     # `!learn thunderbolt 2`
-        old_move_name, pokemon_name = None, old_move_name
-    row = await party_target(ctx, pokemon_name)
+    if slot is None and old_move_name and old_move_name.isdigit():     # `!learn thunderbolt 2`
+        old_move_name, slot = None, old_move_name
+    row = await party_target(ctx, slot)
     if not row:
         return
     async with ctx.typing():

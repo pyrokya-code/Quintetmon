@@ -13,7 +13,7 @@ from pokebot.custom.content import GIFTS
 from pokebot.custom.tools import give_pokemon
 
 
-@bot.command(name="give", hidden=True)
+@bot.command(name="give", hidden=True)   # prefix only: no slash command for a bot-admin tool
 @commands.guild_only()
 @commands.check(lambda ctx: ctx.author.id in GIFT_ADMIN_IDS)
 async def give(ctx, member: discord.Member = None, preset: str = None):

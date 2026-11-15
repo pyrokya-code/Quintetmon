@@ -11,16 +11,16 @@ from pokebot.views.wild_battle import start_wild_battle
 from pokebot.wild import find_route
 
 
-@bot.command(name="battle")
+@bot.hybrid_command(name="battle")
 @not_busy()
-async def battle(ctx, *, pokemon_name: str = None):
+async def battle(ctx, *, slot: str = None):
     """Wild battle anywhere in the Wild Area. Use `!routes` / `!explore` to hunt specific types."""
-    await start_wild_battle(ctx, find_route(DEFAULT_ROUTE), pokemon_name)
+    await start_wild_battle(ctx, find_route(DEFAULT_ROUTE), slot)
 
 
-@bot.command(name="explore", aliases=["route"])
+@bot.hybrid_command(name="explore", aliases=["route"])
 @not_busy()
-async def explore(ctx, route_name: str = None, *, pokemon_name: str = None):
+async def explore(ctx, route_name: str = None, *, slot: str = None):
     """Wild battle on a route that only holds certain types, e.g. `!explore lake` or `!explore fire 2`."""
     if not route_name:
         await ctx.send("Pick a route: `!explore <route> [party slot]`. See `!routes` for the list.")
@@ -29,10 +29,10 @@ async def explore(ctx, route_name: str = None, *, pokemon_name: str = None):
     if not route:
         await ctx.send(f"I don't know a route called **{route_name}**. See `!routes` for the list.")
         return
-    await start_wild_battle(ctx, route, pokemon_name)
+    await start_wild_battle(ctx, route, slot)
 
 
-@bot.command(name="routes")
+@bot.hybrid_command(name="routes")
 async def routes_cmd(ctx):
     """Lists the routes you can explore."""
     embed = discord.Embed(title="Routes", color=discord.Color.green(),

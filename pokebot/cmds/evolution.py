@@ -16,10 +16,10 @@ from pokebot.items import STONE_ITEMS, get_inventory, item_name, remove_item
 from pokebot.ownership import party_target
 
 
-@bot.command(name="evolve")
+@bot.hybrid_command(name="evolve")
 @not_busy()
-async def evolve(ctx, *, pokemon_name: str = None):
-    row = await party_target(ctx, pokemon_name)
+async def evolve(ctx, *, slot: str = None):
+    row = await party_target(ctx, slot)
     if not row:
         return
     friendship = row["friendship"] if row["friendship"] is not None else 70

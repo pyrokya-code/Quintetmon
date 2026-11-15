@@ -3,19 +3,24 @@
 from __future__ import annotations
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
-from pokebot.i18n import install_hooks, use_ctx
+from pokebot.i18n import install_hooks, remember_locale, use_ctx
 from pokebot.api import close_session, get_session
 from pokebot.checks import BusyError
-from pokebot.config import LOGGER
+from pokebot.config import LOGGER, MESSAGE_CONTENT_INTENT, SLASH_SYNC
 from pokebot.helpcmd import PokeHelp, display_name
 
 
-class PokeBot(commands.Bot):
+class PokeBot(commands.AutoShardedBot):
+    """AutoShardedBot: Discord requires shards past 2,500 servers; below that it simply runs one shard."""
+
     async def setup_hook(self):
         from pokebot.legendary import legend_announcer       # imported lazily: legendary.py itself needs `bot`
+        from pokebot.slash import sync_slash
         await get_session()
+        await sync_slash(self, force=SLASH_SYNC)
         legend_announcer.start()
 
     async def close(self):
@@ -26,27 +31,46 @@ class PokeBot(commands.Bot):
 
 
 intents = discord.Intents.default()
-intents.message_content = True
+intents.message_content = MESSAGE_CONTENT_INTENT
 
-bot = PokeBot(command_prefix="!", intents=intents, help_command=PokeHelp())
+# "!" and "@Bot " both work as prefixes; the mention keeps text commands usable without the Message Content intent
+bot = PokeBot(command_prefix=commands.when_mentioned_or("!"), intents=intents, help_command=PokeHelp())
 
 install_hooks()                 # Spanish support: translate outgoing messages (see pokebot/i18n.py)
 
 
 @bot.before_invoke
 async def pick_language(ctx):
+    if ctx.interaction is not None:                  # slash command: Discord tells us the player's language...
+        remember_locale(ctx.author.id, ctx.interaction.locale)
     use_ctx(ctx)
+    if ctx.interaction is not None and not ctx.interaction.response.is_done():
+        await ctx.defer()                            # ...and wants an answer within 3 seconds: "Bot is thinking..."
+
+
+_battles_resumed = False
 
 
 @bot.event
 async def on_ready():
-    LOGGER.info("Pokemon Bot online as %s", bot.user)
+    global _battles_resumed
+    if not _battles_resumed:                 # on_ready also fires after reconnects: resume only once per start
+        _battles_resumed = True
+        from pokebot.battle_store import resume_battles
+        await resume_battles(bot)
+    LOGGER.info("Pokemon Bot online as %s (%d servers, %d shard(s))", bot.user, len(bot.guilds), bot.shard_count or 1)
 
 
 @bot.event
 async def on_command_error(ctx, error):
     if isinstance(error, commands.CommandNotFound):
         return
+    if isinstance(error, commands.HybridCommandError):            # a slash command: unwrap the real error
+        error = error.original
+        if isinstance(error, app_commands.TransformerError):
+            error = commands.BadArgument(str(error))
+        elif isinstance(error, app_commands.CheckFailure):
+            error = commands.CheckFailure(str(error))
     use_ctx(ctx)                # error handlers run in their own task, so pick the language again
     if isinstance(error, BusyError):
         await ctx.send(str(error))

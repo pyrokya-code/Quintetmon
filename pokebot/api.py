@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import unicodedata
 
 import aiohttp
 from collections import OrderedDict
 
-from pokebot.config import API
+from pokebot.config import API, SPRITE_CACHE_SIZE
 from pokebot.custom.registry import CUSTOM_POKEMON, POKEMON_PATCHES
 from pokebot.database import disk_get, disk_set
 from pokebot.gamedata import STAT_NAME_MAP
@@ -57,7 +58,41 @@ SPECIES_CACHE = OrderedDict()
 CHAIN_CACHE = {}
 
 
-SPRITE_CACHE = {}
+class LRUCache:
+    """A small thread-safe dict that forgets its least recently used entries past `maxsize` (battle images are drawn in
+    worker threads, so the lock matters)."""
+
+    def __init__(self, maxsize):
+        self.maxsize, self._data, self._lock = max(1, maxsize), OrderedDict(), threading.Lock()
+
+    def get(self, key, default=None):
+        with self._lock:
+            if key not in self._data:
+                return default
+            self._data.move_to_end(key)
+            return self._data[key]
+
+    def put(self, key, value):
+        with self._lock:
+            self._data[key] = value
+            self._data.move_to_end(key)
+            while len(self._data) > self.maxsize:
+                self._data.popitem(last=False)
+
+    def __contains__(self, key):
+        with self._lock:
+            return key in self._data
+
+    def __len__(self):
+        with self._lock:
+            return len(self._data)
+
+    def clear(self):
+        with self._lock:
+            self._data.clear()
+
+
+SPRITE_CACHE = LRUCache(SPRITE_CACHE_SIZE)
 
 
 _session = None

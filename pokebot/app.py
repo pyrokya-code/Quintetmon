@@ -30,7 +30,9 @@ def load_features():
     for name in FEATURE_MODULES:
         importlib.import_module(name)
     from pokebot.locales.aliases_es import apply_command_aliases
+    from pokebot.slash import setup_slash
     apply_command_aliases(bot)            # Spanish command names (!caja, !equipo, !tienda ...)
+    setup_slash(bot)                      # the same commands as /slash commands, also in Spanish
 
 
 def main():

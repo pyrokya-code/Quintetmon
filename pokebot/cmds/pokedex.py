@@ -11,7 +11,7 @@ from pokebot.database import db
 from pokebot.gamedata import STAT_LABELS
 
 
-@bot.command(name="search")
+@bot.hybrid_command(name="search")
 async def search(ctx, *, pokemon: str):
     async with ctx.typing():
         base = await get_pokemon_base(pokemon)
@@ -42,7 +42,7 @@ async def search(ctx, *, pokemon: str):
     await ctx.send(embed=embed)
 
 
-@bot.command(name="pokedex")
+@bot.hybrid_command(name="pokedex")
 async def pokedex(ctx):
     with db() as conn:
         rows = conn.execute(

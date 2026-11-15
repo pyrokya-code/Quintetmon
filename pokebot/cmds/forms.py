@@ -24,14 +24,14 @@ def split_form_args(text):
     return None, (text or None)
 
 
-@bot.command(name="form", aliases=["forms"])
+@bot.hybrid_command(name="form", aliases=["forms"])
 @not_busy()
 async def form_cmd(ctx, *, args: str = ""):
     """Changes the form of a Pokemon that has several (Rotom, Therian / Origin formes, fusions...): `!form heat`,
     `!form therian 2` (party slot 2), `!form normal`. Free. Kyurem, Calyrex and Necrozma fuse with Zekrom / Reshiram,
     Glastrier / Spectrier and Solgaleo / Lunala, which you must own."""
-    wanted, pokemon_name = split_form_args(args)
-    row = await party_target(ctx, pokemon_name)
+    wanted, slot = split_form_args(args)
+    row = await party_target(ctx, slot)
     if not row:
         return
     old_base = await get_pokemon_base(row["pokemon_id"])
