@@ -6,7 +6,7 @@ import discord
 
 from pokebot.i18n import LocalizedView
 from pokebot.bot import bot
-from pokebot.boxfilter import matches, parse_box_args
+from pokebot.boxfilter import SORTS, matches, parse_box_args, sort_rows
 from pokebot.api import species_label
 from pokebot.builder import OWNED_COLS, gender_tag, shown_name
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
@@ -72,13 +72,18 @@ async def party(ctx):
 
 @bot.hybrid_command(name="box", aliases=["storage"])
 async def box(ctx, *, args: str = None):
-    """Browse your Storage Box: `!box [page] [filters]`. Filters: species names or `#dex` numbers (comma separated), `-name` to
-    exclude, `shiny`, `legendary`. Examples: `!box pikachu`, `!box pikachu, eevee 2`, `!box #25`, `!box shiny`."""
+    """Browse your Storage Box: `!box [page] [filters] [sort:<order>]`. Filters: species names or `#dex` numbers (comma
+    separated), `-name` to exclude, `shiny`, `legendary`. Orders: level, dex, name, nature, ability, iv, ev, shiny, recent
+    (add `:asc` or `:desc` to flip it). Examples: `!box pikachu`, `!box #25`, `!box shiny`, `!box sort:level`, `!box sort:iv 2`."""
     flt = parse_box_args(args)
+    if flt.bad_sort:
+        await ctx.send(f"I can't sort by **{flt.bad_sort}**. Orders: {', '.join(f'`{k}`' for k in SORTS if k != 'slot')} "
+                       "(add `:asc` or `:desc`), e.g. `!box sort:level`.")
+        return
     with db() as conn:
         rows = conn.execute(
-            "SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, is_hidden_ability, gender FROM pokedex "
-            "WHERE user_id = ? AND box_slot IS NOT NULL ORDER BY box_slot ASC",
+            "SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, is_hidden_ability, gender, "
+            "ivs, evs FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL ORDER BY box_slot ASC",
             (ctx.author.id,)
         ).fetchall()
 
@@ -94,6 +99,7 @@ async def box(ctx, *, args: str = None):
         if not rows:
             await ctx.send(f"No Pokemon in your Storage Box match **{flt.describe()}**.")
             return
+    rows = sort_rows(rows, flt)
 
     view = BoxView(
         ctx.author.id,
@@ -101,7 +107,8 @@ async def box(ctx, *, args: str = None):
         rows,
         start_page=flt.page,
         filter_text=flt.describe() if flt.active else None,
-        total=total
+        total=total,
+        sort_text=flt if flt.sort else None
     )
 
     await ctx.send(

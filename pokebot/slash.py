@@ -56,7 +56,7 @@ PARAMS = {
 }
 # commands whose free-text `args` means something specific: (English, Spanish)
 ARGS_HELP = {
-    "box": ("Page and/or filters, e.g. `2 shiny` or `pikachu, eevee`", "Página y/o filtros, p. ej. `2 shiny` o `pikachu, eevee`"),
+    "box": ("Page, filters and order, e.g. `2 shiny` or `sort:level`", "Página, filtros y orden, p. ej. `2 shiny` u `orden:nivel`"),
     "nickname": ("Party slot and nickname, e.g. `3 Sparky` (or `box 5 Sparky`)", "Espacio y apodo, p. ej. `3 Sparky` (o `box 5 Sparky`)"),
     "moves": ("Party slot and/or physical, special or status", "Espacio del equipo y/o physical, special o status"),
     "loweriv": ("Stat, new value and party slot, e.g. `speed 0 2`", "Estadística, nuevo valor y espacio, p. ej. `speed 0 2`"),
