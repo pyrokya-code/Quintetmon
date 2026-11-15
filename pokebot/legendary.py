@@ -10,7 +10,7 @@ from discord.ext import commands
 from discord.ext import tasks
 
 from pokebot.i18n import LocalizedView, _current, resolve
-from pokebot.api import get_pokemon_base
+from pokebot.api import get_pokemon_base, species_label
 from pokebot.bot import bot
 from pokebot.builder import build_pokemon
 from pokebot.checks import ACTIVE_BATTLES, not_busy
@@ -120,7 +120,7 @@ async def legendary(ctx, *, pokemon_name: str = None):
     if not base:
         await ctx.send("Couldn't look up your legendary right now. Try again in a moment.")
         return
-    embed = discord.Embed(title=f"A wild {base['species'].replace('-', ' ').title()} appeared!", color=discord.Color.purple(),
+    embed = discord.Embed(title=f"A wild {species_label(base['species'])} appeared!", color=discord.Color.purple(),
                           description=f"This one is **yours alone** - every trainer gets a different one. You only get "
                                       f"**one** fight: fleeing or fainting means it's gone.\nIt leaves <t:{end}:R>.")
     embed.add_field(name="Level", value=str(LEGENDARY_LEVEL), inline=True)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from pokebot.api import normalize_name
+from pokebot.api import normalize_name, species_label
 from pokebot.engine.stats import apply_stats, get_type_multiplier
 from pokebot.gamedata import (
     GENDER_FEMALE,
@@ -289,7 +289,7 @@ def run_form_checks(field, log):
 def mega_label(form_slug):
     species, _, suffix = form_slug.partition("-mega")
     suffix = suffix.strip("-")
-    return f"Mega {species.replace('-', ' ').title()}" + (f" {suffix.upper()}" if suffix else "")
+    return f"Mega {species_label(species)}" + (f" {suffix.upper()}" if suffix else "")
 
 
 def mega_info(poke):

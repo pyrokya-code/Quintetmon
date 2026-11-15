@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 
-from pokebot.api import get_evolution_chain, get_species, normalize_name
+from pokebot.api import get_evolution_chain, get_species, normalize_name, species_label
 from pokebot.builder import find_evolution_node
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 from pokebot.items import ITEMS
@@ -110,11 +110,11 @@ async def check_pokemon_evolution(name, level, friendship, gender=None):
     species = await get_species(name)
     chain = await get_evolution_chain(species.get("evolution_chain")) if species else None
     if not chain:
-        return None, f"**{name.title()}** has no known evolutions."
+        return None, f"**{species_label(name)}** has no known evolutions."
     node = find_evolution_node(chain, name)
     if not node or not node.get("evolves_to"):
-        return None, f"**{name.title()}** cannot evolve."
+        return None, f"**{species_label(name)}** cannot evolve."
     for evo in node["evolves_to"]:
         if any(evolution_ready(d, level, friendship, gender) for d in evo.get("evolution_details", [])):
             return evo["species"]["name"], None
-    return None, f"**{name.title()}** doesn't meet the requirements to evolve yet."
+    return None, f"**{species_label(name)}** doesn't meet the requirements to evolve yet."

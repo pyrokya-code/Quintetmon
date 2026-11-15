@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import discord
 
-from pokebot.api import get_pokemon_base, get_species
+from pokebot.api import get_pokemon_base, get_species, species_label
 from pokebot.bot import bot
 from pokebot.builder import default_moves, gender_tag, shown_name
 from pokebot.database import db
@@ -21,7 +21,7 @@ async def search(ctx, *, pokemon: str):
         species = await get_species(base["species"]) or {}
         sample = await default_moves(base, 50)
     st = base["stats"]
-    embed = discord.Embed(title=f"#{base['id']} - {base['name'].capitalize()}", color=discord.Color.red())
+    embed = discord.Embed(title=f"#{base['id']} - {species_label(base['name'])}", color=discord.Color.red())
     embed.add_field(name="Types", value=", ".join(base["types"]), inline=False)
     embed.add_field(name="Base Stats", value=(
         f"HP **{st['hp']}** | Atk **{st['attack']}** | Def **{st['defense']}**\n"

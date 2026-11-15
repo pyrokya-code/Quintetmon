@@ -105,6 +105,21 @@ def normalize_name(value):
     return text.replace(" ", "-").replace(".", "").replace("'", "")
 
 
+# Display names that a plain "dashes -> spaces, Title Case" would get wrong. Every value must turn back into its key
+# through normalize_name, because stored names are matched that way (`!info mr-mime`, evolutions, box filters).
+SPECIES_LABELS = {
+    "ho-oh": "Ho-Oh", "porygon-z": "Porygon-Z", "jangmo-o": "Jangmo-o", "hakamo-o": "Hakamo-o", "kommo-o": "Kommo-o",
+    "nidoran-f": "Nidoran-F", "nidoran-m": "Nidoran-M", "mr-mime": "Mr. Mime", "mime-jr": "Mime Jr.", "mr-rime": "Mr. Rime",
+    "chi-yu": "Chi-Yu", "chien-pao": "Chien-Pao", "ting-lu": "Ting-Lu", "wo-chien": "Wo-Chien",
+}
+
+
+def species_label(name):
+    """'zuper-ampharos' -> 'Zuper Ampharos', 'tapu-koko' -> 'Tapu Koko', 'mr-mime' -> 'Mr. Mime', 'pikachu' -> 'Pikachu'."""
+    slug = normalize_name(name)
+    return SPECIES_LABELS.get(slug) or slug.replace("-", " ").title()
+
+
 def dig(d, *keys):
     for k in keys:
         d = (d or {}).get(k)

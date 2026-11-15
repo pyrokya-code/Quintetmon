@@ -6,7 +6,7 @@ import asyncio
 import json
 import random
 
-from pokebot.api import TACKLE, get_evolution_chain, get_move, get_pokemon_base, get_species, normalize_name
+from pokebot.api import TACKLE, get_evolution_chain, get_move, get_pokemon_base, get_species, normalize_name, species_label
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, MAX_LEVEL
 from pokebot.engine.core import fresh_volatile, mega_info
 from pokebot.engine.damage import dynamic_power
@@ -213,8 +213,8 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         move_list = await default_moves(base, level)
 
     poke = {
-        "id": dex_id or base["id"], "db_id": db_id, "name": base["species"].capitalize(),
-        "label": base["species"].capitalize(), "level": level,
+        "id": dex_id or base["id"], "db_id": db_id, "name": species_label(base["species"]),
+        "label": species_label(base["species"]), "level": level,
         "species": base["species"], "forms": {"base": base}, "form": "base", "form_temp": False,
         "mega_info": None, "mega_done": False,
         "exp": exp if exp and exp > 0 else exp_for_level(growth, level),

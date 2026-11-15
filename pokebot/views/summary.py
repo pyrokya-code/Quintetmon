@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import discord
 
+from pokebot.api import species_label
 from pokebot.builder import gender_tag, move_line, pokemon_from_row, shown_name
 from pokebot.gamedata import MAX_EV_TOTAL, NATURES, STAT_KEYS, STAT_LABELS
 from pokebot.items import item_name
@@ -41,7 +42,7 @@ async def render_pokemon_summary(ctx, row):
     held = item_name(poke["held_item"]) if poke.get("held_item") else "None"
     ability_text = f"**{poke.get('ability', 'Unknown')}**{ha_tag}"
     nature_str = nature_text(poke["nature"])
-    species = row["pokemon_name"].replace("-", " ").title() if row.get("nickname") else poke["name"]
+    species = species_label(row["pokemon_name"]) if row.get("nickname") else poke["name"]
     title_name = shown_name(row.get("nickname"), species)
     embed = discord.Embed(
         title=f"#{poke['id']} {title_name} {gender_tag(poke.get('gender'))}{shiny_tag} (Level {poke['level']})",
