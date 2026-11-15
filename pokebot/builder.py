@@ -1,0 +1,339 @@
+"""Builds battle-ready Pokemon dicts from API data or database rows; move lists and learnsets."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import random
+
+from pokebot.api import TACKLE, get_evolution_chain, get_move, get_pokemon_base, get_species, normalize_name
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, MAX_LEVEL
+from pokebot.engine.core import fresh_volatile, mega_info
+from pokebot.engine.damage import dynamic_power
+from pokebot.engine.stats import apply_stats, exp_for_level, generate_random_ivs
+from pokebot.evs import clean_evs
+from pokebot.formchange import form_label, form_slug
+from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_LABELS
+from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_POWER_MOVES, VARIABLE_POWER_MOVES, max_pp, pp_left
+
+
+OWNED_COLS = ("id, user_id, pokemon_id, pokemon_name, level, moves, ivs, evs, friendship, exp, nature, shiny, "
+              "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form")
+
+
+NON_LEVEL_EVOLUTION_LEVEL = 30     # a Pokemon whose line has NO level-up evolution to leave by is treated as "leaves at 30"
+                                   # (only used for the upper band of pre-evolutions, e.g. Eevee spawns up to 29)
+
+
+def gender_tag(gender):
+    """Text-only gender marker for embeds: "(M)", "(F)" or "" for genderless."""
+    return f"({gender})" if gender in (GENDER_MALE, GENDER_FEMALE) else ""
+
+
+def shown_name(nickname, species):
+    """\"Sparky (Pikachu)\" for a nicknamed Pokemon, plain \"Pikachu\" otherwise."""
+    return f"{nickname} ({species})" if nickname else species
+
+
+def move_line(m):
+    if not m:
+        return "- Unknown"
+    slug = m.get("slug", "")
+    dmg_class = m.get("class", "physical")
+    power = m.get("power", 0)
+    acc = m.get("accuracy")
+    type_class = f"{m['type']} ({dmg_class.capitalize()})"
+
+    if slug in UNSPECIFIED_POWER_MOVES:
+        pwr_str = "Var PWR"
+    elif slug in CONDITIONAL_DOUBLE_MOVES:
+        pwr_str = f"{CONDITIONAL_DOUBLE_MOVES[slug][0]} PWR"
+    elif power:
+        pwr_str = f"{power} PWR"
+    else:
+        pwr_str = "-"
+    acc_str = f"{acc}% Acc" if acc else "Never Miss"
+
+    effects = []
+    if m.get("stat_changes"):
+        st_desc = [f"{'+' if sc['change'] > 0 else ''}{sc['change']} {STAT_LABELS.get(sc['stat'], sc['stat'].upper())}"
+                   for sc in m["stat_changes"]]
+        target = "self" if m.get("stat_target") == "user" else "target"
+        chance = m.get("stat_chance", 100)
+        effects.append(f"{f'{chance}% ' if chance < 100 else ''}{', '.join(st_desc)} ({target})")
+    if m.get("status_effect"):
+        names = {"par": "Paralyze", "brn": "Burn", "psn": "Poison", "tox": "Badly Poison", "slp": "Sleep",
+                 "conf": "Confuse", "frz": "Freeze"}
+        effects.append(f"{m.get('effect_chance') or 100}% {names.get(m['status_effect'], m['status_effect'].title())}")
+    if m.get("flinch_chance"):
+        effects.append(f"{m['flinch_chance']}% Flinch")
+    if m.get("recoil_max"):
+        effects.append(f"Recoil {int(m['recoil_max'] * 100)}% max HP")
+    if m.get("drain", 0) > 0:
+        effects.append(f"Drain {m['drain']}%")
+    elif m.get("drain", 0) < 0:
+        effects.append(f"Recoil {abs(m['drain'])}% of damage")
+    if m.get("crit_rate", 0) >= 3:
+        effects.append("Always Crit")
+    elif m.get("crit_rate", 0) > 0:
+        effects.append("High Crit")
+    if m.get("min_hits", 1) > 1:
+        effects.append(f"Hits {m['min_hits']}-{m['max_hits']}x")
+    if m.get("priority", 0):
+        effects.append(f"{m['priority']:+d} Priority")
+    if slug in SOUND_MOVES:
+        effects.append("Bypasses Substitute")
+    if slug in CONDITIONAL_DOUBLE_MOVES:
+        effects.append(CONDITIONAL_DOUBLE_MOVES[slug][2])
+    elif slug == "echoed-voice":
+        effects.append("PWR +40 each consecutive turn (max 200)")
+    elif slug == "triple-axel":
+        effects.append("Hits up to 3x (20/40/60 PWR)")
+    elif slug == "triple-kick":
+        effects.append("Hits up to 3x (10/20/30 PWR)")
+    elif slug in ("grass-knot", "low-kick"):
+        effects.append("PWR scales with target weight")
+    elif slug in ("flail", "reversal"):
+        effects.append("PWR increases as user HP drops")
+    elif slug in ("eruption", "water-spout"):
+        effects.append("PWR increases with higher user HP")
+    elif slug in ("heavy-slam", "heat-crash"):
+        effects.append("PWR scales with weight ratio")
+    elif slug in ("gyro-ball", "electro-ball"):
+        effects.append("PWR scales with speed difference")
+
+    desc_text = f" | {', '.join(effects)}" if effects else ""
+    return f"- **{m['name']}** ({type_class} | {pwr_str} | {acc_str} | PP {max_pp(m)}){desc_text}"
+
+
+def move_label(move, att=None, dfn=None, field=None):
+    """Button text of a move. With `att` it also shows the PP left, e.g. "Roost (Status) 8/8"."""
+    pp = f" {pp_left(att, move)}/{max_pp(move)}" if att is not None and move.get("slug") != "struggle" else ""
+    if move["class"] == "status":
+        return f"{move['name']} (Status){pp}"
+    slug = move.get("slug", "")
+    if slug in VARIABLE_POWER_MOVES:
+        if att and dfn:
+            return f"{move['name']} ({dynamic_power(move, att, dfn, field)} PWR*){pp}"
+        return f"{move['name']} (Var PWR){pp}"
+    if move.get("power"):
+        return f"{move['name']} ({move['power']} PWR){pp}"
+    return f"{move['name']} (Fixed){pp}"
+
+
+def safe_json(raw, fallback=None):
+    if not raw:
+        return fallback if fallback is not None else {}
+    try:
+        return json.loads(raw)
+    except Exception:
+        return fallback if fallback is not None else {}
+
+
+async def default_moves(base, level):
+    names = [n for lvl, n in sorted(((l, n) for n, l in base["levelup"].items() if 0 < l <= level), reverse=True)]
+    found = []
+    for i in range(0, len(names), 8):
+        batch = await asyncio.gather(*(get_move(n) for n in names[i:i + 8]))
+        found += [m for m in batch if m]
+        if len(found) >= 4:
+            break
+    found = found[:4]
+    if not any(m["class"] != "status" for m in found):
+        found = found[:3] + [dict(TACKLE)]
+    return found
+
+
+async def load_moves(entries):
+    slugs = [e.get("slug") if isinstance(e, dict) else e for e in (entries or [])]
+    result = await asyncio.gather(*(get_move(s) for s in slugs if s))
+    return [m for m in result if m][:4]
+
+
+def learnable_names(poke):
+    lv = [n for l, n in sorted(((l, n) for n, l in poke["levelup"].items() if 0 < l <= poke["level"]), reverse=True)]
+    return lv + [n for n in poke["other_moves"] if n not in lv]
+
+
+def build_move_entries(poke, fetched):
+    active = {m["slug"] for m in poke["moves"]}
+    levelup, other = [], []
+    for m in fetched:
+        if not m or m["slug"] in active:
+            continue
+        lvl = poke["levelup"].get(m["slug"], 0)
+        if 0 < lvl <= poke["level"]:
+            levelup.append((lvl, m))
+        else:
+            other.append(m)
+    levelup.sort(key=lambda x: (x[0], x[1]["name"]))
+    other.sort(key=lambda m: (-m["power"], m["name"]))
+    return [m for lvl, m in levelup] + other
+
+
+async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
+                        shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
+                        held_item=None, evs=None, dex_id=None):
+    base = await get_pokemon_base(key)
+    if not base:
+        return None
+    species = await get_species(base["species"]) or {}
+    growth = species.get("growth", "medium")
+    level = max(1, min(MAX_LEVEL, level))
+    # Legendary / mythical / paradox / Ultra Beast Pokemon are born with 3 random stats at 31 (only when the IVs are rolled
+    # here, never when a stored Pokemon is loaded back).
+    is_legend = base["id"] in ALL_LEGENDARY_MYTHICAL_SET or bool(species.get("legendary"))
+    ivs = ivs or generate_random_ivs(perfect=3 if is_legend else 0)
+    evs = clean_evs(evs)
+    if nature not in NATURES:
+        nature = random.choice(list(NATURES))
+
+    std_abs = base.get("std_abilities") or ["Overgrow"]
+    ha_abs = base.get("hidden_abilities") or []
+    if ability is None:
+        if ha_abs and random.randint(1, 100) == 1:
+            ability, is_hidden_ability = random.choice(ha_abs), True
+        else:
+            ability, is_hidden_ability = random.choice(std_abs), False
+    else:
+        is_hidden_ability = bool(is_hidden_ability)
+
+    gr = species.get("gender_rate", 4)
+    if gender not in (GENDER_MALE, GENDER_FEMALE, GENDER_NONE):
+        gender = GENDER_NONE if gr == -1 else (GENDER_FEMALE if random.randint(1, 8) <= gr else GENDER_MALE)
+
+    not_fully_evolved = False
+    if species.get("evolution_chain"):
+        _chain = await get_evolution_chain(species["evolution_chain"])
+        _node = find_evolution_node(_chain, normalize_name(base["species"])) if _chain else None
+        not_fully_evolved = bool(_node and _node.get("evolves_to"))
+
+    move_list = await load_moves(moves) if moves else []
+    if not move_list:
+        move_list = await default_moves(base, level)
+
+    poke = {
+        "id": dex_id or base["id"], "db_id": db_id, "name": base["species"].capitalize(),
+        "label": base["species"].capitalize(), "level": level,
+        "species": base["species"], "forms": {"base": base}, "form": "base", "form_temp": False,
+        "mega_info": None, "mega_done": False,
+        "exp": exp if exp and exp > 0 else exp_for_level(growth, level),
+        "growth": growth, "base_exp": base["base_exp"],
+        "capture_rate": species.get("capture_rate", 190), "is_legendary": is_legend,
+        "base_stage": species.get("base_stage", True),
+        "nature": nature, "base_stats": base["stats"], "ivs": ivs, "evs": evs,
+        "ev_yield": dict(base.get("ev_yield") or {}), "weight": base["weight"],
+        "friendship": friendship, "types": list(base["types"]), "base_types": list(base["types"]), "shiny": shiny,
+        "ability": ability, "original_ability": ability, "is_hidden_ability": is_hidden_ability, "gender": gender,
+        "held_item": held_item, "start_item": held_item, "transform_backup": None,
+        "not_fully_evolved": not_fully_evolved,
+        "levelup": base["levelup"], "other_moves": base["other"],
+        "front_sprite": (base["front_shiny"] if shiny and base["front_shiny"] else base["front"]),
+        "back_sprite": (base["back_shiny"] if shiny and base["back_shiny"] else base["back"]),
+        "status": None, "status_turns": 0, "side": "player", **fresh_volatile(),
+        "moves": move_list, "pp": {m["slug"]: max_pp(m) for m in move_list},
+    }
+    apply_stats(poke, heal_to_full=True)
+    return poke
+
+
+async def pokemon_from_row(row):
+    ivs = safe_json(row["ivs"])
+    form = row.get("form")
+    poke = await build_pokemon(
+        (form_slug(row["pokemon_id"], form) if form else None) or row["pokemon_id"], dex_id=row["pokemon_id"], level=row["level"] or 1, ivs=ivs,
+        friendship=row["friendship"] if row["friendship"] is not None else 70,
+        exp=row["exp"] or 0, nature=row["nature"], shiny=bool(row["shiny"]),
+        moves=safe_json(row["moves"], []), db_id=row["id"],
+        ability=row["ability"] or None, is_hidden_ability=row["is_hidden_ability"], gender=row["gender"] or None,
+        held_item=row.get("held_item"), evs=safe_json(row.get("evs")))
+
+    if poke and form and form_label(row["pokemon_id"], form):
+        poke["form_label"] = form_label(row["pokemon_id"], form)
+    if poke and row.get("nickname"):        # a nicknamed Pokemon is called by its nickname in battle logs and sprites
+        poke["nickname"] = poke["name"] = poke["label"] = row["nickname"]
+    return poke
+
+
+async def attach_forms(poke):
+    """Pre-fetches every alternate form a Pokemon can take in this battle, so the synchronous engine never needs the
+    network. A form that fails to load is skipped (the Pokemon just behaves as if it did not exist)."""
+    species, forms = poke["species"], poke["forms"]
+    wanted = dict(BATTLE_FORMS.get(species, {}))
+    if species == "minior":
+        wanted["core"] = forms["base"]["name"].replace("-meteor", "")
+    info = mega_info(poke)
+    poke["mega_info"] = info
+    if info:
+        wanted["mega"] = info["form"]
+    if not wanted:
+        return poke
+    results = await asyncio.gather(*(get_pokemon_base(slug) for slug in wanted.values()))
+    for key, data in zip(wanted, results):
+        if data:
+            forms[key] = data
+    if info and "mega" not in forms:
+        poke["mega_info"] = None
+    return poke
+
+
+async def moves_learned_between(poke, old_level, new_level):
+    names = [n for n, l in poke["levelup"].items() if old_level < l <= new_level]
+    res = await asyncio.gather(*(get_move(n) for n in names))
+    return [m for m in res if m]
+
+
+def find_evolution_node(node, name):
+    if not node:
+        return None
+    if normalize_name(node["species"]["name"]) == name:
+        return node
+    for child in node.get("evolves_to", []):
+        res = find_evolution_node(child, name)
+        if res:
+            return res
+    return None
+
+
+def find_with_parent(node, name, parent=None):
+    """(node, parent node) for `name` inside an evolution chain, or (None, None)."""
+    if not node:
+        return None, None
+    if normalize_name(node["species"]["name"]) == name:
+        return node, parent
+    for child in node.get("evolves_to", []):
+        found, par = find_with_parent(child, name, node)
+        if found:
+            return found, par
+    return None, None
+
+
+def path_to(node, name, trail=None):
+    """Chain nodes from the root of an evolution chain down to `name` (inclusive), or None when it is not in the chain."""
+    trail = (trail or []) + [node]
+    if normalize_name(node["species"]["name"]) == name:
+        return trail
+    for child in node.get("evolves_to", []):
+        found = path_to(child, name, trail)
+        if found:
+            return found
+    return None
+
+
+def min_obtainable_level(chain, name, floor=2):
+    """Lowest level a species can be at in the wild: a level-up evolution sets it (Kirlia 20), while a stone / trade /
+    friendship / other evolution adds nothing, so the species can exist as soon as its pre-evolution can (Gallade from a
+    male Kirlia + Dawn Stone = 20). Walks the whole line, so a stone evolving from a stone evolution inherits both."""
+    path = path_to(chain, normalize_name(name)) if chain else None
+    level = floor
+    for node in (path or [])[1:]:
+        arrive = _evo_level(node.get("evolution_details"))
+        if arrive:
+            level = max(level, arrive)
+    return level
+
+
+def _evo_level(details):
+    """Lowest level-up level among an evolution's requirements, or None when it is not level based."""
+    levels = [d["min_level"] for d in details or [] if d.get("min_level")]
+    return min(levels) if levels else None

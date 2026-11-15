@@ -1,0 +1,144 @@
+"""SQLite connection helper, schema creation and tiny settings helpers."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+
+from contextlib import contextmanager
+
+from pokebot.config import DB_NAME
+
+
+class DBRow(dict):
+    """sqlite row that supports row["col"], row[0] AND row.get("col") (sqlite3.Row has no .get)."""
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+def _row_factory(cursor, row):
+    return DBRow((d[0], v) for d, v in zip(cursor.description, row))
+
+
+@contextmanager
+def db():
+    """Short-lived SQLite connection manager with auto-commit / rollback."""
+    conn = sqlite3.connect(DB_NAME, timeout=10)
+    conn.row_factory = _row_factory
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+POKEDEX_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS pokedex (
+        user_id INTEGER NOT NULL,
+        id INTEGER NOT NULL,
+        pokemon_id INTEGER NOT NULL,
+        pokemon_name TEXT NOT NULL,
+        level INTEGER DEFAULT 1,
+        exp INTEGER DEFAULT 0,
+        moves TEXT,
+        ivs TEXT,
+        evs TEXT,
+        nature TEXT DEFAULT 'Hardy',
+        friendship INTEGER DEFAULT 70,
+        slot INTEGER,
+        box_slot INTEGER,
+        shiny INTEGER DEFAULT 0,
+        ability TEXT,
+        is_hidden_ability INTEGER DEFAULT 0,
+        gender TEXT DEFAULT '-',
+        held_item TEXT,
+        capture_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        nickname TEXT,
+        form TEXT,
+        PRIMARY KEY (user_id, id),
+        UNIQUE (user_id, slot),
+        UNIQUE (user_id, box_slot),
+        CHECK ((slot IS NULL) <> (box_slot IS NULL)),
+        CHECK (slot IS NULL OR slot BETWEEN 1 AND 6),
+        CHECK (box_slot IS NULL OR box_slot >= 1),
+        FOREIGN KEY (user_id) REFERENCES trainers (user_id)
+    )"""
+# Every trainer owns their own group of Pokemon: the key is (user_id, id) and `id` counts 1, 2, 3... per trainer (never
+# reused, see trainers.next_poke_id). A Pokemon is in exactly one place: a party slot (`slot`, 1-6) or a box slot
+# (`box_slot`, 1, 2, 3...). Box slots are stored, so releasing the Pokemon in slot 2 leaves slot 3 where it is.
+# `form` is the alternate form picked with a form item (e.g. "heat" for Rotom), NULL for the normal form.
+
+TRAINERS_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS trainers (
+        user_id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        coins INTEGER DEFAULT 100,
+        registration_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        pvp_wins INTEGER DEFAULT 0,
+        pvp_losses INTEGER DEFAULT 0,
+        exp_share INTEGER DEFAULT 0,
+        next_poke_id INTEGER DEFAULT 1
+    )"""
+
+OTHER_SCHEMAS = (
+    """CREATE TABLE IF NOT EXISTS items (
+        user_id INTEGER NOT NULL, item_slug TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, item_slug))""",
+    """CREATE TABLE IF NOT EXISTS legend_spawns (
+        window INTEGER NOT NULL, user_id INTEGER NOT NULL, pokemon_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'assigned', PRIMARY KEY (window, user_id))""",
+    """CREATE TABLE IF NOT EXISTS legend_channels (
+        guild_id INTEGER PRIMARY KEY, channel_id INTEGER NOT NULL, last_window INTEGER DEFAULT 0)""",
+    "CREATE TABLE IF NOT EXISTS api_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL)",
+    # language per Discord user: lang 'en'/'es'; manual = 1 when chosen with !language (auto-detection never overwrites it)
+    "CREATE TABLE IF NOT EXISTS user_lang (user_id INTEGER PRIMARY KEY, lang TEXT NOT NULL, manual INTEGER DEFAULT 0)",
+)
+
+# Columns added after the tables above were first shipped: databases that already exist get them added on startup.
+# Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
+ADDED_COLUMNS = {
+    "pokedex": {"form": "TEXT"},
+}
+
+
+def init_db():
+    """Creates the tables (if missing) and adds the columns listed in ADDED_COLUMNS to an existing database."""
+    with db() as conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute(TRAINERS_SCHEMA)
+        conn.execute(POKEDEX_SCHEMA)
+        for statement in OTHER_SCHEMAS:
+            conn.execute(statement)
+        for table, columns in ADDED_COLUMNS.items():
+            existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+            for column, definition in columns.items():
+                if column not in existing:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def exp_share_enabled(user_id):
+    """True when the trainer switched the Exp. Share on (off by default)."""
+    with db() as conn:
+        row = conn.execute("SELECT exp_share FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    return bool(row and row["exp_share"])
+
+
+def set_exp_share(user_id, value):
+    with db() as conn:
+        conn.execute("UPDATE trainers SET exp_share = ? WHERE user_id = ?", (int(bool(value)), user_id))
+
+
+def disk_get(key):
+    with db() as conn:
+        row = conn.execute("SELECT body FROM api_cache WHERE key = ?", (key,)).fetchone()
+    return (True, json.loads(row[0])) if row else (False, None)
+
+
+def disk_set(key, value):
+    with db() as conn:
+        conn.execute("INSERT OR REPLACE INTO api_cache (key, body) VALUES (?, ?)", (key, json.dumps(value)))

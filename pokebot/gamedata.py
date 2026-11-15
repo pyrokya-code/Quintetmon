@@ -1,0 +1,164 @@
+"""Static game data: types, Mega stones, forms, natures, stat names, weather and field-effect tables."""
+
+from __future__ import annotations
+
+import discord
+
+
+ALL_TYPE_NAMES = ["Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Ground", "Flying",
+                  "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"]
+
+
+# ---- Forms ---------------------------------------------------------------------------------------------
+# Mega stone -> (base species, PokeAPI form slug). Adding a new Mega is one line here (the stone item and its shop
+# entry are generated from this table).
+MEGA_STONES = {
+    "venusaurite": ("venusaur", "venusaur-mega"), "charizardite-x": ("charizard", "charizard-mega-x"),
+    "charizardite-y": ("charizard", "charizard-mega-y"), "blastoisinite": ("blastoise", "blastoise-mega"),
+    "beedrillite": ("beedrill", "beedrill-mega"), "pidgeotite": ("pidgeot", "pidgeot-mega"),
+    "alakazite": ("alakazam", "alakazam-mega"), "slowbronite": ("slowbro", "slowbro-mega"),
+    "gengarite": ("gengar", "gengar-mega"), "kangaskhanite": ("kangaskhan", "kangaskhan-mega"),
+    "pinsirite": ("pinsir", "pinsir-mega"), "gyaradosite": ("gyarados", "gyarados-mega"),
+    "aerodactylite": ("aerodactyl", "aerodactyl-mega"), "mewtwonite-x": ("mewtwo", "mewtwo-mega-x"),
+    "mewtwonite-y": ("mewtwo", "mewtwo-mega-y"), "ampharosite": ("ampharos", "ampharos-mega"),
+    "steelixite": ("steelix", "steelix-mega"), "scizorite": ("scizor", "scizor-mega"),
+    "heracronite": ("heracross", "heracross-mega"), "houndoominite": ("houndoom", "houndoom-mega"),
+    "tyranitarite": ("tyranitar", "tyranitar-mega"), "sceptilite": ("sceptile", "sceptile-mega"),
+    "blazikenite": ("blaziken", "blaziken-mega"), "swampertite": ("swampert", "swampert-mega"),
+    "gardevoirite": ("gardevoir", "gardevoir-mega"), "sablenite": ("sableye", "sableye-mega"),
+    "mawilite": ("mawile", "mawile-mega"), "aggronite": ("aggron", "aggron-mega"),
+    "medichamite": ("medicham", "medicham-mega"), "manectite": ("manectric", "manectric-mega"),
+    "sharpedonite": ("sharpedo", "sharpedo-mega"), "cameruptite": ("camerupt", "camerupt-mega"),
+    "altarianite": ("altaria", "altaria-mega"), "banettite": ("banette", "banette-mega"),
+    "absolite": ("absol", "absol-mega"), "glalitite": ("glalie", "glalie-mega"),
+    "salamencite": ("salamence", "salamence-mega"), "metagrossite": ("metagross", "metagross-mega"),
+    "latiasite": ("latias", "latias-mega"), "latiosite": ("latios", "latios-mega"),
+    "lopunnite": ("lopunny", "lopunny-mega"), "garchompite": ("garchomp", "garchomp-mega"),
+    "lucarionite": ("lucario", "lucario-mega"), "abomasite": ("abomasnow", "abomasnow-mega"),
+    "galladite": ("gallade", "gallade-mega"), "audinite": ("audino", "audino-mega"),
+    "diancite": ("diancie", "diancie-mega"),
+}
+
+
+# Primal Reversion happens automatically on entry while holding the orb.
+PRIMAL_ORBS = {"red-orb": ("groudon", "groudon-primal"), "blue-orb": ("kyogre", "kyogre-primal")}
+
+
+# Mega Rayquaza needs no stone, only the move.
+MEGA_BY_MOVE = {"rayquaza": ("rayquaza-mega", "dragon-ascent")}
+
+
+MEGA_STONE_PRICE, PRIMAL_ORB_PRICE = 8000, 20000
+
+
+# Primal weathers never time out and are only cleared when their holder leaves the field.
+PRIMAL_ABILITIES = {"sun": "desolate-land", "rain": "primordial-sea", "wind": "delta-stream"}
+
+
+# Ability-driven battle forms: species -> {form key: PokeAPI form slug}. Forms that fail to load are simply skipped.
+BATTLE_FORMS = {
+    "mimikyu": {"busted": "mimikyu-busted"}, "eiscue": {"noice": "eiscue-noice"},
+    "aegislash": {"blade": "aegislash-blade"}, "darmanitan": {"zen": "darmanitan-zen"},
+    "wishiwashi": {"school": "wishiwashi-school"}, "morpeko": {"hangry": "morpeko-hangry"},
+    "castform": {"sunny": "castform-sunny", "rainy": "castform-rainy", "snowy": "castform-snowy"},
+    "cramorant": {"gulping": "cramorant-gulping", "gorging": "cramorant-gorging"},
+    "minior": {},        # the Core form slug depends on the colour, resolved in attach_forms()
+}
+
+
+# Forms that revert to the normal form when the Pokemon switches out (the rest last until the battle ends).
+TEMP_FORMS = {"blade", "zen", "school", "sunny", "rainy", "snowy", "hangry", "gulping", "gorging"}
+
+
+FORM_BADGES = {"mega": "MEGA", "busted": "BUSTED", "noice": "NOICE FACE", "blade": "BLADE", "zen": "ZEN",
+               "school": "SCHOOL", "core": "CORE", "hangry": "HANGRY", "sunny": "SUNNY", "rainy": "RAINY",
+               "snowy": "SNOWY", "gulping": "GULPING", "gorging": "GORGING"}
+
+
+# Gender is stored as plain text: "M", "F" or "-" (genderless).
+GENDER_MALE, GENDER_FEMALE, GENDER_NONE = "M", "F", "-"
+
+
+NATURES = {
+    "Hardy":   {"plus": None, "minus": None},   "Lonely":  {"plus": "attack", "minus": "defense"},
+    "Brave":   {"plus": "attack", "minus": "speed"},     "Adamant": {"plus": "attack", "minus": "special-attack"},
+    "Naughty": {"plus": "attack", "minus": "special-defense"}, "Bold":    {"plus": "defense", "minus": "attack"},
+    "Docile":  {"plus": None, "minus": None},   "Relaxed": {"plus": "defense", "minus": "speed"},
+    "Impish":  {"plus": "defense", "minus": "special-attack"}, "Lax":     {"plus": "defense", "minus": "special-defense"},
+    "Timid":   {"plus": "speed", "minus": "attack"},     "Hasty":   {"plus": "speed", "minus": "defense"},
+    "Serious": {"plus": None, "minus": None},   "Jolly":   {"plus": "speed", "minus": "special-attack"},
+    "Naive":   {"plus": "speed", "minus": "special-defense"}, "Modest":  {"plus": "special-attack", "minus": "attack"},
+    "Mild":    {"plus": "special-attack", "minus": "defense"}, "Quiet":   {"plus": "special-attack", "minus": "speed"},
+    "Bashful": {"plus": None, "minus": None},   "Rash":    {"plus": "special-attack", "minus": "special-defense"},
+    "Calm":    {"plus": "special-defense", "minus": "attack"}, "Gentle":  {"plus": "special-defense", "minus": "defense"},
+    "Sassy":   {"plus": "special-defense", "minus": "speed"}, "Careful": {"plus": "special-defense", "minus": "special-attack"},
+    "Quirky":  {"plus": None, "minus": None},
+}
+
+
+STAT_KEYS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"]
+
+
+MAX_EV_PER_STAT = 252
+
+
+MAX_EV_TOTAL = 510
+
+
+# Battle stat stages use the SHORT keys below.
+STAGE_KEYS = ("atk", "def", "spa", "spd", "spe", "acc", "eva")
+
+
+STAT_NAME_MAP = {
+    "hp": "hp", "attack": "atk", "defense": "def",
+    "special-attack": "spa", "special-defense": "spd", "speed": "spe",
+    "accuracy": "acc", "evasion": "eva",
+}
+
+
+STAT_LABELS = {
+    "hp": "HP", "attack": "Atk", "defense": "Def", "special-attack": "SpA",
+    "special-defense": "SpD", "speed": "Spe", "acc": "Acc", "eva": "Eva",
+    "atk": "Atk", "def": "Def", "spa": "SpA", "spd": "SpD", "spe": "Spe",
+}
+
+
+CRIT_CHANCES = [1 / 24, 1 / 8, 1 / 2, 1.0]          # Gen 7+ crit stages
+
+
+TYPE_BUTTON_STYLES = {
+    "Water": discord.ButtonStyle.primary, "Ice": discord.ButtonStyle.primary,
+    "Flying": discord.ButtonStyle.primary, "Dragon": discord.ButtonStyle.primary,
+    "Grass": discord.ButtonStyle.success, "Bug": discord.ButtonStyle.success,
+    "Poison": discord.ButtonStyle.success, "Fire": discord.ButtonStyle.danger,
+    "Electric": discord.ButtonStyle.danger, "Fighting": discord.ButtonStyle.danger,
+}
+
+
+WEATHER_NAMES = {
+    "rain": "Rain", "sun": "Harsh Sunlight",
+    "sand": "Sandstorm", "snow": "Snow", "wind": "Strong Winds",
+    "electric": "Electric Terrain", "grassy": "Grassy Terrain",
+    "psychic": "Psychic Terrain", "misty": "Misty Terrain",
+}
+
+
+WEATHER_END = {
+    "rain": "The rain stopped.", "sun": "The sunlight faded.",
+    "sand": "The sandstorm subsided.", "snow": "The snow stopped.", "wind": "The mysterious strong winds dissipated.",
+    "electric": "The electric terrain faded.", "grassy": "The grassy terrain faded.",
+    "psychic": "The psychic terrain faded.", "misty": "The misty terrain faded.",
+}
+
+
+SIDE_TIMERS = [("reflect", "Reflect"), ("light-screen", "Light Screen"), ("aurora-veil", "Aurora Veil"),
+               ("safeguard", "Safeguard"), ("mist", "Mist"), ("tailwind", "Tailwind")]
+
+
+SIDE_TURNS = {"reflect": 5, "light-screen": 5, "aurora-veil": 5, "safeguard": 5, "mist": 5, "tailwind": 4}
+
+
+STATUS_IMMUNE_TYPES = {
+    "brn": ("Fire",), "psn": ("Poison", "Steel"), "tox": ("Poison", "Steel"),
+    "par": ("Electric",), "frz": ("Ice",), "slp": (), "conf": (),
+}

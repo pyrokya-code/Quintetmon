@@ -1,0 +1,177 @@
+"""Wild encounter generation: routes, rarity tiers, species and level selection."""
+
+from __future__ import annotations
+
+import asyncio
+import random
+
+from pokebot.api import cached_lookup, get_evolution_chain, get_pokemon_base, get_species, normalize_name
+from pokebot.builder import NON_LEVEL_EVOLUTION_LEVEL, _evo_level, build_pokemon, find_with_parent, min_obtainable_level
+from pokebot.config import (
+    ALL_LEGENDARY_MYTHICAL_SET,
+    API,
+    BASE_STAGE_SPREAD,
+    DEFAULT_ROUTE,
+    FINAL_STAGE_SPREAD,
+    LEGENDARY_LEVEL,
+    LOGGER,
+    MAX_POKEDEX_ID,
+    NON_LEVEL_MIN_SPAWN,
+    RARITY_BATCH,
+    RARITY_CAPTURE_RATE,
+    RARITY_ORDER,
+    RARITY_ROUNDS,
+    RARITY_WEIGHTS,
+    ROUTES,
+    ROUTE_ALIASES,
+    SHINY_ODDS,
+    SINGLE_STAGE_SPREAD,
+    WILD_MAX_LEVEL,
+    WILD_MIN_LEVEL,
+)
+from pokebot.gamedata import ALL_TYPE_NAMES
+
+
+def wild_level_range(chain, species_name, bst):
+    """(lowest, highest) wild level for a species, from where it sits in its evolution line:
+    first stages stop right before they evolve, middle stages span their own stage, final stages start where they are
+    reached, and species that never evolve scale with their base stat total."""
+    node, parent = find_with_parent(chain, normalize_name(species_name)) if chain else (None, None)
+    children = (node or {}).get("evolves_to") or []
+    if node is None or (parent is None and not children):
+        lo = min(WILD_MAX_LEVEL, max(WILD_MIN_LEVEL, (bst - 250) // 10))
+        return lo, min(WILD_MAX_LEVEL, lo + SINGLE_STAGE_SPREAD)
+    arrive = _evo_level(node.get("evolution_details")) if parent is not None else None
+    # Level-up evolutions arrive at their own level. Anything else (stone, trade, friendship, "other"...) arrives as soon
+    # as the pre-evolution can exist, so it spawns from the lowest level it can really be obtained at.
+    reachable = arrive or (min_obtainable_level(chain, normalize_name(species_name), NON_LEVEL_MIN_SPAWN) if parent is not None else None)
+    if children:
+        leave_levels = [lv for lv in (_evo_level(c.get("evolution_details")) for c in children) if lv]
+        leave = min(leave_levels) if leave_levels else NON_LEVEL_EVOLUTION_LEVEL
+        hi = max(WILD_MIN_LEVEL, leave - 1)
+        lo = reachable if reachable else max(WILD_MIN_LEVEL, hi - BASE_STAGE_SPREAD)
+        return min(lo, hi), hi
+    lo = min(WILD_MAX_LEVEL, reachable or WILD_MIN_LEVEL)
+    return lo, min(WILD_MAX_LEVEL, lo + FINAL_STAGE_SPREAD)
+
+
+def rarity_of(species_id, species):
+    """Hidden rarity tier of a species (never shown to players)."""
+    if species_id in ALL_LEGENDARY_MYTHICAL_SET or (species or {}).get("legendary"):
+        return "legendary"
+    rate = (species or {}).get("capture_rate", 190)
+    return next(tier for tier, threshold in RARITY_CAPTURE_RATE if rate >= threshold)
+
+
+TYPE_POOL_CACHE = {}
+
+
+def _slim_type_pool(data):
+    ids = set()
+    for entry in data.get("pokemon", []):
+        try:
+            pid = int(entry["pokemon"]["url"].rstrip("/").rsplit("/", 1)[-1])
+        except (KeyError, ValueError):
+            continue
+        if pid <= MAX_POKEDEX_ID:               # ids above that are alternate forms (Megas, regionals...)
+            ids.add(pid)
+    return sorted(ids)
+
+
+async def type_pool(type_name):
+    key = normalize_name(type_name)
+    return await cached_lookup(TYPE_POOL_CACHE, "typepool1", key, f"{API}/type/{key}", _slim_type_pool) or []
+
+
+def find_route(text):
+    """Route dict for a route key / alias / plain type name (English or Spanish), or None.
+    A type name that is not the only type of a themed route opens a single-type trail: `fairy` is Fairy types only."""
+    key = normalize_name(text or DEFAULT_ROUTE)
+    from pokebot.locales.aliases_es import ROUTE_ALIASES as ROUTE_ALIASES_ES, TYPE_ALIASES as TYPE_ALIASES_ES
+    folded = key.replace("-", "")
+    key = ROUTE_ALIASES.get(key, ROUTE_ALIASES_ES.get(folded, key))
+    if key in ROUTES:
+        return {"key": key, **ROUTES[key]}
+    type_name = next((t for t in ALL_TYPE_NAMES if t.lower() == key), None) or TYPE_ALIASES_ES.get(folded)
+    if type_name:
+        return {"key": type_name.lower(), "name": f"{type_name} Trail", "desc": f"{type_name} types.", "types": [type_name]}
+    return None
+
+
+async def route_pool(route):
+    """Species ids that can appear on the route. A type list that fails to load raises instead of quietly widening the
+    pool to every species (which is how off-type Pokemon could show up on a typed route)."""
+    types = route.get("types")
+    if not types:
+        return list(range(1, MAX_POKEDEX_ID + 1))
+    lists = await asyncio.gather(*(type_pool(t) for t in types))
+    for t, ids in zip(types, lists):
+        if not ids:
+            raise RuntimeError(f"Could not load the {t} species list for route {route.get('key')}")
+    return sorted(set().union(*lists))
+
+
+async def pick_species_id(pool, tier):
+    """Species id of the rolled rarity tier from `pool`; settles for the closest tier the pool offers."""
+    if tier == "legendary":
+        legends = [i for i in pool if i in ALL_LEGENDARY_MYTHICAL_SET]
+        if legends:
+            return random.choice(legends)
+        tier = "very_rare"
+    remaining = [i for i in pool if i not in ALL_LEGENDARY_MYTHICAL_SET]
+    random.shuffle(remaining)
+    seen = {}
+    for _ in range(RARITY_ROUNDS):
+        batch, remaining = remaining[:RARITY_BATCH], remaining[RARITY_BATCH:]
+        if not batch:
+            break
+        specs = await asyncio.gather(*(get_species(i) for i in batch))
+        for i, sp in zip(batch, specs):
+            t = rarity_of(i, sp) if sp else None
+            if t and t != "legendary":
+                seen[i] = t
+        matches = [i for i, t in seen.items() if t == tier]
+        if matches:
+            return random.choice(matches)
+    if seen:
+        rank = RARITY_ORDER.index
+        best = min(set(seen.values()), key=lambda t: (abs(rank(t) - rank(tier)), rank(t)))
+        return random.choice([i for i, t in seen.items() if t == best])
+    return random.choice([i for i in pool if i not in ALL_LEGENDARY_MYTHICAL_SET] or pool)
+
+
+async def generate_wild(route=None, max_level=None):
+    """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
+    `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
+    band is above the cap are re-rolled a few times, and if none fits the level is simply clamped."""
+    route = route or find_route(DEFAULT_ROUTE)
+    shiny = random.randint(1, SHINY_ODDS) == 1
+    pool = await route_pool(route)
+    has_legendary = any(i in ALL_LEGENDARY_MYTHICAL_SET for i in pool)
+    tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
+    attempts = 6 if max_level else 3
+    for attempt in range(attempts):
+        tier = random.choices(tiers, weights=[RARITY_WEIGHTS[t] for t in tiers], k=1)[0]
+        species_id = await pick_species_id(pool, tier)
+        base = await get_pokemon_base(species_id)
+        if not base:
+            continue
+        if species_id in ALL_LEGENDARY_MYTHICAL_SET:
+            level = LEGENDARY_LEVEL
+        else:
+            species = await get_species(base["species"]) or {}
+            chain = await get_evolution_chain(species.get("evolution_chain"))
+            lo, hi = wild_level_range(chain, base["species"], sum(base["stats"].values()))
+            if max_level and lo > max_level and attempt < attempts - 1:
+                continue                                  # too strong for this party: pick another species
+            if max_level:                                 # first fix the ceiling, then roll inside the allowed band
+                hi = max(1, min(hi, max_level))
+                lo = min(lo, hi)
+            level = random.randint(lo, hi)
+        poke = await build_pokemon(species_id, level=level, shiny=shiny)
+        wanted = {t.lower() for t in route.get("types") or []}
+        if poke and wanted and not wanted & {t.lower() for t in poke["types"]}:
+            LOGGER.warning("Route %s rolled %s (%s): wrong type, re-rolling", route.get("key"), poke["name"], poke["types"])
+            continue                                      # last line of defence: a typed route never serves off-type mons
+        return poke
+    return None

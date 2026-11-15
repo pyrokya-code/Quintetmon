@@ -1,0 +1,331 @@
+"""Move metadata tables (flags, categories, special-case sets) and the `make_move` factory."""
+
+from __future__ import annotations
+
+
+# Stat changes applied to the user/target. Overrides PokeAPI where the API data is missing or unreliable.
+# (chance for secondary effects still comes from the API, e.g. Charge Beam 70%, Fiery Dance 50%)
+STATIC_STAT_CHANGES = {
+    "draco-meteor": ([("spa", -2)], "user"), "overheat": ([("spa", -2)], "user"),
+    "leaf-storm": ([("spa", -2)], "user"), "fleur-cannon": ([("spa", -2)], "user"),
+    "psycho-boost": ([("spa", -2)], "user"), "superpower": ([("atk", -1), ("def", -1)], "user"),
+    "close-combat": ([("def", -1), ("spd", -1)], "user"), "hammer-arm": ([("spe", -1)], "user"),
+    "dragon-ascent": ([("def", -1), ("spd", -1)], "user"),
+    "v-create": ([("def", -1), ("spd", -1), ("spe", -1)], "user"),
+    "armor-cannon": ([("def", -1), ("spd", -1)], "user"), "spin-out": ([("spe", -2)], "user"),
+    "make-it-rain": ([("spa", -1)], "user"), "headlong-rush": ([("def", -1), ("spd", -1)], "user"),
+    "hyperspace-fury": ([("def", -1)], "user"), "clanging-scales": ([("def", -1)], "user"),
+    "scale-shot": ([("spe", 1), ("def", -1)], "user"),
+    "flame-charge": ([("spe", 1)], "user"), "trailblaze": ([("spe", 1)], "user"),
+    "rapid-spin": ([("spe", 1)], "user"), "power-up-punch": ([("atk", 1)], "user"),
+    "charge-beam": ([("spa", 1)], "user"), "fiery-dance": ([("spa", 1)], "user"),
+    "torch-song": ([("spa", 1)], "user"),
+    "swords-dance": ([("atk", 2)], "user"), "dragon-dance": ([("atk", 1), ("spe", 1)], "user"),
+    "nasty-plot": ([("spa", 2)], "user"), "calm-mind": ([("spa", 1), ("spd", 1)], "user"),
+    "bulk-up": ([("atk", 1), ("def", 1)], "user"), "agility": ([("spe", 2)], "user"),
+    "rock-polish": ([("spe", 2)], "user"), "autotomize": ([("spe", 2)], "user"),
+    "shift-gear": ([("atk", 1), ("spe", 2)], "user"),
+    "quiver-dance": ([("spa", 1), ("spd", 1), ("spe", 1)], "user"),
+    "iron-defense": ([("def", 2)], "user"), "acid-armor": ([("def", 2)], "user"),
+    "barrier": ([("def", 2)], "user"), "amnesia": ([("spd", 2)], "user"),
+    "tail-glow": ([("spa", 3)], "user"), "cotton-guard": ([("def", 3)], "user"),
+    "shell-smash": ([("atk", 2), ("spa", 2), ("spe", 2), ("def", -1), ("spd", -1)], "user"),
+    "coil": ([("atk", 1), ("def", 1), ("acc", 1)], "user"), "work-up": ([("atk", 1), ("spa", 1)], "user"),
+    "hone-claws": ([("atk", 1), ("acc", 1)], "user"), "cosmic-power": ([("def", 1), ("spd", 1)], "user"),
+    "defend-order": ([("def", 1), ("spd", 1)], "user"), "minimize": ([("eva", 2)], "user"),
+    "double-team": ([("eva", 1)], "user"), "harden": ([("def", 1)], "user"), "withdraw": ([("def", 1)], "user"),
+    "howl": ([("atk", 1)], "user"), "sharpen": ([("atk", 1)], "user"), "meditate": ([("atk", 1)], "user"),
+    "growth": ([("atk", 1), ("spa", 1)], "user"), "victory-dance": ([("atk", 1), ("def", 1), ("spe", 1)], "user"),
+    "growl": ([("atk", -1)], "target"), "tail-whip": ([("def", -1)], "target"), "leer": ([("def", -1)], "target"),
+    "string-shot": ([("spe", -2)], "target"), "screech": ([("def", -2)], "target"),
+    "scary-face": ([("spe", -2)], "target"), "fake-tears": ([("spd", -2)], "target"),
+    "metal-sound": ([("spd", -2)], "target"), "charm": ([("atk", -2)], "target"),
+    "feather-dance": ([("atk", -2)], "target"), "captivate": ([("spa", -2)], "target"),
+    "sweet-scent": ([("eva", -2)], "target"), "defog": ([("eva", -1)], "target"),
+    "noble-roar": ([("atk", -1), ("spa", -1)], "target"), "tickle": ([("atk", -1), ("def", -1)], "target"),
+    "confide": ([("spa", -1)], "target"), "eerie-impulse": ([("spa", -2)], "target"),
+    "sand-attack": ([("acc", -1)], "target"), "smokescreen": ([("acc", -1)], "target"),
+    "flash": ([("acc", -1)], "target"), "kinesis": ([("acc", -1)], "target"),
+    "cotton-spore": ([("spe", -2)], "target"), "play-nice": ([("atk", -1)], "target"),
+    "baby-doll-eyes": ([("atk", -1)], "target"), "swagger": ([("atk", 2)], "target"),
+    "flatter": ([("spa", 1)], "target"),
+}
+
+
+DYNAMIC_POWER_MOVES = {"return", "frustration", "echoed-voice", "triple-axel", "triple-kick", "grass-knot", "low-kick", "heavy-slam", "heat-crash"}
+
+
+RECHARGE_MOVES = {"hyper-beam", "giga-impact", "blast-burn", "frenzy-plant", "hydro-cannon",
+                  "rock-wrecker", "roar-of-time", "eternabeam", "prismatic-laser", "meteor-assault"}
+
+
+TRAPPING_MOVES = {"bind", "fire-spin", "whirlpool", "sand-tomb", "wrap", "clamp",
+                  "magma-storm", "infestation", "snap-trap"}
+
+
+ALWAYS_CRIT_MOVES = {"wicked-blow", "flower-trick", "frost-breath", "storm-throw", "surging-strikes"}
+
+
+TWO_HIT_MOVES = {"tachyon-cutter", "double-iron-bash", "double-kick", "dual-wingbeat", "dual-chop",
+                 "dragon-darts", "bonemerang", "double-hit", "twineedle", "gear-grind"}
+
+
+SELF_KO_MOVES = {"explosion", "self-destruct", "misty-explosion"}
+
+
+COUNTER_MOVES = {"counter": "physical", "mirror-coat": "special", "metal-burst": "both"}
+
+
+TWO_TURN_MOVES = {"solar-beam", "solar-blade", "razor-wind", "skull-bash", "sky-attack", "freeze-shock",
+                  "ice-burn", "meteor-beam", "electro-shot", "fly", "dig", "dive", "bounce",
+                  "phantom-force", "shadow-force"}
+
+
+SEMI_INVULNERABLE = {"fly": "fly", "bounce": "bounce", "dig": "dig", "dive": "dive",
+                     "phantom-force": "phantom-force", "shadow-force": "shadow-force"}
+
+
+# moves that CAN hit a semi-invulnerable target
+SEMI_INV_HITS = {
+    "fly": {"thunder", "hurricane", "gust", "twister", "sky-uppercut", "smack-down"},
+    "bounce": {"thunder", "hurricane", "gust", "twister", "sky-uppercut", "smack-down"},
+    "dig": {"earthquake", "fissure", "magnitude", "bulldoze"},
+    "dive": {"surf", "whirlpool"},
+}
+
+
+CHARGE_BOOSTS = {"meteor-beam": [("spa", 1)], "skull-bash": [("def", 1)], "electro-shot": [("spa", 1)]}
+
+
+PIVOT_MOVES = {"u-turn", "volt-switch", "flip-turn", "parting-shot", "baton-pass", "chilly-reception", "teleport"}
+
+
+POWDER_MOVES = {"sleep-powder", "stun-spore", "poison-powder", "spore", "cotton-spore", "powder"}
+
+
+FORCE_SWITCH_DAMAGE = {"dragon-tail", "circle-throw"}
+
+
+CLEARS_HAZARDS = {"rapid-spin", "mortal-spin"}
+
+
+FIRST_TURN_ONLY = {"fake-out", "first-impression"}
+
+
+HP_RECOIL = {"steel-beam": 0.5, "mind-blown": 0.5, "chloroblast": 0.5}      # % of MAX hp (not of damage)
+
+
+CRASH_MOVES = {"jump-kick", "high-jump-kick"}                              # lose 1/2 max HP on miss
+
+
+RAMPAGE_MOVES = {"outrage", "thrash", "petal-dance", "raging-fury"}
+
+
+THAW_MOVES = {"flame-wheel", "sacred-fire", "flare-blitz", "fusion-flare", "scald", "steam-eruption",
+              "burn-up", "scorching-sands", "pyro-ball", "matcha-gotcha"}
+
+
+PROTECT_BREAKERS = {"phantom-force", "shadow-force", "feint", "hyperspace-fury", "hyperspace-hole", "mighty-cleave"}
+
+
+SCREEN_BREAKERS = {"brick-break", "psychic-fangs", "raging-bull"}
+
+
+HAZARD_ON_HIT = {"ceaseless-edge": "spikes", "stone-axe": "stealth-rock"}
+
+
+LOSE_TYPE_MOVES = {"burn-up": "Fire", "double-shock": "Electric"}
+
+
+SUCKER_MOVES = {"sucker-punch", "thunderclap"}
+
+
+THREE_HIT_POWER_INCREASE_MOVES = {
+    "triple-axel": [20, 40, 60],
+    "triple-kick": [10, 20, 30],
+    "population-bomb": [20] * 10,
+}
+
+
+SOUND_MOVES = {
+    "round", "hyper-voice", "bug-buzz", "snore", "uproar", "boomburst", "chatter",
+    "disarming-voice", "echoed-voice", "relic-song", "overdrive", "howl", "roar",
+    "sing", "grass-whistle", "metal-sound", "screech", "supersonic", "parting-shot",
+    "torch-song", "alluring-voice", "sparkling-aria", "clanging-scales", "clangorous-soul",
+    "perish-song", "growl", "eerie-spell", "noble-roar", "confide", "psychic-noise", "snarl",
+}
+
+
+WIND_MOVES = {"hurricane", "heat-wave", "bleakwind-storm", "sandsear-storm", "springtide-storm", "wildbolt-storm",
+              "blizzard", "icy-wind", "twister", "air-cutter", "gust", "petal-blizzard", "fairy-wind", "razor-wind"}
+
+
+DANCE_MOVES = {"dragon-dance", "swords-dance", "quiver-dance", "feather-dance", "fiery-dance", "petal-dance",
+               "revelation-dance", "victory-dance", "aqua-step", "lunar-dance", "teeter-dance"}
+
+
+SLICING_MOVES = {"air-slash", "cut", "slash", "night-slash", "psyblade", "bitter-blade", "sacred-sword", "secret-sword",
+                 "razor-shell", "solar-blade", "stone-axe", "aqua-cutter", "population-bomb", "cross-poison",
+                 "x-scissor", "leaf-blade", "psycho-cut", "fury-cutter", "ceaseless-edge", "kowtow-cleave",
+                 "tachyon-cutter", "mighty-cleave", "razor-leaf", "air-cutter"}
+
+
+PUNCHING_MOVES = {"fire-punch", "ice-punch", "thunder-punch", "bullet-punch", "mach-punch", "drain-punch",
+                  "shadow-punch", "focus-punch", "hammer-arm", "power-up-punch", "rage-fist", "surging-strikes",
+                  "wicked-blow", "plasma-fists", "jet-punch", "double-iron-bash", "comet-punch", "dynamic-punch",
+                  "mega-punch", "meteor-mash", "sky-uppercut", "ice-hammer"}
+
+
+BITING_MOVES = {"bite", "crunch", "thunder-fang", "ice-fang", "fire-fang", "poison-fang", "psychic-fangs",
+                "hyper-fang", "fishious-rend", "jaw-lock"}
+
+
+BULLET_MOVES = {"shadow-ball", "sludge-bomb", "energy-ball", "electro-ball", "gyro-ball", "focus-blast",
+                "aura-sphere", "pollen-puff", "pyro-ball", "rock-wrecker", "acid-spray", "zap-cannon",
+                "seed-bomb", "mud-bomb", "octazooka", "weather-ball", "magnet-bomb", "egg-bomb", "barrage",
+                "bullet-seed", "ice-ball", "searing-shot", "beak-blast"}
+
+
+PULSE_MOVES = {"dark-pulse", "dragon-pulse", "water-pulse", "aura-sphere", "terrain-pulse", "origin-pulse"}
+
+
+# Physical moves that do NOT make contact (PokeAPI has no contact flag, so we keep a list).
+NON_CONTACT_PHYSICAL = {
+    "earthquake", "rock-slide", "rock-blast", "stone-edge", "rock-tomb", "rock-throw", "rock-wrecker",
+    "bullet-seed", "icicle-spear", "icicle-crash", "pin-missile", "poison-sting", "twineedle", "barrage",
+    "bone-rush", "bone-club", "bonemerang", "egg-bomb", "magnitude", "bulldoze", "fissure", "razor-leaf",
+    "seed-bomb", "gunk-shot", "psycho-cut", "aqua-cutter", "dragon-darts", "poltergeist", "shadow-bone",
+    "ice-shard", "diamond-storm", "smack-down", "thousand-arrows", "thousand-waves", "precipice-blades",
+    "explosion", "self-destruct", "fling", "flower-trick", "freeze-shock", "triple-dive", "order-up",
+    "barb-barrage", "mountain-gale", "spike-cannon", "attack-order", "leaf-tornado", "scale-shot",
+    "magnet-bomb", "mud-shot", "steel-beam", "lands-wrath", "pyro-ball", "sandsear-storm",
+}
+
+
+# Special moves that DO make contact
+SPECIAL_CONTACT = {"draining-kiss", "grass-knot", "infestation", "petal-dance", "trump-card", "wring-out",
+                   "electro-drift", "lick"}
+
+
+UNSPECIFIED_POWER_MOVES = {
+    "grass-knot", "low-kick", "flail", "reversal", "eruption", "water-spout",
+    "heavy-slam", "heat-crash", "gyro-ball", "electro-ball", "stored-power",
+    "power-trip", "punishment", "wring-out", "crush-grip", "return", "frustration", "echoed-voice",
+    "triple-axel", "triple-kick", "last-respects", "payback", "bolt-beak", "fishious-rend",
+    "rising-voltage", "terrain-pulse",
+}
+
+
+CONDITIONAL_DOUBLE_MOVES = {
+    "acrobatics": (55, 110, "Double PWR (110) - no held items"),
+    "assurance": (60, 120, "Double PWR (120) if target already damaged"),
+    "facade": (70, 140, "Double PWR (140) if status condition"),
+    "hex": (65, 130, "Double PWR (130) if target status condition"),
+    "venoshock": (65, 130, "Double PWR (130) if target poisoned"),
+    "brine": (65, 130, "Double PWR (130) if target HP <= 50%"),
+    "retaliate": (70, 140, "Double PWR (140) if ally fainted last turn"),
+    "avalanche": (60, 120, "Double PWR (120) if user took damage"),
+    "revenge": (60, 120, "Double PWR (120) if user took damage"),
+    "barb-barrage": (60, 120, "Double PWR (120) if target poisoned"),
+    "infernal-parade": (60, 120, "Double PWR (120) if target status condition"),
+    "weather-ball": (50, 100, "Double PWR (100) in active weather, type changes"),
+}
+
+
+VARIABLE_POWER_MOVES = UNSPECIFIED_POWER_MOVES | set(CONDITIONAL_DOUBLE_MOVES.keys())
+
+
+AILMENT_TO_STATUS = {
+    "paralysis": "par", "burn": "brn", "poison": "psn", "sleep": "slp", "confusion": "conf", "freeze": "frz",
+}
+
+
+# "level" = user level, "half" = half of target's current HP, "ohko" = one-hit KO, "endeavor" = HP gap
+FIXED_DAMAGE = {"dragon-rage": 40, "sonic-boom": 20, "night-shade": "level", "seismic-toss": "level",
+                "super-fang": "half", "natures-madness": "half", "ruination": "half", "endeavor": "endeavor",
+                "fissure": "ohko", "guillotine": "ohko", "horn-drill": "ohko", "sheer-cold": "ohko"}
+
+
+SLUG_EFFECTS = {
+    "rain-dance": ("weather", "rain"), "sunny-day": ("weather", "sun"),
+    "sandstorm": ("weather", "sand"), "hail": ("weather", "snow"), "snowscape": ("weather", "snow"),
+    "chilly-reception": ("weather", "snow"),
+    "electric-terrain": ("terrain", "electric"), "grassy-terrain": ("terrain", "grassy"),
+    "psychic-terrain": ("terrain", "psychic"), "misty-terrain": ("terrain", "misty"),
+    "reflect": ("screen", "reflect"), "light-screen": ("screen", "light-screen"),
+    "aurora-veil": ("screen", "aurora-veil"), "safeguard": ("screen", "safeguard"),
+    "mist": ("screen", "mist"), "tailwind": ("screen", "tailwind"),
+    "trick-room": ("field", "trick-room"), "spikes": ("hazard", "spikes"),
+    "toxic-spikes": ("hazard", "toxic-spikes"), "stealth-rock": ("hazard", "stealth-rock"),
+    "sticky-web": ("hazard", "sticky-web"), "defog": ("clear-hazards", None),
+    "ingrain": ("ingrain", None), "aqua-ring": ("aqua-ring", None),
+    "perish-song": ("perish-song", None), "belly-drum": ("belly-drum", None),
+    "recover": ("heal", 0.5), "roost": ("heal", 0.5), "soft-boiled": ("heal", 0.5),
+    "milk-drink": ("heal", 0.5), "slack-off": ("heal", 0.5), "heal-order": ("heal", 0.5),
+    "life-dew": ("heal", 0.25), "synthesis": ("heal", "sun-based"),
+    "morning-sun": ("heal", "sun-based"), "moonlight": ("heal", "sun-based"), "shore-up": ("heal", "sand-based"),
+    "rest": ("rest", None), "substitute": ("substitute", None), "protect": ("protect", "protect"),
+    "detect": ("protect", "protect"), "spiky-shield": ("protect", "spiky-shield"),
+    "baneful-bunker": ("protect", "baneful-bunker"), "obstruct": ("protect", "obstruct"),
+    "silk-trap": ("protect", "silk-trap"), "kings-shield": ("protect", "kings-shield"),
+    "burning-bulwark": ("protect", "burning-bulwark"),
+    "endure": ("volatile", "endure"), "focus-energy": ("volatile", "focus_energy"),
+    "taunt": ("volatile", "taunt"), "torment": ("volatile", "torment"),
+    "disable": ("volatile", "disable"), "encore": ("volatile", "encore"), "attract": ("volatile", "attract"),
+    "toxic": ("ailment", "tox"), "yawn": ("ailment", "yawn"), "leech-seed": ("ailment", "seed"),
+    "roar": ("force-switch", None), "whirlwind": ("force-switch", None),
+    "teleport": ("teleport", None), "baton-pass": ("baton-pass", None), "parting-shot": ("stats", None),
+    "wish": ("wish", None), "haze": ("haze", None), "pain-split": ("pain-split", None),
+    "heal-bell": ("cure-team", None), "aromatherapy": ("cure-team", None),
+    "mean-look": ("block", None), "block": ("block", None), "spider-web": ("block", None),
+}
+
+
+# effects that are aimed at the opposing Pokemon (so Protect / accuracy / Substitute / immunities apply)
+FOE_KINDS = {"ailment", "force-switch", "block", "pain-split", "swagger"}
+
+
+SELF_VOLATILES = {"endure", "focus_energy"}
+
+
+_MOVE_DEFAULTS = {
+    "slug": "", "name": "", "power": 0, "accuracy": 100, "type": "Normal", "class": "physical",
+    "min_hits": 1, "max_hits": 1, "drain": 0, "crit_rate": 0, "flinch_chance": 0, "priority": 0,
+    "is_recharge": False, "is_trapping": False, "self_ko": False, "stat_target": None, "stat_chance": 100,
+    "stat_changes": [], "status_effect": None, "effect_chance": 0,
+    "effect": None, "arg": None, "target": "target", "fixed": None, "counter": None, "two_turn": False,
+    "pivot": False, "pass_stats": False, "force_switch": False, "clears_hazards": False,
+    "first_turn_only": False, "recoil_max": 0, "is_slicing": False, "is_punching": False,
+    "is_biting": False, "is_bullet": False, "is_pulse": False, "makes_contact": True, "pp": 10,
+}
+
+
+def make_move(**kw):
+    move = {k: (list(v) if isinstance(v, list) else v) for k, v in _MOVE_DEFAULTS.items()}
+    move.update(kw)
+    return move
+
+
+# ---- PP ----------------------------------------------------------------------------------------------------
+# For now every Pokemon starts a battle with the MAXIMUM PP of each move (base PP with all three PP Ups: base x 8/5,
+# e.g. Roost 5 -> 8, Flamethrower 15 -> 24). The remaining PP lives in the battle dict `p["pp"]` ({move slug: PP left}),
+# is filled lazily the first time a move is looked at (so moves learned mid-battle just work) and is not saved to the
+# database: it is full again at the start of every battle. Struggle never uses PP.
+def max_pp(move):
+    return (move.get("pp") or _MOVE_DEFAULTS["pp"]) * 8 // 5
+
+
+def pp_left(p, move):
+    return p.setdefault("pp", {}).setdefault(move["slug"], max_pp(move))
+
+
+def spend_pp(p, move):
+    if move.get("slug") == "struggle":
+        return
+    p["pp"][move["slug"]] = max(0, pp_left(p, move) - 1)
+
+
+# Celebrate: the "does nothing" move. PokeAPI has no effect data for it, so the engine gets a hand-made entry.
+# It is what the EV Tower dummies know (see pokebot/evtower.py): a turn spent on Celebrate can never hurt the player.
+CELEBRATE = make_move(slug="celebrate", name="Celebrate", power=0, accuracy=None, type="Normal",
+                      **{"class": "status"}, effect="celebrate", target="user", makes_contact=False)

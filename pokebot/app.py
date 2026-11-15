@@ -1,0 +1,48 @@
+"""Loads every feature module (importing a module registers its commands / events on `bot`) and starts the bot."""
+from __future__ import annotations
+
+import importlib
+import os
+from dotenv import load_dotenv
+
+from pokebot.bot import bot
+from pokebot.config import TOKEN
+from pokebot.config import LOGGER
+from pokebot.database import init_db
+from pokebot.items import refund_removed_items
+
+FEATURE_MODULES = (
+    "pokebot.cmds.trainer",
+    "pokebot.cmds.collection",
+    "pokebot.cmds.moves",
+    "pokebot.cmds.shop",
+    "pokebot.cmds.forms",
+    "pokebot.cmds.pokedex",
+    "pokebot.cmds.evolution",
+    "pokebot.cmds.wild",
+    "pokebot.cmds.evtower",
+    "pokebot.cmds.admin",              # also loads custom/content.py (your moves, abilities, Pokemon, Megas)
+    "pokebot.trading",
+    "pokebot.pvp",
+    "pokebot.legendary",
+)
+
+
+def load_features():
+    for name in FEATURE_MODULES:
+        importlib.import_module(name)
+    from pokebot.locales.aliases_es import apply_command_aliases
+    apply_command_aliases(bot)            # Spanish command names (!caja, !equipo, !tienda ...)
+
+
+def main():
+    load_dotenv()
+    TOKEN = os.getenv("DISCORD_TOKEN")
+    if not TOKEN:
+        raise SystemExit("Set the DISCORD_TOKEN environment variable before starting the bot.")
+    load_features()
+    init_db()
+    refunds = refund_removed_items()          # medicine / X items / EV berries no longer exist: pay owners back
+    if refunds:
+        LOGGER.info("Refunded removed items to %d trainer(s): %d coins in total", len(refunds), sum(refunds.values()))
+    bot.run(TOKEN)
