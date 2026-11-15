@@ -1,0 +1,94 @@
+"""!box: sort:<order> (with filters), First / Last buttons, header in English and Spanish."""
+import asyncio, json
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot.bot import bot
+from pokebot.boxfilter import parse_box_args, sort_rows
+from pokebot.i18n import install_hooks, set_pref, tr_embed, use_user
+
+
+def run(coro): return asyncio.new_event_loop().run_until_complete(coro)
+
+
+class Ctx:
+    def __init__(self, uid=61): self.author = Obj(id=uid, name="boxer", display_name="boxer"); self.guild = None; self.sent = []
+    async def send(self, content=None, **kw): self.sent.append((content, kw))
+
+
+IV = lambda n: json.dumps({k: n for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")})
+# box slot, dex, name, level, nature, ability, shiny, ivs
+MONS = [(1, 25, "Pikachu", 30, "Timid", "Static", 0, IV(10)),
+        (2, 1, "Bulbasaur", 5, "Adamant", "Overgrow", 1, IV(31)),
+        (3, 150, "Mewtwo", 70, "Modest", "Pressure", 0, IV(20)),
+        (4, 25, "Pikachu", 12, "Bold", "Lightning Rod", 0, IV(0))]
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (61, 'boxer', 0)")
+    for i, (box, dex, name, lvl, nature, ability, shiny, ivs) in enumerate(MONS, start=1):
+        c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
+                  "box_slot, shiny, ability, gender) VALUES (61, ?, ?, ?, ?, 0, '[]', ?, '{}', ?, 70, ?, ?, ?, '-')",
+                  (i, dex, name, lvl, ivs, nature, box, shiny, ability))
+    rows = c.execute("SELECT * FROM pokedex WHERE user_id = 61").fetchall()
+
+slots = lambda text: [r["box_slot"] for r in sort_rows(rows, parse_box_args(text))]
+
+# ---- every order, its default direction, flipping it, and the Spanish words ----
+assert slots("") == [1, 2, 3, 4]
+assert slots("sort:level") == [3, 1, 4, 2]                 # highest first
+assert slots("sort:level:asc") == [2, 4, 1, 3]
+assert slots("orden:nivel") == slots("sort:lvl") == slots("sort:level")
+assert slots("sort:dex") == [2, 1, 4, 3]                   # ties (two #25) keep box slot order
+assert slots("sort:dex:desc") == [3, 1, 4, 2]
+assert slots("sort:name") == [2, 3, 1, 4]
+assert slots("sort:nature") == [2, 4, 3, 1]                # Adamant, Bold, Modest, Timid
+assert slots("orden:habilidad") == [4, 2, 3, 1]            # Lightning Rod, Overgrow, Pressure, Static
+assert slots("sort:iv") == [2, 3, 1, 4]
+assert slots("sort:shiny")[0] == 2
+assert slots("sort:recent") == [4, 3, 2, 1]
+flt = parse_box_args("pikachu sort:level 2")               # filters, order and page together
+assert flt.include == ["pikachu"] and flt.sort == "level" and flt.page == 2
+assert parse_box_args("sort:banana").bad_sort == "banana"
+print("sorting ok")
+
+# ---- the command: sorted lines keep their real Box Slot; unknown order is explained ----
+ctx = Ctx(); run(bot.get_command("box").callback(ctx, args="sort:level"))
+embed, view = ctx.sent[0][1]["embed"], ctx.sent[0][1]["view"]
+lines = embed.fields[0].value.split("\n")
+assert "Box Slot #3" in lines[0] and "Mewtwo" in lines[0] and "Box Slot #2" in lines[-1], lines
+assert "Sorted by **level**, highest first." in embed.description, embed.description
+ctx = Ctx(); run(bot.get_command("box").callback(ctx, args="sort:banana"))
+assert "can't sort by **banana**" in ctx.sent[0][0] and "`level`" in ctx.sent[0][0], ctx.sent
+print("command ok")
+
+# ---- Spanish header (written in Spanish directly) and the rest of the description translated around it ----
+install_hooks(); set_pref(61, "es", True); use_user(61)
+ctx = Ctx(); run(bot.get_command("box").callback(ctx, args="orden:nivel"))
+es = tr_embed(ctx.sent[0][1]["embed"], "es")
+assert "Ordenado por **nivel**, de mayor a menor." in es.description and "Pokémon guardados" in es.description, es.description
+set_pref(61, "en", True); use_user(61)
+print("spanish ok")
+
+# ---- First / Last buttons ----
+from pokebot.views.collection import BoxView
+many = [dict(rows[0], box_slot=i) for i in range(1, 50)]   # 49 Pokemon = 4 pages
+view = BoxView(61, "boxer", many)
+labels = [b.label for b in view.children]
+assert labels == ["<< First", "< Prev", "Next >", "Last >>"], labels
+assert view.first_btn.disabled and view.prev_btn.disabled and not view.last_btn.disabled
+
+
+class Inter:
+    def __init__(self, uid): self.user = Obj(id=uid); self.response = self; self.edited = []
+    async def edit_message(self, **kw): self.edited.append(kw)
+    async def send_message(self, *a, **kw): self.edited.append(("refused", a))
+
+
+run(view.last_btn.callback(Inter(61)))
+assert view.page == 3 and view.last_btn.disabled and view.next_btn.disabled and not view.first_btn.disabled
+run(view.first_btn.callback(Inter(61)))
+assert view.page == 0
+other = Inter(99); run(view.last_btn.callback(other))
+assert view.page == 0 and other.edited[0][0] == "refused"   # someone else's box: nothing moves
+print("BOX TESTS PASSED")

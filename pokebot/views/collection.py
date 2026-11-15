@@ -6,15 +6,16 @@ import math
 
 import discord
 
-from pokebot.i18n import LocalizedView, clamp_text
+from pokebot.i18n import LocalizedView, clamp_text, current_lang
 from pokebot.builder import gender_tag, move_line, shown_name
 
 
 class BoxView(LocalizedView):
     PER_PAGE = 15
 
-    def __init__(self, owner_id, owner_name, rows, start_page=1, filter_text=None, total=None):
+    def __init__(self, owner_id, owner_name, rows, start_page=1, filter_text=None, total=None, sort_text=None):
         super().__init__(timeout=180)
+        self.sort_text = sort_text              # the active `sort:` (a BoxFilter), or None
         self.owner_id = owner_id
         self.owner_name = owner_name
         self.filter_text = filter_text          # description of the active !box filter, if any
@@ -23,26 +24,24 @@ class BoxView(LocalizedView):
         self.pages = max(1, math.ceil(len(rows) / self.PER_PAGE))
         self.page = max(0, min(self.pages - 1, start_page - 1))
 
-        self.prev_btn = discord.ui.Button(
-            label="< Prev",
-            style=discord.ButtonStyle.secondary
-        )
-        self.next_btn = discord.ui.Button(
-            label="Next >",
-            style=discord.ButtonStyle.primary
-        )
+        self.first_btn = discord.ui.Button(label="<< First", style=discord.ButtonStyle.secondary)
+        self.prev_btn = discord.ui.Button(label="< Prev", style=discord.ButtonStyle.secondary)
+        self.next_btn = discord.ui.Button(label="Next >", style=discord.ButtonStyle.primary)
+        self.last_btn = discord.ui.Button(label="Last >>", style=discord.ButtonStyle.secondary)
 
-        self.prev_btn.callback = self.make_flip(-1)
-        self.next_btn.callback = self.make_flip(1)
+        self.first_btn.callback = self.make_goto(lambda page: 0)
+        self.prev_btn.callback = self.make_goto(lambda page: page - 1)
+        self.next_btn.callback = self.make_goto(lambda page: page + 1)
+        self.last_btn.callback = self.make_goto(lambda page: self.pages - 1)
 
-        self.add_item(self.prev_btn)
-        self.add_item(self.next_btn)
+        for btn in (self.first_btn, self.prev_btn, self.next_btn, self.last_btn):
+            self.add_item(btn)
 
         self.sync_buttons()
 
     def sync_buttons(self):
-        self.prev_btn.disabled = self.page <= 0
-        self.next_btn.disabled = self.page >= self.pages - 1
+        self.first_btn.disabled = self.prev_btn.disabled = self.page <= 0
+        self.next_btn.disabled = self.last_btn.disabled = self.page >= self.pages - 1
 
     def make_embed(self):
         chunk = self.rows[
@@ -67,6 +66,7 @@ class BoxView(LocalizedView):
             description=(
                 (f"**{len(self.rows)} of {self.total} Pokemon match** `{self.filter_text}`. "
                  if self.filter_text else f"**{len(self.rows)} Pokemon stored.** ")
+                + (self.sort_text.describe_sort(current_lang()) if self.sort_text else "")
                 + "Use `!swap <party_slot> <box_slot>` or `!withdraw <box_slot>`."
             ),
             color=discord.Color.purple()
@@ -96,7 +96,8 @@ class BoxView(LocalizedView):
 
         return embed
 
-    def make_flip(self, delta):
+    def make_goto(self, target):
+        """Button callback that moves to target(current page), kept inside the box."""
         async def callback(interaction):
             if interaction.user.id != self.owner_id:
                 await interaction.response.send_message(
@@ -104,10 +105,7 @@ class BoxView(LocalizedView):
                 )
                 return
 
-            self.page = max(
-                0,
-                min(self.pages - 1, self.page + delta)
-            )
+            self.page = max(0, min(self.pages - 1, target(self.page)))
 
             self.sync_buttons()
 
