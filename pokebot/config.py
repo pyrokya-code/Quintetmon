@@ -33,6 +33,11 @@ GIFT_ADMIN_IDS = {int(x) for x in os.getenv("GIFT_ADMIN_IDS", "34821154297990349
 DB_NAME = os.getenv("POKEMON_DB", "pokemon_bot.db")
 
 
+# Daily database backup sent by DM (see backup.py): hour in UTC, and who gets it (empty = the bot's owner)
+BACKUP_HOUR_UTC = int(os.getenv("BACKUP_HOUR_UTC", "6"))
+BACKUP_DM_IDS = {int(x) for x in os.getenv("BACKUP_DM_IDS", "").replace(" ", "").split(",") if x.isdigit()}
+
+
 API = "https://pokeapi.co/api/v2"
 
 

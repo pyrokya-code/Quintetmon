@@ -29,8 +29,10 @@ FEATURE_MODULES = (
 def load_features():
     for name in FEATURE_MODULES:
         importlib.import_module(name)
+    from pokebot.backup import setup_backups
     from pokebot.locales.aliases_es import apply_command_aliases
     from pokebot.slash import setup_slash
+    setup_backups(bot)                    # daily database backup by DM + !backup
     apply_command_aliases(bot)            # Spanish command names (!caja, !equipo, !tienda ...)
     setup_slash(bot)                      # the same commands as /slash commands, also in Spanish
 
@@ -38,6 +40,8 @@ def load_features():
 def main():
     if not TOKEN:
         raise SystemExit("Set the DISCORD_TOKEN environment variable before starting the bot.")
+    from pokebot.backup import restore_pending
+    restore_pending()                     # restore.db.gz uploaded next to the database? it becomes the database now
     load_features()
     init_db()
     renamed = relabel_species_names()         # "Zuper-ampharos" -> "Zuper Ampharos" for Pokemon caught before the fix

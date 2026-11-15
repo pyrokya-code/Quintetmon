@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Quintetmon: the live database and its backups never go to GitHub
+*.db
+*.db-wal
+*.db-shm
+restore.db*
+*.db.gz

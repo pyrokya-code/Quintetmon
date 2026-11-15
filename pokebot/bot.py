@@ -22,10 +22,14 @@ class PokeBot(commands.AutoShardedBot):
         await get_session()
         await sync_slash(self, force=SLASH_SYNC)
         legend_announcer.start()
+        if getattr(self, "daily_backup", None) is not None:
+            self.daily_backup.start()
 
     async def close(self):
         from pokebot.legendary import legend_announcer
         legend_announcer.cancel()
+        if getattr(self, "daily_backup", None) is not None:
+            self.daily_backup.cancel()
         await close_session()
         await super().close()
 
