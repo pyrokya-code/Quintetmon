@@ -1,0 +1,252 @@
+"""Hazards, accuracy / crits / protection and move restrictions."""
+
+from __future__ import annotations
+
+import random
+
+from pokebot.engine.core import (
+    STRUGGLE,
+    ab,
+    change_stages,
+    def_ab,
+    heal_hp,
+    hp_frac,
+    inflict_status,
+    is_grounded,
+    it,
+    lose_hp,
+    side,
+    status_block_reason,
+    wx,
+)
+from pokebot.engine.damage import confusion_damage
+from pokebot.engine.stats import accuracy_stage_mult, get_type_multiplier
+from pokebot.gamedata import CRIT_CHANCES
+from pokebot.items import BERRY_TRIGGER_ITEMS, item_name
+from pokebot.movedata import SEMI_INV_HITS, THAW_MOVES, pp_left
+
+
+def apply_hazards(p, field, log):
+    if p["current_hp"] <= 0 or it(p) == "heavy-duty-boots":
+        return
+    s, mg = side(field, p), ab(p) == "magic-guard"
+    if s["stealth-rock"] and not mg:
+        lose_hp(p, max(1, int(p["max_hp"] * get_type_multiplier("Rock", p["types"]) / 8)), log,
+                f"Pointed stones dug into {p['label']}!")
+    if not is_grounded(p):
+        return
+    if s["spikes"] and not mg:
+        lose_hp(p, max(1, p["max_hp"] // {1: 8, 2: 6, 3: 4}[s["spikes"]]), log, f"{p['label']} was hurt by spikes!")
+    if s["toxic-spikes"]:
+        if "Poison" in p["types"]:
+            s["toxic-spikes"] = 0
+            log.append(f"{p['label']} absorbed the toxic spikes!")
+        else:
+            code = "tox" if s["toxic-spikes"] >= 2 else "psn"
+            if status_block_reason(p, code, field, p) is None:
+                inflict_status(p, code, log)
+    if s["sticky-web"]:
+        log.append(f"{p['label']} was caught in a sticky web!")
+        change_stages(p, p, [{"stat": "spe", "change": -1}], log, field)
+
+
+def check_berry_trigger(p, log):
+    """Oran/Sitrus Berry: heals once when HP drops to 25% or below (50% with Gluttony), then is consumed."""
+    if p["current_hp"] <= 0 or it(p) not in BERRY_TRIGGER_ITEMS:
+        return
+    if hp_frac(p) > (0.5 if ab(p) == "gluttony" else 0.25):
+        return
+    slug = it(p)
+    amount = 10 if slug == "oran-berry" else max(1, p["max_hp"] // 4)
+    if ab(p) == "ripen":
+        amount *= 2
+    heal_hp(p, amount, log, f"{p['label']} ate its {item_name(slug)}!")
+    p["held_item"] = None
+    if ab(p) == "cheek-pouch":
+        heal_hp(p, max(1, p["max_hp"] // 3), log, f"{p['label']}'s Cheek Pouch restored HP!")
+
+
+def hit_check(att, dfn, move, field):
+    slug = move.get("slug", "")
+    if "no-guard" in (ab(att), ab(dfn)):         # No Guard connects even with a semi-invulnerable (Fly / Dig...) target
+        return True
+    inv = dfn.get("invulnerable")
+    if inv:
+        return slug in SEMI_INV_HITS.get(inv, ())
+    acc = move.get("accuracy")
+    if not acc:
+        return True
+    if move.get("fixed") == "ohko":
+        if att["level"] < dfn["level"]:
+            return False
+        return random.randint(1, 100) <= (att["level"] - dfn["level"]) + 30
+    weather = wx(field) if field else None
+    if slug in ("thunder", "hurricane"):
+        if weather == "rain":
+            return True
+        if weather == "sun":
+            acc = 50
+    if slug == "blizzard" and weather == "snow":
+        return True
+    d_hab = def_ab(att, dfn)
+    if d_hab == "wonder-skin" and move["class"] == "status":
+        acc = min(acc, 50)
+    a_stage = 0 if d_hab == "unaware" else att["stat_stages"]["acc"]
+    e_stage = 0 if ab(att) == "unaware" else dfn["stat_stages"]["eva"]
+    eff = acc * accuracy_stage_mult(max(-6, min(6, a_stage - e_stage)))
+    a_hab = ab(att)
+    if a_hab == "compound-eyes":
+        eff *= 1.3
+    if a_hab == "victory-star":
+        eff *= 1.1
+    if a_hab == "hustle" and move["class"] == "physical":
+        eff *= 0.8
+    if (d_hab == "sand-veil" and weather == "sand") or (d_hab == "snow-cloak" and weather == "snow"):
+        eff *= 0.8
+    if d_hab == "tangled-feet" and dfn["confused"] > 0:
+        eff *= 0.5
+    return random.randint(1, 100) <= eff
+
+
+def crit_chance_for(att, dfn, move):
+    if def_ab(att, dfn) in ("battle-armor", "shell-armor"):
+        return 0.0
+    if ab(att) == "merciless" and dfn.get("status") in ("psn", "tox"):
+        return 1.0
+    stage = move.get("crit_rate", 0) + (2 if att["focus_energy"] else 0) + (1 if ab(att) == "super-luck" else 0)
+    return CRIT_CHANCES[min(3, stage)]
+
+
+def contact_protection(att, dfn, move, log, field):
+    prot = dfn.get("protected")
+    if not prot or move["class"] == "status" or not move.get("makes_contact") or ab(att) == "long-reach":
+        return
+    if prot == "baneful-bunker" and status_block_reason(att, "psn", field, dfn) is None:
+        inflict_status(att, "psn", log, dfn)
+    elif prot == "burning-bulwark" and status_block_reason(att, "brn", field, dfn) is None:
+        inflict_status(att, "brn", log, dfn)
+    elif prot == "spiky-shield" and ab(att) != "magic-guard":
+        lose_hp(att, max(1, att["max_hp"] // 8), log, f"{att['label']} was hurt by Spiky Shield!")
+    elif prot == "obstruct":
+        change_stages(dfn, att, [{"stat": "def", "change": -2}], log, field)
+    elif prot == "silk-trap":
+        change_stages(dfn, att, [{"stat": "spe", "change": -1}], log, field)
+    elif prot == "kings-shield":
+        change_stages(dfn, att, [{"stat": "atk", "change": -1}], log, field)
+
+
+def try_protect(att):
+    """Consecutive Protect uses succeed with chance 1/3^n."""
+    n = att["protect_count"]
+    if n > 0 and random.random() > 1 / (3 ** n):
+        att["protect_count"] = 0
+        return False
+    att["protect_count"] += 1
+    att["used_protect"] = True
+    return True
+
+
+def move_blocker(p, move):
+    slug = move["slug"]
+    if p["recharge"]:
+        return None
+    if p["taunt"] > 0 and move["class"] == "status":
+        return "taunted"
+    if p["disable_slug"] == slug and p["disable_turns"] > 0:
+        return "disabled"
+    if p["torment"] and p["last_move"] == slug:
+        return "tormented"
+    if p["encore_turns"] > 0 and p["last_move"] and p["last_move"] != slug:
+        return "encored"
+    if slug == "gigaton-hammer" and p.get("last_move") == "gigaton-hammer":
+        return "gigaton_hammer"
+    return None
+
+
+def forced_move(p):
+    """Moves the Pokemon is locked into: charging, rampaging (Outrage) or Encore."""
+    if p["charging"]:
+        slug = p["charging"]
+    elif p.get("rampage"):
+        slug = p["rampage"][0]
+    elif p["encore_turns"] > 0 and p["last_move"]:
+        slug = p["last_move"]
+    else:
+        return None
+    return next((m for m in p["moves"] if m["slug"] == slug), None)
+
+
+def usable_moves(p):
+    forced = forced_move(p)
+    if forced:
+        return [forced]
+    ok = [m for m in p["moves"] if not move_blocker(p, m) and pp_left(p, m) > 0]      # a move with no PP left can't be picked
+    if it(p) == "assault-vest":
+        ok = [m for m in ok if m["class"] != "status"]
+    return ok or [STRUGGLE]
+
+
+def cancel_charge(p):
+    p["charging"] = None
+    p["invulnerable"] = False
+
+
+def can_act(att, move, log, field):
+    """Runs the 'can this Pokemon move?' checks in game order. Returns False if the turn is lost."""
+    who, slug, hab, st = att["label"], move["slug"], ab(att), att["status"]
+    if att["recharge"]:
+        att["recharge"] = False
+        log.append(f"{who} must recharge!")
+        return False
+    if st == "slp":
+        if att["status_turns"] > 0:
+            att["status_turns"] = max(0, att["status_turns"] - (2 if hab == "early-bird" else 1))
+            log.append(f"{who} is fast asleep.")
+            return False
+        att["status"] = None
+        log.append(f"{who} woke up!")
+    elif st == "frz":
+        if slug in THAW_MOVES or random.random() < 0.2:
+            att["status"] = None
+            log.append(f"{who} thawed out!")
+        else:
+            log.append(f"{who} is frozen solid!")
+            return False
+    if att["flinched"]:
+        att["flinched"] = False
+        log.append(f"{who} flinched and couldn't move!")
+        if hab == "steadfast":
+            change_stages(att, att, [{"stat": "spe", "change": 1}], log, field)
+        return False
+    if hab == "truant":
+        if att["truant_skip"]:
+            att["truant_skip"] = False
+            log.append(f"{who} is loafing around!")
+            return False
+        att["truant_skip"] = True
+    reason = move_blocker(att, move)
+    if reason:
+        text = {"taunted": f"can't use {move['name']} after the taunt!", "disabled": f"{move['name']} is disabled!",
+                "tormented": "can't use the same move twice in a row!", "encored": "must repeat its last move!",
+                "gigaton_hammer": "cannot use Gigaton Hammer twice in a row!"}[reason]
+        log.append(f"{who} {text}")
+        return False
+    if att["confused"] > 0:
+        att["confused"] -= 1
+        if att["confused"] == 0:
+            log.append(f"{who} snapped out of its confusion!")
+        else:
+            log.append(f"{who} is confused!")
+            if random.random() < 1 / 3:
+                dmg = lose_hp(att, confusion_damage(att), log)
+                log.append(f"It hurt itself in its confusion! (-{dmg} HP)")
+                return False
+    if att["infatuated"]:
+        log.append(f"{who} is infatuated!")
+        if random.random() < 0.5:
+            log.append(f"{who} is immobilized by love!")
+            return False
+    if st == "par" and random.random() < 0.25:
+        log.append(f"{who} is paralyzed! It can't move!")
+        return False
+    return True

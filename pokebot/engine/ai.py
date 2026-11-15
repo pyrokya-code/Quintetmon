@@ -1,0 +1,151 @@
+"""Battle state helpers and the wild-Pokemon AI."""
+
+from __future__ import annotations
+
+import math
+import random
+
+from pokebot.engine.core import STOP_EVENTS, avoids_move, foe_side, hp_frac, side, status_block_reason, wx
+from pokebot.engine.execution import hit_damage
+from pokebot.engine.restrictions import forced_move, usable_moves
+from pokebot.engine.stats import exp_for_level
+from pokebot.engine.status_moves import execute_move
+from pokebot.engine.turn import begin_turn, end_turn
+from pokebot.gamedata import SIDE_TIMERS, WEATHER_NAMES
+
+
+def new_side():
+    return {"spikes": 0, "toxic-spikes": 0, "stealth-rock": False, "sticky-web": False,
+            "reflect": 0, "light-screen": 0, "aurora-veil": 0, "safeguard": 0,
+            "mist": 0, "tailwind": 0, "wish": [0, 0]}
+
+
+def new_field(party, opp):
+    return {"weather": None, "weather_turns": 0, "primal": None, "terrain": None, "terrain_turns": 0, "trick_room": 0,
+            "sides": {"player": new_side(), "opp": new_side()},
+            "parties": {"player": party, "opp": [opp]},
+            "active": {"player": party[0], "opp": opp},
+            "events": set(), "turn_open": False, "pending_move": None, "pending_side": None,
+            "ally_fainted": {"player": False, "opp": False}, "ally_fainted_prev": {"player": False, "opp": False},
+            "echoed_voice_count": 0, "echoed_voice_used": False}
+
+
+def exp_progress(p):
+    cur, nxt = exp_for_level(p["growth"], p["level"]), exp_for_level(p["growth"], p["level"] + 1)
+    if nxt <= cur:
+        return 1.0
+    return max(0.0, min(1.0, (p["exp"] - cur) / (nxt - cur)))
+
+
+def trim_log(log):
+    return "\n".join(log[-10:]) if log else "Battle started!"
+
+
+def describe_field(field):
+    parts = []
+    if field.get("weather"):
+        suppressed = " (suppressed)" if wx(field) is None else ""
+        parts.append(f"{WEATHER_NAMES.get(field['weather'], field['weather'])} ({'primal' if field.get('primal') else field['weather_turns']}){suppressed}")
+    if field.get("terrain"):
+        parts.append(f"{WEATHER_NAMES.get(field['terrain'], field['terrain'])} ({field['terrain_turns']})")
+    if field.get("trick_room"):
+        parts.append(f"Trick Room ({field['trick_room']})")
+    names = field.get("names")
+    for key, label in (("player", f"{names['player']} side" if names else "Your side"),
+                       ("opp", f"{names['opp']} side" if names else "Wild side")):
+        s, items = field["sides"][key], []
+        if s["spikes"]:
+            items.append(f"Spikes x{s['spikes']}")
+        if s["toxic-spikes"]:
+            items.append(f"Toxic Spikes x{s['toxic-spikes']}")
+        if s["stealth-rock"]:
+            items.append("Stealth Rock")
+        if s["sticky-web"]:
+            items.append("Sticky Web")
+        for k, name in SIDE_TIMERS:
+            if s[k]:
+                items.append(f"{name} ({s[k]})")
+        if items:
+            parts.append(f"{label}: " + ", ".join(items))
+    return "\n".join(parts)
+
+
+def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0):
+    bonus = {"slp": 2.5, "frz": 2.5, "tox": 1.5, "psn": 1.5, "brn": 1.5, "par": 1.5}.get(status, 1.0) * ball_bonus
+    a = math.floor(((3 * max_hp - 2 * hp) * rate * bonus) / (3 * max_hp))
+    if a * 10 >= 255:        # server tweak: catching is easier than in the main games
+        return 3, True
+    b = math.floor(65535 * (a * 10 / 255) ** 0.25)
+    shakes = sum(1 for _ in range(4) if random.randint(0, 65535) < b)
+    return min(3, shakes), shakes == 4
+
+
+_AI_SCORES = {"volatile": 20, "block": 20, "pain-split": 20, "haze": 20, "wish": 30, "cure-team": 10,
+              "terrain": 30, "ingrain": 15, "aqua-ring": 15, "swagger": 35}
+
+
+def ai_score(att, dfn, move, field):
+    if not move:
+        return 0
+    if move["class"] == "status":
+        kind, hp = move.get("effect"), hp_frac(att)
+        if kind in ("heal", "rest"):
+            return 95 if hp < 0.5 else 0
+        if kind == "ailment":
+            arg = move.get("arg")
+            if arg == "seed":
+                return 0 if dfn.get("seeded") or "Grass" in dfn["types"] else 50
+            if arg == "yawn":
+                return 0 if dfn.get("status") or dfn.get("yawn") else 35
+            return 0 if status_block_reason(dfn, arg, field, att) else 55
+        if kind == "stats":
+            if move.get("target") == "user":
+                return 45 if all(att["stat_stages"][c["stat"]] < 2 for c in move["stat_changes"] if c["change"] > 0) else 0
+            return 30 if all(dfn["stat_stages"][c["stat"]] > -2 for c in move["stat_changes"]) else 0
+        if kind == "weather":
+            return 0 if field.get("weather") == move.get("arg") else 35
+        if kind in ("screen", "field"):
+            return 0 if (move.get("arg") == "trick-room" or side(field, att).get(move.get("arg"))) else 30
+        if kind == "hazard":
+            maxed = foe_side(field, att).get(move["arg"], 0) >= {"spikes": 3, "toxic-spikes": 2}.get(move["arg"], 1)
+            return 25 if not maxed and any(x["current_hp"] > 0 for x in field["parties"]["player"]) else 0
+        if kind == "substitute":
+            return 40 if hp > 0.5 and not att.get("substitute") else 0
+        if kind == "belly-drum":
+            return 45 if hp > 0.6 and att["stat_stages"]["atk"] < 3 else 0
+        if kind == "protect":
+            return 25 if att.get("protect_count", 0) == 0 else 0
+        if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards"):
+            return 0
+        return _AI_SCORES.get(kind, 10)
+    dmg, mult, _ = hit_damage(att, dfn, move, False, field)
+    if dmg <= 0 or mult == 0 or avoids_move(att, dfn, move, field):
+        return 0
+    return max(1, int(dmg * (1.5 if mult >= 2.0 else 1.0)))
+
+
+def choose_ai_move(att, dfn, field):
+    scripted = att.get("scripted_move")           # EV Tower dummies: always their one harmless move, never Struggle
+    if scripted:
+        return scripted
+    options = usable_moves(att)
+    if len(options) == 1:
+        return options[0]
+    scored = [(ai_score(att, dfn, m, field), m) for m in options]
+    best_score, best = max(scored, key=lambda x: x[0])
+    if best_score <= 0:
+        return random.choice(options)
+    if random.random() < 0.7:
+        return best
+    return random.choice([m for score, m in scored if score > 0] or options)
+
+
+def opponent_turn(player, opp, log, field):
+    """The wild Pokemon acts alone (used after catch attempts, fleeing attempts and voluntary switches)."""
+    begin_turn(player, opp, field)
+    if opp["current_hp"] > 0 and player["current_hp"] > 0:
+        move = forced_move(opp) or choose_ai_move(opp, player, field)
+        opp["chosen_move"] = move
+        execute_move(opp, player, move, log, field)
+        if not field["events"] & STOP_EVENTS:
+            end_turn(player, opp, log, field)

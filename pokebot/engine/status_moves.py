@@ -1,0 +1,492 @@
+"""Status move effects."""
+
+from __future__ import annotations
+
+import random
+
+from pokebot.engine.core import (
+    CHARGE_TEXT,
+    ab,
+    active_mons,
+    announce_paradox_boost,
+    can_pivot,
+    change_form,
+    change_stages,
+    def_ab,
+    explain_block,
+    foe_side,
+    force_out,
+    gulp_prey,
+    heal_hp,
+    inflict_status,
+    is_grounded,
+    it,
+    move_type_for,
+    pivot_event,
+    refresh_gas,
+    run_form_checks,
+    set_terrain,
+    set_weather,
+    side,
+    side_key,
+    status_block_reason,
+    wx,
+)
+from pokebot.engine.execution import reach_target, use_attack
+from pokebot.engine.restrictions import can_act, cancel_charge, try_protect
+from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, SIDE_TURNS, STAGE_KEYS, WEATHER_NAMES
+from pokebot.movedata import CHARGE_BOOSTS, DANCE_MOVES, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, spend_pp
+
+
+def _sub_blocks(att, dfn, move):
+    return dfn["substitute"] > 0 and move["slug"] not in SOUND_MOVES and ab(att) != "infiltrator"
+
+
+def _h_stats(att, dfn, move, log, field):
+    tgt = dfn if move["target"] == "target" else att
+    if tgt is dfn and _sub_blocks(att, dfn, move):
+        return False
+    change_stages(att, tgt, move["stat_changes"], log, field)
+    return True
+
+
+def _h_swagger(att, dfn, move, log, field):
+    if _sub_blocks(att, dfn, move):
+        return False
+    change_stages(att, dfn, move["stat_changes"], log, field)
+    reason = status_block_reason(dfn, "conf", field, att)
+    if reason is None:
+        inflict_status(dfn, "conf", log, att)
+    else:
+        explain_block(dfn, reason, log)
+    return True
+
+
+def _h_ailment(att, dfn, move, log, field):
+    arg = move["arg"]
+    if _sub_blocks(att, dfn, move):
+        return False
+    if arg == "seed":
+        if dfn["seeded"] or "Grass" in dfn["types"]:
+            return False
+        dfn["seeded"] = True
+        log.append(f"{dfn['label']} was seeded!")
+    elif arg == "yawn":
+        if dfn["status"] or dfn["yawn"] or status_block_reason(dfn, "slp", field, att):
+            return False
+        dfn["yawn"] = 2
+        log.append(f"{dfn['label']} became drowsy!")
+    else:
+        reason = status_block_reason(dfn, arg, field, att)
+        if reason:
+            explain_block(dfn, reason, log)
+        else:
+            inflict_status(dfn, arg, log, att)
+    return True
+
+
+def _h_heal(att, dfn, move, log, field):
+    frac, w = move["arg"], wx(field)
+    if frac == "sun-based":
+        frac = 2 / 3 if w == "sun" else 0.25 if w in ("rain", "sand", "snow") else 0.5
+    elif frac == "sand-based":
+        frac = 2 / 3 if w == "sand" else 0.5
+    if att["current_hp"] >= att["max_hp"]:
+        return False
+    heal_hp(att, max(1, int(att["max_hp"] * frac)), log, f"{att['label']} restored HP!")
+    if move["slug"] == "roost" and "Flying" in att["types"] and not att["roost_types"]:
+        att["roost_types"] = list(att["types"])
+        att["types"] = [t for t in att["types"] if t != "Flying"] or ["Normal"]
+    return True
+
+
+def _h_rest(att, dfn, move, log, field):
+    if att["current_hp"] >= att["max_hp"] or att["status"] == "slp" or ab(att) in ("insomnia", "vital-spirit", "comatose") \
+            or (is_grounded(att) and field.get("terrain") in ("electric", "misty")):
+        return False
+    att["current_hp"], att["status"], att["status_turns"], att["tox_count"] = att["max_hp"], "slp", 2, 1
+    log.append(f"{att['label']} fell asleep and restored all its HP!")
+    return True
+
+
+def _h_protect(att, dfn, move, log, field):
+    if not try_protect(att):
+        return False
+    att["protected"] = move.get("arg", "protect")
+    log.append(f"{att['label']} protected itself!")
+    return True
+
+
+def _h_weather(att, dfn, move, log, field):
+    w = move["arg"]
+    ok = set_weather(field, w, log, f"{WEATHER_NAMES[w]} began! ({att['label']}'s {move['name']})")
+    if ok:
+        announce_paradox_boost(att, field, log)
+        announce_paradox_boost(dfn, field, log)
+    return ok
+
+
+def _h_terrain(att, dfn, move, log, field):
+    t = move["arg"]
+    ok = set_terrain(field, t, log, f"{WEATHER_NAMES[t]} spread across the battlefield!")
+    if ok:
+        announce_paradox_boost(att, field, log)
+        announce_paradox_boost(dfn, field, log)
+    return ok
+
+
+def _h_screen(att, dfn, move, log, field):
+    key, s = move["arg"], side(field, att)
+    if s[key] > 0 or (key == "aurora-veil" and wx(field) != "snow"):
+        return False
+    s[key] = SIDE_TURNS[key] + (3 if it(att) == "light-clay" else 0)
+    log.append(f"{move['name']} took effect on {att['label']}'s side!")
+    return True
+
+
+def _h_field(att, dfn, move, log, field):
+    if field["trick_room"] > 0:
+        field["trick_room"] = 0
+        log.append("The twisted dimensions returned to normal!")
+    else:
+        field["trick_room"] = 5
+        log.append(f"{att['label']} twisted the dimensions!")
+    return True
+
+
+def _h_hazard(att, dfn, move, log, field):
+    key, s = move["arg"], foe_side(field, att)
+    if key in ("spikes", "toxic-spikes"):
+        if s[key] >= {"spikes": 3, "toxic-spikes": 2}[key]:
+            return False
+        s[key] += 1
+    else:
+        if s[key]:
+            return False
+        s[key] = True
+    log.append(f"{move['name']} was set on the foe's side!")
+    return True
+
+
+def _h_clear_hazards(att, dfn, move, log, field):
+    for s in (side(field, att), foe_side(field, att)):
+        s.update({"spikes": 0, "toxic-spikes": 0, "stealth-rock": False, "sticky-web": False})
+    fs = foe_side(field, att)
+    for k in ("reflect", "light-screen", "aurora-veil", "safeguard", "mist"):
+        fs[k] = 0
+    log.append(f"{att['label']} blew away hazards and barriers!")
+    if move.get("stat_changes") and not _sub_blocks(att, dfn, move):
+        change_stages(att, dfn, move["stat_changes"], log, field)
+    return True
+
+
+def _h_substitute(att, dfn, move, log, field):
+    cost = att["max_hp"] // 4
+    if att["substitute"] > 0 or att["current_hp"] <= cost:
+        return False
+    att["current_hp"] -= cost
+    att["substitute"] = cost
+    log.append(f"{att['label']} put up a substitute! (-{cost} HP)")
+    return True
+
+
+def _h_belly_drum(att, dfn, move, log, field):
+    if att["current_hp"] <= att["max_hp"] // 2 or att["stat_stages"]["atk"] >= 6:
+        return False
+    att["current_hp"] -= att["max_hp"] // 2
+    att["stat_stages"]["atk"] = 6
+    log.append(f"{att['label']} cut its HP and maximised its Attack!")
+    return True
+
+
+def _h_flag(flag, text):
+    def handler(att, dfn, move, log, field):
+        if att[flag]:
+            return False
+        att[flag] = True
+        log.append(text.format(att["label"]))
+        return True
+    return handler
+
+
+def _h_celebrate(att, dfn, move, log, field):
+    log.append(f"Congratulations, {att['label']}!")
+    return True
+
+
+def _h_perish(att, dfn, move, log, field):
+    hit = False
+    for p in (att, dfn):
+        if p["perish"] == 0 and ab(p) != "soundproof":
+            p["perish"] = 4
+            hit = True
+    if hit:
+        log.append("All Pokemon that heard the song will faint in 3 turns!")
+    return hit
+
+
+def _h_volatile(att, dfn, move, log, field):
+    arg = move["arg"]
+    if arg == "endure":
+        if not try_protect(att):
+            return False
+        att["endure"] = True
+        log.append(f"{att['label']} braced itself!")
+        return True
+    if arg == "focus_energy":
+        if att["focus_energy"]:
+            return False
+        att["focus_energy"] = True
+        log.append(f"{att['label']} is getting pumped!")
+        return True
+    if _sub_blocks(att, dfn, move):
+        return False
+    if def_ab(att, dfn) == "aroma-veil":
+        return False
+    foe = dfn["label"]
+    if arg == "taunt":
+        if dfn["taunt"] or def_ab(att, dfn) == "oblivious":
+            return False
+        dfn["taunt"] = 3
+        log.append(f"{foe} fell for the taunt!")
+    elif arg == "torment":
+        if dfn["torment"]:
+            return False
+        dfn["torment"] = True
+        log.append(f"{foe} was subjected to torment!")
+    elif arg == "disable":
+        if not dfn["last_move"] or dfn["disable_turns"]:
+            return False
+        dfn["disable_slug"], dfn["disable_turns"] = dfn["last_move"], 4
+        log.append(f"{foe}'s {dfn['last_move'].replace('-', ' ').title()} was disabled!")
+    elif arg == "encore":
+        if not dfn["last_move"] or dfn["encore_turns"] or not any(m["slug"] == dfn["last_move"] for m in dfn["moves"]):
+            return False
+        dfn["encore_turns"] = 3
+        log.append(f"{foe} received an encore!")
+    elif arg == "attract":
+        if dfn["infatuated"] or def_ab(att, dfn) == "oblivious" \
+                or att.get("gender") not in (GENDER_MALE, GENDER_FEMALE) \
+                or dfn.get("gender") not in (GENDER_MALE, GENDER_FEMALE) or att["gender"] == dfn["gender"]:
+            return False
+        dfn["infatuated"] = True
+        log.append(f"{foe} fell in love with {att['label']}!")
+        return True
+    if it(dfn) == "mental-herb" and (dfn["taunt"] or dfn["torment"] or dfn["disable_turns"] or dfn["encore_turns"]):
+        dfn["taunt"] = dfn["disable_turns"] = dfn["encore_turns"] = 0
+        dfn["torment"], dfn["disable_slug"] = False, None
+        dfn["held_item"] = None
+        log.append(f"{foe}'s Mental Herb cured it!")
+    return True
+
+
+def _h_force_switch(att, dfn, move, log, field):
+    return force_out(dfn, log, field)
+
+
+def _h_block(att, dfn, move, log, field):
+    if dfn["no_escape"] or "Ghost" in dfn["types"] or _sub_blocks(att, dfn, move):
+        return False
+    dfn["no_escape"] = True
+    log.append(f"{dfn['label']} can no longer escape!")
+    return True
+
+
+def _h_pain_split(att, dfn, move, log, field):
+    if _sub_blocks(att, dfn, move):
+        return False
+    avg = (att["current_hp"] + dfn["current_hp"]) // 2
+    att["current_hp"], dfn["current_hp"] = min(att["max_hp"], avg), min(dfn["max_hp"], avg)
+    log.append("The battlers shared their pain!")
+    return True
+
+
+def _h_haze(att, dfn, move, log, field):
+    for p in (att, dfn):
+        p["stat_stages"] = {k: 0 for k in STAGE_KEYS}
+    log.append("All stat changes were eliminated!")
+    return True
+
+
+def _h_wish(att, dfn, move, log, field):
+    s = side(field, att)
+    if s["wish"][0] > 0:
+        return False
+    s["wish"] = [2, max(1, att["max_hp"] // 2)]
+    log.append(f"{att['label']} made a wish!")
+    return True
+
+
+def _h_cure_team(att, dfn, move, log, field):
+    for p in field["parties"][side_key(att)]:
+        p["status"] = None
+    log.append("A soothing bell cured the team's status conditions!")
+    return True
+
+
+def _h_teleport(att, dfn, move, log, field):
+    if not can_pivot(field, att):
+        return False
+    field["events"].add(pivot_event(att))
+    return True
+
+
+def _h_baton_pass(att, dfn, move, log, field):
+    if not can_pivot(field, att):
+        return False
+    field["events"].update({pivot_event(att), "pass_stats"})
+    return True
+
+
+STATUS_HANDLERS = {
+    "stats": _h_stats, "swagger": _h_swagger, "ailment": _h_ailment, "heal": _h_heal, "rest": _h_rest,
+    "protect": _h_protect, "weather": _h_weather, "terrain": _h_terrain, "screen": _h_screen, "field": _h_field,
+    "hazard": _h_hazard, "clear-hazards": _h_clear_hazards, "substitute": _h_substitute,
+    "belly-drum": _h_belly_drum, "ingrain": _h_flag("ingrain", "{} planted its roots!"),
+    "aqua-ring": _h_flag("aqua_ring", "{} surrounded itself with a veil of water!"),
+    "perish-song": _h_perish, "volatile": _h_volatile, "force-switch": _h_force_switch, "block": _h_block,
+    "pain-split": _h_pain_split, "haze": _h_haze, "wish": _h_wish, "cure-team": _h_cure_team,
+    "teleport": _h_teleport, "baton-pass": _h_baton_pass, "celebrate": _h_celebrate,
+}
+
+
+def is_reflectable(move):
+    """Status moves Magic Bounce sends back to the user."""
+    eff = move.get("effect")
+    if eff == "hazard":
+        return True
+    if move.get("target") != "target":
+        return False
+    if eff in ("ailment", "swagger", "block", "stats"):
+        return True
+    return eff == "volatile" and move.get("arg") in ("taunt", "torment", "disable", "encore", "attract")
+
+
+def execute_status_move(att, dfn, move, log, field):
+    if move.get("target") == "target" and not reach_target(att, dfn, move, log, field):
+        return
+    handler = STATUS_HANDLERS.get(move["effect"])
+    if not handler:
+        log.append(f"{att['label']} used {move['name']}... But it failed!")
+        return
+
+    if def_ab(att, dfn) == "magic-bounce" and is_reflectable(move) and not move.get("_bounced"):
+        log.append(f"{att['label']}'s {move['name']} was bounced back by {dfn['label']}'s Magic Bounce!")
+        handler(dfn, att, {**move, "_bounced": True}, log, field)
+        return
+
+    # Announce the move BEFORE its effects so the log reads "used X" -> "stat rose"
+    announce_idx = len(log)
+    log.append(f"{att['label']} used {move['name']}!")
+
+    if not handler(att, dfn, move, log, field):
+        del log[announce_idx:]          # drop the announcement and any partial messages
+        log.append(f"{att['label']} used {move['name']}... But it failed!")
+        return
+
+    if move.get("pivot") and move["slug"] not in ("baton-pass", "teleport") and can_pivot(field, att):
+        field["events"].add(pivot_event(att))
+
+
+def note_faints(field, *mons):
+    for p in mons:
+        if p["current_hp"] <= 0:
+            field["ally_fainted"][side_key(p)] = True
+    refresh_gas(field)
+
+
+def execute_move(att, dfn, move, log, field):
+    who, slug = att["label"], move.get("slug", "")
+    if att["current_hp"] <= 0:
+        return
+    att["moved"] = True
+    att["glaive_rush"] = False
+    if not can_act(att, move, log, field):
+        cancel_charge(att)
+        att["rampage"] = None
+        return
+
+    # PP is spent once per use, after the "can it move?" checks (sleep, paralysis, flinch... cost nothing). The second
+    # turn of a charge move and the follow-up turns of Outrage & co. are the same use, so they cost nothing either.
+    if not (att["charging"] == slug or (att.get("rampage") and att["rampage"][0] == slug)):
+        spend_pp(att, move)
+
+    if move.get("two_turn") and att["charging"] != slug:
+        instant = (slug in ("solar-beam", "solar-blade") and wx(field) == "sun") or \
+                  (slug == "electro-shot" and wx(field) == "rain")
+        if not instant and it(att) == "power-herb":
+            instant = True
+            att["held_item"] = None
+            log.append(f"{who}'s Power Herb let it skip its charging turn!")
+        if not instant:
+            att["charging"] = slug
+            att["invulnerable"] = SEMI_INVULNERABLE.get(slug, False)
+            att["last_move"] = slug
+            log.append(f"{who} {CHARGE_TEXT.get(slug, 'is charging power!')}")
+            if slug == "dive":
+                gulp_prey(att, log)
+            for stat, chg in CHARGE_BOOSTS.get(slug, ()):
+                change_stages(att, att, [{"stat": stat, "change": chg}], log, field)
+            return
+    cancel_charge(att)
+    att["last_move"] = slug
+
+    if move.get("first_turn_only") and att["turns_out"] > 0:
+        log.append(f"{who} used {move['name']}... But it failed!")
+        return
+    if slug == "focus-punch" and sum(att["dmg_taken"].values()) > 0:
+        log.append(f"{who} lost its focus and couldn't move!")
+        return
+    if move.get("self_ko") and any(ab(m) == "damp" for m in active_mons(field)):
+        log.append(f"{who} can't use {move['name']} because of Damp!")
+        return
+    if ab(att) in ("protean", "libero") and not att["protean_used"]:
+        mt = move_type_for(att, move, field)
+        if mt != "Typeless" and att["types"] != [mt]:
+            att["types"], att["protean_used"] = [mt], True
+            log.append(f"{who}'s {att['ability']} changed its type to {mt}!")
+
+    if ab(att) == "stance-change" and "blade" in (att.get("forms") or {}):
+        if move["class"] != "status":
+            change_form(att, "blade", log, f"{who} changed to Blade Forme!")
+        elif slug == "kings-shield":
+            change_form(att, "base", log, f"{who} changed to Shield Forme!")
+
+    if move["class"] == "status":
+        att["mm_active"] = ab(att) == "mycelium-might"
+        execute_status_move(att, dfn, move, log, field)
+        att["mm_active"] = False
+    else:
+        connected = use_attack(att, dfn, move, log, field)
+        if slug == "surf":
+            gulp_prey(att, log)
+        if att.get("charged") and move_type_for(att, move, field) == "Electric":
+            att["charged"] = False
+        if slug == "echoed-voice":
+            field["echoed_voice_used"] = True
+            field["echoed_voice_count"] = min(5, field.get("echoed_voice_count", 0) + 1)
+        if slug in RAMPAGE_MOVES and att["current_hp"] > 0:
+            if not connected:                       # a miss / immunity / Protect ends the rampage with no confusion
+                att["rampage"] = None
+            else:
+                r = att["rampage"] = att["rampage"] or [slug, random.randint(2, 3)]
+                r[1] -= 1
+                if r[1] <= 0:
+                    att["rampage"] = None
+                    if not att["confused"] and ab(att) != "own-tempo":
+                        att["confused"] = random.randint(2, 5)
+                        log.append(f"{who} became confused due to fatigue!")
+        if move.get("self_ko") and att["current_hp"] > 0:
+            att["current_hp"] = 0
+            log.append(f"{who} fainted from the explosion!")
+
+    if slug in DANCE_MOVES and not move.get("_dancer") and ab(dfn) == "dancer" \
+            and dfn["current_hp"] > 0 and att["current_hp"] > 0:
+        log.append(f"{dfn['label']}'s Dancer copied {move['name']}!")
+        copy = {**move, "_dancer": True}
+        if copy["class"] == "status":
+            execute_status_move(dfn, att, copy, log, field)
+        else:
+            use_attack(dfn, att, copy, log, field)
+    note_faints(field, att, dfn)
+    run_form_checks(field, log)

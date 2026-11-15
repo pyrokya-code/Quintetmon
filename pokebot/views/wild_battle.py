@@ -1,0 +1,557 @@
+"""BattleView (the interactive wild battle) and start_wild_battle, shared by !battle, !explore and !legendary."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import random
+
+import discord
+
+from pokebot.i18n import LocalizedView
+from pokebot.api import normalize_name
+from pokebot.battle_items import apply_on_entry_item
+from pokebot.builder import OWNED_COLS, attach_forms, move_label, moves_learned_between, pokemon_from_row
+from pokebot.checks import ACTIVE_BATTLES
+from pokebot.config import LOGGER, WILD_LEVEL_MARGIN
+from pokebot.database import db, exp_share_enabled
+from pokebot.engine.ai import (
+    attempt_catch,
+    choose_ai_move,
+    describe_field,
+    exp_progress,
+    new_field,
+    opponent_turn,
+    trim_log,
+)
+from pokebot.engine.core import (
+    FLEE_EVENTS,
+    PASS_KEYS,
+    STRUGGLE,
+    apply_on_entry_abilities,
+    can_mega,
+    is_trapped,
+    mega_evolve,
+    on_switch_out,
+    refresh_gas,
+    reset_volatile,
+    restore_transform,
+)
+from pokebot.engine.restrictions import apply_hazards, usable_moves
+from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
+from pokebot.engine.turn import play_turn, resume_turn
+from pokebot.evs import add_evs
+from pokebot.expshare import share_exp
+from pokebot.gamedata import STAT_LABELS, TYPE_BUTTON_STYLES
+from pokebot.items import FREE_BALL, ball_choices, ball_info, ev_gains, remove_item
+from pokebot.ownership import find_owned
+from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene
+from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
+from pokebot.wild import generate_wild
+
+
+class MenuPanel(LocalizedView):
+    """A temporary picker (party or more balls) posted under the battle. Everything in a wild battle is public; the
+    panel removes itself when it times out unused."""
+
+    def __init__(self, timeout=120):
+        super().__init__(timeout=timeout)
+        self.message = None
+
+    async def on_timeout(self):
+        if self.message is not None:
+            try:
+                await self.message.delete()
+            except discord.HTTPException:
+                pass
+
+
+class BattleView(LocalizedView):
+    """Public battle message. The four moves are buttons right on the message (with their PP), next to Pokemon / Catch /
+    More Pokeballs / Flee. Catch throws a Poke Ball at once; More Pokeballs opens the list of the other balls you own. The
+    party and ball lists are long select menus, posted publicly under the battle. Hiding movesets is a PvP-only thing
+    (see pvp.py)."""
+
+    def __init__(self, owner, party, opp, route_name=None):
+        super().__init__(timeout=300)
+        self.owner, self.party, self.opp = owner, party, opp
+        self.route_name = route_name
+        for p in party:
+            p["side"] = "player"
+        opp["side"] = "opp"            # previously both sides were "player" and shared hazards/screens
+        self.field = new_field(party, opp)
+        self.active = 0
+        self.log = []
+        self.over = False
+        self.must_switch = False
+        self.mega_used = False          # one Mega Evolution per battle
+        self.mega_armed = False         # the Mega Evolve button was toggled on for the next move
+        self.run_evs = {}               # EVs gained so far in this battle (shown by the EV Tower)
+        self.lock = asyncio.Lock()
+        self.message = None
+        self.img_no = 0
+        self.turn = 0                   # bumped after every action; private menus remember it so old ones can't be used
+        self.private_ids = set()        # interactions that came from a private menu (public message is edited instead)
+        self.filename = "battle_0.gif"
+        self.theme = TYPE_THEME.get(opp["types"][0], 0)
+        self.build_components()
+
+    @property
+    def player(self):
+        return self.party[self.active]
+
+    def mega_available(self):
+        return not self.mega_used and not self.must_switch and can_mega(self.player)
+
+    def switch_options(self):
+        return [discord.SelectOption(label=f"{x['name']} Lv.{x['level']} ({x['current_hp']}/{x['max_hp']} HP)", value=str(i))
+                for i, x in enumerate(self.party) if i != self.active and x["current_hp"] > 0]
+
+    def public_button(self, label, style, callback, row):
+        btn = discord.ui.Button(label=label, style=style, row=row)
+        btn.callback = callback
+        self.add_item(btn)
+
+    def add_move_buttons(self):
+        """The active Pokemon's moves as public buttons (rows 0-1), Mega Evolve on row 2."""
+        p, turn = self.player, self.turn
+        usable = usable_moves(p)
+        allowed = {m["slug"] for m in usable}
+        if usable[0] is STRUGGLE:               # nothing else can be picked: Struggle replaces the four moves
+            self.add_button("Struggle (50 PWR)", discord.ButtonStyle.secondary, self.make_move_callback(STRUGGLE, turn), 0)
+        else:
+            for i, move in enumerate(p["moves"]):
+                style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
+                self.add_button(move_label(move, p, self.opp, self.field)[:80], style,
+                                self.make_move_callback(move, turn), i // 2, disabled=move["slug"] not in allowed)
+        if self.mega_available():
+            self.add_button("Mega Evolve: ON" if self.mega_armed else "Mega Evolve",
+                            discord.ButtonStyle.primary if self.mega_armed else discord.ButtonStyle.secondary,
+                            self.make_mega_callback(turn), 2)
+
+    def add_button(self, label, style, callback, row, disabled=False):
+        btn = discord.ui.Button(label=label, style=style, row=row, disabled=disabled)
+        btn.callback = callback
+        self.add_item(btn)
+
+    def build_components(self):
+        self.clear_items()
+        if self.over:
+            return
+        if self.must_switch:
+            self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
+            return
+        self.add_move_buttons()
+        if self.switch_options():
+            self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 2)
+        self.public_button("Catch", discord.ButtonStyle.success, self.catch_callback, 3)
+        self.public_button("More Pokeballs", discord.ButtonStyle.success, self.open_more_balls, 3)
+        self.public_button("Flee", discord.ButtonStyle.danger, self.flee_callback, 3)
+
+    # ---- menus: party, bag and ball lists (posted publicly under the battle) ------------------------------
+    async def open_menu(self, interaction, build):
+        if interaction.user.id != self.owner.id:
+            await interaction.response.send_message("This is not your battle!")
+            return
+        if self.over:
+            await interaction.response.send_message("This battle is over.")
+            return
+        content, panel = build()
+        if panel is None:
+            await interaction.response.send_message(content)
+            return
+        await interaction.response.send_message(content, view=panel)
+        panel.message = await interaction.original_response()
+
+    async def open_switch(self, interaction):
+        await self.open_menu(interaction, self.build_switch_panel)
+
+    async def open_more_balls(self, interaction):
+        await self.open_menu(interaction, self.build_ball_panel)
+
+    def build_ball_panel(self):
+        if self.must_switch:
+            return "Choose your replacement Pokemon first.", None
+        options = []
+        for slug, qty in ball_choices(self.owner.id):
+            if slug == FREE_BALL:                       # the plain Poke Ball is the Catch button
+                continue
+            info = ball_info(slug)
+            options.append(discord.SelectOption(label=f"{info['name']} x{qty}", value=slug, description=info["desc"][:100]))
+        if not options:
+            return "You don't own any other Poke Balls. Buy Great, Ultra or Master Balls with `!shop ball`.", None
+        panel = MenuPanel()
+        select = discord.ui.Select(placeholder="Choose a ball", options=options)
+        select.callback = self.make_ball_callback(self.turn)
+        panel.add_item(select)
+        return "Which ball?", panel
+
+    def build_switch_panel(self):
+        options = self.switch_options()
+        if not options:
+            return "You have no other Pokemon able to battle.", None
+        panel = MenuPanel()
+        select = discord.ui.Select(
+            placeholder="Choose your replacement!" if self.must_switch else "Switch Pokemon", options=options)
+        select.callback = self.make_switch_callback(self.turn)
+        panel.add_item(select)
+        return "Choose a Pokemon:", panel
+
+    def make_embed(self):
+        p, o = self.player, self.opp
+        embed = discord.Embed(title=f"{p['name']} vs {o['label']}", color=discord.Color.gold())
+        if self.route_name:
+            embed.set_author(name=self.route_name)
+        embed.set_image(url=f"attachment://{self.filename}")
+        embed.add_field(name="Battle Log", value=f"```{trim_log(self.log)[-1000:]}```", inline=False)
+        conditions = describe_field(self.field)
+        if conditions:
+            embed.add_field(name="Field", value=conditions, inline=False)
+        embed.set_footer(text="Party: " + " ".join("O" if x["current_hp"] > 0 else "X" for x in self.party))
+        return embed
+
+    def make_mega_callback(self, turn):
+        async def callback(interaction):
+            if interaction.user.id != self.owner.id:
+                await interaction.response.send_message("This is not your battle!")
+                return
+            if self.over or turn != self.turn or not self.mega_available():
+                await interaction.response.send_message("That button is out of date.")
+                return
+            self.mega_armed = not self.mega_armed
+            self.build_components()
+            await interaction.response.edit_message(view=self)
+        return callback
+
+    async def render_file(self):
+        self.img_no += 1
+        p, o = self.player, self.opp
+        p_sprite, o_sprite = await asyncio.gather(load_sprite(p["back_sprite"] or p["front_sprite"]), load_sprite(o["front_sprite"]))
+        buf, ext = await asyncio.to_thread(render_battle_scene, p, o, p_sprite, o_sprite, self.theme,
+                                           exp_progress(p), self.field)
+        self.filename = f"battle_{self.img_no}.{ext}"
+        return discord.File(buf, filename=self.filename)
+
+    async def send_initial(self, ctx):
+        self.build_components()                 # entry abilities / items may have changed what the move buttons show
+        file = await self.render_file()
+        self.message = await ctx.send(embed=self.make_embed(), view=self, file=file)
+
+    async def refresh(self, interaction):
+        private = interaction.id in self.private_ids
+        self.private_ids.discard(interaction.id)
+        self.turn += 1
+        self.build_components()
+        file = await self.render_file()
+        kwargs = {"embed": self.make_embed(), "view": None if self.over else self, "attachments": [file]}
+        if private and self.message is not None:       # the click came from a menu panel: edit the battle, drop the panel
+            await self.message.edit(**kwargs)
+            try:
+                await interaction.delete_original_response()
+            except discord.HTTPException:
+                pass
+        else:
+            await interaction.edit_original_response(**kwargs)
+        if self.over:
+            self.finish()
+
+    def finish(self):
+        self.over = True
+        ACTIVE_BATTLES.discard(self.owner.id)
+        self.stop()
+
+    async def on_timeout(self):
+        self.over = True
+        ACTIVE_BATTLES.discard(self.owner.id)
+        if self.message:
+            try:
+                await self.message.edit(view=None)
+            except discord.HTTPException:
+                pass
+
+    async def begin(self, interaction, turn=None, private=False):
+        """Owner check + defer. `turn` is the turn a private menu was opened on: an older menu is refused."""
+        if interaction.user.id != self.owner.id:
+            await interaction.response.send_message("This is not your battle!")
+            return False
+        await interaction.response.defer()
+        if self.over:
+            return False
+        if turn is not None and turn != self.turn:
+            await interaction.followup.send("That menu is out of date - open it again.")
+            return False
+        if private:
+            self.private_ids.add(interaction.id)
+        return True
+
+    def do_switch(self, idx, log, dragged=False, pass_stats=False):
+        old, target = self.player, self.party[idx]
+        carried = {k: old[k] for k in PASS_KEYS} if pass_stats else {}
+        if old["current_hp"] > 0 and not dragged:
+            log.append(f"Come back, {old['name']}!")
+        on_switch_out(old)
+        reset_volatile(old)
+        self.active = idx
+        self.mega_armed = False
+        self.field["active"]["player"] = target
+        reset_volatile(target)
+        target.update(carried)
+        log.append(f"{target['name']} was dragged out!" if dragged else f"Go, {target['name']}!")
+        refresh_gas(self.field)
+        apply_hazards(target, self.field, log)
+        if target["current_hp"] > 0:
+            apply_on_entry_abilities(target, self.opp, log, self.field)
+            apply_on_entry_item(target, self.field, log)
+
+    def handle_events(self, log):
+        ev = self.field["events"]
+        if ev & FLEE_EVENTS:
+            log.append("You got away safely!" if "player_fled" in ev else f"The wild {self.opp['label']} fled!")
+            return True
+        if "force_player_switch" in ev and self.player["current_hp"] > 0 and self.opp["current_hp"] > 0:
+            others = [i for i, x in enumerate(self.party) if i != self.active and x["current_hp"] > 0]
+            if others:
+                self.do_switch(random.choice(others), log, dragged=True)
+            ev.discard("force_player_switch")
+        return False
+
+    async def end_without_result(self, interaction, log):
+        self.log = log
+        self.over = True
+        await self.refresh(interaction)
+
+    async def resolve(self, interaction, log):
+        p, o = self.player, self.opp
+        if o["current_hp"] <= 0:
+            await self.handle_victory(log)
+        elif p["current_hp"] <= 0:
+            log.append(f"{p['name']} fainted!")
+            if any(x["current_hp"] > 0 for x in self.party):
+                self.must_switch = True
+                log.append("Choose your next Pokemon!")
+            else:
+                self.over = True
+                log.append("You have no more Pokemon able to battle... you blacked out!")
+        elif "pivot" in self.field["events"]:
+            self.must_switch = True
+            log.append("Choose the Pokemon to switch in!")
+        self.log = log
+        await self.refresh(interaction)
+
+    async def grant_kill_rewards(self, log, friendship=5, give_exp=True, give_evs=True):
+        """EXP, level-ups, EVs and new moves for the active Pokemon (saved to the database), plus the Exp. Share for the
+        rest of the party when the trainer switched it on. Shared by wild battles, catches and the EV Tower.
+        `give_exp=False` (EV Tower) pays only EVs and friendship: no EXP, no level-ups and no Exp. Share.
+        `give_evs=False` (a catch) pays only EXP: like the main games, EVs come from fainting a Pokemon, not from catching it."""
+        p, o = self.player, self.opp
+        if p["current_hp"] > 0:
+            restore_transform(p)             # never save a Transform / Imposter copy into the database
+            old = new = p["level"]
+            if give_exp:
+                gained = calc_exp_yield(o["base_exp"], o["level"], p["level"])
+                p["exp"] += gained
+                log.append(f"{p['name']} gained {gained} EXP!")
+                new = level_from_exp(p["growth"], p["exp"], old)
+                if new > old:
+                    p["level"] = new
+                    log.append(f"{p['name']} grew to Level {new}!")
+            held = normalize_name(p.get("held_item") or "")
+            ev_gain = add_evs(p["evs"], ev_gains(o.get("ev_yield"), held)) if give_evs else {}
+            if ev_gain:
+                log.append("EVs gained: " + ", ".join(f"+{v} {STAT_LABELS[k]}" for k, v in ev_gain.items()))
+                for k, v in ev_gain.items():
+                    self.run_evs[k] = self.run_evs.get(k, 0) + v
+            if new > old or ev_gain:
+                apply_stats(p)
+            if new > old:
+                for mv in await moves_learned_between(p, old, new):
+                    if any(m["slug"] == mv["slug"] for m in p["moves"]):
+                        continue
+                    if len(p["moves"]) < 4:
+                        p["moves"].append(mv)
+                        log.append(f"{p['name']} learned {mv['name']}!")
+                    else:
+                        log.append(f"{p['name']} wants to learn {mv['name']}! Use `!learn` to swap it in.")
+            if p["db_id"]:
+                with db() as conn:
+                    conn.execute(
+                        "UPDATE pokedex SET level = ?, exp = ?, moves = ?, evs = ?, "
+                        "friendship = MIN(255, COALESCE(friendship, 70) + ?) WHERE id = ? AND user_id = ?",
+                        (p["level"], p["exp"], json.dumps([m["slug"] for m in p["moves"]]), json.dumps(p["evs"]),
+                         friendship, p["db_id"], self.owner.id))
+        if give_exp and exp_share_enabled(self.owner.id):
+            await share_exp(self.owner.id, self.party, p, o["base_exp"], o["level"], log)
+
+    async def handle_victory(self, log):
+        o = self.opp
+        coins = max(10, o["level"] * 10)
+        log.append(f"{o['label']} fainted! You earned {coins} PokeCoins.")
+        await self.grant_kill_rewards(log)
+        with db() as conn:
+            conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
+        self.over = True
+
+    def make_move_callback(self, move, turn):
+        async def callback(interaction):
+            if not await self.begin(interaction, turn):
+                return
+            async with self.lock:
+                if self.must_switch:
+                    await interaction.followup.send("Choose your replacement Pokemon first.")
+                    return
+                log = []
+                if self.mega_armed and self.mega_available():
+                    self.mega_used = True
+                    mega_evolve(self.player, self.opp, self.field, log)
+                self.mega_armed = False
+                play_turn(self.player, self.opp, move, choose_ai_move(self.opp, self.player, self.field), log, self.field)
+                if self.handle_events(log):
+                    await self.end_without_result(interaction, log)
+                    return
+                await self.resolve(interaction, log)
+        return callback
+
+    def make_ball_callback(self, turn):
+        async def callback(interaction):
+            if not await self.begin(interaction, turn, private=True):
+                return
+            await self.throw_ball(interaction, interaction.data["values"][0])
+        return callback
+
+    async def catch_callback(self, interaction):
+        """The Catch button: throws the infinite Poke Ball right away."""
+        if not await self.begin(interaction):
+            return
+        await self.throw_ball(interaction, FREE_BALL)
+
+    async def throw_ball(self, interaction, ball_slug):
+        """Throws the chosen ball. The plain Poke Ball is infinite; every other ball is used up (checked first)."""
+        async with self.lock:
+            info = ball_info(ball_slug)
+            if self.must_switch or info is None:
+                self.private_ids.discard(interaction.id)
+                await interaction.followup.send("Choose your replacement Pokemon first." if self.must_switch
+                                                else "That's not a ball.")
+                return
+            if ball_slug != FREE_BALL:
+                with db() as conn:
+                    thrown = remove_item(conn, self.owner.id, ball_slug, 1)
+                if not thrown:
+                    self.private_ids.discard(interaction.id)
+                    await interaction.followup.send(f"You don't have any {info['name']} left.")
+                    return
+            o = self.opp
+            shakes, caught = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"], info["bonus"])
+            caught_pokemon = None
+            log = [f"{self.owner.name} threw a {info['name']}!"]
+            log.append("Oh no! The Pokemon broke free instantly!" if shakes == 0 else "Shake... " * shakes)
+            if caught:
+                restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
+                log.append(f"Gotcha! {o['label']} was caught!")
+                await self.grant_kill_rewards(log, friendship=0, give_evs=False)      # catching pays EXP, like defeating it
+                log.append("Choose whether to keep it.")
+                caught_pokemon = o
+                self.over = True
+            else:
+                log.append(f"Aww! {o['label']} broke free!")
+                opponent_turn(self.player, o, log, self.field)
+                if self.handle_events(log):
+                    await self.end_without_result(interaction, log)
+                    return
+            await self.resolve(interaction, log)
+            if caught_pokemon is not None:
+                confirm = CatchConfirmView(self.owner.id, caught_pokemon)
+                try:
+                    confirm.message = await interaction.followup.send(
+                        embed=catch_confirm_embed(caught_pokemon), view=confirm, wait=True)
+                except discord.HTTPException:
+                    confirm.save()             # couldn't show the prompt: never lose the catch
+                    confirm.stop()
+
+    async def flee_callback(self, interaction):
+        """Fleeing always works (even when trapped, whatever the speeds)."""
+        if not await self.begin(interaction):
+            return
+        async with self.lock:
+            self.over = True
+            await self.resolve(interaction, ["You got away safely!"])
+
+    def make_switch_callback(self, turn):
+        async def callback(interaction):
+            if not await self.begin(interaction, turn, private=True):
+                return
+            async with self.lock:
+                idx = int(interaction.data["values"][0])
+                target = self.party[idx]
+                if idx == self.active or target["current_hp"] <= 0:
+                    self.private_ids.discard(interaction.id)
+                    await interaction.followup.send("That Pokemon can't battle.")
+                    return
+                free = self.must_switch
+                if not free and is_trapped(self.player, self.opp):
+                    self.private_ids.discard(interaction.id)
+                    await interaction.followup.send("Your Pokemon is trapped and can't be switched out!")
+                    return
+                log = []
+                self.do_switch(idx, log, pass_stats=free and "pass_stats" in self.field["events"])
+                self.field["events"] -= {"pivot", "pass_stats"}
+                self.must_switch = False
+                if self.field["turn_open"]:
+                    resume_turn(self.player, self.opp, log, self.field)
+                elif not free:
+                    opponent_turn(self.player, self.opp, log, self.field)
+                if self.handle_events(log):
+                    await self.end_without_result(interaction, log)
+                    return
+                await self.resolve(interaction, log)
+        return callback
+
+
+async def start_wild_battle(ctx, route, pokemon_name=None, opp_factory=None, view_factory=None):
+    """Shared by !battle, !explore, !legendary and !evtower: loads the party, rolls a wild Pokemon for the route (or awaits
+    `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
+    subclass. Returns True once the battle is on."""
+    if ctx.author.id in ACTIVE_BATTLES:
+        await ctx.send("You're already in a battle! Finish it (or wait for it to time out) first.")
+        return False
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
+            await ctx.send("You must first choose a starter using `!starter <name>`.")
+            return False
+        party_rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
+                                  (ctx.author.id,)).fetchall()
+    lead = find_owned(ctx.author.id, pokemon_name) if pokemon_name else None
+    if pokemon_name and not lead:
+        await ctx.send(f"You don't have a Pokemon named **{pokemon_name}**!")
+        return False
+    rows = (([lead] if lead else []) + [r for r in party_rows if not lead or r["id"] != lead["id"]])[:6]
+    if not rows:
+        await ctx.send("Your Party is empty. Use `!swap 1 <box_slot>` to assign a Lead!")
+        return False
+
+    ACTIVE_BATTLES.add(ctx.author.id)
+    try:
+        async with ctx.typing():
+            party_pokes = [p for p in await asyncio.gather(*(pokemon_from_row(r) for r in rows)) if p]
+            if not party_pokes:
+                raise RuntimeError("could not load party")
+            if opp_factory:
+                opp = await opp_factory()
+            else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
+                cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
+                opp = await generate_wild(route, max_level=cap)
+            if not opp:
+                raise RuntimeError("could not generate opponent")
+            await asyncio.gather(attach_forms(opp), *(attach_forms(p) for p in party_pokes))
+        view = (view_factory or BattleView)(ctx.author, party_pokes, opp, route_name=route["name"])
+        apply_on_entry_abilities(view.player, view.opp, view.log, view.field)
+        apply_on_entry_abilities(view.opp, view.player, view.log, view.field)
+        apply_on_entry_item(view.player, view.field, view.log)
+        apply_on_entry_item(view.opp, view.field, view.log)
+        await view.send_initial(ctx)
+        return True
+    except Exception as e:
+        ACTIVE_BATTLES.discard(ctx.author.id)
+        LOGGER.error("Battle setup failed", exc_info=e)
+        await ctx.send("Error starting battle. Please try again.")
+        return False

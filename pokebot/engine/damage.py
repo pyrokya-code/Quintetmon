@@ -1,0 +1,409 @@
+"""Power and damage calculation."""
+
+from __future__ import annotations
+
+import random
+
+from pokebot.api import normalize_name
+from pokebot.custom.registry import ability_mult, run_ability_hook
+from pokebot.battle_items import TYPE_BOOST_ITEMS, TYPE_RESIST_BERRIES
+from pokebot.engine.core import (
+    ATE_ABILITIES,
+    ab,
+    aura_mult,
+    boosted_stat,
+    def_ab,
+    eff_weight,
+    has_secondary,
+    hp_frac,
+    is_grounded,
+    it,
+    move_type_for,
+    side,
+    side_key,
+    wx,
+)
+from pokebot.engine.stats import TYPE_CHART, get_stage_multiplier, get_type_multiplier
+from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
+from pokebot.items import SPEED_HALVING_ITEMS
+from pokebot.movedata import SOUND_MOVES
+
+
+def dynamic_power(move, att, dfn, field=None):
+    slug = move.get("slug", "")
+    field = field or {}
+    base = move.get("power", 40) or 40
+    terrain = field.get("terrain")
+
+    if slug == "echoed-voice":
+        return 40 * min(5, field.get("echoed_voice_count", 0) + 1)
+    if slug in ("grass-knot", "low-kick"):
+        kg = eff_weight(dfn) / 10.0
+        for limit, p in ((10.0, 20), (25.0, 40), (50.0, 60), (100.0, 80), (200.0, 100)):
+            if kg < limit:
+                return p
+        return 120
+    if slug in ("heavy-slam", "heat-crash"):
+        ratio = eff_weight(att) / max(1, eff_weight(dfn))
+        return 120 if ratio >= 5 else 100 if ratio >= 4 else 80 if ratio >= 3 else 60 if ratio >= 2 else 40
+    if slug == "acrobatics":
+        return 110 if not it(att) else 55
+    if slug == "assurance":
+        return 120 if sum(dfn["dmg_taken"].values()) > 0 else 60
+    if slug in ("flail", "reversal"):
+        p = 48 * att["current_hp"] // max(1, att["max_hp"])
+        return 200 if p <= 1 else 150 if p <= 4 else 100 if p <= 9 else 80 if p <= 16 else 40 if p <= 32 else 20
+    if slug in ("eruption", "water-spout"):
+        return max(1, int(150 * att["current_hp"] / max(1, att["max_hp"])))
+    if slug == "gyro-ball":
+        return min(150, max(1, int(25 * dfn["speed"] / max(1, att["speed"])) + 1))
+    if slug == "electro-ball":
+        r = att["speed"] / max(1, dfn["speed"])
+        return 150 if r >= 4 else 120 if r >= 3 else 80 if r >= 2 else 60 if r >= 1 else 40
+    if slug == "hex":
+        return 130 if dfn.get("status") else 65
+    if slug == "venoshock":
+        return 130 if dfn.get("status") in ("psn", "tox") else 65
+    if slug == "brine":
+        return 130 if hp_frac(dfn) <= 0.5 else 65
+    if slug == "facade":
+        return 140 if att.get("status") in ("brn", "psn", "tox", "par") else 70
+    if slug in ("stored-power", "power-trip"):
+        return 20 + 20 * sum(max(0, s) for s in att["stat_stages"].values())
+    if slug == "punishment":
+        return min(200, 60 + 20 * sum(max(0, s) for s in dfn["stat_stages"].values()))
+    if slug in ("wring-out", "crush-grip"):
+        return max(1, int(120 * dfn["current_hp"] / max(1, dfn["max_hp"])))
+    if slug == "weather-ball":
+        return 100 if wx(field) else 50
+    if slug == "terrain-pulse":
+        return 100 if terrain and is_grounded(att) else 50
+    if slug == "rising-voltage":
+        return 140 if terrain == "electric" and is_grounded(dfn) else 70
+    if slug in ("barb-barrage", "infernal-parade"):
+        return 120 if dfn.get("status") else 60
+    if slug in ("avalanche", "revenge"):
+        return 120 if sum(att["dmg_taken"].values()) > 0 else 60
+    if slug == "retaliate":
+        return 140 if field.get("ally_fainted_prev", {}).get(side_key(att)) else 70
+    if slug == "last-respects":
+        return 50 + 50 * sum(1 for x in field.get("parties", {}).get(side_key(att), []) if x["current_hp"] <= 0)
+    if slug == "payback":
+        return 100 if dfn.get("moved") else 50
+    if slug in ("bolt-beak", "fishious-rend"):
+        return 170 if not dfn.get("moved") else 85
+    if slug == "return":
+        return max(1, int(att.get("friendship", 70) / 2.5))
+    if slug == "frustration":
+        return max(1, int((255 - att.get("friendship", 70)) / 2.5))
+    return base
+
+
+def calc_damage(att, dfn, move, is_crit=False, field=None):
+    """Returns (damage, type_multiplier, stab). Follows the Gen 5+ damage formula order."""
+    field = field or {}
+    slug = move.get("slug", "")
+    level = att["level"]
+    power = dynamic_power(move, att, dfn, field)
+    mtype = move_type_for(att, move, field)
+    a_hab, d_hab = ab(att), def_ab(att, dfn)
+    weather, terrain = wx(field), field.get("terrain")
+    special = move.get("class") == "special"
+    a_ground, d_ground = is_grounded(att), is_grounded(dfn)
+
+    # ---- type effectiveness
+    d_types = dfn["types"]
+    if a_hab in ("scrappy", "minds-eye") and mtype in ("Normal", "Fighting"):
+        d_types = [t for t in d_types if t != "Ghost"]
+    ignore_imm = bool(run_ability_hook("ignore_immunity", a_hab, att, dfn, move, mtype, field))
+    type_mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
+    if slug == "freeze-dry" and "Water" in d_types:
+        type_mult *= 4                         # Ice is resisted by Water; Freeze-Dry flips it to x2
+    if slug == "flying-press":
+        type_mult *= get_type_multiplier("Flying", d_types)
+    if field.get("primal") == "wind" and "Flying" in d_types:
+        fly = TYPE_CHART.get(mtype, {}).get("Flying", 1.0)
+        if fly > 1:
+            type_mult /= fly                # Delta Stream: Flying-type weaknesses are neutralised
+    if type_mult == 0:
+        return 0, 0.0, 1.0
+    if d_hab == "tera-shell" and dfn["current_hp"] == dfn["max_hp"]:
+        type_mult = 0.5                        # Tera Shell: the first hit at full HP is always resisted
+
+    stab = 1.5 if mtype in att["types"] else 1.0
+    if a_hab == "adaptability" and stab > 1.0:
+        stab = 2.0
+
+    # ---- special-case base powers
+    if slug == "rage-fist":
+        power = min(350, 50 + 50 * att.get("rage_fist_count", 0))
+    elif slug == "expanding-force" and terrain == "psychic" and a_ground:
+        power = 120
+    elif slug == "misty-explosion" and terrain == "misty" and a_ground:
+        power = 150
+    elif slug == "psyblade" and terrain == "electric":
+        power = int(power * 1.5)
+    elif slug in ("solar-beam", "solar-blade") and weather in ("rain", "sand", "snow"):
+        power //= 2
+
+    # ---- offensive / defensive stat selection
+    if slug == "foul-play":
+        a_owner, a_key, a_st, d_key, d_st = dfn, "attack", "atk", "defense", "def"
+    elif slug == "body-press":
+        a_owner, a_key, a_st, d_key, d_st = att, "defense", "def", "defense", "def"
+    elif slug in ("psyshock", "psystrike", "secret-sword"):
+        a_owner, a_key, a_st, d_key, d_st = att, "special-attack", "spa", "defense", "def"
+    elif special:
+        a_owner, a_key, a_st, d_key, d_st = att, "special-attack", "spa", "special-defense", "spd"
+    else:
+        a_owner, a_key, a_st, d_key, d_st = att, "attack", "atk", "defense", "def"
+
+    a_stage, d_stage = a_owner["stat_stages"][a_st], dfn["stat_stages"][d_st]
+    if is_crit:
+        a_stage, d_stage = max(0, a_stage), min(0, d_stage)
+    if d_hab == "unaware":
+        a_stage = 0
+    if a_hab == "unaware":
+        d_stage = 0
+    atk = int(a_owner[a_key] * get_stage_multiplier(a_stage))
+    defn = int(dfn[d_key] * get_stage_multiplier(d_stage))
+
+    # ---- attack-stat modifiers
+    am = 1.0
+    b_att, b_dfn = boosted_stat(att, field), boosted_stat(dfn, field)
+    if not special and slug != "body-press":
+        if a_hab in ("huge-power", "pure-power"):
+            am *= 2.0
+        if a_hab in ("hustle", "gorilla-tactics"):
+            am *= 1.5
+        if a_hab == "guts" and att["status"]:
+            am *= 1.5
+        if a_hab == "toxic-boost" and att["status"] in ("psn", "tox"):
+            am *= 1.5
+        if a_hab == "orichalcum-pulse" and weather == "sun":
+            am *= 4 / 3
+        if a_hab == "flower-gift" and weather == "sun":
+            am *= 1.5
+        if b_att == "atk":
+            am *= 1.3
+        if ab(dfn) == "tablets-of-ruin" and a_hab != "tablets-of-ruin":
+            am *= 0.75
+        if it(att) == "choice-band":
+            am *= 1.5
+    elif special:
+        if a_hab == "solar-power" and weather == "sun":
+            am *= 1.5
+        if a_hab == "flare-boost" and att["status"] == "brn":
+            am *= 1.5
+        if a_hab == "hadron-engine" and terrain == "electric":
+            am *= 4 / 3
+        if b_att == "spa":
+            am *= 1.3
+        if ab(dfn) == "vessel-of-ruin" and a_hab != "vessel-of-ruin":
+            am *= 0.75
+        if it(att) == "choice-specs":
+            am *= 1.5
+    if a_hab == "defeatist" and hp_frac(att) <= 0.5:
+        am *= 0.5
+    if a_hab == "slow-start" and att["turns_out"] < 5 and not special:
+        am *= 0.5
+    if a_hab == "stakeout" and dfn["turns_out"] == 0:
+        am *= 2.0
+    atk = max(1, int(atk * am))
+
+    # ---- defence-stat modifiers
+    dm = 1.0
+    if it(dfn) == "eviolite" and dfn.get("not_fully_evolved"):
+        dm *= 1.5
+    if d_key == "defense":
+        if d_hab == "marvel-scale" and dfn["status"]:
+            dm *= 1.5
+        if d_hab == "grass-pelt" and terrain == "grassy":
+            dm *= 1.5
+        if d_hab == "fur-coat":
+            dm *= 2.0
+        if b_dfn == "def":
+            dm *= 1.3
+        if weather == "snow" and "Ice" in dfn["types"]:
+            dm *= 1.5
+        if a_hab == "sword-of-ruin" and d_hab != "sword-of-ruin":
+            dm *= 0.75
+    else:
+        if b_dfn == "spd":
+            dm *= 1.3
+        if d_hab == "flower-gift" and weather == "sun":
+            dm *= 1.5
+        if weather == "sand" and "Rock" in dfn["types"]:
+            dm *= 1.5
+        if a_hab == "beads-of-ruin" and d_hab != "beads-of-ruin":
+            dm *= 0.75
+    defn = max(1, int(defn * dm))
+
+    # ---- base power modifiers
+    pm = 1.0
+    if a_hab == "technician" and power <= 60:
+        pm *= 1.5
+    if a_hab == "sharpness" and move.get("is_slicing"):
+        pm *= 1.5
+    if a_hab == "iron-fist" and move.get("is_punching"):
+        pm *= 1.2
+    if a_hab == "strong-jaw" and move.get("is_biting"):
+        pm *= 1.5
+    if a_hab == "mega-launcher" and move.get("is_pulse"):
+        pm *= 1.5
+    if a_hab == "tough-claws" and move.get("makes_contact"):
+        pm *= 1.3
+    if a_hab == "reckless" and (move.get("drain", 0) < 0 or (move.get("recoil_max") and slug != "struggle")):
+        pm *= 1.2
+    if a_hab == "sheer-force" and has_secondary(move):
+        pm *= 1.3
+    if a_hab == "punk-rock" and slug in SOUND_MOVES:
+        pm *= 1.3
+    if a_hab == "analytic" and dfn.get("moved"):
+        pm *= 1.3
+    if a_hab == "rocky-payload" and mtype == "Rock":
+        pm *= 1.5
+    if a_hab == "steelworker" and mtype == "Steel":
+        pm *= 1.5
+    if a_hab == "transistor" and mtype == "Electric":
+        pm *= 1.3
+    if a_hab == "dragons-maw" and mtype == "Dragon":
+        pm *= 1.5
+    if a_hab == "water-bubble" and mtype == "Water":
+        pm *= 2.0
+    if a_hab == "sand-force" and weather == "sand" and mtype in ("Rock", "Ground", "Steel"):
+        pm *= 1.3
+    if a_hab == "rivalry" and att.get("gender") in (GENDER_MALE, GENDER_FEMALE) \
+            and dfn.get("gender") in (GENDER_MALE, GENDER_FEMALE):
+        pm *= 1.25 if att["gender"] == dfn["gender"] else 0.75
+    if att.get("charged") and mtype == "Electric":
+        pm *= 2.0
+    if TYPE_BOOST_ITEMS.get(it(att)) == mtype:
+        pm *= 1.2
+    if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
+        pm *= 1.5
+    if it(att) == "life-orb":
+        pm *= 1.3
+    if a_hab == "normalize":
+        pm *= 1.2
+    elif a_hab in ATE_ABILITIES and mtype != move.get("type") and slug != "weather-ball":
+        pm *= 1.2
+    if hp_frac(att) <= 1 / 3 and ((a_hab == "blaze" and mtype == "Fire") or (a_hab == "torrent" and mtype == "Water")
+                                  or (a_hab == "overgrow" and mtype == "Grass") or (a_hab == "swarm" and mtype == "Bug")):
+        pm *= 1.5
+    if a_hab == "supreme-overlord":
+        pm *= 1 + 0.1 * min(5, sum(1 for x in field.get("parties", {}).get(side_key(att), []) if x["current_hp"] <= 0))
+    pm *= aura_mult(field, mtype)
+    pm *= ability_mult("power_mult", a_hab, att, dfn, move, mtype, field)      # your own abilities (custom/content.py)
+    if a_ground:
+        if (terrain == "electric" and mtype == "Electric") or (terrain == "grassy" and mtype == "Grass") \
+                or (terrain == "psychic" and mtype == "Psychic"):
+            pm *= 1.3
+    if d_ground:
+        if terrain == "misty" and mtype == "Dragon":
+            pm *= 0.5
+        if terrain == "grassy" and slug in ("earthquake", "bulldoze", "magnitude"):
+            pm *= 0.5
+    power = max(1, int(power * pm))
+
+    # ---- base damage
+    dmg = ((2 * level // 5 + 2) * power * atk // defn) // 50 + 2
+
+    if weather == "rain":
+        dmg = int(dmg * (1.5 if mtype == "Water" else 0.5 if mtype == "Fire" else 1))
+    elif weather == "sun":
+        if slug == "hydro-steam":
+            dmg = int(dmg * 1.5)
+        else:
+            dmg = int(dmg * (1.5 if mtype == "Fire" else 0.5 if mtype == "Water" else 1))
+
+    if is_crit:
+        dmg = int(dmg * (2.25 if a_hab == "sniper" else 1.5))
+    if slug in ("collision-course", "electro-drift") and type_mult > 1.0:
+        dmg = int(dmg * 4 / 3)
+
+    dmg = int(dmg * random.randint(85, 100) / 100)
+    dmg = int(dmg * stab)
+    dmg = int(dmg * type_mult)
+    if it(att) == "expert-belt" and type_mult > 1:
+        dmg = int(dmg * 1.2)
+
+    if not special and att.get("status") == "brn" and slug != "facade" and a_hab != "guts":
+        dmg //= 2
+
+    # ---- final modifiers
+    fm = 1.0
+    if field and not is_crit and a_hab != "infiltrator":
+        s = side(field, dfn)
+        if s["aurora-veil"] > 0 or (not special and s["reflect"] > 0) or (special and s["light-screen"] > 0):
+            fm *= 0.5
+    if d_hab in ("multiscale", "shadow-shield") and dfn["current_hp"] == dfn["max_hp"]:
+        fm *= 0.5
+    if d_hab in ("filter", "solid-rock", "prism-armor") and type_mult > 1:
+        fm *= 0.75
+    if d_hab == "fluffy":
+        fm *= (0.5 if move.get("makes_contact") else 1) * (2.0 if mtype == "Fire" else 1)
+    if d_hab == "ice-scales" and special:
+        fm *= 0.5
+    if d_hab == "thick-fat" and mtype in ("Fire", "Ice"):
+        fm *= 0.5
+    if d_hab in ("heatproof", "water-bubble") and mtype == "Fire":
+        fm *= 0.5
+    if d_hab == "dry-skin" and mtype == "Fire":
+        fm *= 1.25
+    if d_hab == "punk-rock" and slug in SOUND_MOVES:
+        fm *= 0.5
+    if d_hab == "purifying-salt" and mtype == "Ghost":
+        fm *= 0.5
+    if a_hab == "tinted-lens" and type_mult < 1:
+        fm *= 2.0
+    if a_hab == "neuroforce" and type_mult > 1:
+        fm *= 1.25
+    if dfn.get("glaive_rush"):
+        fm *= 2.0
+    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and type_mult > 1:
+        fm *= 0.5
+    fm *= ability_mult("incoming_mult", d_hab, att, dfn, move, mtype, type_mult, field)
+    return max(1, int(dmg * fm)), type_mult, stab
+
+
+def confusion_damage(p):
+    atk = int(p["attack"] * get_stage_multiplier(p["stat_stages"]["atk"]))
+    defn = max(1, int(p["defense"] * get_stage_multiplier(p["stat_stages"]["def"])))
+    dmg = ((2 * p["level"] // 5 + 2) * 40 * atk // defn) // 50 + 2
+    return max(1, int(dmg * random.randint(85, 100) / 100))
+
+
+def roll_hits(lo, hi):
+    if hi <= 1:
+        return 1
+    if (lo, hi) == (2, 5):
+        return random.choices([2, 3, 4, 5], [35, 35, 15, 15])[0]
+    return random.randint(lo, hi)
+
+
+def effective_speed(p, field=None):
+    field = field or {}
+    spe = int(p["speed"] * get_stage_multiplier(p["stat_stages"]["spe"]))
+    hab, w, t = ab(p), wx(field), field.get("terrain")
+    if (w == "sun" and hab == "chlorophyll") or (w == "rain" and hab == "swift-swim") \
+            or (w == "sand" and hab == "sand-rush") or (w == "snow" and hab == "slush-rush") \
+            or (t == "electric" and hab == "surge-surfer"):
+        spe *= 2
+    if hab == "unburden" and p.get("start_item") and not p.get("held_item"):
+        spe *= 2
+    if boosted_stat(p, field) == "spe":
+        spe = int(spe * 1.5)
+    if it(p) == "choice-scarf":
+        spe = int(spe * 1.5)
+    if normalize_name(p.get("held_item") or "") in SPEED_HALVING_ITEMS:
+        spe //= 2
+    if hab == "slow-start" and p["turns_out"] < 5:
+        spe //= 2
+    if p["status"] and hab == "quick-feet":
+        spe = int(spe * 1.5)
+    elif p["status"] == "par":
+        spe //= 2
+    if field and side(field, p)["tailwind"] > 0:
+        spe *= 2
+    return max(1, spe)

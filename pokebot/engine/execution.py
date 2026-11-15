@@ -1,0 +1,349 @@
+"""Move execution (use_attack, execute_move ...)."""
+
+from __future__ import annotations
+
+import random
+
+from pokebot.battle_items import (
+    check_balloon_pop,
+    check_eject_button,
+    check_red_card,
+    check_resist_berry_consumed,
+    check_rocky_helmet,
+    check_weakness_policy,
+)
+from pokebot.engine.core import (
+    ab,
+    absorb_effect,
+    after_hit_abilities,
+    apply_stat_changes,
+    avoids_move,
+    can_pivot,
+    change_form,
+    check_contact_abilities,
+    def_ab,
+    foe_side,
+    force_out,
+    gulp_retaliate,
+    has_secondary,
+    heal_hp,
+    inflict_status,
+    is_grounded,
+    it,
+    lose_hp,
+    move_priority,
+    move_type_for,
+    on_ko,
+    pivot_event,
+    side,
+    status_block_reason,
+    try_inflict_status,
+)
+from pokebot.engine.damage import calc_damage, roll_hits
+from pokebot.engine.restrictions import check_berry_trigger, contact_protection, crit_chance_for, hit_check
+from pokebot.engine.stats import get_type_multiplier
+from pokebot.items import item_name
+from pokebot.movedata import (
+    CRASH_MOVES,
+    HAZARD_ON_HIT,
+    LOSE_TYPE_MOVES,
+    POWDER_MOVES,
+    PROTECT_BREAKERS,
+    SCREEN_BREAKERS,
+    SOUND_MOVES,
+    SUCKER_MOVES,
+    THREE_HIT_POWER_INCREASE_MOVES,
+)
+
+
+def hit_damage(att, dfn, move, is_crit, field):
+    fx, counter = move.get("fixed"), move.get("counter")
+    if fx is None and not counter:
+        return calc_damage(att, dfn, move, is_crit, field)
+    mult = get_type_multiplier(move["type"], dfn["types"])
+    if mult == 0:
+        return 0, 0.0, 1.0
+    if counter:
+        taken = att["dmg_taken"]
+        amount = {"physical": taken["physical"], "special": taken["special"],
+                  "both": taken["physical"] + taken["special"]}[counter]
+        if amount <= 0:
+            return -1, 1.0, 1.0
+        return max(1, int(amount * (1.5 if counter == "both" else 2))), mult, 1.0
+    if fx == "level":
+        return att["level"], mult, 1.0
+    if fx == "half":
+        return max(1, dfn["current_hp"] // 2), mult, 1.0
+    if fx == "endeavor":
+        return (dfn["current_hp"] - att["current_hp"], mult, 1.0) if dfn["current_hp"] > att["current_hp"] else (-1, 1.0, 1.0)
+    if fx == "ohko":
+        if (move["slug"] == "sheer-cold" and "Ice" in dfn["types"]) or def_ab(att, dfn) == "sturdy":
+            return 0, 0.0, 1.0
+        return dfn["current_hp"], mult, 1.0
+    return fx, mult, 1.0
+
+
+def priority_blocked(att, dfn, move, field):
+    d_hab = def_ab(att, dfn)
+    if move_priority(att, move) > 0:
+        if d_hab in ("dazzling", "queenly-majesty", "armor-tail"):
+            return dfn["ability"]
+        if field.get("terrain") == "psychic" and is_grounded(dfn):
+            return "Psychic Terrain"
+    if ab(att) == "prankster" and move["class"] == "status" and "Dark" in dfn["types"]:
+        return "Dark type"
+    return None
+
+
+def reach_target(att, dfn, move, log, field):
+    """All the checks between 'move was selected' and 'move connects'. Logs why it failed."""
+    who, foe, slug = att["label"], dfn["label"], move["slug"]
+    blocker = priority_blocked(att, dfn, move, field)
+    if blocker:
+        log.append(f"{move['name']} can't affect {foe}! ({blocker})")
+        return False
+    if move["class"] != "status" and field.get("primal") in ("sun", "rain"):
+        mt = move_type_for(att, move, field)
+        if (field["primal"] == "sun" and mt == "Water") or (field["primal"] == "rain" and mt == "Fire"):
+            log.append(f"The {mt}-type attack fizzled out in the "
+                       f"{'harsh sunlight' if field['primal'] == 'sun' else 'heavy rain'}!")
+            return False
+    if dfn["protected"]:
+        if slug in PROTECT_BREAKERS or (ab(att) == "unseen-fist" and move.get("makes_contact")):
+            log.append(f"{move['name']} broke through {foe}'s protection!")
+            dfn["protected"] = None
+        else:
+            log.append(f"{foe} protected itself from {move['name']}!")
+            contact_protection(att, dfn, move, log, field)
+            return False
+    if slug in POWDER_MOVES and ("Grass" in dfn["types"] or def_ab(att, dfn) == "overcoat" or it(dfn) == "safety-goggles"):
+        log.append(f"It doesn't affect {foe}...")
+        return False
+    if slug == "thunder-wave" and get_type_multiplier("Electric", dfn["types"]) == 0:
+        log.append(f"It doesn't affect {foe}...")
+        return False
+    chosen = dfn.get("chosen_move")
+    if slug in SUCKER_MOVES and (dfn["moved"] or not chosen or chosen["class"] == "status"):
+        log.append("But it failed!")
+        return False
+    if slug == "upper-hand" and (dfn["moved"] or not chosen or move_priority(dfn, chosen) <= 0 or chosen["class"] == "status"):
+        log.append("But it failed!")
+        return False
+    if slug == "dream-eater" and dfn["status"] != "slp":
+        log.append(f"It doesn't affect {foe}...")
+        return False
+    reason = avoids_move(att, dfn, move, field)
+    if reason:
+        absorb_effect(att, dfn, reason, move, log, field)
+        return False
+    if not hit_check(att, dfn, move, field):
+        log.append(f"{who}'s {move['name']} missed!")
+        if slug in CRASH_MOVES and ab(att) != "magic-guard":
+            lose_hp(att, att["max_hp"] // 2, log, f"{who} kept going and crashed!")
+        return False
+    return True
+
+
+def use_attack(att, dfn, move, log, field):
+    """Runs one damaging move. Returns True when it connected (hit the target or its substitute), False when it missed,
+    was blocked or failed - Outrage-style locks need to know."""
+    who, foe, slug = att["label"], dfn["label"], move["slug"]
+    if not reach_target(att, dfn, move, log, field):
+        return False
+    if slug in SCREEN_BREAKERS:
+        s = side(field, dfn)
+        if s["reflect"] or s["light-screen"] or s["aurora-veil"]:
+            s["reflect"] = s["light-screen"] = s["aurora-veil"] = 0
+            log.append(f"{who} shattered the barriers!")
+
+    powers = THREE_HIT_POWER_INCREASE_MOVES.get(slug)
+    if powers:
+        n_hits = len(powers)
+    elif ab(att) == "skill-link" and move.get("max_hits", 1) > 1:
+        n_hits = move["max_hits"]
+    else:
+        n_hits = roll_hits(move.get("min_hits", 1), move.get("max_hits", 1))
+    plain = move.get("fixed") is None and not move.get("counter")
+    parental = (ab(att) == "parental-bond" and n_hits == 1 and not powers and plain
+                and not move.get("self_ko") and move.get("max_hits", 1) == 1)
+    if parental:
+        n_hits = 2
+    crit_chance = crit_chance_for(att, dfn, move)
+    total = landed = 0
+    any_crit = reached = False
+    mult = stab = 1.0
+    block_note = "It hit the substitute."
+    reactions = []          # messages that must appear AFTER the "X used Move for N DMG!" line
+
+    for i in range(n_hits):
+        if dfn["current_hp"] <= 0 or att["current_hp"] <= 0:
+            break
+        if powers and i > 0 and ab(att) != "skill-link" and not hit_check(att, dfn, move, field):
+            reactions.append(f"{who}'s {move['name']} missed on hit #{i + 1}!")
+            break
+        hit = {**move, "power": powers[i]} if powers else move
+        is_crit = plain and random.random() < crit_chance
+        dmg, mult, stab = hit_damage(att, dfn, hit, is_crit, field)
+        if dmg < 0:
+            if landed == 0:
+                log.append("But it failed!")
+                return False
+            break
+        if mult == 0:
+            break
+        if parental and i == 1 and dmg > 0:
+            dmg = max(1, dmg // 4)
+
+        if dfn["substitute"] > 0 and slug not in SOUND_MOVES and ab(att) != "infiltrator":
+            absorbed = min(dmg, dfn["substitute"])
+            dfn["substitute"] -= absorbed
+            total += absorbed
+            landed += 1
+            if dfn["substitute"] == 0:
+                reactions.append(f"{foe}'s substitute faded!")
+            continue
+
+        d_hab = def_ab(att, dfn)
+        if d_hab == "ice-face" and move["class"] == "physical" and not dfn.get("ice_face_broken"):
+            dfn["ice_face_broken"] = True
+            block_note = "Its Ice Face took the hit."
+            reactions.append(f"{foe}'s Ice Face was broken!")
+            change_form(dfn, "noice", reactions, f"{foe} changed to Noice Face!")
+            landed += 1
+            continue
+        if d_hab == "disguise" and not dfn.get("disguise_broken"):
+            dfn["disguise_broken"] = True
+            dmg = max(1, dfn["max_hp"] // 8)
+            reactions.append(f"{foe}'s Disguise served it as a decoy!")
+            change_form(dfn, "busted", reactions, f"{foe}'s disguise was busted!")
+        elif d_hab == "sturdy" and dfn["current_hp"] == dfn["max_hp"] and dmg >= dfn["current_hp"]:
+            dmg = dfn["current_hp"] - 1
+            reactions.append(f"{foe} hung on thanks to Sturdy!")
+        elif it(dfn) == "focus-sash" and dfn["current_hp"] == dfn["max_hp"] and dmg >= dfn["current_hp"]:
+            dmg = dfn["current_hp"] - 1
+            reactions.append(f"{foe} hung on using its Focus Sash!")
+            dfn["held_item"] = None
+        if dfn["endure"]:
+            dmg = min(dmg, max(0, dfn["current_hp"] - 1))
+        dmg = min(dmg, dfn["current_hp"])
+        hp_before = dfn["current_hp"]
+        dfn["current_hp"] -= dmg
+        dfn["dmg_taken"]["special" if move["class"] == "special" else "physical"] += dmg
+        dfn["rage_fist_count"] = dfn.get("rage_fist_count", 0) + 1
+        if dfn["status"] == "frz" and dfn["current_hp"] > 0 and (move_type_for(att, move, field) == "Fire" or slug in ("scald", "steam-eruption")):
+            dfn["status"] = None
+            reactions.append(f"{foe} thawed out!")
+        total += dmg
+        landed += 1
+        reached = True
+        any_crit = any_crit or is_crit
+        check_contact_abilities(att, dfn, move, reactions, field)
+        check_rocky_helmet(att, dfn, move, reactions, field)
+        after_hit_abilities(att, dfn, move, is_crit, hp_before, reactions, field)
+        check_weakness_policy(dfn, mult, reactions, field)
+        check_resist_berry_consumed(dfn, move_type_for(att, move, field), mult, reactions)
+        check_balloon_pop(dfn, reactions)
+        check_berry_trigger(dfn, reactions)
+        gulp_retaliate(att, dfn, reactions, field)
+        if dfn["current_hp"] <= 0 and d_hab == "innards-out" and ab(att) != "magic-guard":
+            lose_hp(att, hp_before, reactions, f"{who} was hurt by {foe}'s Innards Out!")
+
+    if landed == 0:
+        log.append(f"{who} used {move['name']}... it doesn't affect {foe}!")
+        return False
+
+    text = f"{who} used {move['name']} for {total} DMG!" if reached else f"{who} used {move['name']}! {block_note}"
+    if any_crit:
+        text += " A critical hit!"
+    if landed > 1:
+        text += f" (Hit {landed} times!)"
+    if mult >= 2:
+        text += " It's super effective!"
+    elif 0 < mult < 1:
+        text += " It's not very effective..."
+    if stab > 1:
+        text += " (STAB)"
+    log.append(text)
+    log.extend(reactions)
+    if dfn["endure"] and dfn["current_hp"] == 1:
+        log.append(f"{foe} endured the hit!")
+
+    # ---- rider effects
+    if reached and dfn["current_hp"] > 0 and move.get("is_trapping") and dfn["trapped_turns"] == 0:
+        dfn["trapped_turns"] = random.randint(4, 5)
+        dfn["trapped_move_name"] = move["name"]
+        log.append(f"{foe} was trapped by {move['name']}!")
+
+    drain = move.get("drain", 0)
+    if drain > 0:
+        amount = max(1, total * drain // 100)
+        if def_ab(att, dfn) == "liquid-ooze":
+            lose_hp(att, amount, log, f"{who} sucked up liquid ooze!")
+        else:
+            heal_hp(att, amount, log, f"{who} drained energy from {foe}!")
+    elif drain < 0 and ab(att) not in ("rock-head", "magic-guard"):
+        lose_hp(att, max(1, total * abs(drain) // 100), log, f"{who} is damaged by recoil!")
+    if move.get("recoil_max") and ab(att) != "magic-guard":
+        lose_hp(att, max(1, int(att["max_hp"] * move["recoil_max"])), log, f"{who} is damaged by recoil!")
+    if it(att) == "life-orb" and total > 0 and ab(att) != "magic-guard":
+        lose_hp(att, max(1, att["max_hp"] // 10), log, f"{who} is hurt by its Life Orb!")
+
+    if move.get("is_recharge"):
+        att["recharge"] = True
+    if slug == "glaive-rush":
+        att["glaive_rush"] = True
+    if move.get("clears_hazards") and att["current_hp"] > 0:
+        s = side(field, att)
+        s.update({"spikes": 0, "toxic-spikes": 0, "stealth-rock": False, "sticky-web": False})
+        att["seeded"], att["trapped_turns"] = False, 0
+        log.append(f"{who} blew away hazards and binding effects!")
+    if slug in LOSE_TYPE_MOVES and LOSE_TYPE_MOVES[slug] in att["types"]:
+        att["types"] = [t for t in att["types"] if t != LOSE_TYPE_MOVES[slug]] or ["Typeless"]
+        log.append(f"{who} lost its {LOSE_TYPE_MOVES[slug]} type!")
+
+    # secondary effects (Sheer Force removes them, Shield Dust blocks them, Serene Grace doubles them)
+    sheer = ab(att) == "sheer-force" and has_secondary(move)
+    if not sheer:
+        serene = 2 if ab(att) == "serene-grace" else 1
+        shield = def_ab(att, dfn) == "shield-dust"
+        if att["current_hp"] > 0:
+            apply_stat_changes(att, dfn, move, log, field, reached, serene, shield)
+        if reached and not shield and dfn["current_hp"] > 0:
+            try_inflict_status(att, dfn, move, log, field, serene)
+            fl = move.get("flinch_chance", 0)
+            if ab(att) == "stench" and not fl:
+                fl = 10
+            if fl and not dfn["moved"] and def_ab(att, dfn) != "inner-focus" and random.randint(1, 100) <= fl * serene:
+                dfn["flinched"] = True
+            if slug == "salt-cure":
+                dfn["salt_cure"] = True
+            if ab(att) == "poison-touch" and move.get("makes_contact") and random.randint(1, 100) <= 30 * serene \
+                    and status_block_reason(dfn, "psn", field, att) is None:
+                inflict_status(dfn, "psn", log, att)
+            elif ab(att) == "toxic-chain" and random.randint(1, 100) <= 30 * serene \
+                    and status_block_reason(dfn, "tox", field, att) is None:
+                inflict_status(dfn, "tox", log, att)
+            if slug in HAZARD_ON_HIT:
+                hz, s = HAZARD_ON_HIT[slug], foe_side(field, att)
+                if hz == "spikes" and s["spikes"] < 3:
+                    s["spikes"] += 1
+                    log.append("Spikes were scattered around the foe!")
+                elif hz == "stealth-rock" and not s["stealth-rock"]:
+                    s["stealth-rock"] = True
+                    log.append("Pointed stones float in the air around the foe!")
+    if reached and ab(att) == "magician" and att["current_hp"] > 0 and not att["held_item"] \
+            and dfn["held_item"] and ab(dfn) != "sticky-hold":
+        att["held_item"], dfn["held_item"] = dfn["held_item"], None
+        log.append(f"{who} stole {foe}'s {item_name(att['held_item'])} with Magician!")
+
+    if dfn["current_hp"] <= 0:
+        on_ko(att, dfn, log, field)
+    elif move.get("force_switch") and reached and att["current_hp"] > 0:
+        force_out(dfn, log, field)
+    elif reached and att["current_hp"] > 0 and dfn["current_hp"] > 0:
+        check_red_card(att, dfn, log, field)
+        if dfn["current_hp"] > 0:
+            check_eject_button(dfn, log, field)
+    if move.get("pivot") and att["current_hp"] > 0 and can_pivot(field, att):
+        field["events"].add(pivot_event(att))
+    return True
