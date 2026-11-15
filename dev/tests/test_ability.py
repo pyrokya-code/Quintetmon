@@ -33,7 +33,7 @@ assert info["custom"] and info["name"] == "Zuperbia Blessing" and "Electric Terr
 assert api.ability_text(info, "es").startswith("Activa el Electric Terrain")
 real = run(api.get_ability_info("static"))
 assert real == {"name": "Static", "desc": "Has a 30% chance of paralyzing attacking Pokemon on contact.",
-                "desc_es": "Puede paralizar al Rival si lo toca.", "custom": False}, real    # the latest Spanish text, cleaned
+                "desc_es": "", "custom": False}, real         # real abilities: English only (Spanish game texts use Spanish names)
 assert run(api.get_ability_info("made up")) is None
 assert api.ability_text({"desc": "Only English", "desc_es": ""}, "es") == "Only English"        # Spanish falls back
 print("info ok")
@@ -60,7 +60,9 @@ ctx = Ctx(); run(cmd(ctx, ability_name="made up"))
 assert ctx.sent[0][0] == "I don't know an ability called **made up**."
 set_pref(71, "es", True); use_user(71)
 ctx = Ctx(); run(cmd(ctx, ability_name="static"))
-assert ctx.sent[0][1]["embed"].description == "Puede paralizar al Rival si lo toca."
+assert ctx.sent[0][1]["embed"].description.startswith("Has a 30% chance")                   # English for everyone
+ctx = Ctx(); run(cmd(ctx, ability_name="zuperbia blessing"))
+assert ctx.sent[0][1]["embed"].description.startswith("Activa el Electric Terrain")          # custom: its desc_es
 assert tr("Custom ability of this bot", "es") == "Habilidad personalizada de este bot"
 set_pref(71, "en", True); use_user(71)
 print("command ok")

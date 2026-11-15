@@ -406,23 +406,23 @@ def _clean_text(text):
 
 
 def slim_ability(data):
-    """PokeAPI ability -> {"name", "desc" (English short effect), "desc_es" (latest Spanish game text)}."""
+    """PokeAPI ability -> {"name", "desc"}: the English name and short effect. Real abilities are described in English
+    for everyone: PokeAPI's Spanish game texts use Spanish stat / move names, and those stay English in this bot."""
     names = {n["language"]["name"]: n["name"] for n in data.get("names", [])}
     effects = {e["language"]["name"]: e for e in data.get("effect_entries", [])}
     english = effects.get("en", {})
-    spanish = [f["flavor_text"] for f in data.get("flavor_text_entries", []) if f["language"]["name"] == "es"]
     return {"name": names.get("en") or data.get("name", "").replace("-", " ").title(),
-            "desc": _clean_text(english.get("short_effect") or english.get("effect")),
-            "desc_es": _clean_text(spanish[-1]) if spanish else "", "custom": False}
+            "desc": _clean_text(english.get("short_effect") or english.get("effect")), "desc_es": "", "custom": False}
 
 
 async def get_ability_info(name):
-    """What an ability does: a custom one from custom/content.py (its desc / desc_es), else PokeAPI's text. None if unknown."""
+    """What an ability does: a custom one from custom/content.py (its desc / desc_es), else PokeAPI's English text.
+    None if unknown."""
     slug = normalize_name(name)
     custom = CUSTOM_ABILITIES.get(slug)
     if custom:
         return {"name": custom["name"], "desc": custom.get("desc") or "", "desc_es": custom.get("desc_es") or "", "custom": True}
-    return await cached_lookup(ABILITY_CACHE, "ability1", slug, f"{API}/ability/{slug}", slim_ability)
+    return await cached_lookup(ABILITY_CACHE, "ability2", slug, f"{API}/ability/{slug}", slim_ability)
 
 
 def ability_text(info, lang="en"):

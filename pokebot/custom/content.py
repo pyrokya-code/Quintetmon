@@ -71,7 +71,8 @@ DRACO_PLANET = register_move(
 # 2) CUSTOM ABILITIES
 # =================================================================================================================
 # define_ability(name, description, desc_es=..., **hooks). The description (and its Spanish version desc_es) is what players
-# read in `!ability <name>` and on the `!info` card, so say plainly what the ability does. A hook is a plain function; it only
+# read in `!ability <name>` and on the `!info` card, so say plainly what the ability does. Keep move, Pokemon, ability,
+# type and stat names in English in desc_es too (`Electric Terrain`, `Ground`, `Attack`), like the rest of the bot. A hook is a plain function; it only
 # runs for a Pokemon whose CURRENT ability is yours. Every hook may be left out. The arguments are the battle dicts (att = the attacker, dfn = the defender):
 #
 #   on_entry(att, dfn, log, field)                      att just entered the field (or Mega Evolved): att = the owner
@@ -105,7 +106,7 @@ define_ability(
     "Zuperbia Blessing",
     "Sets Electric Terrain on entry. Special moves are 1.5x stronger on Electric Terrain. Electric moves hit Ground types.",
     desc_es="Activa el Electric Terrain al entrar. Los movimientos especiales hacen 1.5x de daño con Electric Terrain. "
-            "Los movimientos eléctricos afectan a los tipo Ground.",
+            "Los movimientos de tipo Electric afectan a los tipo Ground.",
     on_entry=_zuper_entry, power_mult=_zuper_power,
     ignore_immunity=_zuper_ignore_immunity,
 )
