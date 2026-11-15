@@ -10,7 +10,7 @@ import aiohttp
 from collections import OrderedDict
 
 from pokebot.config import API, SPRITE_CACHE_SIZE
-from pokebot.custom.registry import CUSTOM_POKEMON, POKEMON_PATCHES
+from pokebot.custom.registry import ABILITIES as CUSTOM_ABILITIES, CUSTOM_POKEMON, POKEMON_PATCHES
 from pokebot.database import disk_get, disk_set
 from pokebot.gamedata import STAT_NAME_MAP
 from pokebot.movedata import (
@@ -396,6 +396,40 @@ async def get_pokemon_base(key):
 async def get_species(name):
     name = normalize_name(name)
     return await cached_lookup(SPECIES_CACHE, "species", name, f"{API}/pokemon-species/{name}", slim_species)
+
+
+ABILITY_CACHE = OrderedDict()
+
+
+def _clean_text(text):
+    return " ".join(str(text or "").replace("\f", " ").split())
+
+
+def slim_ability(data):
+    """PokeAPI ability -> {"name", "desc" (English short effect), "desc_es" (latest Spanish game text)}."""
+    names = {n["language"]["name"]: n["name"] for n in data.get("names", [])}
+    effects = {e["language"]["name"]: e for e in data.get("effect_entries", [])}
+    english = effects.get("en", {})
+    spanish = [f["flavor_text"] for f in data.get("flavor_text_entries", []) if f["language"]["name"] == "es"]
+    return {"name": names.get("en") or data.get("name", "").replace("-", " ").title(),
+            "desc": _clean_text(english.get("short_effect") or english.get("effect")),
+            "desc_es": _clean_text(spanish[-1]) if spanish else "", "custom": False}
+
+
+async def get_ability_info(name):
+    """What an ability does: a custom one from custom/content.py (its desc / desc_es), else PokeAPI's text. None if unknown."""
+    slug = normalize_name(name)
+    custom = CUSTOM_ABILITIES.get(slug)
+    if custom:
+        return {"name": custom["name"], "desc": custom.get("desc") or "", "desc_es": custom.get("desc_es") or "", "custom": True}
+    return await cached_lookup(ABILITY_CACHE, "ability1", slug, f"{API}/ability/{slug}", slim_ability)
+
+
+def ability_text(info, lang="en"):
+    """The description in `lang` (Spanish falls back to English), or "" when there is none."""
+    if not info:
+        return ""
+    return (info.get("desc_es") if lang == "es" else "") or info.get("desc") or ""
 
 
 async def get_move(name):

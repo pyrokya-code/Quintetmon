@@ -32,6 +32,7 @@ COMMAND_ALIASES = {
     "form": ["forma", "formas", "cambiarforma"],
     "pokedex": ["pokedex", "dex"],
     "search": ["buscar", "consultar"],
+    "ability": ["habilidad", "habilidades"],
     "shop": ["tienda", "pokemart", "pokétienda", "mercado"],
     "buy": ["comprar"],
     "bag": ["mochila", "bolsa", "objetos", "inventario"],

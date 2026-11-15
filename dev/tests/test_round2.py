@@ -65,6 +65,7 @@ async def main():
     # thaw by a Fire hit
     me2 = await build_pokemon("pikachu", level=50, moves=["ember"]); foe2 = await build_pokemon("hariyama", level=100, moves=["tackle"])
     foe2["status"] = "frz"; foe2["current_hp"] = foe2["max_hp"] = 9999; me2["current_hp"] = me2["max_hp"] = 9999
+    me2["ability"] = "Lightning Rod"          # not Static: its contact paralysis would replace the thaw at random
     play_turn(me2, foe2, api.MOVE_CACHE["ember"], tackle, [], new_field([me2], foe2))
     assert foe2["status"] is None, foe2["status"]
     EX.hit_check = orig_hit

@@ -16,7 +16,7 @@ from pokebot.locales.aliases_es import COMMAND_ALIASES
 CATEGORIES = (
     ("Getting started", ("register", "starter", "profile", "language", "expshare", "help")),
     ("Your Pokemon", ("party", "box", "info", "infobox", "swap", "reorder", "deposit", "withdraw", "release", "nickname")),
-    ("Moves & growth", ("moves", "learn", "evolve", "evs", "lowerevs", "use", "loweriv", "form", "pokedex", "search")),
+    ("Moves & growth", ("moves", "learn", "evolve", "evs", "lowerevs", "use", "loweriv", "form", "pokedex", "search", "ability")),
     ("Shop & items", ("shop", "buy", "bag", "hold", "unhold")),
     ("Wild battles", ("battle", "explore", "routes", "legendary", "evtower")),
     ("Trainers", ("challenge", "trade", "offer", "canceltrade")),
@@ -49,6 +49,7 @@ SHORT = {
     "form": "Change a Pokemon's form for free: `!form heat`, `!form therian 2`, `!form normal`. Kyurem, Calyrex and Necrozma fuse with Zekrom / Reshiram, Glastrier / Spectrier and Solgaleo / Lunala, which you must own.",
     "pokedex": "Your PokeDex: Pokemon caught, unique species and your 10 latest catches.",
     "search": "Look up any Pokemon (name or number): types, base stats, abilities, capture rate.",
+    "ability": "What an ability does, custom ones included: `!ability static`.",
     "shop": "Browse the PokeMart: `!shop` or `!shop <ball/held/evolution/training/mega>`.",
     "buy": "Buy an item: `!buy leftovers` or `!buy adamant mint`.",
     "bag": "Your item inventory, grouped by category.",

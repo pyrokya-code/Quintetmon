@@ -24,12 +24,13 @@ HOOKS = ("on_entry", "power_mult", "incoming_mult", "after_hit", "on_ko", "immun
          "ignore_immunity")
 
 
-def define_ability(name, desc="", **hooks):
-    """Registers a custom ability. See content.py for what each hook receives."""
+def define_ability(name, desc="", desc_es="", **hooks):
+    """Registers a custom ability. `desc` / `desc_es` are what `!ability` and the summary card show players (English /
+    Spanish; without desc_es Spanish players see desc). See content.py for what each hook receives."""
     unknown = set(hooks) - set(HOOKS)
     if unknown:
         raise ValueError(f"Unknown ability hook(s) {sorted(unknown)}; valid hooks: {HOOKS}")
-    ABILITIES[slugify(name)] = {"name": name, "desc": desc, **hooks}
+    ABILITIES[slugify(name)] = {"name": name, "desc": desc, "desc_es": desc_es, **hooks}
 
 
 def run_ability_hook(kind, hab, *args):

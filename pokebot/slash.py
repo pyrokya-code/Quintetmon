@@ -53,6 +53,7 @@ PARAMS = {
     "slots": ("espacios", "Slot numbers, e.g. `5 8 12`", "Números de espacio, p. ej. `5 8 12`"),
     "target": ("canal", "#channel or off", "#canal u off"),
     "command": ("comando", "A command, e.g. box", "Un comando, p. ej. caja"),
+    "ability_name": ("habilidad", "Ability name, e.g. static", "Nombre de la habilidad, p. ej. static"),
 }
 # commands whose free-text `args` means something specific: (English, Spanish)
 ARGS_HELP = {

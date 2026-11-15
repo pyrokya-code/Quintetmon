@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import discord
 
-from pokebot.api import species_label
+from pokebot.api import ability_text, get_ability_info, species_label
 from pokebot.builder import gender_tag, move_line, pokemon_from_row, shown_name
 from pokebot.gamedata import MAX_EV_TOTAL, NATURES, STAT_KEYS, STAT_LABELS
+from pokebot.i18n import current_lang
 from pokebot.items import item_name
 
 
@@ -40,13 +41,19 @@ async def render_pokemon_summary(ctx, row):
     ivs = poke["ivs"]
     ha_tag = " [HA]" if poke.get("is_hidden_ability") else ""
     held = item_name(poke["held_item"]) if poke.get("held_item") else "None"
-    ability_text = f"**{poke.get('ability', 'Unknown')}**{ha_tag}"
+    ability_line = f"**{poke.get('ability', 'Unknown')}**{ha_tag}"
+    try:                                       # what the ability does, in the reader's language (custom ones included)
+        what = ability_text(await get_ability_info(poke["ability"]), current_lang()) if poke.get("ability") else ""
+    except Exception:
+        what = ""
+    if what:
+        ability_line += f"\n*{what[:300]}*"
     nature_str = nature_text(poke["nature"])
     species = species_label(row["pokemon_name"]) if row.get("nickname") else poke["name"]
     title_name = shown_name(row.get("nickname"), species)
     embed = discord.Embed(
         title=f"#{poke['id']} {title_name} {gender_tag(poke.get('gender'))}{shiny_tag} (Level {poke['level']})",
-        description=(f"**Ability:** {ability_text}\n"
+        description=(f"**Ability:** {ability_line}\n"
                      f"**Location:** {location}\n"
                      f"**Held item:** {held}\n"
                      + (f"**Form:** {poke['form_label']}\n" if poke.get("form_label") else "") +
