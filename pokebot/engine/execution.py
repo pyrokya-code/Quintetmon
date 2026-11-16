@@ -297,7 +297,7 @@ def use_attack(att, dfn, move, log, field):
         s.update({"spikes": 0, "toxic-spikes": 0, "stealth-rock": False, "sticky-web": False})
         att["seeded"], att["trapped_turns"] = False, 0
         log.append(f"{who} blew away hazards and binding effects!")
-    if slug in LOSE_TYPE_MOVES and LOSE_TYPE_MOVES[slug] in att["types"]:
+    if slug in LOSE_TYPE_MOVES and LOSE_TYPE_MOVES[slug] in att["types"] and not att.get("terastallized"):
         att["types"] = [t for t in att["types"] if t != LOSE_TYPE_MOVES[slug]] or ["Typeless"]
         log.append(f"{who} lost its {LOSE_TYPE_MOVES[slug]} type!")
 

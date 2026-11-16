@@ -182,7 +182,8 @@ def transform_into(att, dfn, log):
     att["transform_backup"]["pp"] = dict(att.get("pp") or {})
     for k in ("attack", "defense", "special-attack", "special-defense", "speed", "weight", "ability"):
         att[k] = dfn[k]
-    att["types"] = list(dfn["types"])
+    if not att.get("terastallized"):           # a Terastallized Pokemon keeps its Tera Type
+        att["types"] = list(dfn["types"])
     att["moves"] = [dict(m) for m in dfn["moves"]]
     att["pp"] = {m["slug"]: min(5, max_pp(m)) for m in att["moves"]}       # copied moves come with 5 PP each
     att["stat_stages"] = dict(dfn["stat_stages"])
@@ -212,6 +213,9 @@ def change_form(p, key, log=None, text=None, permanent=False):
     old_max, old_hp = p["max_hp"], p["current_hp"]
     p["base_stats"], p["weight"] = data["stats"], data["weight"]
     p["base_types"], p["types"] = list(data["types"]), list(data["types"])
+    if p.get("terastallized"):                 # a Terastallized Pokemon keeps its Tera Type; STAB follows the new form
+        p["pre_tera_types"] = list(data["types"])
+        p["base_types"], p["types"] = [p["tera_type"]], [p["tera_type"]]
     p["front_sprite"], p["back_sprite"] = pick_form_sprites(data, p.get("shiny"))
     p["form"] = key
     p["form_temp"] = key in TEMP_FORMS and not permanent
@@ -326,6 +330,38 @@ def _apply_mega_form(p, log):
     log.append(f"{old} {'reverted to' if info['kind'] == 'primal' else 'Mega Evolved into'} {info['label']}!")
 
 
+# ---- Terastallization -------------------------------------------------------------------------------------
+# Once per battle per trainer (the battle views keep track). The Pokemon's type becomes its Tera Type until the battle ends
+# (switching out does not undo it); its original types keep their STAB and a move of the Tera Type gets STAB too (2x when
+# the Tera Type is one of the original types). A Pokemon holding a Mega Stone can't Terastallize, nor one that Mega Evolved.
+def holds_mega_stone(p):
+    return normalize_name(p.get("held_item") or "") in MEGA_STONES
+
+
+def can_tera(p):
+    return bool(p.get("tera_type")) and not p.get("terastallized") and not p.get("mega_done") \
+        and not holds_mega_stone(p) and p.get("current_hp", 0) > 0
+
+
+def terastallize(p, log):
+    """Terastallizes `p`. Returns False if it can't."""
+    if not can_tera(p):
+        return False
+    p["pre_tera_types"] = list(p.get("base_types") or p["types"])
+    p["terastallized"] = True
+    p["base_types"], p["types"] = [p["tera_type"]], [p["tera_type"]]
+    log.append(f"{p['label']} terastallized into the {p['tera_type']} type!")
+    return True
+
+
+def tera_stab(att, mtype):
+    """STAB of a Terastallized attacker: (multiplier, is_tera_type_move)."""
+    original = att.get("pre_tera_types") or []
+    if mtype == att["tera_type"]:
+        return (2.0 if mtype in original else 1.5), True
+    return (1.5 if mtype in original else 1.0), False
+
+
 def mega_evolve(p, foe, field, log):
     """Mega Evolves `p` and triggers its new ability. Returns False if it can't Mega Evolve."""
     if not can_mega(p):
@@ -390,6 +426,8 @@ def move_type_for(att, move, field=None):
     t, slug, hab = move.get("type", "Normal"), move.get("slug", ""), ab(att)
     if slug == "weather-ball":
         return {"sun": "Fire", "rain": "Water", "sand": "Rock", "snow": "Ice"}.get(wx(field), t)
+    if slug == "tera-blast" and att.get("terastallized"):
+        return att["tera_type"]
     if slug == "terrain-pulse" and is_grounded(att):
         return {"electric": "Electric", "grassy": "Grass", "psychic": "Psychic", "misty": "Fairy"}.get(field.get("terrain"), t)
     if hab == "normalize":
@@ -603,7 +641,7 @@ def announce_paradox_boost(poke, field, log):
 
 def update_forecast(p, field):
     """Forecast: the holder's type follows the weather (Castform line)."""
-    if ab(p) != "forecast":
+    if ab(p) != "forecast" or p.get("terastallized"):
         return
     new = {"sun": "Fire", "rain": "Water", "snow": "Ice"}.get(wx(field))
     p["types"] = [new] if new else list(p.get("base_types") or p["types"])
@@ -804,7 +842,7 @@ def after_hit_abilities(att, dfn, move, is_crit, hp_before, log, field):
         if s["toxic-spikes"] < 2:
             s["toxic-spikes"] += 1
             log.append(f"Poison spikes were scattered around {att['label']}'s side!")
-    elif hab == "color-change" and mtype != "Typeless" and dfn["types"] != [mtype]:
+    elif hab == "color-change" and mtype != "Typeless" and dfn["types"] != [mtype] and not dfn.get("terastallized"):
         dfn["types"] = [mtype]
         log.append(f"{foe}'s Color Change made it a {mtype} type!")
     elif hab == "cursed-body" and att["last_move"] and not att["disable_turns"] and random.randint(1, 100) <= 30:

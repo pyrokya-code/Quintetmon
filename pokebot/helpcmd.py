@@ -46,7 +46,7 @@ SHORT = {
     "evolve": "Evolve a Pokemon that meets its requirements: `!evolve [party slot]`.",
     "evs": "Shows the EV spread of a party Pokemon: `!evs [party slot]`.",
     "lowerevs": "Remove EVs for free: `!lowerevs speed`, `!lowerevs attack 20 3` or `!lowerevs all`.",
-    "use": "Use a training item: `!use adamant-mint 2`, `!use ability-capsule`, `!use ability-patch`, `!use silver-bottle-cap speed`, `!use gold-bottle-cap`.",
+    "use": "Use a training item: `!use adamant-mint 2`, `!use ability-capsule`, `!use ability-patch`, `!use silver-bottle-cap speed`, `!use gold-bottle-cap`, `!use fire-tera-shard 2`.",
     "loweriv": "Lower one IV of a Pokemon (never raise it): `!loweriv speed 0` or `!loweriv attack 10 3`.",
     "form": "Change a Pokemon's form for free: `!form heat`, `!form therian 2`, `!form normal`. Kyurem, Calyrex and Necrozma fuse with Zekrom / Reshiram, Glastrier / Spectrier and Solgaleo / Lunala, which you must own.",
     "pokedex": "Your PokeDex: Pokemon caught, unique species and your 10 latest catches.",

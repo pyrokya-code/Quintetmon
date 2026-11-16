@@ -94,7 +94,7 @@ def _h_heal(att, dfn, move, log, field):
     if att["current_hp"] >= att["max_hp"]:
         return False
     heal_hp(att, max(1, int(att["max_hp"] * frac)), log, f"{att['label']} restored HP!")
-    if move["slug"] == "roost" and "Flying" in att["types"] and not att["roost_types"]:
+    if move["slug"] == "roost" and "Flying" in att["types"] and not att["roost_types"] and not att.get("terastallized"):
         att["roost_types"] = list(att["types"])
         att["types"] = [t for t in att["types"] if t != "Flying"] or ["Normal"]
     return True
@@ -440,7 +440,7 @@ def execute_move(att, dfn, move, log, field):
     if move.get("self_ko") and any(ab(m) == "damp" for m in active_mons(field)):
         log.append(f"{who} can't use {move['name']} because of Damp!")
         return
-    if ab(att) in ("protean", "libero") and not att["protean_used"]:
+    if ab(att) in ("protean", "libero") and not att["protean_used"] and not att.get("terastallized"):
         mt = move_type_for(att, move, field)
         if mt != "Typeless" and att["types"] != [mt]:
             att["types"], att["protean_used"] = [mt], True

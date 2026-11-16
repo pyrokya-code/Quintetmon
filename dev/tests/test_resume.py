@@ -134,10 +134,10 @@ async def main():
     assert await BS.resume_battles(FakeBot({9: channel}, {77: user, 78: foe_user})) == 1
     assert channel.sent == []                                     # not in the server channel...
     content, kw = dms[77].sent[0]                                 # ...but in each trainer's DMs
-    p2 = kw["view"]
+    p2 = kw["view"].battle
     assert content == "The bot restarted: your battle against **rival** continues here!" and {77, 78} <= ACTIVE_BATTLES
     assert dms[78].sent[0][0] == "The bot restarted: your battle against **tester** continues here!"
-    assert dms[78].sent[0][1]["view"] is p2 and set(p2.messages) == {"player", "opp"}
+    assert dms[78].sent[0][1]["view"].battle is p2 and set(p2.messages) == {"player", "opp"}
     assert p2.actions["player"]["move"]["slug"] == "tackle" and p2.users["opp"] is foe_user
     assert p2.timer is not None                                   # its turn timer runs again
     p2.cancel_timer()

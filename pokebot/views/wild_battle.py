@@ -31,12 +31,14 @@ from pokebot.engine.core import (
     STRUGGLE,
     apply_on_entry_abilities,
     can_mega,
+    can_tera,
     is_trapped,
     mega_evolve,
     on_switch_out,
     refresh_gas,
     reset_volatile,
     restore_transform,
+    terastallize,
 )
 from pokebot.engine.restrictions import apply_hazards, usable_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
@@ -76,6 +78,7 @@ class BattleView(LocalizedView):
 
     # what is saved after every turn so the battle survives a restart (battle_store.py)
     PERSIST = ("party", "opp", "field", "route_name", "active", "log", "over", "must_switch", "mega_used", "mega_armed",
+               "tera_used", "tera_armed",
                "run_evs", "turn", "theme")
 
     def __init__(self, owner, party, opp, route_name=None):
@@ -92,6 +95,8 @@ class BattleView(LocalizedView):
         self.must_switch = False
         self.mega_used = False          # one Mega Evolution per battle
         self.mega_armed = False         # the Mega Evolve button was toggled on for the next move
+        self.tera_used = False          # one Terastallization per battle
+        self.tera_armed = False         # the Terastallize button was toggled on for the next move
         self.run_evs = {}               # EVs gained so far in this battle (shown by the EV Tower)
         self.lock = asyncio.Lock()
         self.message = None
@@ -118,6 +123,8 @@ class BattleView(LocalizedView):
         view.owner = users[0]
         view.lock, view.message, view.img_no = asyncio.Lock(), None, 0
         view.private_ids, view.filename = set(), "battle_0.gif"
+        view.__dict__.setdefault("tera_used", False)          # saved before Tera existed
+        view.__dict__.setdefault("tera_armed", False)
         view.build_components()
         return view
 
@@ -133,6 +140,9 @@ class BattleView(LocalizedView):
 
     def mega_available(self):
         return not self.mega_used and not self.must_switch and can_mega(self.player)
+
+    def tera_available(self):
+        return not self.tera_used and not self.must_switch and can_tera(self.player)
 
     def switch_options(self):
         return [discord.SelectOption(label=f"{x['name']} Lv.{x['level']} ({x['current_hp']}/{x['max_hp']} HP)", value=str(i))
@@ -159,6 +169,11 @@ class BattleView(LocalizedView):
             self.add_button("Mega Evolve: ON" if self.mega_armed else "Mega Evolve",
                             discord.ButtonStyle.primary if self.mega_armed else discord.ButtonStyle.secondary,
                             self.make_mega_callback(turn), 2)
+        if self.tera_available():
+            tera = p["tera_type"]
+            self.add_button(f"Terastallize ({tera}): ON" if self.tera_armed else f"Terastallize ({tera})",
+                            discord.ButtonStyle.primary if self.tera_armed else discord.ButtonStyle.secondary,
+                            self.make_tera_callback(turn), 2)
 
     def add_button(self, label, style, callback, row, disabled=False):
         btn = discord.ui.Button(label=label, style=style, row=row, disabled=disabled)
@@ -254,6 +269,19 @@ class BattleView(LocalizedView):
             await interaction.response.edit_message(view=self)
         return callback
 
+    def make_tera_callback(self, turn):
+        async def callback(interaction):
+            if interaction.user.id != self.owner.id:
+                await interaction.response.send_message("This is not your battle!")
+                return
+            if self.over or turn != self.turn or not self.tera_available():
+                await interaction.response.send_message("That button is out of date.")
+                return
+            self.tera_armed = not self.tera_armed
+            self.build_components()
+            await interaction.response.edit_message(view=self)
+        return callback
+
     async def render_file(self):
         self.img_no += 1
         p, o = self.player, self.opp
@@ -328,7 +356,7 @@ class BattleView(LocalizedView):
         on_switch_out(old)
         reset_volatile(old)
         self.active = idx
-        self.mega_armed = False
+        self.mega_armed = self.tera_armed = False
         self.field["active"]["player"] = target
         reset_volatile(target)
         target.update(carried)
@@ -439,7 +467,10 @@ class BattleView(LocalizedView):
                 if self.mega_armed and self.mega_available():
                     self.mega_used = True
                     mega_evolve(self.player, self.opp, self.field, log)
-                self.mega_armed = False
+                if self.tera_armed and self.tera_available():
+                    self.tera_used = True
+                    terastallize(self.player, log)
+                self.mega_armed = self.tera_armed = False
                 play_turn(self.player, self.opp, move, choose_ai_move(self.opp, self.player, self.field), log, self.field)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)

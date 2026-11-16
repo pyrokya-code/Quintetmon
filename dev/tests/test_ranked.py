@@ -125,8 +125,9 @@ assert ch_es.sent == [] and ch_en.sent == []                      # nothing of t
 dm_a, dm_b = DMS[101].sent[0], DMS[102].sent[0]
 assert dm_a.content == "Ranked battle against **Ben**! Good luck!" and dm_a.lang == "es"
 assert dm_b.content == "Ranked battle against **Ana**! Good luck!" and dm_b.lang == "en"
-view = dm_a.kw["view"]
-assert dm_b.kw["view"] is view and isinstance(view, RankedBattleView)
+view = dm_a.kw["view"].battle                                  # each DM carries its own panel of buttons
+assert dm_b.kw["view"].battle is view and isinstance(view, RankedBattleView)
+assert (dm_a.kw["view"].side, dm_b.kw["view"].side) == ("player", "opp")
 assert dm_a.kw["file"].viewer == "player" and dm_b.kw["file"].viewer == "opp"      # each image from its own side
 assert dm_a.kw["embed"].title == "Ranked: Ana (1000, Poke Ball) vs Ben (1000, Poke Ball)"
 assert dm_b.kw["embed"].title == "Ranked: Ben (1000, Poke Ball) vs Ana (1000, Poke Ball)"
@@ -159,7 +160,7 @@ assert run(BS.resume_battles(FakeBot())) == 1
 again_a, again_b = DMS[101].sent[-1], DMS[102].sent[-1]
 assert again_a.content == "The bot restarted: your ranked battle against **Ben** continues here!" and again_a.lang == "es"
 assert again_b.lang == "en"
-view = again_a.kw["view"]
+view = again_a.kw["view"].battle
 assert view.ratings == {"player": 1000, "opp": 1000} and {101, 102} <= ACTIVE_BATTLES
 print("restart ok")
 
@@ -225,9 +226,9 @@ ACTIVE_BATTLES.update({101, 102})
 run(P.start_pvp(ch_es, ana, ben))
 assert ch_es.sent[-1].content == "<@101> <@102> - the battle continues in your DMs!"
 friendly = DMS[102].sent[-1]
-assert friendly.content == "Your battle against **Ana** begins!" and type(friendly.kw["view"]) is P.PvPBattleView
+assert friendly.content == "Your battle against **Ana** begins!" and type(friendly.kw["view"].battle) is P.PvPBattleView
 async def stop(v): v.cancel_timer()
-run(stop(friendly.kw["view"])); ACTIVE_BATTLES.clear(); BS.drop_battle(friendly.kw["view"])
+run(stop(friendly.kw["view"].battle)); ACTIVE_BATTLES.clear(); BS.drop_battle(friendly.kw["view"].battle)
 DMS[101] = "closed"
 ACTIVE_BATTLES.update({101, 102})
 run(P.start_pvp(ch_es, ana, ben))

@@ -28,12 +28,14 @@ from pokebot.engine.core import (
     STRUGGLE,
     apply_on_entry_abilities,
     can_mega,
+    can_tera,
     is_trapped,
     mega_evolve,
     on_switch_out,
     refresh_gas,
     reset_volatile,
     side_key,
+    terastallize,
 )
 from pokebot.engine.damage import effective_speed
 from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
@@ -142,16 +144,71 @@ async def load_pvp_party(user):
     return party
 
 
+class SidePanel(LocalizedView):
+    """One trainer's controls under their DM battle message: their moves (rows 0-1), Mega Evolve / Terastallize (row 2),
+    switching (row 3) and Forfeit (row 4). What it shows depends on the turn: a replacement menu after a faint, nothing but
+    Forfeit while waiting for the other trainer."""
+
+    def __init__(self, battle, side_name):
+        super().__init__(timeout=None)
+        self.battle, self.side = battle, side_name
+
+    def button(self, label, style, callback, row, disabled=False):
+        btn = discord.ui.Button(label=label[:80], style=style, row=row, disabled=disabled)
+        btn.callback = callback
+        self.add_item(btn)
+
+    def rebuild(self):
+        b, s = self.battle, self.side
+        self.clear_items()
+        if b.over:
+            return
+        turn = b.turn
+        if b.awaiting:
+            if s in b.awaiting and s not in b.pending_choice and b.switch_options(s):
+                select = discord.ui.Select(placeholder="Choose your next Pokemon!", options=b.switch_options(s), row=0)
+                select.callback = b.make_switch_callback(s, turn)
+                self.add_item(select)
+            self.button("Forfeit", discord.ButtonStyle.danger, b.make_forfeit_callback(s), 4)
+            return
+        if s not in b.actions:
+            p, foe = b.mon(s), b.mon(other_side(s))
+            usable = usable_moves(p)
+            if usable[0] is STRUGGLE:
+                self.button("Struggle (50 PWR)", discord.ButtonStyle.secondary, b.make_move_callback(s, STRUGGLE, turn), 0)
+            else:
+                allowed = {m["slug"] for m in usable}
+                for i, move in enumerate(p["moves"]):
+                    style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
+                    self.button(move_label(move, p, foe, b.field), style, b.make_move_callback(s, move, turn), i // 2,
+                                disabled=move["slug"] not in allowed)
+            if b.mega_available(s):
+                self.button("Mega Evolve: ON" if b.mega_armed[s] else "Mega Evolve",
+                            discord.ButtonStyle.primary if b.mega_armed[s] else discord.ButtonStyle.secondary,
+                            b.make_toggle_callback(s, turn, "mega"), 2)
+            if b.tera_available(s):
+                tera = p["tera_type"]
+                self.button(f"Terastallize ({tera}): ON" if b.tera_armed[s] else f"Terastallize ({tera})",
+                            discord.ButtonStyle.primary if b.tera_armed[s] else discord.ButtonStyle.secondary,
+                            b.make_toggle_callback(s, turn, "tera"), 2)
+            options = b.switch_options(s)
+            if options:
+                select = discord.ui.Select(placeholder="Switch Pokemon", options=options, row=3)
+                select.callback = b.make_switch_callback(s, turn)
+                self.add_item(select)
+        self.button("Forfeit", discord.ButtonStyle.danger, b.make_forfeit_callback(s), 4)
+
+
 @resumable("pvp")
 class PvPBattleView(LocalizedView):
     """Trainer-vs-trainer battle, played in each trainer's DMs: one message per trainer, drawn from their own side (their
-    Pokemon at the bottom, "Gengar (rival)" for the other trainer's in the log) and in their own language. Both trainers
-    choose in private (ephemeral) menus - the ONLY hidden messages in the bot - so nobody ever sees the other's moveset.
-    The turn resolves as soon as both have locked in an action.
+    Pokemon at the bottom, "Gengar (rival)" for the other trainer's in the log) and in their own language, with their own
+    controls right on it (SidePanel): nobody else sees that DM, so nothing needs hiding. The turn resolves as soon as both
+    have locked in an action. One Mega Evolution and one Terastallization per trainer and battle.
     No items, EXP, EVs or coins are involved: it is a pure skill duel and HP never carries over."""
 
     PERSIST = ("parties", "field", "active", "log", "over", "turn", "actions", "pending_choice", "awaiting",
-               "mega_used", "mega_armed", "theme", "phase")
+               "mega_used", "mega_armed", "tera_used", "tera_armed", "theme", "phase")
 
     def __init__(self, user_a, user_b, party_a, party_b):
         super().__init__(timeout=None)
@@ -173,6 +230,9 @@ class PvPBattleView(LocalizedView):
         self.awaiting = set()               # sides that must send out a new Pokemon (fainted / pivoted)
         self.mega_used = {s: False for s in SIDES}
         self.mega_armed = {s: False for s in SIDES}
+        self.tera_used = {s: False for s in SIDES}
+        self.tera_armed = {s: False for s in SIDES}
+        self.panels = {}
         self.message = None
         self.img_no = 0
         self.filename = "pvp_0.gif"
@@ -196,7 +256,9 @@ class PvPBattleView(LocalizedView):
         view.__dict__.update(state)
         view.users = {"player": users[0], "opp": users[1]}
         view.lock, view.message, view.img_no, view.filename = asyncio.Lock(), None, 0, "pvp_0.gif"
-        view.messages = {}
+        view.messages, view.panels = {}, {}
+        for key in ("tera_used", "tera_armed"):            # battles saved before Tera existed
+            view.__dict__.setdefault(key, {s: False for s in SIDES})
         view.timer, view.deadline = None, time.time() + PVP_TURN_SECONDS
         view.build_components()
         return view
@@ -226,177 +288,120 @@ class PvPBattleView(LocalizedView):
         random.shuffle(order)                                   # speed ties are a coin flip
         return sorted(order, key=lambda s: speeds[s], reverse=self.field["trick_room"] <= 0)
 
-    # ---- components & private menus ------------------------------------------------------------------
-    def public_button(self, label, style, callback, row):
-        btn = discord.ui.Button(label=label, style=style, row=row)
-        btn.callback = callback
-        self.add_item(btn)
+    # ---- each trainer's controls: buttons right on their own DM message ------------------------------------
+    # The battle is in DMs, so nothing has to be hidden: each trainer's message carries their moves, the Mega / Tera
+    # toggles, a switch menu and Forfeit (SidePanel). Both panels are rebuilt after every change.
+    def tera_available(self, side_name):
+        return not self.tera_used[side_name] and not self.awaiting and can_tera(self.mon(side_name))
+
+    def panel(self, side_name):
+        panels = self.__dict__.setdefault("panels", {})
+        if side_name not in panels:
+            panels[side_name] = SidePanel(self, side_name)
+        panels[side_name].rebuild()
+        return panels[side_name]
 
     def build_components(self):
+        """The battle view itself is never attached to a message any more (each DM has its SidePanel)."""
         self.clear_items()
-        if self.over:
-            return
-        if self.awaiting:
-            self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
-        else:
-            self.public_button("Fight", discord.ButtonStyle.primary, self.open_fight, 0)
-            self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 0)
-        self.public_button("Forfeit", discord.ButtonStyle.danger, self.open_forfeit, 1)
+        for side_name in list(self.__dict__.get("panels", {})):
+            self.panel(side_name)
 
-    async def open_menu(self, interaction, builder):
-        side_name = self.side_of(interaction.user.id)
-        if side_name is None:
+    async def refuse(self, interaction, side_name, turn=None):
+        """Common checks for a panel button. Returns True (and answers) when the press can't be used."""
+        if interaction.user.id != self.users[side_name].id:
             await interaction.response.send_message("This is not your battle!")
-            return
+            return True
         if self.over:
             await interaction.response.send_message("This battle is over.")
-            return
-        content, panel = builder(side_name)
-        kwargs = {"ephemeral": True}
-        if panel is not None:
-            kwargs["view"] = panel
-        await interaction.response.send_message(content, **kwargs)
+            return True
+        if turn is not None and turn != self.turn:
+            await interaction.response.send_message("That button is out of date.")
+            return True
+        return False
 
-    async def open_fight(self, interaction):
-        await self.open_menu(interaction, self.build_move_panel)
-
-    async def open_switch(self, interaction):
-        await self.open_menu(interaction, self.build_switch_panel)
-
-    def build_move_panel(self, s):
-        if self.awaiting:
-            return "A replacement Pokemon has to be chosen first.", None
-        if s in self.actions:
-            return "You already locked in this turn. Waiting for your opponent.", None
-        p, foe, turn = self.mon(s), self.mon(other_side(s)), self.turn
-        panel = LocalizedView(timeout=PVP_TURN_SECONDS)
-        usable = usable_moves(p)
-        if usable[0] is STRUGGLE:
-            btn = discord.ui.Button(label="Struggle (50 PWR)", style=discord.ButtonStyle.secondary, row=0)
-            btn.callback = self.make_move_callback(s, STRUGGLE, turn)
-            panel.add_item(btn)
-        else:
-            allowed = {m["slug"] for m in usable}
-            for i, move in enumerate(p["moves"]):
-                style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
-                btn = discord.ui.Button(label=move_label(move, p, foe, self.field), style=style, row=i // 2,
-                                        disabled=move["slug"] not in allowed)
-                btn.callback = self.make_move_callback(s, move, turn)
-                panel.add_item(btn)
-        if self.mega_available(s):
-            mega = discord.ui.Button(label="Mega Evolve: ON" if self.mega_armed[s] else "Mega Evolve", row=2,
-                                     style=discord.ButtonStyle.primary if self.mega_armed[s] else discord.ButtonStyle.secondary)
-            mega.callback = self.make_mega_callback(s, turn)
-            panel.add_item(mega)
-        return f"**{p['name']}** - choose a move (only you can see this):", panel
-
-    def build_switch_panel(self, s):
-        forced = s in self.awaiting
-        if self.awaiting and not forced:
-            return "Your opponent is choosing a replacement. Hold on!", None
-        if not forced and s in self.actions:
-            return "You already locked in this turn. Waiting for your opponent.", None
-        if forced and s in self.pending_choice:
-            return "You already chose your replacement.", None
-        options = self.switch_options(s)
-        if not options:
-            return "You have no other Pokemon able to battle.", None
-        panel = LocalizedView(timeout=PVP_TURN_SECONDS)
-        select = discord.ui.Select(placeholder="Choose your replacement!" if forced else "Switch Pokemon", options=options)
-        select.callback = self.make_switch_callback(s, self.turn)
-        panel.add_item(select)
-        return "Choose a Pokemon (only you can see this):", panel
-
-    def make_mega_callback(self, s, turn):
+    def make_toggle_callback(self, s, turn, kind):
+        """Mega Evolve / Terastallize toggles: armed for the next move."""
         async def callback(interaction):
-            if interaction.user.id != self.users[s].id:
-                await interaction.response.send_message("This is not your battle!")
+            if await self.refuse(interaction, s, turn):
                 return
             async with self.lock:
-                if self.over or turn != self.turn or s in self.actions or not self.mega_available(s):
-                    await interaction.response.edit_message(content="That menu is out of date - open Fight again.", view=None)
+                available = self.mega_available(s) if kind == "mega" else self.tera_available(s)
+                if s in self.actions or not available:
+                    await interaction.response.send_message("That button is out of date.")
                     return
-                self.mega_armed[s] = not self.mega_armed[s]
-                content, panel = self.build_move_panel(s)
-                await interaction.response.edit_message(content=content, view=panel)
+                armed = self.mega_armed if kind == "mega" else self.tera_armed
+                armed[s] = not armed[s]
+                await interaction.response.edit_message(view=self.panel(s))
         return callback
 
     def make_move_callback(self, s, move, turn):
         async def callback(interaction):
-            if interaction.user.id != self.users[s].id:
-                await interaction.response.send_message("This is not your battle!")
+            if await self.refuse(interaction, s, turn):
                 return
             async with self.lock:
-                if self.over or turn != self.turn or s in self.actions or self.awaiting:
-                    await interaction.response.edit_message(content="That menu is out of date - open Fight again.", view=None)
+                if s in self.actions or self.awaiting:
+                    await interaction.response.send_message("You can't choose a move right now.")
                     return
                 mega = self.mega_armed[s] and self.mega_available(s)
-                self.mega_armed[s] = False
-                self.actions[s] = {"kind": "move", "move": move, "mega": mega}
-                await interaction.response.edit_message(
-                    content=f"Locked in **{move['name']}**{' with Mega Evolution' if mega else ''}. Waiting for your opponent...",
-                    view=None)
+                tera = self.tera_armed[s] and self.tera_available(s)
+                self.mega_armed[s] = self.tera_armed[s] = False
+                self.actions[s] = {"kind": "move", "move": move, "mega": mega, "tera": tera}
+                await interaction.response.defer()
                 await self.after_lock_in()
         return callback
 
     def make_switch_callback(self, s, turn):
         async def callback(interaction):
-            if interaction.user.id != self.users[s].id:
-                await interaction.response.send_message("This is not your battle!")
+            if await self.refuse(interaction, s, turn):
                 return
             async with self.lock:
-                if self.over or turn != self.turn:
-                    await interaction.response.edit_message(content="That menu is out of date - open it again.", view=None)
-                    return
                 idx = int(interaction.data["values"][0])
                 target = self.parties[s][idx]
                 if idx == self.active[s] or target["current_hp"] <= 0:
-                    await interaction.response.edit_message(content="That Pokemon can't battle.", view=None)
+                    await interaction.response.send_message("That Pokemon can't battle.")
                     return
                 if s in self.awaiting:                        # replacement after a faint / pivot
                     if s in self.pending_choice:
-                        await interaction.response.edit_message(content="You already chose your replacement.", view=None)
+                        await interaction.response.send_message("You already chose your replacement.")
                         return
                     self.pending_choice[s] = idx
-                    await interaction.response.edit_message(content=f"You'll send out **{target['name']}**.", view=None)
+                    await interaction.response.defer()
                     if self.awaiting <= set(self.pending_choice):
                         await self.apply_replacements()
                     else:
                         await self.update_status()
                     return
                 if self.awaiting or s in self.actions:
-                    await interaction.response.edit_message(content="You can't switch right now.", view=None)
+                    await interaction.response.send_message("You can't switch right now.")
                     return
                 if is_trapped(self.mon(s), self.mon(other_side(s))):
-                    await interaction.response.edit_message(content="Your Pokemon is trapped and can't be switched out!", view=None)
+                    await interaction.response.send_message("Your Pokemon is trapped and can't be switched out!")
                     return
+                self.mega_armed[s] = self.tera_armed[s] = False
                 self.actions[s] = {"kind": "switch", "idx": idx}
-                await interaction.response.edit_message(
-                    content=f"Locked in: switching to **{target['name']}**. Waiting for your opponent...", view=None)
+                await interaction.response.defer()
                 await self.after_lock_in()
         return callback
 
-    async def open_forfeit(self, interaction):
-        side_name = self.side_of(interaction.user.id)
-        if side_name is None:
-            await interaction.response.send_message("This is not your battle!")
-            return
-        panel = LocalizedView(timeout=60)
-        btn = discord.ui.Button(label="Yes, forfeit", style=discord.ButtonStyle.danger)
-
-        async def confirm(inter):
-            if inter.user.id != self.users[side_name].id:
-                await inter.response.send_message("This is not your battle!")
+    def make_forfeit_callback(self, s):
+        async def callback(interaction):
+            if await self.refuse(interaction, s):
                 return
-            async with self.lock:
-                if self.over:
-                    await inter.response.edit_message(content="This battle is already over.", view=None)
-                    return
-                await inter.response.edit_message(content="You forfeited the battle.", view=None)
-                await self.conclude(other_side(side_name), [f"{self.users[side_name].display_name} forfeited the battle!"])
-        btn.callback = confirm
-        panel.add_item(btn)
-        await interaction.response.send_message("Really give up this battle? It counts as a loss.", view=panel)
+            panel = LocalizedView(timeout=60)
+            btn = discord.ui.Button(label="Yes, forfeit", style=discord.ButtonStyle.danger)
+
+            async def confirm(inter):
+                async with self.lock:
+                    if self.over:
+                        await inter.response.edit_message(content="This battle is already over.", view=None)
+                        return
+                    await inter.response.edit_message(content="You forfeited the battle.", view=None)
+                    await self.conclude(other_side(s), [f"{self.users[s].display_name} forfeited the battle!"])
+            btn.callback = confirm
+            panel.add_item(btn)
+            await interaction.response.send_message("Really give up this battle? It counts as a loss.", view=panel)
+        return callback
 
     # ---- timer ---------------------------------------------------------------------------------------
     def cancel_timer(self):
@@ -445,7 +450,7 @@ class PvPBattleView(LocalizedView):
         on_switch_out(old)
         reset_volatile(old)
         self.active[s] = idx
-        self.mega_armed[s] = False
+        self.mega_armed[s] = self.tera_armed[s] = False
         self.field["active"][s] = target
         reset_volatile(target)
         target.update(carried)
@@ -467,6 +472,10 @@ class PvPBattleView(LocalizedView):
                 self.mega_used[s] = True
                 if mega_evolve(m, self.mon(other_side(s)), f, log):
                     m["label"] = mark_label(s, m["label"])
+        for s in order:                                         # then Terastallization, fastest first
+            if acts[s].get("tera"):
+                self.tera_used[s] = True
+                terastallize(self.mon(s), log)
         for s in order:                                         # then switches, fastest first
             if acts[s]["kind"] == "switch":
                 self.do_switch(s, acts[s]["idx"], log)
@@ -545,6 +554,8 @@ class PvPBattleView(LocalizedView):
         for user in self.users.values():
             ACTIVE_BATTLES.discard(user.id)
         self.stop()
+        for panel in self.__dict__.get("panels", {}).values():
+            panel.stop()
         await self.refresh()
 
     # ---- rendering -----------------------------------------------------------------------------------
@@ -612,7 +623,7 @@ class PvPBattleView(LocalizedView):
                 channel = await user.create_dm()
                 file = await self.render_file(side)
                 sent[side] = await channel.send(content=self.intro_text(side, restarted), embed=self.make_embed(side),
-                                                view=self, file=file)
+                                                view=self.panel(side), file=file)
             except discord.HTTPException:
                 for other, msg in sent.items():
                     use_user(self.users[other].id)
@@ -638,7 +649,7 @@ class PvPBattleView(LocalizedView):
             save_battle(self)
         for side, msg in self.messages.items():
             use_user(self.users[side].id)
-            kwargs = {"view": None if self.over else self}
+            kwargs = {"view": None if self.over else self.panel(side)}
             try:
                 kwargs["attachments"] = [await self.render_file(side)]
             except Exception as e:
@@ -654,7 +665,7 @@ class PvPBattleView(LocalizedView):
         for side, msg in self.messages.items():
             use_user(self.users[side].id)
             try:
-                await msg.edit(embed=self.make_embed(side))
+                await msg.edit(embed=self.make_embed(side), view=self.panel(side))
             except discord.HTTPException:
                 pass
 

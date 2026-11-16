@@ -34,6 +34,7 @@ from pokebot.items import (
 from pokebot.ownership import party_target
 from pokebot.training import (
     fold_word, lower_iv, split_stat_arg, use_ability_capsule, use_ability_patch, use_gold_cap, use_mint, use_silver_cap,
+    use_tera_shard,
 )
 
 
@@ -271,6 +272,8 @@ async def use_training_item(ctx, slug, meta, rest):
         ok, msg, changes = use_ability_patch(base, row["ability"], bool(row["is_hidden_ability"]), name)
     elif kind == "silver-cap":
         ok, msg, changes = use_silver_cap(safe_json(row["ivs"]), stat, name)
+    elif kind == "tera-shard":
+        ok, msg, changes = use_tera_shard(row.get("tera_type"), meta["tera_type"], name)
     else:
         ok, msg, changes = use_gold_cap(safe_json(row["ivs"]), name)
     if not ok:

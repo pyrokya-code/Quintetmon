@@ -8,6 +8,7 @@ import random
 
 from pokebot.api import TACKLE, get_evolution_chain, get_move, get_pokemon_base, get_species, normalize_name, species_label
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, MAX_LEVEL
+from pokebot.database import db
 from pokebot.engine.core import fresh_volatile, mega_info
 from pokebot.engine.damage import dynamic_power
 from pokebot.engine.stats import apply_stats, exp_for_level, generate_random_ivs
@@ -18,7 +19,7 @@ from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_
 
 
 OWNED_COLS = ("id, user_id, pokemon_id, pokemon_name, level, moves, ivs, evs, friendship, exp, nature, shiny, "
-              "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form")
+              "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form, tera_type")
 
 
 NON_LEVEL_EVOLUTION_LEVEL = 30     # a Pokemon whose line has NO level-up evolution to leave by is treated as "leaves at 30"
@@ -173,7 +174,7 @@ def build_move_entries(poke, fetched):
 
 async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
                         shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
-                        held_item=None, evs=None, dex_id=None):
+                        held_item=None, evs=None, dex_id=None, tera_type=None):
     base = await get_pokemon_base(key)
     if not base:
         return None
@@ -233,6 +234,8 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         "status": None, "status_turns": 0, "side": "player", **fresh_volatile(),
         "moves": move_list, "pp": {m["slug"]: max_pp(m) for m in move_list},
     }
+    # Tera Type: kept when given (stored Pokemon), otherwise one of the species' own types, like in the games
+    poke["tera_type"] = tera_type or random.choice(list(base["types"]) or ["Normal"])
     apply_stats(poke, heal_to_full=True)
     return poke
 
@@ -246,8 +249,12 @@ async def pokemon_from_row(row):
         exp=row["exp"] or 0, nature=row["nature"], shiny=bool(row["shiny"]),
         moves=safe_json(row["moves"], []), db_id=row["id"],
         ability=row["ability"] or None, is_hidden_ability=row["is_hidden_ability"], gender=row["gender"] or None,
-        held_item=row.get("held_item"), evs=safe_json(row.get("evs")))
+        held_item=row.get("held_item"), evs=safe_json(row.get("evs")), tera_type=row.get("tera_type"))
 
+    if poke and not row.get("tera_type") and row.get("user_id"):     # caught before Tera existed: keep the rolled type
+        with db() as conn:
+            conn.execute("UPDATE pokedex SET tera_type = ? WHERE user_id = ? AND id = ?",
+                         (poke["tera_type"], row["user_id"], row["id"]))
     if poke and form and form_label(row["pokemon_id"], form):
         poke["form_label"] = form_label(row["pokemon_id"], form)
     if poke and row.get("nickname"):        # a nicknamed Pokemon is called by its nickname in battle logs and sprites
