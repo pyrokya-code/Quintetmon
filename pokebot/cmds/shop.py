@@ -273,7 +273,8 @@ async def use_training_item(ctx, slug, meta, rest):
     elif kind == "silver-cap":
         ok, msg, changes = use_silver_cap(safe_json(row["ivs"]), stat, name)
     elif kind == "tera-shard":
-        ok, msg, changes = use_tera_shard(row.get("tera_type"), meta["tera_type"], name)
+        base = await get_pokemon_base(row["pokemon_id"])
+        ok, msg, changes = use_tera_shard(row.get("tera_type"), meta["tera_type"], name, (base or {}).get("species"))
     else:
         ok, msg, changes = use_gold_cap(safe_json(row["ivs"]), name)
     if not ok:

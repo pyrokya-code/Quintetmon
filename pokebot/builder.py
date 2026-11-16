@@ -14,7 +14,7 @@ from pokebot.engine.damage import dynamic_power
 from pokebot.engine.stats import apply_stats, exp_for_level, generate_random_ivs
 from pokebot.evs import clean_evs
 from pokebot.formchange import form_label, form_slug
-from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_LABELS
+from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_LABELS, fixed_tera_type
 from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_POWER_MOVES, VARIABLE_POWER_MOVES, max_pp, pp_left
 
 
@@ -235,7 +235,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         "moves": move_list, "pp": {m["slug"]: max_pp(m) for m in move_list},
     }
     # Tera Type: kept when given (stored Pokemon), otherwise one of the species' own types, like in the games
-    poke["tera_type"] = tera_type or random.choice(list(base["types"]) or ["Normal"])
+    poke["tera_type"] = fixed_tera_type(base.get("name")) or tera_type or random.choice(list(base["types"]) or ["Normal"])
     apply_stats(poke, heal_to_full=True)
     return poke
 

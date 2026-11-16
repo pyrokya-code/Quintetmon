@@ -66,6 +66,27 @@ BATTLE_FORMS = {
 }
 
 
+# ---- Terastallization specials ---------------------------------------------------------------------------
+# Ogerpon's Tera Type is fixed by its mask; Terastallizing turns its ability into Embody Aspect, which raises one stat.
+# Keys are the PokeAPI forms (a mask is a form): (Tera Type, raised stat).
+OGERPON_MASKS = {
+    "ogerpon": ("Grass", "spe"),                      # Teal Mask
+    "ogerpon-wellspring-mask": ("Water", "spd"),
+    "ogerpon-hearthflame-mask": ("Fire", "atk"),
+    "ogerpon-cornerstone-mask": ("Rock", "def"),
+}
+# Terapagos can only Terastallize into the Stellar type, which this bot doesn't have: it never Terastallizes. Its Tera Shift
+# ability turns it into its Terastal Form (Tera Shell) as soon as it enters a battle.
+NO_TERA_SPECIES = {"terapagos"}
+BATTLE_FORMS["terapagos"] = {"terastal": "terapagos-terastal"}
+
+
+def fixed_tera_type(form_name):
+    """The Tera Type a Pokemon must have (Ogerpon's masks), or None when it is free."""
+    mask = OGERPON_MASKS.get(form_name)
+    return mask[0] if mask else None
+
+
 # Forms that revert to the normal form when the Pokemon switches out (the rest last until the battle ends).
 TEMP_FORMS = {"blade", "zen", "school", "sunny", "rainy", "snowy", "hangry", "gulping", "gorging"}
 

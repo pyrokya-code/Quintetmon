@@ -475,7 +475,7 @@ class PvPBattleView(LocalizedView):
         for s in order:                                         # then Terastallization, fastest first
             if acts[s].get("tera"):
                 self.tera_used[s] = True
-                terastallize(self.mon(s), log)
+                terastallize(self.mon(s), log, f)
         for s in order:                                         # then switches, fastest first
             if acts[s]["kind"] == "switch":
                 self.do_switch(s, acts[s]["idx"], log)
