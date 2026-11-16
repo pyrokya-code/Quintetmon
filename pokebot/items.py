@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from pokebot.api import normalize_name
 from pokebot.database import db
-from pokebot.gamedata import MEGA_STONES, MEGA_STONE_PRICE, NATURES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS
+from pokebot.gamedata import (
+    ALL_TYPE_NAMES, MEGA_STONES, MEGA_STONE_PRICE, NATURES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
+)
 
 
 ITEM_CATEGORIES = {
@@ -94,6 +96,8 @@ STONE_ITEMS = {
 #   ability-capsule  swaps between the two regular (non-hidden) abilities
 #   ability-patch    turns the ability into the species' Hidden Ability
 #   bottle caps      silver: one IV of your choice to 31, gold: every IV to 31
+#   tera shards      change a Pokemon's Tera Type (one shard per type)
+TERA_SHARD_PRICE = 10000
 MINT_PRICE, ABILITY_CAPSULE_PRICE, ABILITY_PATCH_PRICE, SILVER_CAP_PRICE, GOLD_CAP_PRICE = 15000, 40000, 75000, 25000, 100000
 
 
@@ -125,6 +129,11 @@ TRAINING_ITEMS["silver-bottle-cap"] = {
 TRAINING_ITEMS["gold-bottle-cap"] = {
     "name": "Gold Bottle Cap", "price": GOLD_CAP_PRICE, "kind": "gold-cap",
     "desc": "Maxes every IV to 31. Use with !use."}
+for _type in ALL_TYPE_NAMES:
+    TRAINING_ITEMS[f"{_type.lower()}-tera-shard"] = {
+        "name": f"{_type} Tera Shard", "price": TERA_SHARD_PRICE, "kind": "tera-shard", "tera_type": _type,
+        "desc": f"Changes a Pokemon's Tera Type to {_type}. Use with !use."}
+del _type
 
 
 # Held items that change how many EVs the holder gains after a win (like the games' Power items).
@@ -212,7 +221,8 @@ MINT_POPULARITY = ("Jolly", "Adamant", "Timid", "Modest", "Bold", "Impish", "Cal
 
 
 TRAINING_POPULARITY = ("ability-capsule", "ability-patch", "gold-bottle-cap", "silver-bottle-cap") \
-    + tuple(f"{nature.lower()}-mint" for nature in MINT_POPULARITY)
+    + tuple(f"{nature.lower()}-mint" for nature in MINT_POPULARITY) \
+    + tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES)
 
 
 SHOP_ORDER = {"held": HELD_POPULARITY, "evolution": tuple(STONE_ITEMS), "training": TRAINING_POPULARITY}

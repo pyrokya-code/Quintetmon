@@ -21,6 +21,7 @@ from pokebot.engine.core import (
     move_type_for,
     side,
     side_key,
+    tera_stab,
     wx,
 )
 from pokebot.engine.stats import TYPE_CHART, get_stage_multiplier, get_type_multiplier
@@ -109,6 +110,9 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     a_hab, d_hab = ab(att), def_ab(att, dfn)
     weather, terrain = wx(field), field.get("terrain")
     special = move.get("class") == "special"
+    if slug == "tera-blast" and att.get("terastallized"):       # Tera Blast hits with the higher attacking stat
+        special = not (att["attack"] * get_stage_multiplier(att["stat_stages"]["atk"])
+                       > att["special-attack"] * get_stage_multiplier(att["stat_stages"]["spa"]))
     a_ground, d_ground = is_grounded(att), is_grounded(dfn)
 
     # ---- type effectiveness
@@ -130,9 +134,19 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if d_hab == "tera-shell" and dfn["current_hp"] == dfn["max_hp"]:
         type_mult = 0.5                        # Tera Shell: the first hit at full HP is always resisted
 
-    stab = 1.5 if mtype in att["types"] else 1.0
-    if a_hab == "adaptability" and stab > 1.0:
-        stab = 2.0
+    if att.get("terastallized"):
+        stab, tera_move = tera_stab(att, mtype)
+        if a_hab == "adaptability" and tera_move:
+            stab = 2.25 if stab == 2.0 else 2.0
+        elif a_hab == "adaptability" and stab > 1.0:
+            stab = 2.0
+        # weak moves of the Tera Type hit with at least 60 power (not multi-hit or priority moves)
+        if tera_move and 0 < power < 60 and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
+            power = 60
+    else:
+        stab = 1.5 if mtype in att["types"] else 1.0
+        if a_hab == "adaptability" and stab > 1.0:
+            stab = 2.0
 
     # ---- special-case base powers
     if slug == "rage-fist":

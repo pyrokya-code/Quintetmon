@@ -56,6 +56,7 @@ async def render_pokemon_summary(ctx, row):
         description=(f"**Ability:** {ability_line}\n"
                      f"**Location:** {location}\n"
                      f"**Held item:** {held}\n"
+                     f"**Tera Type:** {poke.get('tera_type') or '-'}\n"
                      + (f"**Form:** {poke['form_label']}\n" if poke.get("form_label") else "") +
                      f"**Nature:** {nature_str} | **Friendship:** {poke['friendship']}/255"),
         color=discord.Color.gold() if poke.get("shiny") else discord.Color.teal())

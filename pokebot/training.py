@@ -120,3 +120,10 @@ def lower_iv(ivs, stat, value, name):
         return False, f"{name}'s {STAT_LABELS[stat]} IV is {before}: `!loweriv` only accepts a lower value (0-{before - 1}).", {}
     ivs[stat] = value
     return True, f"{name}'s {STAT_LABELS[stat]} IV was lowered from {before} to **{value}**!", {"ivs": ivs}
+
+
+def use_tera_shard(current_type, new_type, name):
+    """Returns (ok, message, updates). A Tera Shard replaces the stored Tera Type."""
+    if current_type == new_type:
+        return False, f"{name}'s Tera Type is already {new_type}.", {}
+    return True, f"{name}'s Tera Type changed from {current_type or '-'} to **{new_type}**!", {"tera_type": new_type}

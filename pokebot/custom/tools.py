@@ -130,7 +130,7 @@ def register_mega(stone, *, species, form, name=None, label=None, desc=None, for
 
 # ---- giving a Pokemon to a player -------------------------------------------------------------------------------
 async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, held_item=None, nature=None, ivs=None,
-                       evs=None, shiny=False, gender=None, nickname=None, friendship=70):
+                       evs=None, shiny=False, gender=None, nickname=None, friendship=70, tera_type=None):
     """Creates a Pokemon and puts it in a registered trainer's party (or box when the party is full).
     Returns (pokemon dict, party slot or None, box slot or None). Raises ValueError when something does not exist.
 
@@ -147,7 +147,7 @@ async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, 
         raise ValueError("A Pokemon knows at most 4 moves")
     poke = await build_pokemon(species, level=level, ivs=ivs, evs=evs, nature=nature, shiny=shiny, moves=wanted or None,
                                ability=ability, gender=gender, held_item=slugify(held_item) if held_item else None,
-                               friendship=friendship)
+                               friendship=friendship, tera_type=tera_type.capitalize() if tera_type else None)
     if not poke:
         raise ValueError(f"Unknown species {species!r}")
     missing = [m for m in wanted if m not in {mv["slug"] for mv in poke["moves"]}]
@@ -161,11 +161,11 @@ async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, 
         box_slot = None if slot else first_free_box_slot(conn, user_id)
         conn.execute(
             "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-            "slot, box_slot, shiny, ability, is_hidden_ability, gender, held_item, nickname) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "slot, box_slot, shiny, ability, is_hidden_ability, gender, held_item, nickname, tera_type) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
              json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
              poke["nature"], friendship, slot, box_slot, int(poke["shiny"]), poke["ability"],
-             int(poke["is_hidden_ability"]), poke["gender"], poke["held_item"], nickname))
+             int(poke["is_hidden_ability"]), poke["gender"], poke["held_item"], nickname, poke.get("tera_type")))
     poke["db_id"] = new_id
     return poke, slot, box_slot

@@ -60,6 +60,7 @@ POKEDEX_SCHEMA = """
         capture_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         nickname TEXT,
         form TEXT,
+        tera_type TEXT,
         PRIMARY KEY (user_id, id),
         UNIQUE (user_id, slot),
         UNIQUE (user_id, box_slot),
@@ -122,7 +123,7 @@ OTHER_SCHEMAS = (
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
-    "pokedex": {"form": "TEXT"},
+    "pokedex": {"form": "TEXT", "tera_type": "TEXT"},
 }
 
 

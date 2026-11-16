@@ -1,0 +1,203 @@
+"""Terastallization: Tera Type data, engine maths faithful to the games, the once-per-battle / Mega Stone rules, the
+buttons in wild and trainer battles, restarts, the HUD badge and Tera Shards."""
+import asyncio, json, random
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import api
+from pokebot.bot import bot
+from pokebot.builder import build_pokemon, pokemon_from_row, OWNED_COLS
+from pokebot.engine.ai import new_field
+from pokebot.engine.core import can_tera, change_form, move_type_for, reset_volatile, terastallize
+from pokebot.engine.damage import calc_damage
+from pokebot.gamedata import MEGA_STONES
+from pokebot.movedata import make_move
+from pokebot.rendering import build_badges
+
+LOOP = asyncio.new_event_loop()
+def run(coro): return LOOP.run_until_complete(coro)
+
+api.MOVE_CACHE["water-gun"] = make_move(slug="water-gun", name="Water Gun", power=40, type="Water", **{"class": "special"})
+api.MOVE_CACHE["hydro-pump"] = make_move(slug="hydro-pump", name="Hydro Pump", power=60, type="Water", **{"class": "special"})
+api.MOVE_CACHE["tera-blast"] = make_move(slug="tera-blast", name="Tera Blast", power=80, type="Normal", **{"class": "special"})
+api.MOVE_CACHE["earthquake"] = make_move(slug="earthquake", name="Earthquake", power=100, type="Ground", **{"class": "physical"})
+
+
+def mon(name="pikachu", **kw):
+    if name == "pikachu":
+        kw.setdefault("moves", ["thunderbolt", "tackle"])
+    p = run(build_pokemon(name, level=50, nature="Hardy", **kw)); p["current_hp"] = p["max_hp"] = 9999; return p
+
+
+def damage(att, dfn, slug, seed=7):
+    random.seed(seed)
+    return calc_damage(att, dfn, api.MOVE_CACHE[slug], field=new_field([att], dfn))
+
+# ---- Tera Type: one of the species' own types, kept when given ----
+assert mon()["tera_type"] == "Electric"
+assert {run(build_pokemon("gengar", level=5))["tera_type"] for _ in range(30)} == {"Ghost", "Poison"}
+assert mon(tera_type="Water")["tera_type"] == "Water"
+print("tera type ok")
+
+# ---- the rules: once, not with a Mega Stone, not after Mega Evolving ----
+p = mon()
+stone = sorted(MEGA_STONES)[0]
+p["held_item"] = stone; assert not can_tera(p)
+p["held_item"] = None; p["mega_done"] = True; assert not can_tera(p)
+p["mega_done"] = False; assert can_tera(p)
+log = []
+assert terastallize(p, log) and log == ["Pikachu terastallized into the Electric type!"]
+assert not terastallize(p, []) and p["types"] == ["Electric"]
+print("rules ok")
+
+# ---- STAB: Tera Type = original type -> 2x; original types keep 1.5x; Adaptability 2.25x / 2x ----
+foe = mon("hariyama", ability="Guts")
+same = mon(); terastallize(same, [])
+assert damage(same, foe, "thunderbolt")[2] == 2.0
+water = mon(tera_type="Water"); terastallize(water, [])
+assert damage(water, foe, "thunderbolt")[2] == 1.5 and damage(water, foe, "water-gun")[2] == 1.5
+plain = mon()
+assert damage(plain, foe, "thunderbolt")[2] == 1.5 and damage(plain, foe, "water-gun")[2] == 1.0
+adapt = mon(ability="Adaptability"); terastallize(adapt, [])
+assert damage(adapt, foe, "thunderbolt")[2] == 2.25
+adapt_w = mon(ability="Adaptability", tera_type="Water"); terastallize(adapt_w, [])
+assert damage(adapt_w, foe, "water-gun")[2] == 2.0 and damage(adapt_w, foe, "thunderbolt")[2] == 2.0
+print("stab ok")
+
+# ---- weak Tera-type moves hit with at least 60 power ----
+assert damage(water, foe, "water-gun")[0] == damage(water, foe, "hydro-pump")[0]       # 40 -> 60, same roll
+assert damage(mon(tera_type="Water"), foe, "water-gun")[0] < damage(mon(tera_type="Water"), foe, "hydro-pump")[0]
+print("60 power floor ok")
+
+# ---- defensive type = Tera Type, also after switching out and after a form change ----
+assert damage(foe, water, "earthquake")[1] == 1.0 and damage(foe, mon(), "earthquake")[1] == 2.0
+reset_volatile(water)
+assert water["types"] == ["Water"] and water["terastallized"]
+water.setdefault("forms", {})["base"] = {"stats": water["base_stats"], "weight": 60, "types": ["Electric"], "front": None, "back": None}
+water["forms"]["alt"] = {"stats": water["base_stats"], "weight": 60, "types": ["Electric", "Flying"], "front": None, "back": None}
+change_form(water, "alt")
+assert water["types"] == ["Water"] and water["pre_tera_types"] == ["Electric", "Flying"]
+print("defence ok")
+
+# ---- Tera Blast: Tera Type, and physical when Attack is higher ----
+blaster = mon(tera_type="Fire"); terastallize(blaster, [])
+assert move_type_for(blaster, api.MOVE_CACHE["tera-blast"]) == "Fire"
+assert move_type_for(mon(), api.MOVE_CACHE["tera-blast"]) == "Normal"
+wall = mon("hariyama"); wall["defense"], wall["special-defense"] = 500, 50
+blaster["attack"], blaster["special-attack"] = 300, 50
+phys = damage(blaster, wall, "tera-blast")[0]
+blaster["attack"], blaster["special-attack"] = 50, 300
+spec = damage(blaster, wall, "tera-blast")[0]
+assert spec > phys * 3, (phys, spec)                       # special hits the weak Sp. Def, physical the huge Defense
+print("tera blast ok")
+
+# ---- the HUD badge ----
+assert build_badges(same)[0][0] == "TERA ELECTRIC" and not any(b[0].startswith("TERA") for b in build_badges(plain))
+print("badge ok")
+
+# ---- stored Pokemon: the rolled type is saved once, then kept ----
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (301, 'Tia', 50000)")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
+              "slot, shiny, ability, gender) VALUES (301, 1, 25, 'Pikachu', 30, 0, '[\"thunderbolt\", \"tackle\"]', '{}', '{}', "
+              "'Hardy', 70, 1, 0, 'Static', '-')")
+    row = c.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = 301").fetchone()
+assert row["tera_type"] is None
+assert run(pokemon_from_row(row))["tera_type"] == "Electric"
+with db() as c:
+    row = c.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = 301").fetchone()
+assert row["tera_type"] == "Electric"
+print("storage ok")
+
+# ---- Tera Shards ----
+from pokebot.items import ITEMS, add_item, shop_items
+shards = [s for s, m in ITEMS.items() if m.get("kind") == "tera-shard"]
+assert len(shards) == 18 and ITEMS["fire-tera-shard"]["name"] == "Fire Tera Shard" and ITEMS["fire-tera-shard"]["price"] == 10000
+assert "fire-tera-shard" in [m["slug"] if isinstance(m, dict) and "slug" in m else m for m in shop_items("training")] or \
+    any(getattr(x, "get", lambda k: None)("name") == "Fire Tera Shard" for x in shop_items("training"))
+
+
+class Ctx:
+    def __init__(self, uid): self.author = Obj(id=uid, name="t", display_name="t"); self.guild = None; self.sent = []
+    async def send(self, content=None, **kw): self.sent.append(content)
+
+
+with db() as c: add_item(c, 301, "fire-tera-shard", 1)
+use = bot.get_command("use").callback
+ctx = Ctx(301); run(use(ctx, item="fire-tera-shard", options="1"))
+assert ctx.sent[-1] == "Used 1x **Fire Tera Shard**. Pikachu's Tera Type changed from Electric to **Fire**!", ctx.sent
+with db() as c: assert c.execute("SELECT tera_type FROM pokedex WHERE user_id = 301").fetchone()["tera_type"] == "Fire"
+with db() as c: add_item(c, 301, "fire-tera-shard", 1)
+ctx = Ctx(301); run(use(ctx, item="fire", options="tera shard 1"))
+assert ctx.sent[-1] == "Pikachu's Tera Type is already Fire.", ctx.sent
+print("shards ok")
+
+# ---- wild battle: Terastallize button, once per battle, never with a Mega Stone ----
+from pokebot.views import wild_battle as WB
+async def no_file(self, *a, **k): return None
+WB.BattleView.render_file = no_file
+user = Obj(id=301, name="Tia", display_name="Tia", mention="<@301>")
+me, wild = mon(), mon("hariyama")
+wild["moves"] = [api.MOVE_CACHE["tackle"]]
+view = WB.BattleView(user, [me], wild, route_name="x"); view.message = None
+labels = [b.label for b in view.children]
+assert "Terastallize (Electric)" in labels, labels
+toggle = next(b for b in view.children if b.label == "Terastallize (Electric)")
+
+
+class Inter:
+    _n = 0
+    def __init__(self):
+        Inter._n += 1; self.id = 9000 + Inter._n; self.user = user; self.response = self; self.followup = self; self.data = {}
+    async def edit_message(self, **k): pass
+    async def send_message(self, *a, **k): pass
+    async def defer(self, **k): pass
+    async def send(self, *a, **k): pass
+    async def edit_original_response(self, **k): pass
+
+
+run(toggle.callback(Inter()))
+assert view.tera_armed and "Terastallize (Electric): ON" in [b.label for b in view.children]
+move = next(b for b in view.children if b.label.startswith("Thunderbolt"))
+run(move.callback(Inter()))
+assert view.tera_used and me["terastallized"] and any("terastallized into the Electric type" in l for l in view.log)
+assert not any(b.label.startswith("Terastallize") for b in view.children)
+stone_holder = mon(); stone_holder["held_item"] = stone
+v2 = WB.BattleView(user, [stone_holder], mon("hariyama"), route_name="x"); v2.message = None
+assert not any(b.label.startswith("Terastallize") for b in v2.children)
+from pokebot import battle_store as BS
+state = BS.decode(json.loads(json.dumps(BS.encode({k: getattr(view, k) for k in view.PERSIST}))))
+assert state["tera_used"] is True and state["party"][0]["terastallized"]
+print("wild ok")
+
+# ---- trainer battle: controls right on each DM, Tera once per trainer ----
+from pokebot.pvp import PvPBattleView
+PvPBattleView.render_file = no_file
+foe_user = Obj(id=302, name="Ivo", display_name="Ivo", mention="<@302>")
+pa, pb = [mon()], [mon("hariyama")]
+pb[0]["moves"] = [api.MOVE_CACHE["tackle"]]
+battle = PvPBattleView(user, foe_user, pa, pb)
+battle.messages = {}
+panel = battle.panel("player")
+labels = [getattr(c, "label", None) or getattr(c, "placeholder", None) for c in panel.children]
+assert "Fight" not in labels and any(l and l.startswith("Thunderbolt") for l in labels), labels
+assert "Terastallize (Electric)" in labels and "Forfeit" in labels
+assert not any(getattr(c, "ephemeral", False) for c in panel.children)
+tera_btn = next(c for c in panel.children if getattr(c, "label", "") == "Terastallize (Electric)")
+run(tera_btn.callback(Inter()))
+assert battle.tera_armed["player"]
+mv = next(c for c in battle.panel("player").children if (getattr(c, "label", "") or "").startswith("Thunderbolt"))
+run(mv.callback(Inter()))
+assert battle.actions["player"]["tera"] is True
+assert not any((getattr(c, "label", "") or "").startswith("Thunderbolt") for c in battle.panel("player").children)   # locked in
+foe_inter = Inter(); foe_inter.user = foe_user
+tackle = next(c for c in battle.panel("opp").children if (getattr(c, "label", "") or "").startswith("Tackle"))
+run(tackle.callback(foe_inter))
+assert battle.tera_used == {"player": True, "opp": False} and pa[0]["terastallized"]
+assert any("terastallized into the Electric type" in l for l in battle.log)
+assert not any((getattr(c, "label", "") or "").startswith("Terastallize") for c in battle.panel("player").children)
+async def stop(v): v.cancel_timer()
+run(stop(battle))
+print("TERA TESTS PASSED")

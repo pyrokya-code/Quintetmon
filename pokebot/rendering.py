@@ -230,6 +230,8 @@ def volatile_badges(p):
 def build_badges(p):
     """(text, color, arrow) tuples: status first, then volatile effects, then stat stages with arrows."""
     badges = []
+    if p.get("terastallized"):                 # Terastallized: a badge in the Tera Type's colour, before everything else
+        badges.append((f"TERA {p['tera_type'].upper()}", TYPE_COLORS.get(p["tera_type"], (120, 120, 120)), 0))
     st = p.get("status")
     if st:
         badges.append((STATUS_LABELS.get(st, st.upper()), STATUS_COLORS.get(st, (100, 100, 100)), 0))
