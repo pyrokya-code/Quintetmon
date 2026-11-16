@@ -9,7 +9,7 @@ class Locale(str, enum.Enum):
     french = "fr"
 
 class ButtonStyle(enum.Enum):
-    primary = 1; secondary = 2; success = 3; danger = 4
+    primary = 1; secondary = 2; success = 3; danger = 4; link = 5
 
 class Color:
     @staticmethod
