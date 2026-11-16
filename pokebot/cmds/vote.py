@@ -27,8 +27,13 @@ VOTE_COOLDOWN = 12 * 3600                # top.gg lets a user vote once every 12
 TOPGG_API = "https://top.gg/api"
 
 
+def bot_id():
+    """The bot's Discord id (None before it has logged in)."""
+    return getattr(getattr(bot, "user", None), "id", None)
+
+
 def vote_url():
-    return f"https://top.gg/bot/{getattr(bot.user, 'id', 0)}/vote"
+    return f"https://top.gg/bot/{bot_id() or 0}/vote"
 
 
 def mint_slugs():
@@ -37,11 +42,11 @@ def mint_slugs():
 
 async def has_voted(user_id):
     """True / False from top.gg, or None when it could not be asked (no token, network error...)."""
-    if not TOPGG_TOKEN or bot.user is None:
+    if not TOPGG_TOKEN or bot_id() is None:
         return None
     try:
         session = await get_session()
-        async with session.get(f"{TOPGG_API}/bots/{bot.user.id}/check", params={"userId": str(user_id)},
+        async with session.get(f"{TOPGG_API}/bots/{bot_id()}/check", params={"userId": str(user_id)},
                                headers={"Authorization": TOPGG_TOKEN}) as r:
             if r.status != 200:
                 LOGGER.warning("top.gg vote check answered %s", r.status)

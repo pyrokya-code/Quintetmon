@@ -23,6 +23,8 @@ FEATURE_MODULES = (
     "pokebot.trading",
     "pokebot.pvp",
     "pokebot.cmds.ranked",
+    "pokebot.cmds.daily",
+    "pokebot.cmds.vote",
     "pokebot.legendary",
 )
 

@@ -3,6 +3,7 @@ class Item:
 class Button(Item):
     def __init__(self, label=None, style=None, row=None, disabled=False, **k):
         self.label, self.style, self.row, self.disabled = label, style, row, disabled
+        self.url = k.get("url")
 class Select(Item):
     def __init__(self, placeholder=None, options=None, **k):
         self.placeholder, self.options = placeholder, options or []

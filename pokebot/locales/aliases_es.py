@@ -49,6 +49,8 @@ COMMAND_ALIASES = {
     "ranked": ["clasificatoria", "rankeds", "competitivo"],
     "rank": ["rango", "elo", "miranking"],
     "leaderboard": ["clasificacion", "top", "tabla"],
+    "daily": ["diario", "diaria", "recompensa"],
+    "vote": ["votar", "voto"],
     "legendchannel": ["canallegendario"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],
     "language": ["idioma", "lenguaje"],

@@ -34,6 +34,10 @@ DEV_IDS = frozenset({348211542979903499})
 DB_NAME = os.getenv("POKEMON_DB", "pokemon_bot.db")
 
 
+# top.gg token (top.gg -> your bot -> Edit -> Webhooks -> Token) for !vote. Keep it in .env, never in the code.
+TOPGG_TOKEN = os.getenv("TOPGG_TOKEN", "").strip()
+
+
 # Daily database backup sent by DM to the developers (see backup.py): hour in UTC
 BACKUP_HOUR_UTC = int(os.getenv("BACKUP_HOUR_UTC", "6"))
 

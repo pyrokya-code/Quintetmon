@@ -113,6 +113,10 @@ OTHER_SCHEMAS = (
         winner INTEGER, rating_a INTEGER, rating_b INTEGER, delta_a INTEGER, delta_b INTEGER, ended_at INTEGER NOT NULL)""",
     "CREATE INDEX IF NOT EXISTS ranked_matches_recent ON ranked_matches (ended_at)",
     "CREATE TABLE IF NOT EXISTS ranked_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    # rewards: !vote (top.gg, every 12 h) and !daily (every 24 h, with a legendary that waits for the trainer)
+    "CREATE TABLE IF NOT EXISTS vote_claims (user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, total INTEGER DEFAULT 0)",
+    """CREATE TABLE IF NOT EXISTS daily_claims (
+        user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, legend_id INTEGER, legend_status TEXT, total INTEGER DEFAULT 0)""",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
