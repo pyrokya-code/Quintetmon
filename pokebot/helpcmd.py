@@ -20,6 +20,7 @@ CATEGORIES = (
     ("Shop & items", ("shop", "buy", "bag", "hold", "unhold")),
     ("Wild battles", ("battle", "explore", "routes", "legendary", "evtower")),
     ("Trainers", ("challenge", "trade", "offer", "canceltrade")),
+    ("Ranked", ("ranked", "rank", "leaderboard")),
     ("Server admin", ("legendchannel",)),
 )
 
@@ -66,6 +67,9 @@ SHORT = {
     "trade": "Start a trade: `!trade @friend`, then both use `!offer` and confirm.",
     "offer": "Choose the Pokemon you put up in your open trade: `!offer 2` or `!offer box 5`.",
     "canceltrade": "Cancel your open trade.",
+    "ranked": "Join the global ranked queue: a trainer with a similar rating, from any server. Level 100, species clause, only your rating is at stake. `!ranked leave` leaves it.",
+    "rank": "Your ranked rating, tier and record this season (or another trainer's): `!rank @friend`.",
+    "leaderboard": "This season's top ranked trainers, from every server.",
     "legendchannel": "Admin: announce each new legendary window in a channel: `!legendchannel #channel` or `!legendchannel off`.",
 }
 

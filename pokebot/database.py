@@ -101,6 +101,18 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS open_battles (
         battle_key TEXT PRIMARY KEY, kind TEXT NOT NULL, channel_id INTEGER, message_id INTEGER,
         user_ids TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)""",
+    # ranked battles (see ranked.py): this season's ratings, archived seasons, finished matches, the current season
+    """CREATE TABLE IF NOT EXISTS ranked (
+        user_id INTEGER PRIMARY KEY, rating INTEGER NOT NULL, wins INTEGER DEFAULT 0, losses INTEGER DEFAULT 0,
+        draws INTEGER DEFAULT 0, peak INTEGER NOT NULL, last_played INTEGER DEFAULT 0)""",
+    """CREATE TABLE IF NOT EXISTS ranked_history (
+        season TEXT NOT NULL, user_id INTEGER NOT NULL, position INTEGER, rating INTEGER, wins INTEGER, losses INTEGER,
+        draws INTEGER, peak INTEGER, PRIMARY KEY (season, user_id))""",
+    """CREATE TABLE IF NOT EXISTS ranked_matches (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, season TEXT NOT NULL, user_a INTEGER NOT NULL, user_b INTEGER NOT NULL,
+        winner INTEGER, rating_a INTEGER, rating_b INTEGER, delta_a INTEGER, delta_b INTEGER, ended_at INTEGER NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS ranked_matches_recent ON ranked_matches (ended_at)",
+    "CREATE TABLE IF NOT EXISTS ranked_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.

@@ -22,6 +22,7 @@ FEATURE_MODULES = (
     "pokebot.cmds.admin",              # also loads custom/content.py (your moves, abilities, Pokemon, Megas)
     "pokebot.trading",
     "pokebot.pvp",
+    "pokebot.cmds.ranked",
     "pokebot.legendary",
 )
 
