@@ -108,7 +108,7 @@ async def main():
     assert train[:4] == ["ability-capsule", "ability-patch", "gold-bottle-cap", "silver-bottle-cap"], train[:5]
     shards = [s for s in train if s.endswith("-tera-shard")]
     assert train[4:4 + len(mints)] == mints and mints[0] == "jolly-mint" and mints[1] == "adamant-mint" and mints[-1] == "serious-mint", mints
-    assert train[4 + len(mints):] == shards and len(shards) == 18 and shards[0] == "normal-tera-shard", shards    # Tera Shards last
+    assert train[4 + len(mints):] == shards and len(shards) == 19 and shards[0] == "normal-tera-shard" and shards[-1] == "stellar-tera-shard", shards
     assert [s[:-5].title() for s in mints] == list(MINT_POPULARITY), mints
     for cat in ITEM_CATEGORIES:                                        # every item is listed in its category, nothing twice
         slugs = [m["slug"] for m in shop_items(cat)]

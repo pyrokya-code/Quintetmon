@@ -857,6 +857,8 @@ TEMPLATES = {
     "{0}'s Embody Aspect awakened!": '¡El Embody Aspect de {0} despertó!',
     '{0} transformed into its Terastal Form!': '¡{0} se transformó en su Terastal Form!',
     "{0}'s Tera Type can't be changed.": 'El teratipo de {0} no se puede cambiar.',
+    '{0} transformed into its Stellar Form!': '¡{0} se transformó en su Stellar Form!',
+    "{0}'s Teraform Zero cleared the weather and terrain!": '¡Teraform Zero de {0} eliminó el clima y el campo!',
     '{0} terastallized into the {1} type!': '¡{0} se teracristalizó en el tipo {1}!',
     'Terastallize ({0})': 'Teracristalizar ({0})',
     'Terastallize ({0}): ON': 'Teracristalizar ({0}): ON',

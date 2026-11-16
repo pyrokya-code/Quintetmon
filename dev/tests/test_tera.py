@@ -114,7 +114,7 @@ print("storage ok")
 # ---- Tera Shards ----
 from pokebot.items import ITEMS, add_item, shop_items
 shards = [s for s, m in ITEMS.items() if m.get("kind") == "tera-shard"]
-assert len(shards) == 18 and ITEMS["fire-tera-shard"]["name"] == "Fire Tera Shard" and ITEMS["fire-tera-shard"]["price"] == 10000
+assert len(shards) == 19 and ITEMS["fire-tera-shard"]["name"] == "Fire Tera Shard" and ITEMS["fire-tera-shard"]["price"] == 10000
 assert "fire-tera-shard" in [m["slug"] if isinstance(m, dict) and "slug" in m else m for m in shop_items("training")] or \
     any(getattr(x, "get", lambda k: None)("name") == "Fire Tera Shard" for x in shop_items("training"))
 
@@ -223,13 +223,50 @@ from pokebot.training import use_tera_shard
 assert use_tera_shard("Rock", "Fire", "Ogerpon", "ogerpon")[0] is False
 print("ogerpon ok")
 
-# ---- Terapagos: Tera Shift on entry, never Terastallizes (Stellar only) ----
+# ---- Stellar: own types kept, a one-time boost per move type (2x own types, 1.2x others) ----
+from pokebot.engine.execution import use_attack
+st = mon(tera_type="Stellar"); terastallize(st, [])
+assert st["types"] == ["Electric"] and build_badges(st)[0][0] == "TERA STELLAR"
+assert damage(st, foe, "thunderbolt")[2] == 2.0 and damage(st, foe, "water-gun")[2] == 1.2
+f = new_field([st], foe)
+use_attack(st, foe, api.MOVE_CACHE["thunderbolt"], [], f)
+use_attack(st, foe, api.MOVE_CACHE["water-gun"], [], f)
+assert st["stellar_used"] == {"Electric", "Water"}
+assert damage(st, foe, "thunderbolt")[2] == 1.5 and damage(st, foe, "water-gun")[2] == 1.0
+assert damage(st, foe, "water-gun")[0] < damage(st, foe, "hydro-pump")[0]                 # no 60 power floor for Stellar
+assert damage(foe, st, "earthquake")[1] == 2.0                                            # still Electric when hit
+ad = mon(tera_type="Stellar", ability="Adaptability"); terastallize(ad, []); ad["stellar_used"] = {"Electric"}
+assert damage(ad, foe, "thunderbolt")[2] == 2.0
+print("stellar ok")
+
+# ---- Stellar Tera Blast: 100 power, super effective only on Terastallized targets, then -1 Atk / -1 Sp. Atk ----
+sb = mon(tera_type="Stellar"); terastallize(sb, [])
+assert move_type_for(sb, api.MOVE_CACHE["tera-blast"]) == "Stellar"
+plain_foe, tera_foe = mon("hariyama"), mon("hariyama"); terastallize(tera_foe, [])
+assert damage(sb, plain_foe, "tera-blast")[1] == 1.0 and damage(sb, tera_foe, "tera-blast")[1] == 2.0
+log = []; use_attack(sb, plain_foe, api.MOVE_CACHE["tera-blast"], log, new_field([sb], plain_foe))
+assert sb["stat_stages"]["atk"] == -1 and sb["stat_stages"]["spa"] == -1, log
+print("stellar tera blast ok")
+
+# ---- Terapagos: Tera Shift on entry; Terastallizes only into Stellar -> Stellar Form, Teraform Zero, boost every time ----
 species(1024, "terapagos", ["Normal"], [90, 65, 85, 65, 85, 60], abil=("Tera Shift",))
 species(10276, "terapagos-terastal", ["Normal"], [95, 95, 110, 105, 110, 85], abil=("Tera Shell",))
-api.POKEMON_CACHE["terapagos-terastal"]["species"] = "terapagos"
-tp = mon("terapagos", ability="Tera Shift"); run(attach_forms(tp))
-log = []; apply_on_entry_abilities(tp, foe, log, new_field([tp], foe))
-assert tp["form"] == "terastal" and tp["ability"] == "Tera Shell" and tp["base_stats"]["defense"] == 110, (tp["form"], tp["ability"])
-assert "Terapagos transformed into its Terastal Form!" in log and not can_tera(tp)
-assert use_tera_shard("Normal", "Fire", "Terapagos", "terapagos")[0] is False
+species(10277, "terapagos-stellar", ["Normal"], [160, 105, 110, 130, 110, 85], abil=("Teraform Zero",))
+for form in ("terapagos-terastal", "terapagos-stellar"):
+    api.POKEMON_CACHE[form]["species"] = "terapagos"
+api.MOVE_CACHE["tera-starstorm"] = make_move(slug="tera-starstorm", name="Tera Starstorm", power=120, type="Normal", **{"class": "special"})
+tp = mon("terapagos", ability="Tera Shift", tera_type="Water"); run(attach_forms(tp))
+assert tp["tera_type"] == "Stellar"                                     # fixed, whatever was stored
+log = []; f = new_field([tp], foe); apply_on_entry_abilities(tp, foe, log, f)
+assert tp["form"] == "terastal" and tp["ability"] == "Tera Shell" and "Terapagos transformed into its Terastal Form!" in log
+f["weather"], f["weather_turns"], f["terrain"], f["terrain_turns"] = "rain", 5, "grassy", 5
+log = []; assert can_tera(tp) and terastallize(tp, log, f)
+assert tp["form"] == "stellar" and tp["ability"] == "Teraform Zero" and tp["types"] == ["Normal"] and tp["base_stats"]["hp"] == 160
+assert f["weather"] is None and f["terrain"] is None and "Terapagos's Teraform Zero cleared the weather and terrain!" in log, log
+assert move_type_for(tp, api.MOVE_CACHE["tera-starstorm"]) == "Stellar"
+use_attack(tp, foe, api.MOVE_CACHE["tackle"], [], f)
+assert damage(tp, foe, "tackle")[2] == 2.0                              # Terapagos keeps the boost every time
+assert use_tera_shard("Stellar", "Fire", "Terapagos", "terapagos")[0] is False
+from pokebot.items import ITEMS as _ITEMS
+assert _ITEMS["stellar-tera-shard"]["tera_type"] == "Stellar"
 print("TERA TESTS PASSED")

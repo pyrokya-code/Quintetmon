@@ -14,6 +14,7 @@ from pokebot.gamedata import (
     NO_TERA_SPECIES,
     OGERPON_MASKS,
     PRIMAL_ABILITIES,
+    STELLAR,
     PRIMAL_ORBS,
     STAGE_KEYS,
     STATUS_IMMUNE_TYPES,
@@ -184,7 +185,7 @@ def transform_into(att, dfn, log):
     att["transform_backup"]["pp"] = dict(att.get("pp") or {})
     for k in ("attack", "defense", "special-attack", "special-defense", "speed", "weight", "ability"):
         att[k] = dfn[k]
-    if not att.get("terastallized"):           # a Terastallized Pokemon keeps its Tera Type
+    if not att.get("terastallized") or att["tera_type"] == STELLAR:     # a Terastallized Pokemon keeps its Tera Type
         att["types"] = list(dfn["types"])
     att["moves"] = [dict(m) for m in dfn["moves"]]
     att["pp"] = {m["slug"]: min(5, max_pp(m)) for m in att["moves"]}       # copied moves come with 5 PP each
@@ -215,7 +216,7 @@ def change_form(p, key, log=None, text=None, permanent=False):
     old_max, old_hp = p["max_hp"], p["current_hp"]
     p["base_stats"], p["weight"] = data["stats"], data["weight"]
     p["base_types"], p["types"] = list(data["types"]), list(data["types"])
-    if p.get("terastallized"):                 # a Terastallized Pokemon keeps its Tera Type; STAB follows the new form
+    if p.get("terastallized") and p["tera_type"] != STELLAR:   # it keeps its Tera Type; STAB follows the new form
         p["pre_tera_types"] = list(data["types"])
         p["base_types"], p["types"] = [p["tera_type"]], [p["tera_type"]]
     p["front_sprite"], p["back_sprite"] = pick_form_sprites(data, p.get("shiny"))
@@ -357,8 +358,17 @@ def terastallize(p, log, field=None):
         return False
     p["pre_tera_types"] = list(p.get("base_types") or p["types"])
     p["terastallized"] = True
-    p["base_types"], p["types"] = [p["tera_type"]], [p["tera_type"]]
+    if p["tera_type"] != STELLAR:              # Stellar keeps the Pokemon's own types
+        p["base_types"], p["types"] = [p["tera_type"]], [p["tera_type"]]
     log.append(f"{p['label']} terastallized into the {p['tera_type']} type!")
+    if p.get("species") == "terapagos" and "stellar" in (p.get("forms") or {}):
+        change_form(p, "stellar", log, f"{p['label']} transformed into its Stellar Form!", permanent=True)
+        p["ability"] = "Teraform Zero"
+        field = field if field is not None else {}
+        if field.get("weather") or field.get("terrain"):          # Teraform Zero: weather and terrain are gone
+            field["weather"], field["weather_turns"], field["primal"] = None, 0, None
+            field["terrain"], field["terrain_turns"] = None, 0
+            log.append(f"{p['label']}'s Teraform Zero cleared the weather and terrain!")
     mask = ogerpon_mask(p)
     if mask:
         p["ability"] = "Embody Aspect"
@@ -367,9 +377,20 @@ def terastallize(p, log, field=None):
     return True
 
 
-def tera_stab(att, mtype):
-    """STAB of a Terastallized attacker: (multiplier, is_tera_type_move)."""
+def stellar_first_use(att, mtype):
+    """A Stellar Pokemon's first move of this type gets the Stellar boost (Terapagos: every time)."""
+    return att.get("species") == "terapagos" or mtype not in att.get("stellar_used", ())
+
+
+def tera_stab(att, mtype, adaptability=False):
+    """STAB of a Terastallized attacker: (multiplier, is_tera_type_move). Stellar: 2x the first time for its own types,
+    1.2x the first time for any other type, then the usual 1.5x / 1x."""
     original = att.get("pre_tera_types") or []
+    if att["tera_type"] == STELLAR:
+        first = stellar_first_use(att, mtype)
+        if mtype in original:
+            return (2.0 if first or adaptability else 1.5), False
+        return (1.2 if first else 1.0), False
     if mtype == att["tera_type"]:
         return (2.0 if mtype in original else 1.5), True
     return (1.5 if mtype in original else 1.0), False
@@ -441,6 +462,8 @@ def move_type_for(att, move, field=None):
         return {"sun": "Fire", "rain": "Water", "sand": "Rock", "snow": "Ice"}.get(wx(field), t)
     if slug == "tera-blast" and att.get("terastallized"):
         return att["tera_type"]
+    if slug == "tera-starstorm" and att.get("terastallized") and att.get("species") == "terapagos":
+        return STELLAR
     if slug == "ivy-cudgel" and ogerpon_mask(att):
         return OGERPON_MASKS[ogerpon_mask(att)][0]
     if slug == "terrain-pulse" and is_grounded(att):
