@@ -13,7 +13,7 @@ from pokebot.evtower import TowerBattleView
 from pokebot.pvp import PvPBattleView
 
 
-async def no_file(self): return None
+async def no_file(self, *a, **k): return None
 WB.BattleView.render_file = no_file
 PvPBattleView.render_file = no_file
 
@@ -119,7 +119,11 @@ async def main():
     t2.finish(); ACTIVE_BATTLES.clear()
     print("tower resume ok")
 
-    # ---- a trainer battle keeps both sides and the locked-in action ----
+    # ---- a trainer battle keeps both sides and the locked-in action, and comes back in both trainers' DMs ----
+    dms = {77: Channel(1077), 78: Channel(1078)}
+    async def dm_of(uid): return dms[uid]
+    user.create_dm = lambda: dm_of(77)
+    foe_user.create_dm = lambda: dm_of(78)
     pa = [await build_pokemon("pikachu", level=50, moves=["tackle"], db_id=1)]
     pb = [await build_pokemon("hariyama", level=50, moves=["tackle"], db_id=2)]
     pvp = PvPBattleView(user, foe_user, pa, pb)
@@ -128,9 +132,12 @@ async def main():
     BS.save_battle(pvp)
     channel = Channel(9)
     assert await BS.resume_battles(FakeBot({9: channel}, {77: user, 78: foe_user})) == 1
-    content, kw = channel.sent[0]
+    assert channel.sent == []                                     # not in the server channel...
+    content, kw = dms[77].sent[0]                                 # ...but in each trainer's DMs
     p2 = kw["view"]
-    assert content.startswith("<@77> <@78>, the bot restarted") and {77, 78} <= ACTIVE_BATTLES
+    assert content == "The bot restarted: your battle against **rival** continues here!" and {77, 78} <= ACTIVE_BATTLES
+    assert dms[78].sent[0][0] == "The bot restarted: your battle against **tester** continues here!"
+    assert dms[78].sent[0][1]["view"] is p2 and set(p2.messages) == {"player", "opp"}
     assert p2.actions["player"]["move"]["slug"] == "tackle" and p2.users["opp"] is foe_user
     assert p2.timer is not None                                   # its turn timer runs again
     p2.cancel_timer()

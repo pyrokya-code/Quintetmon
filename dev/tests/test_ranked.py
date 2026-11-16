@@ -17,9 +17,14 @@ LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)
 
 
-async def fake_render(self):
-    self.img_no += 1; self.filename = f"ranked_{self.img_no}.png"; return b"png"
-RankedBattleView.render_bytes = fake_render
+from pokebot.pvp import PvPBattleView
+
+
+async def fake_render(self, viewer="player"):          # remembers whose point of view each image was drawn from
+    self.img_no += 1
+    self.filename = self.filenames[viewer] = f"pvp_{self.img_no}.png"
+    return Obj(viewer=viewer, filename=self.filename)
+PvPBattleView.render_file = fake_render
 
 # ---- Elo, tiers ----
 assert R.rating_delta(1000, 1000, 1, 0) == 20 and R.rating_delta(1000, 1000, 1, 20) == 12      # placement K 40, then 24
@@ -73,6 +78,15 @@ class Ctx:
 
 ana = Obj(id=101, name="ana", display_name="Ana", mention="<@101>")
 ben = Obj(id=102, name="ben", display_name="Ben", mention="<@102>")
+DMS = {}
+def open_dm(uid):
+    async def create_dm():
+        if DMS.get(uid) == "closed":
+            raise discord.HTTPException()
+        return DMS.setdefault(uid, Channel(1000 + uid, None))
+    return create_dm
+ana.create_dm, ben.create_dm = open_dm(101), open_dm(102)
+import discord
 ch_es, ch_en = Channel(1, Obj(id=11, preferred_locale="es-ES")), Channel(2, Obj(id=22, preferred_locale="en-US"))
 i18n.set_pref(101, "es", True); i18n.set_pref(102, "en", True)
 IVS = json.dumps({k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")})
@@ -101,51 +115,61 @@ ctx_b = Ctx(ben, ch_en); run(ranked(ctx_b))
 assert set(RC.QUEUE) == {101, 102} and RC.matchmaker.is_running()
 print("queue ok")
 
-# the matchmaker pairs them: each one hears about it in their own language, the battle appears in BOTH channels
+# the matchmaker pairs them: each one hears about it where they queued, and the battle goes to their DMs
 run(RC.matchmaker.fn())
 assert RC.QUEUE == {} and {101, 102} <= ACTIVE_BATTLES
 found_a, lang_a = ctx_a.sent[0].edits[0]
-assert found_a["content"].startswith("Opponent found: **Ben** (1000, Poke Ball)") and lang_a == "es"
+assert found_a["content"] == "Opponent found: **Ben** (1000, Poke Ball)! The battle continues in your DMs." and lang_a == "es"
 assert ctx_b.sent[0].edits[0][1] == "en"
-battle_es, battle_en = ch_es.sent[0], ch_en.sent[0]
-assert battle_es.content == "<@101> - ranked battle! Good luck!" and battle_es.lang == "es"
-assert battle_en.content == "<@102> - ranked battle! Good luck!" and battle_en.lang == "en"     # only your own mention
-view = battle_es.kw["view"]
-assert battle_en.kw["view"] is view and isinstance(view, RankedBattleView)
-assert view.make_embed().title == "Ranked: Ana (1000, Poke Ball) vs Ben (1000, Poke Ball)"
+assert ch_es.sent == [] and ch_en.sent == []                      # nothing of the battle in the servers' channels
+dm_a, dm_b = DMS[101].sent[0], DMS[102].sent[0]
+assert dm_a.content == "Ranked battle against **Ben**! Good luck!" and dm_a.lang == "es"
+assert dm_b.content == "Ranked battle against **Ana**! Good luck!" and dm_b.lang == "en"
+view = dm_a.kw["view"]
+assert dm_b.kw["view"] is view and isinstance(view, RankedBattleView)
+assert dm_a.kw["file"].viewer == "player" and dm_b.kw["file"].viewer == "opp"      # each image from its own side
+assert dm_a.kw["embed"].title == "Ranked: Ana (1000, Poke Ball) vs Ben (1000, Poke Ball)"
+assert dm_b.kw["embed"].title == "Ranked: Ben (1000, Poke Ball) vs Ana (1000, Poke Ball)"
 assert [p["level"] for p in view.parties["player"]] == [100, 100] and view.parties["opp"][0]["level"] == 100
 with db() as c:                                                    # stored Pokemon keep their real level
     assert [r["level"] for r in c.execute("SELECT level FROM pokedex WHERE user_id = 101 ORDER BY id")] == [12, 15]
-row = BS.saved_battles()[0]
-assert row["kind"] == "ranked" and BS.decode(json.loads(row["data"]))["channel_ids"] == {"player": 1, "opp": 2}
+assert BS.saved_battles()[0]["kind"] == "ranked"
 print("match ok")
 
-# ---- a restart in the middle: the battle comes back in both channels ----
+# ---- each log from its own side: no owner names, the other trainer's Pokemon marked "(rival)" ----
+view.log = [f"{view.mon('player')['label']} used Tackle!", f"It hurt {view.mon('opp')['label']}!",
+            f"Reflect wore off on {view.field['names']['opp']} side."]
+log_a, log_b = view.make_embed("player").fields[0].value, view.make_embed("opp").fields[0].value
+assert log_a == "```Pikachu used Tackle!\nIt hurt Hariyama (rival)!\nReflect wore off on the rival's side.```", log_a
+assert log_b == "```Pikachu (rival) used Tackle!\nIt hurt Hariyama!\nReflect wore off on your side.```", log_b
+assert "Ana" not in log_a + log_b and "Ben" not in log_a + log_b
+assert i18n.tr("Reflect wore off on your side.", "es") == "¡Reflect se acabó en tu lado!"
+print("point of view ok")
+
+# ---- a restart in the middle: the battle comes back in both DMs ----
 async def stop_timer(v): v.cancel_timer()
 run(stop_timer(view)); ACTIVE_BATTLES.clear()
-ch_es2, ch_en2 = Channel(1, ch_es.guild), Channel(2, ch_en.guild)
 class FakeBot:
-    def get_channel(self, cid): return {1: ch_es2, 2: ch_en2}.get(cid)
+    def get_channel(self, cid): return None
     def get_user(self, uid): return {101: ana, 102: ben}.get(uid)
-    async def fetch_channel(self, cid): return self.get_channel(cid)
+    async def fetch_channel(self, cid): return Channel(cid, None)
     async def fetch_user(self, uid): return self.get_user(uid)
-import pokebot.bot as botmod
-real_bot, botmod.bot = botmod.bot, FakeBot()
 BS.RESUME_PAUSE = 0
 assert run(BS.resume_battles(FakeBot())) == 1
-botmod.bot = real_bot
-assert ch_es2.sent[0].content == "<@101>, the bot restarted: your ranked battle continues here!" and ch_es2.sent[0].lang == "es"
-assert ch_en2.sent[0].lang == "en"
-view = ch_es2.sent[0].kw["view"]
+again_a, again_b = DMS[101].sent[-1], DMS[102].sent[-1]
+assert again_a.content == "The bot restarted: your ranked battle against **Ben** continues here!" and again_a.lang == "es"
+assert again_b.lang == "en"
+view = again_a.kw["view"]
 assert view.ratings == {"player": 1000, "opp": 1000} and {101, 102} <= ACTIVE_BATTLES
 print("restart ok")
 
-# ---- the end: Ana wins, both ratings change, both messages show it ----
+# ---- the end: Ana wins, both ratings change, both DMs show it ----
 run(view.conclude("player", ["Ben forfeited the battle."]))
 assert view.over and not ({101, 102} & ACTIVE_BATTLES) and BS.saved_battles() == []
 assert dict(R.get_rating(101))["rating"] == 1020 and dict(R.get_rating(102))["rating"] == 980
 assert "Ana's rating: 1000 -> 1020 (+20, Poke Ball)" in view.log and "Ben's rating: 1000 -> 980 (-20, Poke Ball)" in view.log
-assert ch_es2.sent[0].edits[-1][1] == "es" and ch_en2.sent[0].edits[-1][1] == "en"
+assert again_a.edits[-1][1] == "es" and again_b.edits[-1][1] == "en"
+assert again_a.edits[-1][0]["attachments"][0].viewer == "player" and again_b.edits[-1][0]["attachments"][0].viewer == "opp"
 run(view.conclude("player", []))                                   # concluding twice never rates twice
 assert dict(R.get_rating(101))["rating"] == 1020
 assert i18n.tr("Ana's rating: 1000 -> 1020 (+20, Poke Ball)", "es") == "Puntuación de Ana: 1000 -> 1020 (+20, Poke Ball)"
@@ -175,4 +199,38 @@ RC.QUEUE[101]["joined"] -= R.QUEUE_TIMEOUT + 1
 run(RC.matchmaker.fn())
 assert 101 not in RC.QUEUE and ctx_a.sent[0].edits[-1][0]["content"].startswith("No opponent found")
 RC.QUEUE.clear()
+print("queue rules ok")
+
+# ---- closed DMs: the battle can't start, the trainer is told why, the other one goes back to the queue ----
+DMS[102] = "closed"
+before_a = len(DMS[101].sent)
+ctx_a = Ctx(ana, ch_es); ctx_b = Ctx(ben, ch_en)
+a = {"user_id": 101, "user": ana, "channel": ch_es, "rating": 1020, "joined": time.time(), "message": Message(ch_es, "", {}, "es")}
+b = {"user_id": 102, "user": ben, "channel": ch_en, "rating": 980, "joined": time.time(), "message": Message(ch_en, "", {}, "en")}
+assert run(RC.start_ranked(a, b)) is False
+assert not ({101, 102} & ACTIVE_BATTLES) and set(RC.QUEUE) == {101}                # Ana keeps her place
+assert b["message"].edits[-1][0]["content"].startswith("Ranked battles are played in DMs and I can't send you one")
+cancelled = DMS[101].sent[before_a]                                                  # Ana's DM had already gone out
+assert cancelled.edits[-1][0]["content"] == "Battle cancelled: your opponent's DMs are closed."
+RC.QUEUE.clear()
+
+# ---- a friendly !challenge also goes to DMs; the challenge channel only says where ----
+from pokebot import pvp as P
+DMS[102] = Channel(1102, None)
+class Typing:
+    async def __aenter__(s): return s
+    async def __aexit__(s, *a): return False
+ch_es.typing = lambda: Typing()
+ACTIVE_BATTLES.update({101, 102})
+run(P.start_pvp(ch_es, ana, ben))
+assert ch_es.sent[-1].content == "<@101> <@102> - the battle continues in your DMs!"
+friendly = DMS[102].sent[-1]
+assert friendly.content == "Your battle against **Ana** begins!" and type(friendly.kw["view"]) is P.PvPBattleView
+async def stop(v): v.cancel_timer()
+run(stop(friendly.kw["view"])); ACTIVE_BATTLES.clear(); BS.drop_battle(friendly.kw["view"])
+DMS[101] = "closed"
+ACTIVE_BATTLES.update({101, 102})
+run(P.start_pvp(ch_es, ana, ben))
+assert ch_es.sent[-1].content.startswith("I can't send **Ana** a DM, so the battle can't start.") and not ACTIVE_BATTLES
+print("friendly ok")
 print("RANKED TESTS PASSED")
