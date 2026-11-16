@@ -110,7 +110,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     a_hab, d_hab = ab(att), def_ab(att, dfn)
     weather, terrain = wx(field), field.get("terrain")
     special = move.get("class") == "special"
-    if slug == "tera-blast" and att.get("terastallized"):       # Tera Blast hits with the higher attacking stat
+    if slug in ("tera-blast", "tera-starstorm") and mtype == "Stellar" or slug == "tera-blast" and att.get("terastallized"):
+        # Tera Blast (and Terapagos' Stellar Tera Starstorm) hit with the higher attacking stat
         special = not (att["attack"] * get_stage_multiplier(att["stat_stages"]["atk"])
                        > att["special-attack"] * get_stage_multiplier(att["stat_stages"]["spa"]))
     a_ground, d_ground = is_grounded(att), is_grounded(dfn)
@@ -121,6 +122,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         d_types = [t for t in d_types if t != "Ghost"]
     ignore_imm = bool(run_ability_hook("ignore_immunity", a_hab, att, dfn, move, mtype, field))
     type_mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
+    if mtype == "Stellar":                      # neutral against everything, super effective on Terastallized Pokemon
+        type_mult = 2.0 if dfn.get("terastallized") else 1.0
     if slug == "freeze-dry" and "Water" in d_types:
         type_mult *= 4                         # Ice is resisted by Water; Freeze-Dry flips it to x2
     if slug == "flying-press":
@@ -134,9 +137,13 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if d_hab == "tera-shell" and dfn["current_hp"] == dfn["max_hp"]:
         type_mult = 0.5                        # Tera Shell: the first hit at full HP is always resisted
 
+    if slug == "tera-blast" and mtype == "Stellar":
+        power = 100
     if att.get("terastallized"):
-        stab, tera_move = tera_stab(att, mtype)
-        if a_hab == "adaptability" and tera_move:
+        stab, tera_move = tera_stab(att, mtype, adaptability=a_hab == "adaptability")
+        if att["tera_type"] == "Stellar":
+            pass                               # the Stellar boost already includes everything
+        elif a_hab == "adaptability" and tera_move:
             stab = 2.25 if stab == 2.0 else 2.0
         elif a_hab == "adaptability" and stab > 1.0:
             stab = 2.0

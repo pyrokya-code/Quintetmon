@@ -32,6 +32,7 @@ from pokebot.engine.core import (
     it,
     lose_hp,
     move_priority,
+    change_stages,
     move_type_for,
     on_ko,
     pivot_event,
@@ -267,6 +268,11 @@ def use_attack(att, dfn, move, log, field):
     log.extend(reactions)
     if dfn["endure"] and dfn["current_hp"] == 1:
         log.append(f"{foe} endured the hit!")
+    if att.get("terastallized") and att.get("tera_type") == "Stellar":
+        mtype = move_type_for(att, move, field)
+        att.setdefault("stellar_used", set()).add(mtype)        # that type's Stellar boost is spent (not for Terapagos)
+        if mtype == "Stellar" and slug == "tera-blast" and att["current_hp"] > 0:
+            change_stages(att, att, [{"stat": "atk", "change": -1}, {"stat": "spa", "change": -1}], log, field)
 
     # ---- rider effects
     if reached and dfn["current_hp"] > 0 and move.get("is_trapping") and dfn["trapped_turns"] == 0:

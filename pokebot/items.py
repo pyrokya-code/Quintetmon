@@ -129,7 +129,7 @@ TRAINING_ITEMS["silver-bottle-cap"] = {
 TRAINING_ITEMS["gold-bottle-cap"] = {
     "name": "Gold Bottle Cap", "price": GOLD_CAP_PRICE, "kind": "gold-cap",
     "desc": "Maxes every IV to 31. Use with !use."}
-for _type in ALL_TYPE_NAMES:
+for _type in ALL_TYPE_NAMES + ["Stellar"]:
     TRAINING_ITEMS[f"{_type.lower()}-tera-shard"] = {
         "name": f"{_type} Tera Shard", "price": TERA_SHARD_PRICE, "kind": "tera-shard", "tera_type": _type,
         "desc": f"Changes a Pokemon's Tera Type to {_type}. Use with !use."}
@@ -222,7 +222,7 @@ MINT_POPULARITY = ("Jolly", "Adamant", "Timid", "Modest", "Bold", "Impish", "Cal
 
 TRAINING_POPULARITY = ("ability-capsule", "ability-patch", "gold-bottle-cap", "silver-bottle-cap") \
     + tuple(f"{nature.lower()}-mint" for nature in MINT_POPULARITY) \
-    + tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES)
+    + tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES + ["Stellar"])
 
 
 SHOP_ORDER = {"held": HELD_POPULARITY, "evolution": tuple(STONE_ITEMS), "training": TRAINING_POPULARITY}

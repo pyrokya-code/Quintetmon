@@ -75,14 +75,20 @@ OGERPON_MASKS = {
     "ogerpon-hearthflame-mask": ("Fire", "atk"),
     "ogerpon-cornerstone-mask": ("Rock", "def"),
 }
-# Terapagos can only Terastallize into the Stellar type, which this bot doesn't have: it never Terastallizes. Its Tera Shift
-# ability turns it into its Terastal Form (Tera Shell) as soon as it enters a battle.
-NO_TERA_SPECIES = {"terapagos"}
-BATTLE_FORMS["terapagos"] = {"terastal": "terapagos-terastal"}
+# Terapagos: Tera Shift turns it into its Terastal Form (Tera Shell) as soon as it enters a battle; it can only Terastallize
+# into the Stellar type, which turns it into its Stellar Form (Teraform Zero).
+NO_TERA_SPECIES = set()
+BATTLE_FORMS["terapagos"] = {"terastal": "terapagos-terastal", "stellar": "terapagos-stellar"}
+
+# Stellar: the Pokemon keeps its own types; the first move of each type it uses gets a one-time boost (2x for its own types,
+# 1.2x for the others), every time for Terapagos. Not a type in the chart: only Stellar Tera Blast / Tera Starstorm use it.
+STELLAR = "Stellar"
 
 
 def fixed_tera_type(form_name):
-    """The Tera Type a Pokemon must have (Ogerpon's masks), or None when it is free."""
+    """The Tera Type a Pokemon must have (Ogerpon's masks, Terapagos), or None when it is free."""
+    if str(form_name or "").startswith("terapagos"):
+        return STELLAR
     mask = OGERPON_MASKS.get(form_name)
     return mask[0] if mask else None
 

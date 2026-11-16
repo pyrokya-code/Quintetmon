@@ -55,6 +55,7 @@ TYPE_THEME = {"Water": 2, "Ice": 2, "Fire": 1, "Ground": 1, "Rock": 1, "Fighting
 
 
 TYPE_COLORS = {
+    "Stellar": (64, 170, 220),
     "Normal": (168, 168, 120), "Fire": (240, 128, 48), "Water": (104, 144, 240), "Electric": (248, 208, 48),
     "Grass": (120, 200, 80), "Ice": (152, 216, 216), "Fighting": (192, 48, 40), "Poison": (160, 64, 160),
     "Ground": (224, 192, 104), "Flying": (168, 144, 240), "Psychic": (248, 88, 136), "Bug": (168, 184, 32),

@@ -124,8 +124,8 @@ def lower_iv(ivs, stat, value, name):
 
 def use_tera_shard(current_type, new_type, name, species=None):
     """Returns (ok, message, updates). A Tera Shard replaces the stored Tera Type (not Ogerpon's or Terapagos')."""
-    from pokebot.gamedata import NO_TERA_SPECIES, OGERPON_MASKS
-    if species in OGERPON_MASKS or species in NO_TERA_SPECIES:
+    from pokebot.gamedata import NO_TERA_SPECIES, fixed_tera_type
+    if fixed_tera_type(species) or species in NO_TERA_SPECIES:
         return False, f"{name}'s Tera Type can't be changed.", {}
     if current_type == new_type:
         return False, f"{name}'s Tera Type is already {new_type}.", {}
