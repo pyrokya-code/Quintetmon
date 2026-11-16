@@ -469,7 +469,7 @@ class BattleView(LocalizedView):
                     mega_evolve(self.player, self.opp, self.field, log)
                 if self.tera_armed and self.tera_available():
                     self.tera_used = True
-                    terastallize(self.player, log)
+                    terastallize(self.player, log, self.field)
                 self.mega_armed = self.tera_armed = False
                 play_turn(self.player, self.opp, move, choose_ai_move(self.opp, self.player, self.field), log, self.field)
                 if self.handle_events(log):

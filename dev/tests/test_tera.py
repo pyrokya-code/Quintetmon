@@ -200,4 +200,36 @@ assert any("terastallized into the Electric type" in l for l in battle.log)
 assert not any((getattr(c, "label", "") or "").startswith("Terastallize") for c in battle.panel("player").children)
 async def stop(v): v.cancel_timer()
 run(stop(battle))
+print("pvp ok")
+
+# ---- Ogerpon: Tera Type fixed by its mask, Embody Aspect raises the mask's stat; Ivy Cudgel follows the mask ----
+from pokebot.engine.core import apply_on_entry_abilities
+from pokebot.builder import attach_forms
+species(1017, "ogerpon", ["Grass"], [80, 120, 84, 60, 96, 110], abil=("Defiant",))
+species(1017, "ogerpon-cornerstone-mask", ["Grass", "Rock"], [80, 120, 84, 60, 96, 110], abil=("Sturdy",))
+api.POKEMON_CACHE["ogerpon-cornerstone-mask"]["species"] = "ogerpon"
+api.SPECIES_CACHE["ogerpon"] = dict(api.SPECIES_CACHE["ogerpon-cornerstone-mask"], name="ogerpon")
+api.MOVE_CACHE["ivy-cudgel"] = make_move(slug="ivy-cudgel", name="Ivy Cudgel", power=100, type="Grass", **{"class": "physical"})
+for _ in range(10):
+    assert run(build_pokemon("ogerpon-cornerstone-mask", level=50))["tera_type"] == "Rock"
+    assert run(build_pokemon("ogerpon", level=50, tera_type="Fire"))["tera_type"] == "Grass"      # a stored type can't override it
+cs, teal = mon("ogerpon-cornerstone-mask"), mon("ogerpon")
+assert move_type_for(cs, api.MOVE_CACHE["ivy-cudgel"]) == "Rock" and move_type_for(teal, api.MOVE_CACHE["ivy-cudgel"]) == "Grass"
+log = []
+assert terastallize(cs, log, new_field([cs], foe)) and cs["types"] == ["Rock"] and cs["ability"] == "Embody Aspect"
+assert cs["stat_stages"]["def"] == 1 and log[1] == "Ogerpon's Embody Aspect awakened!", log
+terastallize(teal, [], new_field([teal], foe)); assert teal["stat_stages"]["spe"] == 1
+from pokebot.training import use_tera_shard
+assert use_tera_shard("Rock", "Fire", "Ogerpon", "ogerpon")[0] is False
+print("ogerpon ok")
+
+# ---- Terapagos: Tera Shift on entry, never Terastallizes (Stellar only) ----
+species(1024, "terapagos", ["Normal"], [90, 65, 85, 65, 85, 60], abil=("Tera Shift",))
+species(10276, "terapagos-terastal", ["Normal"], [95, 95, 110, 105, 110, 85], abil=("Tera Shell",))
+api.POKEMON_CACHE["terapagos-terastal"]["species"] = "terapagos"
+tp = mon("terapagos", ability="Tera Shift"); run(attach_forms(tp))
+log = []; apply_on_entry_abilities(tp, foe, log, new_field([tp], foe))
+assert tp["form"] == "terastal" and tp["ability"] == "Tera Shell" and tp["base_stats"]["defense"] == 110, (tp["form"], tp["ability"])
+assert "Terapagos transformed into its Terastal Form!" in log and not can_tera(tp)
+assert use_tera_shard("Normal", "Fire", "Terapagos", "terapagos")[0] is False
 print("TERA TESTS PASSED")

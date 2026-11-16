@@ -11,6 +11,8 @@ from pokebot.gamedata import (
     GENDER_MALE,
     MEGA_BY_MOVE,
     MEGA_STONES,
+    NO_TERA_SPECIES,
+    OGERPON_MASKS,
     PRIMAL_ABILITIES,
     PRIMAL_ORBS,
     STAGE_KEYS,
@@ -340,17 +342,28 @@ def holds_mega_stone(p):
 
 def can_tera(p):
     return bool(p.get("tera_type")) and not p.get("terastallized") and not p.get("mega_done") \
-        and not holds_mega_stone(p) and p.get("current_hp", 0) > 0
+        and not holds_mega_stone(p) and p.get("current_hp", 0) > 0 and p.get("species") not in NO_TERA_SPECIES
 
 
-def terastallize(p, log):
-    """Terastallizes `p`. Returns False if it can't."""
+def ogerpon_mask(p):
+    """The PokeAPI form of an Ogerpon ("ogerpon-cornerstone-mask"...), or None for any other Pokemon."""
+    name = ((p.get("forms") or {}).get("base") or {}).get("name")
+    return name if name in OGERPON_MASKS else None
+
+
+def terastallize(p, log, field=None):
+    """Terastallizes `p`. Returns False if it can't. Ogerpon's ability becomes Embody Aspect, which raises one stat."""
     if not can_tera(p):
         return False
     p["pre_tera_types"] = list(p.get("base_types") or p["types"])
     p["terastallized"] = True
     p["base_types"], p["types"] = [p["tera_type"]], [p["tera_type"]]
     log.append(f"{p['label']} terastallized into the {p['tera_type']} type!")
+    mask = ogerpon_mask(p)
+    if mask:
+        p["ability"] = "Embody Aspect"
+        log.append(f"{p['label']}'s Embody Aspect awakened!")
+        change_stages(p, p, [{"stat": OGERPON_MASKS[mask][1], "change": 1}], log, field or {})
     return True
 
 
@@ -428,6 +441,8 @@ def move_type_for(att, move, field=None):
         return {"sun": "Fire", "rain": "Water", "sand": "Rock", "snow": "Ice"}.get(wx(field), t)
     if slug == "tera-blast" and att.get("terastallized"):
         return att["tera_type"]
+    if slug == "ivy-cudgel" and ogerpon_mask(att):
+        return OGERPON_MASKS[ogerpon_mask(att)][0]
     if slug == "terrain-pulse" and is_grounded(att):
         return {"electric": "Electric", "grassy": "Grass", "psychic": "Psychic", "misty": "Fairy"}.get(field.get("terrain"), t)
     if hab == "normalize":
@@ -651,6 +666,9 @@ def apply_on_entry_abilities(att, dfn, log, field):
     info = att.get("mega_info")
     if info and info["kind"] == "primal" and not att.get("mega_done") and "mega" in (att.get("forms") or {}):
         _apply_mega_form(att, log)          # Primal Reversion happens on entry, before the new ability triggers
+    if ab(att) == "tera-shift" and "terastal" in (att.get("forms") or {}) and att.get("form") != "terastal":
+        change_form(att, "terastal", log, f"{att['label']} transformed into its Terastal Form!", permanent=True)
+        att["ability"] = ((att["forms"]["terastal"].get("std_abilities") or ["Tera Shell"])[0])
     refresh_gas(field)
     hab, who = ab(att), att["label"]
     used = att.setdefault("used_once", set())
