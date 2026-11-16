@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import random
+import re
 import time
 
 import discord
 from discord.ext import commands
 
-from pokebot.i18n import LocalizedView
+from pokebot.i18n import LocalizedView, use_user
 from pokebot.battle_items import apply_on_entry_item
 from pokebot.bot import bot
 from pokebot.builder import OWNED_COLS, attach_forms, move_label, pokemon_from_row
@@ -61,12 +63,59 @@ def trainer_tag(user):
     return user.display_name[:10]
 
 
-def new_field_pvp(party_a, party_b, tag_a, tag_b):
+# ---- point of view ----------------------------------------------------------------------------------------
+# Each trainer reads the battle from their own side, so names can't be fixed text: a Pokemon's label is stored with an
+# invisible side mark, and pov_text() turns the log into "Gengar" for your own Pokemon and "Gengar (rival)" for the
+# rival's, without the owner's name. Side names in texts ("Reflect wore off on ... side") work the same way.
+_OPEN, _MID, _CLOSE, _SIDE = "⁠", "⁡", "⁢", "⁣"
+_LABEL_RE = re.compile(f"{_OPEN}(player|opp){_MID}(.*?){_CLOSE}", re.S)
+_SIDE_RE = re.compile(f"{_OPEN}(player|opp){_SIDE}")
+
+
+def mark_label(side_name, label):
+    """The label with its side mark (idempotent: an already marked label is re-marked for this side)."""
+    return f"{_OPEN}{side_name}{_MID}{plain_text(label)}{_CLOSE}"
+
+
+def side_mark(side_name):
+    return f"{_OPEN}{side_name}{_SIDE}"
+
+
+def pov_text(text, viewer):
+    """`text` as `viewer` ("player" / "opp") reads it."""
+    text = _LABEL_RE.sub(lambda m: m.group(2) if m.group(1) == viewer else f"{m.group(2)} (rival)", text)
+    return _SIDE_RE.sub(lambda m: "your" if m.group(1) == viewer else "the rival's", text)
+
+
+def plain_text(text):
+    """`text` without marks (names only), e.g. for the battle image."""
+    return _SIDE_RE.sub("the", _LABEL_RE.sub(lambda m: m.group(2), str(text)))
+
+
+def new_field_pvp(party_a, party_b, tag_a=None, tag_b=None):
     field = new_field(party_a, party_b[0])
     field["parties"]["opp"] = party_b
     field["pvp"] = True
-    field["names"] = {"player": f"{tag_a}'s", "opp": f"{tag_b}'s"}
+    field["names"] = {"player": side_mark("player"), "opp": side_mark("opp")}
     return field
+
+
+def field_for(field, viewer):
+    """The field as `viewer` sees it: their side is always "player" (bottom of the image, "Your side" in the text)."""
+    names = {"player": "Your", "opp": "Rival's"}
+    if viewer == "player":
+        return {**field, "names": names, "pvp": False}
+    swap = lambda d: {"player": d["opp"], "opp": d["player"]}
+    return {**field, "sides": swap(field["sides"]), "active": swap(field["active"]), "parties": swap(field["parties"]),
+            "names": names, "pvp": False}
+
+
+class DMFailed(Exception):
+    """A trainer's DMs are closed: the battle can't be sent to them."""
+
+    def __init__(self, side_name):
+        super().__init__(side_name)
+        self.side = side_name
 
 
 def single_move_turn(att, dfn, move, log, field):
@@ -82,22 +131,23 @@ def single_move_turn(att, dfn, move, log, field):
 
 
 async def load_pvp_party(user):
-    """The trainer's party (slots 1-6) as battle-ready dicts, labelled with the trainer so logs are unambiguous."""
+    """The trainer's party (slots 1-6) as battle-ready dicts. The battle view marks each label with its side."""
     with db() as conn:
         rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
                             (user.id,)).fetchall()
     party = [p for p in await asyncio.gather(*(pokemon_from_row(r) for r in rows)) if p]
     await asyncio.gather(*(attach_forms(p) for p in party))
-    tag = trainer_tag(user)
     for p in party:
-        p["label"] = f"{tag}'s {p['name']}"
+        p["label"] = p.get("label") or p["name"]
     return party
 
 
 @resumable("pvp")
 class PvPBattleView(LocalizedView):
-    """Public trainer-vs-trainer battle message. Both trainers choose in private (ephemeral) menus - the ONLY hidden
-    messages in the bot - so nobody, the opponent included, ever sees a moveset. The turn resolves as soon as both have locked in an action.
+    """Trainer-vs-trainer battle, played in each trainer's DMs: one message per trainer, drawn from their own side (their
+    Pokemon at the bottom, "Gengar (rival)" for the other trainer's in the log) and in their own language. Both trainers
+    choose in private (ephemeral) menus - the ONLY hidden messages in the bot - so nobody ever sees the other's moveset.
+    The turn resolves as soon as both have locked in an action.
     No items, EXP, EVs or coins are involved: it is a pure skill duel and HP never carries over."""
 
     PERSIST = ("parties", "field", "active", "log", "over", "turn", "actions", "pending_choice", "awaiting",
@@ -110,7 +160,9 @@ class PvPBattleView(LocalizedView):
         for key, party in self.parties.items():
             for p in party:
                 p["side"] = key
-        self.field = new_field_pvp(party_a, party_b, trainer_tag(user_a), trainer_tag(user_b))
+                p["label"] = mark_label(key, p.get("label") or p["name"])
+        self.messages = {}                  # side -> that trainer's DM message
+        self.field = new_field_pvp(party_a, party_b)
         self.active = {"player": 0, "opp": 0}
         self.log = []
         self.over = False
@@ -144,16 +196,14 @@ class PvPBattleView(LocalizedView):
         view.__dict__.update(state)
         view.users = {"player": users[0], "opp": users[1]}
         view.lock, view.message, view.img_no, view.filename = asyncio.Lock(), None, 0, "pvp_0.gif"
+        view.messages = {}
         view.timer, view.deadline = None, time.time() + PVP_TURN_SECONDS
         view.build_components()
         return view
 
     async def send_resumed(self, channel):
-        self.build_components()
-        file = await self.render_file()
-        mentions = " ".join(u.mention for u in self.users.values())
-        self.message = await channel.send(content=f"{mentions}, the bot restarted: your battle continues here!",
-                                          embed=self.make_embed(), view=self, file=file)
+        """After a restart: the battle goes to both trainers' DMs again, wherever it was before."""
+        await self.post_to_dms(restarted=True)
         self.arm_timer()                     # a full turn timer again: the restart was nobody's fault
 
     # ---- small helpers ---------------------------------------------------------------------------------
@@ -416,7 +466,7 @@ class PvPBattleView(LocalizedView):
                 m = self.mon(s)
                 self.mega_used[s] = True
                 if mega_evolve(m, self.mon(other_side(s)), f, log):
-                    m["label"] = f"{trainer_tag(self.users[s])}'s {m['label']}"
+                    m["label"] = mark_label(s, m["label"])
         for s in order:                                         # then switches, fastest first
             if acts[s]["kind"] == "switch":
                 self.do_switch(s, acts[s]["idx"], log)
@@ -508,34 +558,75 @@ class PvPBattleView(LocalizedView):
         text = f"Waiting for **{', '.join(waiting)}** to choose (forfeit {until})." if waiting else "Resolving the turn..."
         return text + (f"\nLocked in: {', '.join(ready)}" if ready else "")
 
-    def make_embed(self):
-        a, b = self.users["player"], self.users["opp"]
-        pa, pb = self.mon("player"), self.mon("opp")
-        embed = discord.Embed(title=f"{a.display_name} vs {b.display_name}", color=discord.Color.red())
-        embed.set_author(name=f"{pa['name']} vs {pb['name']}")
-        embed.set_image(url=f"attachment://{self.filename}")
-        embed.add_field(name="Battle Log", value=f"```{trim_log(self.log)[-1000:]}```", inline=False)
-        conditions = describe_field(self.field)
+    def make_embed(self, viewer="player"):
+        """The battle as `viewer` sees it: their trainer name first, their log ("Gengar (rival)" for the other side)."""
+        rival_side = other_side(viewer)
+        me, rival = self.users[viewer], self.users[rival_side]
+        mine, theirs = self.mon(viewer), self.mon(rival_side)
+        embed = discord.Embed(title=f"{me.display_name} vs {rival.display_name}", color=discord.Color.red())
+        embed.set_author(name=f"{mine['name']} vs {theirs['name']}")
+        embed.set_image(url=f"attachment://{self.filenames.get(viewer, self.filename)}")
+        embed.add_field(name="Battle Log", value=f"```{pov_text(trim_log(self.log), viewer)[-1000:]}```", inline=False)
+        conditions = describe_field(field_for(self.field, viewer))
         if conditions:
             embed.add_field(name="Field", value=conditions, inline=False)
         if not self.over:
             embed.add_field(name="Turn", value=self.status_text(), inline=False)
         marks = lambda s: " ".join("O" if x["current_hp"] > 0 else "X" for x in self.parties[s])
-        embed.set_footer(text=f"{a.display_name}: {marks('player')}   |   {b.display_name}: {marks('opp')}")
+        embed.set_footer(text=f"{me.display_name}: {marks(viewer)}   |   {rival.display_name}: {marks(rival_side)}")
         return embed
 
-    async def render_file(self):
-        self.img_no += 1
-        p, o = self.mon("player"), self.mon("opp")
-        p_sprite, o_sprite = await asyncio.gather(load_sprite(p["back_sprite"] or p["front_sprite"]), load_sprite(o["front_sprite"]))
-        buf, ext = await asyncio.to_thread(render_battle_scene, p, o, p_sprite, o_sprite, self.theme, None, self.field)
-        self.filename = f"pvp_{self.img_no}.{ext}"
-        return discord.File(buf, filename=self.filename)
+    @property
+    def filenames(self):
+        if "_filenames" not in self.__dict__:
+            self._filenames = {}
+        return self._filenames
 
-    async def send_initial(self, channel):
-        file = await self.render_file()
-        mentions = " ".join(u.mention for u in self.users.values())
-        self.message = await channel.send(content=f"{mentions} - the battle begins!", embed=self.make_embed(), view=self, file=file)
+    async def render_file(self, viewer="player"):
+        """The battle image from `viewer`'s side: their Pokemon at the bottom (with its exact HP), the rival's on top."""
+        self.img_no += 1
+        mine, theirs = self.mon(viewer), self.mon(other_side(viewer))
+        mine_v, theirs_v = {**mine, "label": plain_text(mine["label"])}, {**theirs, "label": plain_text(theirs["label"])}
+        m_sprite, t_sprite = await asyncio.gather(load_sprite(mine["back_sprite"] or mine["front_sprite"]),
+                                                  load_sprite(theirs["front_sprite"]))
+        buf, ext = await asyncio.to_thread(render_battle_scene, mine_v, theirs_v, m_sprite, t_sprite, self.theme, None,
+                                           field_for(self.field, viewer))
+        self.filename = self.filenames[viewer] = f"pvp_{self.img_no}.{ext}"
+        return discord.File(io.BytesIO(buf.getvalue()), filename=self.filename)
+
+    def intro_text(self, viewer, restarted=False):
+        rival = self.users[other_side(viewer)].display_name
+        if restarted:
+            return f"The bot restarted: your battle against **{rival}** continues here!"
+        return f"Your battle against **{rival}** begins!"
+
+    async def post_to_dms(self, restarted=False):
+        """Sends the battle to each trainer's DMs, in their language and from their side. If a trainer's DMs are closed it
+        raises DMFailed(side), after marking what was already sent as cancelled."""
+        self.build_components()
+        sent = {}
+        for side in SIDES:
+            user = self.users[side]
+            use_user(user.id)
+            try:
+                channel = await user.create_dm()
+                file = await self.render_file(side)
+                sent[side] = await channel.send(content=self.intro_text(side, restarted), embed=self.make_embed(side),
+                                                view=self, file=file)
+            except discord.HTTPException:
+                for other, msg in sent.items():
+                    use_user(self.users[other].id)
+                    try:
+                        await msg.edit(content="Battle cancelled: your opponent's DMs are closed.", embed=None, view=None,
+                                       attachments=[])
+                    except discord.HTTPException:
+                        pass
+                raise DMFailed(side)
+        self.messages = sent
+        self.message = sent["player"]          # battle_store keeps this one's ids
+
+    async def send_initial(self):
+        await self.post_to_dms()
         self.arm_timer()
         save_battle(self)
 
@@ -545,24 +636,27 @@ class PvPBattleView(LocalizedView):
             drop_battle(self)
         else:
             save_battle(self)
-        try:
-            file = await self.render_file()
-            await self.message.edit(embed=self.make_embed(), view=None if self.over else self, attachments=[file])
-        except Exception as e:
-            LOGGER.error("PvP refresh failed", exc_info=e)
-            if self.over:
-                return
+        for side, msg in self.messages.items():
+            use_user(self.users[side].id)
+            kwargs = {"view": None if self.over else self}
             try:
-                await self.message.edit(embed=self.make_embed(), view=self)
-            except discord.HTTPException:
-                pass
+                kwargs["attachments"] = [await self.render_file(side)]
+            except Exception as e:
+                LOGGER.error("PvP render failed", exc_info=e)
+            kwargs["embed"] = self.make_embed(side)
+            try:
+                await msg.edit(**kwargs)
+            except discord.HTTPException as e:                 # one DM failing must not stop the other
+                LOGGER.warning("Could not update a battle message: %s", e)
 
     async def update_status(self):
         save_battle(self)                    # an action was locked in
-        try:
-            await self.message.edit(embed=self.make_embed())
-        except discord.HTTPException:
-            pass
+        for side, msg in self.messages.items():
+            use_user(self.users[side].id)
+            try:
+                await msg.edit(embed=self.make_embed(side))
+            except discord.HTTPException:
+                pass
 
 
 class ChallengeView(LocalizedView):
@@ -626,7 +720,8 @@ class ChallengeView(LocalizedView):
 
 
 async def start_pvp(channel, user_a, user_b):
-    """Both trainers must already be in ACTIVE_BATTLES (set by the accept button)."""
+    """Both trainers must already be in ACTIVE_BATTLES (set by the accept button). The battle itself goes to their DMs;
+    the challenge channel only says where it went (or why it couldn't start)."""
     try:
         async with channel.typing():
             party_a, party_b = await asyncio.gather(load_pvp_party(user_a), load_pvp_party(user_b))
@@ -638,12 +733,21 @@ async def start_pvp(channel, user_a, user_b):
         apply_on_entry_abilities(pb, pa, view.log, view.field)
         apply_on_entry_item(pa, view.field, view.log)
         apply_on_entry_item(pb, view.field, view.log)
-        await view.send_initial(channel)
+        await view.send_initial()
+    except DMFailed as e:
+        for user in (user_a, user_b):
+            ACTIVE_BATTLES.discard(user.id)
+        closed = (user_a, user_b)[0 if e.side == "player" else 1]
+        await channel.send(f"I can't send **{closed.display_name}** a DM, so the battle can't start. Allow DMs from this "
+                           "server's members (server menu > Privacy Settings) and challenge again.")
+        return
     except Exception as e:
         for user in (user_a, user_b):
             ACTIVE_BATTLES.discard(user.id)
         LOGGER.error("PvP setup failed", exc_info=e)
         await channel.send("Error starting the trainer battle. Please try again.")
+        return
+    await channel.send(f"{user_a.mention} {user_b.mention} - the battle continues in your DMs!")
 
 
 @bot.hybrid_command(name="challenge", aliases=["duel", "pvp"])

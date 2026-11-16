@@ -64,7 +64,7 @@ SHORT = {
     "language": "Choose the bot's language: `!language es` or `!language en` (`!language auto` follows your Discord language).",
     "expshare": "Exp. Share: `!expshare on` / `!expshare off`. While on, the rest of your party gets half the EXP after a win.",
     "legendary": "Your own legendary of this 3-hour window - one fight only: `!legendary [party slot]`.",
-    "challenge": "Challenge another trainer to a private-moves 6v6 battle: `!challenge @friend`.",
+    "challenge": "Challenge another trainer to a 6v6 battle, played in your DMs (each one sees it from their side): `!challenge @friend`.",
     "trade": "Start a trade: `!trade @friend`, then both use `!offer` and confirm.",
     "offer": "Choose the Pokemon you put up in your open trade: `!offer 2` or `!offer box 5`.",
     "canceltrade": "Cancel your open trade.",

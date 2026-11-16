@@ -21,7 +21,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db
 from pokebot.engine.core import apply_on_entry_abilities
 from pokebot.i18n import LocalizedView, current_lang, use_user
-from pokebot.pvp import load_pvp_party
+from pokebot.pvp import DMFailed, load_pvp_party
 from pokebot.ranked import (
     QUEUE_TIMEOUT, ensure_season, find_pairs, games_of, get_rating, leaderboard, level_for_ranked, party_problem,
     position_of, tier_of,
@@ -100,7 +100,8 @@ def requeue(entry):
 
 
 async def start_ranked(a, b):
-    """Loads both parties, posts the battle in both channels. Any problem puts the blameless player back in the queue."""
+    """Loads both parties and sends the battle to both trainers' DMs. Any problem puts the blameless player back in the
+    queue: a party that stopped being valid, or DMs that are closed."""
     ACTIVE_BATTLES.update((a["user_id"], b["user_id"]))
     try:
         parties = []
@@ -112,17 +113,24 @@ async def start_ranked(a, b):
                 requeue(other)
                 return False
             parties.append(level_for_ranked(await load_pvp_party(me["user"])))
-        for me, other in ((a, b), (b, a)):
-            await tell(me, content=f"Opponent found: **{other['user'].display_name}** ({other['rating']}, "
-                                   f"{tier_of(other['rating'])})! The battle starts below.", view=None)
-        view = RankedBattleView(a["user"], b["user"], parties[0], parties[1],
-                                (a["channel"].id, b["channel"].id), (a["rating"], b["rating"]))
+        view = RankedBattleView(a["user"], b["user"], parties[0], parties[1], (a["rating"], b["rating"]))
         pa, pb = view.mon("player"), view.mon("opp")
         apply_on_entry_abilities(pa, pb, view.log, view.field)
         apply_on_entry_abilities(pb, pa, view.log, view.field)
         apply_on_entry_item(pa, view.field, view.log)
         apply_on_entry_item(pb, view.field, view.log)
-        await view.send_initial({"player": a["channel"], "opp": b["channel"]})
+        try:
+            await view.send_initial()
+        except DMFailed as e:
+            ACTIVE_BATTLES.difference_update((a["user_id"], b["user_id"]))
+            closed, other = (a, b) if e.side == "player" else (b, a)
+            await tell(closed, content="Ranked battles are played in DMs and I can't send you one. Allow DMs from this "
+                                       "server's members (server menu > Privacy Settings) and queue again.", view=None)
+            requeue(other)
+            return False
+        for me, other in ((a, b), (b, a)):
+            await tell(me, content=f"Opponent found: **{other['user'].display_name}** ({other['rating']}, "
+                                   f"{tier_of(other['rating'])})! The battle continues in your DMs.", view=None)
         return True
     except Exception as e:
         ACTIVE_BATTLES.difference_update((a["user_id"], b["user_id"]))
