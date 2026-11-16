@@ -54,6 +54,8 @@ PARAMS = {
     "target": ("canal", "#channel or off", "#canal u off"),
     "command": ("comando", "A command, e.g. box", "Un comando, p. ej. caja"),
     "ability_name": ("habilidad", "Ability name, e.g. static", "Nombre de la habilidad, p. ej. static"),
+    "action": ("accion", "Empty to join the queue, `leave` to leave it", "Vacío para entrar en la cola, `leave` para salir"),
+    "member": ("entrenador", "Another trainer (empty = you)", "Otro entrenador (vacío = tú)"),
 }
 # commands whose free-text `args` means something specific: (English, Spanish)
 ARGS_HELP = {
@@ -68,6 +70,7 @@ ARGS_HELP = {
 DESCRIPTIONS = {
     "expshare": ("Exp. Share on or off: the rest of your party gets half the EXP", "Repartir Experiencia on u off: el resto del equipo recibe la mitad de la EXP"),
     "help": ("Every command, or the details of one", "Todos los comandos, o los detalles de uno"),
+    "ranked": ("Join the global ranked queue: any server, matched by rating", "Entra en la cola ranked global: cualquier servidor, emparejado por puntuación"),
 }
 SPANISH_PARAM_NAMES = {english: spanish for english, (spanish, _, _) in PARAMS.items()}
 SPANISH_TEXTS = {en: es for _, en, es in PARAMS.values()} | {en: es for en, es in ARGS_HELP.values()} \
