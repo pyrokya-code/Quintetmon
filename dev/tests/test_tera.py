@@ -180,6 +180,13 @@ pa, pb = [mon()], [mon("hariyama")]
 pb[0]["moves"] = [api.MOVE_CACHE["tackle"]]
 battle = PvPBattleView(user, foe_user, pa, pb)
 battle.messages = {}
+# team preview first: only the lead menu (and Forfeit) until both trainers picked
+panel = battle.panel("player")
+assert [getattr(c, "placeholder", None) or c.label for c in panel.children] == ["Choose your lead!", "Forfeit"]
+for side, who in (("player", user), ("opp", foe_user)):
+    pick = Inter(); pick.user = who; pick.data = {"values": ["0"]}
+    run(battle.panel(side).children[0].callback(pick))
+assert not battle.preview and any(l == "Ivo sent out Hariyama!" for l in battle.log), battle.log
 panel = battle.panel("player")
 labels = [getattr(c, "label", None) or getattr(c, "placeholder", None) for c in panel.children]
 assert "Fight" not in labels and any(l and l.startswith("Thunderbolt") for l in labels), labels

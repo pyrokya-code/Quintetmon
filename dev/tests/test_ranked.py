@@ -137,6 +137,19 @@ with db() as c:                                                    # stored Poke
 assert BS.saved_battles()[0]["kind"] == "ranked"
 print("match ok")
 
+# ---- team preview: both DMs show both teams and a lead menu; leads stay hidden until both picked ----
+assert view.preview and dm_a.kw["embed"].description.startswith("Team preview")
+assert getattr(dm_a.kw["view"].children[0], "placeholder", None) == "Choose your lead!"
+assert i18n.tr("Choose your lead!", "es") == "¡Elige a tu Pokémon inicial!" and i18n.tr("Ben's team", "es") == "Equipo de Ben"
+view.leads["player"] = 0                                           # Ana picked; Ben hasn't
+assert "Ana" not in view.status_text() and "Ben" in view.status_text()
+view.leads["opp"] = 0
+run(view.open_battle())
+assert not view.preview and view.field["active"]["player"] is view.parties["player"][0]
+assert view.log[:2] == [f"{n} sent out {m}!" for n, m in (("Ana", "Pikachu"), ("Ben", "Hariyama"))] or \
+       sorted(view.log[:2]) == sorted(["Ana sent out Pikachu!", "Ben sent out Hariyama!"]), view.log
+print("team preview ok")
+
 # ---- each log from its own side: no owner names, the other trainer's Pokemon marked "(rival)" ----
 view.log = [f"{view.mon('player')['label']} used Tackle!", f"It hurt {view.mon('opp')['label']}!",
             f"Reflect wore off on {view.field['names']['opp']} side."]

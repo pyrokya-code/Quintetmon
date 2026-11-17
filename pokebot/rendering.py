@@ -629,6 +629,103 @@ def field_is_animated(field):
     return any(field["sides"][k]["tailwind"] for k in ("player", "opp"))
 
 
+# ---- party balls and team preview ----------------------------------------------------------------------------
+BALL_R, BALL_STEP = 9, 24
+
+
+def draw_ball(draw, cx, cy, mon):
+    """One party ball: red and white while the Pokemon can battle (a yellow button if it has a status), grey once fainted."""
+    r = BALL_R
+    box = [cx - r, cy - r, cx + r, cy + r]
+    if mon["current_hp"] <= 0:
+        draw.ellipse(box, fill=(70, 74, 86, 235), outline=(30, 32, 40), width=2)
+        draw.line([(cx - r + 3, cy - r + 3), (cx + r - 3, cy + r - 3)], fill=(150, 150, 160), width=2)
+        return
+    draw.ellipse(box, fill=(245, 245, 245), outline=(25, 25, 30), width=2)
+    draw.pieslice(box, 180, 360, fill=(226, 52, 52), outline=(25, 25, 30), width=2)
+    draw.line([(cx - r, cy), (cx + r, cy)], fill=(25, 25, 30), width=2)
+    button = STATUS_COLORS.get(mon.get("status"), (255, 255, 255))
+    draw.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=button, outline=(25, 25, 30), width=1)
+
+
+def draw_party_balls(draw, party, x, y):
+    """A row of party balls (only for a side with more than one Pokemon) on a dark pill, starting at (x, y)."""
+    if len(party) <= 1:
+        return
+    w = BALL_STEP * len(party) + 4
+    draw.rounded_rectangle([x - 8, y - 2, x + w, y + 2 * BALL_R + 4], radius=BALL_R + 3, fill=(14, 18, 30, 190))
+    for i, mon in enumerate(party):
+        draw_ball(draw, x + BALL_R + 2 + i * BALL_STEP, y + BALL_R + 1, mon)
+
+
+def _fit(draw, text, font, max_w):
+    if draw.textlength(text, font=font) <= max_w:
+        return text
+    while text and draw.textlength(text + "...", font=font) > max_w:
+        text = text[:-1]
+    return text + "..."
+
+
+def _preview_card(img, draw, x, y, w, h, mon, sprite, detail, lead):
+    accent = TYPE_COLORS.get(mon["types"][0], (120, 120, 120))
+    outline = (255, 210, 70) if lead else tuple(accent) + (210,)
+    draw.rounded_rectangle([x + 2, y + 4, x + w + 2, y + h + 4], radius=14, fill=(0, 0, 0, 70))
+    draw.rounded_rectangle([x, y, x + w, y + h], radius=14, fill=(14, 18, 30, 222), outline=outline, width=4 if lead else 2)
+    frames = extract_sprite_frames(sprite, 78)
+    if frames:
+        fr = frames[0]
+        img.paste(fr, (x + (w - fr.size[0]) // 2, y + 6 + (78 - fr.size[1])), fr)
+    name, small, tiny = get_font(14), get_font(12), get_font(10)
+    label = _fit(draw, mon.get("label") or mon["name"], name, w - 12)
+    draw.text((x + (w - draw.textlength(label, font=name)) / 2, y + 88), label, font=name, fill=(255, 255, 255))
+    lvl = f"Lv {mon['level']}"
+    draw.text((x + (w - draw.textlength(lvl, font=small)) / 2, y + 106), lvl, font=small, fill=(240, 240, 170))
+    chips = [(t.upper(), TYPE_COLORS.get(t, (110, 110, 110))) for t in mon["types"]]
+    total = sum(int(draw.textlength(t, font=tiny)) + 10 for t, _ in chips) + 4 * (len(chips) - 1)
+    cx = x + (w - total) // 2
+    for t, col in chips:
+        cw = int(draw.textlength(t, font=tiny)) + 10
+        draw.rounded_rectangle([cx, y + 123, cx + cw, y + 137], radius=6, fill=tuple(col) + (235,))
+        draw.text((cx + 5, y + 124), t, font=tiny, fill=(255, 255, 255))
+        cx += cw + 4
+    if detail:
+        item = _fit(draw, item_name(mon["held_item"]) if mon.get("held_item") else "-", tiny, w - 10)
+        draw.text((x + (w - draw.textlength(item, font=tiny)) / 2, y + 143), item, font=tiny, fill=(200, 200, 200))
+    if lead:
+        tag = "LEAD"
+        tw = int(draw.textlength(tag, font=tiny)) + 12
+        draw.rounded_rectangle([x + w - tw - 6, y + 6, x + w - 6, y + 21], radius=7, fill=(255, 210, 70))
+        draw.text((x + w - tw, y + 7), tag, font=tiny, fill=(30, 24, 10))
+
+
+def render_team_preview(mine, rival, my_sprites, rival_sprites, theme_idx, my_title, rival_title, lead=None):
+    """Team preview before a trainer / boss battle: the rival's team on top (species, level, types: no items), yours below
+    (with held items), the chosen lead outlined in gold. Returns a PNG in a BytesIO."""
+    img = Image.new("RGBA", (W, H))
+    draw = ImageDraw.Draw(img, "RGBA")
+    (r1, g1, b1), (r2, g2, b2) = ARENA_THEMES[theme_idx]["sky"]           # the arena's sky, darkened, without platforms
+    for y in range(H):
+        f = y / H
+        draw.line([(0, y), (W, y)], fill=(int((r1 + (r2 - r1) * f) * 0.45), int((g1 + (g2 - g1) * f) * 0.45),
+                                          int((b1 + (b2 - b1) * f) * 0.45), 255))
+    title = get_font(17)
+    cw, ch, gap = 120, 160, 8
+    for team, sprites, ty, label, detail in ((rival, rival_sprites, 10, rival_title, False),
+                                            (mine, my_sprites, 230, my_title, True)):
+        draw.text((24, ty), label, font=title, fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+        x0 = (W - (cw * len(team) + gap * (len(team) - 1))) // 2
+        for i, mon in enumerate(team):
+            _preview_card(img, draw, x0 + i * (cw + gap), ty + 28, cw, ch if detail else ch - 14, mon,
+                          sprites[i] if i < len(sprites) else None, detail, detail and lead == i)
+    vs = get_font(22)
+    draw.text(((W - draw.textlength("VS", font=vs)) / 2, 198), "VS", font=vs, fill=(255, 210, 70),
+              stroke_width=3, stroke_fill=(0, 0, 0))
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+
 def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, field=None):
     """Returns (BytesIO, extension). Animated (GIF) when sprites or effects move, otherwise a static PNG."""
     field = field or new_field([player], opp)
@@ -640,6 +737,9 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
     pvp = bool(field.get("pvp"))          # in trainer battles neither HUD shows exact HP, ability or item
     pl_h, pl_badges, pl_by = hud_metrics(draw, player, not pvp)
     draw_hud(draw, W - HUD_W - 24, H - 12 - pl_h, player, pl_h, pl_badges, pl_by, not pvp, p_exp_pct)
+    draw_party_balls(draw, field["parties"].get("opp", []), 24 + 16, 14 + opp_h + 8)
+    balls = field["parties"].get("player", [])
+    draw_party_balls(draw, balls, W - 24 - 16 - BALL_STEP * len(balls) + 4, H - 12 - pl_h - 26)
     draw_field_labels(draw, field)
 
     o_frames = extract_sprite_frames(o_sprite, 170)
