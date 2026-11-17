@@ -49,10 +49,14 @@ Jefes (por ejemplo, un entrenador famoso) que aparecen al azar, con equipos muy 
 2. **Después los jefes mundiales:** se apoyan en el sistema de legendarios.
 3. **Al final los líderes de gimnasio:** es lo que más depende de las personas y de la moderación de cada servidor.
 
-## También hablado: teracristalización
+## Hecho
 
-Se puede añadir sin romper el balance si se acota:
-- Una sola mecánica por combate: mega **o** tera.
-- Teratipo fijo por Pokémon, sorteado al capturarlo y cambiable con Teralitas compradas en la tienda.
-- Una vez por combate y sin tipo Astral al principio.
-- Quizá desactivada contra legendarios, o solo en PvP.
+- **Rankeds** con cola global, Elo, rangos y temporadas mensuales.
+- **Teracristalización** fiel a los juegos (incluidos Stellar, Ogerpon y Terapagos): una vez por combate, nunca en un
+  Pokémon con Megapiedra; mega y tera pueden usarse en el mismo combate en Pokémon distintos.
+
+## Antes de la primera temporada oficial de ranked
+
+- **Volver a activar el anti-farmeo:** en `pokebot/ranked.py`, poner `REMATCH_COOLDOWN = 900` (las mismas dos personas no se
+  emparejan otra vez durante 15 minutos). Está en `0` mientras se prueba.
+- Opcional: empezar de cero las puntuaciones de prueba (vaciar las tablas `ranked`, `ranked_matches` y `ranked_history`).

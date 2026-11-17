@@ -193,6 +193,8 @@ ctx = Ctx(ana, ch_es); run(ranked(ctx))
 ctx = Ctx(ana, ch_es); run(ranked(ctx, action="salir"))
 assert 101 not in RC.QUEUE
 ctx = Ctx(ana, ch_es); run(ranked(ctx, action="leave")); assert ctx.sent[0].content == "You're not in the ranked queue."
+assert R.REMATCH_COOLDOWN == 0 and not R.recently_matched(101, 102)        # testing: they may play again right away
+R.REMATCH_COOLDOWN = 900                                                     # the official setting
 ctx_a = Ctx(ana, ch_es); run(ranked(ctx_a)); ctx_b = Ctx(ben, ch_en); run(ranked(ctx_b))
 run(RC.matchmaker.fn())
 assert set(RC.QUEUE) == {101, 102}, "they just played: no instant rematch"
