@@ -13,6 +13,7 @@ from pokebot.gamedata import (
     MEGA_STONES,
     NO_TERA_SPECIES,
     OGERPON_MASKS,
+    PLATES,
     PRIMAL_ABILITIES,
     STELLAR,
     PRIMAL_ORBS,
@@ -172,7 +173,8 @@ def fresh_volatile():
             "dmg_taken": {"physical": 0, "special": 0}, "roost_types": None, "moved": False,
             "chosen_move": None, "salt_cure": False, "rampage": None, "glaive_rush": False,
             "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False,
-            "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False}
+            "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False,
+            "choice_lock": None}
 
 
 def transform_into(att, dfn, log):
@@ -439,7 +441,7 @@ def is_trapped(p, foe=None):
 
 def can_pivot(field, att):
     key = side_key(att)
-    if key != "player" and not field.get("pvp"):         # a wild Pokemon never pivots
+    if key != "player" and not field.get("pvp") and not field.get("trainer"):   # a wild Pokemon never pivots
         return False
     return any(x is not att and x["current_hp"] > 0 for x in field["parties"][key])
 
@@ -464,6 +466,8 @@ def move_type_for(att, move, field=None):
         return att["tera_type"]
     if slug == "tera-starstorm" and att.get("terastallized") and att.get("species") == "terapagos":
         return STELLAR
+    if slug == "judgment" and normalize_name(att.get("held_item") or "") in PLATES:
+        return PLATES[normalize_name(att["held_item"])]
     if slug == "ivy-cudgel" and ogerpon_mask(att):
         return OGERPON_MASKS[ogerpon_mask(att)][0]
     if slug == "terrain-pulse" and is_grounded(att):
@@ -997,7 +1001,7 @@ def force_out(dfn, log, field):
         log.append(f"{dfn['label']} anchored itself!")
         return False
     key = side_key(dfn)
-    if key == "opp" and not field.get("pvp"):
+    if key == "opp" and not field.get("pvp") and not field.get("trainer"):     # a wild Pokemon just flees
         field["events"].add("wild_fled")
         return True
     if any(x is not dfn and x["current_hp"] > 0 for x in field["parties"][key]):

@@ -14,7 +14,7 @@ class ButtonStyle(enum.Enum):
 class Color:
     @staticmethod
     def blue(): return 1
-    gold = purple = green = red = teal = orange = blue
+    gold = purple = green = red = teal = orange = dark_red = blue
 
 class Embed:
     def __init__(self, title=None, description=None, color=None, **kw):

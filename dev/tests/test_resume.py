@@ -62,6 +62,7 @@ async def main():
     # ---- a wild battle: one turn, then "restart" ----
     me = await build_pokemon("pikachu", level=20, moves=["thunderbolt", "tackle"], db_id=1)
     wild = await build_pokemon("hariyama", level=5, moves=["tackle"], db_id=None)
+    wild["current_hp"] = wild["max_hp"] = 9999          # a lucky crit must not end the battle before the "restart"
     view = WB.BattleView(user, [me], wild, route_name="Lake")
     view.message = Obj(id=41, channel=Channel(9))
     BS.save_battle(view)

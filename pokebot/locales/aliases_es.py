@@ -50,6 +50,7 @@ COMMAND_ALIASES = {
     "rank": ["rango", "elo", "miranking"],
     "leaderboard": ["clasificacion", "top", "tabla"],
     "daily": ["diario", "diaria", "recompensa"],
+    "boss": ["jefe", "jefemundial"],
     "vote": ["votar", "voto"],
     "legendchannel": ["canallegendario"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],

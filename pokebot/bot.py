@@ -24,12 +24,16 @@ class PokeBot(commands.AutoShardedBot):
         legend_announcer.start()
         if getattr(self, "daily_backup", None) is not None:
             self.daily_backup.start()
+        if getattr(self, "boss_spawner", None) is not None:
+            self.boss_spawner.start()
 
     async def close(self):
         from pokebot.legendary import legend_announcer
         legend_announcer.cancel()
         if getattr(self, "daily_backup", None) is not None:
             self.daily_backup.cancel()
+        if getattr(self, "boss_spawner", None) is not None:
+            self.boss_spawner.cancel()
         await close_session()
         await super().close()
 

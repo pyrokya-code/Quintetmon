@@ -25,6 +25,7 @@ FEATURE_MODULES = (
     "pokebot.cmds.ranked",
     "pokebot.cmds.daily",
     "pokebot.cmds.vote",
+    "pokebot.cmds.boss",
     "pokebot.legendary",
 )
 

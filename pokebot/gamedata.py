@@ -93,6 +93,16 @@ def fixed_tera_type(form_name):
     return mask[0] if mask else None
 
 
+# Arceus' plates: Multitype makes the holder that type; Judgment takes it; a plate also powers its type's moves by 1.2x.
+PLATES = {
+    "flame-plate": "Fire", "splash-plate": "Water", "zap-plate": "Electric", "meadow-plate": "Grass",
+    "icicle-plate": "Ice", "fist-plate": "Fighting", "toxic-plate": "Poison", "earth-plate": "Ground",
+    "sky-plate": "Flying", "mind-plate": "Psychic", "insect-plate": "Bug", "stone-plate": "Rock",
+    "spooky-plate": "Ghost", "draco-plate": "Dragon", "dread-plate": "Dark", "iron-plate": "Steel", "pixie-plate": "Fairy",
+}
+CHOICE_ITEMS = {"choice-band", "choice-specs", "choice-scarf"}
+
+
 # Forms that revert to the normal form when the Pokemon switches out (the rest last until the battle ends).
 TEMP_FORMS = {"blade", "zen", "school", "sunny", "rainy", "snowy", "hangry", "gulping", "gorging"}
 

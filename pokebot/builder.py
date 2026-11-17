@@ -14,7 +14,7 @@ from pokebot.engine.damage import dynamic_power
 from pokebot.engine.stats import apply_stats, exp_for_level, generate_random_ivs
 from pokebot.evs import clean_evs
 from pokebot.formchange import form_label, form_slug
-from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_LABELS, fixed_tera_type
+from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, PLATES, STAT_LABELS, fixed_tera_type
 from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_POWER_MOVES, VARIABLE_POWER_MOVES, max_pp, pp_left
 
 
@@ -174,13 +174,13 @@ def build_move_entries(poke, fetched):
 
 async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
                         shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
-                        held_item=None, evs=None, dex_id=None, tera_type=None):
+                        held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL):
     base = await get_pokemon_base(key)
     if not base:
         return None
     species = await get_species(base["species"]) or {}
     growth = species.get("growth", "medium")
-    level = max(1, min(MAX_LEVEL, level))
+    level = max(1, min(level_cap, level))        # players stop at MAX_LEVEL; bosses pass a higher cap
     # Legendary / mythical / paradox / Ultra Beast Pokemon are born with 3 random stats at 31 (only when the IVs are rolled
     # here, never when a stored Pokemon is loaded back).
     is_legend = base["id"] in ALL_LEGENDARY_MYTHICAL_SET or bool(species.get("legendary"))
@@ -234,6 +234,9 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         "status": None, "status_turns": 0, "side": "player", **fresh_volatile(),
         "moves": move_list, "pp": {m["slug"]: max_pp(m) for m in move_list},
     }
+    if normalize_name(poke["ability"] or "") == "multitype" and normalize_name(held_item or "") in PLATES:
+        plate_type = PLATES[normalize_name(held_item)]
+        poke["types"], poke["base_types"] = [plate_type], [plate_type]
     # Tera Type: kept when given (stored Pokemon), otherwise one of the species' own types, like in the games
     poke["tera_type"] = fixed_tera_type(base.get("name")) or tera_type or random.choice(list(base["types"]) or ["Normal"])
     apply_stats(poke, heal_to_full=True)
