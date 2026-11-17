@@ -1,9 +1,10 @@
 """A world boss battle: the player's party against a boss trainer's team, played by the AI (bosses.py holds the teams).
 
-It is the wild battle screen (moves, Mega / Tera, switching) with a trainer on the other side: when a boss Pokemon faints
-the AI sends the one that matches up best against the player's active Pokemon, it pivots with U-turn and is dragged out by
-Roar like a trainer, and it Terastallizes once, the first time a Pokemon is about to use a move of its Tera Type. Winning
-pays the boss's coins and a rare item; giving up or blacking out uses up the try. No EXP: it is a challenge, not training.
+It is the wild battle screen (moves, Mega / Tera, switching) with a trainer on the other side, played by the planning AI
+(engine/planner.py): it knows the player's move, simulates its options with the real damage rolls and plans a turn ahead,
+and as a trainer it may also switch Pokemon and Terastallize once. When a boss Pokemon faints, the replacement with the best
+simulated next turn comes in; it pivots with U-turn and is dragged out by Roar like a trainer. Winning pays the boss's
+coins and a rare item; giving up or blacking out uses up the try. No EXP: it is a challenge, not training.
 """
 
 from __future__ import annotations
@@ -16,12 +17,10 @@ from pokebot.battle_items import apply_on_entry_item
 from pokebot.battle_store import resumable
 from pokebot.bosses import BOSSES, REWARD_ITEMS
 from pokebot.database import db
-from pokebot.engine.ai import ai_score, choose_ai_move, describe_field, trim_log
-from pokebot.engine.core import (
-    FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, can_tera, move_type_for, on_switch_out, refresh_gas,
-    reset_volatile, terastallize,
-)
-from pokebot.engine.restrictions import apply_hazards, usable_moves
+from pokebot.engine.ai import describe_field, trim_log
+from pokebot.engine.core import FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, on_switch_out, refresh_gas, reset_volatile
+from pokebot.engine.planner import best_switch_in, one_sided_turn
+from pokebot.engine.restrictions import apply_hazards
 from pokebot.engine.turn import resume_turn
 from pokebot.items import add_item, item_name
 from pokebot.views.wild_battle import BattleView
@@ -71,25 +70,31 @@ class BossBattleView(BattleView):
         embed.set_footer(text=f"Party: {marks(self.party)}   |   Boss: {marks(self.team)}")
         return embed
 
-    # ---- the AI ------------------------------------------------------------------------------------------
-    def opponent_move(self, log):
-        """The AI's move; it Terastallizes once, when a Pokemon is about to use a damaging move of its Tera Type."""
-        move = choose_ai_move(self.opp, self.player, self.field)
-        if not self.ai_tera_used and can_tera(self.opp) and move.get("class") != "status" \
-                and move_type_for(self.opp, move, self.field) == self.opp["tera_type"]:
+    # ---- the AI (engine/planner.py) ----------------------------------------------------------------------------
+    def ai_options(self):
+        """A boss is a trainer: it may switch, and Terastallize once per battle."""
+        return {"allow_switch": True, "allow_tera": not self.ai_tera_used}
+
+    def play_ai_turn(self, action, player_move, log):
+        if action["kind"] == "switch":                   # switches go first; then only the player's move happens
+            self.ai_send(self.field["parties"]["opp"][action["idx"]], log)
+            if player_move is not None:
+                one_sided_turn(self.player, self.opp, player_move, log, self.field)
+            return
+        if action.get("tera"):
             self.ai_tera_used = True
-            terastallize(self.opp, log, self.field)
-        return move
+        super().play_ai_turn(action, player_move, log)
 
     def best_next(self):
-        """The boss Pokemon (not the active one) whose best move scores highest against the player's active Pokemon."""
+        """After a faint: the boss Pokemon whose simulated next turn goes best (None when none is left)."""
         alive = [p for p in self.team if p is not self.opp and p["current_hp"] > 0]
         if not alive:
             return None
-
-        def score(p):
-            return max((ai_score(p, self.player, m, self.field) for m in usable_moves(p)), default=0)
-        return max(alive, key=score)
+        try:
+            idx = best_switch_in(self.field)
+        except Exception:
+            idx = None
+        return self.field["parties"]["opp"][idx] if idx is not None else alive[0]
 
     def ai_send(self, nxt, log, dragged=False):
         old = self.opp

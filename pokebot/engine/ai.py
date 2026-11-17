@@ -140,11 +140,11 @@ def choose_ai_move(att, dfn, field):
     return random.choice([m for score, m in scored if score > 0] or options)
 
 
-def opponent_turn(player, opp, log, field):
-    """The wild Pokemon acts alone (used after catch attempts, fleeing attempts and voluntary switches)."""
+def opponent_turn(player, opp, log, field, move=None):
+    """The opponent acts alone (after catch attempts and voluntary switches). `move`: what the planner chose."""
     begin_turn(player, opp, field)
     if opp["current_hp"] > 0 and player["current_hp"] > 0:
-        move = forced_move(opp) or choose_ai_move(opp, player, field)
+        move = forced_move(opp) or move or choose_ai_move(opp, player, field)
         opp["chosen_move"] = move
         execute_move(opp, player, move, log, field)
         if not field["events"] & STOP_EVENTS:

@@ -1,0 +1,102 @@
+"""The AI's brain (engine/planner.py): it knows the player's move, uses the real damage rolls and plans ahead. Each case is a
+position where only the clever answer is right."""
+import asyncio, random, time
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import api
+from pokebot.builder import build_pokemon
+from pokebot.engine.ai import new_field
+from pokebot.engine.planner import best_action, best_switch_in, clone
+from pokebot.movedata import make_move
+
+LOOP = asyncio.new_event_loop()
+def run(coro): return LOOP.run_until_complete(coro)
+
+IVS = {k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")}
+species(18, "pidgeot", ["Normal", "Flying"], [83, 80, 75, 70, 70, 101], abil=("Keen Eye",))
+species(28, "sandslash", ["Ground"], [75, 100, 110, 45, 55, 65], abil=("Sand Veil",))
+for slug, typ, power, cls, extra in (
+        ("close-combat", "Fighting", 120, "physical", {}), ("quick-attack", "Normal", 40, "physical", {"priority": 1}),
+        ("earthquake", "Ground", 100, "physical", {}), ("splash", "Normal", 0, "status", {}),
+        ("recover", "Normal", 0, "status", {"effect": "heal", "arg": 0.5})):
+    api.MOVE_CACHE[slug] = make_move(slug=slug, name=slug.replace("-", " ").title(), power=power, type=typ, **{"class": cls}, **extra)
+M = api.MOVE_CACHE
+
+
+def mon(name, moves, side, level=50, **kw):
+    p = run(build_pokemon(name, level=level, nature="Hardy", ivs=dict(IVS), moves=moves, **kw))
+    p["side"] = side
+    return p
+
+
+def battle(player_party, opp_party):
+    f = new_field(player_party, opp_party[0])
+    f["parties"]["opp"] = opp_party
+    f["trainer"] = len(opp_party) > 1
+    return f
+
+
+def picks(field, player_move, n=5, **kw):
+    """What the AI chose in n independent decisions (its own luck differs each time)."""
+    out = []
+    for seed in range(n):
+        random.seed(seed)
+        a = best_action(field, player_move, **kw)
+        out.append(("switch", field["parties"]["opp"][a["idx"]]["name"]) if a["kind"] == "switch"
+                   else (a["move"]["slug"], a.get("tera", False)))
+    return out
+
+
+# ---- 1. it knows the player's move and the turn order: a slow Pokemon about to be KO'd finishes first with priority ----
+slow = mon("hariyama", ["close-combat", "quick-attack"], "opp"); slow["current_hp"] = 1
+fast = mon("pikachu", ["thunderbolt"], "player"); fast["current_hp"] = 5
+f = battle([fast], [slow])
+assert all(p[0] == "quick-attack" for p in picks(f, M["thunderbolt"])), picks(f, M["thunderbolt"])
+print("priority finish ok")
+
+# ---- 2. it uses the damage rolls: when the strong move is needed it takes it; with a sure KO either way it still wins ----
+wall = mon("hariyama", ["close-combat", "tackle"], "opp")
+target = mon("alakazam", ["splash"], "player"); target["current_hp"] = target["max_hp"]
+f = battle([target], [wall])
+assert all(p[0] == "close-combat" for p in picks(f, M["splash"])), picks(f, M["splash"])
+print("damage ok")
+
+# ---- 3. it doesn't waste turns: its attack can't touch a Ghost, so at low HP it heals ----
+healer = mon("alakazam", ["recover", "tackle"], "opp"); healer["current_hp"] = healer["max_hp"] // 4
+ghost = mon("gengar", ["tackle"], "player", level=30)
+f = battle([ghost], [healer])
+assert all(p[0] == "recover" for p in picks(f, M["tackle"])), picks(f, M["tackle"])
+print("heal ok")
+
+# ---- 4. a trainer switches to the Pokemon that is immune to the move the player chose ----
+zapper = mon("pikachu", ["thunderbolt"], "opp")
+bird = mon("pidgeot", ["tackle"], "opp")
+digger = mon("sandslash", ["earthquake"], "player", level=60)
+f = battle([digger], [zapper, bird])
+assert all(p == ("switch", "Pidgeot") for p in picks(f, M["earthquake"], allow_switch=True)), picks(f, M["earthquake"], allow_switch=True)
+print("switch ok")
+
+# ---- 5. it Terastallizes to dodge: Tera Flying makes the chosen Earthquake miss entirely ----
+zapper = mon("pikachu", ["thunderbolt"], "opp", tera_type="Flying")
+f = battle([mon("sandslash", ["earthquake"], "player", level=60)], [zapper])
+assert all(p == ("thunderbolt", True) for p in picks(f, M["earthquake"], allow_tera=True)), picks(f, M["earthquake"], allow_tera=True)
+print("tera ok")
+
+# ---- 6. after a faint it sends the Pokemon that walls the player's Pokemon ----
+fainted = mon("alakazam", ["tackle"], "opp"); fainted["current_hp"] = 0
+f = battle([mon("pikachu", ["thunderbolt"], "player")], [fainted, mon("pidgeot", ["tackle"], "opp"), mon("sandslash", ["earthquake"], "opp")])
+random.seed(1)
+assert f["parties"]["opp"][best_switch_in(f)]["name"] == "Sandslash"
+print("replacement ok")
+
+# ---- the real battle is never touched, and a decision is quick ----
+f = battle([mon("pikachu", ["thunderbolt", "tackle"], "player")], [mon("hariyama", ["close-combat", "quick-attack"], "opp")])
+before = repr(f)
+t = time.perf_counter(); best_action(f, M["thunderbolt"]); took = time.perf_counter() - t
+assert repr(f) == before and f["active"]["opp"]["current_hp"] == f["active"]["opp"]["max_hp"]
+assert took < 1.0, took
+c = clone(f); assert c["active"]["opp"] is not f["active"]["opp"] and c["active"]["opp"]["moves"][0] is f["active"]["opp"]["moves"][0]
+print("PLANNER TESTS PASSED")
