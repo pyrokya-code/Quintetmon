@@ -8,7 +8,7 @@
   * Ranked battles are fought at level 100 (copies of the party: stored Pokemon never change), species clause (no two
     Pokemon of the same species), no coins: the reward is the rating.
   * The queue pairs players whose ratings are close, widening the window the longer they wait, and never pairs the same two
-    trainers twice within REMATCH_COOLDOWN.
+    trainers twice within REMATCH_COOLDOWN (0 = off, as during testing).
 The battle view lives in views/ranked_battle.py, the commands in cmds/ranked.py.
 """
 
@@ -28,7 +28,9 @@ RANKED_LEVEL = 100
 TIERS = ((1500, "Master Ball"), (1300, "Ultra Ball"), (1100, "Great Ball"), (0, "Poke Ball"))
 
 QUEUE_TIMEOUT = 600                 # seconds in the queue before giving up
-REMATCH_COOLDOWN = 900              # the same two trainers are not paired again for this long
+# Anti-farming: the same two trainers are not paired again for this many seconds. OFF (0) while ranked is being tested;
+# set it back to 900 (15 minutes) before the official first season (see ROADMAP.md).
+REMATCH_COOLDOWN = 0
 BASE_WINDOW, WINDOW_STEP, WINDOW_EVERY, MAX_WINDOW = 100, 50, 15, 600   # rating gap allowed: +50 every 15 s waited
 
 # the ranked, ranked_history, ranked_matches and ranked_meta tables are created by database.init_db
@@ -147,6 +149,8 @@ def position_of(user_id):
 
 
 def recently_matched(user_a, user_b, now=None):
+    if REMATCH_COOLDOWN <= 0:                  # anti-farming switched off
+        return False
     now = now if now is not None else time.time()
     with db() as conn:
         row = conn.execute("SELECT 1 FROM ranked_matches WHERE ended_at >= ? AND "
