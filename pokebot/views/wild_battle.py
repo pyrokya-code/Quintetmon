@@ -40,7 +40,8 @@ from pokebot.engine.core import (
     restore_transform,
     terastallize,
 )
-from pokebot.engine.restrictions import apply_hazards, usable_moves
+from pokebot.engine.planner import best_action
+from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.turn import play_turn, resume_turn
 from pokebot.evs import add_evs
@@ -269,9 +270,32 @@ class BattleView(LocalizedView):
             await interaction.response.edit_message(view=self)
         return callback
 
-    def opponent_move(self, log):
-        """The move the opponent answers with this turn (bosses override it to also decide on Terastallizing)."""
-        return choose_ai_move(self.opp, self.player, self.field)
+    # ---- the opponent's brain (engine/planner.py) ----------------------------------------------------------
+    def ai_options(self):
+        """What the opponent may do besides attacking: wild Pokemon never switch or Terastallize (bosses do)."""
+        return {"allow_switch": False, "allow_tera": False}
+
+    async def plan_opponent(self, player_move):
+        """The opponent's action this turn, chosen by simulating its options against the move the player picked
+        (None: the player switched or threw a ball). Runs in a worker thread so the bot never stalls."""
+        scripted = self.opp.get("scripted_move") or forced_move(self.opp)       # EV Tower dummies, Outrage locks...
+        if scripted:
+            return {"kind": "move", "move": scripted, "tera": False}
+        try:
+            action = await asyncio.to_thread(best_action, self.field, player_move, **self.ai_options())
+        except Exception as e:                                              # never lose a turn to the brain
+            LOGGER.warning("AI planner failed, using the simple AI: %s", e)
+            action = None
+        return action or {"kind": "move", "move": choose_ai_move(self.opp, self.player, self.field), "tera": False}
+
+    def play_ai_turn(self, action, player_move, log):
+        """Plays the turn on the real battle: the opponent's planned action against the player's move (or alone)."""
+        if action.get("tera"):
+            terastallize(self.opp, log, self.field)
+        if player_move is None:
+            opponent_turn(self.player, self.opp, log, self.field, move=action["move"])
+        else:
+            play_turn(self.player, self.opp, player_move, action["move"], log, self.field)
 
     def make_tera_callback(self, turn):
         async def callback(interaction):
@@ -475,7 +499,8 @@ class BattleView(LocalizedView):
                     self.tera_used = True
                     terastallize(self.player, log, self.field)
                 self.mega_armed = self.tera_armed = False
-                play_turn(self.player, self.opp, move, self.opponent_move(log), log, self.field)
+                action = await self.plan_opponent(move)          # the opponent knows the move the player chose
+                self.play_ai_turn(action, move, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return
@@ -525,7 +550,7 @@ class BattleView(LocalizedView):
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")
-                opponent_turn(self.player, o, log, self.field)
+                self.play_ai_turn(await self.plan_opponent(None), None, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return
@@ -570,7 +595,7 @@ class BattleView(LocalizedView):
                 if self.field["turn_open"]:
                     resume_turn(self.player, self.opp, log, self.field)
                 elif not free:
-                    opponent_turn(self.player, self.opp, log, self.field)
+                    self.play_ai_turn(await self.plan_opponent(None), None, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return

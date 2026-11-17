@@ -118,13 +118,13 @@ view = BossBattleView(user, [me], boss_team, "test-boss", 999, route_name="World
 assert view.field["trainer"] and [b.label for b in view.children][-1] == "Give up"
 assert not any(b.label == "Catch" for b in view.children)
 
-# the AI Terastallizes once, when its move is of its Tera Type
+# the AI may Terastallize once: after it does, the planner is no longer offered Tera
+assert view.ai_options() == {"allow_switch": True, "allow_tera": True}
 view.opp["tera_type"] = "Normal"
-moves_before, view.opp["moves"] = view.opp["moves"], [api.MOVE_CACHE["tackle"]]      # only a Normal move: it will Tera
-log = []; move = view.opponent_move(log)
-view.opp["moves"] = moves_before
-assert view.ai_tera_used and view.opp["terastallized"] and "Gengar terastallized into the Normal type!" in log, (move, log)
-log = []; view.opponent_move(log); assert log == []
+log = []; view.play_ai_turn({"kind": "move", "move": api.MOVE_CACHE["tackle"], "tera": True}, None, log)
+assert view.ai_tera_used and view.opp["terastallized"] and "Gengar terastallized into the Normal type!" in log, log
+assert view.ai_options()["allow_tera"] is False
+view.opp["current_hp"] = view.opp["max_hp"]; me["current_hp"] = me["max_hp"]
 
 # U-turn: the AI's best pick comes in
 view.field["events"].add(PIVOT_EVENT["opp"])
