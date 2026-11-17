@@ -58,6 +58,13 @@ from pokebot.movedata import (
 
 
 def hit_damage(att, dfn, move, is_crit, field):
+    dmg, mult, stab = _hit_damage(att, dfn, move, is_crit, field)
+    if att.get("z_through_protect") and dmg > 0:          # a Z-Move through Protect deals a quarter
+        dmg = max(1, dmg // 4)
+    return dmg, mult, stab
+
+
+def _hit_damage(att, dfn, move, is_crit, field):
     fx, counter = move.get("fixed"), move.get("counter")
     if fx is None and not counter:
         return calc_damage(att, dfn, move, is_crit, field)
@@ -75,6 +82,8 @@ def hit_damage(att, dfn, move, is_crit, field):
         return att["level"], mult, 1.0
     if fx == "half":
         return max(1, dfn["current_hp"] // 2), mult, 1.0
+    if fx == "three-quarters":                            # Guardian of Alola
+        return max(1, dfn["current_hp"] * 3 // 4), mult, 1.0
     if fx == "endeavor":
         return (dfn["current_hp"] - att["current_hp"], mult, 1.0) if dfn["current_hp"] > att["current_hp"] else (-1, 1.0, 1.0)
     if fx == "ohko":
@@ -109,7 +118,10 @@ def reach_target(att, dfn, move, log, field):
             log.append(f"The {mt}-type attack fizzled out in the "
                        f"{'harsh sunlight' if field['primal'] == 'sun' else 'heavy rain'}!")
             return False
-    if dfn["protected"]:
+    if dfn["protected"] and move.get("z_base") and move["class"] != "status":
+        log.append(f"{foe} couldn't fully protect itself and got hurt!")
+        att["z_through_protect"] = True
+    elif dfn["protected"]:
         if slug in PROTECT_BREAKERS or (ab(att) == "unseen-fist" and move.get("makes_contact")):
             log.append(f"{move['name']} broke through {foe}'s protection!")
             dfn["protected"] = None

@@ -43,6 +43,7 @@ from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot.i18n import tr
+from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.rendering import ARENA_THEMES, load_sprite, render_battle_scene, render_team_preview
 
 
@@ -188,8 +189,14 @@ class SidePanel(LocalizedView):
                 self.button("Struggle (50 PWR)", discord.ButtonStyle.secondary, b.make_move_callback(s, STRUGGLE, turn), 0)
             else:
                 allowed = {m["slug"] for m in usable}
+                zs = z_options(p, usable) if b.z_armed[s] and b.z_available(s) else None
                 for i, move in enumerate(p["moves"]):
                     style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
+                    if zs is not None:              # Z mode: each move shows its Z-Move; the others can't be picked
+                        z = zs.get(move["slug"])
+                        self.button(z_label(z) if z else move["name"], style, b.make_move_callback(s, move, turn),
+                                    i // 2, disabled=z is None)
+                        continue
                     self.button(move_label(move, p, foe, b.field), style, b.make_move_callback(s, move, turn), i // 2,
                                 disabled=move["slug"] not in allowed)
             if b.mega_available(s):
@@ -201,6 +208,10 @@ class SidePanel(LocalizedView):
                 self.button(f"Terastallize ({tera}): ON" if b.tera_armed[s] else f"Terastallize ({tera})",
                             discord.ButtonStyle.primary if b.tera_armed[s] else discord.ButtonStyle.secondary,
                             b.make_toggle_callback(s, turn, "tera"), 2)
+            if b.z_available(s):
+                self.button("Z-Move: ON" if b.z_armed[s] else "Z-Move",
+                            discord.ButtonStyle.primary if b.z_armed[s] else discord.ButtonStyle.secondary,
+                            b.make_toggle_callback(s, turn, "z"), 2)
             options = b.switch_options(s)
             if options:
                 select = discord.ui.Select(placeholder="Switch Pokemon", options=options, row=3)
@@ -218,7 +229,8 @@ class PvPBattleView(LocalizedView):
     No items, EXP, EVs or coins are involved: it is a pure skill duel and HP never carries over."""
 
     PERSIST = ("parties", "field", "active", "log", "over", "turn", "actions", "pending_choice", "awaiting",
-               "mega_used", "mega_armed", "tera_used", "tera_armed", "theme", "phase", "preview", "leads")
+               "mega_used", "mega_armed", "tera_used", "tera_armed", "theme", "phase", "preview", "leads", "z_used",
+               "z_armed")
 
     def __init__(self, user_a, user_b, party_a, party_b):
         super().__init__(timeout=None)
@@ -242,6 +254,8 @@ class PvPBattleView(LocalizedView):
         self.mega_armed = {s: False for s in SIDES}
         self.tera_used = {s: False for s in SIDES}
         self.tera_armed = {s: False for s in SIDES}
+        self.z_used = {s: False for s in SIDES}
+        self.z_armed = {s: False for s in SIDES}
         self.panels = {}
         self.message = None
         self.img_no = 0
@@ -269,7 +283,7 @@ class PvPBattleView(LocalizedView):
         view.users = {"player": users[0], "opp": users[1]}
         view.lock, view.message, view.img_no, view.filename = asyncio.Lock(), None, 0, "pvp_0.gif"
         view.messages, view.panels = {}, {}
-        for key in ("tera_used", "tera_armed"):            # battles saved before Tera existed
+        for key in ("tera_used", "tera_armed", "z_used", "z_armed"):     # battles saved before Tera / Z-Moves existed
             view.__dict__.setdefault(key, {s: False for s in SIDES})
         view.__dict__.setdefault("preview", False)          # battles saved before team preview existed
         view.__dict__.setdefault("leads", {})
@@ -308,6 +322,10 @@ class PvPBattleView(LocalizedView):
     def tera_available(self, side_name):
         return not self.tera_used[side_name] and not self.awaiting and not self.preview and can_tera(self.mon(side_name))
 
+    def z_available(self, side_name):
+        p = self.mon(side_name)
+        return not self.z_used[side_name] and not self.awaiting and not self.preview and can_z(p, usable_moves(p))
+
     def panel(self, side_name):
         panels = self.__dict__.setdefault("panels", {})
         if side_name not in panels:
@@ -340,11 +358,11 @@ class PvPBattleView(LocalizedView):
             if await self.refuse(interaction, s, turn):
                 return
             async with self.lock:
-                available = self.mega_available(s) if kind == "mega" else self.tera_available(s)
+                available = {"mega": self.mega_available, "tera": self.tera_available, "z": self.z_available}[kind](s)
                 if s in self.actions or not available:
                     await interaction.response.send_message("That button is out of date.")
                     return
-                armed = self.mega_armed if kind == "mega" else self.tera_armed
+                armed = {"mega": self.mega_armed, "tera": self.tera_armed, "z": self.z_armed}[kind]
                 armed[s] = not armed[s]
                 await interaction.response.edit_message(view=self.panel(s))
         return callback
@@ -397,8 +415,11 @@ class PvPBattleView(LocalizedView):
                     return
                 mega = self.mega_armed[s] and self.mega_available(s)
                 tera = self.tera_armed[s] and self.tera_available(s)
-                self.mega_armed[s] = self.tera_armed[s] = False
-                self.actions[s] = {"kind": "move", "move": move, "mega": mega, "tera": tera}
+                z = z_move_for(self.mon(s), move) if self.z_armed[s] and self.z_available(s) else None
+                if z is not None:                         # the Z-Move replaces the move; one per trainer and battle
+                    self.z_used[s] = True
+                self.mega_armed[s] = self.tera_armed[s] = self.z_armed[s] = False
+                self.actions[s] = {"kind": "move", "move": z or move, "mega": mega, "tera": tera}
                 await interaction.response.defer()
                 await self.after_lock_in()
         return callback
@@ -433,7 +454,7 @@ class PvPBattleView(LocalizedView):
                 if is_trapped(self.mon(s), self.mon(other_side(s))):
                     await interaction.response.send_message("Your Pokemon is trapped and can't be switched out!")
                     return
-                self.mega_armed[s] = self.tera_armed[s] = False
+                self.mega_armed[s] = self.tera_armed[s] = self.z_armed[s] = False
                 self.actions[s] = {"kind": "switch", "idx": idx}
                 await interaction.response.defer()
                 await self.after_lock_in()
@@ -511,7 +532,7 @@ class PvPBattleView(LocalizedView):
         on_switch_out(old)
         reset_volatile(old)
         self.active[s] = idx
-        self.mega_armed[s] = self.tera_armed[s] = False
+        self.mega_armed[s] = self.tera_armed[s] = self.z_armed[s] = False
         self.field["active"][s] = target
         reset_volatile(target)
         target.update(carried)

@@ -11,7 +11,7 @@ from pokebot.gamedata import (
 
 ITEM_CATEGORIES = {
     "ball": "Poke Balls", "held": "Held Items", "evolution": "Evolution Items", "training": "Training Items",
-    "mega": "Mega Stones",
+    "mega": "Mega Stones", "z": "Z-Crystals",
 }
 
 
@@ -32,6 +32,8 @@ CATEGORY_ALIASES = {
     "entrenamiento": "training", "entrenar": "training", "menta": "training", "mentas": "training",
     "capsula": "training", "tapon": "training", "tapones": "training", "parche": "training",
     "megapiedra": "mega", "megapiedras": "mega", "orbe": "mega", "orbes": "mega",
+    "z": "z", "zcrystal": "z", "zcrystals": "z", "crystal": "z", "crystals": "z", "zmove": "z", "zmoves": "z",
+    "cristal": "z", "cristales": "z", "cristalz": "z", "cristalesz": "z", "movimientoz": "z",
 }
 
 

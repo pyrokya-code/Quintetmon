@@ -91,7 +91,7 @@ def ab(p):
 
 def def_ab(att, dfn):
     """Defender's ability as seen by the attacker (Mold Breaker, Mycelium Might & co. ignore it)."""
-    return "" if (ab(att) in MOLD_BREAKERS or att.get("mm_active")) else ab(dfn)
+    return "" if (ab(att) in MOLD_BREAKERS or att.get("mm_active") or att.get("ability_breaker")) else ab(dfn)
 
 def ignores_immunity(att, dfn, move, mtype, field):
     """True if the attacker's custom ability lets this move ignore type immunities."""
@@ -344,8 +344,11 @@ def holds_mega_stone(p):
 
 
 def can_tera(p):
+    """Like the games' rules here: no Tera for a Mega Evolved Pokemon or one holding a Mega Stone or a Z-Crystal."""
+    from pokebot.zmoves import holds_z_crystal
     return bool(p.get("tera_type")) and not p.get("terastallized") and not p.get("mega_done") \
-        and not holds_mega_stone(p) and p.get("current_hp", 0) > 0 and p.get("species") not in NO_TERA_SPECIES
+        and not holds_mega_stone(p) and not holds_z_crystal(p) and p.get("current_hp", 0) > 0 \
+        and p.get("species") not in NO_TERA_SPECIES
 
 
 def ogerpon_mask(p):

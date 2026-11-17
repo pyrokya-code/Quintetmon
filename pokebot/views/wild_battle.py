@@ -41,6 +41,7 @@ from pokebot.engine.core import (
     terastallize,
 )
 from pokebot.engine.planner import best_action
+from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.turn import play_turn, resume_turn
@@ -79,7 +80,7 @@ class BattleView(LocalizedView):
 
     # what is saved after every turn so the battle survives a restart (battle_store.py)
     PERSIST = ("party", "opp", "field", "route_name", "active", "log", "over", "must_switch", "mega_used", "mega_armed",
-               "tera_used", "tera_armed",
+               "tera_used", "tera_armed", "z_used", "z_armed",
                "run_evs", "turn", "theme")
 
     def __init__(self, owner, party, opp, route_name=None):
@@ -98,6 +99,8 @@ class BattleView(LocalizedView):
         self.mega_armed = False         # the Mega Evolve button was toggled on for the next move
         self.tera_used = False          # one Terastallization per battle
         self.tera_armed = False         # the Terastallize button was toggled on for the next move
+        self.z_used = False             # one Z-Move per battle
+        self.z_armed = False            # the Z-Move button was toggled on: the move buttons show the Z-Moves
         self.run_evs = {}               # EVs gained so far in this battle (shown by the EV Tower)
         self.lock = asyncio.Lock()
         self.message = None
@@ -126,6 +129,8 @@ class BattleView(LocalizedView):
         view.private_ids, view.filename = set(), "battle_0.gif"
         view.__dict__.setdefault("tera_used", False)          # saved before Tera existed
         view.__dict__.setdefault("tera_armed", False)
+        view.__dict__.setdefault("z_used", False)             # saved before Z-Moves existed
+        view.__dict__.setdefault("z_armed", False)
         view.build_components()
         return view
 
@@ -145,6 +150,9 @@ class BattleView(LocalizedView):
     def tera_available(self):
         return not self.tera_used and not self.must_switch and can_tera(self.player)
 
+    def z_available(self):
+        return not self.z_used and not self.must_switch and can_z(self.player, usable_moves(self.player))
+
     def switch_options(self):
         return [discord.SelectOption(label=f"{x['name']} Lv.{x['level']} ({x['current_hp']}/{x['max_hp']} HP)", value=str(i))
                 for i, x in enumerate(self.party) if i != self.active and x["current_hp"] > 0]
@@ -162,8 +170,14 @@ class BattleView(LocalizedView):
         if usable[0] is STRUGGLE:               # nothing else can be picked: Struggle replaces the four moves
             self.add_button("Struggle (50 PWR)", discord.ButtonStyle.secondary, self.make_move_callback(STRUGGLE, turn), 0)
         else:
+            zs = z_options(p, usable) if self.z_armed and self.z_available() else None
             for i, move in enumerate(p["moves"]):
                 style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
+                if zs is not None:                  # Z mode: each move shows its Z-Move; the others can't be picked
+                    z = zs.get(move["slug"])
+                    self.add_button(z_label(z) if z else move["name"], style, self.make_move_callback(move, turn),
+                                    i // 2, disabled=z is None)
+                    continue
                 self.add_button(move_label(move, p, self.opp, self.field)[:80], style,
                                 self.make_move_callback(move, turn), i // 2, disabled=move["slug"] not in allowed)
         if self.mega_available():
@@ -175,6 +189,10 @@ class BattleView(LocalizedView):
             self.add_button(f"Terastallize ({tera}): ON" if self.tera_armed else f"Terastallize ({tera})",
                             discord.ButtonStyle.primary if self.tera_armed else discord.ButtonStyle.secondary,
                             self.make_tera_callback(turn), 2)
+        if self.z_available():
+            self.add_button("Z-Move: ON" if self.z_armed else "Z-Move",
+                            discord.ButtonStyle.primary if self.z_armed else discord.ButtonStyle.secondary,
+                            self.make_z_callback(turn), 2)
 
     def add_button(self, label, style, callback, row, disabled=False):
         btn = discord.ui.Button(label=label, style=style, row=row, disabled=disabled)
@@ -296,6 +314,19 @@ class BattleView(LocalizedView):
             opponent_turn(self.player, self.opp, log, self.field, move=action["move"])
         else:
             play_turn(self.player, self.opp, player_move, action["move"], log, self.field)
+
+    def make_z_callback(self, turn):
+        async def callback(interaction):
+            if interaction.user.id != self.owner.id:
+                await interaction.response.send_message("This is not your battle!")
+                return
+            if self.over or turn != self.turn or not self.z_available():
+                await interaction.response.send_message("That button is out of date.")
+                return
+            self.z_armed = not self.z_armed
+            self.build_components()
+            await interaction.response.edit_message(view=self)
+        return callback
 
     def make_tera_callback(self, turn):
         async def callback(interaction):
@@ -498,9 +529,14 @@ class BattleView(LocalizedView):
                 if self.tera_armed and self.tera_available():
                     self.tera_used = True
                     terastallize(self.player, log, self.field)
-                self.mega_armed = self.tera_armed = False
-                action = await self.plan_opponent(move)          # the opponent knows the move the player chose
-                self.play_ai_turn(action, move, log)
+                chosen = move
+                if self.z_armed and self.z_available():
+                    z = z_move_for(self.player, move)
+                    if z is not None:                     # the Z-Move replaces the move; one per battle
+                        self.z_used, chosen = True, z
+                self.mega_armed = self.tera_armed = self.z_armed = False
+                action = await self.plan_opponent(chosen)        # the opponent knows the move the player chose
+                self.play_ai_turn(action, chosen, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return

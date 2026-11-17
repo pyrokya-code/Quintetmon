@@ -111,7 +111,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     a_hab, d_hab = ab(att), def_ab(att, dfn)
     weather, terrain = wx(field), field.get("terrain")
     special = move.get("class") == "special"
-    if slug in ("tera-blast", "tera-starstorm") and mtype == "Stellar" or slug == "tera-blast" and att.get("terastallized"):
+    if slug in ("tera-blast", "tera-starstorm") and mtype == "Stellar" or slug == "tera-blast" and att.get("terastallized") \
+            or move.get("best_attack_stat"):
         # Tera Blast (and Terapagos' Stellar Tera Starstorm) hit with the higher attacking stat
         special = not (att["attack"] * get_stage_multiplier(att["stat_stages"]["atk"])
                        > att["special-attack"] * get_stage_multiplier(att["stat_stages"]["spa"]))

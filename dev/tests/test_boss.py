@@ -119,7 +119,7 @@ assert view.field["trainer"] and [b.label for b in view.children][-1] == "Give u
 assert not any(b.label == "Catch" for b in view.children)
 
 # the AI may Terastallize once: after it does, the planner is no longer offered Tera
-assert view.ai_options() == {"allow_switch": True, "allow_tera": True, "turns": 9}
+assert view.ai_options() == {"allow_switch": True, "allow_tera": True, "turns": 9, "allow_z": True}
 view.opp["tera_type"] = "Normal"
 log = []; view.play_ai_turn({"kind": "move", "move": api.MOVE_CACHE["tackle"], "tera": True}, None, log)
 assert view.ai_tera_used and view.opp["terastallized"] and "Gengar terastallized into the Normal type!" in log, log

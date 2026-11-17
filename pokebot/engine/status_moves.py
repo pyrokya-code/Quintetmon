@@ -395,6 +395,39 @@ def note_faints(field, *mons):
     refresh_gas(field)
 
 
+def apply_z_effect(att, effect, log, field):
+    """The bonus a Z status move gives its user before the move itself (Z-Swords Dance resets lowered stats, Z-Splash
+    gives +3 Attack...)."""
+    who, kind = att["label"], (effect or {}).get("kind")
+    if kind == "curse":
+        kind = "heal" if "Ghost" in att["types"] else "boost"
+        effect = {"kind": kind, "stats": {"atk": 1}}
+    if kind == "boost":
+        log.append(f"{who} boosted its stats using its Z-Power!")
+        change_stages(att, att, [{"stat": s, "change": n} for s, n in effect["stats"].items()], log, field)
+    elif kind == "crit":
+        att["focus_energy"] = True
+        log.append(f"{who} boosted its critical-hit ratio using its Z-Power!")
+    elif kind == "heal":
+        heal_hp(att, att["max_hp"], log, f"{who} restored its HP using its Z-Power!")
+    elif kind == "reset":
+        lowered = [k for k, v in att["stat_stages"].items() if v < 0]
+        for k in lowered:
+            att["stat_stages"][k] = 0
+        if lowered:
+            log.append(f"{who} returned its decreased stats to normal using its Z-Power!")
+
+
+def z_after_effect(att, dfn, move, log, field):
+    """What a signature Z-Move does after hitting (Genesis Supernova sets Psychic Terrain...)."""
+    after = move.get("z_after")
+    if after == "psychic-terrain":
+        set_terrain(field, "psychic", log, "The battlefield got weird!")
+    elif after == "end-terrain" and field.get("terrain"):
+        field["terrain"], field["terrain_turns"] = None, 0
+        log.append("The terrain was cleared away!")
+
+
 def execute_move(att, dfn, move, log, field):
     who, slug = att["label"], move.get("slug", "")
     if att["current_hp"] <= 0:
@@ -404,6 +437,33 @@ def execute_move(att, dfn, move, log, field):
     if not can_act(att, move, log, field):
         cancel_charge(att)
         att["rampage"] = None
+        return
+    base = move.get("z_base")                 # a Z-Move: PP, last move and Choice lock are the base move's
+    if base is not None:
+        log.append(f"{who} surrounded itself with its Z-Power!")
+        if move["class"] != "status":
+            log.append(f"{who} unleashed its full-force Z-Move!")
+        if not (att["charging"] == base["slug"] or (att.get("rampage") and att["rampage"][0] == base["slug"])):
+            spend_pp(att, base)
+        cancel_charge(att)
+        att["last_move"] = base["slug"]
+        if it(att) in CHOICE_ITEMS and not att.get("choice_lock"):
+            att["choice_lock"] = base["slug"]
+        if move["class"] == "status":
+            apply_z_effect(att, move.get("z_effect"), log, field)
+            if move.get("effect") != "z-boost":
+                att["mm_active"] = ab(att) == "mycelium-might"
+                execute_status_move(att, dfn, move, log, field)
+                att["mm_active"] = False
+            else:
+                log.append(f"{who} used {move['name']}!")
+            return
+        att["ability_breaker"] = bool(move.get("ignores_abilities"))
+        try:
+            if use_attack(att, dfn, move, log, field):
+                z_after_effect(att, dfn, move, log, field)
+        finally:
+            att["ability_breaker"] = att["z_through_protect"] = False
         return
 
     # PP is spent once per use, after the "can it move?" checks (sleep, paralysis, flinch... cost nothing). The second
