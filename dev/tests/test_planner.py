@@ -9,7 +9,8 @@ app.load_features()
 from pokebot import api
 from pokebot.builder import build_pokemon
 from pokebot.engine.ai import new_field
-from pokebot.engine.planner import best_action, best_switch_in, clone
+from pokebot.engine.core import set_terrain, set_weather
+from pokebot.engine.planner import BOSS_TURNS, best_action, best_switch_in, clone
 from pokebot.movedata import make_move
 
 LOOP = asyncio.new_event_loop()
@@ -21,7 +22,8 @@ species(28, "sandslash", ["Ground"], [75, 100, 110, 45, 55, 65], abil=("Sand Vei
 for slug, typ, power, cls, extra in (
         ("close-combat", "Fighting", 120, "physical", {}), ("quick-attack", "Normal", 40, "physical", {"priority": 1}),
         ("earthquake", "Ground", 100, "physical", {}), ("splash", "Normal", 0, "status", {}),
-        ("recover", "Normal", 0, "status", {"effect": "heal", "arg": 0.5})):
+        ("recover", "Normal", 0, "status", {"effect": "heal", "arg": 0.5}),
+        ("reflect", "Psychic", 0, "status", {"effect": "screen", "arg": "reflect"})):
     api.MOVE_CACHE[slug] = make_move(slug=slug, name=slug.replace("-", " ").title(), power=power, type=typ, **{"class": cls}, **extra)
 M = api.MOVE_CACHE
 
@@ -91,6 +93,29 @@ f = battle([mon("pikachu", ["thunderbolt"], "player")], [fainted, mon("pidgeot",
 random.seed(1)
 assert f["parties"]["opp"][best_switch_in(f)]["name"] == "Sandslash"
 print("replacement ok")
+
+# ---- 7. bosses plan 9 turns: an 8-turn Light Clay Reflect against three physical attackers is worth more than a hit now,
+# which a one-turn lookahead can't see ----
+def screen_battle():
+    lead = mon("pikachu", ["reflect", "close-combat"], "opp", held_item="light-clay")
+    return battle([mon("hariyama", ["close-combat"], "player", level=65) for _ in range(3)],
+                  [lead, mon("hariyama", ["close-combat"], "opp"), mon("sandslash", ["earthquake"], "opp")])
+assert all(p[0] == "close-combat" for p in picks(screen_battle(), M["close-combat"])), picks(screen_battle(), M["close-combat"])
+f = screen_battle()
+t = time.perf_counter(); deep = picks(f, M["close-combat"], turns=BOSS_TURNS); took = (time.perf_counter() - t) / 5
+assert all(p[0] == "reflect" for p in deep), deep
+assert took < 1.5, took
+print("9-turn plan ok")
+
+# ---- weather rocks and Terrain Extender: 8 turns when the Pokemon that starts it holds the right one ----
+holder = mon("pikachu", ["tackle"], "opp", held_item="damp-rock")
+f = new_field([mon("pikachu", ["tackle"], "player")], holder)
+set_weather(f, "rain", [], "rain", setter=holder); assert f["weather_turns"] == 8
+f = new_field([mon("pikachu", ["tackle"], "player")], holder)
+set_weather(f, "sun", [], "sun", setter=holder); assert f["weather_turns"] == 5          # wrong rock: normal length
+holder["held_item"] = "terrain-extender"
+set_terrain(f, "electric", [], "terrain", setter=holder); assert f["terrain_turns"] == 8
+print("rocks ok")
 
 # ---- the real battle is never touched, and a decision is quick ----
 f = battle([mon("pikachu", ["thunderbolt", "tackle"], "player")], [mon("hariyama", ["close-combat", "quick-attack"], "opp")])

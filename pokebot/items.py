@@ -216,7 +216,8 @@ del _slug, _d
 HELD_POPULARITY = (
     "leftovers", "life-orb", "choice-scarf", "choice-band", "choice-specs", "focus-sash", "assault-vest", "rocky-helmet",
     "sitrus-berry", "lum-berry", "heavy-duty-boots", "expert-belt", "eviolite", "weakness-policy", "booster-energy",
-    "safety-goggles", "air-balloon", "light-clay", "black-sludge", "red-card", "eject-button", "mental-herb", "white-herb",
+    "safety-goggles", "air-balloon", "light-clay", "damp-rock", "heat-rock", "smooth-rock", "icy-rock", "terrain-extender",
+    "black-sludge", "red-card", "eject-button", "mental-herb", "white-herb",
     "power-herb", "oran-berry", "macho-brace",
     # type boosters
     "charcoal", "mystic-water", "magnet", "miracle-seed", "never-melt-ice", "black-belt", "soft-sand", "sharp-beak",

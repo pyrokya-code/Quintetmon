@@ -1,6 +1,6 @@
 """The AI opponents' brain: it sees what the player chose this turn, plays every option it has on copies of the battle with
-the real engine (damage rolls, crits, accuracy, abilities, items, weather...) and plans one turn further, then picks the
-option with the best average outcome.
+the real engine (damage rolls, crits, accuracy, abilities, items, weather...) and plans ahead (one turn further, bosses
+nine), then picks the option with the best average outcome.
 
     options     every usable move (with and without Terastallizing, when allowed) and, for trainers, every switch
     samples     each option is simulated SAMPLES times: the rolls differ every time, so a 70%-KO counts as one
@@ -21,14 +21,17 @@ import random
 from pokebot.battle_items import apply_on_entry_item
 from pokebot.engine.ai import ai_score
 from pokebot.engine.core import (
-    STOP_EVENTS, apply_on_entry_abilities, can_tera, is_trapped, on_switch_out, refresh_gas, reset_volatile, side_key,
+    FORCE_EVENT, PIVOT_EVENT, STOP_EVENTS, apply_on_entry_abilities, can_tera, is_trapped, on_switch_out, refresh_gas, reset_volatile, side_key,
     terastallize,
 )
 from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
 from pokebot.engine.status_moves import execute_move
-from pokebot.engine.turn import begin_turn, end_turn, play_turn
+from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 
 SAMPLES = 8
+TURNS = 2                 # turns simulated per sample: this one plus one lookahead (bosses plan BOSS_TURNS)
+BOSS_TURNS = 9            # long enough to see 8-turn screens (Light Clay) and weather / terrain (rocks, Terrain Extender) out
+DISCOUNT = 0.85           # in long plans every later turn counts a bit less: the further ahead, the less sure the guess
 STATIC_KEYS = ("forms", "levelup", "other_moves", "base_stats", "ev_yield")
 STATUS_PENALTY = {"slp": 0.45, "frz": 0.45, "par": 0.3, "tox": 0.3, "brn": 0.25, "psn": 0.15}
 STAGE_VALUE = {"atk": 0.08, "spa": 0.08, "spe": 0.08, "def": 0.05, "spd": 0.05}
@@ -143,21 +146,74 @@ def player_follow_up(field, player_move):
     return max(moves, key=lambda m: ai_score(foe, me, m, field)) if moves else None
 
 
-def simulate(field, action, player_move, lookahead=True):
-    """One sample: this turn with `action`, then (if both actives still stand) one more simple turn. Returns the score."""
+def quick_pick(field, side_name):
+    """Inside a long plan: the replacement a side sends after a faint / switch - the one with the best-scoring move."""
+    foe = field["active"]["opp" if side_name == "player" else "player"]
+    me = field["active"][side_name]
+    alive = [m for m in field["parties"][side_name] if m is not me and m["current_hp"] > 0]
+    if not alive:
+        return None
+    return max(alive, key=lambda m: max((ai_score(m, foe, mv, field) for mv in usable_moves(m)), default=0))
+
+
+def settle(field):
+    """Inside a long plan, between turns: switches (Roar, U-turn...) and faints are resolved so the battle can go on.
+    Returns False when a side has nobody left."""
+    ev = field["events"]
+    for side_name in ("opp", "player"):
+        if FORCE_EVENT[side_name] in ev or PIVOT_EVENT[side_name] in ev:
+            nxt = quick_pick(field, side_name)
+            if nxt is not None and field["active"][side_name]["current_hp"] > 0:
+                switch_in(field, side_name, nxt, [], dragged=FORCE_EVENT[side_name] in ev)
+    if field.get("turn_open"):
+        resume_turn(field["active"]["player"], field["active"]["opp"], [], field)
+    for side_name in ("opp", "player"):
+        if field["active"][side_name]["current_hp"] <= 0:
+            nxt = quick_pick(field, side_name)
+            if nxt is None:
+                return False
+            switch_in(field, side_name, nxt, [])
+    return all(field["active"][s]["current_hp"] > 0 for s in ("opp", "player"))
+
+
+def simulate(field, action, player_move, turns=TURNS):
+    """One sample: this turn with `action`, then simple follow-up turns (the AI's best-scoring move, the player repeating
+    theirs). With the usual 2 turns the score is the position after the lookahead turn; longer plans (bosses) go on through
+    faints and switches and score the discounted average of every turn, so lasting effects (screens, weather, setup) pay
+    off over the turns they really last."""
     sim = clone(field)                                # move data is shared with the copy, so `action` applies as is
     sim["events"] = set()
     run_turn(sim, action, player_move)
-    me, foe = sim["active"]["opp"], sim["active"]["player"]
-    if lookahead and me["current_hp"] > 0 and foe["current_hp"] > 0:
+    if turns <= 2:
+        me, foe = sim["active"]["opp"], sim["active"]["player"]
+        if turns == 2 and me["current_hp"] > 0 and foe["current_hp"] > 0:
+            sim["events"] = set()
+            mine, theirs = follow_up_move(me, foe, sim), player_follow_up(sim, player_move)
+            if mine is not None:
+                run_turn(sim, {"kind": "move", "move": mine, "tera": False}, theirs)
+        return evaluate(sim)
+    total, weights, weight = 0.0, 0.0, 1.0
+    for turn in range(1, turns + 1):
+        going = settle(sim)
+        value = evaluate(sim)
+        total, weights = total + weight * value, weights + weight
+        if not going or turn == turns:
+            break
+        weight *= DISCOUNT
         sim["events"] = set()
-        mine, theirs = follow_up_move(me, foe, sim), player_follow_up(sim, player_move)
-        if mine is not None:
-            run_turn(sim, {"kind": "move", "move": mine, "tera": False}, theirs)
-    return evaluate(sim)
+        me, foe = sim["active"]["opp"], sim["active"]["player"]
+        mine = follow_up_move(me, foe, sim)
+        theirs = player_follow_up(sim, player_move if turn == 1 else None)    # repeats its move once, then plays its best
+        if mine is None:
+            break
+        run_turn(sim, {"kind": "move", "move": mine, "tera": False}, theirs)
+    if not going:                                     # someone ran out of Pokemon: that result holds for the rest
+        rest = sum(DISCOUNT ** k for k in range(turn, turns))
+        total, weights = total + rest * value, weights + rest
+    return total / weights
 
 
-def best_action(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES):
+def best_action(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS):
     """The AI's choice for "opp" this turn, knowing the player's move (None when the player switched / did not attack).
     Returns {"kind": "move", "move": m, "tera": bool} or {"kind": "switch", "idx": i}."""
     choices = options(field, allow_switch, allow_tera)
@@ -167,32 +223,20 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
         return choices[0]
     scored = []
     for action in choices:
-        total = sum(simulate(field, action, player_move) for _ in range(samples))
+        total = sum(simulate(field, action, player_move, turns) for _ in range(samples))
         scored.append((total / samples, random.random(), action))          # random: ties broken at random
     scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
     return scored[0][2]
 
 
-def best_switch_in(field, samples=4):
-    """After an AI Pokemon fainted: the index (in its party) of the replacement with the best simulated next turn."""
+def best_switch_in(field, samples=4, turns=TURNS):
+    """After an AI Pokemon fainted: the index (in its party) of the replacement with the best simulated next turns."""
     me = field["active"]["opp"]
     candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
     if len(candidates) <= 1:
         return candidates[0] if candidates else None
-    best, best_score = None, None
+    scored = []
     for idx in candidates:
-        total = 0.0
-        for _ in range(samples):
-            sim = clone(field)
-            sim["events"] = set()
-            switch_in(sim, "opp", sim["parties"]["opp"][idx], [])
-            mine, foe = sim["active"]["opp"], sim["active"]["player"]
-            if mine["current_hp"] > 0 and foe["current_hp"] > 0:
-                move = follow_up_move(mine, foe, sim)
-                if move is not None:
-                    run_turn(sim, {"kind": "move", "move": move, "tera": False}, player_follow_up(sim, None))
-            total += evaluate(sim)
-        score = total / samples + random.random() * 1e-6
-        if best_score is None or score > best_score:
-            best, best_score = idx, score
-    return best
+        total = sum(simulate(field, {"kind": "switch", "idx": idx}, None, turns) for _ in range(samples))
+        scored.append((total / samples, random.random(), idx))
+    return max(scored)[2]

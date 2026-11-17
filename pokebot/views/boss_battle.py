@@ -1,7 +1,7 @@
 """A world boss battle: the player's party against a boss trainer's team, played by the AI (bosses.py holds the teams).
 
 It is the wild battle screen (moves, Mega / Tera, switching) with a trainer on the other side, played by the planning AI
-(engine/planner.py): it knows the player's move, simulates its options with the real damage rolls and plans a turn ahead,
+(engine/planner.py): it knows the player's move, simulates its options with the real damage rolls and plans 9 turns ahead,
 and as a trainer it may also switch Pokemon and Terastallize once. When a boss Pokemon faints, the replacement with the best
 simulated next turn comes in; it pivots with U-turn and is dragged out by Roar like a trainer. Winning pays the boss's
 coins and a rare item; giving up or blacking out uses up the try. No EXP: it is a challenge, not training.
@@ -19,7 +19,7 @@ from pokebot.bosses import BOSSES, REWARD_ITEMS
 from pokebot.database import db
 from pokebot.engine.ai import describe_field, trim_log
 from pokebot.engine.core import FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, on_switch_out, refresh_gas, reset_volatile
-from pokebot.engine.planner import best_switch_in, one_sided_turn
+from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
 from pokebot.engine.restrictions import apply_hazards
 from pokebot.engine.turn import resume_turn
 from pokebot.items import add_item, item_name
@@ -72,8 +72,8 @@ class BossBattleView(BattleView):
 
     # ---- the AI (engine/planner.py) ----------------------------------------------------------------------------
     def ai_options(self):
-        """A boss is a trainer: it may switch, and Terastallize once per battle."""
-        return {"allow_switch": True, "allow_tera": not self.ai_tera_used}
+        """A boss is a trainer: it may switch, Terastallize once per battle, and it plans BOSS_TURNS turns ahead."""
+        return {"allow_switch": True, "allow_tera": not self.ai_tera_used, "turns": BOSS_TURNS}
 
     def play_ai_turn(self, action, player_move, log):
         if action["kind"] == "switch":                   # switches go first; then only the player's move happens
@@ -91,7 +91,7 @@ class BossBattleView(BattleView):
         if not alive:
             return None
         try:
-            idx = best_switch_in(self.field)
+            idx = best_switch_in(self.field, turns=BOSS_TURNS)
         except Exception:
             idx = None
         return self.field["parties"]["opp"][idx] if idx is not None else alive[0]

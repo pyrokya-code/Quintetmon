@@ -119,7 +119,7 @@ def _h_protect(att, dfn, move, log, field):
 
 def _h_weather(att, dfn, move, log, field):
     w = move["arg"]
-    ok = set_weather(field, w, log, f"{WEATHER_NAMES[w]} began! ({att['label']}'s {move['name']})")
+    ok = set_weather(field, w, log, f"{WEATHER_NAMES[w]} began! ({att['label']}'s {move['name']})", setter=att)
     if ok:
         announce_paradox_boost(att, field, log)
         announce_paradox_boost(dfn, field, log)
@@ -128,7 +128,7 @@ def _h_weather(att, dfn, move, log, field):
 
 def _h_terrain(att, dfn, move, log, field):
     t = move["arg"]
-    ok = set_terrain(field, t, log, f"{WEATHER_NAMES[t]} spread across the battlefield!")
+    ok = set_terrain(field, t, log, f"{WEATHER_NAMES[t]} spread across the battlefield!", setter=att)
     if ok:
         announce_paradox_boost(att, field, log)
         announce_paradox_boost(dfn, field, log)
