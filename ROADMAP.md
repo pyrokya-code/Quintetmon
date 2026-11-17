@@ -33,25 +33,42 @@ Cada servidor tiene un líder por tipo, que es una persona real, solo puede usar
 - Un plazo para aceptar.
 - Si no responde, que el reto lo pelee la IA con el equipo registrado del líder.
 
-## 3. Jefes mundiales aleatorios
+## 3. Más jefes mundiales: entrenadores icónicos
 
-Jefes (por ejemplo, un entrenador famoso) que aparecen al azar, con equipos muy competitivos y nivel máximo 110.
+Ya existe el sistema de jefes mundiales (ver "Hecho"); falta sumar jefes. La idea es usar entrenadores icónicos de los
+juegos, cada uno con su equipo característico en versión competitiva y a nivel 110. Por ejemplo:
 
-**Lo que ya sirve:** el anuncio de legendarios por canal y las ventanas de tiempo cada 3 horas.
+- **Red** (Monte Plateado): Pikachu, Lapras, Snorlax, Venusaur, Charizard, Blastoise.
+- **Cynthia** (Campeona de Sinnoh): Garchomp, Spiritomb, Lucario, Milotic, Togekiss, Roserade.
+- Otros candidatos: Blue, Lance, Steven, Leon, N, Giovanni, Geeta.
 
-**Ojo con el nivel:** el bot tiene `MAX_LEVEL = 100`, y la experiencia y algunas tablas solo llegan hasta ahí. Las fórmulas de estadísticas sí funcionan por encima de 100, así que un jefe de nivel 110 se puede hacer como excepción, sin que los jugadores puedan pasar de 100.
+**Lo que ya sirve:** todo. Cada jefe es una entrada en `BOSSES` (`pokebot/bosses.py`) con su equipo pegado en formato
+Showdown (pokepast.es), su nivel, sus monedas y su nombre. El que aparece cada día se elige al azar entre todos, y
+`!spawnboss <clave>` permite probar uno concreto.
 
-**A decidir:** ¿cada jugador lo pelea por su cuenta (como los legendarios) o todo el servidor contra el mismo jefe, sumando daño entre todos (tipo raid)? Lo segundo es más espectacular, pero bastante más trabajo.
+**A decidir:**
+- Los equipos: los del juego original, versiones competitivas o una mezcla (por ejemplo, el equipo de Red con sets
+  competitivos y teras pensadas).
+- Si algunos jefes son más difíciles que otros, con recompensas distintas (más monedas o un objeto especial propio).
+- Si se muestra la imagen del entrenador en el anuncio y en la vista previa del equipo. Mejor evitar arte oficial,
+  igual que con el resto del bot.
 
 ## Orden recomendado
 
 1. **Primero las medallas y el Alto Mando:** la IA mejorada y los equipos competitivos se reutilizan en los otros dos.
-2. **Después los jefes mundiales:** se apoyan en el sistema de legendarios.
+2. **Después más jefes mundiales:** solo hace falta el equipo de cada uno.
 3. **Al final los líderes de gimnasio:** es lo que más depende de las personas y de la moderación de cada servidor.
 
 ## Hecho
 
 - **Rankeds** con cola global, Elo, rangos y temporadas mensuales.
+- **Jefes mundiales:** uno al día a una hora al azar, durante 2 horas, con un intento por jugador, nivel 110, monedas y un
+  objeto raro de recompensa. Primer jefe: el Primordial Champion.
+- **IA que planifica:** conoce el movimiento del jugador, usa las tiradas reales de daño y simula sus opciones; los jefes
+  planifican 9 turnos y buscan la victoria más rápida.
+- **Vista previa de equipos** y elección del Pokémon inicial en PvP, rankeds y jefes, con Poké Balls del equipo en la pantalla
+  de combate.
+- **Rocas de clima y Terrain Extender** (clima y campo de 8 turnos).
 - **Teracristalización** fiel a los juegos (incluidos Stellar, Ogerpon y Terapagos): una vez por combate, nunca en un
   Pokémon con Megapiedra; mega y tera pueden usarse en el mismo combate en Pokémon distintos.
 
