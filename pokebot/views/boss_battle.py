@@ -28,11 +28,11 @@ from pokebot.views.wild_battle import BattleView
 
 @resumable("boss")
 class BossBattleView(BattleView):
-    PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "won")
+    PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "won")
 
     def __init__(self, owner, party, team, boss_key, spawn_id, route_name=None):
         self.team, self.boss_key, self.spawn_id = team, boss_key, spawn_id
-        self.ai_tera_used, self.won = False, False
+        self.ai_tera_used, self.ai_z_used, self.won = False, False, False
         super().__init__(owner, party, team[0], route_name=route_name)
         for p in team:
             p["side"] = "opp"
@@ -72,8 +72,10 @@ class BossBattleView(BattleView):
 
     # ---- the AI (engine/planner.py) ----------------------------------------------------------------------------
     def ai_options(self):
-        """A boss is a trainer: it may switch, Terastallize once per battle, and it plans BOSS_TURNS turns ahead."""
-        return {"allow_switch": True, "allow_tera": not self.ai_tera_used, "turns": BOSS_TURNS}
+        """A boss is a trainer: it may switch, Terastallize and use a Z-Move once per battle each, and it plans BOSS_TURNS
+        turns ahead."""
+        return {"allow_switch": True, "allow_tera": not self.ai_tera_used, "turns": BOSS_TURNS,
+                "allow_z": not self.__dict__.get("ai_z_used", False)}
 
     def play_ai_turn(self, action, player_move, log):
         if action["kind"] == "switch":                   # switches go first; then only the player's move happens
@@ -83,6 +85,8 @@ class BossBattleView(BattleView):
             return
         if action.get("tera"):
             self.ai_tera_used = True
+        if action.get("z"):
+            self.ai_z_used = True
         super().play_ai_turn(action, player_move, log)
 
     def best_next(self):

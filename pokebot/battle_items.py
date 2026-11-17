@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pokebot.engine.core import FORCE_EVENT, ab, change_stages, force_out, it, lose_hp, side_key
 from pokebot.items import EV_HELD_ITEMS, FORM_HELD_ITEMS, HELD_ITEMS, ITEMS, item_name
+from pokebot.zmoves import crystal_items
 
 
 # ---- Competitive held items: type boosters, resist berries, and the standard mechanical items ----
@@ -86,6 +87,12 @@ for _slug, _d in {**COMPETITIVE_HELD_ITEMS, **EV_HELD_ITEMS}.items():
 
 for _slug, _d in FORM_HELD_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "mega"}
+
+
+Z_CRYSTALS = crystal_items()            # Firium Z, Pikanium Z... (zmoves.py)
+HELD_ITEMS.update(Z_CRYSTALS)
+for _slug, _d in Z_CRYSTALS.items():
+    ITEMS[_slug] = {**_d, "slug": _slug, "category": "z"}
 
 
 del _slug, _d

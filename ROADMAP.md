@@ -69,6 +69,9 @@ Showdown (pokepast.es), su nivel, sus monedas y su nombre. El que aparece cada d
 - **Vista previa de equipos** y elección del Pokémon inicial en PvP, rankeds y jefes, con Poké Balls del equipo en la pantalla
   de combate.
 - **Rocas de clima y Terrain Extender** (clima y campo de 8 turnos).
+- **Movimientos Z:** los 18 cristales de tipo y los 17 de especie (Catastropika, Light That Burns the Sky...), Movimientos Z
+  de estado con su bonificación, un uso por combate y entrenador; quien lleva un Cristal Z no puede teracristalizar. Los
+  jefes también pueden usar uno.
 - **Teracristalización** fiel a los juegos (incluidos Stellar, Ogerpon y Terapagos): una vez por combate, nunca en un
   Pokémon con Megapiedra; mega y tera pueden usarse en el mismo combate en Pokémon distintos.
 

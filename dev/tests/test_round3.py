@@ -92,7 +92,7 @@ async def main():
     print("catch exp ok")
 
     # ---- the shop: categories, order, no medicine / battle / EV berries ----------------------------------------
-    assert list(ITEM_CATEGORIES) == ["ball", "held", "evolution", "training", "mega"], list(ITEM_CATEGORIES)
+    assert list(ITEM_CATEGORIES) == ["ball", "held", "evolution", "training", "mega", "z"], list(ITEM_CATEGORIES)
     for gone in list(REMOVED_ITEM_PRICES) + ["pomeg-berry"]:
         assert gone not in ITEMS, gone
     assert not any(m["category"] in ("medicine", "battle", "ev", "stone") for m in ITEMS.values())

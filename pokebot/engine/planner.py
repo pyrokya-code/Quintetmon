@@ -28,6 +28,7 @@ from pokebot.engine.core import (
 from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
+from pokebot.zmoves import z_options
 
 SAMPLES = 8
 TURNS = 2                 # turns simulated per sample: this one plus one lookahead (bosses plan BOSS_TURNS)
@@ -133,12 +134,14 @@ def speed_bonus(field, turn, turns):
 
 
 # ---------------------------------------------------------------------------------------------- choosing
-def options(field, allow_switch, allow_tera):
+def options(field, allow_switch, allow_tera, allow_z=False):
     me, foe = field["active"]["opp"], field["active"]["player"]
     moves = usable_moves(me)
     out = [{"kind": "move", "move": m, "tera": False} for m in moves]
     if allow_tera and can_tera(me):
         out += [{"kind": "move", "move": m, "tera": True} for m in moves if m.get("class") != "status"]
+    if allow_z:                                       # each move that can become a Z-Move (bosses, once per battle)
+        out += [{"kind": "move", "move": z, "tera": False, "z": True} for z in z_options(me, moves).values()]
     if allow_switch and not is_trapped(me, foe) and not forced_move(me):
         out += [{"kind": "switch", "idx": i} for i, mon in enumerate(field["parties"]["opp"])
                 if mon is not me and mon["current_hp"] > 0]
@@ -229,10 +232,10 @@ def simulate(field, action, player_move, turns=TURNS):
     return total / weights + speed_bonus(sim, turn, turns)
 
 
-def best_action(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS):
+def best_action(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS, allow_z=False):
     """The AI's choice for "opp" this turn, knowing the player's move (None when the player switched / did not attack).
     Returns {"kind": "move", "move": m, "tera": bool} or {"kind": "switch", "idx": i}."""
-    choices = options(field, allow_switch, allow_tera)
+    choices = options(field, allow_switch, allow_tera, allow_z)
     if not choices:
         return None
     if len(choices) == 1:
