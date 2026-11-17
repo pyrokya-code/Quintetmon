@@ -256,3 +256,35 @@ def best_switch_in(field, samples=4, turns=TURNS):
         total = sum(simulate(field, {"kind": "switch", "idx": idx}, None, turns) for _ in range(samples))
         scored.append((total / samples, random.random(), idx))
     return max(scored)[2]
+
+
+def best_lead(field, samples=2):
+    """Before a battle with team preview: the index (in its party) of the AI's lead. It doesn't know the player's lead, so
+    each candidate opens a short simulated battle against every Pokemon the player could lead with, and the one with the
+    best average comes out first."""
+    party, theirs = field["parties"]["opp"], field["parties"]["player"]
+    if len(party) <= 1:
+        return 0
+    scored = []
+    for i in range(len(party)):
+        total = 0.0
+        for j in range(len(theirs)):
+            for _ in range(samples):
+                sim = clone(field)
+                sim["events"] = set()
+                me, foe = sim["parties"]["opp"][i], sim["parties"]["player"][j]
+                sim["active"]["opp"], sim["active"]["player"] = me, foe
+                for a, b in ((me, foe), (foe, me)):
+                    apply_on_entry_abilities(a, b, [], sim)
+                    apply_on_entry_item(a, sim, [])
+                for _turn in range(2):
+                    if me["current_hp"] <= 0 or foe["current_hp"] <= 0:
+                        break
+                    sim["events"] = set()
+                    mine = follow_up_move(me, foe, sim)
+                    if mine is None:
+                        break
+                    run_turn(sim, {"kind": "move", "move": mine, "tera": False}, player_follow_up(sim, None))
+                total += evaluate(sim)
+        scored.append((total, random.random(), i))
+    return max(scored)[2]

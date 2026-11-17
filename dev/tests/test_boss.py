@@ -189,13 +189,36 @@ C.start_wild_battle = fake_start
 
 
 class FightInter:
-    def __init__(self): self.user = user; self.channel = Obj(id=7); self.guild = None; self.response = self; self.said = []
+    def __init__(self, values=None):
+        self.user = user; self.channel = Obj(id=7); self.guild = None; self.response = self; self.followup = self
+        self.said = []; self.data = {"values": values or []}
     async def edit_message(self, **k): self.said.append(k)
     async def send_message(self, *a, **k): self.said.append(a)
+    async def send(self, *a, **k): self.said.append(a)
+    async def defer(self, **k): pass
+    async def edit_original_response(self, **k): self.said.append(k)
 
 
-run(view_b.fight(FightInter()))
-assert started == ["World boss: Test Boss"] and C.attempt_status(spawn["id"], 401) is None     # failed start: try given back
+import json
+with db() as c:                                             # Bea's party: Pikachu (slot 1) and Hariyama (slot 2)
+    for i, (pid, name) in enumerate(((25, "Pikachu"), (297, "Hariyama")), start=1):
+        c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, nature, ivs, evs, moves, exp, "
+                  "shiny, ability, is_hidden_ability, gender) VALUES (401,?,?,?,50,?,'Hardy',?,?,?,0,0,'Static',0,'Male')",
+                  (900 + i, pid, name, i, json.dumps({k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")}), json.dumps({}), json.dumps(["tackle"])))
+async def no_sprite(url): return None
+C.load_sprite = no_sprite
+fi = FightInter(); run(view_b.fight(fi))                    # Fight!: the team preview and the lead menu, no try spent yet
+shown = fi.said[-1]
+assert shown["attachments"][0].filename == "preview.png" and C.attempt_status(spawn["id"], 401) is None, fi.said
+menu = view_b.children[0]
+assert menu.placeholder == "Choose your lead!" and [o.value for o in menu.options] == ["1", "2"]
+assert sorted(m["name"] for m in view_b.team) == ["Alakazam", "Gengar", "Hariyama"]          # the boss picked its lead
+picked = []
+async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
+    picked.append(slot); started.append(route["name"]); return False
+C.start_wild_battle = fake_start
+run(view_b.choose_lead(FightInter(["2"])))
+assert picked == ["2"] and started == ["World boss: Test Boss"] and C.attempt_status(spawn["id"], 401) is None     # failed start: try given back
 C.claim_attempt(spawn["id"], 401)
 ctx = Ctx(401); run(boss(ctx)); assert ctx.sent[0][0] == "You already used your try against this boss."
 C.time.time = lambda: t + C.BOSS_DURATION + 5                 # gone

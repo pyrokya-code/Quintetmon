@@ -42,7 +42,8 @@ from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 from pokebot.gamedata import TYPE_BUTTON_STYLES
-from pokebot.rendering import ARENA_THEMES, load_sprite, render_battle_scene
+from pokebot.i18n import tr
+from pokebot.rendering import ARENA_THEMES, load_sprite, render_battle_scene, render_team_preview
 
 
 PVP_TURN_SECONDS = 120       # time each player gets to act every turn; whoever is idle forfeits
@@ -164,6 +165,15 @@ class SidePanel(LocalizedView):
         if b.over:
             return
         turn = b.turn
+        if b.preview:                                   # team preview: pick the lead (hidden from the rival until both did)
+            if s not in b.leads:
+                options = [discord.SelectOption(label=f"{i + 1}. {x['name']} Lv.{x['level']}", value=str(i))
+                           for i, x in enumerate(b.parties[s]) if x["current_hp"] > 0]
+                select = discord.ui.Select(placeholder="Choose your lead!", options=options, row=0)
+                select.callback = b.make_lead_callback(s, turn)
+                self.add_item(select)
+            self.button("Forfeit", discord.ButtonStyle.danger, b.make_forfeit_callback(s), 4)
+            return
         if b.awaiting:
             if s in b.awaiting and s not in b.pending_choice and b.switch_options(s):
                 select = discord.ui.Select(placeholder="Choose your next Pokemon!", options=b.switch_options(s), row=0)
@@ -208,7 +218,7 @@ class PvPBattleView(LocalizedView):
     No items, EXP, EVs or coins are involved: it is a pure skill duel and HP never carries over."""
 
     PERSIST = ("parties", "field", "active", "log", "over", "turn", "actions", "pending_choice", "awaiting",
-               "mega_used", "mega_armed", "tera_used", "tera_armed", "theme", "phase")
+               "mega_used", "mega_armed", "tera_used", "tera_armed", "theme", "phase", "preview", "leads")
 
     def __init__(self, user_a, user_b, party_a, party_b):
         super().__init__(timeout=None)
@@ -239,6 +249,8 @@ class PvPBattleView(LocalizedView):
         self.theme = random.randrange(len(ARENA_THEMES))
         self.timer = None
         self.phase = 0
+        self.preview = True                 # team preview first: both trainers see both teams and pick their lead
+        self.leads = {}                     # side -> party index chosen as lead
         self.deadline = time.time() + PVP_TURN_SECONDS
         self.build_components()
 
@@ -259,6 +271,8 @@ class PvPBattleView(LocalizedView):
         view.messages, view.panels = {}, {}
         for key in ("tera_used", "tera_armed"):            # battles saved before Tera existed
             view.__dict__.setdefault(key, {s: False for s in SIDES})
+        view.__dict__.setdefault("preview", False)          # battles saved before team preview existed
+        view.__dict__.setdefault("leads", {})
         view.timer, view.deadline = None, time.time() + PVP_TURN_SECONDS
         view.build_components()
         return view
@@ -280,7 +294,7 @@ class PvPBattleView(LocalizedView):
                 for i, x in enumerate(self.parties[side_name]) if i != self.active[side_name] and x["current_hp"] > 0]
 
     def mega_available(self, side_name):
-        return not self.mega_used[side_name] and not self.awaiting and can_mega(self.mon(side_name))
+        return not self.mega_used[side_name] and not self.awaiting and not self.preview and can_mega(self.mon(side_name))
 
     def speed_order(self):
         speeds = {s: effective_speed(self.mon(s), self.field) for s in SIDES}
@@ -292,7 +306,7 @@ class PvPBattleView(LocalizedView):
     # The battle is in DMs, so nothing has to be hidden: each trainer's message carries their moves, the Mega / Tera
     # toggles, a switch menu and Forfeit (SidePanel). Both panels are rebuilt after every change.
     def tera_available(self, side_name):
-        return not self.tera_used[side_name] and not self.awaiting and can_tera(self.mon(side_name))
+        return not self.tera_used[side_name] and not self.awaiting and not self.preview and can_tera(self.mon(side_name))
 
     def panel(self, side_name):
         panels = self.__dict__.setdefault("panels", {})
@@ -335,12 +349,50 @@ class PvPBattleView(LocalizedView):
                 await interaction.response.edit_message(view=self.panel(s))
         return callback
 
+    def make_lead_callback(self, s, turn):
+        """Team preview: the trainer's lead. The battle starts once both have chosen."""
+        async def callback(interaction):
+            if await self.refuse(interaction, s, turn):
+                return
+            async with self.lock:
+                idx = int(interaction.data["values"][0])
+                if not self.preview or s in self.leads or not 0 <= idx < len(self.parties[s]):
+                    await interaction.response.send_message("That menu is out of date.")
+                    return
+                self.leads[s] = idx
+                await interaction.response.defer()
+                if len(self.leads) == len(SIDES):
+                    await self.open_battle()
+                else:
+                    await self.update_status()
+        return callback
+
+    async def open_battle(self):
+        """After team preview: both leads come out (entry abilities and items, the faster one first) and turn 1 begins."""
+        self.cancel_timer()
+        log = []
+        for s in SIDES:
+            self.active[s] = self.leads.get(s, 0)
+            self.field["active"][s] = self.mon(s)
+        self.preview = False
+        order = self.speed_order()
+        for s in order:
+            log.append(f"{self.users[s].display_name} sent out {self.mon(s)['name']}!")
+        for s in order:
+            apply_on_entry_abilities(self.mon(s), self.mon(other_side(s)), log, self.field)
+        for s in order:
+            apply_on_entry_item(self.mon(s), self.field, log)
+        self.turn += 1
+        self.log = log
+        self.arm_timer()
+        await self.refresh()
+
     def make_move_callback(self, s, move, turn):
         async def callback(interaction):
             if await self.refuse(interaction, s, turn):
                 return
             async with self.lock:
-                if s in self.actions or self.awaiting:
+                if s in self.actions or self.awaiting or self.preview:
                     await interaction.response.send_message("You can't choose a move right now.")
                     return
                 mega = self.mega_armed[s] and self.mega_available(s)
@@ -358,6 +410,9 @@ class PvPBattleView(LocalizedView):
             async with self.lock:
                 idx = int(interaction.data["values"][0])
                 target = self.parties[s][idx]
+                if self.preview:
+                    await interaction.response.send_message("That menu is out of date.")
+                    return
                 if idx == self.active[s] or target["current_hp"] <= 0:
                     await interaction.response.send_message("That Pokemon can't battle.")
                     return
@@ -422,6 +477,12 @@ class PvPBattleView(LocalizedView):
             return
         async with self.lock:
             if self.over or phase != self.phase:
+                return
+            if self.preview:                                # team preview: whoever didn't pick leads with their first Pokemon
+                if not self.leads:
+                    await self.conclude(None, ["Neither trainer chose a lead in time - the battle was called off."])
+                else:
+                    await self.open_battle()
                 return
             if self.awaiting:
                 idle = [s for s in self.awaiting if s not in self.pending_choice]
@@ -561,6 +622,10 @@ class PvPBattleView(LocalizedView):
     # ---- rendering -----------------------------------------------------------------------------------
     def status_text(self):
         until = f"<t:{int(self.deadline)}:R>"
+        if self.preview:
+            waiting = [self.users[s].display_name for s in SIDES if s not in self.leads]
+            return (f"Team preview: waiting for **{', '.join(waiting)}** to choose a lead (otherwise their first Pokemon leads {until})."
+                    if waiting else "Starting the battle...")
         if self.awaiting:
             waiting = [self.users[s].display_name for s in self.awaiting if s not in self.pending_choice]
             return f"Waiting for **{', '.join(waiting)}** to send out a Pokemon (forfeit {until})." if waiting else "Resolving..."
@@ -577,7 +642,11 @@ class PvPBattleView(LocalizedView):
         embed = discord.Embed(title=f"{me.display_name} vs {rival.display_name}", color=discord.Color.red())
         embed.set_author(name=f"{mine['name']} vs {theirs['name']}")
         embed.set_image(url=f"attachment://{self.filenames.get(viewer, self.filename)}")
-        embed.add_field(name="Battle Log", value=f"```{pov_text(trim_log(self.log), viewer)[-1000:]}```", inline=False)
+        if self.preview:
+            embed.description = "Team preview: both teams are shown. Choose your lead below - your rival can't see it."
+            embed.set_author(name=f"{me.display_name} vs {rival.display_name}")
+        elif self.log:
+            embed.add_field(name="Battle Log", value=f"```{pov_text(trim_log(self.log), viewer)[-1000:]}```", inline=False)
         conditions = describe_field(field_for(self.field, viewer))
         if conditions:
             embed.add_field(name="Field", value=conditions, inline=False)
@@ -596,6 +665,8 @@ class PvPBattleView(LocalizedView):
     async def render_file(self, viewer="player"):
         """The battle image from `viewer`'s side: their Pokemon at the bottom (with its exact HP), the rival's on top."""
         self.img_no += 1
+        if self.preview:
+            return await self.render_preview(viewer)
         mine, theirs = self.mon(viewer), self.mon(other_side(viewer))
         mine_v, theirs_v = {**mine, "label": plain_text(mine["label"])}, {**theirs, "label": plain_text(theirs["label"])}
         m_sprite, t_sprite = await asyncio.gather(load_sprite(mine["back_sprite"] or mine["front_sprite"]),
@@ -604,6 +675,18 @@ class PvPBattleView(LocalizedView):
                                            field_for(self.field, viewer))
         self.filename = self.filenames[viewer] = f"pvp_{self.img_no}.{ext}"
         return discord.File(io.BytesIO(buf.getvalue()), filename=self.filename)
+
+    async def render_preview(self, viewer):
+        """Team preview from `viewer`'s side: the rival's team on top, theirs below (their chosen lead outlined)."""
+        rival_side = other_side(viewer)
+        plain = lambda team: [{**m, "label": plain_text(m["label"])} for m in team]
+        mine, theirs = plain(self.parties[viewer]), plain(self.parties[rival_side])
+        sprites = await asyncio.gather(*(load_sprite(m["front_sprite"]) for m in mine + theirs))
+        titles = (tr("Your team"), tr(f"{self.users[rival_side].display_name}'s team"))
+        buf = await asyncio.to_thread(render_team_preview, mine, theirs, sprites[:len(mine)], sprites[len(mine):],
+                                      self.theme, titles[0], titles[1], self.leads.get(viewer))
+        self.filename = self.filenames[viewer] = f"preview_{self.img_no}.png"
+        return discord.File(buf, filename=self.filename)
 
     def intro_text(self, viewer, restarted=False):
         rival = self.users[other_side(viewer)].display_name
@@ -739,12 +822,7 @@ async def start_pvp(channel, user_a, user_b):
         if not party_a or not party_b:
             raise RuntimeError("a party could not be loaded")
         view = PvPBattleView(user_a, user_b, party_a, party_b)
-        pa, pb = view.mon("player"), view.mon("opp")
-        apply_on_entry_abilities(pa, pb, view.log, view.field)
-        apply_on_entry_abilities(pb, pa, view.log, view.field)
-        apply_on_entry_item(pa, view.field, view.log)
-        apply_on_entry_item(pb, view.field, view.log)
-        await view.send_initial()
+        await view.send_initial()                       # team preview first; the leads come out once both picked
     except DMFailed as e:
         for user in (user_a, user_b):
             ACTIVE_BATTLES.discard(user.id)

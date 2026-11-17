@@ -13,13 +13,11 @@ import time
 import discord
 from discord.ext import tasks
 
-from pokebot.battle_items import apply_on_entry_item
 from pokebot.bot import bot
 from pokebot.builder import OWNED_COLS
 from pokebot.checks import ACTIVE_BATTLES, TRADES
 from pokebot.config import LOGGER
 from pokebot.database import db
-from pokebot.engine.core import apply_on_entry_abilities
 from pokebot.i18n import LocalizedView, current_lang, use_user
 from pokebot.pvp import DMFailed, load_pvp_party
 from pokebot.ranked import (
@@ -114,11 +112,6 @@ async def start_ranked(a, b):
                 return False
             parties.append(level_for_ranked(await load_pvp_party(me["user"])))
         view = RankedBattleView(a["user"], b["user"], parties[0], parties[1], (a["rating"], b["rating"]))
-        pa, pb = view.mon("player"), view.mon("opp")
-        apply_on_entry_abilities(pa, pb, view.log, view.field)
-        apply_on_entry_abilities(pb, pa, view.log, view.field)
-        apply_on_entry_item(pa, view.field, view.log)
-        apply_on_entry_item(pb, view.field, view.log)
         try:
             await view.send_initial()
         except DMFailed as e:

@@ -10,7 +10,7 @@ from pokebot import api
 from pokebot.builder import build_pokemon
 from pokebot.engine.ai import new_field
 from pokebot.engine.core import set_terrain, set_weather
-from pokebot.engine.planner import BOSS_TURNS, best_action, best_switch_in, clone
+from pokebot.engine.planner import BOSS_TURNS, best_action, best_lead, best_switch_in, clone
 from pokebot.movedata import make_move
 
 LOOP = asyncio.new_event_loop()
@@ -118,6 +118,13 @@ def sweep(level):
 assert all(p[0] == "swords-dance" for p in picks(sweep(50), M["splash"], turns=BOSS_TURNS)), picks(sweep(50), M["splash"], turns=BOSS_TURNS)
 assert all(p[0] == "close-combat" for p in picks(sweep(40), M["splash"], turns=BOSS_TURNS)), picks(sweep(40), M["splash"], turns=BOSS_TURNS)
 print("fastest win ok")
+
+# ---- 9. team preview: against a team of Flying types it leads with the Electric attacker, not the Ground one ----
+f = battle([mon("pidgeot", ["tackle"], "player"), mon("pidgeot", ["tackle"], "player")],
+           [mon("sandslash", ["earthquake"], "opp"), mon("pikachu", ["thunderbolt"], "opp")])
+random.seed(3)
+assert f["parties"]["opp"][best_lead(f)]["name"] == "Pikachu"
+print("lead ok")
 
 # ---- weather rocks and Terrain Extender: 8 turns when the Pokemon that starts it holds the right one ----
 holder = mon("pikachu", ["tackle"], "opp", held_item="damp-rock")
