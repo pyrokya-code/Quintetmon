@@ -7,6 +7,9 @@ import random
 from pokebot.engine.core import (
     CHARGE_TEXT,
     ab,
+    can_mega,
+    is_ultra_burst,
+    mega_evolve,
     active_mons,
     announce_paradox_boost,
     can_pivot,
@@ -255,12 +258,13 @@ def _h_volatile(att, dfn, move, log, field):
         dfn["torment"] = True
         log.append(f"{foe} was subjected to torment!")
     elif arg == "disable":
-        if not dfn["last_move"] or dfn["disable_turns"]:
+        if not dfn["last_move"] or dfn["disable_turns"] or dfn.get("last_move_z"):     # nothing to disable after a Z-Move
             return False
         dfn["disable_slug"], dfn["disable_turns"] = dfn["last_move"], 4
         log.append(f"{foe}'s {dfn['last_move'].replace('-', ' ').title()} was disabled!")
     elif arg == "encore":
-        if not dfn["last_move"] or dfn["encore_turns"] or not any(m["slug"] == dfn["last_move"] for m in dfn["moves"]):
+        if not dfn["last_move"] or dfn["encore_turns"] or dfn.get("last_move_z") \
+                or not any(m["slug"] == dfn["last_move"] for m in dfn["moves"]):        # Encore fails after a Z-Move
             return False
         dfn["encore_turns"] = 3
         log.append(f"{foe} received an encore!")
@@ -410,6 +414,8 @@ def apply_z_effect(att, effect, log, field):
         log.append(f"{who} boosted its critical-hit ratio using its Z-Power!")
     elif kind == "heal":
         heal_hp(att, att["max_hp"], log, f"{who} restored its HP using its Z-Power!")
+    elif kind == "heal-next":                              # Z-Memento / Z-Parting Shot: the replacement comes in healed
+        side(field, att)["z_heal_next"] = True
     elif kind == "reset":
         lowered = [k for k, v in att["stat_stages"].items() if v < 0]
         for k in lowered:
@@ -440,13 +446,16 @@ def execute_move(att, dfn, move, log, field):
         return
     base = move.get("z_base")                 # a Z-Move: PP, last move and Choice lock are the base move's
     if base is not None:
+        if move.get("needs_ultra_burst") and is_ultra_burst(att) and can_mega(att):
+            mega_evolve(att, dfn, field, log)     # Light That Burns the Sky: Necrozma Ultra Bursts first
+            who = att["label"]
         log.append(f"{who} surrounded itself with its Z-Power!")
         if move["class"] != "status":
             log.append(f"{who} unleashed its full-force Z-Move!")
         if not (att["charging"] == base["slug"] or (att.get("rampage") and att["rampage"][0] == base["slug"])):
             spend_pp(att, base)
         cancel_charge(att)
-        att["last_move"] = base["slug"]
+        att["last_move"], att["last_move_z"] = base["slug"], True
         if it(att) in CHOICE_ITEMS and not att.get("choice_lock"):
             att["choice_lock"] = base["slug"]
         if move["class"] == "status":
@@ -489,7 +498,7 @@ def execute_move(att, dfn, move, log, field):
                 change_stages(att, att, [{"stat": stat, "change": chg}], log, field)
             return
     cancel_charge(att)
-    att["last_move"] = slug
+    att["last_move"], att["last_move_z"] = slug, False
     if it(att) in CHOICE_ITEMS and not att.get("choice_lock") and slug != "struggle":
         att["choice_lock"] = slug
 

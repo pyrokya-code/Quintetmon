@@ -311,6 +311,9 @@ def mega_info(poke):
     orb = PRIMAL_ORBS.get(held)
     if orb and orb[0] == species:
         return {"kind": "primal", "form": orb[1], "label": f"Primal {species.title()}", "stone": held}
+    base_form = ((poke.get("forms") or {}).get("base") or {}).get("name")
+    if held == "ultranecrozium-z" and base_form in ULTRA_BURST_FORMS:
+        return {"kind": "ultra", "form": "necrozma-ultra", "label": "Ultra Necrozma", "stone": None}
     forced = MEGA_BY_MOVE.get(species)
     if forced and any(m["slug"] == forced[1] for m in poke["moves"]):
         return {"kind": "mega", "form": forced[0], "label": mega_label(forced[0]), "stone": None}
@@ -318,13 +321,26 @@ def mega_info(poke):
 
 
 def can_mega(poke):
+    """Mega Evolution, or Necrozma's Ultra Burst (kind "ultra": its own once-per-battle option, not the trainer's Mega)."""
     info = poke.get("mega_info")
-    return bool(info and info["kind"] == "mega" and "mega" in (poke.get("forms") or {}) and not poke.get("mega_done"))
+    return bool(info and info["kind"] in ("mega", "ultra") and "mega" in (poke.get("forms") or {})
+                and not poke.get("mega_done"))
+
+
+def is_ultra_burst(poke):
+    return (poke.get("mega_info") or {}).get("kind") == "ultra"
 
 
 def _apply_mega_form(p, log):
     """Swaps in the Mega / Primal form (permanent for the rest of the battle). Entry abilities are NOT run here."""
     info, old, data = p["mega_info"], p["label"], p["forms"]["mega"]
+    if info["kind"] == "ultra":
+        log.append(f"Bright light is about to burst out of {old}!")
+        change_form(p, "mega", permanent=True)
+        p["ability"] = (data.get("std_abilities") or [p["ability"]])[0]
+        p["label"], p["mega_done"] = info["label"], True
+        log.append(f"{old} regained its true power through Ultra Burst!")
+        return
     if info["stone"]:
         log.append(f"{old}'s {item_name(info['stone'])} is reacting!")
     else:
@@ -339,6 +355,9 @@ def _apply_mega_form(p, log):
 # Once per battle per trainer (the battle views keep track). The Pokemon's type becomes its Tera Type until the battle ends
 # (switching out does not undo it); its original types keep their STAB and a move of the Tera Type gets STAB too (2x when
 # the Tera Type is one of the original types). A Pokemon holding a Mega Stone can't Terastallize, nor one that Mega Evolved.
+ULTRA_BURST_FORMS = ("necrozma-dusk", "necrozma-dawn")       # Dusk Mane / Dawn Wings Necrozma + Ultranecrozium Z
+
+
 def holds_mega_stone(p):
     return normalize_name(p.get("held_item") or "") in MEGA_STONES
 

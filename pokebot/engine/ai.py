@@ -7,7 +7,7 @@ import random
 
 from pokebot.engine.core import STOP_EVENTS, avoids_move, foe_side, hp_frac, side, status_block_reason, wx
 from pokebot.engine.execution import hit_damage
-from pokebot.engine.restrictions import forced_move, usable_moves
+from pokebot.engine.restrictions import locked_move, usable_moves
 from pokebot.engine.stats import exp_for_level
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn
@@ -144,7 +144,7 @@ def opponent_turn(player, opp, log, field, move=None):
     """The opponent acts alone (after catch attempts and voluntary switches). `move`: what the planner chose."""
     begin_turn(player, opp, field)
     if opp["current_hp"] > 0 and player["current_hp"] > 0:
-        move = forced_move(opp) or move or choose_ai_move(opp, player, field)
+        move = locked_move(opp, move) or choose_ai_move(opp, player, field)
         opp["chosen_move"] = move
         execute_move(opp, player, move, log, field)
         if not field["events"] & STOP_EVENTS:

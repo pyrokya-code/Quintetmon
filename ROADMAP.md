@@ -36,7 +36,7 @@ Cada servidor tiene un líder por tipo, que es una persona real, solo puede usar
 ## 3. Más jefes mundiales: entrenadores icónicos
 
 Ya existe el sistema de jefes mundiales (ver "Hecho"); falta sumar jefes. La idea es usar entrenadores icónicos de los
-juegos, cada uno con su equipo característico en versión competitiva y a nivel 110. Por ejemplo:
+juegos, cada uno con su equipo característico en versión competitiva y a nivel 100. Por ejemplo:
 
 - **Red** (Monte Plateado): Pikachu, Lapras, Snorlax, Venusaur, Charizard, Blastoise.
 - **Cynthia** (Campeona de Sinnoh): Garchomp, Spiritomb, Lucario, Milotic, Togekiss, Roserade.
@@ -62,7 +62,7 @@ Showdown (pokepast.es), su nivel, sus monedas y su nombre. El que aparece cada d
 ## Hecho
 
 - **Rankeds** con cola global, Elo, rangos y temporadas mensuales.
-- **Jefes mundiales:** uno al día a una hora al azar, durante 2 horas, con un intento por jugador, nivel 110, monedas y un
+- **Jefes mundiales:** uno al día a una hora al azar, durante 2 horas, con un intento por jugador, nivel 100, monedas y un
   objeto raro de recompensa. Primer jefe: el Primordial Champion.
 - **IA que planifica:** conoce el movimiento del jugador, usa las tiradas reales de daño y simula sus opciones; los jefes
   planifican 9 turnos y buscan la victoria más rápida.

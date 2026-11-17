@@ -169,3 +169,67 @@ assert ITEMS["firium-z"]["name"] == "Firium Z" and ITEMS["firium-z"]["price"] ==
 assert ITEMS["pikanium-z"]["price"] == 15000
 assert tr("Z-Crystals", "es") == "Cristales Z" and tr(ITEMS["firium-z"]["desc"], "es").startswith("Convierte un movimiento")
 print("ZMOVE TESTS PASSED")
+
+# ---- powers from Showdown's data: the moves priced apart from the table ----
+assert [z_power({"slug": s, "power": p}) for s, p in (("counter", 0), ("triple-kick", 10), ("double-kick", 30),
+        ("bullet-seed", 25), ("eruption", 150), ("hex", 65), ("multi-attack", 120))] == [100, 120, 100, 140, 200, 160, 185]
+assert z_power({"slug": "x", "power": 85}) == 160 and z_power({"slug": "x", "power": 90}) == 175
+print("showdown powers ok")
+
+# ---- Encore, Disable and Taunt don't stop a Z-Move; Encore / Disable fail after one ----
+from pokebot.engine.restrictions import locked_move, move_blocker, usable_moves, z_base_moves
+from pokebot.engine.turn import play_turn
+api.MOVE_CACHE["encore"] = make_move(slug="encore", name="Encore", power=0, type="Normal", effect="volatile", arg="encore",
+                                     **{"class": "status"})
+api.MOVE_CACHE["disable"] = make_move(slug="disable", name="Disable", power=0, type="Normal", effect="volatile",
+                                      arg="disable", **{"class": "status"})
+enc = mon(item="electrium-z"); enc["last_move"], enc["encore_turns"] = "tackle", 3
+assert [m["slug"] for m in usable_moves(enc)] == ["tackle"] and [m["slug"] for m in z_base_moves(enc)] == ["thunderbolt", "tackle"]
+zt = z_move_for(enc, M["thunderbolt"])
+assert move_blocker(enc, zt) is None and locked_move(enc, zt) is zt and locked_move(enc, M["thunderbolt"])["slug"] == "tackle"
+foe = mon("hariyama", moves=("tackle",)); f = duel(enc, foe); log = []
+play_turn(enc, foe, zt, M["tackle"], log, f)
+assert any("used Gigavolt Havoc" in l for l in log), log
+taunted = mon(moves=("swords-dance",), item="normalium-z"); taunted["taunt"] = 3
+assert move_blocker(taunted, M["swords-dance"]) == "taunted" and move_blocker(taunted, z_move_for(taunted, M["swords-dance"])) is None
+user_z = mon(item="electrium-z"); target = mon("hariyama", moves=("encore", "disable")); f = duel(user_z, target)
+execute_move(user_z, target, z_move_for(user_z, M["thunderbolt"]), [], f)
+log = []; execute_move(target, user_z, M["encore"], log, f)
+assert user_z["encore_turns"] == 0, log
+log = []; execute_move(target, user_z, M["disable"], log, f)
+assert not user_z["disable_turns"], log
+execute_move(user_z, target, M["tackle"], [], f)                                     # a normal move: Encore works again
+execute_move(target, user_z, M["encore"], [], f); assert user_z["encore_turns"] == 3
+print("encore ok")
+
+# ---- Z-Memento / Z-Parting Shot: the next Pokemon comes in fully healed ----
+from pokebot.engine.restrictions import apply_hazards
+from pokebot.engine.status_moves import apply_z_effect
+assert Z_STATUS_EFFECTS["memento"] == {"kind": "heal-next"} and Z_STATUS_EFFECTS["parting-shot"] == {"kind": "heal-next"}
+leaver, nxt = mon(), mon("hariyama", hp=200); nxt["current_hp"] = 50
+f = duel(leaver, mon("gengar")); apply_z_effect(leaver, Z_STATUS_EFFECTS["memento"], [], f)
+nxt["side"] = "player"; log = []; apply_hazards(nxt, f, log)
+assert nxt["current_hp"] == 200 and log == ["Hariyama's HP was restored by the Z-Power! (+150 HP)"], log
+apply_hazards(nxt, f, log := []); assert log == []                                  # only once
+print("heal next ok")
+
+# ---- Ultra Burst: Dusk Mane Necrozma + Ultranecrozium Z ----
+from pokebot.engine.core import can_mega, is_ultra_burst, mega_info
+species(800, "necrozma", ["Psychic", "Steel"], [97, 157, 127, 113, 109, 77], abil=("Prism Armor",))
+api.MOVE_CACHE["photon-geyser"] = make_move(slug="photon-geyser", name="Photon Geyser", power=100, type="Psychic",
+                                            **{"class": "special"})
+nec = mon("necrozma", moves=("photon-geyser",), item="ultranecrozium-z")
+assert mega_info(nec) is None                                                      # plain Necrozma can't Ultra Burst
+nec["forms"]["base"]["name"] = "necrozma-dusk"; nec["mega_info"] = mega_info(nec)
+assert is_ultra_burst(nec) and nec["mega_info"]["form"] == "necrozma-ultra"
+ultra = dict(nec["forms"]["base"]); ultra.update(name="necrozma-ultra", types=["Psychic", "Dragon"], std_abilities=["Neuroforce"])
+nec["forms"]["mega"] = ultra
+assert can_mega(nec)
+ltbts = z_move_for(nec, M["photon-geyser"])
+assert ltbts["name"] == "Light That Burns the Sky" and ltbts.get("needs_ultra_burst")
+f = duel(nec, mon("hariyama")); log = []
+execute_move(nec, f["active"]["opp"], ltbts, log, f)
+assert log[0] == "Bright light is about to burst out of Necrozma!" and nec["mega_done"] and nec["label"] == "Ultra Necrozma", log
+assert z_move_for(mon("necrozma", moves=("photon-geyser",), item="ultranecrozium-z"), M["photon-geyser"]) is None   # base Necrozma: no
+print("ultra burst ok")
+print("ZMOVE EXTRA TESTS PASSED")

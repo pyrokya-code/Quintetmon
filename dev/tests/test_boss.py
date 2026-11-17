@@ -1,5 +1,5 @@
 """World bosses: the Showdown parser, the new engine mechanics (plates, Judgment, Spectral Thief, Choice lock, trainer
-switching), level 110, the boss battle AI and rewards, spawns, one try per trainer and !boss."""
+switching), boss levels, the boss battle AI and rewards, spawns, one try per trainer and !boss."""
 import asyncio, random, time
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import db, init_db
@@ -85,7 +85,7 @@ assert force_out(target, [], f) and FORCE_EVENT["opp"] in f["events"] and can_pi
 print("trainer ok")
 
 # ---- the boss battle: AI sends its best answer, U-turn, Tera once, rewards ----
-B.BOSSES["test-boss"] = {"name": "Test Boss", "level": 110, "coins": 50_000, "team": """
+B.BOSSES["test-boss"] = {"name": "Test Boss", "level": 100, "coins": 50_000, "team": """
 Gengar @ Life Orb
 Ability: Cursed Body
 Tera Type: Ghost
@@ -104,7 +104,7 @@ Ability: Guts
 - Tackle
 """}
 boss_team = run(B.build_boss_team("test-boss"))
-assert [p["level"] for p in boss_team] == [110, 110, 110] and all(p["is_boss"] for p in boss_team)
+assert [p["level"] for p in boss_team] == [100, 100, 100] and all(p["is_boss"] for p in boss_team)
 from pokebot.views.boss_battle import BossBattleView
 from pokebot.views import wild_battle as WB
 async def no_file(self, *a, **k): return None
@@ -181,7 +181,8 @@ C.time.time = lambda: t + 60                                # the boss is up
 boss = bot.get_command("boss").callback
 ctx = Ctx(401); run(boss(ctx))
 e, view_b = ctx.sent[0][1]["embed"], ctx.sent[0][1]["view"]
-assert e.title == "World boss: Test Boss" and e.fields[0].value == "Gengar, Alakazam, Hariyama" and view_b.children[0].label == "Fight!"
+assert e.title == "World boss: Test Boss" and [f.name for f in e.fields] == ["Reward"] and view_b.children[0].label == "Fight!"
+assert "Gengar" not in str(e.to_dict() if hasattr(e, "to_dict") else e.__dict__)          # no team spoilers before the fight
 started = []
 async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
     started.append(route["name"]); return False
