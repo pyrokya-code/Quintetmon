@@ -23,6 +23,7 @@ from pokebot.database import db
 RESUME_MAX_AGE = 2 * 3600          # battles idle for longer than this when the bot comes back are dropped
 RESUME_PAUSE = 0.5                 # seconds between re-posted battles: gentle on Discord's rate limits
 VIEW_KINDS = {}                     # kind -> view class, filled by @resumable
+LIVE_BATTLES = {}                   # battle key -> the view playing it in this process (for !battles cancel)
 
 # the open_battles table is created by database.init_db
 
@@ -94,6 +95,7 @@ def decode(data):
 def save_battle(view):
     """Stores the view's state. Called after every turn; never raises."""
     try:
+        LIVE_BATTLES[view.persist_key()] = view
         state = {name: getattr(view, name) for name in view.PERSIST}
         data = json.dumps(encode(state), separators=(",", ":"))
         message = getattr(view, "message", None)
@@ -109,10 +111,15 @@ def save_battle(view):
 
 def drop_battle(view):
     try:
-        with db() as conn:
-            conn.execute("DELETE FROM open_battles WHERE battle_key = ?", (view.persist_key(),))
+        drop_key(view.persist_key())
     except Exception as e:
         LOGGER.warning("Could not delete a finished battle: %s", e)
+
+
+def drop_key(key):
+    LIVE_BATTLES.pop(key, None)
+    with db() as conn:
+        conn.execute("DELETE FROM open_battles WHERE battle_key = ?", (key,))
 
 
 def saved_battles():
