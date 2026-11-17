@@ -16,7 +16,7 @@ import re
 from pokebot.api import normalize_name
 from pokebot.builder import attach_forms, build_pokemon
 
-BOSS_LEVEL = 110
+BOSS_LEVEL = 100
 
 STAT_KEYS = {"hp": "hp", "atk": "attack", "def": "defense", "spa": "special-attack", "spd": "special-defense", "spe": "speed"}
 

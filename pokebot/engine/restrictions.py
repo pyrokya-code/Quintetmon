@@ -27,6 +27,15 @@ from pokebot.movedata import SEMI_INV_HITS, THAW_MOVES, pp_left
 
 
 def apply_hazards(p, field, log):
+    """Everything that greets a Pokemon coming in: hazards, then a pending Z-Memento / Z-Parting Shot heal."""
+    _hazards(p, field, log)
+    s = side(field, p)
+    if s.get("z_heal_next") and p["current_hp"] > 0:
+        s["z_heal_next"] = False
+        heal_hp(p, p["max_hp"], log, f"{p['label']}'s HP was restored by the Z-Power!")
+
+
+def _hazards(p, field, log):
     if p["current_hp"] <= 0 or it(p) == "heavy-duty-boots":
         return
     s, mg = side(field, p), ab(p) == "magic-guard"
@@ -146,7 +155,16 @@ def try_protect(att):
     return True
 
 
+# A Z-Move ignores Encore, Disable and Taunt (it can come from the encored-away, disabled or status move): Showdown's rules.
+Z_IGNORES = ("taunted", "disabled", "encored")
+
+
 def move_blocker(p, move):
+    reason = _move_blocker(p, move)
+    return None if reason in Z_IGNORES and move.get("z_base") else reason
+
+
+def _move_blocker(p, move):
     slug = move["slug"]
     if p["recharge"]:
         return None
@@ -174,6 +192,27 @@ def forced_move(p):
     else:
         return None
     return next((m for m in p["moves"] if m["slug"] == slug), None)
+
+
+def locked_move(p, move):
+    """The move `p` really uses this turn: its choice, or the move it is locked into (charging, Outrage, Encore). A Z-Move
+    escapes Encore; charging and rampaging still lock it."""
+    if move is not None and move.get("z_base") and not p["charging"] and not p.get("rampage"):
+        return move
+    return forced_move(p) or move
+
+
+def z_base_moves(p):
+    """The moves `p` could turn into a Z-Move this turn: any with PP left, even if Encore, Disable or Taunt block it
+    (Torment, Choice lock and Assault Vest still apply). None while it is charging or rampaging."""
+    if p["charging"] or p.get("rampage"):
+        return []
+    ok = [m for m in p["moves"] if pp_left(p, m) > 0 and move_blocker(p, {**m, "z_base": m}) is None]
+    if it(p) == "assault-vest":
+        ok = [m for m in ok if m["class"] != "status"]
+    if it(p) in CHOICE_ITEMS and p.get("choice_lock"):
+        ok = [m for m in ok if m["slug"] == p["choice_lock"]]
+    return ok
 
 
 def usable_moves(p):

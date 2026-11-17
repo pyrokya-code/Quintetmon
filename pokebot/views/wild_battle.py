@@ -33,6 +33,7 @@ from pokebot.engine.core import (
     can_mega,
     can_tera,
     is_trapped,
+    is_ultra_burst,
     mega_evolve,
     on_switch_out,
     refresh_gas,
@@ -42,7 +43,7 @@ from pokebot.engine.core import (
 )
 from pokebot.engine.planner import best_action
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
-from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
+from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.turn import play_turn, resume_turn
 from pokebot.evs import add_evs
@@ -145,13 +146,14 @@ class BattleView(LocalizedView):
         return self.party[self.active]
 
     def mega_available(self):
-        return not self.mega_used and not self.must_switch and can_mega(self.player)
+        p = self.player                         # Ultra Burst is its own thing: it doesn't need (or use up) the Mega
+        return (not self.mega_used or is_ultra_burst(p)) and not self.must_switch and can_mega(p)
 
     def tera_available(self):
         return not self.tera_used and not self.must_switch and can_tera(self.player)
 
     def z_available(self):
-        return not self.z_used and not self.must_switch and can_z(self.player, usable_moves(self.player))
+        return not self.z_used and not self.must_switch and can_z(self.player, z_base_moves(self.player))
 
     def switch_options(self):
         return [discord.SelectOption(label=f"{x['name']} Lv.{x['level']} ({x['current_hp']}/{x['max_hp']} HP)", value=str(i))
@@ -170,7 +172,7 @@ class BattleView(LocalizedView):
         if usable[0] is STRUGGLE:               # nothing else can be picked: Struggle replaces the four moves
             self.add_button("Struggle (50 PWR)", discord.ButtonStyle.secondary, self.make_move_callback(STRUGGLE, turn), 0)
         else:
-            zs = z_options(p, usable) if self.z_armed and self.z_available() else None
+            zs = z_options(p, z_base_moves(p)) if self.z_armed and self.z_available() else None
             for i, move in enumerate(p["moves"]):
                 style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
                 if zs is not None:                  # Z mode: each move shows its Z-Move; the others can't be picked
@@ -181,7 +183,8 @@ class BattleView(LocalizedView):
                 self.add_button(move_label(move, p, self.opp, self.field)[:80], style,
                                 self.make_move_callback(move, turn), i // 2, disabled=move["slug"] not in allowed)
         if self.mega_available():
-            self.add_button("Mega Evolve: ON" if self.mega_armed else "Mega Evolve",
+            name = "Ultra Burst" if is_ultra_burst(p) else "Mega Evolve"
+            self.add_button(f"{name}: ON" if self.mega_armed else name,
                             discord.ButtonStyle.primary if self.mega_armed else discord.ButtonStyle.secondary,
                             self.make_mega_callback(turn), 2)
         if self.tera_available():
@@ -524,7 +527,8 @@ class BattleView(LocalizedView):
                     return
                 log = []
                 if self.mega_armed and self.mega_available():
-                    self.mega_used = True
+                    if not is_ultra_burst(self.player):
+                        self.mega_used = True
                     mega_evolve(self.player, self.opp, self.field, log)
                 if self.tera_armed and self.tera_available():
                     self.tera_used = True

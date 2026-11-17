@@ -71,7 +71,7 @@ SHORT = {
     "ranked": "Join the global ranked queue: a trainer with a similar rating, from any server. Level 100, species clause, only your rating is at stake. `!ranked leave` leaves it.",
     "rank": "Your ranked rating, tier and record this season (or another trainer's): `!rank @friend`.",
     "leaderboard": "This season's top ranked trainers, from every server.",
-    "boss": "The world boss: once a day a level 110 trainer appears for 2 hours; one try each with `!boss` for coins and a rare item.",
+    "boss": "The world boss: once a day a level 100 trainer appears for 2 hours; one try each with `!boss` for coins and a rare item.",
     "daily": "Every 24 hours: 10,000 coins and a legendary of your own to fight. `!daily 2` sends party slot 2 first.",
     "vote": "Vote for the bot on top.gg every 12 hours: 10,000 coins and a random Mint each time.",
     "legendchannel": "Admin: announce each new legendary window in a channel: `!legendchannel #channel` or `!legendchannel off`.",

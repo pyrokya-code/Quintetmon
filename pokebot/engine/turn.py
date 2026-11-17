@@ -25,7 +25,7 @@ from pokebot.engine.core import (
     wx,
 )
 from pokebot.engine.damage import effective_speed
-from pokebot.engine.restrictions import check_berry_trigger, forced_move
+from pokebot.engine.restrictions import check_berry_trigger, locked_move
 from pokebot.engine.status_moves import execute_move, note_faints
 from pokebot.gamedata import SIDE_TIMERS, STAGE_KEYS, WEATHER_END
 
@@ -221,7 +221,7 @@ def decide_order(player, opp, p_move, o_move, log, field):
 
 def play_turn(player, opp, p_move, o_move, log, field):
     begin_turn(player, opp, field)
-    p_move, o_move = forced_move(player) or p_move, forced_move(opp) or o_move
+    p_move, o_move = locked_move(player, p_move), locked_move(opp, o_move)
     player["chosen_move"], opp["chosen_move"] = p_move, o_move
     player_first = decide_order(player, opp, p_move, o_move, log, field)
 

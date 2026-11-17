@@ -30,6 +30,7 @@ from pokebot.engine.core import (
     can_mega,
     can_tera,
     is_trapped,
+    is_ultra_burst,
     mega_evolve,
     on_switch_out,
     refresh_gas,
@@ -38,7 +39,7 @@ from pokebot.engine.core import (
     terastallize,
 )
 from pokebot.engine.damage import effective_speed
-from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
+from pokebot.engine.restrictions import apply_hazards, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 from pokebot.gamedata import TYPE_BUTTON_STYLES
@@ -127,7 +128,7 @@ def single_move_turn(att, dfn, move, log, field):
     player, opp = (att, dfn) if side_key(att) == "player" else (dfn, att)
     begin_turn(player, opp, field)
     if att["current_hp"] > 0 and dfn["current_hp"] > 0:
-        move = forced_move(att) or move
+        move = locked_move(att, move)
         att["chosen_move"] = move
         execute_move(att, dfn, move, log, field)
         if not field["events"] & STOP_EVENTS:
@@ -189,7 +190,7 @@ class SidePanel(LocalizedView):
                 self.button("Struggle (50 PWR)", discord.ButtonStyle.secondary, b.make_move_callback(s, STRUGGLE, turn), 0)
             else:
                 allowed = {m["slug"] for m in usable}
-                zs = z_options(p, usable) if b.z_armed[s] and b.z_available(s) else None
+                zs = z_options(p, z_base_moves(p)) if b.z_armed[s] and b.z_available(s) else None
                 for i, move in enumerate(p["moves"]):
                     style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
                     if zs is not None:              # Z mode: each move shows its Z-Move; the others can't be picked
@@ -200,7 +201,8 @@ class SidePanel(LocalizedView):
                     self.button(move_label(move, p, foe, b.field), style, b.make_move_callback(s, move, turn), i // 2,
                                 disabled=move["slug"] not in allowed)
             if b.mega_available(s):
-                self.button("Mega Evolve: ON" if b.mega_armed[s] else "Mega Evolve",
+                name = "Ultra Burst" if is_ultra_burst(p) else "Mega Evolve"
+                self.button(f"{name}: ON" if b.mega_armed[s] else name,
                             discord.ButtonStyle.primary if b.mega_armed[s] else discord.ButtonStyle.secondary,
                             b.make_toggle_callback(s, turn, "mega"), 2)
             if b.tera_available(s):
@@ -308,7 +310,9 @@ class PvPBattleView(LocalizedView):
                 for i, x in enumerate(self.parties[side_name]) if i != self.active[side_name] and x["current_hp"] > 0]
 
     def mega_available(self, side_name):
-        return not self.mega_used[side_name] and not self.awaiting and not self.preview and can_mega(self.mon(side_name))
+        p = self.mon(side_name)                 # Ultra Burst is its own thing: it doesn't need (or use up) the Mega
+        return (not self.mega_used[side_name] or is_ultra_burst(p)) and not self.awaiting and not self.preview \
+            and can_mega(p)
 
     def speed_order(self):
         speeds = {s: effective_speed(self.mon(s), self.field) for s in SIDES}
@@ -324,7 +328,7 @@ class PvPBattleView(LocalizedView):
 
     def z_available(self, side_name):
         p = self.mon(side_name)
-        return not self.z_used[side_name] and not self.awaiting and not self.preview and can_z(p, usable_moves(p))
+        return not self.z_used[side_name] and not self.awaiting and not self.preview and can_z(p, z_base_moves(p))
 
     def panel(self, side_name):
         panels = self.__dict__.setdefault("panels", {})
@@ -551,7 +555,8 @@ class PvPBattleView(LocalizedView):
         for s in order:                                         # Mega Evolution happens before anything else
             if acts[s].get("mega"):
                 m = self.mon(s)
-                self.mega_used[s] = True
+                if not is_ultra_burst(m):
+                    self.mega_used[s] = True
                 if mega_evolve(m, self.mon(other_side(s)), f, log):
                     m["label"] = mark_label(s, m["label"])
         for s in order:                                         # then Terastallization, fastest first

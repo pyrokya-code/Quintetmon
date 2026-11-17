@@ -137,11 +137,6 @@ async def _spawner_error(error):
 
 
 # ---------------------------------------------------------------------------------------------- !boss
-def team_preview(key):
-    from pokebot.bosses import parse_showdown
-    return ", ".join(m["species"] for m in parse_showdown(BOSSES[key]["team"]))
-
-
 class BossView(LocalizedView):
     """!boss: Fight! opens the team preview (the boss's team and yours, as a picture) and a menu to choose your lead. The
     boss picks its own lead without knowing yours (planner.best_lead); the try is only spent once you choose."""
@@ -262,7 +257,6 @@ async def boss_cmd(ctx, *, slot: str = None):
     embed = discord.Embed(title=f"World boss: {boss['name']}", color=discord.Color.dark_red(),
                           description=f"Level {boss['level']} team. It leaves <t:{spawn['ends_at']}:R>. One try per trainer: "
                                       "giving up or losing spends it.")
-    embed.add_field(name="Team", value=team_preview(spawn["boss_key"]), inline=False)
     embed.add_field(name="Reward", value=f"{boss['coins']:,} coins and a rare item", inline=False)
     if status == "won":
         await ctx.send("You already defeated this boss. Well done!", embed=embed)

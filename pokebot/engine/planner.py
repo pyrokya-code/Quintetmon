@@ -25,7 +25,7 @@ from pokebot.engine.core import (
     FORCE_EVENT, PIVOT_EVENT, STOP_EVENTS, apply_on_entry_abilities, can_tera, is_trapped, on_switch_out, refresh_gas, reset_volatile, side_key,
     terastallize,
 )
-from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves
+from pokebot.engine.restrictions import apply_hazards, forced_move, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 from pokebot.zmoves import z_options
@@ -77,7 +77,7 @@ def one_sided_turn(att, dfn, move, log, field):
     player, opp = (att, dfn) if side_key(att) == "player" else (dfn, att)
     begin_turn(player, opp, field)
     if att["current_hp"] > 0 and dfn["current_hp"] > 0:
-        move = forced_move(att) or move
+        move = locked_move(att, move)
         att["chosen_move"] = move
         execute_move(att, dfn, move, log, field)
         if not field["events"] & STOP_EVENTS:
@@ -141,7 +141,7 @@ def options(field, allow_switch, allow_tera, allow_z=False):
     if allow_tera and can_tera(me):
         out += [{"kind": "move", "move": m, "tera": True} for m in moves if m.get("class") != "status"]
     if allow_z:                                       # each move that can become a Z-Move (bosses, once per battle)
-        out += [{"kind": "move", "move": z, "tera": False, "z": True} for z in z_options(me, moves).values()]
+        out += [{"kind": "move", "move": z, "tera": False, "z": True} for z in z_options(me, z_base_moves(me)).values()]
     if allow_switch and not is_trapped(me, foe) and not forced_move(me):
         out += [{"kind": "switch", "idx": i} for i, mon in enumerate(field["parties"]["opp"])
                 if mon is not me and mon["current_hp"] > 0]
