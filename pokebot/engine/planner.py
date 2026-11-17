@@ -7,7 +7,8 @@ nine), then picks the option with the best average outcome.
     two turns   after the simulated turn the AI plays its best simple follow-up while the player repeats their move (or
                 their strongest one): setting up, healing in time and finishing with priority all show up in the result
     score       the AI side's material minus the player's: 1 per Pokemon standing plus its HP fraction, status, the active
-                Pokemon's stat stages and the hazards on each side
+                Pokemon's stat stages and the hazards on each side; a won battle is worth far more than any lead, and the
+                sooner it is won the better, so the AI takes the fastest sure path to victory (a sweep, a setup that wins)
 
 It never touches the real battle: everything happens on deep copies (static data such as learnsets and move data is shared,
 not copied, which keeps one simulated turn around 1 ms). Battle views call it from a worker thread.
@@ -35,6 +36,8 @@ DISCOUNT = 0.85           # in long plans every later turn counts a bit less: th
 STATIC_KEYS = ("forms", "levelup", "other_moves", "base_stats", "ev_yield")
 STATUS_PENALTY = {"slp": 0.45, "frz": 0.45, "par": 0.3, "tox": 0.3, "brn": 0.25, "psn": 0.15}
 STAGE_VALUE = {"atk": 0.08, "spa": 0.08, "spe": 0.08, "def": 0.05, "spd": 0.05}
+WIN_VALUE = 5.0          # a won (or lost) battle outweighs any material lead: a sure win beats a risky faster one
+FAST_BONUS = 1.5         # ...and among wins, the sooner the better (a loss is pushed as far away as possible)
 HAZARD_VALUE = {"stealth-rock": 0.2, "spikes": 0.1, "toxic-spikes": 0.1, "sticky-web": 0.1}
 
 
@@ -113,9 +116,20 @@ def side_value(field, side_name):
     return value
 
 
+def outcome(field):
+    """1 if the AI has won (the player has nobody left), -1 if it has lost, 0 while the battle goes on."""
+    out = {s: any(m["current_hp"] > 0 for m in field["parties"][s]) for s in ("opp", "player")}
+    return 0 if out["opp"] == out["player"] else (1 if out["opp"] else -1)
+
+
 def evaluate(field):
-    """How good the position is for the AI ("opp"): its material minus the player's."""
-    return side_value(field, "opp") - side_value(field, "player")
+    """How good the position is for the AI ("opp"): its material minus the player's, plus WIN_VALUE for a decided battle."""
+    return side_value(field, "opp") - side_value(field, "player") + WIN_VALUE * outcome(field)
+
+
+def speed_bonus(field, turn, turns):
+    """A win on `turn` of `turns` simulated ones gets up to FAST_BONUS more the sooner it came (a loss, that much less)."""
+    return outcome(field) * FAST_BONUS * (turns - turn) / max(1, turns - 1)
 
 
 # ---------------------------------------------------------------------------------------------- choosing
@@ -186,6 +200,8 @@ def simulate(field, action, player_move, turns=TURNS):
     run_turn(sim, action, player_move)
     if turns <= 2:
         me, foe = sim["active"]["opp"], sim["active"]["player"]
+        if outcome(sim):                              # decided this very turn: the fastest possible result
+            return evaluate(sim) + speed_bonus(sim, 1, turns)
         if turns == 2 and me["current_hp"] > 0 and foe["current_hp"] > 0:
             sim["events"] = set()
             mine, theirs = follow_up_move(me, foe, sim), player_follow_up(sim, player_move)
@@ -210,7 +226,7 @@ def simulate(field, action, player_move, turns=TURNS):
     if not going:                                     # someone ran out of Pokemon: that result holds for the rest
         rest = sum(DISCOUNT ** k for k in range(turn, turns))
         total, weights = total + rest * value, weights + rest
-    return total / weights
+    return total / weights + speed_bonus(sim, turn, turns)
 
 
 def best_action(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS):
