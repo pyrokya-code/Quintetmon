@@ -1,0 +1,157 @@
+"""Developer commands (cmds/dev.py): !devmon, !devitem, !devcoins, !devlevel, !devbattle, !spawnboss end, !resetboss,
+!spawnlegend, !devrank, !rankreset, !status, !battles (cancel) and !reload."""
+import asyncio, json
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot.bot import bot
+from pokebot.checks import ACTIVE_BATTLES
+from pokebot.cmds import boss as C
+from pokebot.cmds import dev as D
+from pokebot import battle_store as BS
+
+LOOP = asyncio.new_event_loop()
+def run(coro): return LOOP.run_until_complete(coro)
+
+
+class Ctx:
+    def __init__(self, uid=10, mentions=()):
+        self.author = Obj(id=uid, name="dev", display_name="Dev", mention=f"<@{uid}>")
+        self.message = Obj(mentions=list(mentions))
+        self.guild = Obj(id=77); self.channel = Obj(id=5); self.sent = []
+    def typing(self):
+        class T:
+            async def __aenter__(s): return s
+            async def __aexit__(s, *a): return False
+        return T()
+    async def send(self, content=None, **kw): self.sent.append((content, kw)); return Obj(id=1)
+    def last(self): return self.sent[-1][0]
+
+
+def cmd(name): return bot.get_command(name).callback
+
+
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (10, 'Dev', 100)")
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (20, 'Ana', 0)")
+ana = Obj(id=20, name="ana", display_name="Ana", mention="<@20>")
+
+# ---- every dev command is hidden and prefix only ----
+for name in ("devhelp", "devmon", "devitem", "devcoins", "devlevel", "devbattle", "resetboss", "spawnlegend", "devrank",
+             "rankreset", "status", "battles", "reload"):
+    assert bot.get_command(name).hidden, name
+ctx = Ctx(); run(cmd("devhelp")(ctx)); assert "!devmon" in ctx.last() and "!reload" in ctx.last()
+
+# ---- !devmon: a Pokemon exactly as asked, for you or a mentioned player ----
+ctx = Ctx(); run(cmd("devmon")(ctx, "pikachu", "77", "electrium-z", "shiny", "tera:water", "thunderbolt", "tackle"))
+assert "Gave **Pikachu** Lv.77 (shiny) holding **Electrium Z**" in ctx.last() and "Tera: Water" in ctx.last(), ctx.last()
+with db() as c:
+    row = c.execute("SELECT level, held_item, shiny, tera_type, moves FROM pokedex WHERE user_id = 10").fetchone()
+assert (row["level"], row["held_item"], row["shiny"], row["tera_type"]) == (77, "electrium-z", 1, "Water")
+assert json.loads(row["moves"]) == ["thunderbolt", "tackle"]
+ctx = Ctx(mentions=[ana]); run(cmd("devmon")(ctx, "<@20>", "hariyama"))
+assert "to Ana (party slot 1)" in ctx.last(), ctx.last()
+ctx = Ctx(); run(cmd("devmon")(ctx, "notamon")); assert ctx.last().startswith("Could not create it"), ctx.last()
+print("devmon ok")
+
+# ---- !devitem / !devcoins ----
+ctx = Ctx(); run(cmd("devitem")(ctx, "firium", "z", "3")); assert "Gave 3x **Firium Z** to Dev (now 3)" in ctx.last(), ctx.last()
+ctx = Ctx(); run(cmd("devitem")(ctx, "firium-z", "-2")); assert "Took 2x **Firium Z** from Dev (now 1)" in ctx.last()
+ctx = Ctx(); run(cmd("devitem")(ctx, "firium-z", "-5")); assert "doesn't have 5x" in ctx.last()
+ctx = Ctx(mentions=[ana]); run(cmd("devcoins")(ctx, "<@20>", "5000")); assert "Ana now has **5,000** coins." == ctx.last()
+ctx = Ctx(); run(cmd("devcoins")(ctx, "-999999")); assert "Dev now has **0** coins." == ctx.last()
+print("items and coins ok")
+
+# ---- !devlevel ----
+ctx = Ctx(); run(cmd("devlevel")(ctx, "1", "100"))
+with db() as c: assert c.execute("SELECT level, exp FROM pokedex WHERE user_id = 10 AND slot = 1").fetchone()["level"] == 100
+assert "is now Lv.100" in ctx.last()
+ctx = Ctx(); run(cmd("devlevel")(ctx, "5", "10")); assert "slot 5 is empty" in ctx.last()
+print("devlevel ok")
+
+# ---- !devbattle: a wild battle against the chosen Pokemon ----
+seen = {}
+async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
+    seen["opp"] = await opp_factory(); seen["route"] = route["name"]; return True
+D.start_wild_battle = fake_start
+run(cmd("devbattle")(Ctx(), "hariyama", "42"))
+assert seen["route"] == "Dev Battle" and seen["opp"]["name"] == "Hariyama" and seen["opp"]["level"] == 42
+print("devbattle ok")
+
+# ---- bosses: !spawnboss end, !resetboss ----
+from pokebot.bosses import BOSSES
+key = sorted(BOSSES)[0]
+spawn = C.spawn_boss(key=key)
+with db() as c: c.execute("INSERT INTO boss_attempts (spawn_id, user_id, status) VALUES (?, 20, 'fought')", (spawn["id"],))
+ctx = Ctx(mentions=[ana]); run(cmd("resetboss")(ctx, "<@20>"))
+assert "Ana can fight" in ctx.last() and C.attempt_status(spawn["id"], 20) is None
+ctx = Ctx(); run(cmd("spawnboss")(ctx, "end")); assert "left" in ctx.last() and C.active_spawn() is None
+ctx = Ctx(); run(cmd("resetboss")(ctx)); assert "no boss up" in ctx.last()
+print("boss ok")
+
+# ---- !spawnlegend: a fresh legendary + the announcement again ----
+from pokebot.legendary import assign_legend, legend_window
+w = legend_window()
+with db() as c:
+    c.execute("INSERT INTO legend_spawns (window, user_id, pokemon_id, status) VALUES (?, 10, 150, 'fought')", (w,))
+    c.execute("INSERT INTO legend_channels (guild_id, channel_id, last_window) VALUES (77, 5, ?)", (w,))
+ctx = Ctx(); run(cmd("spawnlegend")(ctx))
+assert assign_legend(10, w)["status"] == "assigned" and "posted again" in ctx.last()
+with db() as c: assert c.execute("SELECT last_window FROM legend_channels WHERE guild_id = 77").fetchone()[0] == w - 1
+print("legend ok")
+
+# ---- ranked: !devrank, !rankreset (asks first) ----
+from pokebot.ranked import get_rating
+ctx = Ctx(); run(cmd("devrank")(ctx, "1400")); assert get_rating(10)["rating"] == 1400 and "Ultra Ball" in ctx.last()
+ctx = Ctx(); run(cmd("rankreset")(ctx)); view = ctx.sent[-1][1]["view"]
+assert get_rating(10)["rating"] == 1400                                      # nothing happens before confirming
+class Inter:
+    def __init__(self, uid): self.user = Obj(id=uid); self.response = self; self.said = None
+    async def edit_message(self, **k): self.said = k
+    async def send_message(self, *a, **k): self.said = a
+other = Inter(20); run(view.confirm(other)); assert other.said == ("This isn't yours.",)
+me = Inter(10); run(view.confirm(me)); assert me.said["content"].startswith("Ranked wiped: 1 ratings")
+with db() as c: assert c.execute("SELECT COUNT(*) FROM ranked").fetchone()[0] == 0
+print("ranked ok")
+
+# ---- !status ----
+async def fake_git(*args): return 0, "abc1234 Some commit (2 hours ago)"
+D.git = fake_git
+ctx = Ctx(); run(cmd("status")(ctx)); text = ctx.last()
+assert "**Uptime:**" in text and "**Ranked queue:** 0" in text and "abc1234" in text and "next one <t:" in text, text
+print("status ok")
+
+# ---- !battles and !battles cancel: a stuck battle is ended and its trainers freed ----
+class FakeView:
+    PERSIST, PERSIST_KIND = ("over",), "pvp"
+    def __init__(self): self.over, self.stopped, self.message = False, False, None
+    def persist_key(self): return "pvp:10:20"
+    def persist_users(self): return [10, 20]
+    def stop(self): self.stopped = True
+stuck = FakeView(); BS.save_battle(stuck); ACTIVE_BATTLES.update({10, 20})
+ctx = Ctx(); run(cmd("battles")(ctx)); assert "**pvp** 10 vs 20" in ctx.last() and "(live)" in ctx.last(), ctx.last()
+ctx = Ctx(); run(cmd("battles")(ctx, "cancel", "1"))
+assert stuck.over and stuck.stopped and not ({10, 20} & ACTIVE_BATTLES) and BS.saved_battles() == [], ctx.last()
+ctx = Ctx(); run(cmd("battles")(ctx)); assert ctx.last() == "No battles in progress."
+print("battles ok")
+
+# ---- !reload: pulls, and restarts only when something changed (or forced) ----
+calls, execs = [], []
+heads = iter(["aaa", "aaa", "aaa", "bbb"])
+async def git_reload(*args):
+    calls.append(args)
+    if args[0] == "rev-parse": return 0, next(heads)
+    if args[0] == "diff": return 0, "pokebot/pvp.py"
+    return 0, "ok"
+D.git = git_reload
+D.os.execv = lambda *a: execs.append(a)
+async def no_sleep(_): pass
+D.asyncio.sleep = no_sleep
+ctx = Ctx(); run(cmd("reload")(ctx)); assert ctx.last().startswith("Already up to date") and not execs
+ctx = Ctx(); run(cmd("reload")(ctx)); assert "Updated aaa -> bbb" in ctx.last() and execs, ctx.sent
+async def git_fail(*args): return (1, "fatal: not possible to fast-forward") if args[0] == "pull" else (0, "aaa")
+D.git = git_fail; execs.clear()
+ctx = Ctx(); run(cmd("reload")(ctx)); assert "`git pull` failed" in ctx.last() and not execs
+print("DEV TESTS PASSED")

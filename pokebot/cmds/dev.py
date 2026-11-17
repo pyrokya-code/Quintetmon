@@ -1,0 +1,369 @@
+"""Developer commands for testing and keeping an eye on the bot. Prefix only, hidden from the help and from /slash, and
+only for config.DEV_IDS (like !give, !backup and !spawnboss). `!devhelp` lists them.
+
+A @player mention anywhere in the command targets that trainer instead of yourself.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+import sys
+import time
+
+import discord
+
+from pokebot.api import normalize_name
+from pokebot.battle_store import LIVE_BATTLES, drop_key, saved_battles
+from pokebot.bosses import BOSSES
+from pokebot.bot import bot
+from pokebot.builder import OWNED_COLS, build_pokemon, pokemon_from_row
+from pokebot.checks import ACTIVE_BATTLES, TRADES, is_dev
+from pokebot.cmds.boss import active_spawn, next_spawn_time
+from pokebot.config import DB_NAME, LOGGER
+from pokebot.database import db
+from pokebot.engine.stats import exp_for_level
+from pokebot.i18n import LocalizedView
+from pokebot.items import ITEMS, add_item, find_item_slug, item_name, remove_item
+from pokebot.legendary import legend_window
+from pokebot.ranked import RANKED_LEVEL, get_rating, tier_of
+from pokebot.views.wild_battle import start_wild_battle
+
+STARTED = time.time()
+MENTION = re.compile(r"^<@!?\d+>$")
+REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+DEV_HELP = """**Developer commands** (a @mention targets that player instead of you)
+**Battles**
+`!devmon <pokemon> [level] [item] [shiny] [tera:<type>] [moves...]` - a Pokemon exactly as you want it
+`!devitem <item> [amount]` - give items (a negative amount takes them away)
+`!devcoins <amount>` - add (or remove) coins
+`!devlevel <party slot> <level>` - set a party Pokemon's level
+`!devbattle <pokemon> [level]` - a wild battle against that Pokemon
+**Bosses, legendaries, ranked**
+`!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
+`!resetboss` - give back the try against the current boss
+`!spawnlegend` - a fresh legendary for this window (and the announcement again here)
+`!devrank <rating>` - set a ranked rating
+`!rankreset` - wipe every ranked rating, match and season (asks first)
+**The bot**
+`!status` - uptime, servers, battles, queue, next boss, version
+`!battles` / `!battles cancel <n>` - battles in progress / end a stuck one
+`!reload` - pull the latest code from GitHub and restart (battles come back by themselves)
+`!backup` - the database by DM now"""
+
+
+def split_target(ctx, args):
+    """(target member/user, args without mentions): the first @mention, or the author."""
+    target = ctx.message.mentions[0] if getattr(ctx.message, "mentions", None) else ctx.author
+    return target, [a for a in args if not MENTION.match(a)]
+
+
+def registered(user_id):
+    with db() as conn:
+        return conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone() is not None
+
+
+def dev_command(name, **kw):
+    """A prefix-only, hidden, developer-only command."""
+    def wrap(fn):
+        return bot.command(name=name, hidden=True, **kw)(is_dev()(fn))
+    return wrap
+
+
+# ---------------------------------------------------------------------------------------------- battles
+@dev_command("devhelp")
+async def devhelp(ctx):
+    await ctx.send(DEV_HELP)
+
+
+@dev_command("devmon")
+async def devmon(ctx, *args):
+    """`!devmon necrozma-dusk 100 ultranecrozium-z photon-geyser sunsteel-strike`"""
+    from pokebot.custom.tools import give_pokemon
+    target, args = split_target(ctx, args)
+    if not args:
+        await ctx.send("Usage: `!devmon <pokemon> [level] [item] [shiny] [tera:<type>] [moves...]`")
+        return
+    species, level, item, shiny, tera, moves = normalize_name(args[0]), 50, None, False, None, []
+    for raw in args[1:]:
+        token = normalize_name(raw)
+        if raw.isdigit():
+            level = max(1, min(100, int(raw)))
+        elif token == "shiny":
+            shiny = True
+        elif token.startswith("tera"):
+            tera = raw.split(":", 1)[-1].split("=", 1)[-1] if (":" in raw or "=" in raw) else None
+        elif token in ITEMS:
+            item = token
+        else:
+            moves.append(token)
+    if not registered(target.id):
+        await ctx.send(f"**{target.display_name}** isn't registered yet.")
+        return
+    async with ctx.typing():
+        try:
+            poke, slot, box_slot = await give_pokemon(target.id, species, level, moves=moves or None, held_item=item,
+                                                      shiny=shiny, tera_type=tera)
+        except ValueError as err:
+            await ctx.send(f"Could not create it: {err}")
+            return
+    place = f"party slot {slot}" if slot else f"box slot {box_slot}"
+    extra = f" holding **{item_name(item)}**" if item else ""
+    await ctx.send(f"Gave **{poke['name']}** Lv.{poke['level']}{' (shiny)' if shiny else ''}{extra} to "
+                   f"{target.display_name} ({place}). Ability: **{poke['ability']}**. Tera: {poke.get('tera_type')}. "
+                   f"Moves: {', '.join(m['name'] for m in poke['moves'])}.")
+
+
+@dev_command("devitem")
+async def devitem(ctx, *args):
+    target, args = split_target(ctx, args)
+    amount = 1
+    if args and re.fullmatch(r"-?\d+", args[-1]):
+        amount, args = int(args[-1]), args[:-1]
+    slug = find_item_slug(" ".join(args)) if args else None
+    if not slug or not amount:
+        await ctx.send("Usage: `!devitem <item> [amount]` (a negative amount takes items away).")
+        return
+    with db() as conn:
+        if amount > 0:
+            add_item(conn, target.id, slug, amount)
+        elif not remove_item(conn, target.id, slug, -amount):
+            await ctx.send(f"{target.display_name} doesn't have {-amount}x {item_name(slug)}.")
+            return
+        have = conn.execute("SELECT quantity FROM items WHERE user_id = ? AND item_slug = ?", (target.id, slug)).fetchone()
+    await ctx.send(f"{'Gave' if amount > 0 else 'Took'} {abs(amount)}x **{item_name(slug)}** "
+                   f"{'to' if amount > 0 else 'from'} {target.display_name} (now {have['quantity'] if have else 0}).")
+
+
+@dev_command("devcoins")
+async def devcoins(ctx, *args):
+    target, args = split_target(ctx, args)
+    if not args or not re.fullmatch(r"-?\d+", args[0]):
+        await ctx.send("Usage: `!devcoins <amount>` (negative to remove).")
+        return
+    with db() as conn:
+        cur = conn.execute("UPDATE trainers SET coins = MAX(0, coins + ?) WHERE user_id = ?", (int(args[0]), target.id))
+        row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (target.id,)).fetchone()
+    if not cur.rowcount:
+        await ctx.send(f"**{target.display_name}** isn't registered yet.")
+        return
+    await ctx.send(f"{target.display_name} now has **{row['coins']:,}** coins.")
+
+
+@dev_command("devlevel")
+async def devlevel(ctx, *args):
+    target, args = split_target(ctx, args)
+    if len(args) < 2 or not args[0].isdigit() or not args[1].isdigit() or not 1 <= int(args[0]) <= 6:
+        await ctx.send("Usage: `!devlevel <party slot 1-6> <level 1-100>`")
+        return
+    slot, level = int(args[0]), max(1, min(100, int(args[1])))
+    with db() as conn:
+        row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ?", (target.id, slot)).fetchone()
+    if not row:
+        await ctx.send(f"{target.display_name}'s party slot {slot} is empty.")
+        return
+    poke = await pokemon_from_row(row)
+    if not poke:
+        await ctx.send("Couldn't load that Pokemon right now.")
+        return
+    with db() as conn:
+        conn.execute("UPDATE pokedex SET level = ?, exp = ? WHERE user_id = ? AND id = ?",
+                     (level, exp_for_level(poke["growth"], level), target.id, row["id"]))
+    await ctx.send(f"{poke['name']} (slot {slot}) is now Lv.{level}. Its moves stay the same: use `!moves` to change them.")
+
+
+@dev_command("devbattle")
+async def devbattle(ctx, *args):
+    _, args = split_target(ctx, args)
+    if not args:
+        await ctx.send("Usage: `!devbattle <pokemon> [level]`")
+        return
+    species = normalize_name(args[0])
+    level = max(1, min(100, int(args[1]))) if len(args) > 1 and args[1].isdigit() else 50
+    await start_wild_battle(ctx, {"name": "Dev Battle"}, None,
+                            opp_factory=lambda: build_pokemon(species, level=level))
+
+
+# ---------------------------------------------------------------------------------------------- bosses, legendaries, ranked
+@dev_command("resetboss")
+async def resetboss(ctx, *args):
+    target, _ = split_target(ctx, args)
+    spawn = active_spawn()
+    if spawn is None:
+        await ctx.send("There is no boss up right now (`!spawnboss` makes one appear).")
+        return
+    with db() as conn:
+        cur = conn.execute("DELETE FROM boss_attempts WHERE spawn_id = ? AND user_id = ?", (spawn["id"], target.id))
+    await ctx.send(f"{target.display_name} can fight {BOSSES[spawn['boss_key']]['name']} again." if cur.rowcount
+                   else f"{target.display_name} hadn't used their try yet.")
+
+
+@dev_command("spawnlegend")
+async def spawnlegend(ctx, *args):
+    target, _ = split_target(ctx, args)
+    window = legend_window()
+    with db() as conn:
+        conn.execute("DELETE FROM legend_spawns WHERE window = ? AND user_id = ?", (window, target.id))
+        announced = False
+        if ctx.guild is not None:
+            announced = conn.execute("UPDATE legend_channels SET last_window = ? WHERE guild_id = ?",
+                                     (window - 1, ctx.guild.id)).rowcount > 0
+    await ctx.send(f"{target.display_name} gets a fresh legendary for this window: use `!legendary`."
+                   + (" The announcement will be posted again within 30 seconds." if announced else ""))
+
+
+@dev_command("devrank")
+async def devrank(ctx, *args):
+    target, args = split_target(ctx, args)
+    if not args or not args[0].isdigit():
+        await ctx.send("Usage: `!devrank <rating>`")
+        return
+    rating = int(args[0])
+    get_rating(target.id)                                 # creates the row if needed
+    with db() as conn:
+        conn.execute("UPDATE ranked SET rating = ?, peak = MAX(peak, ?) WHERE user_id = ?", (rating, rating, target.id))
+    await ctx.send(f"{target.display_name}'s rating is now **{rating}** ({tier_of(rating)}). Ranked battles are Lv.{RANKED_LEVEL}.")
+
+
+class ConfirmView(LocalizedView):
+    def __init__(self, owner_id, action):
+        super().__init__(timeout=60)
+        self.owner_id, self.action = owner_id, action
+        btn = discord.ui.Button(label="Yes, wipe it", style=discord.ButtonStyle.danger)
+        btn.callback = self.confirm
+        self.add_item(btn)
+
+    async def confirm(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("This isn't yours.")
+            return
+        self.stop()
+        text = self.action()
+        await interaction.response.edit_message(content=text, view=None)
+
+
+def wipe_ranked():
+    with db() as conn:
+        counts = [conn.execute(f"DELETE FROM {t}").rowcount for t in ("ranked", "ranked_matches", "ranked_history")]
+    return f"Ranked wiped: {counts[0]} ratings, {counts[1]} matches and {counts[2]} season records deleted."
+
+
+@dev_command("rankreset")
+async def rankreset(ctx):
+    await ctx.send("This deletes **every** ranked rating, match and past season. Sure?",
+                   view=ConfirmView(ctx.author.id, wipe_ranked))
+
+
+# ---------------------------------------------------------------------------------------------- the bot itself
+async def git(*args):
+    proc = await asyncio.create_subprocess_exec("git", *args, cwd=REPO_DIR, stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.STDOUT)
+    out, _ = await proc.communicate()
+    return proc.returncode, out.decode(errors="replace").strip()
+
+
+def ago(seconds):
+    seconds = int(seconds)
+    d, rest = divmod(seconds, 86400)
+    h, rest = divmod(rest, 3600)
+    m = rest // 60
+    return (f"{d}d " if d else "") + (f"{h}h " if d or h else "") + f"{m}m"
+
+
+@dev_command("status")
+async def status(ctx):
+    from pokebot.cmds.ranked import QUEUE
+    code, version = await git("log", "-1", "--format=%h %s (%cr)")
+    spawn = active_spawn()
+    boss = (f"{BOSSES[spawn['boss_key']]['name']} is up until <t:{spawn['ends_at']}:t>" if spawn
+            else f"next one <t:{next_spawn_time()}:R>")
+    size = os.path.getsize(DB_NAME) / 1_048_576 if os.path.exists(DB_NAME) else 0
+    latency = getattr(bot, "latency", None)
+    ping = f"{round(latency * 1000)} ms" if isinstance(latency, float) and latency == latency else "-"      # NaN before ready
+    lines = [
+        f"**Uptime:** {ago(time.time() - STARTED)}  |  **Latency:** {ping}",
+        f"**Servers:** {len(getattr(bot, 'guilds', []))}  |  **Shards:** {getattr(bot, 'shard_count', None) or 1}",
+        f"**Battles:** {len(saved_battles())} saved, {len(ACTIVE_BATTLES)} trainers in a battle, {len(TRADES)} in a trade",
+        f"**Ranked queue:** {len(QUEUE)}",
+        f"**World boss:** {boss}",
+        f"**Database:** {size:.1f} MB",
+        f"**Version:** {version if code == 0 else 'unknown'}",
+    ]
+    await ctx.send("\n".join(lines))
+
+
+def who(user_id):
+    """A trainer's name for dev listings (no @mention, so nobody gets pinged)."""
+    user = bot.get_user(user_id) if hasattr(bot, "get_user") else None
+    return f"{user.display_name} ({user_id})" if user else str(user_id)
+
+
+def battle_rows():
+    return list(saved_battles())
+
+
+@dev_command("battles")
+async def battles(ctx, action: str = None, number: str = None):
+    rows = battle_rows()
+    if action in ("cancel", "end", "stop"):
+        if not number or not number.isdigit() or not 1 <= int(number) <= len(rows):
+            await ctx.send("Usage: `!battles cancel <number from !battles>`")
+            return
+        row = rows[int(number) - 1]
+        users = cancel_battle(row["battle_key"], row["user_ids"])
+        await ctx.send(f"Battle {number} ({row['kind']}) ended. Freed: {', '.join(who(u) for u in users) or 'nobody'}.")
+        return
+    if not rows:
+        await ctx.send("No battles in progress.")
+        return
+    import json
+    out = []
+    for i, row in enumerate(rows, start=1):
+        users = " vs ".join(who(u) for u in json.loads(row["user_ids"] or "[]"))
+        live = "live" if row["battle_key"] in LIVE_BATTLES else "saved only"
+        out.append(f"`{i}.` **{row['kind']}** {users} - last turn {ago(time.time() - row['updated_at'])} ago ({live})")
+    await ctx.send("\n".join(out[:25]) + "\n`!battles cancel <n>` ends one.")
+
+
+def cancel_battle(key, user_ids_json):
+    """Ends a battle for good: the live view stops, the save is deleted and its trainers are free again."""
+    import json
+    view = LIVE_BATTLES.pop(key, None)
+    if view is not None:
+        view.over = True
+        for stop in (getattr(view, "cancel_timer", None), view.stop):
+            try:
+                if stop:
+                    stop()
+            except Exception as e:
+                LOGGER.warning("Stopping a battle view: %s", e)
+        for panel in getattr(view, "__dict__", {}).get("panels", {}).values():
+            panel.stop()
+    drop_key(key)
+    users = json.loads(user_ids_json or "[]")
+    ACTIVE_BATTLES.difference_update(users)
+    return users
+
+
+@dev_command("reload")
+async def reload(ctx, mode: str = None):
+    code, before = await git("rev-parse", "--short", "HEAD")
+    code, out = await git("pull", "--ff-only")
+    if code != 0:
+        await ctx.send(f"`git pull` failed, nothing restarted:\n```{out[-1500:]}```")
+        return
+    _, after = await git("rev-parse", "--short", "HEAD")
+    if before == after and mode != "force":
+        await ctx.send("Already up to date - nothing to reload (`!reload force` restarts anyway).")
+        return
+    _, changed = await git("diff", "--name-only", before, after) if before != after else (0, "")
+    if "requirements.txt" in changed.split():
+        proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt",
+                                                    cwd=REPO_DIR)
+        await proc.wait()
+    await ctx.send(f"Updated {before} -> {after}. Restarting now; battles in progress come back in a moment.")
+    LOGGER.info("Restarting after !reload (%s -> %s)", before, after)
+    await asyncio.sleep(1)
+    os.execv(sys.executable, [sys.executable, "-m", "pokebot"])

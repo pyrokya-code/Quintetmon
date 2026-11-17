@@ -269,7 +269,16 @@ async def boss_cmd(ctx, *, slot: str = None):
 @bot.command(name="spawnboss", hidden=True)          # prefix only, like !give
 @is_dev()
 async def spawnboss_cmd(ctx, key: str = None):
-    """Developer only: a boss appears now (`!spawnboss [boss key]`)."""
+    """Developer only: a boss appears now (`!spawnboss [boss key]`), or `!spawnboss end` removes the current one."""
+    if key in ("end", "stop", "remove"):
+        spawn = active_spawn()
+        if spawn is None:
+            await ctx.send("There is no boss up right now.")
+            return
+        with db() as conn:
+            conn.execute("UPDATE boss_spawns SET ends_at = ? WHERE id = ?", (int(time.time()), spawn["id"]))
+        await ctx.send(f"{BOSSES[spawn['boss_key']]['name']} left. Battles already started can still be finished.")
+        return
     if key and key not in BOSSES:
         await ctx.send(f"Unknown boss. Bosses: {', '.join(BOSSES)}")
         return
