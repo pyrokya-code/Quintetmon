@@ -157,6 +157,14 @@ def use_attack(att, dfn, move, log, field):
             s["reflect"] = s["light-screen"] = s["aurora-veil"] = 0
             log.append(f"{who} shattered the barriers!")
 
+    if slug == "spectral-thief":
+        stolen = {k: v for k, v in dfn["stat_stages"].items() if v > 0}
+        if stolen:
+            for k, v in stolen.items():
+                att["stat_stages"][k] = min(6, att["stat_stages"][k] + v)
+                dfn["stat_stages"][k] = 0
+            log.append(f"{who} stole the target's boosted stats!")
+
     powers = THREE_HIT_POWER_INCREASE_MOVES.get(slug)
     if powers:
         n_hits = len(powers)

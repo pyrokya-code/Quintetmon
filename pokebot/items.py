@@ -5,7 +5,7 @@ from __future__ import annotations
 from pokebot.api import normalize_name
 from pokebot.database import db
 from pokebot.gamedata import (
-    ALL_TYPE_NAMES, MEGA_STONES, MEGA_STONE_PRICE, NATURES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
+    ALL_TYPE_NAMES, MEGA_STONES, MEGA_STONE_PRICE, NATURES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
 )
 
 
@@ -191,6 +191,19 @@ for _slug, _d in STONE_ITEMS.items():
 
 for _slug, _d in TRAINING_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "training"}
+
+
+# Signature held items that are not sold (bosses carry them; a player who gets one can !hold it)
+for _slug, _type in PLATES.items():
+    HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 0, "not_for_sale": True,
+                         "desc": f"Arceus becomes {_type} type (Multitype) and Judgment turns {_type}; {_type} moves x1.2."}
+    ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
+del _type
+for _slug, _desc in (("rusted-sword", "Zacian's sword: it fights in its Crowned form."),
+                     ("rusted-shield", "Zamazenta's shield: it fights in its Crowned form.")):
+    HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 0, "not_for_sale": True, "desc": _desc}
+    ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
+del _desc
 
 
 del _slug, _d

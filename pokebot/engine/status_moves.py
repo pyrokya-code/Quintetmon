@@ -34,7 +34,7 @@ from pokebot.engine.core import (
 )
 from pokebot.engine.execution import reach_target, use_attack
 from pokebot.engine.restrictions import can_act, cancel_charge, try_protect
-from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, SIDE_TURNS, STAGE_KEYS, WEATHER_NAMES
+from pokebot.gamedata import CHOICE_ITEMS, GENDER_FEMALE, GENDER_MALE, SIDE_TURNS, STAGE_KEYS, WEATHER_NAMES
 from pokebot.movedata import CHARGE_BOOSTS, DANCE_MOVES, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, spend_pp
 
 
@@ -430,6 +430,8 @@ def execute_move(att, dfn, move, log, field):
             return
     cancel_charge(att)
     att["last_move"] = slug
+    if it(att) in CHOICE_ITEMS and not att.get("choice_lock") and slug != "struggle":
+        att["choice_lock"] = slug
 
     if move.get("first_turn_only") and att["turns_out"] > 0:
         log.append(f"{who} used {move['name']}... But it failed!")

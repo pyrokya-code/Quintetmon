@@ -21,7 +21,7 @@ from pokebot.engine.core import (
 )
 from pokebot.engine.damage import confusion_damage
 from pokebot.engine.stats import accuracy_stage_mult, get_type_multiplier
-from pokebot.gamedata import CRIT_CHANCES
+from pokebot.gamedata import CHOICE_ITEMS, CRIT_CHANCES
 from pokebot.items import BERRY_TRIGGER_ITEMS, item_name
 from pokebot.movedata import SEMI_INV_HITS, THAW_MOVES, pp_left
 
@@ -183,6 +183,8 @@ def usable_moves(p):
     ok = [m for m in p["moves"] if not move_blocker(p, m) and pp_left(p, m) > 0]      # a move with no PP left can't be picked
     if it(p) == "assault-vest":
         ok = [m for m in ok if m["class"] != "status"]
+    if it(p) in CHOICE_ITEMS and p.get("choice_lock"):       # Choice Band / Specs / Scarf: locked until it switches out
+        ok = [m for m in ok if m["slug"] == p["choice_lock"]]
     return ok or [STRUGGLE]
 
 

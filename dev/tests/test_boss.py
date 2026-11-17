@@ -1,0 +1,207 @@
+"""World bosses: the Showdown parser, the new engine mechanics (plates, Judgment, Spectral Thief, Choice lock, trainer
+switching), level 110, the boss battle AI and rewards, spawns, one try per trainer and !boss."""
+import asyncio, random, time
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import api
+from pokebot import bosses as B
+from pokebot.bot import bot
+from pokebot.builder import build_pokemon
+from pokebot.engine.ai import new_field
+from pokebot.engine.core import FORCE_EVENT, PIVOT_EVENT, can_pivot, force_out, move_type_for, reset_volatile
+from pokebot.engine.damage import calc_damage
+from pokebot.engine.execution import use_attack
+from pokebot.engine.restrictions import usable_moves
+from pokebot.movedata import make_move
+
+LOOP = asyncio.new_event_loop()
+def run(coro): return LOOP.run_until_complete(coro)
+
+# ---- the Showdown parser, on the real paste ----
+team = B.parse_showdown(B.BOSSES["primordial-champion"]["team"])
+assert [m["species"] for m in team] == ["Groudon-Primal", "Yveltal", "Arceus-Ground", "Zacian-Crowned", "Marshadow", "Kyogre-Primal"]
+g, arc, ky = team[0], team[2], team[5]
+assert g["item"] == "Red Orb" and g["ability"] == "Drought" and g["tera_type"] == "Ground" and g["nature"] == "Relaxed"
+assert g["evs"] == {"hp": 248, "attack": 0, "defense": 68, "special-attack": 0, "special-defense": 192, "speed": 0}
+assert g["moves"] == ["stealth-rock", "precipice-blades", "rock-tomb", "overheat"]
+assert arc["ivs"]["attack"] == 0 and arc["ivs"]["speed"] == 31 and team[1]["moves"][2] == "u-turn"
+assert ky["tera_type"] is None and ky["moves"] == ["calm-mind", "rest", "scald", "ice-beam"]
+assert [B.species_slug(m["species"]) for m in team] == ["groudon", "yveltal", "arceus", "zacian-crowned", "marshadow", "kyogre"]
+nick = B.parse_showdown("Sparky (Pikachu) (F) @ Light Ball\nAbility: Static\n- Thunderbolt")[0]
+assert nick["species"] == "Pikachu" and nick["gender"] == "F" and nick["item"] == "Light Ball"
+print("parser ok")
+
+# ---- level 110 only when asked ----
+assert run(build_pokemon("pikachu", level=110))["level"] == 100
+assert run(build_pokemon("pikachu", level=110, level_cap=110))["level"] == 110
+print("level ok")
+
+# ---- plates, Multitype, Judgment ----
+species(493, "arceus", ["Normal"], [120, 120, 120, 120, 120, 120], abil=("Multitype",))
+for slug, typ, power, cls in (("judgment", "Normal", 100, "special"), ("earthquake", "Ground", 100, "physical"),
+                              ("spectral-thief", "Ghost", 90, "physical"), ("u-turn", "Bug", 70, "physical")):
+    api.MOVE_CACHE[slug] = make_move(slug=slug, name=slug.replace("-", " ").title(), power=power, type=typ, **{"class": cls})
+api.MOVE_CACHE["u-turn"]["pivot"] = True
+arceus = run(build_pokemon("arceus", level=100, ability="Multitype", held_item="earth-plate", moves=["judgment"]))
+assert arceus["types"] == ["Ground"] and move_type_for(arceus, api.MOVE_CACHE["judgment"]) == "Ground"
+assert run(build_pokemon("arceus", level=100, ability="Multitype"))["types"] == ["Normal"]
+foe = run(build_pokemon("hariyama", level=50)); foe["current_hp"] = foe["max_hp"] = 9999
+holder, plain = run(build_pokemon("hariyama", level=50, nature="Hardy")), run(build_pokemon("hariyama", level=50, nature="Hardy"))
+holder["held_item"] = "earth-plate"
+for p in (holder, plain):
+    p["attack"] = 200
+random.seed(3); a = calc_damage(holder, foe, api.MOVE_CACHE["earthquake"])[0]
+random.seed(3); b = calc_damage(plain, foe, api.MOVE_CACHE["earthquake"])[0]
+assert a > b, (a, b)                                       # the plate powers its type's moves
+print("plates ok")
+
+# ---- Spectral Thief steals raised stats ----
+thief = run(build_pokemon("gengar", level=50)); target = run(build_pokemon("hariyama", level=50))
+target["current_hp"] = target["max_hp"] = 9999; target["stat_stages"]["atk"] = 2; target["stat_stages"]["spe"] = -1
+log = []; use_attack(thief, target, api.MOVE_CACHE["spectral-thief"], log, new_field([thief], target))
+assert thief["stat_stages"]["atk"] == 2 and target["stat_stages"]["atk"] == 0 and target["stat_stages"]["spe"] == -1
+assert "Gengar stole the target's boosted stats!" in log, log
+print("spectral thief ok")
+
+# ---- Choice items lock the holder into its first move until it switches out ----
+from pokebot.engine.status_moves import execute_move
+sc = run(build_pokemon("pikachu", level=50, moves=["thunderbolt", "tackle"])); sc["held_item"] = "choice-scarf"
+dummy = run(build_pokemon("hariyama", level=50)); dummy["current_hp"] = dummy["max_hp"] = 9999
+assert len(usable_moves(sc)) == 2
+execute_move(sc, dummy, api.MOVE_CACHE["thunderbolt"], [], new_field([sc], dummy))
+assert [m["slug"] for m in usable_moves(sc)] == ["thunderbolt"]
+reset_volatile(sc)
+assert len(usable_moves(sc)) == 2
+print("choice lock ok")
+
+# ---- a trainer opponent switches instead of fleeing ----
+f = new_field([foe], target); target["side"] = "opp"; f["parties"]["opp"] = [target, run(build_pokemon("gengar", level=5))]
+assert force_out(target, [], f) and "wild_fled" in f["events"]
+f = new_field([foe], target); f["parties"]["opp"] = [target, run(build_pokemon("gengar", level=5))]; f["trainer"] = True
+assert force_out(target, [], f) and FORCE_EVENT["opp"] in f["events"] and can_pivot(f, target)
+print("trainer ok")
+
+# ---- the boss battle: AI sends its best answer, U-turn, Tera once, rewards ----
+B.BOSSES["test-boss"] = {"name": "Test Boss", "level": 110, "coins": 50_000, "team": """
+Gengar @ Life Orb
+Ability: Cursed Body
+Tera Type: Ghost
+EVs: 252 SpA / 252 Spe
+Timid Nature
+- Tackle
+- U-turn
+
+Alakazam
+Ability: Magic Guard
+Tera Type: Psychic
+- Tackle
+
+Hariyama
+Ability: Guts
+- Tackle
+"""}
+boss_team = run(B.build_boss_team("test-boss"))
+assert [p["level"] for p in boss_team] == [110, 110, 110] and all(p["is_boss"] for p in boss_team)
+from pokebot.views.boss_battle import BossBattleView
+from pokebot.views import wild_battle as WB
+async def no_file(self, *a, **k): return None
+WB.BattleView.render_file = no_file
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (401, 'Bea', 0)")
+    c.execute("INSERT INTO boss_attempts (spawn_id, user_id, status) VALUES (999, 401, 'fought')")
+user = Obj(id=401, name="Bea", display_name="Bea", mention="<@401>")
+me = run(build_pokemon("pikachu", level=100, moves=["thunderbolt", "tackle"])); me["current_hp"] = me["max_hp"] = 9999
+view = BossBattleView(user, [me], boss_team, "test-boss", 999, route_name="World boss: Test Boss"); view.message = None
+assert view.field["trainer"] and [b.label for b in view.children][-1] == "Give up"
+assert not any(b.label == "Catch" for b in view.children)
+
+# the AI Terastallizes once, when its move is of its Tera Type
+view.opp["tera_type"] = "Normal"
+moves_before, view.opp["moves"] = view.opp["moves"], [api.MOVE_CACHE["tackle"]]      # only a Normal move: it will Tera
+log = []; move = view.opponent_move(log)
+view.opp["moves"] = moves_before
+assert view.ai_tera_used and view.opp["terastallized"] and "Gengar terastallized into the Normal type!" in log, (move, log)
+log = []; view.opponent_move(log); assert log == []
+
+# U-turn: the AI's best pick comes in
+view.field["events"].add(PIVOT_EVENT["opp"])
+log = []; view.handle_events(log)
+assert view.opp is not boss_team[0] and any(l.startswith("Test Boss sent out") for l in log), log
+
+
+class Inter:
+    def __init__(self): self.id = 1; self.user = user; self.response = self; self.followup = self; self.data = {}
+    async def defer(self, **k): pass
+    async def send(self, *a, **k): pass
+    async def edit_original_response(self, **k): pass
+
+
+# knock them all out: each faint brings the next one, the last one pays
+for p in boss_team:
+    p["current_hp"] = 0 if p is view.opp else p["current_hp"]
+run(view.resolve(Inter(), []))
+assert not view.over and view.opp["current_hp"] > 0
+for p in boss_team:
+    p["current_hp"] = 0
+run(view.resolve(Inter(), []))
+assert view.over and view.won
+with db() as c:
+    coins = c.execute("SELECT coins FROM trainers WHERE user_id = 401").fetchone()["coins"]
+    items = {r["item_slug"] for r in c.execute("SELECT item_slug FROM items WHERE user_id = 401 AND quantity > 0")}
+    status = c.execute("SELECT status FROM boss_attempts WHERE spawn_id = 999 AND user_id = 401").fetchone()["status"]
+assert coins == 50_000 and items & set(B.REWARD_ITEMS) and status == "won", (coins, items, status)
+assert view.log[-1].startswith("You defeated Test Boss! You got 50,000 coins and a ")
+print("boss battle ok")
+
+# ---- spawns, one try, !boss ----
+from pokebot.cmds import boss as C
+day = 86400
+t = C.next_spawn_time(now=1_000_000)
+assert 1_000_000 < t <= 1_000_000 - 1_000_000 % day + 2 * day and C.next_spawn_time(now=1_000_000) == t     # planned once
+assert C.active_spawn(now=t - 1) is None
+spawn = C.spawn_boss(now=t, key="test-boss")
+assert C.active_spawn(now=t + 60)["id"] == spawn["id"] and C.active_spawn(now=t + C.BOSS_DURATION) is None
+with db() as c: nxt = int(c.execute("SELECT value FROM boss_meta WHERE key = 'next_spawn'").fetchone()["value"])
+assert t - t % day + day <= nxt < t - t % day + 2 * day                      # tomorrow, at a random time
+assert C.claim_attempt(spawn["id"], 401) and not C.claim_attempt(spawn["id"], 401)
+C.give_attempt_back(spawn["id"], 401); assert C.claim_attempt(spawn["id"], 401)
+C.give_attempt_back(spawn["id"], 401)
+
+
+class Ctx:
+    def __init__(self, uid): self.author = Obj(id=uid, name="t", display_name="t"); self.guild = None; self.interaction = None; self.sent = []
+    async def send(self, content=None, **kw): self.sent.append((content, kw))
+
+
+real_time = C.time.time
+C.time.time = lambda: t + 60                                # the boss is up
+boss = bot.get_command("boss").callback
+ctx = Ctx(401); run(boss(ctx))
+e, view_b = ctx.sent[0][1]["embed"], ctx.sent[0][1]["view"]
+assert e.title == "World boss: Test Boss" and e.fields[0].value == "Gengar, Alakazam, Hariyama" and view_b.children[0].label == "Fight!"
+started = []
+async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
+    started.append(route["name"]); return False
+C.start_wild_battle = fake_start
+
+
+class FightInter:
+    def __init__(self): self.user = user; self.channel = Obj(id=7); self.guild = None; self.response = self; self.said = []
+    async def edit_message(self, **k): self.said.append(k)
+    async def send_message(self, *a, **k): self.said.append(a)
+
+
+run(view_b.fight(FightInter()))
+assert started == ["World boss: Test Boss"] and C.attempt_status(spawn["id"], 401) is None     # failed start: try given back
+C.claim_attempt(spawn["id"], 401)
+ctx = Ctx(401); run(boss(ctx)); assert ctx.sent[0][0] == "You already used your try against this boss."
+C.time.time = lambda: t + C.BOSS_DURATION + 5                 # gone
+ctx = Ctx(401); run(boss(ctx)); assert ctx.sent[0][0].startswith("There is no world boss right now. The next one appears <t:")
+C.time.time = real_time
+assert bot.get_command("spawnboss").hidden
+from pokebot.i18n import tr
+assert tr("World boss: Test Boss", "es") == "Jefe mundial: Test Boss" and tr("Give up", "es") == "Rendirse"
+print("BOSS TESTS PASSED")

@@ -269,6 +269,10 @@ class BattleView(LocalizedView):
             await interaction.response.edit_message(view=self)
         return callback
 
+    def opponent_move(self, log):
+        """The move the opponent answers with this turn (bosses override it to also decide on Terastallizing)."""
+        return choose_ai_move(self.opp, self.player, self.field)
+
     def make_tera_callback(self, turn):
         async def callback(interaction):
             if interaction.user.id != self.owner.id:
@@ -471,7 +475,7 @@ class BattleView(LocalizedView):
                     self.tera_used = True
                     terastallize(self.player, log, self.field)
                 self.mega_armed = self.tera_armed = False
-                play_turn(self.player, self.opp, move, choose_ai_move(self.opp, self.player, self.field), log, self.field)
+                play_turn(self.player, self.opp, move, self.opponent_move(log), log, self.field)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return

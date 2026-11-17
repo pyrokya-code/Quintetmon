@@ -1,0 +1,173 @@
+"""A world boss battle: the player's party against a boss trainer's team, played by the AI (bosses.py holds the teams).
+
+It is the wild battle screen (moves, Mega / Tera, switching) with a trainer on the other side: when a boss Pokemon faints
+the AI sends the one that matches up best against the player's active Pokemon, it pivots with U-turn and is dragged out by
+Roar like a trainer, and it Terastallizes once, the first time a Pokemon is about to use a move of its Tera Type. Winning
+pays the boss's coins and a rare item; giving up or blacking out uses up the try. No EXP: it is a challenge, not training.
+"""
+
+from __future__ import annotations
+
+import random
+
+import discord
+
+from pokebot.battle_items import apply_on_entry_item
+from pokebot.battle_store import resumable
+from pokebot.bosses import BOSSES, REWARD_ITEMS
+from pokebot.database import db
+from pokebot.engine.ai import ai_score, choose_ai_move, describe_field, trim_log
+from pokebot.engine.core import (
+    FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, can_tera, move_type_for, on_switch_out, refresh_gas,
+    reset_volatile, terastallize,
+)
+from pokebot.engine.restrictions import apply_hazards, usable_moves
+from pokebot.engine.turn import resume_turn
+from pokebot.items import add_item, item_name
+from pokebot.views.wild_battle import BattleView
+
+
+@resumable("boss")
+class BossBattleView(BattleView):
+    PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "won")
+
+    def __init__(self, owner, party, team, boss_key, spawn_id, route_name=None):
+        self.team, self.boss_key, self.spawn_id = team, boss_key, spawn_id
+        self.ai_tera_used, self.won = False, False
+        super().__init__(owner, party, team[0], route_name=route_name)
+        for p in team:
+            p["side"] = "opp"
+        self.field["parties"]["opp"] = list(team)
+        self.field["trainer"] = True                     # the opponent switches like a trainer (no fleeing)
+        self.field["names"] = {"player": "your", "opp": "the boss's"}
+
+    @property
+    def boss(self):
+        return BOSSES[self.boss_key]
+
+    # ---- the screen ------------------------------------------------------------------------------------
+    def build_components(self):
+        self.clear_items()
+        if self.over:
+            return
+        if self.must_switch:
+            self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
+            return
+        self.add_move_buttons()
+        if self.switch_options():
+            self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 2)
+        self.public_button("Give up", discord.ButtonStyle.danger, self.flee_callback, 3)
+
+    def make_embed(self):
+        p, o = self.player, self.opp
+        embed = discord.Embed(title=f"{p['name']} vs {o['label']}", color=discord.Color.dark_red())
+        embed.set_author(name=f"World boss: {self.boss['name']}")
+        embed.set_image(url=f"attachment://{self.filename}")
+        embed.add_field(name="Battle Log", value=f"```{trim_log(self.log)[-1000:]}```", inline=False)
+        conditions = describe_field(self.field)
+        if conditions:
+            embed.add_field(name="Field", value=conditions, inline=False)
+        marks = lambda team: " ".join("O" if x["current_hp"] > 0 else "X" for x in team)
+        embed.set_footer(text=f"Party: {marks(self.party)}   |   Boss: {marks(self.team)}")
+        return embed
+
+    # ---- the AI ------------------------------------------------------------------------------------------
+    def opponent_move(self, log):
+        """The AI's move; it Terastallizes once, when a Pokemon is about to use a damaging move of its Tera Type."""
+        move = choose_ai_move(self.opp, self.player, self.field)
+        if not self.ai_tera_used and can_tera(self.opp) and move.get("class") != "status" \
+                and move_type_for(self.opp, move, self.field) == self.opp["tera_type"]:
+            self.ai_tera_used = True
+            terastallize(self.opp, log, self.field)
+        return move
+
+    def best_next(self):
+        """The boss Pokemon (not the active one) whose best move scores highest against the player's active Pokemon."""
+        alive = [p for p in self.team if p is not self.opp and p["current_hp"] > 0]
+        if not alive:
+            return None
+
+        def score(p):
+            return max((ai_score(p, self.player, m, self.field) for m in usable_moves(p)), default=0)
+        return max(alive, key=score)
+
+    def ai_send(self, nxt, log, dragged=False):
+        old = self.opp
+        if old["current_hp"] > 0:
+            on_switch_out(old)
+            reset_volatile(old)
+            if not dragged:
+                log.append(f"{self.boss['name']} withdrew {old['label']}!")
+        self.opp = nxt
+        self.field["active"]["opp"] = nxt
+        reset_volatile(nxt)
+        log.append(f"{nxt['label']} was dragged out!" if dragged else f"{self.boss['name']} sent out {nxt['label']}!")
+        refresh_gas(self.field)
+        apply_hazards(nxt, self.field, log)
+        if nxt["current_hp"] > 0:
+            apply_on_entry_abilities(nxt, self.player, log, self.field)
+            apply_on_entry_item(nxt, self.field, log)
+
+    def handle_events(self, log):
+        ev = self.field["events"]
+        for _ in range(4):                               # a resumed turn can raise new events: handle them in order
+            if FORCE_EVENT["opp"] in ev:                 # Roar / Whirlwind / Dragon Tail on the boss: a random one comes in
+                ev.discard(FORCE_EVENT["opp"])
+                others = [p for p in self.team if p is not self.opp and p["current_hp"] > 0]
+                if others and self.opp["current_hp"] > 0 and self.player["current_hp"] > 0:
+                    self.ai_send(random.choice(others), log, dragged=True)
+            if PIVOT_EVENT["opp"] in ev:                 # the boss used U-turn: its pick comes in and the turn goes on
+                ev.discard(PIVOT_EVENT["opp"])
+                nxt = self.best_next()
+                if nxt is not None and self.opp["current_hp"] > 0:
+                    self.ai_send(nxt, log)
+                    if self.field["turn_open"]:
+                        resume_turn(self.player, self.opp, log, self.field)
+                        continue
+            break
+        return super().handle_events(log)
+
+    # ---- how it ends ---------------------------------------------------------------------------------------
+    async def resolve(self, interaction, log):
+        if self.opp["current_hp"] <= 0:
+            log.append(f"{self.opp['label']} fainted!")
+            nxt = self.best_next()
+            if nxt is None:
+                self.pay_victory(log)
+            elif self.player["current_hp"] > 0 or any(x["current_hp"] > 0 for x in self.party):
+                self.ai_send(nxt, log)
+        if not self.over:
+            p = self.player
+            if p["current_hp"] <= 0:
+                log.append(f"{p['name']} fainted!")
+                if any(x["current_hp"] > 0 for x in self.party):
+                    self.must_switch = True
+                    log.append("Choose your next Pokemon!")
+                else:
+                    self.over = True
+                    log.append(f"You have no more Pokemon able to battle... {self.boss['name']} wins this time.")
+            elif PIVOT_EVENT["player"] in self.field["events"]:
+                self.must_switch = True
+                log.append("Choose the Pokemon to switch in!")
+        self.log = log
+        await self.refresh(interaction)
+
+    def pay_victory(self, log):
+        self.over, self.won = True, True
+        coins = self.boss["coins"]
+        item = random.choice(REWARD_ITEMS)
+        with db() as conn:
+            conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
+            add_item(conn, self.owner.id, item, 1)
+            conn.execute("UPDATE boss_attempts SET status = 'won' WHERE spawn_id = ? AND user_id = ?",
+                         (self.spawn_id, self.owner.id))
+        log.append(f"You defeated {self.boss['name']}! You got {coins:,} coins and a {item_name(item)}!")
+
+    async def flee_callback(self, interaction):
+        """Giving up ends the battle; the try is spent."""
+        if not await self.begin(interaction):
+            return
+        async with self.lock:
+            self.log = [f"You gave up against {self.boss['name']}."]
+            self.over = True
+            await self.refresh(interaction)

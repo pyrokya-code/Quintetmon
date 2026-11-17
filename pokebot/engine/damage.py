@@ -25,6 +25,7 @@ from pokebot.engine.core import (
     wx,
 )
 from pokebot.engine.stats import TYPE_CHART, get_stage_multiplier, get_type_multiplier
+from pokebot.gamedata import PLATES
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 from pokebot.items import SPEED_HALVING_ITEMS
 from pokebot.movedata import SOUND_MOVES
@@ -299,7 +300,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         pm *= 1.25 if att["gender"] == dfn["gender"] else 0.75
     if att.get("charged") and mtype == "Electric":
         pm *= 2.0
-    if TYPE_BOOST_ITEMS.get(it(att)) == mtype:
+    if TYPE_BOOST_ITEMS.get(it(att)) == mtype or PLATES.get(it(att)) == mtype:
         pm *= 1.2
     if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
         pm *= 1.5

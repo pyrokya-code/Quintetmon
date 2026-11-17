@@ -116,6 +116,13 @@ OTHER_SCHEMAS = (
     "CREATE TABLE IF NOT EXISTS ranked_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     # rewards: !vote (top.gg, every 12 h) and !daily (every 24 h, with a legendary that waits for the trainer)
     "CREATE TABLE IF NOT EXISTS vote_claims (user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, total INTEGER DEFAULT 0)",
+    # world bosses (see cmds/boss.py): each appearance, each trainer's one try, the next planned appearance
+    """CREATE TABLE IF NOT EXISTS boss_spawns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, boss_key TEXT NOT NULL, started_at INTEGER NOT NULL, ends_at INTEGER NOT NULL,
+        announced INTEGER DEFAULT 0)""",
+    """CREATE TABLE IF NOT EXISTS boss_attempts (
+        spawn_id INTEGER NOT NULL, user_id INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY (spawn_id, user_id))""",
+    "CREATE TABLE IF NOT EXISTS boss_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     """CREATE TABLE IF NOT EXISTS daily_claims (
         user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, legend_id INTEGER, legend_status TEXT, total INTEGER DEFAULT 0)""",
 )
