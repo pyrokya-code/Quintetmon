@@ -25,6 +25,9 @@ for slug, typ, power, cls, extra in (
         ("recover", "Normal", 0, "status", {"effect": "heal", "arg": 0.5}),
         ("reflect", "Psychic", 0, "status", {"effect": "screen", "arg": "reflect"})):
     api.MOVE_CACHE[slug] = make_move(slug=slug, name=slug.replace("-", " ").title(), power=power, type=typ, **{"class": cls}, **extra)
+api.MOVE_CACHE["swords-dance"] = make_move(slug="swords-dance", name="Swords Dance", power=0, type="Normal", effect="stats",
+                                           stat_changes=[{"stat": "atk", "change": 2}], stat_target="user", target="user",
+                                           **{"class": "status"})
 M = api.MOVE_CACHE
 
 
@@ -106,6 +109,15 @@ t = time.perf_counter(); deep = picks(f, M["close-combat"], turns=BOSS_TURNS); t
 assert all(p[0] == "reflect" for p in deep), deep
 assert took < 1.5, took
 print("9-turn plan ok")
+
+# ---- 8. the fastest way to win: when the player's team can't stop it, Swords Dance first if it wins sooner (each hit
+# then OHKOs instead of 2HKOing), but no setup when its attack already OHKOs everything (setting up would only be slower) ----
+def sweep(level):
+    return battle([mon("pidgeot", ["splash"], "player", level=level) for _ in range(3)],
+                  [mon("hariyama", ["swords-dance", "close-combat"], "opp")])
+assert all(p[0] == "swords-dance" for p in picks(sweep(50), M["splash"], turns=BOSS_TURNS)), picks(sweep(50), M["splash"], turns=BOSS_TURNS)
+assert all(p[0] == "close-combat" for p in picks(sweep(40), M["splash"], turns=BOSS_TURNS)), picks(sweep(40), M["splash"], turns=BOSS_TURNS)
+print("fastest win ok")
 
 # ---- weather rocks and Terrain Extender: 8 turns when the Pokemon that starts it holds the right one ----
 holder = mon("pikachu", ["tackle"], "opp", held_item="damp-rock")
