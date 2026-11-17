@@ -649,19 +649,28 @@ def apply_stat_changes(att, dfn, move, log, field, reached=True, serene=1, shiel
     change_stages(att, tgt, move["stat_changes"], log, field)
 
 
-def set_weather(field, w, log, text, turns=5, primal=None):
+WEATHER_ROCKS = {"rain": "damp-rock", "sun": "heat-rock", "sand": "smooth-rock", "snow": "icy-rock"}
+
+
+def set_weather(field, w, log, text, turns=5, primal=None, setter=None):
+    """`setter` is the Pokemon that started it: holding the matching rock makes ordinary weather last 8 turns."""
     if field.get("primal") and not primal:
         return False                        # primal weather can't be replaced by ordinary weather
     if field.get("weather") == w and field.get("primal") == primal:
         return False
+    if setter is not None and not primal and it(setter) == WEATHER_ROCKS.get(w):
+        turns = 8
     field["weather"], field["weather_turns"], field["primal"] = w, turns, primal
     log.append(text)
     return True
 
 
-def set_terrain(field, t, log, text, turns=5):
+def set_terrain(field, t, log, text, turns=5, setter=None):
+    """A `setter` holding Terrain Extender makes the terrain last 8 turns."""
     if field.get("terrain") == t:
         return False
+    if setter is not None and it(setter) == "terrain-extender":
+        turns = 8
     field["terrain"], field["terrain_turns"] = t, turns
     log.append(text)
     return True
@@ -737,9 +746,9 @@ def apply_on_entry_abilities(att, dfn, log, field):
                 s[k] = 0
         log.append(f"{who}'s Screen Cleaner removed all screens!")
     elif hab == "drizzle":
-        set_weather(field, "rain", log, f"{who}'s Drizzle made it rain!")
+        set_weather(field, "rain", log, f"{who}'s Drizzle made it rain!", setter=att)
     elif hab in ("drought", "orichalcum-pulse"):
-        set_weather(field, "sun", log, f"{who}'s {att['ability']} made the sunlight fierce!")
+        set_weather(field, "sun", log, f"{who}'s {att['ability']} made the sunlight fierce!", setter=att)
     elif hab == "desolate-land":
         set_weather(field, "sun", log, f"{who}'s Desolate Land made the sunlight extremely harsh!", turns=999, primal="sun")
     elif hab == "primordial-sea":
@@ -747,17 +756,17 @@ def apply_on_entry_abilities(att, dfn, log, field):
     elif hab == "delta-stream":
         set_weather(field, "wind", log, f"{who}'s Delta Stream created mysterious strong winds!", turns=999, primal="wind")
     elif hab == "sand-stream":
-        set_weather(field, "sand", log, f"{who}'s Sand Stream whipped up a sandstorm!")
+        set_weather(field, "sand", log, f"{who}'s Sand Stream whipped up a sandstorm!", setter=att)
     elif hab == "snow-warning":
-        set_weather(field, "snow", log, f"{who}'s Snow Warning made it snow!")
+        set_weather(field, "snow", log, f"{who}'s Snow Warning made it snow!", setter=att)
     elif hab in ("electric-surge", "hadron-engine"):
-        set_terrain(field, "electric", log, f"{who}'s {att['ability']} set Electric Terrain!")
+        set_terrain(field, "electric", log, f"{who}'s {att['ability']} set Electric Terrain!", setter=att)
     elif hab == "grassy-surge":
-        set_terrain(field, "grassy", log, f"{who}'s {att['ability']} set Grassy Terrain!")
+        set_terrain(field, "grassy", log, f"{who}'s {att['ability']} set Grassy Terrain!", setter=att)
     elif hab == "psychic-surge":
-        set_terrain(field, "psychic", log, f"{who}'s Psychic Surge set Psychic Terrain!")
+        set_terrain(field, "psychic", log, f"{who}'s Psychic Surge set Psychic Terrain!", setter=att)
     elif hab == "misty-surge":
-        set_terrain(field, "misty", log, f"{who}'s Misty Surge set Misty Terrain!")
+        set_terrain(field, "misty", log, f"{who}'s Misty Surge set Misty Terrain!", setter=att)
     elif hab in ("cloud-nine", "air-lock"):
         log.append(f"{who}'s {att['ability']}: the effects of weather disappeared!")
     elif hab == "anticipation":
@@ -877,9 +886,9 @@ def after_hit_abilities(att, dfn, move, is_crit, hp_before, log, field):
         dfn["stat_stages"]["atk"] = 6
         log.append(f"{foe}'s Anger Point maxed its Attack!")
     elif hab == "sand-spit":
-        set_weather(field, "sand", log, f"{foe}'s Sand Spit whipped up a sandstorm!")
+        set_weather(field, "sand", log, f"{foe}'s Sand Spit whipped up a sandstorm!", setter=dfn)
     elif hab == "seed-sower":
-        set_terrain(field, "grassy", log, f"{foe}'s Seed Sower spread grass!")
+        set_terrain(field, "grassy", log, f"{foe}'s Seed Sower spread grass!", setter=dfn)
     elif hab == "cotton-down":
         change_stages(dfn, att, [{"stat": "spe", "change": -1}], log, field)
     elif hab == "toxic-debris" and phys:
