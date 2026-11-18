@@ -6,7 +6,6 @@ The teams are in bosses.py, the battle in views/boss_battle.py.
 
 from __future__ import annotations
 
-import asyncio
 import random
 import time
 
@@ -15,17 +14,12 @@ from discord.ext import tasks
 
 from pokebot.bosses import BOSSES, build_boss_team
 from pokebot.bot import bot
-from pokebot.builder import OWNED_COLS, apply_battle_level, attach_forms, pokemon_from_row
-from pokebot.checks import ACTIVE_BATTLES, TRADES, is_dev
-from pokebot.cmds.daily import ChannelCtx
+from pokebot.checks import is_dev
 from pokebot.config import LOGGER
 from pokebot.database import db
-from pokebot.engine.ai import new_field
-from pokebot.engine.planner import best_lead
-from pokebot.i18n import LocalizedView, _current, lang_from_locale, tr
-from pokebot.rendering import load_sprite, render_team_preview
+from pokebot.i18n import _current, lang_from_locale
 from pokebot.views.boss_battle import BossBattleView
-from pokebot.views.wild_battle import start_wild_battle
+from pokebot.views.team_preview import PreviewFightView
 
 BOSS_DURATION = 2 * 3600            # how long a boss stays
 DAY = 24 * 3600
@@ -137,108 +131,47 @@ async def _spawner_error(error):
 
 
 # ---------------------------------------------------------------------------------------------- !boss
-class BossView(LocalizedView):
-    """!boss: Fight! opens the team preview (the boss's team and yours, as a picture) and a menu to choose your lead. The
-    boss picks its own lead without knowing yours (planner.best_lead); the try is only spent once you choose."""
+class BossView(PreviewFightView):
+    """!boss: Fight! opens the team preview and the lead menu (views/team_preview.py). The try is spent once you choose."""
+    FOREIGN = "Use `!boss` to get your own try."
 
     def __init__(self, user_id, spawn, slot=None):
-        super().__init__(timeout=900)
-        self.user_id, self.spawn, self.slot = user_id, spawn, slot
-        self.team, self.slots, self.started = None, [], False
-        btn = discord.ui.Button(label="Fight!", style=discord.ButtonStyle.danger)
-        btn.callback = self.fight
-        self.add_item(btn)
+        super().__init__(user_id, slot)
+        self.spawn = spawn
 
-    async def still_open(self, interaction):
-        """Owner, not busy, the boss still up and the try still unused. Answers and returns False otherwise."""
-        if interaction.user.id != self.user_id:
-            await interaction.response.send_message("Use `!boss` to get your own try.")
-            return False
-        if interaction.user.id in ACTIVE_BATTLES or interaction.user.id in TRADES:
-            await interaction.response.send_message("Finish your current battle or trade first!")
-            return False
+    @property
+    def boss(self):
+        return BOSSES[self.spawn["boss_key"]]
+
+    def opponent_name(self):
+        return self.boss["name"]
+
+    def title(self):
+        return f"World boss: {self.boss['name']}"
+
+    def preview_text(self):
+        return ("Team preview: choose your lead below. The boss has already picked its own (it can't see yours). "
+                "Your try is used once you choose.")
+
+    def blocked(self):
         spawn = active_spawn()
         if spawn is None or spawn["id"] != self.spawn["id"]:
-            await interaction.response.edit_message(content="The boss has already left.", embed=None, view=None, attachments=[])
-            self.stop()
-            return False
+            return "The boss has already left."
         if attempt_status(spawn["id"], self.user_id):
-            await interaction.response.edit_message(content="You already used your try against this boss.", embed=None,
-                                                    view=None, attachments=[])
-            self.stop()
-            return False
-        return True
+            return "You already used your try against this boss."
+        return None
 
-    async def fight(self, interaction):
-        """Team preview: both teams in a picture, and the lead menu."""
-        if not await self.still_open(interaction):
-            return
-        await interaction.response.defer()
-        user = interaction.user
-        with db() as conn:
-            rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
-                                (user.id,)).fetchall()
-        if not rows:
-            await interaction.followup.send("Your Party is empty. Use `!swap 1 <box_slot>` to assign a Lead!")
-            return
-        try:
-            loaded = await asyncio.gather(*(pokemon_from_row(r) for r in rows))
-            pairs = [(r["slot"], apply_battle_level(p, r)) for r, p in zip(rows, loaded) if p]
-            party = [p for _, p in pairs]
-            await asyncio.gather(*(attach_forms(p) for p in party))
-            if self.team is None:
-                team = await build_boss_team(self.spawn["boss_key"])
-                field = new_field(party, team[0])
-                field["parties"]["opp"] = team
-                lead = await asyncio.to_thread(best_lead, field)
-                self.team = [team[lead]] + [m for i, m in enumerate(team) if i != lead]
-            self.slots = [slot for slot, _ in pairs]
-            sprites = await asyncio.gather(*(load_sprite(m["front_sprite"]) for m in party + self.team))
-            boss = BOSSES[self.spawn["boss_key"]]
-            buf = await asyncio.to_thread(render_team_preview, party, [{**m, "label": m["name"]} for m in self.team],
-                                          sprites[:len(party)], sprites[len(party):], 3, tr("Your team"),
-                                          tr(f"{boss['name']}'s team"))
-        except Exception as e:
-            LOGGER.error("Boss team preview failed", exc_info=e)
-            await interaction.followup.send("Error starting battle. Please try again.")
-            return
-        preselect = str(self.slot) if self.slot and str(self.slot).isdigit() else None
-        options = [discord.SelectOption(label=f"{slot}. {p['name']} Lv.{p['level']}", value=str(slot),
-                                        default=str(slot) == preselect) for slot, p in pairs]
-        self.clear_items()
-        select = discord.ui.Select(placeholder="Choose your lead!", options=options)
-        select.callback = self.choose_lead
-        self.add_item(select)
-        embed = discord.Embed(title=f"World boss: {boss['name']}", color=discord.Color.dark_red(),
-                              description="Team preview: choose your lead below. The boss has already picked its own "
-                                          "(it can't see yours). Your try is used once you choose.")
-        embed.set_image(url="attachment://preview.png")
-        await interaction.edit_original_response(embed=embed, view=self, attachments=[discord.File(buf, "preview.png")])
+    async def build_team(self):
+        return await build_boss_team(self.spawn["boss_key"])
 
-    async def choose_lead(self, interaction):
-        if self.started or not await self.still_open(interaction):
-            return
-        slot = interaction.data["values"][0]
-        if not claim_attempt(self.spawn["id"], self.user_id):
-            await interaction.response.edit_message(content="You already used your try against this boss.", embed=None,
-                                                    view=None, attachments=[])
-            self.stop()
-            return
-        self.started = True
-        await interaction.response.edit_message(view=None)
-        self.stop()
-        key, team = self.spawn["boss_key"], self.team
+    def claim(self):
+        return claim_attempt(self.spawn["id"], self.user_id)
 
-        async def make_opp():
-            return team[0]
+    def give_back(self):
+        give_attempt_back(self.spawn["id"], self.user_id)
 
-        def make_view(owner, party, opp, route_name=None):
-            return BossBattleView(owner, party, team, key, self.spawn["id"], route_name=route_name)
-
-        started = await start_wild_battle(ChannelCtx(interaction), {"name": f"World boss: {BOSSES[key]['name']}"}, slot,
-                                          opp_factory=make_opp, view_factory=make_view)
-        if not started:                                  # couldn't start (busy, bad slot, API error): the try is given back
-            give_attempt_back(self.spawn["id"], self.user_id)
+    def make_view(self, owner, party, team, route_name=None):
+        return BossBattleView(owner, party, team, self.spawn["boss_key"], self.spawn["id"], route_name=route_name)
 
 
 @bot.hybrid_command(name="boss")

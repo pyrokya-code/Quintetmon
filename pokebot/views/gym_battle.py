@@ -1,0 +1,58 @@
+"""A gym leader battle: the world boss battle (views/boss_battle.py: trainer AI that plans ahead, switches, Terastallizes
+and uses a Z-Move once) against a Kanto leader's team, with the gym's rewards instead of the boss's.
+
+The first win gives the badge and gyms.FIRST_WIN_COINS; a rematch win gives coins and items (gyms.rematch_rewards).
+"""
+
+from __future__ import annotations
+
+from pokebot.battle_store import resumable
+from pokebot.database import db
+from pokebot.gyms import FIRST_WIN_COINS, GYMS, give_badge, rematch_rewards
+from pokebot.items import add_item, item_name
+from pokebot.views.boss_battle import BossBattleView
+
+
+@resumable("gym")
+class GymBattleView(BossBattleView):
+    FOOTER_LABEL, SIDE_NAME = "Leader", "the leader's"
+    PERSIST = BossBattleView.PERSIST + ("rematch",)
+
+    def __init__(self, owner, party, team, gym_key, rematch=False, route_name=None):
+        self.rematch = rematch
+        super().__init__(owner, party, team, gym_key, None, route_name=route_name)
+
+    @property
+    def boss(self):                     # BossBattleView talks about "the boss": here, the leader
+        return GYMS[self.boss_key]
+
+    def author_text(self):
+        gym = self.boss
+        return f"{'Rematch: ' if self.rematch else ''}Gym Leader {gym['name']} ({gym['type']})"
+
+    def pay_victory(self, log):
+        self.over, self.won = True, True
+        gym = self.boss
+        if self.rematch:
+            coins, items = rematch_rewards(self.boss_key)
+            with db() as conn:
+                conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
+                for item in items:
+                    add_item(conn, self.owner.id, item, 1)
+            log.append(f"You won the rematch against {gym['name']}! You got {coins:,} coins and "
+                       f"{', '.join(item_name(i) for i in items)}!")
+            return
+        new = give_badge(self.owner.id, self.boss_key)
+        with db() as conn:
+            conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
+        log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins"
+                   + (f" and the {gym['badge']}!" if new else "!"))
+
+    async def flee_callback(self, interaction):
+        """Giving up ends the battle (a rematch try stays spent)."""
+        if not await self.begin(interaction):
+            return
+        async with self.lock:
+            self.log = [f"You gave up against {self.boss['name']}."]
+            self.over = True
+            await self.refresh(interaction)

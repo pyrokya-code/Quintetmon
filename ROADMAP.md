@@ -69,6 +69,11 @@ Showdown (pokepast.es), su nivel, sus monedas y su nombre. El que aparece cada d
 - **Vista previa de equipos** y elección del Pokémon inicial en PvP, rankeds y jefes, con Poké Balls del equipo en la pantalla
   de combate.
 - **Rocas de clima y Terrain Extender** (clima y campo de 8 turnos).
+- **Gimnasios de Kanto (base):** `!gimnasio` y `!medallas`. Los 8 líderes, sin orden obligatorio, a nivel 100. La primera
+  victoria da la medalla y 10.000 monedas; después, una revancha diaria con equipo legendario (el intento se gasta al
+  empezar) da 20.000 monedas, el Cristal Z o Teralito del tipo del líder y a veces un objeto raro. Cada medalla sube el
+  nivel máximo de los salvajes (60 → 92 con las 8) y la probabilidad de raros. **Falta:** los equipos de cada líder
+  (en `pokebot/gyms.py`, formato Showdown) y el Alto Mando, que llevará el nivel máximo a 100.
 - **Movimientos Z:** los 18 cristales de tipo y los 17 de especie (Catastropika, Light That Burns the Sky...), Movimientos Z
   de estado con su bonificación, un uso por combate y entrenador; quien lleva un Cristal Z no puede teracristalizar. Los
   jefes también pueden usar uno.

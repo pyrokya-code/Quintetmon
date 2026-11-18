@@ -42,6 +42,7 @@ from pokebot.engine.core import (
     terastallize,
 )
 from pokebot.engine.planner import best_action
+from pokebot.gyms import badge_count, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
@@ -679,7 +680,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 opp = await opp_factory()
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
-                opp = await generate_wild(route, max_level=cap)
+                badges = badge_count(ctx.author.id)           # gym badges: higher wild levels and rarer finds
+                opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges), weights=rarity_weights(badges))
             if not opp:
                 raise RuntimeError("could not generate opponent")
             await asyncio.gather(attach_forms(opp), *(attach_forms(p) for p in party_pokes))

@@ -32,15 +32,17 @@ from pokebot.config import (
 from pokebot.gamedata import ALL_TYPE_NAMES
 
 
-def wild_level_range(chain, species_name, bst):
+def wild_level_range(chain, species_name, bst, ceiling=WILD_MAX_LEVEL):
     """(lowest, highest) wild level for a species, from where it sits in its evolution line:
     first stages stop right before they evolve, middle stages span their own stage, final stages start where they are
-    reached, and species that never evolve scale with their base stat total."""
+    reached, and species that never evolve scale with their base stat total. `ceiling` is the trainer's highest wild
+    level (gym badges raise it above WILD_MAX_LEVEL): fully evolved and single-stage species reach that much higher."""
+    bonus = max(0, ceiling - WILD_MAX_LEVEL)
     node, parent = find_with_parent(chain, normalize_name(species_name)) if chain else (None, None)
     children = (node or {}).get("evolves_to") or []
     if node is None or (parent is None and not children):
-        lo = min(WILD_MAX_LEVEL, max(WILD_MIN_LEVEL, (bst - 250) // 10))
-        return lo, min(WILD_MAX_LEVEL, lo + SINGLE_STAGE_SPREAD)
+        lo = min(ceiling, max(WILD_MIN_LEVEL, (bst - 250) // 10))
+        return lo, min(ceiling, lo + SINGLE_STAGE_SPREAD + bonus)
     arrive = _evo_level(node.get("evolution_details")) if parent is not None else None
     # Level-up evolutions arrive at their own level. Anything else (stone, trade, friendship, "other"...) arrives as soon
     # as the pre-evolution can exist, so it spawns from the lowest level it can really be obtained at.
@@ -51,8 +53,8 @@ def wild_level_range(chain, species_name, bst):
         hi = max(WILD_MIN_LEVEL, leave - 1)
         lo = reachable if reachable else max(WILD_MIN_LEVEL, hi - BASE_STAGE_SPREAD)
         return min(lo, hi), hi
-    lo = min(WILD_MAX_LEVEL, reachable or WILD_MIN_LEVEL)
-    return lo, min(WILD_MAX_LEVEL, lo + FINAL_STAGE_SPREAD)
+    lo = min(ceiling, reachable or WILD_MIN_LEVEL)
+    return lo, min(ceiling, lo + FINAL_STAGE_SPREAD + bonus)
 
 
 def rarity_of(species_id, species):
@@ -140,10 +142,12 @@ async def pick_species_id(pool, tier):
     return random.choice([i for i in pool if i not in ALL_LEGENDARY_MYTHICAL_SET] or pool)
 
 
-async def generate_wild(route=None, max_level=None):
+async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None):
     """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
     `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
-    band is above the cap are re-rolled a few times, and if none fits the level is simply clamped."""
+    band is above the cap are re-rolled a few times, and if none fits the level is simply clamped. `ceiling` and `weights`
+    come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights)."""
+    weights = weights or RARITY_WEIGHTS
     route = route or find_route(DEFAULT_ROUTE)
     shiny = random.randint(1, SHINY_ODDS) == 1
     pool = await route_pool(route)
@@ -151,7 +155,7 @@ async def generate_wild(route=None, max_level=None):
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
     for attempt in range(attempts):
-        tier = random.choices(tiers, weights=[RARITY_WEIGHTS[t] for t in tiers], k=1)[0]
+        tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
         species_id = await pick_species_id(pool, tier)
         base = await get_pokemon_base(species_id)
         if not base:
@@ -161,7 +165,7 @@ async def generate_wild(route=None, max_level=None):
         else:
             species = await get_species(base["species"]) or {}
             chain = await get_evolution_chain(species.get("evolution_chain"))
-            lo, hi = wild_level_range(chain, base["species"], sum(base["stats"].values()))
+            lo, hi = wild_level_range(chain, base["species"], sum(base["stats"].values()), ceiling)
             if max_level and lo > max_level and attempt < attempts - 1:
                 continue                                  # too strong for this party: pick another species
             if max_level:                                 # first fix the ceiling, then roll inside the allowed band
