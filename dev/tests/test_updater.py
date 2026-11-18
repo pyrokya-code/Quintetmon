@@ -74,4 +74,20 @@ before, after, changed = run(U.update(force=True))
 assert after == "abc1234" and ("zip", "abc1234def5678") in calls
 U.uses_git = lambda: False
 
+# at every start: new code -> restart into it (once); nothing new, an error or AUTO_UPDATE=0 -> just start
+U.update = None
+async def new_code(force=False): return "aaa", "bbb", ["pokebot/x.py"]
+async def same_code(force=False): return "bbb", "bbb", []
+async def broken(force=False): raise RuntimeError("GitHub down")
+restarts = []
+U.restart = lambda: restarts.append(1)
+os.environ.pop(U.JUST_UPDATED, None)
+U.update = new_code; U.update_at_startup()
+assert restarts == [1] and os.environ.get(U.JUST_UPDATED) == "1"
+U.update_at_startup()                                   # the restart itself doesn't update again
+assert restarts == [1] and U.JUST_UPDATED not in os.environ
+for fn in (same_code, broken):
+    U.update = fn; U.update_at_startup(); assert restarts == [1]
+os.environ["AUTO_UPDATE"] = "0"; U.update = new_code; U.update_at_startup(); assert restarts == [1]
+del os.environ["AUTO_UPDATE"]
 print("UPDATER TESTS PASSED")
