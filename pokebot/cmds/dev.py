@@ -357,7 +357,11 @@ async def reload(ctx, mode: str = None):
     from pokebot import updater
     await ctx.send("Looking for updates...")
     try:
-        before, after, changed = await updater.update(force=mode == "force")
+        before, after, changed = await asyncio.wait_for(updater.update(force=mode == "force"), 240)
+    except asyncio.TimeoutError:
+        await ctx.send("The update took more than 4 minutes and was stopped; nothing restarted. The console log says "
+                       "which step got stuck (lines starting with `Update:`).")
+        return
     except updater.UpdateError as e:
         await ctx.send(str(e))
         return
