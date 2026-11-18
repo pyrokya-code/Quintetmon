@@ -137,21 +137,28 @@ assert stuck.over and stuck.stopped and not ({10, 20} & ACTIVE_BATTLES) and BS.s
 ctx = Ctx(); run(cmd("battles")(ctx)); assert ctx.last() == "No battles in progress."
 print("battles ok")
 
-# ---- !reload: pulls, and restarts only when something changed (or forced) ----
-calls, execs = [], []
-heads = iter(["aaa", "aaa", "aaa", "bbb"])
-async def git_reload(*args):
-    calls.append(args)
-    if args[0] == "rev-parse": return 0, next(heads)
-    if args[0] == "diff": return 0, "pokebot/pvp.py"
-    return 0, "ok"
-D.git = git_reload
-D.os.execv = lambda *a: execs.append(a)
+# ---- !reload: updates, and restarts only when something changed (or forced) ----
+from pokebot import updater as U
+execs, results = [], []
+async def fake_update(force=False):
+    r = results.pop(0)
+    if isinstance(r, Exception): raise r
+    return r
+U.update = fake_update
+U.restart = lambda: execs.append(1)
+installs = []
+async def fake_install(): installs.append(1)
+U.install_requirements = fake_install
 async def no_sleep(_): pass
 D.asyncio.sleep = no_sleep
+results[:] = [("aaa", "aaa", [])]
 ctx = Ctx(); run(cmd("reload")(ctx)); assert ctx.last().startswith("Already up to date") and not execs
-ctx = Ctx(); run(cmd("reload")(ctx)); assert "Updated aaa -> bbb" in ctx.last() and execs, ctx.sent
-async def git_fail(*args): return (1, "fatal: not possible to fast-forward") if args[0] == "pull" else (0, "aaa")
-D.git = git_fail; execs.clear()
+results[:] = [("aaa", "bbb", ["pokebot/pvp.py"])]
+ctx = Ctx(); run(cmd("reload")(ctx)); assert "Updated aaa -> bbb" in ctx.last() and execs and not installs, ctx.sent
+results[:] = [("aaa", "bbb", ["requirements.txt"])]; execs.clear()
+ctx = Ctx(); run(cmd("reload")(ctx)); assert installs and execs
+results[:] = [U.UpdateError("`git pull` failed, nothing restarted")]; execs.clear()
 ctx = Ctx(); run(cmd("reload")(ctx)); assert "`git pull` failed" in ctx.last() and not execs
+results[:] = [OSError("disk full")]
+ctx = Ctx(); run(cmd("reload")(ctx)); assert "Update failed, nothing restarted" in ctx.last() and not execs
 print("DEV TESTS PASSED")
