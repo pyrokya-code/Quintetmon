@@ -36,8 +36,14 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
-    evtower: "Torre EV", evtowerDesc: "Seis rivales de nivel 1 que dan 3 EVs cada uno.",
-    stats: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
+    training: "Entrenamiento", evtower: "Torre EV",
+    evtowerDesc: "Seis rivales de nivel 1 que dan 3 EVs cada uno. Se repite hasta que salgas o se llene la estadística.",
+    trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerIv: "Bajar IV", lowerEvs: "Quitar EVs",
+    lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
+    lowerEvsTitle: "Quitar EVs de", lowerEvsHint: "Cuántos quitar", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
+    yes: "Sí", apply: "Aplicar", lowerTitle: "Bajar EVs e IVs", lowerDesc: "Gratis. Los IVs solo pueden bajar.",
+    towerHunting: "Torre en bucle: al terminar empieza otra. Toca «Salir de la torre» para terminar.", towerNext: "Preparando otra torre…",
+    statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
@@ -63,8 +69,14 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
-    evtower: "EV Tower", evtowerDesc: "Six level 1 foes that give 3 EVs each.",
-    stats: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
+    training: "Training", evtower: "EV Tower",
+    evtowerDesc: "Six level 1 foes that give 3 EVs each. It repeats until you leave or the stat is full.",
+    trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerIv: "Lower IV", lowerEvs: "Remove EVs",
+    lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
+    lowerEvsTitle: "Remove EVs from", lowerEvsHint: "How many to remove", lowerEvsAllConfirm: "Remove every EV from",
+    yes: "Yes", apply: "Apply", lowerTitle: "Lower EVs and IVs", lowerDesc: "Free. IVs can only go down.",
+    towerHunting: "Tower on repeat: another one starts when it ends. Press «Leave tower» to stop.", towerNext: "Setting up another tower…",
+    statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every 3 hours, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
@@ -393,8 +405,6 @@ async function showFight(menu = false) {
       ${card("f-quick", t("quick"), t("quickDesc"))}
       ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
         `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
-      ${card("f-tower", t("evtower"), t("evtowerDesc"), `<select id="stat">${Object.entries(t("stats")).map(([k, v]) =>
-        `<option value="${k}">${esc(v)}</option>`).join("")}</select>`)}
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
       ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}
@@ -410,11 +420,70 @@ async function showFight(menu = false) {
   };
   $("#f-quick").onclick = () => begin("battle");
   $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
-  $("#f-tower").onclick = () => begin("evtower", { stat: $("#stat").value });
   $("#f-legend").onclick = () => begin("legendary");
   $("#f-daily").onclick = () => begin("daily");
   $("#f-boss").onclick = () => begin("boss");
   $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
+}
+
+// ---------------------------------------------------------------------------------------------- training
+async function showTraining(menu = false) {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const st = await api("/api/play/state");
+  if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
+  const { party } = await api("/api/party");
+  if (!party.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyParty")}</div>`; return; }
+  if (!party.some((p) => p.slot === state.trainSlot)) state.trainSlot = party[0].slot;
+  const p = party.find((x) => x.slot === state.trainSlot);
+  const names = t("statNames");
+  const ivs = p.ivs || {}, evs = p.evs || {};
+  const total = STATS_FOR_CAP.reduce((n, k) => n + (evs[k] || 0), 0);
+  const rows = STATS_FOR_CAP.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${ivs[k] ?? 0}</td>
+      <td class="num">${evs[k] || 0}<span class="evbar"><i style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></i></span></td>
+      <td class="acts"><button class="btn small" data-iv="${k}" ${(ivs[k] ?? 0) > 0 ? "" : "disabled"}>${t("lowerIv")}</button>
+        <button class="btn small" data-ev="${k}" ${(evs[k] || 0) > 0 ? "" : "disabled"}>${t("lowerEvs")}</button></td></tr>`).join("");
+  $("#view").innerHTML = `
+    <div class="field" style="margin-bottom:12px"><label>${t("trainMon")}</label><select id="train-mon">${party.map((x) =>
+      `<option value="${x.slot}" ${x.slot === p.slot ? "selected" : ""}>${x.slot}. ${esc(x.name)} (${t("level")} ${x.battle_level || x.level})</option>`).join("")}</select></div>
+    <div class="grid list">
+      <div class="card fight"><div><div class="m">${t("evtower")}</div><div class="d">${t("evtowerDesc")}</div></div>
+        <div class="row"><select id="stat">${STATS_FOR_CAP.map((k) => `<option value="${k}">${esc(names[k])}</option>`).join("")}</select>
+          <button class="btn primary" id="f-tower">${t("start")}</button></div></div>
+      <div class="card"><div class="m">${t("lowerTitle")}</div><div class="d muted">${t("lowerDesc")}</div>
+        ${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
+        <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th><th class="num">${t("ev")}</th><th></th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted">${t("evTotal")}: <b>${total}</b> / 510</span>
+          <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div></div>
+    </div>`;
+  $("#train-mon").onchange = () => { state.trainSlot = Number($("#train-mon").value); showTraining(true); };
+  $("#f-tower").onclick = async () => {
+    $("#view").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
+                                               body: JSON.stringify({ command: "evtower", args: { stat: $("#stat").value, slot: p.slot } }) });
+    if (st2.main && (st2.in_battle || st2.main.components.length)) renderPlay(st2);
+    else { toast(st2.notes || []); showTraining(true); }
+  };
+  const ask = (title, hint, value, min, max, onOk) => {
+    openSheet(`<h2 style="margin-top:0">${title}</h2><div class="field"><label>${hint} (${min}-${max})</label>
+      <input type="number" id="ask-n" min="${min}" max="${max}" value="${value}"><button class="btn primary" id="ask-ok">${t("apply")}</button></div>`);
+    $("#ask-ok").onclick = async () => { closeSheet(); await onOk($("#ask-n").value); showTraining(true); };
+  };
+  $("#view").querySelectorAll("[data-iv]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.iv;
+    ask(`${t("lowerIvTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerIvHint"), Math.max(0, (ivs[k] || 0) - 1), 0, (ivs[k] || 0) - 1,
+        (v) => act("lower_iv", { slot: p.slot, stat: k, value: v }));
+  }));
+  $("#view").querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.ev;
+    ask(`${t("lowerEvsTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerEvsHint"), evs[k] || 0, 1, evs[k] || 0,
+        (v) => act("lower_evs", { slot: p.slot, stat: k, amount: v }));
+  }));
+  $("#ev-all").onclick = () => {
+    openSheet(`<h2 style="margin-top:0">${t("lowerEvsAllConfirm")} ${esc(p.name)}?</h2>
+      <div class="row"><button class="btn ds-danger" id="ask-yes">${t("yes")}</button></div>`);
+    $("#ask-yes").onclick = async () => { closeSheet(); await act("lower_evs", { slot: p.slot }); showTraining(true); };
+  };
 }
 
 function fieldValue(value) {
@@ -455,20 +524,22 @@ function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 function renderPlay(st) {
   cancelNext();
   if (st.notes && st.notes.length) toast(st.notes);
-  state.tab = "fight";
+  if (state.tab !== "training") state.tab = "fight";      // battles show in the tab they were started from
   renderTabs();
-  if (!st.main) { showFight(true); return; }
+  const menu = () => (state.tab === "training" ? showTraining(true) : showFight(true));
+  if (!st.main) { menu(); return; }
+  const tower = st.hunt === "evtower";
   const done = !st.in_battle && !st.main.components.length;
   const foot = st.next
-    ? `<div class="hunt next"><span>${t("nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
+    ? `<div class="hunt next"><span>${t(tower ? "towerNext" : "nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
     : done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>`
-    : st.hunt ? `<div class="hunt">${t("hunting")}</div>` : "";
+    : st.hunt ? `<div class="hunt">${t(tower ? "towerHunting" : "hunting")}</div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${foot}</div>`;
   bindPlay($("#view"), st.main);
   if (st.next) {
     nextTimer = setTimeout(async () => { nextTimer = null; renderPlay(await api("/api/play/next", { method: "POST" })); }, 1800);
     $("#play-stop").onclick = async () => { cancelNext(); renderPlay(await api("/api/play/stop", { method: "POST" })); };
-  } else if (done) $("#play-back").onclick = () => showFight(true);
+  } else if (done) $("#play-back").onclick = menu;
   if (st.panel) {
     openSheet(messageHtml(st.panel));
     bindPlay($("#sheet-card"), st.panel);
@@ -477,7 +548,7 @@ function renderPlay(st) {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, shop: showShop, bag: showBag,
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, shop: showShop, bag: showBag,
                 badges: showBadges };
 
 function renderTabs() {

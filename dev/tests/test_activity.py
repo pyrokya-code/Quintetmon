@@ -173,6 +173,25 @@ status, msgs = do(action="vote")
 assert msgs == ["Voting isn't set up on this bot yet."], msgs                          # no top.gg token in tests
 print("rewards ok")
 
+# lowering IVs and EVs (free; IVs only go down), for the Training tab
+with db() as c:
+    c.execute("UPDATE pokedex SET evs = ? WHERE user_id = 80 AND slot = 1", (json.dumps({"speed": 100, "attack": 40}),))
+def column(name):
+    with db() as c:
+        return json.loads(c.execute(f"SELECT {name} FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()[0])
+iv, ev = (lambda: column("ivs")), (lambda: column("evs"))
+status, msgs = do(action="lower_iv", slot=1, stat="speed", value=10)
+assert status == 200 and iv()["speed"] == 10 and "lowered from 31 to **10**" in msgs[0], msgs
+status, msgs = do(action="lower_iv", slot=1, stat="speed", value=20)
+assert iv()["speed"] == 10 and "only accepts a lower value" in msgs[0], msgs
+assert do(action="lower_iv", slot=1, stat="luck", value=1)[0] == 400 and do(action="lower_iv", slot=1, stat="hp", value=40)[0] == 400
+status, msgs = do(action="lower_evs", slot=1, stat="speed", amount=30)
+assert ev().get("speed") == 70 and ev().get("attack") == 40, (msgs, ev())
+status, msgs = do(action="lower_evs", slot=1, stat="speed")                 # no amount: all of that stat
+assert not ev().get("speed") and ev().get("attack") == 40, (msgs, ev())
+status, msgs = do(action="lower_evs", slot=1)                               # no stat: every EV
+assert not any(ev().values()), (msgs, ev())
+
 set_pref(80, "es", True)                                     # and in Spanish for a Spanish-speaking player
 status, msgs = do(action="nickname", slot=1, name="Toro")
 assert msgs == ["¡Tu **Hariyama** ahora se llama **Toro**!"], msgs

@@ -1,5 +1,5 @@
 """Phase 2 of the Activity: the things a trainer can do from it (buy, equip, use items, move Pokemon, !set, nicknames,
-daily reward, vote reward).
+daily reward, vote reward, lowering EVs / IVs).
 
 Every action runs the bot's own command (the same function `!buy`, `!hold`... run), with a stand-in for Discord's
 context that keeps what the command would have sent instead of posting it. The rules, limits and messages are
@@ -104,7 +104,25 @@ ACTIONS = {
     "reorder": ("reorder", True, lambda d: ((_int(d.get("a"), 1, 6), _int(d.get("b"), 1, 6)), {})),
     "set_level": ("set", False, lambda d: ((_level(d.get("level")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
     "nickname": ("nickname", True, lambda d: ((), {"args": _nickname_args(d)})),
+    "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
+    "lower_iv": ("loweriv", True, lambda d: ((), {"args": f"{_stat(d.get('stat'))} {_int(d.get('value'), 0, 31)} "
+                                                           f"{_int(d.get('slot'), 1, 6)}"})),
 }
+
+
+def _stat(value):
+    if value not in STAT_WORDS:
+        raise ValueError("bad stat")
+    return value
+
+
+def _lower_evs_args(d):
+    """`!lowerevs speed 20 3` / `!lowerevs speed all 3` / `!lowerevs all 3` (no stat: every EV)."""
+    slot = _int(d.get("slot"), 1, 6)
+    if not d.get("stat"):
+        return f"all {slot}"
+    amount = d.get("amount")
+    return f"{_stat(d.get('stat'))} {_int(amount, 1, 252) if amount not in (None, '') else 'all'} {slot}"
 
 
 def _use_options(d):

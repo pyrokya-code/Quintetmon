@@ -7,7 +7,7 @@ messages and button presses. What the bot would have sent (text, the embed, the 
 kept per player as a "screen"; the Activity shows it, and pressing a button there calls that same button's callback.
 Private menus (the Pokemon list, the ball list) become a panel over the battle.
 
-Exploring (`!explore <type>`) keeps going: when a battle ends without the player fleeing or blacking out, the Activity
+Exploring (`!explore <type>`) and the EV Tower keep going: when a battle ends without the player fleeing or blacking out, the Activity
 asks for the next one (`next_battle`) on the same type. A catch's Keep / Release comes first; closing it keeps the
 Pokemon, like ignoring it in Discord.
 
@@ -36,6 +36,9 @@ _ids = itertools.count(1)
 # what the Activity may start: command -> its arguments, in order
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
                   "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot")}
+
+
+LOOPING = ("explore", "evtower")        # these start again by themselves until the player flees
 
 
 # ---------------------------------------------------------------------------------------------- stand-ins for Discord
@@ -283,7 +286,7 @@ def state_json(screen, lang):
     notes, screen.notes = screen.notes, []
     return {"main": _message_json(screen.main, lang), "panel": _message_json(screen.panel, lang),
             "notes": [tr(n, lang) for n in notes], "in_battle": in_battle(screen),
-            "hunt": screen.hunt is not None, "next": hunt_ready(screen)}
+            "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen)}
 
 
 # ---------------------------------------------------------------------------------------------- actions
@@ -301,7 +304,7 @@ async def start(user_id, name, command, args, lang):
         await settle_panel(screen)
         params = {k: (str(args.get(k)).strip()[:40] if args.get(k) not in (None, "") else None)
                   for k in START_COMMANDS[command]}
-        screen.hunt = {"command": command, "params": params} if command == "explore" else None
+        screen.hunt = {"command": command, "params": params} if command in LOOPING else None
         await _run(screen, command, params)
         return 200, state_json(screen, lang)
 
