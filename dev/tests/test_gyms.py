@@ -49,6 +49,7 @@ Ability: Guts
 """
 G.GYMS["brock"]["team"] = TEAM
 G.GYMS["brock"]["rematch_team"] = TEAM
+G.GYMS["misty"]["team"] = G.GYMS["misty"]["rematch_team"] = ""          # a leader without a team: "coming soon"
 team = run(G.build_gym_team("brock"))
 assert [p["level"] for p in team] == [100, 100]
 assert G.ready("brock") and G.ready("brock", rematch=True) and not G.ready("misty")

@@ -8,6 +8,7 @@ from pokebot.engine.core import (
     CHARGE_TEXT,
     ab,
     can_mega,
+    set_gravity,
     is_ultra_burst,
     mega_evolve,
     active_mons,
@@ -39,6 +40,9 @@ from pokebot.engine.execution import reach_target, use_attack
 from pokebot.engine.restrictions import can_act, cancel_charge, try_protect
 from pokebot.gamedata import CHOICE_ITEMS, GENDER_FEMALE, GENDER_MALE, SIDE_TURNS, STAGE_KEYS, WEATHER_NAMES
 from pokebot.movedata import CHARGE_BOOSTS, DANCE_MOVES, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, spend_pp
+from pokebot.api import normalize_name
+from pokebot.items import item_name
+from pokebot.engine.stats import get_stage_multiplier
 
 
 def _sub_blocks(att, dfn, move):
@@ -154,6 +158,14 @@ def _h_field(att, dfn, move, log, field):
     else:
         field["trick_room"] = 5
         log.append(f"{att['label']} twisted the dimensions!")
+    return True
+
+
+def _h_gravity(att, dfn, move, log, field):
+    if field.get("gravity"):
+        return False
+    set_gravity(field, True)
+    log.append("Gravity intensified!")
     return True
 
 
@@ -342,6 +354,69 @@ def _h_baton_pass(att, dfn, move, log, field):
     return True
 
 
+def _locked_item(p):
+    """Items Trick can't move: Mega Stones, Primal Orbs, Z-Crystals, Ogerpon's masks, plates and the Rusted Sword /
+    Shield, as in the games."""
+    from pokebot.gamedata import MEGA_STONES, OGERPON_MASKS, PLATES, PRIMAL_ORBS
+    from pokebot.zmoves import SIGNATURE_Z, TYPE_CRYSTALS
+    item = it(p) or normalize_name(p.get("held_item") or "")
+    masks = {f"{n.split('-')[1]}-mask" for n in OGERPON_MASKS if "-" in n}
+    return item in MEGA_STONES or item in PRIMAL_ORBS or item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES \
+        or item in masks or item in ("rusted-sword", "rusted-shield")
+
+
+def _h_trick(att, dfn, move, log, field):
+    """Trick / Switcheroo: the user and the target swap held items."""
+    a, b = att.get("held_item"), dfn.get("held_item")
+    if (not a and not b) or _locked_item(att) or _locked_item(dfn) or def_ab(att, dfn) == "sticky-hold" \
+            or dfn.get("substitute"):
+        return False
+    att["held_item"], dfn["held_item"] = b, a
+    att["choice_lock"] = dfn["choice_lock"] = None
+    log.append(f"{att['label']} switched items with its target!")
+    if b:
+        log.append(f"{att['label']} obtained {item_name(b)}.")
+    if a:
+        log.append(f"{dfn['label']} obtained {item_name(a)}.")
+    return True
+
+
+def _h_strength_sap(att, dfn, move, log, field):
+    """Heals the user by the target's Attack (with its stat stage), then lowers that Attack by 1."""
+    stage = dfn["stat_stages"].get("atk", 0)
+    if stage <= -6:
+        return False
+    amount = max(1, int(dfn["attack"] * get_stage_multiplier(stage)))
+    change_stages(att, dfn, [{"stat": "atk", "change": -1}], log, field)
+    heal_hp(att, amount, log, f"{att['label']} sapped {dfn['label']}'s strength!")
+    return True
+
+
+def _h_healing_wish(att, dfn, move, log, field):
+    """Healing Wish / Lunar Dance: the user faints and the next Pokemon to come in is fully healed and cured."""
+    party = field.get("parties", {}).get(side_key(att), [])
+    if not any(m is not att and m["current_hp"] > 0 for m in party):
+        return False
+    att["current_hp"] = 0
+    side(field, att)["healing_wish"] = True
+    log.append(f"{att['label']} made a wish for the next Pokemon!")
+    return True
+
+
+COURT_KEYS = ("stealth-rock", "spikes", "toxic-spikes", "sticky-web", "reflect", "light-screen", "aurora-veil",
+              "tailwind", "safeguard", "mist")
+
+
+def _h_court_change(att, dfn, move, log, field):
+    """Court Change: the two sides swap their hazards, screens and Tailwind."""
+    a, b = field["sides"]["player"], field["sides"]["opp"]
+    for k in COURT_KEYS:
+        if k in a or k in b:
+            a[k], b[k] = b.get(k, 0), a.get(k, 0)
+    log.append(f"{att['label']} swapped the battle effects affecting each side of the field!")
+    return True
+
+
 STATUS_HANDLERS = {
     "stats": _h_stats, "swagger": _h_swagger, "ailment": _h_ailment, "heal": _h_heal, "rest": _h_rest,
     "protect": _h_protect, "weather": _h_weather, "terrain": _h_terrain, "screen": _h_screen, "field": _h_field,
@@ -351,6 +426,7 @@ STATUS_HANDLERS = {
     "perish-song": _h_perish, "volatile": _h_volatile, "force-switch": _h_force_switch, "block": _h_block,
     "pain-split": _h_pain_split, "haze": _h_haze, "wish": _h_wish, "cure-team": _h_cure_team,
     "teleport": _h_teleport, "baton-pass": _h_baton_pass, "celebrate": _h_celebrate,
+    "gravity": _h_gravity, "trick": _h_trick, "strength-sap": _h_strength_sap, "healing-wish": _h_healing_wish, "court-change": _h_court_change,
 }
 
 

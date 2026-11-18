@@ -40,6 +40,7 @@ from pokebot.movedata import (
     TRAPPING_MOVES,
     TWO_HIT_MOVES,
     TWO_TURN_MOVES,
+    UNSPECIFIED_POWER_MOVES,
     CELEBRATE,
     make_move,
 )
@@ -293,7 +294,7 @@ def parse_move(data):
             target = "user"
         power = 0
     elif not power:
-        if slug in DYNAMIC_POWER_MOVES:
+        if slug in DYNAMIC_POWER_MOVES or slug in UNSPECIFIED_POWER_MOVES:     # power worked out in battle
             power = 40
         elif fixed is None and counter is None:
             return None
@@ -434,7 +435,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move4", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move5", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):
