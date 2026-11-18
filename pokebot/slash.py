@@ -169,8 +169,30 @@ async def sync_slash(bot, force=False):
         if not force and last == signature:
             LOGGER.info("Slash commands unchanged, no sync needed")
             return
-        synced = await bot.tree.sync()
+        try:
+            synced = await bot.tree.sync()
+        except discord.HTTPException as e:
+            if getattr(e, "code", None) != ENTRY_POINT_ERROR:
+                raise
+            synced = await sync_keeping_entry_point(bot)
         disk_set("slash_sync_signature", signature)
         LOGGER.info("Synced %d slash commands with Discord", len(synced))
     except Exception as e:
         LOGGER.warning("Could not sync the slash commands: %s", e)
+
+
+ENTRY_POINT_ERROR = 50240        # "You cannot remove this app's Entry Point command in a bulk update operation"
+ENTRY_POINT_TYPE = 4             # the command Discord adds for the Activity (it launches it)
+
+
+async def sync_keeping_entry_point(bot):
+    """Like tree.sync(), but sends the Activity's Entry Point command along: Discord refuses a bulk update that leaves
+    it out, and discord.py doesn't know that command."""
+    tree, app_id = bot.tree, bot.application_id
+    commands = tree._get_all_commands(guild=None)
+    translator = tree.translator
+    payload = ([await c.get_translated_payload(tree, translator) for c in commands] if translator
+               else [c.to_dict(tree) for c in commands])
+    existing = await bot.http.get_global_commands(app_id)
+    payload += [c for c in existing if c.get("type") == ENTRY_POINT_TYPE]
+    return await bot.http.bulk_upsert_global_commands(app_id, payload=payload)
