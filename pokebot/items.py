@@ -290,7 +290,9 @@ def ev_gains(base_yield, held):
 
 def item_name(slug):
     meta = ITEMS.get(normalize_name(slug or ""))
-    return meta["name"] if meta else (slug or "item")
+    if meta:
+        return meta["name"]
+    return slug.replace("-", " ").title() if slug else "item"          # "light-ball" -> "Light Ball"
 
 
 def find_item_slug(text):

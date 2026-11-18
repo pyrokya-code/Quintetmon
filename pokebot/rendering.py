@@ -77,7 +77,7 @@ STATUS_TINTS = {"brn": (255, 80, 20), "psn": (150, 60, 190), "tox": (110, 30, 15
 
 FIELD_COLORS = {"rain": (70, 120, 220), "sun": (230, 160, 40), "sand": (190, 150, 70), "snow": (130, 190, 230),
                 "electric": (230, 200, 40), "grassy": (80, 170, 80), "psychic": (220, 100, 180),
-                "misty": (230, 170, 230), "trick-room": (150, 80, 220), "wind": (150, 200, 190)}
+                "misty": (230, 170, 230), "trick-room": (150, 80, 220), "wind": (150, 200, 190), "gravity": (120, 90, 160)}
 
 
 SCREEN_COLORS = {"reflect": (255, 170, 60), "light-screen": (255, 110, 200), "aurora-veil": (90, 230, 200)}
@@ -250,7 +250,7 @@ def badge_width(draw, text, font, arrow):
 
 def draw_badge(draw, x, y, text, color, arrow, font):
     w = badge_width(draw, text, font, arrow)
-    draw.rounded_rectangle([x, y, x + w, y + 18], radius=6, fill=tuple(color) + (235,), outline=(255, 255, 255, 90))
+    draw.rounded_rectangle([x, y, x + w, y + 19], radius=6, fill=tuple(color) + (235,), outline=(255, 255, 255, 90))
     tx = x + 7
     if arrow:
         cy = y + 9
@@ -263,8 +263,8 @@ def draw_badge(draw, x, y, text, color, arrow, font):
 
 def layout_badges(draw, badges, x, y, max_w, render):
     """Wraps badges into rows. Returns the height used (relative to y)."""
-    font = get_font(11)
-    cx, cy, row_h = x, y, 18
+    font = get_font(12)
+    cx, cy, row_h = x, y, 19
     for text, color, arrow in badges:
         w = badge_width(draw, text, font, arrow)
         if cx + w > x + max_w and cx > x:
@@ -287,63 +287,147 @@ def draw_hp_bar(draw, x, y, w, h, pct):
         draw.line([(qx, y + 3), (qx, y + h - 3)], fill=(0, 0, 0, 90), width=1)
 
 
-def hud_metrics(draw, poke, is_player):
-    badges = build_badges(poke)
-    badge_y = 128 if is_player else 104
-    height = badge_y + (layout_badges(draw, badges, 0, 0, HUD_W - 32, False) + 10 if badges else 0)
-    return height, badges, badge_y
+SIDE_CHIP_COLORS = {"reflect": (255, 170, 60), "light-screen": (255, 110, 200), "aurora-veil": (90, 230, 200),
+                    "tailwind": (150, 210, 255), "safeguard": (255, 230, 120), "mist": (220, 230, 240),
+                    "stealth-rock": (200, 160, 100), "spikes": (190, 190, 200), "toxic-spikes": (190, 110, 220),
+                    "sticky-web": (200, 220, 90)}
+SIDE_CHIP_NAMES = {"reflect": "REFLECT", "light-screen": "LIGHT SCREEN", "aurora-veil": "AURORA VEIL",
+                   "tailwind": "TAILWIND", "safeguard": "SAFEGUARD", "mist": "MIST", "stealth-rock": "STEALTH ROCK",
+                   "spikes": "SPIKES", "toxic-spikes": "TOXIC SPIKES", "sticky-web": "STICKY WEB"}
 
 
-def draw_hud(draw, x, y, poke, height, badges, badge_y, is_player, exp_pct=None):
+def side_chips(side):
+    """What lies on one side of the field, with turns left: screens, Tailwind, Safeguard, Mist and the entry hazards."""
+    chips = []
+    for key in ("reflect", "light-screen", "aurora-veil", "tailwind", "safeguard", "mist"):
+        if side.get(key):
+            chips.append((f"{SIDE_CHIP_NAMES[key]} {side[key]}", SIDE_CHIP_COLORS[key]))
+    if side.get("stealth-rock"):
+        chips.append((SIDE_CHIP_NAMES["stealth-rock"], SIDE_CHIP_COLORS["stealth-rock"]))
+    for key in ("spikes", "toxic-spikes"):
+        n = int(side.get(key) or 0)
+        if n:
+            chips.append((f"{SIDE_CHIP_NAMES[key]}{f' x{n}' if n > 1 else ''}", SIDE_CHIP_COLORS[key]))
+    if side.get("sticky-web"):
+        chips.append((SIDE_CHIP_NAMES["sticky-web"], SIDE_CHIP_COLORS["sticky-web"]))
+    return chips
+
+
+def layout_side_chips(draw, chips, x, y, max_w, render):
+    """Side conditions as outlined chips (they belong to the side, not the Pokemon). Returns the height used."""
+    font = get_font(11)
+    cx, cy, row_h = x, y, 17
+    for text, color in chips:
+        w = int(draw.textlength(text, font=font)) + 14
+        if cx + w > x + max_w and cx > x:
+            cx, cy = x, cy + row_h + 4
+        if render:
+            draw.rounded_rectangle([cx, cy, cx + w, cy + row_h], radius=8, fill=(20, 24, 36, 230),
+                                   outline=tuple(color) + (255,), width=2)
+            draw.text((cx + 7, cy + 2), text, font=font, fill=tuple(color))
+        cx += w + 5
+    return cy + row_h - y
+
+
+class HudInfo:
+    """What one side's HUD box shows. `details`: exact HP, ability and item (your own Pokemon). `ability`: the
+    ability only (the opponent in wild, boss and gym battles; hidden in trainer battles). `first`: it moves first."""
+
+    def __init__(self, poke, is_player, details, ability=False, party=(), side=None, first=False, exp_pct=None):
+        self.poke, self.is_player, self.details, self.ability = poke, is_player, details, ability or details
+        self.party, self.side, self.first, self.exp_pct = list(party), side or {}, first, exp_pct
+
+
+def hud_metrics(draw, info):
+    """(height, badges, badge_y, chips, chip_y) of a HUD box."""
+    y = 102                                            # under the HP numbers
+    if info.ability:
+        y += 18
+    if info.details and info.exp_pct is not None:
+        y += 10
+    badges = build_badges(info.poke)
+    badge_y = y + 4
+    bh = layout_badges(draw, badges, 0, 0, HUD_W - 32, False) if badges else 0
+    chips = side_chips(info.side)
+    chip_y = badge_y + (bh + 6 if badges else 0)
+    ch = layout_side_chips(draw, chips, 0, 0, HUD_W - 32, False) if chips else 0
+    height = chip_y + (ch + 10 if chips else (4 if badges else 0))
+    return max(height, 104), badges, badge_y, chips, chip_y
+
+
+def draw_hud(draw, x, y, info, metrics):
+    poke = info.poke
+    height, badges, badge_y, chips, chip_y = metrics
     accent = TYPE_COLORS.get(poke["types"][0], (120, 120, 120))
-    big, mid, small, tiny = get_font(20), get_font(16), get_font(12), get_font(11)
+    big, mid, small, tiny = get_font(20), get_font(16), get_font(13), get_font(12)
     draw.rounded_rectangle([x + 3, y + 5, x + HUD_W + 3, y + height + 5], radius=16, fill=(0, 0, 0, 70))
-    draw.rounded_rectangle([x, y, x + HUD_W, y + height], radius=16, fill=(14, 18, 30, 218),
+    draw.rounded_rectangle([x, y, x + HUD_W, y + height], radius=16, fill=(14, 18, 30, 222),
                            outline=tuple(accent) + (210,), width=2)
     draw.rounded_rectangle([x + 16, y + 6, x + HUD_W - 16, y + 8], radius=1, fill=tuple(accent) + (150,))
 
-    # name row: name, gender, shiny star, level
-    draw.text((x + 16, y + 12), poke["label"], font=big, fill=(255, 255, 255))
-    nx = x + 16 + int(draw.textlength(poke["label"], font=big)) + 8
+    # name row: name, gender, shiny star ... level
+    lvl = f"Lv {poke['level']}"
+    lvl_w = draw.textlength(lvl, font=big)
+    name = poke["label"]
+    while name and draw.textlength(name, font=big) > HUD_W - 72 - lvl_w:
+        name = name[:-1]
+    draw.text((x + 16, y + 12), name, font=big, fill=(255, 255, 255))
+    nx = x + 16 + int(draw.textlength(name, font=big)) + 8
     gender = poke.get("gender")
     if gender in (GENDER_MALE, GENDER_FEMALE):
         draw.text((nx, y + 15), gender, font=mid, fill=(100, 160, 255) if gender == GENDER_MALE else (255, 125, 175))
         nx += 20
     if poke.get("shiny"):
         draw.polygon(star_points(nx + 8, y + 24, 9, 4, 5), fill=(255, 215, 60), outline=(255, 245, 190))
-    lvl = f"Lv {poke['level']}"
-    draw.text((x + HUD_W - 16 - draw.textlength(lvl, font=big), y + 12), lvl, font=big, fill=(240, 240, 170))
+    draw.text((x + HUD_W - 16 - lvl_w, y + 12), lvl, font=big, fill=(240, 240, 170))
 
-    # type chips
+    # types (left) ... party balls (right)
     cx = x + 16
     for t in poke["types"]:
         col = TYPE_COLORS.get(t, (110, 110, 110))
         w = int(draw.textlength(t.upper(), font=tiny)) + 14
-        draw.rounded_rectangle([cx, y + 42, cx + w, y + 59], radius=8, fill=tuple(col) + (235,), outline=(255, 255, 255, 80))
+        draw.rounded_rectangle([cx, y + 42, cx + w, y + 60], radius=8, fill=tuple(col) + (235,), outline=(255, 255, 255, 80))
         draw.text((cx + 7, y + 44), t.upper(), font=tiny, fill=(255, 255, 255))
         cx += w + 5
+    if len(info.party) > 1:
+        r, step = 7, 17
+        bx = x + HUD_W - 16 - r - step * (len(info.party) - 1)
+        for i, mon in enumerate(info.party):
+            draw_ball(draw, bx + i * step, y + 51, mon, r)
 
-    # HP bar
+    # HP bar, then "HP" ... the "moves first" mark ... the HP numbers
     pct = max(0.0, min(1.0, poke["current_hp"] / max(1, poke["max_hp"])))
     draw_hp_bar(draw, x + 16, y + 66, HUD_W - 32, 14, pct)
-    hp_text = f"{poke['current_hp']}/{poke['max_hp']}" if is_player else f"{int(round(pct * 100))}%"
-    draw.text((x + 16, y + 83), "HP", font=small, fill=(255, 200, 80))
-    draw.text((x + HUD_W - 16 - draw.textlength(hp_text, font=small), y + 83), hp_text, font=small, fill=(230, 230, 230))
+    hp_text = f"{poke['current_hp']}/{poke['max_hp']}" if info.details else f"{int(round(pct * 100))}%"
+    draw.text((x + 16, y + 84), "HP", font=small, fill=(255, 200, 80))
+    if info.first:
+        tag = "MOVES FIRST"
+        tw = int(draw.textlength(tag, font=tiny)) + 22
+        draw.rounded_rectangle([x + 44, y + 83, x + 44 + tw, y + 100], radius=8, fill=(255, 210, 70, 235))
+        draw.polygon([(x + 51, y + 85), (x + 57, y + 85), (x + 54, y + 91), (x + 59, y + 91), (x + 50, y + 99),
+                      (x + 52, y + 93), (x + 48, y + 93)], fill=(40, 30, 10))
+        draw.text((x + 63, y + 84), tag, font=tiny, fill=(30, 24, 10))
+    draw.text((x + HUD_W - 16 - draw.textlength(hp_text, font=small), y + 84), hp_text, font=small, fill=(235, 235, 235))
 
-    if is_player:
+    ry = y + 104
+    if info.ability:
         ability = poke.get("ability") or "-"
         if poke.get("ability_suppressed"):
             ability += " (off)"
-        draw.text((x + 16, y + 100), ability, font=tiny, fill=(170, 200, 255))
-        item = item_name(poke["held_item"]) if poke.get("held_item") else "No item"
-        draw.text((x + HUD_W - 16 - draw.textlength(item, font=tiny), y + 100), item, font=tiny, fill=(200, 200, 200))
-        ey = y + 117
-        draw.rounded_rectangle([x + 16, ey, x + HUD_W - 16, ey + 5], radius=3, fill=(40, 46, 62))
-        if exp_pct:
-            draw.rounded_rectangle([x + 16, ey, x + 16 + max(6, int((HUD_W - 32) * exp_pct)), ey + 5],
+        draw.text((x + 16, ry), ability, font=tiny, fill=(170, 200, 255))
+        if info.details:
+            item = item_name(poke["held_item"]) if poke.get("held_item") else "No item"
+            draw.text((x + HUD_W - 16 - draw.textlength(item, font=tiny), ry), item, font=tiny, fill=(205, 205, 205))
+        ry += 18
+    if info.details and info.exp_pct is not None:
+        draw.rounded_rectangle([x + 16, ry, x + HUD_W - 16, ry + 5], radius=3, fill=(40, 46, 62))
+        if info.exp_pct:
+            draw.rounded_rectangle([x + 16, ry, x + 16 + max(6, int((HUD_W - 32) * info.exp_pct)), ry + 5],
                                    radius=3, fill=(90, 170, 255))
     if badges:
         layout_badges(draw, badges, x + 16, y + badge_y, HUD_W - 32, True)
+    if chips:
+        layout_side_chips(draw, chips, x + 16, y + chip_y, HUD_W - 32, True)
 
 
 def has_visual_effects(p):
@@ -580,6 +664,8 @@ def draw_field_labels(draw, field):
         labels.append((f"{WEATHER_NAMES[field['terrain']]} {field['terrain_turns']}".upper(), FIELD_COLORS[field["terrain"]]))
     if field.get("trick_room"):
         labels.append((f"TRICK ROOM {field['trick_room']}", FIELD_COLORS["trick-room"]))
+    if field.get("gravity"):
+        labels.append((f"GRAVITY {field['gravity']}", FIELD_COLORS["gravity"]))
     font = get_font(11)
     y = 12
     for text, col in labels:
@@ -630,12 +716,11 @@ def field_is_animated(field):
 
 
 # ---- party balls and team preview ----------------------------------------------------------------------------
-BALL_R, BALL_STEP = 9, 24
+BALL_R = 9
 
 
-def draw_ball(draw, cx, cy, mon):
-    """One party ball: red and white while the Pokemon can battle (a yellow button if it has a status), grey once fainted."""
-    r = BALL_R
+def draw_ball(draw, cx, cy, mon, r=BALL_R):
+    """One party ball: red and white while the Pokemon can battle (a coloured button if it has a status), grey once fainted."""
     box = [cx - r, cy - r, cx + r, cy + r]
     if mon["current_hp"] <= 0:
         draw.ellipse(box, fill=(70, 74, 86, 235), outline=(30, 32, 40), width=2)
@@ -645,17 +730,8 @@ def draw_ball(draw, cx, cy, mon):
     draw.pieslice(box, 180, 360, fill=(226, 52, 52), outline=(25, 25, 30), width=2)
     draw.line([(cx - r, cy), (cx + r, cy)], fill=(25, 25, 30), width=2)
     button = STATUS_COLORS.get(mon.get("status"), (255, 255, 255))
-    draw.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=button, outline=(25, 25, 30), width=1)
-
-
-def draw_party_balls(draw, party, x, y):
-    """A row of party balls (only for a side with more than one Pokemon) on a dark pill, starting at (x, y)."""
-    if len(party) <= 1:
-        return
-    w = BALL_STEP * len(party) + 4
-    draw.rounded_rectangle([x - 8, y - 2, x + w, y + 2 * BALL_R + 4], radius=BALL_R + 3, fill=(14, 18, 30, 190))
-    for i, mon in enumerate(party):
-        draw_ball(draw, x + BALL_R + 2 + i * BALL_STEP, y + BALL_R + 1, mon)
+    b = max(2, r // 3)
+    draw.ellipse([cx - b, cy - b, cx + b, cy + b], fill=button, outline=(25, 25, 30), width=1)
 
 
 def _fit(draw, text, font, max_w):
@@ -726,20 +802,38 @@ def render_team_preview(mine, rival, my_sprites, rival_sprites, theme_idx, my_ti
     return buf
 
 
+def moves_first(player, opp, field):
+    """"player" / "opp": who moves first with ordinary moves (Speed, Tailwind, paralysis, Trick Room...), None on a tie
+    or when one has fainted. Priority moves can still change it."""
+    from pokebot.engine.damage import effective_speed
+    if player["current_hp"] <= 0 or opp["current_hp"] <= 0:
+        return None
+    try:
+        ps, os_ = effective_speed(player, field), effective_speed(opp, field)
+    except Exception:
+        return None
+    if ps == os_:
+        return None
+    return ("player" if ps > os_ else "opp") if not field.get("trick_room") else ("player" if ps < os_ else "opp")
+
+
 def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, field=None):
     """Returns (BytesIO, extension). Animated (GIF) when sprites or effects move, otherwise a static PNG."""
     field = field or new_field([player], opp)
     base = draw_weather(get_background(theme_idx).copy(), wx(field))
     base = draw_field_floor(base, field)
-    draw = ImageDraw.Draw(base, "RGBA")
-    opp_h, opp_badges, opp_by = hud_metrics(draw, opp, False)
-    draw_hud(draw, 24, 14, opp, opp_h, opp_badges, opp_by, False)
+    hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))          # the HUD is its own layer, drawn over the sprites
+    draw = ImageDraw.Draw(hud, "RGBA")
     pvp = bool(field.get("pvp"))          # in trainer battles neither HUD shows exact HP, ability or item
-    pl_h, pl_badges, pl_by = hud_metrics(draw, player, not pvp)
-    draw_hud(draw, W - HUD_W - 24, H - 12 - pl_h, player, pl_h, pl_badges, pl_by, not pvp, p_exp_pct)
-    draw_party_balls(draw, field["parties"].get("opp", []), 24 + 16, 14 + opp_h + 8)
-    balls = field["parties"].get("player", [])
-    draw_party_balls(draw, balls, W - 24 - 16 - BALL_STEP * len(balls) + 4, H - 12 - pl_h - 26)
+    first = moves_first(player, opp, field)
+    parties, sides = field.get("parties", {}), field.get("sides", {})
+    opp_info = HudInfo(opp, False, False, ability=not pvp and not field.get("hide_foe"), party=parties.get("opp", ()),
+                       side=sides.get("opp"), first=first == "opp")
+    pl_info = HudInfo(player, True, not pvp, party=parties.get("player", ()), side=sides.get("player"),
+                      first=first == "player", exp_pct=p_exp_pct)
+    opp_m, pl_m = hud_metrics(draw, opp_info), hud_metrics(draw, pl_info)
+    draw_hud(draw, 24, 14, opp_info, opp_m)
+    draw_hud(draw, W - HUD_W - 24, H - 12 - pl_m[0], pl_info, pl_m)
     draw_field_labels(draw, field)
 
     o_frames = extract_sprite_frames(o_sprite, 170)
@@ -766,6 +860,7 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
             if not faint:
                 draw_effects(ImageDraw.Draw(frame_img, "RGBA"), poke, box, i)
         draw_field_front(frame_img, field, i)
+        frame_img.paste(hud, (0, 0), hud)                    # boxes and labels always stay readable
         compiled.append(frame_img)
 
     buf = io.BytesIO()
