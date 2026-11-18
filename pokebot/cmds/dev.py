@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import os
 import re
-import sys
 import time
 
 import discord
@@ -50,7 +49,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 **The bot**
 `!status` - uptime, servers, battles, queue, next boss, version
 `!battles` / `!battles cancel <n>` - battles in progress / end a stuck one
-`!reload` - pull the latest code from GitHub and restart (battles come back by themselves)
+`!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now"""
 
 
@@ -275,7 +274,12 @@ def ago(seconds):
 @dev_command("status")
 async def status(ctx):
     from pokebot.cmds.ranked import QUEUE
-    code, version = await git("log", "-1", "--format=%h %s (%cr)")
+    from pokebot import updater
+    if updater.uses_git():
+        code, version = await git("log", "-1", "--format=%h %s (%cr)")
+    else:
+        version = (updater.installed_version() or "")[:7]
+        code = 0 if version else 1
     spawn = active_spawn()
     boss = (f"{BOSSES[spawn['boss_key']]['name']} is up until <t:{spawn['ends_at']}:t>" if spawn
             else f"next one <t:{next_spawn_time()}:R>")
@@ -349,21 +353,24 @@ def cancel_battle(key, user_ids_json):
 
 @dev_command("reload")
 async def reload(ctx, mode: str = None):
-    code, before = await git("rev-parse", "--short", "HEAD")
-    code, out = await git("pull", "--ff-only")
-    if code != 0:
-        await ctx.send(f"`git pull` failed, nothing restarted:\n```{out[-1500:]}```")
+    """Gets the latest code (git pull, or a download from GitHub when the host has plain files) and restarts."""
+    from pokebot import updater
+    await ctx.send("Looking for updates...")
+    try:
+        before, after, changed = await updater.update(force=mode == "force")
+    except updater.UpdateError as e:
+        await ctx.send(str(e))
         return
-    _, after = await git("rev-parse", "--short", "HEAD")
+    except Exception as e:
+        LOGGER.error("!reload failed", exc_info=e)
+        await ctx.send(f"Update failed, nothing restarted: `{type(e).__name__}: {str(e)[:300]}`")
+        return
     if before == after and mode != "force":
-        await ctx.send("Already up to date - nothing to reload (`!reload force` restarts anyway).")
+        await ctx.send(f"Already up to date ({after}) - nothing to reload (`!reload force` restarts anyway).")
         return
-    _, changed = await git("diff", "--name-only", before, after) if before != after else (0, "")
-    if "requirements.txt" in changed.split():
-        proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt",
-                                                    cwd=REPO_DIR)
-        await proc.wait()
+    if "requirements.txt" in changed:
+        await updater.install_requirements()
     await ctx.send(f"Updated {before} -> {after}. Restarting now; battles in progress come back in a moment.")
     LOGGER.info("Restarting after !reload (%s -> %s)", before, after)
     await asyncio.sleep(1)
-    os.execv(sys.executable, [sys.executable, "-m", "pokebot"])
+    updater.restart()
