@@ -192,6 +192,54 @@ assert not ev().get("speed") and ev().get("attack") == 40, (msgs, ev())
 status, msgs = do(action="lower_evs", slot=1)                               # no stat: every EV
 assert not any(ev().values()), (msgs, ev())
 
+# ---- phase 4 ----
+# a new player registers with the name the session was opened with (Discord's), then needs a starter
+new = A.new_session(90, "Nova")
+assert call(A.me, session=new)[1] == {"registered": False, "lang": "es"}
+status, data = call(A.action, session=new, body={"action": "register"})
+assert status == 200 and "Nova" in data["messages"][0], data
+status, me90 = call(A.me, session=new)
+assert me90["registered"] and me90["needs_starter"] and me90["exp_share"] is False
+with db() as c:
+    assert c.execute("SELECT name FROM trainers WHERE user_id = 90").fetchone()[0] == "Nova"
+assert call(A.action, session=new, body={"action": "starter", "starter": "../x"})[0] == 400
+# settings: Exp. Share and language (answered in the new language)
+status, msgs = do(action="expshare", on=True)
+assert "ON" in msgs[0] and call(A.me, session=ses)[1]["exp_share"] is True, msgs
+do(action="expshare", on=False); assert call(A.me, session=ses)[1]["exp_share"] is False
+status, msgs = do(action="language", lang="es")
+assert msgs[0].startswith("Idioma cambiado a") and call(A.me, session=ses)[1]["lang_manual"], msgs
+status, msgs = do(action="language", lang="en")
+assert msgs[0].startswith("Language set to"), msgs
+assert do(action="language", lang="klingon")[0] == 400
+# releasing (confirmed in the Activity): a box Pokemon goes, its item back to the bag; the last party one can't
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = 80 AND box_slot = 3")
+    before = get_inventory(80).get("leftovers", 0)
+status, msgs = do(action="release", box_slot=3)
+with db() as c:
+    assert not c.execute("SELECT 1 FROM pokedex WHERE user_id = 80 AND box_slot = 3").fetchone()
+assert "released" in msgs[0] and get_inventory(80).get("leftovers", 0) == before + 1, msgs
+status, msgs = do(action="release", box_slot=999)
+assert "Nothing at box slot" in msgs[0], msgs
+with db() as c:
+    party_ids = [r[0] for r in c.execute("SELECT id FROM pokedex WHERE user_id = 80 AND slot IS NOT NULL ORDER BY slot")]
+    c.execute(f"UPDATE pokedex SET slot = NULL, box_slot = 900 + id WHERE user_id = 80 AND id IN ({','.join(map(str, party_ids[1:]))})")
+status, msgs = do(action="release", slot=1)
+assert "keep at least one" in msgs[0], msgs
+with db() as c:
+    for i, pid in enumerate(party_ids[1:], start=2):
+        c.execute("UPDATE pokedex SET slot = ?, box_slot = NULL WHERE id = ?", (i, pid))
+# forms: listed only for species that have them
+assert A.forms_of(479)[0] == {"key": "normal", "label": "Normal"} and len(A.forms_of(479)) == 6 and A.forms_of(25) == []
+# ranking: top 10 and the player's own place
+with db() as c:
+    c.execute("INSERT OR REPLACE INTO ranked (user_id, rating, wins, losses, draws, peak) VALUES (80, 1234, 5, 2, 0, 1250)")
+    c.execute("INSERT OR REPLACE INTO ranked (user_id, rating, wins, losses, draws, peak) VALUES (81, 1300, 7, 1, 0, 1300)")
+status, rk = call(A.ranking, session=ses)
+assert [r["name"] for r in rk["top"]] == ["Bo", "Ari"] and rk["top"][1]["me"] and rk["me"]["position"] == 2, rk
+
+set_pref(80, "es", True)
 set_pref(80, "es", True)                                     # and in Spanish for a Spanish-speaking player
 status, msgs = do(action="nickname", slot=1, name="Toro")
 assert msgs == ["¡Tu **Hariyama** ahora se llama **Toro**!"], msgs

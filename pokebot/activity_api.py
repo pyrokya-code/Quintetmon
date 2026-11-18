@@ -22,8 +22,8 @@ from aiohttp import web
 from pokebot.api import get_session, species_label
 from pokebot.boxfilter import matches, parse_box_args, sort_rows
 from pokebot.builder import OWNED_COLS, apply_battle_level, pokemon_from_row
-from pokebot.config import LOGGER
-from pokebot.database import db
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, LOGGER
+from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import GYMS, badges_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
@@ -31,7 +31,7 @@ from pokebot.i18n import get_pref, tr
 from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_name, shop_items
 
 SESSION_TTL = 12 * 3600
-SESSIONS = {}                                   # session token -> (user_id, expires_at)
+SESSIONS = {}                                   # session token -> (user_id, expires_at, Discord name)
 SPRITE_PREFIX = "https://raw.githubusercontent.com/PokeAPI/sprites/"
 SPRITE_CACHE = OrderedDict()
 SPRITE_CACHE_MAX = 400
@@ -52,10 +52,17 @@ def dev_login_enabled():
     return os.getenv("WEB_DEV_LOGIN", "0") == "1"
 
 
-def new_session(user_id):
+def new_session(user_id, name=None):
     token = secrets.token_urlsafe(32)
-    SESSIONS[token] = (int(user_id), time.time() + SESSION_TTL)
+    SESSIONS[token] = (int(user_id), time.time() + SESSION_TTL, name)
     return token
+
+
+def session_name(request):
+    """The Discord name the session was opened with (for !register), or None."""
+    auth = request.headers.get("Authorization", "")
+    entry = SESSIONS.get(auth[7:] if auth.startswith("Bearer ") else "")
+    return entry[2] if entry and len(entry) > 2 else None
 
 
 def session_user(request):
@@ -65,7 +72,7 @@ def session_user(request):
     entry = SESSIONS.get(token)
     if not entry:
         return None
-    user_id, expires = entry
+    user_id, expires = entry[0], entry[1]
     if expires < time.time():
         SESSIONS.pop(token, None)
         return None
@@ -115,7 +122,8 @@ async def token(request):
         if r.status != 200:
             return web.json_response({"error": "discord"}, status=401)
         user = await r.json()
-    return web.json_response({"access_token": access, "session": new_session(user["id"]),
+    name = user.get("global_name") or user.get("username")
+    return web.json_response({"access_token": access, "session": new_session(user["id"], name),
                               "user": {"id": user["id"], "name": user.get("global_name") or user.get("username")}})
 
 
@@ -123,7 +131,7 @@ async def dev_login(request):
     """Tests and screenshots only (WEB_DEV_LOGIN=1): a session for any user id, no Discord involved."""
     if not dev_login_enabled():
         return web.json_response({"error": "disabled"}, status=404)
-    return web.json_response({"session": new_session(request.query.get("user", "0"))})
+    return web.json_response({"session": new_session(request.query.get("user", "0"), request.query.get("name") or "Tester")})
 
 
 # ---------------------------------------------------------------------------------------------- reading the game
@@ -140,7 +148,18 @@ def pokemon_json(poke, row):
         "moves": [{"name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
                    "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],
         "sprite": sprite_url(poke.get("front_sprite")),
+        "form": row.get("form"), "forms": forms_of(row["pokemon_id"]),
+        "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
     }
+
+
+def forms_of(pokemon_id):
+    """The forms a species can switch between with !form (empty for most)."""
+    from pokebot.formchange import FORMS
+    for data in FORMS.values():
+        if data["dex"] == pokemon_id:
+            return [{"key": "normal", "label": "Normal"}] + [{"key": k, "label": f["label"]} for k, f in data["forms"].items()]
+    return []
 
 
 @need_user
@@ -150,7 +169,7 @@ async def me(request, user_id):
         trainer = conn.execute("SELECT name, coins, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?",
                                (user_id,)).fetchone()
         if not trainer:
-            return web.json_response({"registered": False})
+            return web.json_response({"registered": False, "lang": get_pref(user_id)[0] or "es"})
         party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
         box = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL", (user_id,)).fetchone()[0]
         species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (user_id,)).fetchone()[0]
@@ -165,6 +184,8 @@ async def me(request, user_id):
         "counts": {"party": party, "box": box, "species": species},
         "badges": len(badges), "wild_ceiling": wild_ceiling(len(badges)),
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
+        "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
+        "lang_manual": bool(get_pref(user_id)[1]),
     })
 
 
@@ -299,9 +320,108 @@ async def action(request, user_id):
         status, messages = await actions.claim_daily_reward(user_id, lang)
     elif kind == "vote":
         status, messages = await actions.claim_vote_reward(user_id, lang)
+    elif kind == "register":
+        status, messages = await actions.register(user_id, session_name(request), lang)
+    elif kind == "release":
+        status, messages = await actions.release(user_id, body, lang)
+    elif kind == "language":
+        status, messages = await actions.run_action(user_id, kind, body, "en")    # English, then in the NEW language
+        messages = [tr(m, lang_of(user_id)) for m in messages]
     else:
         status, messages = await actions.run_action(user_id, kind, body, lang)
     return web.json_response({"messages": messages}, status=status)
+
+
+# ---------------------------------------------------------------------------------------------- phase 4: lookups
+@need_user
+async def starters(request, user_id):
+    """The starters !starter offers, by generation."""
+    import asyncio
+    from pokebot.api import get_pokemon_base
+    from pokebot.config import STARTERS_BY_GEN
+    names = [n for _, ns in STARTERS_BY_GEN for n in ns]
+    bases = dict(zip(names, await asyncio.gather(*(get_pokemon_base(n) for n in names))))
+    out = []
+    for gen, ns in STARTERS_BY_GEN:
+        out.append({"gen": tr(gen, lang_of(user_id)), "starters": [
+            {"key": n, "name": species_label(n), "types": (bases[n] or {}).get("types", []),
+             "sprite": dex_sprite(bases[n]["id"]) if bases[n] else None} for n in ns]})
+    return web.json_response({"gens": out})
+
+
+def move_json(m, level=None):
+    return {"slug": m["slug"], "name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
+            "accuracy": m.get("accuracy"), "pp": m.get("pp"), "level": level or None}
+
+
+@need_user
+async def moves(request, user_id):
+    """A party Pokemon's moves and every move it can learn now (what !moves lists)."""
+    import asyncio
+    from pokebot.api import get_move
+    from pokebot.builder import build_move_entries, learnable_names
+    try:
+        slot = int(request.match_info["slot"])
+    except ValueError:
+        return web.json_response({"error": "slot"}, status=404)
+    with db() as conn:
+        row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ?", (user_id, slot)).fetchone()
+    poke = await pokemon_from_row(row) if row else None
+    if not poke:
+        return web.json_response({"error": "slot"}, status=404)
+    fetched = await asyncio.gather(*(get_move(n) for n in learnable_names(poke)))
+    entries = build_move_entries(poke, fetched)
+    return web.json_response({"name": poke["name"], "level": poke["level"],
+                              "current": [move_json(m) for m in poke["moves"]],
+                              "learnable": [move_json(m, poke["levelup"].get(m["slug"])) for m in entries]})
+
+
+@need_user
+async def dex(request, user_id):
+    """!search: one species' types, base stats, EV yield, abilities, capture rate and growth."""
+    from pokebot.api import get_pokemon_base, get_species
+    query = (request.query.get("q") or "").strip()[:40]
+    base = await get_pokemon_base(query) if query else None
+    if not base:
+        return web.json_response({"found": False})
+    species = await get_species(base["species"]) or {}
+    with db() as conn:
+        owned = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND pokemon_id = ?",
+                             (user_id, base["id"])).fetchone()[0]
+    return web.json_response({
+        "found": True, "id": base["id"], "name": species_label(base["name"]), "types": base["types"],
+        "stats": base["stats"], "total": sum(base["stats"].values()), "ev_yield": base.get("ev_yield") or {},
+        "abilities": list(base.get("std_abilities") or []), "hidden_abilities": list(base.get("hidden_abilities") or []),
+        "capture_rate": species.get("capture_rate"), "growth": (species.get("growth") or "").replace("-", " ").title(),
+        "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,
+    })
+
+
+@need_user
+async def ability(request, user_id):
+    """!ability: what an ability does, in the player's language."""
+    from pokebot.api import ability_text, get_ability_info
+    info = await get_ability_info((request.query.get("name") or "").strip()[:40])
+    if not info:
+        return web.json_response({"found": False})
+    lang = lang_of(user_id)
+    return web.json_response({"found": True, "name": info["name"], "custom": bool(info.get("custom")),
+                              "text": ability_text(info, lang) or tr("No description yet.", lang)})
+
+
+@need_user
+async def ranking(request, user_id):
+    """!rank and !leaderboard: this season's top 10 and the player's own place."""
+    from pokebot.ranked import ensure_season, get_rating, leaderboard, position_of, tier_of
+    season = ensure_season()
+    me = get_rating(user_id)
+    return web.json_response({
+        "season": season,
+        "top": [{"name": r["name"], "rating": r["rating"], "tier": tier_of(r["rating"]), "wins": r["wins"],
+                 "losses": r["losses"], "draws": r["draws"], "me": r["user_id"] == user_id} for r in leaderboard(10)],
+        "me": {"rating": me["rating"], "tier": tier_of(me["rating"]), "peak": me["peak"], "position": position_of(user_id),
+               "wins": me["wins"], "losses": me["losses"], "draws": me["draws"]},
+    })
 
 
 # ---------------------------------------------------------------------------------------------- battles (phase 3)
@@ -397,6 +517,11 @@ def add_routes(app):
     app.router.add_get("/api/bag", bag)
     app.router.add_post("/api/action", action)
     app.router.add_get("/api/routes", routes)
+    app.router.add_get("/api/starters", starters)
+    app.router.add_get("/api/moves/{slot}", moves)
+    app.router.add_get("/api/dex", dex)
+    app.router.add_get("/api/ability", ability)
+    app.router.add_get("/api/ranking", ranking)
     app.router.add_get("/api/play/state", play_state)
     app.router.add_post("/api/play/start", play_start)
     app.router.add_post("/api/play/press", play_press)

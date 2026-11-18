@@ -22,6 +22,22 @@ const TEXT = {
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     notRegistered: "Todavía no tenés entrenador. Usá !starter en Discord para empezar.",
+    dex: "Pokédex", dexHint: "Nombre o número (p. ej. pikachu o 25)", dexSearch: "Buscar", dexNotFound: "No encontré ese Pokémon.",
+    baseStats: "Estadísticas base", evYield: "Da EVs", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
+    growth: "Crecimiento", owned: "Tenés", legendaryTag: "Legendario", customAb: "Habilidad propia del bot",
+    welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
+    registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
+    starterConfirm: "¿Empezar con", choose: "Elegir",
+    evolve: "Evolucionar", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
+    rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
+    manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
+    all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…",
+    learnConfirm: "¿Aprender", forgetWhich: "¿Qué movimiento olvida para aprender", noMoves: "No hay movimientos para mostrar.",
+    lvShort: "Nv.", settings: "Ajustes", expShare: "Repartir experiencia (Exp. Share)",
+    expShareDesc: "El resto del equipo gana la mitad de la EXP en cada victoria.", on: "Activado", off: "Desactivado",
+    language: "Idioma", langAuto: "Automático (el de Discord)", ranking: "Clasificatoria", season: "Temporada",
+    rating: "Puntaje", peak: "Máximo", position: "Puesto", notPlaced: "Sin jugar esta temporada", top10: "Top 10",
+    noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
     noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, legendary, sort:level…",
@@ -55,6 +71,22 @@ const TEXT = {
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     notRegistered: "You don't have a trainer yet. Use !starter in Discord to begin.",
+    dex: "Pokédex", dexHint: "Name or number (e.g. pikachu or 25)", dexSearch: "Search", dexNotFound: "I couldn't find that Pokémon.",
+    baseStats: "Base stats", evYield: "EV yield", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
+    growth: "Growth", owned: "You own", legendaryTag: "Legendary", customAb: "This bot's own ability",
+    welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
+    registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
+    starterConfirm: "Start with", choose: "Choose",
+    evolve: "Evolve", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
+    rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
+    manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
+    all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…",
+    learnConfirm: "Learn", forgetWhich: "Which move should it forget to learn", noMoves: "No moves to show.",
+    lvShort: "Lv.", settings: "Settings", expShare: "Exp. Share",
+    expShareDesc: "The rest of the party gets half the EXP after every win.", on: "On", off: "Off",
+    language: "Language", langAuto: "Automatic (Discord's)", ranking: "Ranked", season: "Season",
+    rating: "Rating", peak: "Peak", position: "Position", notPlaced: "Not played this season", top10: "Top 10",
+    noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
     noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, legendary, sort:level…",
@@ -194,7 +226,25 @@ async function showProfile() {
       <div class="card stat"><div class="k">${t("badges")}</div><div class="v">${me.badges}/8</div><div class="muted">${t("wildCap")} ${me.wild_ceiling}</div></div>
       <div class="card stat"><div class="k">${t("species")}</div><div class="v">${me.counts.species}</div></div>
     </div>
-    <h2>${t("party")}</h2><div class="grid party" id="profile-party"><div class="muted">${t("loading")}</div></div>`;
+    <h2>${t("party")}</h2><div class="grid party" id="profile-party"><div class="muted">${t("loading")}</div></div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><div class="m">${t("settings")}</div>
+        <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
+          <span><b>${t("expShare")}</b><br><span class="muted" style="font-size:13px">${t("expShareDesc")}</span></span></label>
+        <div class="field"><label>${t("language")}</label><select id="set-lang">
+          <option value="auto" ${!me.lang_manual ? "selected" : ""}>${t("langAuto")}</option>
+          <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
+          <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div></div>
+      <div class="card" id="ranking"><div class="muted">${t("loading")}</div></div>
+    </div>`;
+  $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
+  $("#set-lang").onchange = async () => {
+    await act("language", { lang: $("#set-lang").value });
+    state.lang = state.me.lang === "en" ? "en" : "es";
+    document.documentElement.lang = state.lang;
+    renderTabs(); showProfile();
+  };
+  api("/api/ranking").then(renderRanking);
   $("#daily").onclick = async () => { await act("daily"); showProfile(); };
   $("#vote").onclick = async () => { await act("vote"); showProfile(); };
   const { party } = await api("/api/party");
@@ -343,7 +393,11 @@ async function openPokemon(id) {
   const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
       <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
   const inParty = Boolean(p.slot);
+  const formSel = inParty && p.forms.length ? `<div class="field"><label>${t("form")}</label><select id="a-form">${p.forms.map((f) =>
+      `<option value="${f.key}" ${(p.form || "normal") === f.key ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</select>
+      <button class="btn" id="a-form-save">${t("changeForm")}</button></div>` : "";
   const partyActions = inParty ? `
+      <div class="row"><button class="btn" id="a-moves">${t("manageMoves")}</button><button class="btn" id="a-evolve">${t("evolve")}</button></div>${formSel}
       <div class="row"><button class="btn" id="a-hold">${t("equip")}</button>${p.item ? `<button class="btn" id="a-unhold">${t("unequip")}</button>` : ""}
         <button class="btn" id="a-deposit">${t("toBox")}</button>
         ${p.slot > 1 ? `<button class="btn" id="a-up">${t("moveUp")}</button>` : ""}
@@ -367,7 +421,8 @@ async function openPokemon(id) {
     <h2>${t("actions")}</h2>${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
     <div class="actions">${partyActions}
       <div class="field"><label>${t("nickname")}</label><input id="a-nick" maxlength="12" value="${esc(p.nickname || "")}">
-        <button class="btn" id="a-nick-save">${t("save")}</button>${p.nickname ? `<button class="btn" id="a-nick-off">${t("reset")}</button>` : ""}</div></div>
+        <button class="btn" id="a-nick-save">${t("save")}</button>${p.nickname ? `<button class="btn" id="a-nick-off">${t("reset")}</button>` : ""}</div>
+      <div class="row"><button class="btn ds-danger" id="a-release">${t("releaseBtn")}</button></div></div>
     <h2>${t("stats")} <span class="dim" style="font-size:12px;font-weight:400">${t("ivs")} / ${t("evs")}</span></h2>
     <div class="bars">${statRows}</div>
     <h2>${t("moves")}</h2><div class="moves">${moves}</div>`);
@@ -385,6 +440,16 @@ async function openPokemon(id) {
   const where = inParty ? { slot: p.slot } : { box_slot: p.box_slot };
   on("#a-nick-save", async () => { await act("nickname", { ...where, name: $("#a-nick").value }); refresh(); });
   on("#a-nick-off", async () => { await act("nickname", { ...where, name: "reset" }); refresh(); });
+  on("#a-evolve", async () => { await act("evolve", { slot: p.slot }); refresh(); });
+  on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
+  on("#a-moves", () => openMoves(p.slot, id));
+  on("#a-release", () => {
+    const rare = p.shiny || p.legendary;
+    openSheet(`<h2 style="margin-top:0">${t("releaseConfirm")} ${esc(p.name)}?</h2>
+      <p class="muted">${t("releaseWarn")}${rare ? ` <b style="color:var(--warn)">${t("rareWarn")}</b>` : ""}</p>
+      <div class="row"><button class="btn ds-danger" id="rel-yes">${t("releaseBtn")}</button></div>`);
+    $("#rel-yes").onclick = async () => { closeSheet(); await act("release", where); refreshView(); };
+  });
 }
 
 function closeSheet() { $("#sheet").classList.add("hidden"); }
@@ -424,6 +489,128 @@ async function showFight(menu = false) {
   $("#f-daily").onclick = () => begin("daily");
   $("#f-boss").onclick = () => begin("boss");
   $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
+}
+
+// ---------------------------------------------------------------------------------------------- phase 4
+async function showWelcome() {
+  $("#tabs").innerHTML = "";
+  $("#view").innerHTML = `<div class="card center-card"><div style="font-size:22px;font-weight:700">${t("welcome")}</div>
+    <p class="muted">${t("welcomeDesc")}</p><button class="btn primary" id="w-register">${t("registerBtn")}</button></div>`;
+  $("#w-register").onclick = async () => {
+    $("#w-register").disabled = true;
+    await act("register");
+    if (state.me.registered) showStarters(); else $("#w-register").disabled = false;
+  };
+}
+
+async function showStarters() {
+  $("#tabs").innerHTML = "";
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const { gens } = await api("/api/starters");
+  $("#view").innerHTML = `<h2 style="margin-top:0">${t("pickStarter")}</h2><p class="muted">${t("pickStarterDesc")}</p>
+    ${gens.map((g) => `<div class="gen"><div class="muted" style="margin:12px 0 6px">${esc(g.gen)}</div><div class="grid starters">${g.starters.map((s) =>
+      `<button class="card mon starter" data-starter="${s.key}" data-name="${esc(s.name)}">${sprite(s.sprite)}<div class="info">
+        <div class="name">${esc(s.name)}</div><div class="row">${s.types.map(chip).join("")}</div></div></button>`).join("")}</div></div>`).join("")}`;
+  $("#view").querySelectorAll("[data-starter]").forEach((b) => (b.onclick = () => {
+    openSheet(`<h2 style="margin-top:0">${t("starterConfirm")} ${esc(b.dataset.name)}?</h2>
+      <div class="row"><button class="btn primary" id="st-yes">${t("choose")}</button></div>`);
+    $("#st-yes").onclick = async () => {
+      closeSheet();
+      await act("starter", { starter: b.dataset.starter });
+      if (!state.me.needs_starter) go("profile");
+    };
+  }));
+}
+
+function renderRanking(r) {
+  const el = $("#ranking");
+  if (!el) return;
+  const me = r.me;
+  el.innerHTML = `<div class="m">${t("ranking")} · ${t("season")} ${r.season}</div>
+    <div class="kv" style="margin:8px 0">
+      <span class="k">${t("rating")}</span><span><b>${me.rating}</b> (${esc(me.tier)})</span>
+      <span class="k">${t("peak")}</span><span>${me.peak}</span>
+      <span class="k">${t("position")}</span><span>${me.position ? `#${me.position}` : t("notPlaced")}</span>
+      <span class="k">${t("record")}</span><span>${me.wins}-${me.losses}-${me.draws}</span></div>
+    <div class="muted" style="font-size:13px;margin-top:10px">${t("top10")}</div>
+    ${r.top.length ? `<ol class="lb">${r.top.map((x) => `<li class="${x.me ? "me" : ""}"><span>${esc(x.name)}</span>
+      <span><b>${x.rating}</b> <span class="muted">${esc(x.tier)} · ${x.wins}-${x.losses}-${x.draws}</span></span></li>`).join("")}</ol>`
+      : `<div class="muted">${t("noRanked")}</div>`}`;
+}
+
+const moveRow = (m, attrs = "") => `<button class="move pick" ${attrs} style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
+  <div class="m">${esc(m.name)}${m.level ? ` <span class="dim" style="font-size:12px">${t("lvShort")} ${m.level}</span>` : ""}</div>
+  <div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}${m.pp ? ` · ${m.pp} PP` : ""}</div></button>`;
+
+async function openMoves(slot, detailId, cls = "", text = "") {
+  openSheet(`<div class="muted">${t("loading")}</div>`);
+  const data = await api(`/api/moves/${slot}`);
+  const shown = data.learnable.filter((m) => (!cls || m.class.toLowerCase() === cls) &&
+    (!text || m.name.toLowerCase().includes(text.toLowerCase())));
+  openSheet(`<h2 style="margin-top:0">${t("movesOf")} ${esc(data.name)}</h2>
+    <div class="muted" style="font-size:13px">${t("current")}</div><div class="moves">${data.current.map((m) => moveRow(m, "disabled")).join("")}</div>
+    <div class="muted" style="font-size:13px;margin-top:12px">${t("learnable")} (${data.learnable.length})</div>
+    <div class="row" style="margin:6px 0">${[["", "all"], ["physical", "physical"], ["special", "special"], ["status", "status"]].map(([k, l]) =>
+      `<button class="btn small ${cls === k ? "primary" : ""}" data-cls="${k}">${t(l)}</button>`).join("")}
+      <input id="mv-filter" class="search" placeholder="${t("filterMoves")}" value="${esc(text)}" style="flex:1;min-width:120px"></div>
+    <div class="moves learn">${shown.length ? shown.map((m) => moveRow(m, `data-learn="${m.slug}" data-name="${esc(m.name)}"`)).join("")
+      : `<div class="muted">${t("noMoves")}</div>`}</div>`);
+  $("#sheet-card").querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => openMoves(slot, detailId, b.dataset.cls, $("#mv-filter").value)));
+  $("#mv-filter").onchange = () => openMoves(slot, detailId, cls, $("#mv-filter").value);
+  const done = async () => { await openMoves(slot, detailId, cls, text); refreshView(); };
+  $("#sheet-card").querySelectorAll("[data-learn]").forEach((b) => (b.onclick = () => {
+    const move = b.dataset.learn, name = b.dataset.name;
+    if (data.current.length < 4) {
+      openSheet(`<h2 style="margin-top:0">${t("learnConfirm")} ${esc(name)}?</h2>
+        <div class="row"><button class="btn primary" id="lr-yes">${t("yes")}</button></div>`);
+      $("#lr-yes").onclick = async () => { await act("learn", { slot, move }); done(); };
+      return;
+    }
+    openSheet(`<h2 style="margin-top:0">${t("forgetWhich")} ${esc(name)}?</h2>
+      <div class="moves">${data.current.map((m) => moveRow(m, `data-forget="${m.slug}"`)).join("")}</div>`);
+    $("#sheet-card").querySelectorAll("[data-forget]").forEach((f) => (f.onclick = async () => {
+      await act("learn", { slot, move, forget: f.dataset.forget }); done();
+    }));
+  }));
+}
+
+async function showDex(query = state.dexQuery || "") {
+  $("#view").innerHTML = `<div class="row" style="margin-bottom:12px"><input id="dex-q" class="search" placeholder="${t("dexHint")}" value="${esc(query)}" style="flex:1">
+    <button class="btn primary" id="dex-go">${t("dexSearch")}</button></div><div id="dex-out"></div>`;
+  const run = async () => {
+    const q = $("#dex-q").value.trim();
+    state.dexQuery = q;
+    if (!q) return;
+    $("#dex-out").innerHTML = `<div class="muted">${t("loading")}</div>`;
+    const d = await api(`/api/dex?q=${encodeURIComponent(q)}`);
+    if (!d.found) { $("#dex-out").innerHTML = `<div class="muted">${t("dexNotFound")}</div>`; return; }
+    const names = t("statNames"), keys = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
+    const bars = keys.map((k) => {
+      const v = d.stats[k] || 0, pct = Math.min(100, Math.round((v / 200) * 100));
+      const color = v >= 100 ? "var(--good)" : v >= 70 ? "var(--warn)" : "var(--bad)";
+      return `<span class="muted">${esc(names[k])}</span><b>${v}</b><span class="bar"><i style="width:${pct}%;background:${color}"></i></span><span></span>`;
+    }).join("");
+    const ab = (a, hidden) => `<button class="btn small" data-ab="${esc(a)}">${esc(a)}${hidden ? ` (${t("hiddenAb")})` : ""}</button>`;
+    $("#dex-out").innerHTML = `<div class="card">
+      <div class="detail-head">${sprite(d.sprite)}<div><div style="font-size:20px;font-weight:700">#${d.id} ${esc(d.name)}</div>
+        <div class="row" style="margin-top:6px">${d.types.map(chip).join("")}${d.legendary ? `<span class="tag">${t("legendaryTag")}</span>` : ""}</div>
+        ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}</div></div>
+      <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
+      <div class="kv" style="margin-top:12px">
+        <span class="k">${t("evYield")}</span><span>${Object.entries(d.ev_yield).map(([k, v]) => `+${v} ${esc(names[k] || k)}`).join(", ") || "-"}</span>
+        <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
+        <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span></div>
+      <h2>${t("abilities")}</h2><div class="row">${d.abilities.map((a) => ab(a, false)).join("")}${d.hidden_abilities.map((a) => ab(a, true)).join("")}</div></div>`;
+    $("#dex-out").querySelectorAll("[data-ab]").forEach((b) => (b.onclick = async () => {
+      openSheet(`<div class="muted">${t("loading")}</div>`);
+      const a = await api(`/api/ability?name=${encodeURIComponent(b.dataset.ab)}`);
+      openSheet(`<h2 style="margin-top:0">${esc(a.name || b.dataset.ab)}</h2>${a.custom ? `<div class="tag">${t("customAb")}</div>` : ""}
+        <p>${fmt(a.text || "")}</p>`);
+    }));
+  };
+  $("#dex-go").onclick = run;
+  $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") run(); };
+  if (query) run();
 }
 
 // ---------------------------------------------------------------------------------------------- training
@@ -548,7 +735,7 @@ function renderPlay(st) {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, shop: showShop, bag: showBag,
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, dex: showDex, shop: showShop, bag: showBag,
                 badges: showBadges };
 
 function renderTabs() {
@@ -575,7 +762,8 @@ async function main() {
   state.me = await api("/api/me");
   state.lang = state.me.lang === "en" ? "en" : "es";
   document.documentElement.lang = state.lang;
-  if (!state.me.registered) { $("#view").innerHTML = `<div class="center muted">${t("notRegistered")}</div>`; return; }
+  if (!state.me.registered) return showWelcome();
+  if (state.me.needs_starter) return showStarters();
   go("profile");
 }
 
