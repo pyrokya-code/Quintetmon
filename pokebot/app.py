@@ -73,7 +73,9 @@ FIRST_WAIT, LONGEST_WAIT = 10 * 60, 60 * 60
 def run_bot():
     """Starts the bot. When Discord turns the login away for too many requests (HTTP 429: Cloudflare blocks the host's
     IP for a while, often because of other bots sharing it), crashing would make the host restart the bot right away
-    and every attempt can lengthen the block. So it waits (10 min, then 20, 40, up to 60) and tries again by itself."""
+    and every attempt can lengthen the block. So it waits (10 min, then 20, 40, then every 60) and tries again by
+    itself. Discord's own Retry-After can say a whole day: the bot still tries every hour, so it is back as soon as the
+    block is lifted."""
     try:
         bot.run(TOKEN)
     except discord.HTTPException as e:
@@ -82,7 +84,9 @@ def run_bot():
         wait = int(os.environ.get(LOGIN_WAIT) or FIRST_WAIT)
         retry_after = getattr(getattr(e, "response", None), "headers", {}).get("Retry-After")
         if str(retry_after or "").isdigit():
-            wait = max(wait, int(retry_after))
+            LOGGER.warning("Discord asks to wait %d minutes; trying again sooner (at most every %d minutes) in case the "
+                           "block is lifted earlier", round(int(retry_after) / 60), LONGEST_WAIT // 60)
+        wait = min(wait, LONGEST_WAIT)        # one attempt an hour at most can't make the block worse
         LOGGER.error("Discord is rate limiting this server's connection (HTTP 429 at login, usually a temporary Cloudflare "
                      "block of the host's IP). Trying again in %d minutes by itself - please don't restart the server "
                      "meanwhile: every attempt can make the block longer.", round(wait / 60))

@@ -1,5 +1,5 @@
 """Login refused with HTTP 429 (Discord / Cloudflare rate limiting the host's IP): the bot waits and starts again by
-itself (10 min, doubling, at most 60, or longer when Discord says so) instead of crashing into the host's restart loop;
+itself (10 min, doubling, at most 60 even when Discord asks for longer) instead of crashing into the host's restart loop;
 other errors still raise."""
 import os
 from fakes import *  # noqa: F401,F403
@@ -27,7 +27,8 @@ refuse(Limited(429)); A.run_bot()
 assert slept == [600] and execs and os.environ[A.LOGIN_WAIT] == "1200"
 A.run_bot(); assert slept[-1] == 1200 and os.environ[A.LOGIN_WAIT] == "2400"
 os.environ[A.LOGIN_WAIT] = "3600"; A.run_bot(); assert slept[-1] == 3600 and os.environ[A.LOGIN_WAIT] == "3600"
-os.environ.pop(A.LOGIN_WAIT); refuse(Limited(429, "5000")); A.run_bot(); assert slept[-1] == 5000
+os.environ.pop(A.LOGIN_WAIT); refuse(Limited(429, "86160")); A.run_bot()   # Discord saying 24 h: still an hour at most
+assert slept[-1] == 600
 refuse(Limited(401))
 try:
     A.run_bot(); raise AssertionError("a 401 must not be retried")
