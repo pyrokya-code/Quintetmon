@@ -477,25 +477,34 @@ def render_team_preview(mine, rival, my_sprites, rival_sprites, theme_idx, my_ti
 # where each side's field graphics go: (platform centre, scale)
 SIDE_SPOTS = {"opp": ((600, 220), 1.0), "player": ((230, 365), 1.45)}
 ROCK_SPOTS = ((-112, -52, 1), (104, -34, 2), (-62, 22, 3))         # Stealth Rock: floating around the platform
-SPIKE_SPOTS = ((-78, 12), (70, 14), (-8, 24))                     # one caltrop per layer of Spikes
-TOXIC_SPOTS = ((-36, -2), (36, 0))
+# Spikes and Toxic Spikes: one caltrop per layer, in a row along the platform's front rim (Spikes from the left,
+# Toxic Spikes from the right), so the number of layers can be counted at a glance
+CALTROP_ROW = ((-92, 14), (-56, 20), (-20, 23), (20, 23), (56, 20), (92, 14))
 
 
 def draw_ground_hazards(img, field):
-    """Sticky Web, Spikes, Toxic Spikes and Stealth Rock on each side, under the sprites."""
+    """Sticky Web and Stealth Rock on each side, under the sprites."""
     for side_name, ((cx, cy), k) in SIDE_SPOTS.items():
         side = field.get("sides", {}).get(side_name) or {}
         if side.get("sticky-web"):
             w = int(200 * k)
             img.alpha_composite(field_art.web(w, int(w * 0.24)), (cx - w // 2, cy - int(w * 0.12)))
-        for kind, spots, color in (("spikes", SPIKE_SPOTS, None), ("toxic-spikes", TOXIC_SPOTS, field_art.TOXIC)):
-            for dx, dy in spots[:int(side.get(kind) or 0)]:
-                c = field_art.caltrop(color or (170, 176, 190), int(22 * k), int(18 * k))
-                img.alpha_composite(c, (int(cx + dx * k - c.width / 2), int(cy + dy * k - c.height / 2)))
         if side.get("stealth-rock"):
             for dx, dy, seed in ROCK_SPOTS:
                 r = field_art.rock(seed, int(30 * k), int(30 * k))
                 img.alpha_composite(r, (int(cx + dx * k - r.width / 2), int(cy + dy * k - r.height / 2)))
+
+
+def draw_caltrops(img, field):
+    """Spikes / Toxic Spikes: drawn in front of the Pokemon so no layer is ever hidden behind it."""
+    for side_name, ((cx, cy), k) in SIDE_SPOTS.items():
+        side = field.get("sides", {}).get(side_name) or {}
+        spikes, toxic = int(side.get("spikes") or 0), int(side.get("toxic-spikes") or 0)
+        spots = [(dx, dy, None) for dx, dy in CALTROP_ROW[:spikes]] + \
+                [(dx, dy, field_art.TOXIC) for dx, dy in CALTROP_ROW[::-1][:toxic]]
+        for dx, dy, color in spots:
+            c = field_art.caltrop(color or (176, 182, 196), int(30 * k), int(24 * k))
+            img.alpha_composite(c, (int(cx + dx * k - c.width / 2), int(cy + dy * k - c.height / 2)))
 
 
 SCREEN_BOXES = {"opp": (505, 58, 190, 190), "player": (98, 150, 264, 255)}
@@ -547,6 +556,7 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
             else:
                 fr = sprite_variant(frames[i % len(frames)], poke, poke["current_hp"] <= 0)
             frame.alpha_composite(fr, (max(0, anchor[0] - fr.size[0] // 2), max(0, anchor[1] - fr.size[1])))
+        draw_caltrops(frame, field)
         draw_screens(frame, field)
         frame.alpha_composite(hud)
         compiled.append(frame.convert("RGB"))
