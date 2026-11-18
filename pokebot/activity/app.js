@@ -22,6 +22,11 @@ const TEXT = {
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     notRegistered: "Todavía no tenés entrenador. Usá !starter en Discord para empezar.",
+    versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
+    vsSearch: "Buscar rival", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
+    vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
+    vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
+    vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
     dex: "Pokédex", dexHint: "Nombre o número (p. ej. pikachu o 25)", dexSearch: "Buscar", dexNotFound: "No encontré ese Pokémon.",
     baseStats: "Estadísticas base", evYield: "Da EVs", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
     growth: "Crecimiento", owned: "Tenés", legendaryTag: "Legendario", customAb: "Habilidad propia del bot",
@@ -71,6 +76,11 @@ const TEXT = {
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     notRegistered: "You don't have a trainer yet. Use !starter in Discord to begin.",
+    versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
+    vsSearch: "Find an opponent", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
+    vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",
+    vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
+    vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
     dex: "Pokédex", dexHint: "Name or number (e.g. pikachu or 25)", dexSearch: "Search", dexNotFound: "I couldn't find that Pokémon.",
     baseStats: "Base stats", evYield: "EV yield", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
     growth: "Growth", owned: "You own", legendaryTag: "Legendary", customAb: "This bot's own ability",
@@ -128,7 +138,7 @@ async function api(path, options = {}) {
   if (state.session) headers.Authorization = `Bearer ${state.session}`;
   const r = await fetch(path, { ...options, headers });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok && !body.messages) throw new Error(`${path}: ${r.status}`);
+  if (!r.ok && !body.messages && !body.notes && !("main" in body)) throw new Error(`${path}: ${r.status}`);   // a refused move still answers with the screen
   return body;
 }
 
@@ -175,7 +185,8 @@ async function login() {
   const params = new URLSearchParams(location.search);
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   if (local && params.get("dev")) {                          // tests and screenshots
-    state.session = (await api(`/api/dev-login?user=${encodeURIComponent(params.get("dev"))}`)).session;
+    state.session = (await api(`/api/dev-login?user=${encodeURIComponent(params.get("dev"))}&name=${encodeURIComponent(params.get("name") || "")}`)).session;
+    state.instance = params.get("instance") || "dev";
     return true;
   }
   if (!params.has("frame_id")) return false;                 // not inside Discord
@@ -188,6 +199,7 @@ async function login() {
   await sdk.commands.authenticate({ access_token: res.access_token });
   state.session = res.session;
   state.sdk = sdk;
+  state.instance = sdk.instanceId;                           // the same call / chat: who can play together
   return true;
 }
 
@@ -613,6 +625,85 @@ async function showDex(query = state.dexQuery || "") {
   if (query) run();
 }
 
+// ---------------------------------------------------------------------------------------------- versus (phase 5)
+const playSignature = (st) => st.main ? JSON.stringify([st.main.id, st.main.version, st.main.components.map((c) => [c.id, c.disabled]),
+  st.panel && [st.panel.id, st.panel.version], st.next, st.in_battle]) : null;
+
+async function pollPlay() {
+  // what the other player did shows up by itself (a battle turn, an accepted challenge, a trade offer)
+  if (!state.playing || nextTimer || document.hidden || !$("#sheet").classList.contains("hidden")) return;
+  const st = await api("/api/play/state").catch(() => null);
+  if (st && state.playing && playSignature(st) !== state.playing) renderPlay(st);
+}
+
+async function lobbyPing() {
+  if (!state.session || !state.me || !state.me.registered) return;
+  const r = await api("/api/lobby", { method: "POST", headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ instance: state.instance || "" }) }).catch(() => null);
+  if (!r) return;
+  state.lobby = r.players;
+  if (state.tab === "versus" && !state.playing && $("#vs-players")) renderPlayers();
+  let note = null;
+  if (r.invite) note = `<b>${esc(r.invite.from)}</b> ${t(r.invite.kind === "trade" ? "vsInviteTrade" : "vsInviteChallenge")}`;
+  else if (r.in_battle && !state.playing) note = t("vsBattleOn");
+  const bar = $("#vs-banner");
+  if (!note) { if (bar) bar.remove(); return; }
+  if (bar && bar.dataset.note === note) return;
+  if (bar) bar.remove();
+  const el = document.createElement("div");
+  el.id = "vs-banner"; el.className = "vs-banner"; el.dataset.note = note;
+  el.innerHTML = `<span>${note}</span><button class="btn primary small">${t("vsSee")}</button>`;
+  el.querySelector("button").onclick = () => { el.remove(); go("versus"); };
+  document.body.appendChild(el);
+}
+
+function renderPlayers() {
+  const el = $("#vs-players");
+  const players = state.lobby || [];
+  el.innerHTML = players.length ? players.map((p) => `<div class="vs-player"><span><b>${esc(p.name)}</b>${p.busy ? ` <span class="muted">· ${t("vsBusy")}</span>` : ""}</span>
+      <span class="row"><button class="btn small" data-ch="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsChallenge")}</button>
+      <button class="btn small" data-tr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button></span></div>`).join("")
+    : `<div class="muted">${t("vsHereEmpty")}</div>`;
+  const send = async (path, target) => {
+    const st = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
+    if (st.main) { state.tab = "versus"; renderPlay(st); } else toast(st.notes || []);
+  };
+  el.querySelectorAll("[data-ch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.ch)));
+  el.querySelectorAll("[data-tr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.tr)));
+}
+
+async function showVersus(menu = false) {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const st = await api("/api/play/state");
+  if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
+  const r = await api("/api/ranking");
+  $("#view").innerHTML = `<div class="grid list">
+    <div class="card fight"><div><div class="m">${t("vsRanked")} · <b>${r.me.rating}</b> <span class="muted">${esc(r.me.tier)}</span></div>
+      <div class="d">${t("vsRankedDesc")}</div></div>
+      <div class="row"><button class="btn primary" id="vs-ranked">${t("vsSearch")}</button></div></div>
+    <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div></div>`;
+  renderPlayers();
+  lobbyPing();
+  $("#vs-ranked").onclick = async () => {
+    $("#vs-ranked").disabled = true;
+    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
+                                               body: JSON.stringify({ command: "ranked", args: {} }) });
+    if (st2.main && (st2.in_battle || st2.main.components.length)) renderPlay(st2);
+    else { toast(st2.notes || (st2.main && st2.main.content ? [st2.main.content] : [])); showVersus(true); }
+  };
+}
+
+async function offerPokemon() {
+  const { party } = await api("/api/party");
+  openSheet(`<h2 style="margin-top:0">${t("vsOfferTitle")}</h2><div class="grid">${party.map((p) => `
+    <button class="card mon" data-slot="${p.slot}">${sprite(p.sprite)}<div class="info"><div class="name">${esc(p.name)}</div>
+      <div class="muted" style="font-size:13px">${t("level")} ${p.level}</div></div></button>`).join("")}</div>
+    <div class="field"><label>${t("vsOfferBox")}</label><input type="number" id="offer-box" min="1"><button class="btn" id="offer-box-ok">${t("vsOffer")}</button></div>`);
+  const done = async (data) => { closeSheet(); await act("offer", data); renderPlay(await api("/api/play/state")); };
+  $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => (b.onclick = () => done({ slot: Number(b.dataset.slot) })));
+  $("#offer-box-ok").onclick = () => $("#offer-box").value && done({ box_slot: Number($("#offer-box").value) });
+}
+
 // ---------------------------------------------------------------------------------------------- training
 async function showTraining(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
@@ -711,9 +802,10 @@ function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 function renderPlay(st) {
   cancelNext();
   if (st.notes && st.notes.length) toast(st.notes);
-  if (state.tab !== "training") state.tab = "fight";      // battles show in the tab they were started from
+  if (!["training", "versus"].includes(state.tab)) state.tab = "fight";      // battles show in the tab they were started from
   renderTabs();
-  const menu = () => (state.tab === "training" ? showTraining(true) : showFight(true));
+  state.playing = playSignature(st);
+  const menu = () => (state.tab === "training" ? showTraining(true) : state.tab === "versus" ? showVersus(true) : showFight(true));
   if (!st.main) { menu(); return; }
   const tower = st.hunt === "evtower";
   const done = !st.in_battle && !st.main.components.length;
@@ -721,8 +813,10 @@ function renderPlay(st) {
     ? `<div class="hunt next"><span>${t(tower ? "towerNext" : "nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
     : done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>`
     : st.hunt ? `<div class="hunt">${t(tower ? "towerHunting" : "hunting")}</div>` : "";
-  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${foot}</div>`;
+  const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
+  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
   bindPlay($("#view"), st.main);
+  if (st.main.trade_open) $("#vs-offer").onclick = offerPokemon;
   if (st.next) {
     nextTimer = setTimeout(async () => { nextTimer = null; renderPlay(await api("/api/play/next", { method: "POST" })); }, 1800);
     $("#play-stop").onclick = async () => { cancelNext(); renderPlay(await api("/api/play/stop", { method: "POST" })); };
@@ -735,7 +829,7 @@ function renderPlay(st) {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, dex: showDex, shop: showShop, bag: showBag,
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, versus: showVersus, dex: showDex, shop: showShop, bag: showBag,
                 badges: showBadges };
 
 function renderTabs() {
@@ -747,6 +841,7 @@ function refreshView() { VIEWS[state.tab]().catch((e) => console.error(e)); }
 
 async function go(tab) {
   cancelNext();                                   // leaving the battle: the next one waits until you come back
+  state.playing = null;
   state.tab = tab;
   renderTabs();
   closeSheet();
@@ -765,6 +860,8 @@ async function main() {
   if (!state.me.registered) return showWelcome();
   if (state.me.needs_starter) return showStarters();
   go("profile");
+  setInterval(lobbyPing, 6000); lobbyPing();
+  setInterval(pollPlay, 2500);
 }
 
 main();
