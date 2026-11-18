@@ -1,4 +1,4 @@
-"""The battle HUD (rendering.py): who moves first, the side conditions with their turns, what each side may see
+"""The battle HUD (rendering.py): the side conditions with their turns, what each side may see
 (exact HP / ability / item), Gravity among the field labels, and a scene that renders with all of it at once."""
 import asyncio, io
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
@@ -17,14 +17,7 @@ LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)
 
 fast, slow = run(build_pokemon("pikachu", level=50)), run(build_pokemon("hariyama", level=50))
-fast["speed"], slow["speed"] = 150, 50
-f = new_field([fast], slow)
-assert R.moves_first(fast, slow, f) == "player"
-f["trick_room"] = 3; assert R.moves_first(fast, slow, f) == "opp"                    # Trick Room flips it
-f["trick_room"] = 0; slow["speed"] = 150; assert R.moves_first(fast, slow, f) is None   # speed tie
-slow["speed"] = 50; slow["current_hp"] = 0; assert R.moves_first(fast, slow, f) is None
-slow["current_hp"] = slow["max_hp"]
-print("moves first ok")
+assert not hasattr(R, "moves_first")                                                  # the rival's Speed stays hidden
 
 assert R.side_chips({"reflect": 4, "tailwind": 2, "stealth-rock": True, "spikes": 2, "toxic-spikes": 1,
                      "light-screen": 0, "sticky-web": True}) == [
@@ -57,7 +50,8 @@ R.ImageDraw.ImageDraw.text = spy
 buf, ext = R.render_battle_scene(fast, slow, None, None, 0, 0.5, f)
 R.ImageDraw.ImageDraw.text = real_text
 assert ext in ("png", "gif") and Image.open(io.BytesIO(buf.getvalue())).size == (R.W, R.H)
-for want in ("GRAVITY 4", "TRICK ROOM 2", "REFLECT 4", "TAILWIND 2", "STEALTH ROCK", "SPIKES x2", "MOVES FIRST", "TERA FIRE"):
+for want in ("GRAVITY 4", "TRICK ROOM 2", "REFLECT 4", "TAILWIND 2", "STEALTH ROCK", "SPIKES x2", "TERA FIRE"):
     assert want in labels, (want, labels)
+assert "MOVES FIRST" not in labels
 assert item_name("light-ball") == "Light Ball" and item_name("leftovers") == "Leftovers"
 print("HUD TESTS PASSED")

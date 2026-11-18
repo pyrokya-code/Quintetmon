@@ -331,11 +331,11 @@ def layout_side_chips(draw, chips, x, y, max_w, render):
 
 class HudInfo:
     """What one side's HUD box shows. `details`: exact HP, ability and item (your own Pokemon). `ability`: the
-    ability only (the opponent in wild, boss and gym battles; hidden in trainer battles). `first`: it moves first."""
+    ability only (the opponent in wild, boss and gym battles; hidden in trainer battles)."""
 
-    def __init__(self, poke, is_player, details, ability=False, party=(), side=None, first=False, exp_pct=None):
+    def __init__(self, poke, is_player, details, ability=False, party=(), side=None, exp_pct=None):
         self.poke, self.is_player, self.details, self.ability = poke, is_player, details, ability or details
-        self.party, self.side, self.first, self.exp_pct = list(party), side or {}, first, exp_pct
+        self.party, self.side, self.exp_pct = list(party), side or {}, exp_pct
 
 
 def hud_metrics(draw, info):
@@ -395,18 +395,11 @@ def draw_hud(draw, x, y, info, metrics):
         for i, mon in enumerate(info.party):
             draw_ball(draw, bx + i * step, y + 51, mon, r)
 
-    # HP bar, then "HP" ... the "moves first" mark ... the HP numbers
+    # HP bar, then "HP" ... the HP numbers
     pct = max(0.0, min(1.0, poke["current_hp"] / max(1, poke["max_hp"])))
     draw_hp_bar(draw, x + 16, y + 66, HUD_W - 32, 14, pct)
     hp_text = f"{poke['current_hp']}/{poke['max_hp']}" if info.details else f"{int(round(pct * 100))}%"
     draw.text((x + 16, y + 84), "HP", font=small, fill=(255, 200, 80))
-    if info.first:
-        tag = "MOVES FIRST"
-        tw = int(draw.textlength(tag, font=tiny)) + 22
-        draw.rounded_rectangle([x + 44, y + 83, x + 44 + tw, y + 100], radius=8, fill=(255, 210, 70, 235))
-        draw.polygon([(x + 51, y + 85), (x + 57, y + 85), (x + 54, y + 91), (x + 59, y + 91), (x + 50, y + 99),
-                      (x + 52, y + 93), (x + 48, y + 93)], fill=(40, 30, 10))
-        draw.text((x + 63, y + 84), tag, font=tiny, fill=(30, 24, 10))
     draw.text((x + HUD_W - 16 - draw.textlength(hp_text, font=small), y + 84), hp_text, font=small, fill=(235, 235, 235))
 
     ry = y + 104
@@ -802,21 +795,6 @@ def render_team_preview(mine, rival, my_sprites, rival_sprites, theme_idx, my_ti
     return buf
 
 
-def moves_first(player, opp, field):
-    """"player" / "opp": who moves first with ordinary moves (Speed, Tailwind, paralysis, Trick Room...), None on a tie
-    or when one has fainted. Priority moves can still change it."""
-    from pokebot.engine.damage import effective_speed
-    if player["current_hp"] <= 0 or opp["current_hp"] <= 0:
-        return None
-    try:
-        ps, os_ = effective_speed(player, field), effective_speed(opp, field)
-    except Exception:
-        return None
-    if ps == os_:
-        return None
-    return ("player" if ps > os_ else "opp") if not field.get("trick_room") else ("player" if ps < os_ else "opp")
-
-
 def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, field=None):
     """Returns (BytesIO, extension). Animated (GIF) when sprites or effects move, otherwise a static PNG."""
     field = field or new_field([player], opp)
@@ -825,12 +803,10 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
     hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))          # the HUD is its own layer, drawn over the sprites
     draw = ImageDraw.Draw(hud, "RGBA")
     pvp = bool(field.get("pvp"))          # in trainer battles neither HUD shows exact HP, ability or item
-    first = moves_first(player, opp, field)
     parties, sides = field.get("parties", {}), field.get("sides", {})
     opp_info = HudInfo(opp, False, False, ability=not pvp and not field.get("hide_foe"), party=parties.get("opp", ()),
-                       side=sides.get("opp"), first=first == "opp")
-    pl_info = HudInfo(player, True, not pvp, party=parties.get("player", ()), side=sides.get("player"),
-                      first=first == "player", exp_pct=p_exp_pct)
+                       side=sides.get("opp"))
+    pl_info = HudInfo(player, True, not pvp, party=parties.get("player", ()), side=sides.get("player"), exp_pct=p_exp_pct)
     opp_m, pl_m = hud_metrics(draw, opp_info), hud_metrics(draw, pl_info)
     draw_hud(draw, 24, 14, opp_info, opp_m)
     draw_hud(draw, W - HUD_W - 24, H - 12 - pl_m[0], pl_info, pl_m)
