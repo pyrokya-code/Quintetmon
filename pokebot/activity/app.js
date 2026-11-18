@@ -1,7 +1,8 @@
 // Quintetmon's Discord Activity.
 // Phase 1: profile, party, Storage Box and badges. Phase 2: shop, bag, and acting on Pokemon (items, moves between the
 // box and the party, battle level, nickname), daily and vote rewards. Every action runs the bot's own command on the
-// server (activity_actions.py), so the rules and messages are the commands' own.
+// server (activity_actions.py), so the rules and messages are the commands' own. Phase 3: battles - the Activity shows
+// and drives the bot's own battle screens (activity_play.py): picture, log, buttons and menus.
 // Inside Discord it logs in with the Embedded App SDK; on localhost, ?dev=<user id> uses the test login (only when the
 // bot runs with WEB_DEV_LOGIN=1).
 
@@ -34,6 +35,11 @@ const TEXT = {
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
+    fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
+    explore: "Explorar una ruta", exploreDesc: "Salvajes de ciertos tipos.", legendary: "Tu legendario",
+    legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
+    boss: "Jefe mundial", bossDesc: "Uno al día, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
+    lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Shop", bag: "Bag", badges: "Badges", loading: "Loading…",
@@ -53,6 +59,11 @@ const TEXT = {
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
+    fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
+    explore: "Explore a route", exploreDesc: "Wild Pokémon of certain types.", legendary: "Your legendary",
+    legendaryDesc: "A different one every 3 hours, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
+    boss: "World boss", bossDesc: "One a day, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
+    lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
   },
 };
 const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -360,8 +371,95 @@ async function openPokemon(id) {
 
 function closeSheet() { $("#sheet").classList.add("hidden"); }
 
+// ---------------------------------------------------------------------------------------------- battles
+async function showFight(menu = false) {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const st = await api("/api/play/state");
+  if (!menu && st.main && (st.in_battle || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
+  const [{ party }, { routes }, { badges }] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges")]);
+  const leadSel = `<select id="lead"><option value="">${t("leadAuto")}</option>${party.map((p) =>
+    `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
+  const card = (id, title, desc, extra = "") => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
+    <div class="row">${extra}<button class="btn primary" id="${id}">${t("start")}</button></div></div>`;
+  $("#view").innerHTML = `
+    <div class="field" style="margin-bottom:12px"><label>${t("lead")}</label>${leadSel}</div>
+    <div class="grid list">
+      ${card("f-quick", t("quick"), t("quickDesc"))}
+      ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${routes.map((r) =>
+        `<option value="${r.key}">${esc(r.name)}${r.types.length ? ` · ${r.types.join("/")}` : ""}</option>`).join("")}</select>`)}
+      ${card("f-legend", t("legendary"), t("legendaryDesc"))}
+      ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
+      ${card("f-boss", t("boss"), t("bossDesc"))}
+      ${card("f-gym", t("gyms"), t("gymsDesc"), `<select id="leader">${badges.map((b) =>
+        `<option value="${b.key}">${esc(b.leader)} (${esc(b.type)})${b.won ? " ✓" : ""}</option>`).join("")}</select>`)}
+    </div>`;
+  const lead = () => $("#lead").value || null;
+  const begin = async (command, args = {}) => {
+    $("#view").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify({ command, args: { slot: lead(), ...args } }) });
+    if (st2.main) renderPlay(st2); else { toast(st2.notes || []); showFight(true); }
+  };
+  $("#f-quick").onclick = () => begin("battle");
+  $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
+  $("#f-legend").onclick = () => begin("legendary");
+  $("#f-daily").onclick = () => begin("daily");
+  $("#f-boss").onclick = () => begin("boss");
+  $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
+}
+
+function fieldValue(value) {
+  const code = value.match(/^```([\s\S]*)```$/);
+  return code ? `<pre class="log">${esc(code[1].trim())}</pre>` : `<div>${fmt(value)}</div>`;
+}
+
+function messageHtml(msg) {
+  const e = msg.embed || {};
+  const fields = (e.fields || []).map((f) => `<div class="efield"><div class="ename">${fmt(f.name)}</div>${fieldValue(f.value)}</div>`).join("");
+  const rows = {};
+  for (const c of msg.components) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
+  const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
+      ? `<button class="btn ds-${c.style}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${esc(c.label)}</button>`
+      : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
+          `<option value="${esc(o.value)}">${esc(o.label)}${o.description ? ` — ${esc(o.description)}` : ""}</option>`).join("")}</select>`).join("")}</div>`).join("");
+  return `${msg.content ? `<div class="content">${fmt(msg.content)}</div>` : ""}
+    ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
+    ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
+    ${msg.image ? `<img class="scene" src="${msg.image}" alt="">` : ""}${fields}
+    ${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}<div class="comps">${comps}</div>`;
+}
+
+function bindPlay(root, msg) {
+  const send = async (component, values = []) => {
+    root.querySelectorAll("button, select").forEach((el) => (el.disabled = true));
+    const st = await api("/api/play/press", { method: "POST", headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify({ message: msg.id, component, values }) });
+    renderPlay(st);
+  };
+  root.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => send(b.dataset.c)));
+  root.querySelectorAll("[data-s]").forEach((s) => (s.onchange = () => s.value && send(s.dataset.s, [s.value])));
+}
+
+function renderPlay(st) {
+  if (st.notes && st.notes.length) toast(st.notes);
+  state.tab = "fight";
+  renderTabs();
+  if (!st.main) { showFight(true); return; }
+  const done = !st.in_battle && !st.main.components.length;
+  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}
+    ${done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>` : ""}</div>`;
+  bindPlay($("#view"), st.main);
+  if (done) $("#play-back").onclick = () => showFight(true);
+  if (st.panel) {
+    openSheet(messageHtml(st.panel));
+    bindPlay($("#sheet-card"), st.panel);
+    $("#sheet-card .close").onclick = async () => { closeSheet(); renderPlay(await api("/api/play/close-panel", { method: "POST" })); };
+  } else closeSheet();
+}
+
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, shop: showShop, bag: showBag, badges: showBadges };
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, shop: showShop, bag: showBag,
+                badges: showBadges };
 
 function renderTabs() {
   $("#tabs").innerHTML = Object.keys(VIEWS).map((k) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
@@ -378,7 +476,7 @@ async function go(tab) {
 }
 
 async function main() {
-  $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
+  $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("#sheet-card .close").click(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
   let ok = false;
   try { ok = await login(); } catch (e) { console.error(e); $("#boot").textContent = t("loginFailed"); return; }

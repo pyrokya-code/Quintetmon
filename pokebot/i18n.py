@@ -212,6 +212,9 @@ def _translate(text, depth=0):
             return lead + inner + tail
     if ", " in text and all(p in CATALOG.names for p in text.split(", ")):      # "Fire, Flying"
         return ", ".join(CATALOG.names[p] for p in text.split(", "))
+    if "\n" not in text and len(text) > 6 and text.startswith("```") and text.endswith("```"):   # a one-line log
+        inner = _translate(text[3:-3], depth + 1)
+        return "```" + inner + "```" if inner != text[3:-3] else text
     if "\n" in text:                                         # battle logs, lists, code blocks: line by line
         lines, changed = text.split("\n"), False
         for i, line in enumerate(lines):

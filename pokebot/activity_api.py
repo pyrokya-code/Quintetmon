@@ -26,6 +26,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db
 from pokebot.gyms import GYMS, badges_of, wild_ceiling
 from pokebot import activity_actions as actions
+from pokebot import activity_play as play
 from pokebot.i18n import get_pref, tr
 from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_name, shop_items
 
@@ -303,6 +304,69 @@ async def action(request, user_id):
     return web.json_response({"messages": messages}, status=status)
 
 
+# ---------------------------------------------------------------------------------------------- battles (phase 3)
+async def _body(request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    return body if isinstance(body, dict) else {}
+
+
+@need_user
+async def routes(request, user_id):
+    from pokebot.config import ROUTES
+    lang = lang_of(user_id)
+    return web.json_response({"routes": [{"key": k, "name": tr(r["name"], lang), "desc": tr(r.get("desc", ""), lang),
+                                          "types": r.get("types") or []} for k, r in ROUTES.items()]})
+
+
+@need_user
+async def play_state(request, user_id):
+    screen = play.screen_for(user_id, actions.trainer_name(user_id))
+    return web.json_response(play.state_json(screen, lang_of(user_id)))
+
+
+@need_user
+async def play_start(request, user_id):
+    body = await _body(request)
+    status, data = await play.start(user_id, actions.trainer_name(user_id), body.get("command"), body.get("args") or {},
+                                    lang_of(user_id))
+    return web.json_response(data, status=status)
+
+
+@need_user
+async def play_press(request, user_id):
+    body = await _body(request)
+    try:
+        message_id = int(body.get("message"))
+    except (TypeError, ValueError):
+        return web.json_response({"notes": ["Bad request."]}, status=400)
+    values = body.get("values") if isinstance(body.get("values"), list) else []
+    status, data = await play.press(user_id, actions.trainer_name(user_id), message_id, str(body.get("component") or ""),
+                                    [str(v) for v in values], lang_of(user_id))
+    return web.json_response(data, status=status)
+
+
+@need_user
+async def play_close_panel(request, user_id):
+    play.close_panel(user_id)
+    screen = play.screen_for(user_id, actions.trainer_name(user_id))
+    return web.json_response(play.state_json(screen, lang_of(user_id)))
+
+
+async def play_image(request):
+    """A battle picture: an <img> sends no login, so the address carries the message's secret key instead."""
+    try:
+        message_id = int(request.match_info["mid"])
+    except ValueError:
+        return web.Response(status=404)
+    data, ctype = play.image_of(message_id, request.query.get("k", ""))
+    if data is None:
+        return web.Response(status=404)
+    return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "private, max-age=600"})
+
+
 def add_routes(app):
     app.router.add_get("/api/config", config)
     app.router.add_post("/api/token", token)
@@ -316,3 +380,9 @@ def add_routes(app):
     app.router.add_get("/api/shop", shop)
     app.router.add_get("/api/bag", bag)
     app.router.add_post("/api/action", action)
+    app.router.add_get("/api/routes", routes)
+    app.router.add_get("/api/play/state", play_state)
+    app.router.add_post("/api/play/start", play_start)
+    app.router.add_post("/api/play/press", play_press)
+    app.router.add_post("/api/play/close-panel", play_close_panel)
+    app.router.add_get("/api/play/image/{mid}/{ver}", play_image)
