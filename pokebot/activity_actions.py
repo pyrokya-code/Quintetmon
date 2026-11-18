@@ -1,5 +1,6 @@
 """Phase 2 of the Activity: the things a trainer can do from it (buy, equip, use items, move Pokemon, !set, nicknames,
-daily reward, vote reward, lowering EVs / IVs).
+daily reward, vote reward, lowering EVs / IVs; phase 4: moves, evolving, forms, releasing, Exp. Share, language,
+registering and the starter).
 
 Every action runs the bot's own command (the same function `!buy`, `!hold`... run), with a stand-in for Discord's
 context that keeps what the command would have sent instead of posting it. The rules, limits and messages are
@@ -29,18 +30,32 @@ class CapturedCtx:
         self.channel = None
         self.message = _Message()
         self.replies = []
+        self.views = []                      # buttons a command offers (e.g. !release's confirmation)
 
-    async def send(self, content=None, embed=None, **kw):
+    async def send(self, content=None, embed=None, view=None, **kw):
+        if view is not None:
+            self.views.append(view)
         if content:
             self.replies.append(str(content))
-        if embed is not None:
-            parts = [getattr(embed, "title", None), getattr(embed, "description", None)]
-            parts += [f"{f.name}: {f.value}" for f in getattr(embed, "fields", [])]
-            self.replies.append("\n".join(p for p in parts if p))
+        if embed is not None:                 # kept in pieces, so each one is translated on its own (like in Discord)
+            parts = [(getattr(embed, "title", None),), (getattr(embed, "description", None),)]
+            parts += [(f.name, f.value) for f in getattr(embed, "fields", [])]
+            self.replies.append(EmbedText(p for p in parts if p[0]))
         return _Message()
 
     def typing(self):
         return _Typing()
+
+
+class EmbedText(tuple):
+    """An embed a command sent: (title,), (description,), (field name, field value)..."""
+
+
+def render(reply, lang):
+    """One reply in `lang`: plain text, or an embed's pieces translated one by one."""
+    if isinstance(reply, EmbedText):
+        return "\n".join(tr(p[0], lang) if len(p) == 1 else f"{tr(p[0], lang)}: {tr(p[1], lang)}" for p in reply)
+    return tr(reply, lang)
 
 
 class _User:
@@ -105,9 +120,22 @@ ACTIONS = {
     "set_level": ("set", False, lambda d: ((_level(d.get("level")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
     "nickname": ("nickname", True, lambda d: ((), {"args": _nickname_args(d)})),
     "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
+    "learn": ("learn", True, lambda d: ((_slug(d.get("move")), _slug(d.get("forget")) if d.get("forget") else None),
+                                        {"slot": str(_int(d.get("slot"), 1, 6))})),
+    "evolve": ("evolve", True, lambda d: ((), {"slot": str(_int(d.get("slot"), 1, 6))})),
+    "form": ("form", True, lambda d: ((), {"args": f"{_slug(d.get('form'))} {_int(d.get('slot'), 1, 6)}"})),
+    "expshare": ("expshare", False, lambda d: (("on" if d.get("on") else "off",), {})),
+    "language": ("language", False, lambda d: ((_choice(d.get("lang"), ("es", "en", "auto")),), {})),
+    "starter": ("starter", False, lambda d: ((), {"starter_name": _slug(d.get("starter"))})),
     "lower_iv": ("loweriv", True, lambda d: ((), {"args": f"{_stat(d.get('stat'))} {_int(d.get('value'), 0, 31)} "
                                                            f"{_int(d.get('slot'), 1, 6)}"})),
 }
+
+
+def _choice(value, allowed):
+    if value not in allowed:
+        raise ValueError("bad choice")
+    return value
 
 
 def _stat(value):
@@ -150,7 +178,7 @@ def _nickname_args(d):
     return f"{_int(d.get('slot'), 1, 6)} {name}"
 
 
-async def run_action(user_id, action, data, lang):
+async def run_action(user_id, action, data, lang, name=None):
     """Runs one action for `user_id`. Returns (status, messages) with the messages in `lang`."""
     if action not in ACTIONS:
         return 400, ["Unknown action."]
@@ -164,9 +192,62 @@ async def run_action(user_id, action, data, lang):
     command = bot.get_command(command_name)
     if command is None:
         return 500, ["Command missing."]
-    ctx = CapturedCtx(user_id, trainer_name(user_id))
+    ctx = CapturedCtx(user_id, name or trainer_name(user_id))
     await command.callback(ctx, *args, **kwargs)
-    return 200, [tr(reply, lang) for reply in ctx.replies] or [tr("Done!", lang)]
+    return 200, [render(reply, lang) for reply in ctx.replies] or [tr("Done!", lang)]
+
+
+async def register(user_id, name, lang):
+    """!register with the player's Discord name."""
+    ctx = CapturedCtx(user_id, name or "Trainer")
+    await bot.get_command("register").callback(ctx)
+    return 200, [render(reply, lang) for reply in ctx.replies]
+
+
+class _Press:
+    """A button press on a view a command offered (the Activity already asked the player to confirm)."""
+
+    def __init__(self, user_id):
+        self.user = _User(user_id, "")
+        self.replies = []
+        self.response = self
+
+    def is_done(self):
+        return False
+
+    async def defer(self, **_):
+        pass
+
+    async def edit_message(self, content=None, **_):
+        if content:
+            self.replies.append(str(content))
+
+    async def send_message(self, content=None, **_):
+        if content:
+            self.replies.append(str(content))
+
+
+async def release(user_id, data, lang):
+    """!release of one Pokemon, confirmed: the Activity asks first (its own dialog), then the command's own Release
+    button is pressed, so every check of the command still applies."""
+    try:
+        if data.get("box_slot"):
+            where, slot = "box", _int(data.get("box_slot"), 1)
+        else:
+            where, slot = "party", _int(data.get("slot"), 1, 6)
+    except ValueError:
+        return 400, [tr("That doesn't look right. Check the values and try again.", lang)]
+    if busy(user_id):
+        return 409, [tr("Finish your current battle or trade first!", lang)]
+    ctx = CapturedCtx(user_id, trainer_name(user_id))
+    await bot.get_command("release").callback(ctx, where, slots=str(slot))
+    if not ctx.views:                                   # refused (empty slot, last party Pokemon...)
+        return 200, [render(reply, lang) for reply in ctx.replies]
+    view = ctx.views[-1]
+    yes = next((b for b in view.children if getattr(getattr(b, "style", None), "name", "") == "danger"), None)
+    press = _Press(user_id)
+    await yes.callback(press)
+    return 200, [tr(reply, lang) for reply in press.replies] or [tr("Done!", lang)]
 
 
 async def claim_daily_reward(user_id, lang):
