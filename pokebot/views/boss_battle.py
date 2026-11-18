@@ -18,7 +18,9 @@ from pokebot.battle_store import resumable
 from pokebot.bosses import BOSSES, REWARD_ITEMS
 from pokebot.database import db
 from pokebot.engine.ai import describe_field, trim_log
-from pokebot.engine.core import FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, on_switch_out, refresh_gas, reset_volatile
+from pokebot.engine.core import (
+    FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, can_mega, mega_evolve, on_switch_out, refresh_gas, reset_volatile,
+)
 from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
 from pokebot.engine.restrictions import apply_hazards
 from pokebot.engine.turn import resume_turn
@@ -29,11 +31,11 @@ from pokebot.views.wild_battle import BattleView
 @resumable("boss")
 class BossBattleView(BattleView):
     FOOTER_LABEL, SIDE_NAME = "Boss", "the boss's"          # gym leaders (views/gym_battle.py) change these
-    PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "won")
+    PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "ai_mega_used", "won")
 
     def __init__(self, owner, party, team, boss_key, spawn_id, route_name=None):
         self.team, self.boss_key, self.spawn_id = team, boss_key, spawn_id
-        self.ai_tera_used, self.ai_z_used, self.won = False, False, False
+        self.ai_tera_used, self.ai_z_used, self.ai_mega_used, self.won = False, False, False, False
         super().__init__(owner, party, team[0], route_name=route_name)
         for p in team:
             p["side"] = "opp"
@@ -81,7 +83,18 @@ class BossBattleView(BattleView):
         return {"allow_switch": True, "allow_tera": not self.ai_tera_used, "turns": BOSS_TURNS,
                 "allow_z": not self.__dict__.get("ai_z_used", False)}
 
+    async def plan_opponent(self, player_move):
+        """A trainer Mega Evolves (once per battle) as soon as a Pokemon that can is out, before it plans the turn, so the
+        plan already uses the Mega's stats and ability."""
+        if not self.__dict__.get("ai_mega_used") and can_mega(self.opp) and self.opp["current_hp"] > 0:
+            self.ai_mega_used = True
+            mega_log = []
+            mega_evolve(self.opp, self.player, self.field, mega_log)
+            self.__dict__.setdefault("_ai_log", []).extend(mega_log)
+        return await super().plan_opponent(player_move)
+
     def play_ai_turn(self, action, player_move, log):
+        log.extend(self.__dict__.pop("_ai_log", []))      # the Mega Evolution happens at the start of the turn
         if action["kind"] == "switch":                   # switches go first; then only the player's move happens
             self.ai_send(self.field["parties"]["opp"][action["idx"]], log)
             if player_move is not None:

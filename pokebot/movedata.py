@@ -256,6 +256,8 @@ SLUG_EFFECTS = {
     "aurora-veil": ("screen", "aurora-veil"), "safeguard": ("screen", "safeguard"),
     "mist": ("screen", "mist"), "tailwind": ("screen", "tailwind"),
     "trick-room": ("field", "trick-room"), "spikes": ("hazard", "spikes"),
+    "gravity": ("gravity", None), "trick": ("trick", None), "switcheroo": ("trick", None), "strength-sap": ("strength-sap", None),
+    "healing-wish": ("healing-wish", None), "lunar-dance": ("healing-wish", None), "court-change": ("court-change", None),
     "toxic-spikes": ("hazard", "toxic-spikes"), "stealth-rock": ("hazard", "stealth-rock"),
     "sticky-web": ("hazard", "sticky-web"), "defog": ("clear-hazards", None),
     "ingrain": ("ingrain", None), "aqua-ring": ("aqua-ring", None),
@@ -282,7 +284,7 @@ SLUG_EFFECTS = {
 
 
 # effects that are aimed at the opposing Pokemon (so Protect / accuracy / Substitute / immunities apply)
-FOE_KINDS = {"ailment", "force-switch", "block", "pain-split", "swagger"}
+FOE_KINDS = {"ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap"}
 
 
 SELF_VOLATILES = {"endure", "focus_energy"}

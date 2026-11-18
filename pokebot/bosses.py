@@ -20,8 +20,22 @@ BOSS_LEVEL = 100
 
 STAT_KEYS = {"hp": "hp", "atk": "attack", "def": "defense", "spa": "special-attack", "spd": "special-defense", "spe": "speed"}
 
-# Showdown species names that are a held item's effect here, not a separate Pokemon
-SPECIES_ALIASES = {"groudon-primal": "groudon", "kyogre-primal": "kyogre"}
+# Showdown species names that are a held item's effect here, not a separate Pokemon, or whose plain name PokeAPI only
+# knows with its default form ("Landorus" = landorus-incarnate)
+SPECIES_ALIASES = {
+    "groudon-primal": "groudon", "kyogre-primal": "kyogre",
+    "landorus": "landorus-incarnate", "thundurus": "thundurus-incarnate", "tornadus": "tornadus-incarnate",
+    "enamorus": "enamorus-incarnate", "keldeo": "keldeo-ordinary", "deoxys": "deoxys-normal",
+    "giratina": "giratina-altered", "shaymin": "shaymin-land", "meloetta": "meloetta-aria", "darmanitan": "darmanitan-standard",
+    "aegislash": "aegislash-shield", "zygarde": "zygarde-50", "wishiwashi": "wishiwashi-solo", "lycanroc": "lycanroc-midday",
+    "mimikyu": "mimikyu-disguised", "toxtricity": "toxtricity-amped", "urshifu": "urshifu-single-strike",
+    "eiscue": "eiscue-ice", "morpeko": "morpeko-full-belly", "oricorio": "oricorio-baile", "minior": "minior-red-meteor",
+    "pumpkaboo": "pumpkaboo-average", "gourgeist": "gourgeist-average", "wormadam": "wormadam-plant",
+    "basculin": "basculin-red-striped", "palafin": "palafin-zero", "tatsugiri": "tatsugiri-curly",
+    "maushold": "maushold-family-of-four", "dudunsparce": "dudunsparce-two-segment",
+    "squawkabilly": "squawkabilly-green-plumage",
+}
+GENDERED_FORMS = {"indeedee", "meowstic", "basculegion", "oinkologne"}       # PokeAPI: indeedee-male / indeedee-female
 
 
 BOSSES = {
@@ -102,7 +116,13 @@ def species_slug(name):
     slug = normalize_name(name)
     if slug.startswith("arceus-"):                  # Arceus' type comes from its plate (Multitype)
         return "arceus"
+    mega = re.match(r"^(.+?)-mega(-[xy])?$", slug)
+    if mega:                                        # "Charizard-Mega-X @ Charizardite X": its stone Mega Evolves it
+        return mega.group(1)
+    if slug in ("ogerpon-wellspring", "ogerpon-hearthflame", "ogerpon-cornerstone"):
+        return f"{slug}-mask"                       # PokeAPI's names for Ogerpon's masked forms
     return SPECIES_ALIASES.get(slug, slug)
+
 
 
 def parse_stats(text, default):
@@ -147,7 +167,12 @@ def parse_showdown(text):
             elif low.startswith("shiny:"):
                 mon["shiny"] = "yes" in low
             elif line.startswith("-"):
-                mon["moves"].append(normalize_name(line[1:].strip()))
+                move = line[1:].strip()
+                hp = re.match(r"(?i)^hidden power\s*\[(\w+)\]$", move)
+                if hp:                              # "Hidden Power [Ice]": the move, with its type remembered
+                    mon.setdefault("hidden_power", hp.group(1).capitalize())
+                    move = "hidden-power"
+                mon["moves"].append(normalize_name(move))
         team.append(mon)
     return team
 
@@ -163,11 +188,17 @@ async def build_showdown_team(text, level):
     specs = parse_showdown(text)
 
     async def one(spec):
-        poke = await build_pokemon(species_slug(spec["species"]), level=level, ivs=spec["ivs"], evs=spec["evs"],
+        slug = species_slug(spec["species"])
+        if slug in GENDERED_FORMS:
+            slug = f"{slug}-{'female' if spec['gender'] == 'F' else 'male'}"
+        poke = await build_pokemon(slug, level=level, ivs=spec["ivs"], evs=spec["evs"],
                                    nature=spec["nature"], moves=spec["moves"][:4], ability=spec["ability"],
                                    held_item=normalize_name(spec["item"]) if spec["item"] else None,
                                    shiny=spec["shiny"], gender=spec["gender"], tera_type=spec["tera_type"],
                                    level_cap=level)
+        if poke and spec.get("hidden_power"):     # Hidden Power keeps the type the paste gave it
+            poke["moves"] = [{**m, "type": spec["hidden_power"], "name": f"Hidden Power [{spec['hidden_power']}]"}
+                             if m["slug"] == "hidden-power" else m for m in poke["moves"]]
         if poke:
             await attach_forms(poke)
             poke["is_boss"] = True

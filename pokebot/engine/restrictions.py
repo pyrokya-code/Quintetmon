@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 
 from pokebot.engine.core import (
+    GRAVITY_BLOCKED,
     STRUGGLE,
     ab,
     change_stages,
@@ -33,6 +34,11 @@ def apply_hazards(p, field, log):
     if s.get("z_heal_next") and p["current_hp"] > 0:
         s["z_heal_next"] = False
         heal_hp(p, p["max_hp"], log, f"{p['label']}'s HP was restored by the Z-Power!")
+    if s.get("healing_wish") and p["current_hp"] > 0:              # Healing Wish / Lunar Dance
+        s["healing_wish"] = False
+        p["status"], p["status_turns"] = None, 0
+        heal_hp(p, p["max_hp"], log)
+        log.append(f"The healing wish came true for {p['label']}!")
 
 
 def _hazards(p, field, log):
@@ -103,6 +109,8 @@ def hit_check(att, dfn, move, field):
     a_stage = 0 if d_hab == "unaware" else att["stat_stages"]["acc"]
     e_stage = 0 if ab(att) == "unaware" else dfn["stat_stages"]["eva"]
     eff = acc * accuracy_stage_mult(max(-6, min(6, a_stage - e_stage)))
+    if field and field.get("gravity"):        # Gravity: every move is 5/3 as accurate
+        eff = eff * 5 / 3
     a_hab = ab(att)
     if a_hab == "compound-eyes":
         eff *= 1.3
@@ -265,6 +273,9 @@ def can_act(att, move, log, field):
             log.append(f"{who} is loafing around!")
             return False
         att["truant_skip"] = True
+    if field.get("gravity") and slug in GRAVITY_BLOCKED:
+        log.append(f"{who} can't use {move['name']} because of gravity!")
+        return False
     reason = move_blocker(att, move)
     if reason:
         text = {"taunted": f"can't use {move['name']} after the taunt!", "disabled": f"{move['name']} is disabled!",

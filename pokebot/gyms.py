@@ -21,6 +21,7 @@ from pokebot.api import normalize_name
 from pokebot.bosses import build_showdown_team
 from pokebot.config import RARITY_WEIGHTS, WILD_MAX_LEVEL
 from pokebot.database import db
+from pokebot.gym_teams import TEAMS
 
 GYM_LEVEL = 100
 FIRST_WIN_COINS = 10_000
@@ -52,6 +53,10 @@ GYMS = {
     "giovanni": {"name": "Giovanni", "city": "Viridian City", "type": "Ground", "badge": "Earth Badge", "team": "",
                  "rematch_team": ""},
 }
+for _key, _teams in TEAMS.items():                  # the pasted teams (gym_teams.py)
+    GYMS[_key]["team"], GYMS[_key]["rematch_team"] = _teams["team"], _teams["rematch"]
+del _key, _teams
+
 ALIASES = {"surge": "lt-surge", "ltsurge": "lt-surge", "lt-surge": "lt-surge", "teniente-surge": "lt-surge"}
 
 

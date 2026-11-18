@@ -18,6 +18,7 @@ from pokebot.engine.core import (
     lose_hp,
     move_priority,
     run_form_checks,
+    set_gravity,
     side,
     side_key,
     status_block_reason,
@@ -159,6 +160,11 @@ def field_end_of_turn(field, log):
         field["trick_room"] -= 1
         if field["trick_room"] == 0:
             log.append("The twisted dimensions returned to normal!")
+    if field.get("gravity"):
+        field["gravity"] -= 1
+        if field["gravity"] <= 0:
+            set_gravity(field, False)
+            log.append("Gravity returned to normal!")
     for key, s in field["sides"].items():
         for k, label in SIDE_TIMERS:
             if s[k] > 0:

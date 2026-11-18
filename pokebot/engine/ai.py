@@ -52,6 +52,8 @@ def describe_field(field):
         parts.append(f"{WEATHER_NAMES.get(field['terrain'], field['terrain'])} ({field['terrain_turns']})")
     if field.get("trick_room"):
         parts.append(f"Trick Room ({field['trick_room']})")
+    if field.get("gravity"):
+        parts.append(f"Gravity ({field['gravity']})")
     names = field.get("names")
     for key, label in (("player", f"{names['player']} side" if names else "Your side"),
                        ("opp", f"{names['opp']} side" if names else "Wild side")):

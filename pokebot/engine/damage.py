@@ -19,6 +19,7 @@ from pokebot.engine.core import (
     is_grounded,
     it,
     move_type_for,
+    ogerpon_mask,
     side,
     side_key,
     tera_stab,
@@ -26,6 +27,8 @@ from pokebot.engine.core import (
 )
 from pokebot.engine.stats import TYPE_CHART, get_stage_multiplier, get_type_multiplier
 from pokebot.gamedata import PLATES
+
+MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 from pokebot.items import SPEED_HALVING_ITEMS
 from pokebot.movedata import SOUND_MOVES
@@ -307,6 +310,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         pm *= 1.5
     if it(att) == "life-orb":
         pm *= 1.3
+    if it(att) in MASK_ITEMS and ogerpon_mask(att):          # Ogerpon's Wellspring / Hearthflame / Cornerstone Mask
+        pm *= 1.2
     if a_hab == "normalize":
         pm *= 1.2
     elif a_hab in ATE_ABILITIES and mtype != move.get("type") and slug != "weather-ball":

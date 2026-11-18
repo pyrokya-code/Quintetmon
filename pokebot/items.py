@@ -202,7 +202,10 @@ for _slug, _type in PLATES.items():
     ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
 del _type
 for _slug, _desc in (("rusted-sword", "Zacian's sword: it fights in its Crowned form."),
-                     ("rusted-shield", "Zamazenta's shield: it fights in its Crowned form.")):
+                     ("rusted-shield", "Zamazenta's shield: it fights in its Crowned form."),
+                     ("wellspring-mask", "Ogerpon's Wellspring Mask: its moves are 1.2x stronger."),
+                     ("hearthflame-mask", "Ogerpon's Hearthflame Mask: its moves are 1.2x stronger."),
+                     ("cornerstone-mask", "Ogerpon's Cornerstone Mask: its moves are 1.2x stronger.")):
     HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 0, "not_for_sale": True, "desc": _desc}
     ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
 del _desc

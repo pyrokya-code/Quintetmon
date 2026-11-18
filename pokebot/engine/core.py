@@ -133,7 +133,21 @@ def refresh_gas(field):
 
 
 def is_grounded(p):
+    if p.get("gravity"):                       # Gravity pulls everything down (set on every Pokemon while it lasts)
+        return True
     return "Flying" not in p["types"] and ab(p) != "levitate" and it(p) != "air-balloon"
+
+
+GRAVITY_BLOCKED = {"fly", "bounce", "sky-drop", "high-jump-kick", "jump-kick", "magnet-rise", "telekinesis", "splash",
+                   "flying-press", "floaty-fall"}
+
+
+def set_gravity(field, on):
+    """Starts / ends Gravity: every Pokemon of both parties is (or stops being) grounded."""
+    field["gravity"] = 5 if on else 0
+    for party in field.get("parties", {}).values():
+        for mon in party:
+            mon["gravity"] = on
 
 
 def eff_weight(p):
@@ -587,6 +601,10 @@ def inflict_status(p, code, log, src=None):
         p["status"] = None
         p["held_item"] = None
         log.append(f"{p['label']}'s Lum Berry cured the status!")
+    if src is not None and src is not p and ab(src) == "poison-puppeteer" and code in ("psn", "tox") \
+            and not p.get("confused") and p["current_hp"] > 0:      # Pecharunt: its poison also confuses
+        p["confused"] = random.randint(2, 5)
+        log.append(f"{p['label']} became confused due to {src['label']}'s Poison Puppeteer!")
     if (ab(p) == "synchronize" and src is not None and src is not p and code in ("par", "brn", "psn", "tox")
             and not src["status"] and not any(t in STATUS_IMMUNE_TYPES[code] for t in src["types"])):
         src["status"], src["tox_count"], src["status_turns"] = code, 1, 0
