@@ -7,6 +7,10 @@ messages and button presses. What the bot would have sent (text, the embed, the 
 kept per player as a "screen"; the Activity shows it, and pressing a button there calls that same button's callback.
 Private menus (the Pokemon list, the ball list) become a panel over the battle.
 
+Exploring (`!explore <type>`) keeps going: when a battle ends without the player fleeing or blacking out, the Activity
+asks for the next one (`next_battle`) on the same type. A catch's Keep / Release comes first; closing it keeps the
+Pokemon, like ignoring it in Discord.
+
 A battle left alone in the Activity ends like an ignored Discord battle (the view's on_timeout) after IDLE_TIMEOUT.
 Battles started here are not resumed after a bot restart (there is no channel to post them back to).
 """
@@ -40,6 +44,7 @@ class WebMessage:
         self.screen, self.kind, self.id = screen, kind, next(_ids)
         self.key = secrets.token_urlsafe(12)            # the picture's address carries it (an <img> sends no login)
         self.content, self.embed, self.view = None, None, None
+        self.battle = None                  # the battle shown here (kept when the finished battle drops its buttons)
         self.image, self.image_ext, self.version, self.deleted = None, None, 0, False
         self.channel = screen.channel
 
@@ -50,6 +55,8 @@ class WebMessage:
             self.embed = embed
         if view is not ...:
             self.view = view
+            if view is not None and hasattr(view, "over"):
+                self.battle = view
         files = [file] if file is not None else (attachments if attachments is not ... else None)
         if files is not None:
             self.image = None
@@ -173,6 +180,7 @@ class Screen:
         self.user = WebUser(user_id, name)
         self.channel = WebChannel(self)
         self.main, self.panel, self.notes = None, None, []
+        self.hunt = None                    # {"command", "args"} while exploring: battles follow one another
         self.lock = asyncio.Lock()
         self.last = time.time()
 
@@ -212,6 +220,26 @@ def screen_for(user_id, name):
 def in_battle(screen):
     view = getattr(screen.main, "view", None)
     return view is not None and hasattr(view, "over") and not view.over
+
+
+def panel_pending(screen):
+    """A private screen still waiting for an answer (e.g. Keep / Release after a catch)."""
+    panel = screen.panel
+    view = getattr(panel, "view", None) if panel is not None and not panel.deleted else None
+    if view is None or getattr(view, "done", False):
+        return False
+    return any(not getattr(c, "disabled", False) for c in getattr(view, "children", []))
+
+
+def hunt_ready(screen):
+    """Exploring, and the last battle is over with nothing left to answer: time for the next one."""
+    view = getattr(screen.main, "battle", None)
+    return (screen.hunt is not None and view is not None and getattr(view, "over", False) and not panel_pending(screen))
+
+
+def blacked_out(view):
+    party = getattr(view, "party", None)
+    return bool(party) and all(p.get("current_hp", 1) <= 0 for p in party)
 
 
 # ---------------------------------------------------------------------------------------------- what the Activity sees
@@ -254,7 +282,8 @@ def _message_json(msg, lang):
 def state_json(screen, lang):
     notes, screen.notes = screen.notes, []
     return {"main": _message_json(screen.main, lang), "panel": _message_json(screen.panel, lang),
-            "notes": [tr(n, lang) for n in notes], "in_battle": in_battle(screen)}
+            "notes": [tr(n, lang) for n in notes], "in_battle": in_battle(screen),
+            "hunt": screen.hunt is not None, "next": hunt_ready(screen)}
 
 
 # ---------------------------------------------------------------------------------------------- actions
@@ -269,18 +298,49 @@ async def start(user_id, name, command, args, lang):
                                                                    "to time out) first.", lang)]}
         if user_id in ACTIVE_BATTLES or user_id in TRADES:
             return 409, {"notes": [tr("Finish your current battle or trade first!", lang)], "main": None, "panel": None}
-        screen.main, screen.panel, screen.notes = None, None, []
+        await settle_panel(screen)
         params = {k: (str(args.get(k)).strip()[:40] if args.get(k) not in (None, "") else None)
                   for k in START_COMMANDS[command]}
-        cmd = bot.get_command(command)
-        try:
-            await cmd.callback(WebCtx(screen), **params)
-        except TypeError:                                   # e.g. a required argument left empty
-            screen.notes.append("That doesn't look right. Check the values and try again.")
-        except Exception as e:
-            LOGGER.error("Activity: %s failed", command, exc_info=e)
-            screen.notes.append("Error starting battle. Please try again.")
+        screen.hunt = {"command": command, "params": params} if command == "explore" else None
+        await _run(screen, command, params)
         return 200, state_json(screen, lang)
+
+
+async def _run(screen, command, params):
+    screen.main, screen.panel = None, None
+    try:
+        await bot.get_command(command).callback(WebCtx(screen), **params)
+    except TypeError:                                       # e.g. a required argument left empty
+        screen.notes.append("That doesn't look right. Check the values and try again.")
+    except Exception as e:
+        LOGGER.error("Activity: %s failed", command, exc_info=e)
+        screen.notes.append("Error starting battle. Please try again.")
+    if not in_battle(screen):                              # it didn't start (bad type, no party...): stop exploring
+        screen.hunt = None
+
+
+async def next_battle(user_id, name, lang):
+    """The next battle while exploring. Returns (status, state)."""
+    screen = screen_for(user_id, name)
+    async with screen.lock:
+        if not hunt_ready(screen):
+            return 409, state_json(screen, lang)
+        if user_id in ACTIVE_BATTLES or user_id in TRADES:
+            screen.hunt = None
+            screen.notes.append("Finish your current battle or trade first!")
+            return 409, state_json(screen, lang)
+        panel = screen.panel
+        if panel is not None and not panel.deleted and panel.content:      # e.g. "Pikachu joined your Party!"
+            screen.notes.append(panel.content)
+        screen.touch()
+        await _run(screen, screen.hunt["command"], screen.hunt["params"])
+        return 200, state_json(screen, lang)
+
+
+def stop_hunt(user_id):
+    screen = SCREENS.get(user_id)
+    if screen is not None:
+        screen.hunt = None
 
 
 async def press(user_id, name, message_id, component_id, values, lang):
@@ -298,20 +358,37 @@ async def press(user_id, name, message_id, component_id, values, lang):
             if not values:
                 return 400, state_json(screen, lang)
         screen.touch()
+        view = msg.view
+        fled = getattr(view, "flee_callback", None) is not None and item.callback == view.flee_callback
         inter = WebInteraction(screen, msg, values, component_id)
         try:
-            await msg.view.interaction_check(inter)
+            await view.interaction_check(inter)
             await item.callback(inter)
         except Exception as e:
             LOGGER.error("Activity: a button failed", exc_info=e)
             screen.notes.append("Something went wrong. Please try again.")
+        if fled or (getattr(view, "over", False) and blacked_out(view)):
+            screen.hunt = None                              # fleeing (or losing) ends the exploring
         return 200, state_json(screen, lang)
 
 
-def close_panel(user_id):
+async def settle_panel(screen):
+    """A catch's Keep / Release closed without an answer keeps the Pokemon (like ignoring it in Discord): it is never
+    lost."""
+    view = getattr(screen.panel, "view", None)
+    if view is not None and panel_pending(screen) and hasattr(view, "caught") and hasattr(view, "on_timeout"):
+        try:
+            await view.on_timeout()
+        except Exception as e:
+            LOGGER.warning("Activity: keeping a caught Pokemon failed: %s", e)
+
+
+async def close_panel(user_id):
     screen = SCREENS.get(user_id)
     if screen is not None and screen.panel is not None:
-        screen.panel = None
+        async with screen.lock:
+            await settle_panel(screen)
+            screen.panel = None
 
 
 async def sweep(now=None):
@@ -320,6 +397,7 @@ async def sweep(now=None):
     for user_id, screen in list(SCREENS.items()):
         if now - screen.last < IDLE_TIMEOUT:
             continue
+        await settle_panel(screen)
         view = getattr(screen.main, "view", None)
         if in_battle(screen) and hasattr(view, "on_timeout"):
             try:

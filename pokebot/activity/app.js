@@ -36,7 +36,8 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
-    explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo.", legendary: "Tu legendario",
+    explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
+    hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
     boss: "Jefe mundial", bossDesc: "Uno al día, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
@@ -60,7 +61,8 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
-    explore: "Explore by type", exploreDesc: "Wild Pokémon of one type only.", legendary: "Your legendary",
+    explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
+    hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every 3 hours, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
     boss: "World boss", bossDesc: "One a day, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
@@ -375,7 +377,7 @@ function closeSheet() { $("#sheet").classList.add("hidden"); }
 async function showFight(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
-  if (!menu && st.main && (st.in_battle || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
+  if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
   const [{ party }, { types }, { badges }] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges")]);
   const leadSel = `<select id="lead"><option value="">${t("leadAuto")}</option>${party.map((p) =>
     `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
@@ -440,16 +442,26 @@ function bindPlay(root, msg) {
   root.querySelectorAll("[data-s]").forEach((s) => (s.onchange = () => s.value && send(s.dataset.s, [s.value])));
 }
 
+let nextTimer = null;
+function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
+
 function renderPlay(st) {
+  cancelNext();
   if (st.notes && st.notes.length) toast(st.notes);
   state.tab = "fight";
   renderTabs();
   if (!st.main) { showFight(true); return; }
   const done = !st.in_battle && !st.main.components.length;
-  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}
-    ${done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>` : ""}</div>`;
+  const foot = st.next
+    ? `<div class="hunt next"><span>${t("nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
+    : done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>`
+    : st.hunt ? `<div class="hunt">${t("hunting")}</div>` : "";
+  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${foot}</div>`;
   bindPlay($("#view"), st.main);
-  if (done) $("#play-back").onclick = () => showFight(true);
+  if (st.next) {
+    nextTimer = setTimeout(async () => { nextTimer = null; renderPlay(await api("/api/play/next", { method: "POST" })); }, 1800);
+    $("#play-stop").onclick = async () => { cancelNext(); renderPlay(await api("/api/play/stop", { method: "POST" })); };
+  } else if (done) $("#play-back").onclick = () => showFight(true);
   if (st.panel) {
     openSheet(messageHtml(st.panel));
     bindPlay($("#sheet-card"), st.panel);
@@ -469,6 +481,7 @@ function renderTabs() {
 function refreshView() { VIEWS[state.tab]().catch((e) => console.error(e)); }
 
 async function go(tab) {
+  cancelNext();                                   // leaving the battle: the next one waits until you come back
   state.tab = tab;
   renderTabs();
   closeSheet();

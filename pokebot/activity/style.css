@@ -102,6 +102,9 @@ select { background: var(--panel-2); border: 1px solid var(--line); color: var(-
 .play { padding: 12px; }
 .play .scene { width: 100%; height: auto; border-radius: 8px; display: block; margin: 8px 0; image-rendering: auto; }
 .eauthor { color: var(--muted); font-size: 13px; }
+.hunt { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.hunt.next { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px;
+             border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: 14px; }
 .etitle { font-weight: 700; font-size: 17px; }
 .edesc, .content { margin: 6px 0; }
 .efield { margin-top: 8px; }

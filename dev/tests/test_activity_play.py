@@ -96,7 +96,7 @@ status, _ = run(P.press(5, "Ari", st["panel"]["id"], sel["id"], ["99"], "en"))
 assert status == 400
 status, st = run(P.press(5, "Ari", st["panel"]["id"], sel["id"], ["2"], "en"))
 assert status == 200 and st["main"]["embed"]["title"] == "Go, 2!" and st["panel"]["content"] == "Switched."
-P.close_panel(5)
+run(P.close_panel(5))
 assert P.state_json(P.SCREENS[5], "en")["panel"] is None
 
 # stale / unknown buttons
@@ -130,4 +130,78 @@ CMD.callback = boom
 status, st = run(P.start(5, "Ari", "explore", {}, "en"))
 assert status == 200 and st["main"] is None and st["notes"] == ["Error starting battle. Please try again."]
 
+# ---- exploring: battles follow one another until the player flees (or blacks out); a catch is answered first ----
+class Catch(discord.ui.View):
+    def __init__(self):
+        super().__init__(); self.done, self.caught, self.kept = False, {"name": "Eevee"}, False
+        keep = discord.ui.Button(label="Keep"); keep.callback = self.keep; self.add_item(keep)
+    async def keep(self, inter):
+        self.done, self.kept = True, True
+        await inter.response.edit_message(content="Eevee joined your Party!", view=None)
+    async def on_timeout(self):
+        self.done, self.kept = True, True
+
+
+class Hunt(discord.ui.View):
+    def __init__(self):
+        super().__init__()
+        self.over, self.party = False, [{"current_hp": 50}]
+        for label, cb in (("Win", self.win), ("Catch", self.catch), ("Faint", self.faint), ("Flee", self.flee_callback)):
+            b = discord.ui.Button(label=label); b.callback = cb; self.add_item(b)
+    async def win(self, inter):             # like the real battles: a finished battle drops its buttons
+        self.over = True; await inter.response.edit_message(embed=discord.Embed(title="Won"), view=None)
+    async def catch(self, inter):
+        self.over = True; await inter.response.edit_message(embed=discord.Embed(title="Caught"), view=self)
+        HUNT.catches.append(Catch()); await inter.followup.send("Keep it?", view=HUNT.catches[-1])
+    async def faint(self, inter):
+        self.over = True; self.party[0]["current_hp"] = 0
+        await inter.response.edit_message(embed=discord.Embed(title="Blacked out"), view=self)
+    async def flee_callback(self, inter):
+        self.over = True; await inter.response.edit_message(embed=discord.Embed(title="Got away"), view=self)
+
+
+class HuntCommand:
+    def __init__(self): self.calls, self.catches = [], []
+    async def callback(self, ctx, route_name=None, slot=None):
+        self.calls.append(route_name)
+        await ctx.send(embed=discord.Embed(title=f"Battle {len(self.calls)}"), view=Hunt())
+
+
+HUNT = HuntCommand()
+P.bot = type("B", (), {"get_command": staticmethod(lambda name: HUNT if name in ("explore", "battle") else None)})()
+press = lambda st, label: run(P.press(7, "Cy", st["main"]["id"], next(c["id"] for c in st["main"]["components"]
+                                                                       if c["label"] == label), [], "en"))[1]
+_, st = run(P.start(7, "Cy", "explore", {"route_name": "fairy"}, "en"))
+assert st["hunt"] and not st["next"] and HUNT.calls == ["fairy"]
+assert run(P.next_battle(7, "Cy", "en"))[0] == 409                  # not while the battle is going on
+st = press(st, "Win")
+assert st["next"] and st["hunt"]
+status, st = run(P.next_battle(7, "Cy", "en"))
+assert status == 200 and st["main"]["embed"]["title"] == "Battle 2" and st["in_battle"] and HUNT.calls == ["fairy"] * 2
+# a catch: the Keep / Release comes first, then the next battle (its answer shows up as a note)
+st = press(st, "Catch")
+assert st["panel"] and not st["next"] and run(P.next_battle(7, "Cy", "en"))[0] == 409
+st = run(P.press(7, "Cy", st["panel"]["id"], st["panel"]["components"][0]["id"], [], "en"))[1]
+assert st["next"] and HUNT.catches[-1].kept
+status, st = run(P.next_battle(7, "Cy", "en"))
+assert status == 200 and st["main"]["embed"]["title"] == "Battle 3" and "Eevee joined your Party!" in st["notes"], st
+# a catch closed without answering keeps the Pokemon, and the exploring goes on
+st = press(st, "Catch")
+run(P.close_panel(7))
+assert HUNT.catches[-1].kept and P.state_json(P.SCREENS[7], "en")["next"]
+_, st = run(P.next_battle(7, "Cy", "en"))
+# fleeing ends it
+st = press(st, "Flee")
+assert not st["hunt"] and not st["next"] and run(P.next_battle(7, "Cy", "en"))[0] == 409
+# blacking out ends it too
+_, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))
+st = press(st, "Faint")
+assert not st["hunt"] and not st["next"]
+# the Stop button ends it after a win; a quick battle never chains
+_, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))
+st = press(st, "Win"); assert st["next"]
+P.stop_hunt(7); assert not P.state_json(P.SCREENS[7], "en")["next"]
+_, st = run(P.start(7, "Cy", "battle", {}, "en"))
+assert not st["hunt"]
+st = press(st, "Win"); assert not st["next"]
 print("test_activity_play OK")

@@ -5,6 +5,9 @@ class Item:
     max_values = 1
 class Button(Item):
     def __init__(self, label=None, style=None, row=None, disabled=False, **k):
+        if style is None:
+            from discord import ButtonStyle
+            style = ButtonStyle.secondary
         self.label, self.style, self.row, self.disabled = label, style, row, disabled
         self.url = k.get("url"); self.custom_id = k.get("custom_id") or f"b{next(_cid)}"
 class Select(Item):
