@@ -93,3 +93,31 @@ code { background: var(--panel-2); border-radius: 4px; padding: 0 4px; font-size
 .toast div + div { margin-top: 4px; }
 .toast a { color: var(--accent); word-break: break-all; }
 @media (max-width: 480px) { .item { flex-direction: column; align-items: stretch; } .item-buy { align-items: stretch; } }
+
+.fight { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fight .m { font-weight: 700; }
+.fight .d { font-size: 13px; color: var(--muted); }
+select { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 10px;
+         font: inherit; max-width: 100%; }
+.play { padding: 12px; }
+.play .scene { width: 100%; height: auto; border-radius: 8px; display: block; margin: 8px 0; image-rendering: auto; }
+.eauthor { color: var(--muted); font-size: 13px; }
+.etitle { font-weight: 700; font-size: 17px; }
+.edesc, .content { margin: 6px 0; }
+.efield { margin-top: 8px; }
+.ename { color: var(--muted); font-size: 13px; margin-bottom: 2px; }
+.efoot { color: var(--dim); font-size: 12px; margin-top: 8px; }
+pre.log { margin: 0; white-space: pre-wrap; background: #0c1016; border: 1px solid var(--line); border-radius: 8px;
+          padding: 8px 10px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 220px; overflow: auto; }
+.comps { display: grid; gap: 8px; margin-top: 10px; }
+.crow { display: flex; gap: 8px; flex-wrap: wrap; }
+.crow .btn { flex: 1 1 140px; padding: 11px 12px; font-weight: 600; }
+.crow select { flex: 1 1 100%; padding: 10px; }
+.ds-primary { background: #2d5fb0; border-color: #3a70c8; }
+.ds-success { background: #237a45; border-color: #2e9255; }
+.ds-danger { background: #a33737; border-color: #bd4646; }
+.ds-blurple { background: #4f5bd5; border-color: #5d69e0; }
+.ds-green { background: #237a45; border-color: #2e9255; }
+.ds-red { background: #a33737; border-color: #bd4646; }
+.ds-grey, .ds-gray, .ds-secondary { background: var(--panel-2); }
+.btn:disabled { opacity: .45; }

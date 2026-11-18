@@ -34,6 +34,7 @@ class Embed:
 class SelectOption:
     def __init__(self, label, value=None, description=None, **k):
         self.label, self.value, self.description = label, value, description
+        self.default = k.get("default", False)
 
 class File:
     def __init__(self, fp, filename=None): self.fp, self.filename = fp, filename

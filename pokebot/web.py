@@ -8,6 +8,7 @@ HTTPS subdomain forwards to the server's port: WEB_HOST=0.0.0.0, WEB_PORT=<that 
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 
@@ -59,7 +60,7 @@ def make_app():
 
 class WebServer:
     def __init__(self, host=WEB_HOST, port=WEB_PORT):
-        self.host, self.port, self.runner = host, port, None
+        self.host, self.port, self.runner, self.sweeper = host, port, None, None
 
     async def start(self):
         try:
@@ -67,11 +68,16 @@ class WebServer:
             await self.runner.setup()
             await web.TCPSite(self.runner, self.host, self.port).start()
             LOGGER.info("Web server on http://%s:%s", self.host, self.port)
+            from pokebot.activity_play import sweeper          # ends Activity battles left alone
+            self.sweeper = asyncio.create_task(sweeper())
         except OSError as e:                     # port taken: the bot keeps working without it
             LOGGER.warning("Could not start the web server on %s:%s: %s", self.host, self.port, e)
             self.runner = None
 
     async def stop(self):
+        if self.sweeper is not None:
+            self.sweeper.cancel()
+            self.sweeper = None
         if self.runner is not None:
             await self.runner.cleanup()
             self.runner = None

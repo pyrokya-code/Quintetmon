@@ -1,0 +1,348 @@
+"""Phase 3 of the Activity: battles. The Activity drives the bot's own battle screens (the very views Discord uses: wild
+battles, legendaries, the daily legendary, gym leaders, the world boss), so every rule, the AI, rewards, catching and
+team preview are exactly the same.
+
+How: a battle starts by running its command (`!explore`, `!gym brock`...) with stand-ins for Discord's channel,
+messages and button presses. What the bot would have sent (text, the embed, the battle picture, buttons and menus) is
+kept per player as a "screen"; the Activity shows it, and pressing a button there calls that same button's callback.
+Private menus (the Pokemon list, the ball list) become a panel over the battle.
+
+A battle left alone in the Activity ends like an ignored Discord battle (the view's on_timeout) after IDLE_TIMEOUT.
+Battles started here are not resumed after a bot restart (there is no channel to post them back to).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import itertools
+import secrets
+import time
+
+import discord
+
+from pokebot.bot import bot
+from pokebot.checks import ACTIVE_BATTLES, TRADES
+from pokebot.config import LOGGER
+from pokebot.i18n import tr
+
+IDLE_TIMEOUT = 15 * 60
+SCREENS = {}                            # user id -> Screen
+_ids = itertools.count(1)
+
+# what the Activity may start: command -> its arguments, in order
+START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
+                  "boss": ("slot",), "gym": ("leader", "slot")}
+
+
+# ---------------------------------------------------------------------------------------------- stand-ins for Discord
+class WebMessage:
+    def __init__(self, screen, kind):
+        self.screen, self.kind, self.id = screen, kind, next(_ids)
+        self.key = secrets.token_urlsafe(12)            # the picture's address carries it (an <img> sends no login)
+        self.content, self.embed, self.view = None, None, None
+        self.image, self.image_ext, self.version, self.deleted = None, None, 0, False
+        self.channel = screen.channel
+
+    def apply(self, content=..., embed=..., view=..., file=None, attachments=..., **_):
+        if content is not ...:
+            self.content = content
+        if embed is not ...:
+            self.embed = embed
+        if view is not ...:
+            self.view = view
+        files = [file] if file is not None else (attachments if attachments is not ... else None)
+        if files is not None:
+            self.image = None
+            for f in files:
+                if isinstance(f, discord.File):
+                    fp = f.fp
+                    fp.seek(0)
+                    self.image = fp.read()
+                    self.image_ext = f.filename.rsplit(".", 1)[-1].lower()
+        self.version += 1
+
+    async def edit(self, **kw):
+        self.apply(**kw)
+        self.screen.touch()
+        return self
+
+    async def delete(self):
+        self.deleted = True
+        if self.screen.panel is self:
+            self.screen.panel = None
+
+    def get_partial_message(self, *_):
+        return self
+
+
+class WebChannel:
+    id = 0
+    guild = None
+
+    def __init__(self, screen):
+        self.screen = screen
+
+    async def send(self, content=None, embed=None, view=None, file=None, **kw):
+        return self.screen.post(content=content, embed=embed, view=view, file=file)
+
+    def typing(self):
+        return _Typing()
+
+
+class _Typing:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+
+class WebUser:
+    bot = False
+
+    def __init__(self, user_id, name):
+        self.id, self.name, self.display_name, self.mention = user_id, name, name, f"<@{user_id}>"
+
+
+class WebResponse:
+    def __init__(self, inter):
+        self.inter, self.done = inter, False
+
+    def is_done(self):
+        return self.done
+
+    async def defer(self, **_):
+        self.done = True
+
+    async def send_message(self, content=None, embed=None, view=None, file=None, **_):
+        self.done = True
+        self.inter.original = self.inter.screen.post(content=content, embed=embed, view=view, file=file, private=True)
+
+    async def edit_message(self, **kw):
+        self.done = True
+        await self.inter.message.edit(**kw)
+
+
+class WebFollowup:
+    def __init__(self, inter):
+        self.inter = inter
+
+    async def send(self, content=None, embed=None, view=None, file=None, **_):
+        return self.inter.screen.post(content=content, embed=embed, view=view, file=file, private=True)
+
+
+class WebInteraction:
+    """A button press / menu choice made in the Activity."""
+
+    def __init__(self, screen, message, values=None, custom_id=None):
+        self.id = next(_ids)
+        self.screen, self.message = screen, message
+        self.user, self.channel, self.guild = screen.user, screen.channel, None
+        self.data = {"values": list(values or []), "custom_id": custom_id}
+        self.locale = None
+        self.original = None
+        self.response, self.followup = WebResponse(self), WebFollowup(self)
+
+    async def original_response(self):
+        return self.original or self.message
+
+    async def edit_original_response(self, **kw):
+        await (self.original or self.message).edit(**kw)
+
+    async def delete_original_response(self):
+        await (self.original or self.message).delete()
+
+
+class WebCtx:
+    """What a command needs from `ctx` when the Activity runs it."""
+
+    def __init__(self, screen):
+        self.screen, self.author, self.channel, self.guild, self.interaction = screen, screen.user, screen.channel, None, None
+        self.message = type("M", (), {"mentions": ()})()
+
+    async def send(self, content=None, embed=None, view=None, file=None, **kw):
+        return self.screen.post(content=content, embed=embed, view=view, file=file)
+
+    def typing(self):
+        return _Typing()
+
+
+# ---------------------------------------------------------------------------------------------- one player's screen
+class Screen:
+    def __init__(self, user_id, name):
+        self.user = WebUser(user_id, name)
+        self.channel = WebChannel(self)
+        self.main, self.panel, self.notes = None, None, []
+        self.lock = asyncio.Lock()
+        self.last = time.time()
+
+    def touch(self):
+        self.last = time.time()
+
+    def post(self, content=None, embed=None, view=None, file=None, private=False):
+        """A message the bot sends: one with a view becomes the main screen (or, from a menu button, the panel over it);
+        plain text becomes a note."""
+        self.touch()
+        if view is None and embed is None and file is None:
+            if content:
+                self.notes.append(str(content))
+            return WebMessage(self, "note")
+        msg = WebMessage(self, "panel" if private and self.main is not None else "main")
+        msg.apply(content=content, embed=embed, view=view, file=file)
+        if msg.kind == "panel":
+            self.panel = msg
+        else:
+            self.main, self.panel = msg, None
+        return msg
+
+    def find(self, message_id):
+        for msg in (self.main, self.panel):
+            if msg is not None and msg.id == message_id and not msg.deleted:
+                return msg
+        return None
+
+
+def screen_for(user_id, name):
+    screen = SCREENS.get(user_id)
+    if screen is None:
+        screen = SCREENS[user_id] = Screen(user_id, name)
+    return screen
+
+
+def in_battle(screen):
+    view = getattr(screen.main, "view", None)
+    return view is not None and hasattr(view, "over") and not view.over
+
+
+# ---------------------------------------------------------------------------------------------- what the Activity sees
+def _embed_json(embed, lang):
+    if embed is None:
+        return None
+    t = lambda s: tr(s, lang) if s else s
+    return {"title": t(embed.title), "description": t(embed.description),
+            "author": t(getattr(embed.author, "name", None)), "footer": t(getattr(embed.footer, "text", None)),
+            "fields": [{"name": t(f.name), "value": t(f.value)} for f in embed.fields],
+            "color": embed.color.value if getattr(embed, "color", None) is not None and hasattr(embed.color, "value") else None}
+
+
+def _components_json(view, lang):
+    out = []
+    for item in getattr(view, "children", []) if view is not None else []:
+        if isinstance(item, discord.ui.Button):
+            out.append({"id": item.custom_id, "type": "button", "label": tr(item.label or "", lang),
+                        "style": item.style.name, "disabled": item.disabled, "row": item.row})
+        elif isinstance(item, discord.ui.Select):
+            out.append({"id": item.custom_id, "type": "select", "placeholder": tr(item.placeholder or "", lang),
+                        "disabled": item.disabled, "row": item.row,
+                        "options": [{"label": tr(o.label, lang), "value": o.value,
+                                     "description": tr(o.description, lang) if o.description else None, "default": o.default}
+                                    for o in item.options]})
+    return out
+
+
+def _message_json(msg, lang):
+    if msg is None or msg.deleted:
+        return None
+    view = msg.view
+    finished = view is None or (hasattr(view, "over") and view.over) or (view.is_finished() if hasattr(view, "is_finished") else False)
+    return {"id": msg.id, "version": msg.version, "content": tr(msg.content, lang) if msg.content else None,
+            "embed": _embed_json(msg.embed, lang),
+            "image": f"/api/play/image/{msg.id}/{msg.version}?k={msg.key}" if msg.image else None,
+            "components": [] if finished and view is not None and not view.children else _components_json(view, lang)}
+
+
+def state_json(screen, lang):
+    notes, screen.notes = screen.notes, []
+    return {"main": _message_json(screen.main, lang), "panel": _message_json(screen.panel, lang),
+            "notes": [tr(n, lang) for n in notes], "in_battle": in_battle(screen)}
+
+
+# ---------------------------------------------------------------------------------------------- actions
+async def start(user_id, name, command, args, lang):
+    """Starts a battle through its command. Returns (status, state)."""
+    if command not in START_COMMANDS:
+        return 400, {"notes": ["Unknown command."]}
+    screen = screen_for(user_id, name)
+    async with screen.lock:
+        if in_battle(screen):
+            return 409, {**state_json(screen, lang), "notes": [tr("You're already in a battle! Finish it (or wait for it "
+                                                                   "to time out) first.", lang)]}
+        if user_id in ACTIVE_BATTLES or user_id in TRADES:
+            return 409, {"notes": [tr("Finish your current battle or trade first!", lang)], "main": None, "panel": None}
+        screen.main, screen.panel, screen.notes = None, None, []
+        params = {k: (str(args.get(k)).strip()[:40] if args.get(k) not in (None, "") else None)
+                  for k in START_COMMANDS[command]}
+        cmd = bot.get_command(command)
+        try:
+            await cmd.callback(WebCtx(screen), **params)
+        except TypeError:                                   # e.g. a required argument left empty
+            screen.notes.append("That doesn't look right. Check the values and try again.")
+        except Exception as e:
+            LOGGER.error("Activity: %s failed", command, exc_info=e)
+            screen.notes.append("Error starting battle. Please try again.")
+        return 200, state_json(screen, lang)
+
+
+async def press(user_id, name, message_id, component_id, values, lang):
+    """A button press / menu choice on the player's screen. Returns (status, state)."""
+    screen = screen_for(user_id, name)
+    async with screen.lock:
+        msg = screen.find(message_id)
+        item = next((c for c in getattr(getattr(msg, "view", None), "children", []) if c.custom_id == component_id), None)
+        if msg is None or item is None or getattr(item, "disabled", False):
+            screen.notes.append("That button is out of date.")
+            return 409, state_json(screen, lang)
+        if isinstance(item, discord.ui.Select):
+            allowed = {o.value for o in item.options}
+            values = [v for v in (values or []) if v in allowed][:max(1, item.max_values)]
+            if not values:
+                return 400, state_json(screen, lang)
+        screen.touch()
+        inter = WebInteraction(screen, msg, values, component_id)
+        try:
+            await msg.view.interaction_check(inter)
+            await item.callback(inter)
+        except Exception as e:
+            LOGGER.error("Activity: a button failed", exc_info=e)
+            screen.notes.append("Something went wrong. Please try again.")
+        return 200, state_json(screen, lang)
+
+
+def close_panel(user_id):
+    screen = SCREENS.get(user_id)
+    if screen is not None and screen.panel is not None:
+        screen.panel = None
+
+
+async def sweep(now=None):
+    """Ends battles left alone for IDLE_TIMEOUT (like a Discord battle nobody touches) and forgets idle screens."""
+    now = now if now is not None else time.time()
+    for user_id, screen in list(SCREENS.items()):
+        if now - screen.last < IDLE_TIMEOUT:
+            continue
+        view = getattr(screen.main, "view", None)
+        if in_battle(screen) and hasattr(view, "on_timeout"):
+            try:
+                await view.on_timeout()
+            except Exception as e:
+                LOGGER.warning("Activity: closing an idle battle failed: %s", e)
+        SCREENS.pop(user_id, None)
+
+
+async def sweeper():
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await sweep()
+        except Exception as e:
+            LOGGER.warning("Activity sweeper: %s", e)
+
+
+def image_of(message_id, key):
+    """A battle picture, found by its message id and that message's secret key."""
+    for screen in SCREENS.values():
+        msg = screen.find(message_id)
+        if msg is not None and msg.image and secrets.compare_digest(msg.key, key or ""):
+            return msg.image, ("image/gif" if msg.image_ext == "gif" else "image/png")
+    return None, None
+

@@ -1,0 +1,133 @@
+"""Activity phase 3 (activity_play.py): a battle started from the Activity runs its command with stand-ins for Discord;
+the screen keeps the main message, a private panel and notes; presses call the very component's callback; stale or
+unknown buttons and menu values are refused; pictures need their message's secret key; idle battles time out."""
+import asyncio, io, json
+from fakes import *  # noqa: F401,F403
+from pokebot.database import init_db
+init_db()
+import discord
+from pokebot import activity_play as P
+from pokebot.checks import ACTIVE_BATTLES
+
+LOOP = asyncio.new_event_loop()
+def run(coro): return LOOP.run_until_complete(coro)
+
+
+class FakeBattle(discord.ui.View):
+    """A tiny battle: 'Hit' ends it, 'Pokemon' opens a private menu whose choice edits the battle."""
+    def __init__(self):
+        super().__init__()
+        self.over, self.timed_out, self.hits = False, False, 0
+        self.hit = discord.ui.Button(label="Hit", style=discord.ButtonStyle.primary, row=0)
+        self.menu = discord.ui.Button(label="Pokemon", style=discord.ButtonStyle.secondary, row=1)
+        self.hit.callback, self.menu.callback = self.on_hit, self.on_menu
+        self.add_item(self.hit); self.add_item(self.menu)
+
+    async def on_hit(self, inter):
+        self.hits += 1
+        if self.hits >= 2:
+            self.over = True
+            self.clear_items()
+            await inter.response.edit_message(embed=discord.Embed(title="You win!"), view=self)
+            await inter.followup.send("Earned 100 coins.")
+        else:
+            await inter.response.edit_message(embed=discord.Embed(title="Hit!"), view=self)
+
+    async def on_menu(self, inter):
+        pick = discord.ui.Select(placeholder="Choose", options=[discord.SelectOption("Pikachu", "1"),
+                                                                 discord.SelectOption("Gengar", "2")])
+        battle = inter.message
+        async def chosen(i2):
+            await battle.edit(embed=discord.Embed(title=f"Go, {i2.data['values'][0]}!"))
+            await i2.response.edit_message(content="Switched.", view=None)
+        pick.callback = chosen
+        v = discord.ui.View(); v.add_item(pick)
+        await inter.response.send_message("Pick one", view=v, ephemeral=True)
+
+    async def on_timeout(self):
+        self.timed_out = self.over = True
+
+
+class FakeCommand:
+    def __init__(self): self.calls = []
+    async def callback(self, ctx, route_name=None, slot=None):
+        self.calls.append((route_name, slot))
+        await ctx.send("Searching...")
+        view = FakeBattle()
+        await ctx.send(embed=discord.Embed(title="Battle started"), view=view,
+                       file=discord.File(io.BytesIO(b"\x89PNGfake"), filename="battle.png"))
+        self.view = view
+
+
+CMD = FakeCommand()
+P.bot = type("B", (), {"get_command": staticmethod(lambda name: CMD if name == "explore" else None)})()
+
+# unknown commands are refused
+status, st = run(P.start(5, "Ari", "trade", {}, "en"))
+assert status == 400
+
+# start: the command's text becomes a note, its battle message the main screen, with the picture behind a key
+status, st = run(P.start(5, "Ari", "explore", {"route_name": " volcano ", "slot": ""}, "en"))
+assert status == 200 and CMD.calls[-1] == ("volcano", None), (status, CMD.calls)
+assert st["in_battle"] and st["notes"] == ["Searching..."] and st["main"]["embed"]["title"] == "Battle started"
+main = st["main"]
+labels = [c["label"] for c in main["components"]]
+assert labels == ["Hit", "Pokemon"] and main["components"][0]["style"] == "primary", main["components"]
+url = main["image"]
+mid, key = int(url.split("/")[4]), url.split("?k=")[1]
+assert P.image_of(mid, key)[0] == b"\x89PNGfake" and P.image_of(mid, key)[1] == "image/png"
+assert P.image_of(mid, "wrong") == (None, None) and P.image_of(mid, "") == (None, None)
+
+# a second battle can't start while one is running
+status, st = run(P.start(5, "Ari", "explore", {}, "en"))
+assert status == 409 and st["main"]["id"] == main["id"]
+ACTIVE_BATTLES.add(6) if isinstance(ACTIVE_BATTLES, set) else ACTIVE_BATTLES.__setitem__(6, True)
+status, st = run(P.start(6, "Bo", "explore", {}, "en"))
+assert status == 409 and st["main"] is None
+(ACTIVE_BATTLES.discard(6) if isinstance(ACTIVE_BATTLES, set) else ACTIVE_BATTLES.pop(6, None))
+
+# the menu button opens a private panel over the battle; a bad menu value is refused; a good one edits the battle
+menu_id = main["components"][1]["id"]
+status, st = run(P.press(5, "Ari", main["id"], menu_id, [], "en"))
+assert status == 200 and st["panel"] and st["panel"]["content"] == "Pick one" and st["main"]["id"] == main["id"]
+sel = st["panel"]["components"][0]
+assert sel["type"] == "select" and [o["value"] for o in sel["options"]] == ["1", "2"]
+status, _ = run(P.press(5, "Ari", st["panel"]["id"], sel["id"], ["99"], "en"))
+assert status == 400
+status, st = run(P.press(5, "Ari", st["panel"]["id"], sel["id"], ["2"], "en"))
+assert status == 200 and st["main"]["embed"]["title"] == "Go, 2!" and st["panel"]["content"] == "Switched."
+P.close_panel(5)
+assert P.state_json(P.SCREENS[5], "en")["panel"] is None
+
+# stale / unknown buttons
+status, st = run(P.press(5, "Ari", 999999, "nope", [], "en"))
+assert status == 409 and st["notes"] == ["That button is out of date."]
+status, st = run(P.press(5, "Ari", main["id"], "nope", [], "en"))
+assert status == 409
+
+# fighting to the end: the main screen keeps the result, the follow-up text becomes a note, no buttons are left
+hit_id = main["components"][0]["id"]
+run(P.press(5, "Ari", main["id"], hit_id, [], "en"))
+status, st = run(P.press(5, "Ari", main["id"], hit_id, [], "en"))
+assert status == 200 and not st["in_battle"] and st["main"]["components"] == []
+assert st["main"]["embed"]["title"] == "You win!" and st["notes"] == ["Earned 100 coins."], st
+# ... and a new battle can start
+status, st = run(P.start(5, "Ari", "explore", {}, "en"))
+assert status == 200 and st["in_battle"] and st["main"]["id"] != main["id"]
+old_key_image = P.image_of(mid, key)
+assert old_key_image == (None, None)                      # the old battle's picture is gone with its screen
+
+# a battle left alone ends like an ignored Discord battle, and the screen is forgotten
+view = CMD.view
+run(P.sweep(now=P.SCREENS[5].last + P.IDLE_TIMEOUT - 1))
+assert 5 in P.SCREENS and not view.timed_out
+run(P.sweep(now=P.SCREENS[5].last + P.IDLE_TIMEOUT + 1))
+assert view.timed_out and 5 not in P.SCREENS
+
+# a command crashing doesn't break the screen
+async def boom(ctx, route_name=None, slot=None): raise RuntimeError("x")
+CMD.callback = boom
+status, st = run(P.start(5, "Ari", "explore", {}, "en"))
+assert status == 200 and st["main"] is None and st["notes"] == ["Error starting battle. Please try again."]
+
+print("test_activity_play OK")
