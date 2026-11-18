@@ -153,7 +153,10 @@ class _Catalog:
             parts = re.split(r"\{\d+\}", english)
             found.append((sum(len(p) for p in parts), parts[0], [p for p in parts if p], _compile(parts),
                           [int(h) for h in holes], spanish))
-        found.sort(key=lambda t: -t[0])          # the most specific template is tried first
+        # Templates that start with fixed text first ("Used 1x **{0}**. {1}" before "{0}'s nature changed..."): when a
+        # message starts with a template's own words, that template is the outer one and the rest is translated inside
+        # it. Then the most specific (most fixed text) first.
+        found.sort(key=lambda t: (not t[1], -t[0]))
         self.patterns = found
 
 

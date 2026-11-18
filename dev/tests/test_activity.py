@@ -88,4 +88,92 @@ _, b = call(A.badges, session=ses)
 assert [x["key"] for x in b["badges"] if x["won"]] == ["brock"] and len(b["badges"]) == 8
 assert run(A.sprite(Req(query={"u": "https://evil.example/x.png"}))).status == 404
 assert run(A.sprite(Req(query={"u": A.SPRITE_PREFIX + "../../x"}))).status == 404
+print("phase 1 ok")
+
+# ---- phase 2: actions run the commands themselves, with their rules and messages ----
+from pokebot.checks import ACTIVE_BATTLES
+from pokebot.i18n import set_pref
+from pokebot.items import get_inventory
+
+set_pref(80, "en", True)                                     # replies in English (Spanish players get them translated)
+
+
+def do(**body):
+    status, data = call(A.action, session=ses, body=body)
+    return status, data["messages"]
+
+
+def coins(uid=80):
+    with db() as c:
+        return c.execute("SELECT coins FROM trainers WHERE user_id = ?", (uid,)).fetchone()["coins"]
+
+
+def party_of(uid=80):
+    with db() as c:
+        return [(r["slot"], r["pokemon_name"], r["held_item"], r["nickname"]) for r in
+                c.execute("SELECT slot, pokemon_name, held_item, nickname FROM pokedex WHERE user_id = ? AND slot IS NOT NULL "
+                          "ORDER BY slot", (uid,))]
+
+
+status, shop_page = call(A.shop, session=ses, query={"category": "held"})
+assert status == 200 and shop_page["coins"] == 4321 and any(i["slug"] == "leftovers" for i in shop_page["items"])
+assert all(i["for_sale"] for i in shop_page["items"])
+status, msgs = do(action="buy", item="leftovers", qty=2)
+assert status == 200 and coins() == 4321 - 4000 and get_inventory(80)["leftovers"] == 2, msgs
+status, msgs = do(action="buy", item="leftovers", qty=5)
+assert msgs == ["You need 10000 coins but only have 321."] and get_inventory(80)["leftovers"] == 2, msgs
+assert do(action="buy", item="DROP TABLE", qty=1)[0] == 400                        # junk never reaches the command
+_, bag_page = call(A.bag, session=ses)
+assert [(i["slug"], i["owned"], i["holdable"]) for i in bag_page["items"]] == [("leftovers", 2, True)]
+print("shop and bag ok")
+
+status, msgs = do(action="hold", item="leftovers", slot=2)
+assert party_of()[1][2] == "leftovers" and get_inventory(80)["leftovers"] == 1, msgs
+status, msgs = do(action="unhold", slot=2)
+assert party_of()[1][2] is None and get_inventory(80)["leftovers"] == 2, msgs
+with db() as c:
+    c.execute("UPDATE trainers SET coins = 100000 WHERE user_id = 80")
+do(action="buy", item="adamant-mint", qty=1)
+status, msgs = do(action="use", item="adamant-mint", slot=1)
+with db() as c:
+    assert c.execute("SELECT nature FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()["nature"] == "Adamant", msgs
+print("items ok")
+
+status, msgs = do(action="reorder", a=1, b=2)
+assert [p[1] for p in party_of()] == ["Hariyama", "Pikachu"], msgs
+status, msgs = do(action="withdraw", box_slot=1)
+assert [p[1] for p in party_of()] == ["Hariyama", "Pikachu", "Gengar"], msgs
+status, msgs = do(action="deposit", party_slot=3)
+assert [p[1] for p in party_of()] == ["Hariyama", "Pikachu"], msgs
+status, msgs = do(action="swap", party_slot=2, box_slot=2)
+assert [p[1] for p in party_of()] == ["Hariyama", "Pikachu"] and msgs[0].startswith("Swapped"), msgs
+status, msgs = do(action="set_level", slot=1, level=55)
+with db() as c:
+    assert c.execute("SELECT battle_level FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()[0] == 55, msgs
+do(action="set_level", slot=1, level="off")
+status, msgs = do(action="nickname", slot=1, name="Sumo")
+assert party_of()[0][3] == "Sumo" and msgs == ["Your **Hariyama** is now called **Sumo**!"], msgs
+print("pokemon actions ok")
+
+ACTIVE_BATTLES.add(80)
+status, msgs = do(action="deposit", party_slot=2)
+assert status == 409 and [p[1] for p in party_of()] == ["Hariyama", "Pikachu"]
+assert do(action="buy", item="leftovers", qty=1)[0] == 200                           # buying is fine mid-battle (like !buy)
+ACTIVE_BATTLES.discard(80)
+assert do(action="nope")[0] == 400 and do(action="reorder", a=1, b=9)[0] == 400
+print("rules ok")
+
+before = coins()
+status, msgs = do(action="daily")
+assert coins() == before + 10_000 and "fight it with `!daily` in Discord" in msgs[0], msgs
+status, msgs = do(action="daily")
+assert msgs[0].startswith("You already claimed your daily reward") and coins() == before + 10_000
+assert call(A.me, session=ses)[1]["daily_next"] > 0
+status, msgs = do(action="vote")
+assert msgs == ["Voting isn't set up on this bot yet."], msgs                          # no top.gg token in tests
+print("rewards ok")
+
+set_pref(80, "es", True)                                     # and in Spanish for a Spanish-speaking player
+status, msgs = do(action="nickname", slot=1, name="Toro")
+assert msgs == ["¡Tu **Hariyama** ahora se llama **Toro**!"], msgs
 print("ACTIVITY TESTS PASSED")
