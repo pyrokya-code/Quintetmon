@@ -3,8 +3,14 @@ import json
 
 
 class Response:
-    def __init__(self, text="", content_type="text/plain", status=200):
-        self.text, self.content_type, self.status = text, content_type, status
+    def __init__(self, text="", content_type="text/plain", status=200, body=None, headers=None):
+        self.text, self.content_type, self.status, self.body, self.headers = text, content_type, status, body, headers or {}
+
+
+class FileResponse(Response):
+    def __init__(self, path, headers=None):
+        super().__init__(headers=headers)
+        self.path = path
 
 
 def json_response(data, status=200):
@@ -14,6 +20,8 @@ def json_response(data, status=200):
 class _Router:
     def __init__(self): self.routes = {}
     def add_get(self, path, handler): self.routes[("GET", path)] = handler
+    def add_post(self, path, handler): self.routes[("POST", path)] = handler
+    def add_static(self, prefix, path): self.routes[("STATIC", prefix)] = path
 
 
 class Application:
