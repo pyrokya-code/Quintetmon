@@ -12,6 +12,10 @@ asks for the next one (`next_battle`) on the same type; only fleeing ends it (ea
 so a blackout doesn't). A catch's Keep / Release comes first; closing it keeps the
 Pokemon, like ignoring it in Discord.
 
+Phase 5 (multiplayer): a player's "DMs" are their Activity screen (WebUser.create_dm), so trainer battles and ranked
+battles (played in DMs) run unchanged, even against someone playing in Discord. A message can be shared by two
+screens (Screen.mirror): a challenge or a trade both players see and answer.
+
 A battle left alone in the Activity ends like an ignored Discord battle (the view's on_timeout) after IDLE_TIMEOUT.
 Battles started here are not resumed after a bot restart (there is no channel to post them back to).
 """
@@ -20,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import re
 import secrets
 import time
 
@@ -36,7 +41,7 @@ _ids = itertools.count(1)
 
 # what the Activity may start: command -> its arguments, in order
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
-                  "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot")}
+                  "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot"), "ranked": ("action",)}
 
 
 LOOPING = ("explore", "evtower")        # these start again by themselves until the player flees
@@ -46,6 +51,8 @@ LOOPING = ("explore", "evtower")        # these start again by themselves until 
 class WebMessage:
     def __init__(self, screen, kind):
         self.screen, self.kind, self.id = screen, kind, next(_ids)
+        self.watchers = {screen}           # screens showing this message (two for a shared challenge / trade)
+        self.edited = time.time()
         self.key = secrets.token_urlsafe(12)            # the picture's address carries it (an <img> sends no login)
         self.content, self.embed, self.view = None, None, None
         self.battle = None                  # the battle shown here (kept when the finished battle drops its buttons)
@@ -61,6 +68,8 @@ class WebMessage:
             self.view = view
             if view is not None and hasattr(view, "over"):
                 self.battle = view
+            elif hasattr(getattr(view, "battle", None), "over"):      # a trainer battle's controls (SidePanel)
+                self.battle = view.battle
         files = [file] if file is not None else (attachments if attachments is not ... else None)
         if files is not None:
             self.image = None
@@ -74,13 +83,16 @@ class WebMessage:
 
     async def edit(self, **kw):
         self.apply(**kw)
-        self.screen.touch()
+        self.edited = time.time()
+        for screen in self.watchers:
+            screen.touch()
         return self
 
     async def delete(self):
         self.deleted = True
-        if self.screen.panel is self:
-            self.screen.panel = None
+        for screen in self.watchers:
+            if screen.panel is self:
+                screen.panel = None
 
     def get_partial_message(self, *_):
         return self
@@ -111,8 +123,13 @@ class _Typing:
 class WebUser:
     bot = False
 
-    def __init__(self, user_id, name):
+    def __init__(self, user_id, name, screen=None):
         self.id, self.name, self.display_name, self.mention = user_id, name, name, f"<@{user_id}>"
+        self.global_name, self.screen = name, screen
+
+    async def create_dm(self):
+        """The player's private messages: their Activity screen."""
+        return self.screen.channel
 
 
 class WebResponse:
@@ -150,7 +167,10 @@ class WebInteraction:
         self.screen, self.message = screen, message
         self.user, self.channel, self.guild = screen.user, screen.channel, None
         self.data = {"values": list(values or []), "custom_id": custom_id}
-        self.locale = None
+        # Discord attaches the player's language to every button press and the bot remembers it; here, keep the one the
+        # Activity already uses (no locale would read as English and switch the player's language)
+        from pokebot.i18n import get_pref
+        self.locale = {"es": "es-419", "en": "en-US"}[get_pref(screen.user.id)[0] or "es"]
         self.original = None
         self.response, self.followup = WebResponse(self), WebFollowup(self)
 
@@ -181,7 +201,7 @@ class WebCtx:
 # ---------------------------------------------------------------------------------------------- one player's screen
 class Screen:
     def __init__(self, user_id, name):
-        self.user = WebUser(user_id, name)
+        self.user = WebUser(user_id, name, self)
         self.channel = WebChannel(self)
         self.main, self.panel, self.notes = None, None, []
         self.hunt = None                    # {"command", "args"} while exploring: battles follow one another
@@ -207,6 +227,12 @@ class Screen:
             self.main, self.panel = msg, None
         return msg
 
+    def mirror(self, msg):
+        """Shows another player's message (a challenge, a trade) as this screen's main one."""
+        msg.watchers.add(self)
+        self.main, self.panel, self.hunt = msg, None, None
+        self.touch()
+
     def find(self, message_id):
         for msg in (self.main, self.panel):
             if msg is not None and msg.id == message_id and not msg.deleted:
@@ -222,8 +248,8 @@ def screen_for(user_id, name):
 
 
 def in_battle(screen):
-    view = getattr(screen.main, "view", None)
-    return view is not None and hasattr(view, "over") and not view.over
+    battle = getattr(screen.main, "battle", None)
+    return battle is not None and not battle.over
 
 
 def panel_pending(screen):
@@ -242,10 +268,25 @@ def hunt_ready(screen):
 
 
 # ---------------------------------------------------------------------------------------------- what the Activity sees
+MENTION = re.compile(r"<@!?(\d+)>")
+
+
+def names(text):
+    """<@123> mentions as the trainer's name (the Activity has no mentions)."""
+    if not text or "<@" not in text:
+        return text
+    from pokebot.activity_actions import trainer_name
+    return MENTION.sub(lambda m: f"**{trainer_name(int(m.group(1)))}**", text)
+
+
+VIEW_KINDS = {"TradeView": "trade", "ChallengeView": "challenge", "QueueView": "queue", "PvPBattleView": "pvp",
+              "RankedBattleView": "pvp", "SidePanel": "pvp"}
+
+
 def _embed_json(embed, lang):
     if embed is None:
         return None
-    t = lambda s: tr(s, lang) if s else s
+    t = lambda s: names(tr(s, lang)) if s else s
     return {"title": t(embed.title), "description": t(embed.description),
             "author": t(getattr(embed.author, "name", None)), "footer": t(getattr(embed.footer, "text", None)),
             "fields": [{"name": t(f.name), "value": t(f.value)} for f in embed.fields],
@@ -272,7 +313,10 @@ def _message_json(msg, lang):
         return None
     view = msg.view
     finished = view is None or (hasattr(view, "over") and view.over) or (view.is_finished() if hasattr(view, "is_finished") else False)
-    return {"id": msg.id, "version": msg.version, "content": tr(msg.content, lang) if msg.content else None,
+    kind = VIEW_KINDS.get(type(view).__name__) or VIEW_KINDS.get(type(msg.battle).__name__ if msg.battle else "")
+    return {"id": msg.id, "version": msg.version, "content": names(tr(msg.content, lang)) if msg.content else None,
+            "kind": kind, "shared": len(msg.watchers) > 1,
+            "trade_open": kind == "trade" and view.session.accepted and not view.session.done,
             "embed": _embed_json(msg.embed, lang),
             "image": f"/api/play/image/{msg.id}/{msg.version}?k={msg.key}" if msg.image else None,
             "components": [] if finished and view is not None and not view.children else _components_json(view, lang)}
@@ -281,7 +325,7 @@ def _message_json(msg, lang):
 def state_json(screen, lang):
     notes, screen.notes = screen.notes, []
     return {"main": _message_json(screen.main, lang), "panel": _message_json(screen.panel, lang),
-            "notes": [tr(n, lang) for n in notes], "in_battle": in_battle(screen),
+            "notes": [names(tr(n, lang)) for n in notes], "in_battle": in_battle(screen),
             "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen)}
 
 
@@ -411,6 +455,8 @@ async def sweeper():
         await asyncio.sleep(60)
         try:
             await sweep()
+            from pokebot.activity_versus import expire
+            await expire()
         except Exception as e:
             LOGGER.warning("Activity sweeper: %s", e)
 

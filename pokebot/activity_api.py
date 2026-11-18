@@ -332,6 +332,45 @@ async def action(request, user_id):
     return web.json_response({"messages": messages}, status=status)
 
 
+# ---------------------------------------------------------------------------------------------- phase 5: versus
+@need_user
+async def lobby(request, user_id):
+    """The Activity's ping: who else is here, an invitation waiting for this player, and whether a battle started."""
+    from pokebot import activity_versus as versus
+    body = await _body(request)
+    await versus.expire()
+    players = versus.ping(user_id, actions.trainer_name(user_id), body.get("instance"))
+    screen = play.SCREENS.get(user_id)
+    main = screen.main if screen is not None else None
+    return web.json_response({
+        "players": players, "invite": versus.pending_for(user_id), "in_battle": bool(screen and play.in_battle(screen)),
+        "main": {"id": main.id, "version": main.version} if main is not None and not main.deleted else None,
+        "busy": versus.busy(user_id),
+    })
+
+
+async def _versus(request, user_id, starter):
+    body = await _body(request)
+    try:
+        target = int(body.get("target"))
+    except (TypeError, ValueError):
+        return web.json_response({"notes": ["Bad request."]}, status=400)
+    status, data = await starter(user_id, actions.trainer_name(user_id), target, lang_of(user_id))
+    return web.json_response(data, status=status)
+
+
+@need_user
+async def versus_challenge(request, user_id):
+    from pokebot.activity_versus import challenge
+    return await _versus(request, user_id, challenge)
+
+
+@need_user
+async def versus_trade(request, user_id):
+    from pokebot.activity_versus import trade
+    return await _versus(request, user_id, trade)
+
+
 # ---------------------------------------------------------------------------------------------- phase 4: lookups
 @need_user
 async def starters(request, user_id):
@@ -518,6 +557,9 @@ def add_routes(app):
     app.router.add_post("/api/action", action)
     app.router.add_get("/api/routes", routes)
     app.router.add_get("/api/starters", starters)
+    app.router.add_post("/api/lobby", lobby)
+    app.router.add_post("/api/versus/challenge", versus_challenge)
+    app.router.add_post("/api/versus/trade", versus_trade)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/dex", dex)
     app.router.add_get("/api/ability", ability)

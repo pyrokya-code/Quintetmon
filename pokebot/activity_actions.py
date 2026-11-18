@@ -127,6 +127,8 @@ ACTIONS = {
     "expshare": ("expshare", False, lambda d: (("on" if d.get("on") else "off",), {})),
     "language": ("language", False, lambda d: ((_choice(d.get("lang"), ("es", "en", "auto")),), {})),
     "starter": ("starter", False, lambda d: ((), {"starter_name": _slug(d.get("starter"))})),
+    "offer": ("offer", False, lambda d: ((), {"pokemon_ref": f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot")
+                                                              else str(_int(d.get("slot"), 1, 6))})),
     "lower_iv": ("loweriv", True, lambda d: ((), {"args": f"{_stat(d.get('stat'))} {_int(d.get('value'), 0, 31)} "
                                                            f"{_int(d.get('slot'), 1, 6)}"})),
 }
