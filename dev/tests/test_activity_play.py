@@ -165,17 +165,17 @@ class Hunt(discord.ui.View):
 
 class HuntCommand:
     def __init__(self): self.calls, self.catches = [], []
-    async def callback(self, ctx, route_name=None, slot=None):
-        self.calls.append(route_name)
+    async def callback(self, ctx, route_name=None, slot=None, stat=None):
+        self.calls.append(route_name or stat)
         await ctx.send(embed=discord.Embed(title=f"Battle {len(self.calls)}"), view=Hunt())
 
 
 HUNT = HuntCommand()
-P.bot = type("B", (), {"get_command": staticmethod(lambda name: HUNT if name in ("explore", "battle") else None)})()
+P.bot = type("B", (), {"get_command": staticmethod(lambda name: HUNT if name in ("explore", "battle", "evtower") else None)})()
 press = lambda st, label: run(P.press(7, "Cy", st["main"]["id"], next(c["id"] for c in st["main"]["components"]
                                                                        if c["label"] == label), [], "en"))[1]
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fairy"}, "en"))
-assert st["hunt"] and not st["next"] and HUNT.calls == ["fairy"]
+assert st["hunt"] == "explore" and not st["next"] and HUNT.calls == ["fairy"]
 assert run(P.next_battle(7, "Cy", "en"))[0] == 409                  # not while the battle is going on
 st = press(st, "Win")
 assert st["next"] and st["hunt"]
@@ -204,6 +204,12 @@ assert not st["hunt"] and not st["next"]
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))
 st = press(st, "Win"); assert st["next"]
 P.stop_hunt(7); assert not P.state_json(P.SCREENS[7], "en")["next"]
+# the EV Tower loops the same way, on the same stat
+_, st = run(P.start(7, "Cy", "evtower", {"stat": "speed", "slot": "2"}, "en"))
+assert st["hunt"] == "evtower"
+st = press(st, "Win"); assert st["next"]
+_, st = run(P.next_battle(7, "Cy", "en")); assert HUNT.calls[-2:] == ["speed", "speed"] and st["in_battle"]
+st = press(st, "Flee"); assert not st["hunt"]
 _, st = run(P.start(7, "Cy", "battle", {}, "en"))
 assert not st["hunt"]
 st = press(st, "Win"); assert not st["next"]
