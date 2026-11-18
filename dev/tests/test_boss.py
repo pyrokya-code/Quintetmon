@@ -176,6 +176,7 @@ class Ctx:
     async def send(self, content=None, **kw): self.sent.append((content, kw))
 
 
+from pokebot.views import team_preview as TP
 real_time = C.time.time
 C.time.time = lambda: t + 60                                # the boss is up
 boss = bot.get_command("boss").callback
@@ -186,7 +187,7 @@ assert "Gengar" not in str(e.to_dict() if hasattr(e, "to_dict") else e.__dict__)
 started = []
 async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
     started.append(route["name"]); return False
-C.start_wild_battle = fake_start
+TP.start_wild_battle = fake_start
 
 
 class FightInter:
@@ -207,7 +208,7 @@ with db() as c:                                             # Bea's party: Pikac
                   "shiny, ability, is_hidden_ability, gender) VALUES (401,?,?,?,50,?,'Hardy',?,?,?,0,0,'Static',0,'Male')",
                   (900 + i, pid, name, i, json.dumps({k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")}), json.dumps({}), json.dumps(["tackle"])))
 async def no_sprite(url): return None
-C.load_sprite = no_sprite
+TP.load_sprite = no_sprite
 fi = FightInter(); run(view_b.fight(fi))                    # Fight!: the team preview and the lead menu, no try spent yet
 shown = fi.said[-1]
 assert shown["attachments"][0].filename == "preview.png" and C.attempt_status(spawn["id"], 401) is None, fi.said
@@ -217,7 +218,7 @@ assert sorted(m["name"] for m in view_b.team) == ["Alakazam", "Gengar", "Hariyam
 picked = []
 async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
     picked.append(slot); started.append(route["name"]); return False
-C.start_wild_battle = fake_start
+TP.start_wild_battle = fake_start
 run(view_b.choose_lead(FightInter(["2"])))
 assert picked == ["2"] and started == ["World boss: Test Boss"] and C.attempt_status(spawn["id"], 401) is None     # failed start: try given back
 C.claim_attempt(spawn["id"], 401)

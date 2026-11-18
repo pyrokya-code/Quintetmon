@@ -28,6 +28,7 @@ from pokebot.views.wild_battle import BattleView
 
 @resumable("boss")
 class BossBattleView(BattleView):
+    FOOTER_LABEL, SIDE_NAME = "Boss", "the boss's"          # gym leaders (views/gym_battle.py) change these
     PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "won")
 
     def __init__(self, owner, party, team, boss_key, spawn_id, route_name=None):
@@ -38,7 +39,7 @@ class BossBattleView(BattleView):
             p["side"] = "opp"
         self.field["parties"]["opp"] = list(team)
         self.field["trainer"] = True                     # the opponent switches like a trainer (no fleeing)
-        self.field["names"] = {"player": "your", "opp": "the boss's"}
+        self.field["names"] = {"player": "your", "opp": self.SIDE_NAME}
 
     @property
     def boss(self):
@@ -57,17 +58,20 @@ class BossBattleView(BattleView):
             self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 2)
         self.public_button("Give up", discord.ButtonStyle.danger, self.flee_callback, 3)
 
+    def author_text(self):
+        return f"World boss: {self.boss['name']}"
+
     def make_embed(self):
         p, o = self.player, self.opp
         embed = discord.Embed(title=f"{p['name']} vs {o['label']}", color=discord.Color.dark_red())
-        embed.set_author(name=f"World boss: {self.boss['name']}")
+        embed.set_author(name=self.author_text())
         embed.set_image(url=f"attachment://{self.filename}")
         embed.add_field(name="Battle Log", value=f"```{trim_log(self.log)[-1000:]}```", inline=False)
         conditions = describe_field(self.field)
         if conditions:
             embed.add_field(name="Field", value=conditions, inline=False)
         marks = lambda team: " ".join("O" if x["current_hp"] > 0 else "X" for x in team)
-        embed.set_footer(text=f"Party: {marks(self.party)}   |   Boss: {marks(self.team)}")
+        embed.set_footer(text=f"Party: {marks(self.party)}   |   {self.FOOTER_LABEL}: {marks(self.team)}")
         return embed
 
     # ---- the AI (engine/planner.py) ----------------------------------------------------------------------------

@@ -1,0 +1,144 @@
+"""!gym (Spanish !gimnasio) and !badges (!medallas): the Kanto gym leaders (gyms.py).
+
+`!gym` lists the leaders; `!gym brock [party slot]` challenges one: the first time for the badge, after that the daily
+rematch against the leader's legendary team. Both open with the team preview (views/team_preview.py).
+"""
+
+from __future__ import annotations
+
+import time
+
+import discord
+
+from pokebot.bot import bot
+from pokebot.database import db
+from pokebot.gyms import (
+    FIRST_WIN_COINS, GYM_LEVEL, GYMS, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
+    ready, rematch_ready_at, wild_ceiling,
+)
+from pokebot.views.gym_battle import GymBattleView
+from pokebot.views.team_preview import PreviewFightView
+
+TYPE_COLORS = {"Rock": 0xB8A038, "Water": 0x6890F0, "Electric": 0xF8D030, "Grass": 0x78C850, "Poison": 0xA040A0,
+               "Psychic": 0xF85888, "Fire": 0xF08030, "Ground": 0xE0C068}
+
+
+class GymView(PreviewFightView):
+    FOREIGN = "Use `!gym` to challenge a leader yourself."
+
+    def __init__(self, user_id, key, rematch, slot=None):
+        super().__init__(user_id, slot)
+        self.key, self.rematch, self.previous = key, rematch, None
+        self.COLOR = discord.Color(TYPE_COLORS.get(GYMS[key]["type"], 0x888888))
+
+    @property
+    def gym(self):
+        return GYMS[self.key]
+
+    def opponent_name(self):
+        return self.gym["name"]
+
+    def title(self):
+        return f"{'Rematch: ' if self.rematch else ''}Gym Leader {self.gym['name']}"
+
+    def preview_text(self):
+        if self.rematch:
+            return ("Team preview: choose your lead below. The leader has already picked its own (it can't see yours). "
+                    "Today's rematch is used once you choose.")
+        return (f"Team preview: choose your lead below. The leader has already picked its own (it can't see yours). "
+                f"Win to earn the {self.gym['badge']}.")
+
+    def blocked(self):
+        if self.rematch and self.previous is None and rematch_ready_at(self.user_id, self.key) > time.time():
+            return f"You already fought today's rematch against {self.gym['name']}."
+        return None
+
+    async def build_team(self):
+        return await build_gym_team(self.key, self.rematch)
+
+    def claim(self):
+        if not self.rematch:
+            return True
+        previous = claim_rematch(self.user_id, self.key)
+        if previous is False:
+            return False
+        self.previous = previous
+        return True
+
+    def give_back(self):
+        if self.rematch and self.previous is not None:
+            give_rematch_back(self.user_id, self.key, self.previous)
+
+    def route_name(self):
+        return self.title()
+
+    def make_view(self, owner, party, team, route_name=None):
+        return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name)
+
+
+def registered(user_id):
+    with db() as conn:
+        return conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone() is not None
+
+
+@bot.hybrid_command(name="gym", aliases=["gyms", "leader", "leaders"])
+async def gym_cmd(ctx, leader: str = None, slot: str = None):
+    """The Kanto gym leaders: `!gym` lists them, `!gym brock` challenges one (for the badge, then a daily rematch)."""
+    if not registered(ctx.author.id):
+        await ctx.send("You must first choose a starter using `!starter <name>`.")
+        return
+    badges, now = badges_of(ctx.author.id), time.time()
+    if leader is None:
+        embed = discord.Embed(title="Kanto Gym Leaders", color=discord.Color.blue(),
+                              description=f"Every battle is at level {GYM_LEVEL} (lower yours with `!set` if you like). "
+                                          f"First win: the badge and {FIRST_WIN_COINS:,} coins. After that, a daily "
+                                          f"rematch against a legendary team: {REMATCH_COINS:,} coins and special items.")
+        for key, g in GYMS.items():
+            if not ready(key):
+                status = "Coming soon"
+            elif key not in badges:
+                status = f"Challenge for the {g['badge']}: `!gym {key}`"
+            elif not ready(key, rematch=True):
+                status = f"{g['badge']} won. Rematch: coming soon"
+            else:
+                at = rematch_ready_at(ctx.author.id, key)
+                status = (f"{g['badge']} won. Rematch ready: `!gym {key}`" if at <= now
+                          else f"{g['badge']} won. Next rematch <t:{int(at)}:R>")
+            embed.add_field(name=f"{'✅ ' if key in badges else ''}{g['name']} ({g['type']})", value=status, inline=False)
+        embed.set_footer(text=f"Badges: {len(badges & set(GYMS))}/{len(GYMS)}")
+        await ctx.send(embed=embed)
+        return
+    key = find_gym(leader)
+    if key is None:
+        await ctx.send(f"There is no gym leader called **{leader}**. Leaders: {', '.join(g['name'] for g in GYMS.values())}.")
+        return
+    g = GYMS[key]
+    rematch = key in badges
+    if not ready(key, rematch):
+        await ctx.send(f"{g['name']}'s {'rematch ' if rematch else ''}team isn't ready yet. Coming soon!")
+        return
+    if rematch:
+        at = rematch_ready_at(ctx.author.id, key)
+        if at > now:
+            await ctx.send(f"You already fought today's rematch against {g['name']}. Next one <t:{int(at)}:R>.")
+            return
+    embed = discord.Embed(title=f"{'Rematch: ' if rematch else ''}Gym Leader {g['name']}",
+                          color=discord.Color(TYPE_COLORS.get(g["type"], 0x888888)),
+                          description=(f"{g['city']} - {g['type']} type. Level {GYM_LEVEL} team."
+                                       + (" Legendary team, one try per day: it is used when the battle starts."
+                                          if rematch else " You can try as many times as you like.")))
+    embed.add_field(name="Reward", value=(f"{REMATCH_COINS:,} coins and special items" if rematch
+                                          else f"The {g['badge']} and {FIRST_WIN_COINS:,} coins"), inline=False)
+    await ctx.send(embed=embed, view=GymView(ctx.author.id, key, rematch, slot))
+
+
+@bot.hybrid_command(name="badges")
+async def badges_cmd(ctx):
+    """Your Kanto gym badges and what they do for wild encounters."""
+    badges = badges_of(ctx.author.id) & set(GYMS)
+    lines = [f"{'✅' if k in badges else '⬜'} {g['badge']} ({g['name']})" for k, g in GYMS.items()]
+    embed = discord.Embed(title=f"{ctx.author.display_name}'s badges: {len(badges)}/{len(GYMS)}",
+                          color=discord.Color.gold(), description="\n".join(lines))
+    embed.add_field(name="Effect", value=(f"Wild Pokemon up to level {wild_ceiling(len(badges))}, and rare Pokemon appear "
+                                          "more often with every badge."), inline=False)
+    await ctx.send(embed=embed)

@@ -52,6 +52,8 @@ COMMAND_ALIASES = {
     "leaderboard": ["clasificacion", "top", "tabla"],
     "daily": ["diario", "diaria", "recompensa"],
     "boss": ["jefe", "jefemundial"],
+    "gym": ["gimnasio", "gimnasios", "lider", "lideres"],
+    "badges": ["medallas", "medalla"],
     "vote": ["votar", "voto"],
     "legendchannel": ["canallegendario"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],

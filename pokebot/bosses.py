@@ -155,14 +155,19 @@ def parse_showdown(text):
 async def build_boss_team(key):
     """The boss's team as battle-ready Pokemon at its level (forms such as Primal Reversion prepared). None if it fails."""
     boss = BOSSES[key]
-    specs = parse_showdown(boss["team"])
+    return await build_showdown_team(boss["team"], boss["level"])
+
+
+async def build_showdown_team(text, level):
+    """A team pasted in Showdown's format as battle-ready Pokemon at `level` (bosses, gym leaders). None if it fails."""
+    specs = parse_showdown(text)
 
     async def one(spec):
-        poke = await build_pokemon(species_slug(spec["species"]), level=boss["level"], ivs=spec["ivs"], evs=spec["evs"],
+        poke = await build_pokemon(species_slug(spec["species"]), level=level, ivs=spec["ivs"], evs=spec["evs"],
                                    nature=spec["nature"], moves=spec["moves"][:4], ability=spec["ability"],
                                    held_item=normalize_name(spec["item"]) if spec["item"] else None,
                                    shiny=spec["shiny"], gender=spec["gender"], tera_type=spec["tera_type"],
-                                   level_cap=boss["level"])
+                                   level_cap=level)
         if poke:
             await attach_forms(poke)
             poke["is_boss"] = True

@@ -124,6 +124,10 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS boss_attempts (
         spawn_id INTEGER NOT NULL, user_id INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY (spawn_id, user_id))""",
     "CREATE TABLE IF NOT EXISTS boss_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    """CREATE TABLE IF NOT EXISTS gym_badges (
+        user_id INTEGER NOT NULL, gym_key TEXT NOT NULL, earned_at INTEGER NOT NULL, PRIMARY KEY (user_id, gym_key))""",
+    """CREATE TABLE IF NOT EXISTS gym_rematches (
+        user_id INTEGER NOT NULL, gym_key TEXT NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, gym_key))""",
     """CREATE TABLE IF NOT EXISTS daily_claims (
         user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, legend_id INTEGER, legend_status TEXT, total INTEGER DEFAULT 0)""",
 )

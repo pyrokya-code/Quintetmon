@@ -12,6 +12,7 @@ class ButtonStyle(enum.Enum):
     primary = 1; secondary = 2; success = 3; danger = 4; link = 5
 
 class Color:
+    def __init__(self, value=0): self.value = value
     @staticmethod
     def blue(): return 1
     gold = purple = green = red = teal = orange = dark_red = blue
