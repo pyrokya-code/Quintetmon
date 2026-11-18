@@ -159,6 +159,9 @@ results[:] = [("aaa", "bbb", ["requirements.txt"])]; execs.clear()
 ctx = Ctx(); run(cmd("reload")(ctx)); assert installs and execs
 results[:] = [U.UpdateError("`git pull` failed, nothing restarted")]; execs.clear()
 ctx = Ctx(); run(cmd("reload")(ctx)); assert "`git pull` failed" in ctx.last() and not execs
+import asyncio as _aio
+results[:] = [_aio.TimeoutError()]
+ctx = Ctx(); run(cmd("reload")(ctx)); assert "more than 4 minutes" in ctx.last() and not execs
 results[:] = [OSError("disk full")]
 ctx = Ctx(); run(cmd("reload")(ctx)); assert "Update failed, nothing restarted" in ctx.last() and not execs
 print("DEV TESTS PASSED")

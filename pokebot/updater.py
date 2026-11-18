@@ -1,8 +1,9 @@
 """Updates the bot's code for `!reload`.
 
-With a git copy of the repository (and git installed) it runs `git pull`. Many hosts (Altare included) hold the bot as
-plain uploaded files instead, so otherwise it downloads the latest code from GitHub as a zip and writes it over the
-bot's files. Only the code is written: .env, the database, its backups and anything else not in the repository stay
+With a git copy of the repository (and git installed) it tries `git pull` first. Many hosts (Altare included) hold the
+bot as plain uploaded files, or a git copy that can't pull (no login for a private repository): then it downloads the
+latest code from GitHub as a zip and writes it over the bot's files. Nothing ever waits for an answer: git is never
+allowed to ask for a username or password, and every step has a time limit. Only the code is written: .env, the database, its backups and anything else not in the repository stay
 untouched. The installed version is remembered in `.version`.
 
 A private repository needs GITHUB_TOKEN in .env: a fine-grained token with read-only "Contents" access to this one
@@ -39,10 +40,22 @@ def uses_git():
     return os.path.isdir(os.path.join(REPO_DIR, ".git")) and shutil.which("git") is not None
 
 
-async def git(*args):
-    proc = await asyncio.create_subprocess_exec("git", *args, cwd=REPO_DIR, stdout=asyncio.subprocess.PIPE,
-                                                stderr=asyncio.subprocess.STDOUT)
-    out, _ = await proc.communicate()
+GIT_TIMEOUT = 60
+NO_PROMPTS = {"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "true", "SSH_ASKPASS": "true", "GCM_INTERACTIVE": "never",
+              "GIT_SSH_COMMAND": "ssh -o BatchMode=yes"}
+
+
+async def git(*args, timeout=GIT_TIMEOUT):
+    """Runs git without ever letting it ask for anything; (124, message) when it takes too long."""
+    proc = await asyncio.create_subprocess_exec("git", *args, cwd=REPO_DIR, stdin=asyncio.subprocess.DEVNULL,
+                                                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+                                                env={**os.environ, **NO_PROMPTS})
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        return 124, f"git {args[0]} took longer than {timeout}s"
     return proc.returncode, out.decode(errors="replace").strip()
 
 
@@ -141,15 +154,17 @@ def write_files(files):
 async def update(force=False):
     """Brings the code up to date. Returns (before, after, changed paths); before == after means nothing new."""
     if uses_git():
+        LOGGER.info("Update: trying git pull")
         _, before = await git("rev-parse", "--short", "HEAD")
         code, out = await git("pull", "--ff-only")
-        if code != 0:
-            raise UpdateError(f"`git pull` failed, nothing restarted:\n```{out[-1500:]}```")
-        _, after = await git("rev-parse", "--short", "HEAD")
-        _, names = await git("diff", "--name-only", before, after) if before != after else (0, "")
-        return before, after, names.split()
+        if code == 0:
+            _, after = await git("rev-parse", "--short", "HEAD")
+            _, names = await git("diff", "--name-only", before, after) if before != after else (0, "")
+            return before, after, names.split()
+        LOGGER.warning("Update: git pull failed (%s), downloading from GitHub instead", out[-300:])
+    LOGGER.info("Update: downloading the latest code from GitHub (%s, %s)", UPDATE_REPO, UPDATE_BRANCH)
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120, sock_connect=15, sock_read=30)) as session:
             sha = await latest_commit(session)
             before = installed_version()
             if before == sha and not force:
@@ -164,10 +179,14 @@ async def update(force=False):
     return (before or "unknown")[:7], sha[:7], changed
 
 
-async def install_requirements():
+async def install_requirements(timeout=300):
     proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt",
-                                                cwd=REPO_DIR)
-    await proc.wait()
+                                                cwd=REPO_DIR, stdin=asyncio.subprocess.DEVNULL)
+    try:
+        await asyncio.wait_for(proc.wait(), timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        LOGGER.warning("Update: pip install took longer than %ss, restarting anyway", timeout)
 
 
 def restart():

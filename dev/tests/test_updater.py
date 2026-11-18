@@ -64,4 +64,14 @@ U.GITHUB_TOKEN = "x"
 assert "still valid" in U._explain(401) and "Authorization" in U._headers("a")
 U.GITHUB_TOKEN = ""
 assert "Authorization" not in U._headers("a")
+# a git copy that can't pull (no login for a private repository...) falls back to the download
+U.uses_git = lambda: True
+async def git_fails(*args, **k):
+    return (128, "fatal: could not read Username") if args[0] == "pull" else (0, "abc1234")
+U.git = git_fails
+calls.clear()
+before, after, changed = run(U.update(force=True))
+assert after == "abc1234" and ("zip", "abc1234def5678") in calls
+U.uses_git = lambda: False
+
 print("UPDATER TESTS PASSED")
