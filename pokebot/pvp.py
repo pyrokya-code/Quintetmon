@@ -109,10 +109,10 @@ def field_for(field, viewer):
     """The field as `viewer` sees it: their side is always "player" (bottom of the image, "Your side" in the text)."""
     names = {"player": "Your", "opp": "Rival's"}
     if viewer == "player":
-        return {**field, "names": names, "pvp": False}
+        return {**field, "names": names, "pvp": False, "hide_foe": True}
     swap = lambda d: {"player": d["opp"], "opp": d["player"]}
     return {**field, "sides": swap(field["sides"]), "active": swap(field["active"]), "parties": swap(field["parties"]),
-            "names": names, "pvp": False}
+            "names": names, "pvp": False, "hide_foe": True}
 
 
 class DMFailed(Exception):
