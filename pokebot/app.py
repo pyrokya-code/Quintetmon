@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import importlib
+import os
+import sys
+import time
+
+import discord
 
 from pokebot.bot import bot
 from pokebot.config import LOGGER, TOKEN
@@ -58,4 +63,29 @@ def main():
     refunds = refund_removed_items()          # medicine / X items / EV berries no longer exist: pay owners back
     if refunds:
         LOGGER.info("Refunded removed items to %d trainer(s): %d coins in total", len(refunds), sum(refunds.values()))
-    bot.run(TOKEN)
+    run_bot()
+
+
+LOGIN_WAIT = "QUINTETMON_LOGIN_WAIT"
+FIRST_WAIT, LONGEST_WAIT = 10 * 60, 60 * 60
+
+
+def run_bot():
+    """Starts the bot. When Discord turns the login away for too many requests (HTTP 429: Cloudflare blocks the host's
+    IP for a while, often because of other bots sharing it), crashing would make the host restart the bot right away
+    and every attempt can lengthen the block. So it waits (10 min, then 20, 40, up to 60) and tries again by itself."""
+    try:
+        bot.run(TOKEN)
+    except discord.HTTPException as e:
+        if getattr(e, "status", None) != 429:
+            raise
+        wait = int(os.environ.get(LOGIN_WAIT) or FIRST_WAIT)
+        retry_after = getattr(getattr(e, "response", None), "headers", {}).get("Retry-After")
+        if str(retry_after or "").isdigit():
+            wait = max(wait, int(retry_after))
+        LOGGER.error("Discord is rate limiting this server's connection (HTTP 429 at login, usually a temporary Cloudflare "
+                     "block of the host's IP). Trying again in %d minutes by itself - please don't restart the server "
+                     "meanwhile: every attempt can make the block longer.", round(wait / 60))
+        time.sleep(wait)
+        os.environ[LOGIN_WAIT] = str(min(wait * 2, LONGEST_WAIT))
+        os.execv(sys.executable, [sys.executable, "-m", "pokebot"])
