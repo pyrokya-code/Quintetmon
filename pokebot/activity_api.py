@@ -25,8 +25,9 @@ from pokebot.builder import OWNED_COLS, apply_battle_level, pokemon_from_row
 from pokebot.config import LOGGER
 from pokebot.database import db
 from pokebot.gyms import GYMS, badges_of, wild_ceiling
-from pokebot.i18n import get_pref
-from pokebot.items import item_name
+from pokebot import activity_actions as actions
+from pokebot.i18n import get_pref, tr
+from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_name, shop_items
 
 SESSION_TTL = 12 * 3600
 SESSIONS = {}                                   # session token -> (user_id, expires_at)
@@ -162,6 +163,7 @@ async def me(request, user_id):
                  "draws": rank["draws"], "peak": rank["peak"]},
         "counts": {"party": party, "box": box, "species": species},
         "badges": len(badges), "wild_ceiling": wild_ceiling(len(badges)),
+        "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
     })
 
 
@@ -243,6 +245,64 @@ async def sprite(request):
     return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
 
 
+def lang_of(user_id):
+    return get_pref(user_id)[0] or "es"
+
+
+def item_json(slug, lang, owned=0):
+    from pokebot.battle_items import HELD_ITEMS
+    meta = ITEMS[slug]
+    return {"slug": slug, "name": meta["name"], "price": meta.get("price", 0), "category": meta["category"],
+            "desc": tr(meta.get("desc", ""), lang), "owned": owned, "holdable": slug in HELD_ITEMS,
+            "kind": meta.get("kind"), "for_sale": not meta.get("not_for_sale")}
+
+
+@need_user
+async def shop(request, user_id):
+    lang = lang_of(user_id)
+    category = request.query.get("category") or "ball"
+    if category not in ITEM_CATEGORIES:
+        category = "ball"
+    inv = get_inventory(user_id)
+    with db() as conn:
+        row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    return web.json_response({
+        "coins": row["coins"] if row else 0, "category": category,
+        "categories": [{"key": k, "label": tr(label, lang)} for k, label in ITEM_CATEGORIES.items()],
+        "items": [item_json(m["slug"], lang, inv.get(m["slug"], 0)) for m in shop_items(category)],
+    })
+
+
+@need_user
+async def bag(request, user_id):
+    lang = lang_of(user_id)
+    inv = get_inventory(user_id)
+    items = [item_json(slug, lang, qty) for slug, qty in inv.items() if slug in ITEMS and qty > 0]
+    order = {k: i for i, k in enumerate(ITEM_CATEGORIES)}
+    items.sort(key=lambda i: (order.get(i["category"], 99), i["name"]))
+    return web.json_response({"items": items,
+                              "categories": [{"key": k, "label": tr(label, lang)} for k, label in ITEM_CATEGORIES.items()]})
+
+
+@need_user
+async def action(request, user_id):
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    if not isinstance(body, dict):
+        return web.json_response({"messages": ["Bad request."]}, status=400)
+    lang = lang_of(user_id)
+    kind = body.get("action")
+    if kind == "daily":
+        status, messages = await actions.claim_daily_reward(user_id, lang)
+    elif kind == "vote":
+        status, messages = await actions.claim_vote_reward(user_id, lang)
+    else:
+        status, messages = await actions.run_action(user_id, kind, body, lang)
+    return web.json_response({"messages": messages}, status=status)
+
+
 def add_routes(app):
     app.router.add_get("/api/config", config)
     app.router.add_post("/api/token", token)
@@ -253,3 +313,6 @@ def add_routes(app):
     app.router.add_get("/api/pokemon/{id}", pokemon)
     app.router.add_get("/api/badges", badges)
     app.router.add_get("/api/sprite", sprite)
+    app.router.add_get("/api/shop", shop)
+    app.router.add_get("/api/bag", bag)
+    app.router.add_post("/api/action", action)

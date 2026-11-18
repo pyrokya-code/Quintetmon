@@ -1,4 +1,7 @@
-// Quintetmon's Discord Activity, phase 1: profile, party, Storage Box and badges (read only).
+// Quintetmon's Discord Activity.
+// Phase 1: profile, party, Storage Box and badges. Phase 2: shop, bag, and acting on Pokemon (items, moves between the
+// box and the party, battle level, nickname), daily and vote rewards. Every action runs the bot's own command on the
+// server (activity_actions.py), so the rules and messages are the commands' own.
 // Inside Discord it logs in with the Embedded App SDK; on localhost, ?dev=<user id> uses the test login (only when the
 // bot runs with WEB_DEV_LOGIN=1).
 
@@ -14,34 +17,47 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 
 const TEXT = {
   es: {
-    profile: "Perfil", party: "Equipo", box: "Caja", badges: "Medallas", loading: "Cargando…",
+    profile: "Perfil", party: "Equipo", box: "Caja", shop: "Tienda", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     notRegistered: "Todavía no tenés entrenador. Usá !starter en Discord para empezar.",
-    coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies", pokemon: "Pokémon",
+    coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
     noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, legendary, sort:level…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
     leader: "Líder", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
+    daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
+    buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
+    use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
+    actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
+    moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
+    holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
   },
   en: {
-    profile: "Profile", party: "Party", box: "Box", badges: "Badges", loading: "Loading…",
+    profile: "Profile", party: "Party", box: "Box", shop: "Shop", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     notRegistered: "You don't have a trainer yet. Use !starter in Discord to begin.",
-    coins: "Coins", rank: "Ranked", record: "Record", species: "Species", pokemon: "Pokémon",
+    coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
     noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, legendary, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
     leader: "Leader", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
+    daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
+    buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
+    use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
+    actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
+    moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
+    holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
   },
 };
+const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
 
-const state = { session: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1 };
+const state = { session: null, sdk: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1, shopCat: "ball" };
 const $ = (sel) => document.querySelector(sel);
 const t = (key) => (TEXT[state.lang] || TEXT.es)[key] || key;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -50,8 +66,47 @@ async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (state.session) headers.Authorization = `Bearer ${state.session}`;
   const r = await fetch(path, { ...options, headers });
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return r.json();
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok && !body.messages) throw new Error(`${path}: ${r.status}`);
+  return body;
+}
+
+async function act(action, data = {}) {
+  const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ action, ...data }) });
+  toast(res.messages || []);
+  state.me = await api("/api/me");
+  return res;
+}
+
+// ---------------------------------------------------------------------------------------------- messages
+function relTime(unix) {
+  const diff = unix - Date.now() / 1000;
+  const units = [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
+  const [unit, size] = units.find(([, s]) => Math.abs(diff) >= s) || ["second", 1];
+  return new Intl.RelativeTimeFormat(state.lang, { numeric: "auto" }).format(Math.round(diff / size), unit);
+}
+
+function fmt(text) {                                      // the commands' Discord markdown, as HTML
+  return esc(text)
+    .replace(/&lt;t:(\d+):[a-zA-Z]&gt;/g, (_, n) => relTime(Number(n)))
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" data-ext="1">$1</a>');
+}
+
+function toast(messages) {
+  const box = $("#toast");
+  box.innerHTML = messages.map((m) => `<div>${fmt(m)}</div>`).join("");
+  box.classList.add("on");
+  box.querySelectorAll("a[data-ext]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); openLink(a.href); }));
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => box.classList.remove("on"), 6000);
+}
+
+function openLink(url) {
+  if (state.sdk) state.sdk.commands.openExternalLink({ url }).catch(() => {});
+  else window.open(url, "_blank", "noopener");
 }
 
 // ---------------------------------------------------------------------------------------------- login
@@ -71,6 +126,7 @@ async function login() {
   const res = await api("/api/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
   await sdk.commands.authenticate({ access_token: res.access_token });
   state.session = res.session;
+  state.sdk = sdk;
   return true;
 }
 
@@ -94,9 +150,14 @@ function bindMons(root) {
 // ---------------------------------------------------------------------------------------------- views
 async function showProfile() {
   const me = state.me;
+  const now = Date.now() / 1000;
+  const dailyReady = !me.daily_next || me.daily_next <= now;
   $("#view").innerHTML = `
     <div class="card"><div style="font-size:20px;font-weight:700">${esc(me.name)}</div>
-      <div class="muted">${me.counts.party} ${t("party_short")} · ${me.counts.box} ${t("box_short")}</div></div>
+      <div class="muted">${me.counts.party} ${t("party_short")} · ${me.counts.box} ${t("box_short")}</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${t("daily")}${dailyReady ? "" : ` · ${t("dailyNext")} ${relTime(me.daily_next)}`}</button>
+        <button class="btn" id="vote">${t("claimVote")}</button></div></div>
     <div class="grid stats4" style="margin-top:10px">
       <div class="card stat"><div class="k">${t("coins")}</div><div class="v">${me.coins.toLocaleString()}</div></div>
       <div class="card stat"><div class="k">${t("rank")}</div><div class="v">${me.rank.rating}</div><div class="muted">${esc(me.rank.tier)}</div></div>
@@ -105,6 +166,8 @@ async function showProfile() {
       <div class="card stat"><div class="k">${t("species")}</div><div class="v">${me.counts.species}</div></div>
     </div>
     <h2>${t("party")}</h2><div class="grid party" id="profile-party"><div class="muted">${t("loading")}</div></div>`;
+  $("#daily").onclick = async () => { await act("daily"); showProfile(); };
+  $("#vote").onclick = async () => { await act("vote"); showProfile(); };
   const { party } = await api("/api/party");
   const el = $("#profile-party");
   el.innerHTML = party.length ? party.map(monCard).join("") : `<div class="muted">${t("emptyParty")}</div>`;
@@ -150,6 +213,51 @@ async function loadBox() {
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
 }
 
+async function showShop() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const data = await api(`/api/shop?category=${state.shopCat}`);
+  $("#view").innerHTML = `
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="row">${data.categories.map((c) => `<button class="pill ${c.key === data.category ? "on" : ""}" data-cat="${c.key}">${esc(c.label)}</button>`).join("")}</div>
+      <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div></div>
+    <div class="grid list">${data.items.map((i) => `
+      <div class="card item"><div class="item-main"><div class="m">${esc(i.name)}</div><div class="d">${esc(i.desc)}</div>
+        <div class="dim" style="font-size:12px">${t("owned")}: ${i.owned}</div></div>
+        <div class="item-buy"><div class="price">${i.price.toLocaleString()}</div>
+          <div class="row"><input type="number" min="1" max="99" value="1" class="qty" data-qty="${i.slug}">
+          <button class="btn primary" data-buy="${i.slug}" ${i.price > data.coins ? "disabled" : ""}>${t("buy")}</button></div></div></div>`).join("")}</div>`;
+  $("#view").querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => { state.shopCat = b.dataset.cat; showShop(); });
+  $("#view").querySelectorAll("[data-buy]").forEach((b) => b.onclick = async () => {
+    const qty = Number($(`[data-qty="${b.dataset.buy}"]`).value) || 1;
+    await act("buy", { item: b.dataset.buy, qty });
+    showShop();
+  });
+}
+
+async function showBag() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const data = await api("/api/bag");
+  if (!data.items.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyBag")}</div>`; return; }
+  const labels = Object.fromEntries(data.categories.map((c) => [c.key, c.label]));
+  let html = "", last = null;
+  for (const i of data.items) {
+    if (i.category !== last) { html += `<h2>${esc(labels[i.category] || i.category)}</h2>`; last = i.category; }
+    const button = i.holdable ? `<button class="btn" data-hold="${i.slug}">${t("equip")}</button>`
+      : i.category === "training" ? `<button class="btn" data-use="${i.slug}" data-kind="${i.kind}">${t("use")}</button>` : "";
+    html += `<div class="card item"><div class="item-main"><div class="m">${esc(i.name)} <span class="dim">x${i.owned}</span></div>
+      <div class="d">${esc(i.desc)}</div></div><div class="item-buy">${button}</div></div>`;
+  }
+  $("#view").innerHTML = `<div class="grid list">${html}</div>`;
+  $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
+    await act("hold", { item: b.dataset.hold, slot }); showBag();
+  }));
+  $("#view").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
+    if (b.dataset.kind === "silver-cap") {
+      pickStat(async (stat) => { await act("use", { item: b.dataset.use, slot, stat }); showBag(); });
+    } else { await act("use", { item: b.dataset.use, slot }); showBag(); }
+  }));
+}
+
 async function showBadges() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const data = await api("/api/badges");
@@ -161,11 +269,39 @@ async function showBadges() {
         <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : t("missing")}</div></div></div>`).join("")}</div>`;
 }
 
+// ---------------------------------------------------------------------------------------------- pickers
+function openSheet(html) {
+  $("#sheet-card").innerHTML = `<button class="close" aria-label="close">×</button>${html}`;
+  $("#sheet").classList.remove("hidden");
+  $("#sheet-card .close").onclick = closeSheet;
+}
+
+async function pickPartyMon(onPick) {
+  const { party } = await api("/api/party");
+  openSheet(`<h2 style="margin-top:0">${t("pickMon")}</h2><div class="grid">${party.map((p) => `
+    <button class="card mon" data-slot="${p.slot}">${sprite(p.sprite)}<div class="info"><div class="name">${esc(p.name)}</div>
+      <div class="muted" style="font-size:13px">${t("level")} ${p.level}${p.item ? ` · ${esc(p.item)}` : ""}</div></div></button>`).join("")}</div>`);
+  $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => b.onclick = () => { closeSheet(); onPick(Number(b.dataset.slot)); });
+}
+
+function pickStat(onPick) {
+  openSheet(`<h2 style="margin-top:0">${t("pickStat")}</h2><div class="row">${STATS_FOR_CAP.map((s) =>
+    `<button class="btn" data-stat="${s}">${esc(s)}</button>`).join("")}</div>`);
+  $("#sheet-card").querySelectorAll("[data-stat]").forEach((b) => b.onclick = () => { closeSheet(); onPick(b.dataset.stat); });
+}
+
+async function pickHeldItem(onPick) {
+  const { items } = await api("/api/bag");
+  const holdable = items.filter((i) => i.holdable);
+  openSheet(`<h2 style="margin-top:0">${t("holdHint")}</h2>${holdable.length ? `<div class="grid list">${holdable.map((i) => `
+    <button class="card item pick" data-item="${i.slug}"><div class="item-main"><div class="m">${esc(i.name)} <span class="dim">x${i.owned}</span></div>
+      <div class="d">${esc(i.desc)}</div></div></button>`).join("")}</div>` : `<div class="muted">${t("noHoldable")}</div>`}`);
+  $("#sheet-card").querySelectorAll("[data-item]").forEach((b) => b.onclick = () => { closeSheet(); onPick(b.dataset.item); });
+}
+
 // ---------------------------------------------------------------------------------------------- one Pokemon
 async function openPokemon(id) {
-  const sheet = $("#sheet");
-  $("#sheet-card").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  sheet.classList.remove("hidden");
+  openSheet(`<div class="muted">${t("loading")}</div>`);
   const p = await api(`/api/pokemon/${id}`);
   const statRows = Object.entries(STAT_NAMES).map(([k, label]) => {
     const v = p.stats[k] ?? 0;
@@ -177,8 +313,16 @@ async function openPokemon(id) {
   }).join("");
   const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
       <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
-  $("#sheet-card").innerHTML = `
-    <button class="close" aria-label="close">×</button>
+  const inParty = Boolean(p.slot);
+  const partyActions = inParty ? `
+      <div class="row"><button class="btn" id="a-hold">${t("equip")}</button>${p.item ? `<button class="btn" id="a-unhold">${t("unequip")}</button>` : ""}
+        <button class="btn" id="a-deposit">${t("toBox")}</button>
+        ${p.slot > 1 ? `<button class="btn" id="a-up">${t("moveUp")}</button>` : ""}
+        ${state.me.counts.party > p.slot ? `<button class="btn" id="a-down">${t("moveDown")}</button>` : ""}</div>
+      <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
+        <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
+    : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button></div>`;
+  openSheet(`
     <div class="detail-head">${sprite(p.sprite)}<div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
       <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}${p.battle_level ? ` (${t("battleAt")} ${p.battle_level})` : ""}</div>
@@ -189,23 +333,42 @@ async function openPokemon(id) {
       <span class="k">${t("nature")}</span><span>${esc(p.nature)}</span>
       <span class="k">${t("tera")}</span><span>${p.tera_type ? chip(p.tera_type) : "-"}</span>
       <span class="k">${t("friendship")}</span><span>${p.friendship ?? "-"}</span>
-      <span class="k">${t("slot")}</span><span>${p.slot ? `${t("party_short")} ${p.slot}` : `${t("box_short")} #${p.box_slot}`}</span>
+      <span class="k">${t("slot")}</span><span>${inParty ? `${t("party_short")} ${p.slot}` : `${t("box_short")} #${p.box_slot}`}</span>
     </div>
+    <h2>${t("actions")}</h2>${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
+    <div class="actions">${partyActions}
+      <div class="field"><label>${t("nickname")}</label><input id="a-nick" maxlength="12" value="${esc(p.nickname || "")}">
+        <button class="btn" id="a-nick-save">${t("save")}</button>${p.nickname ? `<button class="btn" id="a-nick-off">${t("reset")}</button>` : ""}</div></div>
     <h2>${t("stats")} <span class="dim" style="font-size:12px;font-weight:400">${t("ivs")} / ${t("evs")}</span></h2>
     <div class="bars">${statRows}</div>
-    <h2>${t("moves")}</h2><div class="moves">${moves}</div>`;
-  $("#sheet-card .close").onclick = closeSheet;
+    <h2>${t("moves")}</h2><div class="moves">${moves}</div>`);
+  const refresh = async () => { await openPokemon(id); refreshView(); };
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#a-hold", () => pickHeldItem(async (item) => { await act("hold", { item, slot: p.slot }); refresh(); }));
+  on("#a-unhold", async () => { await act("unhold", { slot: p.slot }); refresh(); });
+  on("#a-deposit", async () => { await act("deposit", { party_slot: p.slot }); closeSheet(); refreshView(); });
+  on("#a-up", async () => { await act("reorder", { a: p.slot, b: p.slot - 1 }); refresh(); });
+  on("#a-down", async () => { await act("reorder", { a: p.slot, b: p.slot + 1 }); refresh(); });
+  on("#a-level-save", async () => { await act("set_level", { slot: p.slot, level: $("#a-level").value }); refresh(); });
+  on("#a-level-off", async () => { await act("set_level", { slot: p.slot, level: "off" }); refresh(); });
+  on("#a-withdraw", async () => { await act("withdraw", { box_slot: p.box_slot }); closeSheet(); refreshView(); });
+  on("#a-swap", () => pickPartyMon(async (slot) => { await act("swap", { party_slot: slot, box_slot: p.box_slot }); refreshView(); }));
+  const where = inParty ? { slot: p.slot } : { box_slot: p.box_slot };
+  on("#a-nick-save", async () => { await act("nickname", { ...where, name: $("#a-nick").value }); refresh(); });
+  on("#a-nick-off", async () => { await act("nickname", { ...where, name: "reset" }); refresh(); });
 }
 
 function closeSheet() { $("#sheet").classList.add("hidden"); }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, badges: showBadges };
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, shop: showShop, bag: showBag, badges: showBadges };
 
 function renderTabs() {
   $("#tabs").innerHTML = Object.keys(VIEWS).map((k) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
 }
+
+function refreshView() { VIEWS[state.tab]().catch((e) => console.error(e)); }
 
 async function go(tab) {
   state.tab = tab;
