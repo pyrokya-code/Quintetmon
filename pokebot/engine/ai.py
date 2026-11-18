@@ -31,6 +31,8 @@ def new_field(party, opp):
 
 
 def exp_progress(p):
+    if p.get("true_level"):                 # fighting below its real level (!set): no EXP bar
+        return None
     cur, nxt = exp_for_level(p["growth"], p["level"]), exp_for_level(p["growth"], p["level"] + 1)
     if nxt <= cur:
         return 1.0

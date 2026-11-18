@@ -15,7 +15,7 @@ from discord.ext import tasks
 
 from pokebot.bosses import BOSSES, build_boss_team
 from pokebot.bot import bot
-from pokebot.builder import OWNED_COLS, attach_forms, pokemon_from_row
+from pokebot.builder import OWNED_COLS, apply_battle_level, attach_forms, pokemon_from_row
 from pokebot.checks import ACTIVE_BATTLES, TRADES, is_dev
 from pokebot.cmds.daily import ChannelCtx
 from pokebot.config import LOGGER
@@ -183,7 +183,7 @@ class BossView(LocalizedView):
             return
         try:
             loaded = await asyncio.gather(*(pokemon_from_row(r) for r in rows))
-            pairs = [(r["slot"], p) for r, p in zip(rows, loaded) if p]
+            pairs = [(r["slot"], apply_battle_level(p, r)) for r, p in zip(rows, loaded) if p]
             party = [p for _, p in pairs]
             await asyncio.gather(*(attach_forms(p) for p in party))
             if self.team is None:

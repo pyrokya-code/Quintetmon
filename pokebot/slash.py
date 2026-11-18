@@ -29,6 +29,7 @@ DESCRIPTION_LIMIT = 100
 # Python parameter name -> (Spanish name, English description, Spanish description)
 PARAMS = {
     "slot": ("espacio", "Party slot 1-6 (empty = your lead)", "Espacio del equipo 1-6 (vacío = tu líder)"),
+    "level": ("nivel", "Battle level below its real one, or off", "Nivel de combate menor al real, u off"),
     "options": ("opciones", "Stat and/or party slot, e.g. `speed 2`", "Estadística y/o espacio del equipo, p. ej. `speed 2`"),
     "args": ("opciones", "Details", "Detalles"),
     "item": ("objeto", "Item name, e.g. leftovers", "Nombre del objeto, p. ej. leftovers"),

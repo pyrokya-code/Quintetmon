@@ -15,7 +15,7 @@ from pokebot.locales.aliases_es import COMMAND_ALIASES
 # category -> command names, in display order
 CATEGORIES = (
     ("Getting started", ("register", "starter", "profile", "language", "expshare", "help")),
-    ("Your Pokemon", ("party", "box", "info", "infobox", "swap", "reorder", "deposit", "withdraw", "release", "nickname")),
+    ("Your Pokemon", ("party", "box", "info", "infobox", "swap", "reorder", "deposit", "withdraw", "release", "nickname", "set")),
     ("Moves & growth", ("moves", "learn", "evolve", "evs", "lowerevs", "use", "loweriv", "form", "pokedex", "search", "ability")),
     ("Shop & items", ("shop", "buy", "bag", "hold", "unhold")),
     ("Wild battles", ("battle", "explore", "routes", "legendary", "boss", "evtower")),
@@ -52,6 +52,7 @@ SHORT = {
     "pokedex": "Your PokeDex: Pokemon caught, unique species and your 10 latest catches.",
     "search": "Look up any Pokemon (name or number): types, base stats, abilities, capture rate.",
     "ability": "What an ability does, custom ones included: `!ability static`.",
+    "set": "Battle at a lower level: `!set 50 2` makes party slot 2 fight at Lv.50 (only below its real level). `!set off 2` undoes it. It keeps its real level and gains no EXP while set.",
     "shop": "Browse the PokeMart: `!shop` or `!shop <ball/held/evolution/training/mega>`.",
     "buy": "Buy an item: `!buy leftovers` or `!buy adamant mint`.",
     "bag": "Your item inventory, grouped by category.",

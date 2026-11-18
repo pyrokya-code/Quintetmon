@@ -7,7 +7,7 @@ import discord
 from pokebot.i18n import LocalizedView
 from pokebot.bot import bot
 from pokebot.boxfilter import SORTS, matches, parse_box_args, sort_rows
-from pokebot.api import species_label
+from pokebot.api import normalize_name, species_label
 from pokebot.builder import OWNED_COLS, gender_tag, shown_name
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
@@ -15,8 +15,10 @@ from pokebot.database import db
 from pokebot.items import add_item, item_name
 from pokebot.ownership import (
     close_party_gaps,
+    find_owned,
     first_free_slot,
     get_box_pokemon,
+    party_slot,
     send_to_box,
     swap_party_box,
     swap_party_slots,
@@ -51,12 +53,17 @@ async def infobox(ctx, box_slot: int):
     await render_pokemon_summary(ctx, row)
 
 
+def battle_level_note(row):
+    cap = row.get("battle_level")
+    return f" (battles at Lv.{cap})" if cap and cap < row["level"] else ""
+
+
 @bot.hybrid_command(name="party", aliases=["team"])
 async def party(ctx):
     with db() as conn:
         rows = conn.execute(
-            "SELECT id, pokemon_id, pokemon_name, nickname, level, nature, friendship, slot, shiny, ability, is_hidden_ability, gender "
-            "FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot", (ctx.author.id,)).fetchall()
+            "SELECT id, pokemon_id, pokemon_name, nickname, level, nature, friendship, slot, shiny, ability, is_hidden_ability, gender, "
+            "battle_level FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot", (ctx.author.id,)).fetchall()
     if not rows:
         await ctx.send(f"**{ctx.author.name}**, your Party is empty. Choose a starter with `!starter <name>`!")
         return
@@ -65,7 +72,7 @@ async def party(ctx):
         details = f" | {r['nature']} | Ability: **{r['ability'] or 'Unknown'}**{' [HA]' if r['is_hidden_ability'] else ''}"
         embed.add_field(
             name=f"Slot {r['slot']}: #{r['pokemon_id']} {shown_name(r['nickname'], r['pokemon_name'])} {gender_tag(r['gender'])}{' [SHINY]' if r['shiny'] else ''}",
-            value=f"Level {r['level']}{details}",
+            value=f"Level {r['level']}{battle_level_note(r)}{details}",
             inline=False)
     await ctx.send(embed=embed)
 
@@ -373,3 +380,37 @@ async def nickname(ctx, *, args: str = ""):
         await ctx.send(f"**{species}** no longer has a nickname.")
     else:
         await ctx.send(f"Your **{species}** is now called **{value}**!")
+
+
+@bot.hybrid_command(name="set", aliases=["setlevel", "battlelevel"])
+async def set_level(ctx, level: str = None, slot: str = None):
+    """Battle at a lower level: `!set 50 2` makes party slot 2 fight at Lv.50 (only below its real level). `!set off 2`
+    undoes it; `!set` alone shows your party's battle levels. Its real level is kept; it gains no EXP while set."""
+    if level is None:
+        with db() as conn:
+            rows = conn.execute("SELECT slot, pokemon_name, nickname, level, battle_level FROM pokedex WHERE user_id = ? "
+                                "AND slot BETWEEN 1 AND 6 ORDER BY slot", (ctx.author.id,)).fetchall()
+        capped = [f"Slot {r['slot']}: {shown_name(r['nickname'], r['pokemon_name'])} Lv.{r['level']} -> battles at "
+                  f"Lv.{r['battle_level']}" for r in rows if r["battle_level"] and r["battle_level"] < r["level"]]
+        await ctx.send("\n".join(capped) if capped else
+                       "Every Pokemon in your party battles at its real level. `!set 50 2` makes slot 2 fight at Lv.50.")
+        return
+    row = find_owned(ctx.author.id, slot)
+    if not row:
+        await ctx.send(f"Your party slot {slot or 1} is empty." if party_slot(slot) else
+                       f"**{slot}** isn't a party slot: use a number from 1 to 6 (slot 1 is your lead).")
+        return
+    name = shown_name(row["nickname"], row["pokemon_name"])
+    if normalize_name(level) in ("off", "reset", "clear", "normal", "quitar", "no") or (level.isdigit() and int(level) == row["level"]):
+        with db() as conn:
+            conn.execute("UPDATE pokedex SET battle_level = NULL WHERE user_id = ? AND id = ?", (ctx.author.id, row["id"]))
+        await ctx.send(f"{name} battles at its real level again (Lv.{row['level']}).")
+        return
+    if not level.isdigit() or not 1 <= int(level) < row["level"]:
+        await ctx.send(f"Choose a level from 1 to {row['level'] - 1}: {name} is Lv.{row['level']} and can only battle "
+                       "below its current level." if row["level"] > 1 else f"{name} is Lv.1: it can't battle any lower.")
+        return
+    with db() as conn:
+        conn.execute("UPDATE pokedex SET battle_level = ? WHERE user_id = ? AND id = ?", (int(level), ctx.author.id, row["id"]))
+    await ctx.send(f"{name} (Lv.{row['level']}) will battle at **Lv.{level}**. It keeps its real level and gains no EXP "
+                   f"while set. `!set off {row['slot']}` undoes it.")
