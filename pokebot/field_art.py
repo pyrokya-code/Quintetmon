@@ -132,41 +132,55 @@ def screen(kind, w, h):
 
 # ---------------------------------------------------------------------------------------------- Substitute
 def substitute(back=False, size=120):
-    """The Substitute doll: a stitched cloth figure with a big round head, two pointed ears and a small body.
-    `back` draws it from behind (your own side)."""
+    """The Substitute: an original plush doll in the "fumo" style (big round head, small sitting body): a short mint
+    bob with a yellow star clip and a navy dress. `back` draws it from behind (your own side)."""
     def make():
         W = H = size * SS
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        cloth, shade, rim = (226, 206, 168), (186, 162, 124), (92, 74, 54)
-        # shadow
-        d.ellipse([W * 0.24, H * 0.88, W * 0.76, H * 0.98], fill=(0, 0, 0, 60))
-        # body
-        d.ellipse([W * 0.30, H * 0.52, W * 0.70, H * 0.94], fill=cloth + (255,), outline=rim + (255,), width=2 * SS)
-        d.ellipse([W * 0.30, H * 0.70, W * 0.70, H * 0.94], fill=shade + (255,))
-        d.ellipse([W * 0.30, H * 0.52, W * 0.70, H * 0.94], outline=rim + (255,), width=2 * SS)
-        # ears
-        for side in (-1, 1):
-            ex = W / 2 + side * W * 0.17
-            d.polygon([(ex - W * 0.08, H * 0.24), (ex + side * W * 0.05, H * 0.03), (ex + W * 0.08, H * 0.24)],
-                      fill=cloth + (255,), outline=rim + (255,))
-        # head
-        d.ellipse([W * 0.22, H * 0.12, W * 0.78, H * 0.62], fill=cloth + (255,), outline=rim + (255,), width=2 * SS)
-        d.chord([W * 0.22, H * 0.12, W * 0.78, H * 0.62], 20, 160, fill=shade + (255,))
-        d.ellipse([W * 0.22, H * 0.12, W * 0.78, H * 0.62], outline=rim + (255,), width=2 * SS)
+        line = SS * 2
+        skin, hair, hair_dk = (255, 228, 212), (150, 222, 196), (104, 180, 154)
+        navy, collar, shoe, rim, star = (52, 70, 128), (246, 246, 250), (70, 52, 44), (60, 70, 86), (255, 210, 70)
+
+        def ell(box, fill, outline=rim, width=line):
+            d.ellipse([W * box[0], H * box[1], W * box[2], H * box[3]], fill=fill + (255,), outline=outline + (255,),
+                      width=width)
+
+        d.ellipse([W * 0.20, H * 0.90, W * 0.80, H * 0.99], fill=(0, 0, 0, 60))                    # shadow
+        # sitting body: dress with a white collar, arms, shoes
+        ell((0.27, 0.58, 0.73, 0.94), navy)
         if not back:
-            for side in (-1, 1):                              # eyes, and a stitched mouth
-                ex = W / 2 + side * W * 0.11
-                d.ellipse([ex - W * 0.035, H * 0.31, ex + W * 0.035, H * 0.40], fill=(40, 30, 26, 255))
-                d.ellipse([ex - W * 0.012, H * 0.32, ex + W * 0.012, H * 0.345], fill=(255, 255, 255, 230))
-            d.arc([W * 0.40, H * 0.40, W * 0.60, H * 0.50], 20, 160, fill=rim + (255,), width=SS * 2)
-            for k in range(4):
-                x = W * (0.42 + 0.05 * k)
-                d.line([(x, H * 0.465), (x, H * 0.505)], fill=rim + (255,), width=SS)
-        else:                                                 # the seam down the back of its head
-            d.line([(W / 2, H * 0.14), (W / 2, H * 0.58)], fill=rim + (200,), width=SS * 2)
-            for k in range(5):
-                y = H * (0.20 + 0.08 * k)
-                d.line([(W / 2 - W * 0.02, y), (W / 2 + W * 0.02, y)], fill=rim + (200,), width=SS)
-        return _down(img.filter(ImageFilter.GaussianBlur(SS * 0.2)), (size, size))
+            d.polygon([(W * 0.36, H * 0.62), (W * 0.50, H * 0.70), (W * 0.64, H * 0.62)], fill=collar + (255,),
+                      outline=rim + (255,))
+        ell((0.20, 0.64, 0.34, 0.82), skin)
+        ell((0.66, 0.64, 0.80, 0.82), skin)
+        ell((0.32, 0.86, 0.46, 0.96), shoe)
+        ell((0.54, 0.86, 0.68, 0.96), shoe)
+        # head with a short bob
+        ell((0.13, 0.10, 0.87, 0.66), hair)                                   # the bob, a little wider than the face
+        if back:
+            d.chord([W * 0.13, H * 0.10, W * 0.87, H * 0.66], 15, 165, fill=hair_dk + (255,))
+            d.ellipse([W * 0.13, H * 0.10, W * 0.87, H * 0.66], outline=rim + (255,), width=line)
+        else:
+            ell((0.22, 0.24, 0.78, 0.68), skin)                               # the face, framed by the bob
+            d.chord([W * 0.20, H * 0.16, W * 0.80, H * 0.62], 180, 360, fill=hair + (255,))   # straight fringe
+            d.line([(W * 0.22, H * 0.39), (W * 0.78, H * 0.39)], fill=hair_dk + (255,), width=SS)
+            for ex in (0.38, 0.62):                                           # round eyes, blush, a small smile
+                ell((ex - 0.05, 0.44, ex + 0.05, 0.55), (60, 96, 140), (40, 50, 70), SS)
+                ell((ex - 0.026, 0.455, ex - 0.002, 0.485), (255, 255, 255), (255, 255, 255), 1)
+                d.ellipse([W * (ex - 0.055), H * 0.565, W * (ex + 0.035), H * 0.595], fill=(255, 160, 170, 140))
+            d.arc([W * 0.46, H * 0.55, W * 0.54, H * 0.60], 20, 160, fill=rim + (255,), width=SS)
+        # a yellow star clip on one side of the hair
+        d.polygon([(W * x, H * y) for x, y in _star(0.76 if not back else 0.24, 0.24, 0.07, 0.03)],
+                  fill=star + (255,), outline=(180, 130, 30, 255))
+        return _down(img.filter(ImageFilter.GaussianBlur(SS * 0.25)), (size, size))
     return _cached(("substitute", back, size), make)
+
+
+def _star(cx, cy, r_out, r_in, n=5):
+    pts = []
+    for k in range(n * 2):
+        r = r_out if k % 2 == 0 else r_in
+        a = math.pi * k / n - math.pi / 2
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
