@@ -158,6 +158,9 @@ class _Catalog:
         # it. Then the most specific (most fixed text) first.
         found.sort(key=lambda t: (not t[1], -t[0]))
         self.patterns = found
+        from pokebot.locales.aliases_es import TYPE_NAMES_ES          # !explore's one-type trails: "Fire Trail"
+        for english, spanish in TYPE_NAMES_ES.items():
+            self.exact.setdefault(f"{english} Trail", f"Sendero {spanish}")
 
 
 CATALOG = _Catalog()

@@ -15,7 +15,6 @@ async def main():
     await run("bag")
     await run("expshare", mode="on")
     await run("evtower")
-    await run("routes")
     await run("pokedex")
     await run("info", slot=1) if False else None
 asyncio.run(main())

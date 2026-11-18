@@ -163,33 +163,7 @@ FINAL_STAGE_SPREAD = 24      # last stage: from the level it is reached at, up t
 SINGLE_STAGE_SPREAD = 20     # species that never evolve: band scales with base stat total
 
 
-# Routes: key -> display name, description and the types that can show up there (None = anywhere).
-# Any plain type name (!explore fire) also works as an ad-hoc route.
+# Where wild Pokemon come from. !battle: the Wild Area (anything). !explore <type>: a trail with only that one type
+# (wild.find_route); there are no fixed routes with two types.
 DEFAULT_ROUTE = "wild-area"
-
-
-ROUTES = {
-    "wild-area":     {"name": "Wild Area", "desc": "Anything can show up out here.", "types": None},
-    "meadow":        {"name": "Verdant Meadow", "desc": "Grass and Bug types.", "types": ["Grass", "Bug"]},
-    "plains":        {"name": "Open Plains", "desc": "Normal and Flying types.", "types": ["Normal", "Flying"]},
-    "lake":          {"name": "Crystal Lake", "desc": "Water types.", "types": ["Water"]},
-    "volcano":       {"name": "Ember Volcano", "desc": "Fire types.", "types": ["Fire"]},
-    "power-plant":   {"name": "Abandoned Power Plant", "desc": "Electric types.", "types": ["Electric"]},
-    "cave":          {"name": "Deep Cavern", "desc": "Rock and Ground types.", "types": ["Rock", "Ground"]},
-    "snowfield":     {"name": "Frozen Snowfield", "desc": "Ice types.", "types": ["Ice"]},
-    "dojo":          {"name": "Mountain Dojo", "desc": "Fighting types.", "types": ["Fighting"]},
-    "haunted-tower": {"name": "Haunted Tower", "desc": "Ghost and Dark types.", "types": ["Ghost", "Dark"]},
-    "swamp":         {"name": "Toxic Swamp", "desc": "Poison types.", "types": ["Poison"]},
-    "ruins":         {"name": "Mystic Ruins", "desc": "Psychic and Fairy types.", "types": ["Psychic", "Fairy"]},
-    "foundry":       {"name": "Old Foundry", "desc": "Steel types.", "types": ["Steel"]},
-    "dragon-den":    {"name": "Dragon's Den", "desc": "Dragon types.", "types": ["Dragon"]},
-}
-
-
-# Only words that name a route holding *exactly* that type (or a theme word) live here. Type names that belong to a route
-# with two types ("fairy" / "psychic" -> Mystic Ruins, "ghost" -> Haunted Tower, "grass" -> Verdant Meadow ...) must not
-# be aliased: a plain type name opens a single-type trail instead (see wild.find_route), so `!explore fairy` only ever
-# holds Fairy types.
-ROUTE_ALIASES = {"wild": "wild-area", "any": "wild-area", "random": "wild-area", "forest": "meadow",
-                 "sea": "lake", "water": "lake", "fire": "volcano", "electric": "power-plant", "ice": "snowfield",
-                 "fighting": "dojo", "poison": "swamp", "steel": "foundry", "dragon": "dragon-den"}
+ROUTES = {"wild-area": {"name": "Wild Area", "desc": "Anything can show up out here.", "types": None}}

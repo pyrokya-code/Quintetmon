@@ -23,7 +23,6 @@ from pokebot.config import (
     RARITY_ROUNDS,
     RARITY_WEIGHTS,
     ROUTES,
-    ROUTE_ALIASES,
     SHINY_ODDS,
     SINGLE_STAGE_SPREAD,
     WILD_MAX_LEVEL,
@@ -86,12 +85,10 @@ async def type_pool(type_name):
 
 
 def find_route(text):
-    """Route dict for a route key / alias / plain type name (English or Spanish), or None.
-    A type name that is not the only type of a themed route opens a single-type trail: `fairy` is Fairy types only."""
+    """The Wild Area (no text), or the trail of one type named in English or Spanish (`fire`, `fuego`); None otherwise."""
     key = normalize_name(text or DEFAULT_ROUTE)
-    from pokebot.locales.aliases_es import ROUTE_ALIASES as ROUTE_ALIASES_ES, TYPE_ALIASES as TYPE_ALIASES_ES
+    from pokebot.locales.aliases_es import TYPE_ALIASES as TYPE_ALIASES_ES
     folded = key.replace("-", "")
-    key = ROUTE_ALIASES.get(key, ROUTE_ALIASES_ES.get(folded, key))
     if key in ROUTES:
         return {"key": key, **ROUTES[key]}
     type_name = next((t for t in ALL_TYPE_NAMES if t.lower() == key), None) or TYPE_ALIASES_ES.get(folded)

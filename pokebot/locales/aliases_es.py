@@ -1,7 +1,7 @@
-"""Spanish aliases: command names and route / type names players may type (item names are English only). Accents and capitals never matter
+"""Spanish aliases: command names and type names players may type (item names are English only). Accents and capitals never matter
 (normalize_name folds them), so `!caja`, `!CAJA` and `!cája` are the same word.
 
-Add more in COMMAND_ALIASES / ROUTE_ALIASES / TYPE_ALIASES - `apply_command_aliases(bot)` registers the command ones at startup
+Add more in COMMAND_ALIASES / TYPE_ALIASES - `apply_command_aliases(bot)` registers the command ones at startup
 and skips any alias that would clash with an existing command.
 """
 
@@ -41,7 +41,6 @@ COMMAND_ALIASES = {
     "unhold": ["desequipar", "quitarobjeto"],
     "battle": ["batalla", "combate", "luchar"],
     "explore": ["explorar", "ruta"],
-    "routes": ["rutas"],
     "legendary": ["legendario", "legendarios"],
     "challenge": ["desafiar", "retar", "duelo"],
     "trade": ["intercambiar", "intercambio", "comerciar"],
@@ -61,25 +60,6 @@ COMMAND_ALIASES = {
     "evtower": ["torreev", "torreevs", "torre"],
 }
 
-# Spanish words for the routes. Only names of routes that hold exactly that type are listed here; Spanish type names of
-# every other type are in TYPE_ALIASES (they open a single-type trail, so `!explorar hada` is Fairy only).
-ROUTE_ALIASES = {
-    "salvaje": "wild-area", "zonasalvaje": "wild-area", "cualquiera": "wild-area", "aleatorio": "wild-area",
-    "pradera": "meadow", "bosque": "meadow",
-    "llanura": "plains", "llanuras": "plains",
-    "lago": "lake", "agua": "lake", "mar": "lake",
-    "volcan": "volcano", "fuego": "volcano",
-    "central": "power-plant", "electrico": "power-plant", "electrica": "power-plant", "centralelectrica": "power-plant",
-    "cueva": "cave", "caverna": "cave",
-    "nieve": "snowfield", "hielo": "snowfield", "nevado": "snowfield",
-    "lucha": "dojo",
-    "torreencantada": "haunted-tower",
-    "pantano": "swamp", "veneno": "swamp",
-    "ruinas": "ruins",
-    "fundicion": "foundry", "acero": "foundry",
-    "guarida": "dragon-den", "dragon": "dragon-den",
-}
-
 # Spanish type name (accents and capitals never matter) -> English type, for `!explore <tipo>`
 TYPE_ALIASES = {
     "normal": "Normal", "fuego": "Fire", "agua": "Water", "electrico": "Electric", "planta": "Grass", "hierba": "Grass",
@@ -87,6 +67,18 @@ TYPE_ALIASES = {
     "psiquico": "Psychic", "bicho": "Bug", "roca": "Rock", "fantasma": "Ghost", "dragon": "Dragon",
     "siniestro": "Dark", "acero": "Steel", "hada": "Fairy",
 }
+
+# English type -> its Spanish name, to show (`!explore` hints, the Activity's type menu)
+TYPE_NAMES_ES = {
+    "Normal": "Normal", "Fire": "Fuego", "Water": "Agua", "Electric": "Eléctrico", "Grass": "Planta", "Ice": "Hielo",
+    "Fighting": "Lucha", "Poison": "Veneno", "Ground": "Tierra", "Flying": "Volador", "Psychic": "Psíquico", "Bug": "Bicho",
+    "Rock": "Roca", "Ghost": "Fantasma", "Dragon": "Dragón", "Dark": "Siniestro", "Steel": "Acero", "Fairy": "Hada",
+}
+
+
+def type_name(english, lang):
+    """A type's name in `lang`."""
+    return TYPE_NAMES_ES.get(english, english) if lang == "es" else english
 
 
 def apply_command_aliases(bot):
