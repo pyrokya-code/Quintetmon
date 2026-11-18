@@ -9,6 +9,7 @@ HTTPS subdomain forwards to the server's port: WEB_HOST=0.0.0.0, WEB_PORT=<that 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import time
 
@@ -40,8 +41,33 @@ async def status_page(request):
     return web.Response(text=STATUS_PAGE, content_type="text/html")
 
 
+def _version(name):
+    """A short fingerprint of a file's contents: a new version of the file gets a new address, so Discord can't keep
+    showing an old copy from its cache after an update."""
+    with open(os.path.join(ACTIVITY_DIR, name), "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()[:10]
+
+
+def activity_html():
+    with open(os.path.join(ACTIVITY_DIR, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    for name in ("app.js", "style.css"):
+        html = html.replace(f"/static/{name}\"", f"/static/{name}?v={_version(name)}\"")
+    return html
+
+
 async def activity_page(request):
-    return web.FileResponse(os.path.join(ACTIVITY_DIR, "index.html"), headers={"Cache-Control": "no-cache"})
+    return web.Response(text=activity_html(), content_type="text/html",
+                        headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+
+
+@web.middleware
+async def fresh_static(request, handler):
+    """The Activity's files are re-checked on every load (cheap: unchanged files answer 304)."""
+    response = await handler(request)
+    if request.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 async def health(request):
@@ -49,7 +75,7 @@ async def health(request):
 
 
 def make_app():
-    app = web.Application()
+    app = web.Application(middlewares=[fresh_static])
     app.router.add_get("/", activity_page)
     app.router.add_get("/status", status_page)
     app.router.add_get("/health", health)

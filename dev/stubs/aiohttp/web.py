@@ -25,7 +25,8 @@ class _Router:
 
 
 class Application:
-    def __init__(self): self.router = _Router()
+    def __init__(self, middlewares=()): self.router = _Router(); self.middlewares = list(middlewares)
+def middleware(fn): return fn
 
 
 class AppRunner:

@@ -1,6 +1,6 @@
 """The bot's web server (web.py) and Cloudflare Tunnel (tunnel.py): routes, the tunnel only with a token, the right
 cloudflared build per machine, the token passed by environment (never on the command line)."""
-import asyncio, json
+import asyncio, json, re
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot import tunnel as T
 from pokebot import web as Wb
@@ -12,7 +12,9 @@ app = Wb.make_app()
 assert {("GET", "/"), ("GET", "/status"), ("GET", "/health"), ("STATIC", "/static/"), ("POST", "/api/token")} <= set(app.router.routes)
 page = run(app.router.routes[("GET", "/status")](None))
 assert page.content_type == "text/html" and "Quintetmon" in page.text
-assert run(app.router.routes[("GET", "/")](None)).path.endswith("activity/index.html")
+home = run(app.router.routes[("GET", "/")](None))           # the Activity, its files addressed by version
+assert re.search(r'/static/app\.js\?v=[0-9a-f]{10}"', home.text) and re.search(r'/static/style\.css\?v=[0-9a-f]{10}"', home.text)
+assert "no-store" in home.headers["Cache-Control"] and Wb.fresh_static in app.middlewares
 health = json.loads(run(app.router.routes[("GET", "/health")](None)).text)
 assert health["ok"] is True and health["uptime"] >= 0
 server = Wb.WebServer("127.0.0.1", 18080); run(server.start()); assert server.runner is not None
