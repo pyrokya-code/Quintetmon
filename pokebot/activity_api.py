@@ -351,7 +351,22 @@ async def play_press(request, user_id):
 
 @need_user
 async def play_close_panel(request, user_id):
-    play.close_panel(user_id)
+    await play.close_panel(user_id)
+    screen = play.screen_for(user_id, actions.trainer_name(user_id))
+    return web.json_response(play.state_json(screen, lang_of(user_id)))
+
+
+@need_user
+async def play_next(request, user_id):
+    """Exploring: the next battle on the same type."""
+    status, data = await play.next_battle(user_id, actions.trainer_name(user_id), lang_of(user_id))
+    return web.json_response(data, status=status)
+
+
+@need_user
+async def play_stop(request, user_id):
+    """Stop exploring (the current battle, if any, goes on)."""
+    play.stop_hunt(user_id)
     screen = play.screen_for(user_id, actions.trainer_name(user_id))
     return web.json_response(play.state_json(screen, lang_of(user_id)))
 
@@ -386,4 +401,6 @@ def add_routes(app):
     app.router.add_post("/api/play/start", play_start)
     app.router.add_post("/api/play/press", play_press)
     app.router.add_post("/api/play/close-panel", play_close_panel)
+    app.router.add_post("/api/play/next", play_next)
+    app.router.add_post("/api/play/stop", play_stop)
     app.router.add_get("/api/play/image/{mid}/{ver}", play_image)
