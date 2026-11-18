@@ -81,7 +81,7 @@ def caltrop(color=(170, 176, 190), w=22, h=18):
     return _cached(("caltrop", color, w, h), make)
 
 
-TOXIC = (168, 92, 200)
+TOXIC = (104, 28, 140)
 
 
 # ---------------------------------------------------------------------------------------------- Sticky Web
@@ -107,7 +107,7 @@ def web(w, h):
 
 
 # ---------------------------------------------------------------------------------------------- screens
-SCREEN_COLORS = {"reflect": (255, 120, 150), "light-screen": (255, 220, 90), "aurora-veil": (120, 230, 220)}
+SCREEN_COLORS = {"reflect": (226, 230, 238), "light-screen": (255, 128, 178), "aurora-veil": (120, 230, 220)}
 
 
 def screen(kind, w, h):
