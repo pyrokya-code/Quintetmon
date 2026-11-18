@@ -46,6 +46,8 @@ def load_features():
 def main():
     if not TOKEN:
         raise SystemExit("Set the DISCORD_TOKEN environment variable before starting the bot.")
+    from pokebot.updater import update_at_startup
+    update_at_startup()                   # the latest code from GitHub first: restarting the bot is enough to update it
     from pokebot.backup import restore_pending
     restore_pending()                     # restore.db.gz uploaded next to the database? it becomes the database now
     load_features()

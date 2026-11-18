@@ -6,6 +6,9 @@ latest code from GitHub as a zip and writes it over the bot's files. Nothing eve
 allowed to ask for a username or password, and every step has a time limit. Only the code is written: .env, the database, its backups and anything else not in the repository stay
 untouched. The installed version is remembered in `.version`.
 
+It also runs at every start (update_at_startup), so restarting the bot from the host's panel updates it too;
+AUTO_UPDATE=0 in .env turns that off.
+
 A private repository needs GITHUB_TOKEN in .env: a fine-grained token with read-only "Contents" access to this one
 repository (GitHub -> Settings -> Developer settings -> Fine-grained tokens). Never paste it in chat.
 """
@@ -191,3 +194,42 @@ async def install_requirements(timeout=300):
 
 def restart():
     os.execv(sys.executable, [sys.executable, "-m", "pokebot"])
+
+
+STARTUP_LIMIT = 90
+JUST_UPDATED = "QUINTETMON_JUST_UPDATED"
+
+
+async def startup_update():
+    """At every start (a restart from the host's panel included) the bot first gets the latest code, so restarting is
+    enough to update. AUTO_UPDATE=0 in .env turns it off. Never stops the bot from starting: any problem is logged and
+    the current code runs. Returns True when new code was written (the caller restarts into it)."""
+    if os.getenv("AUTO_UPDATE", "1").strip() == "0":
+        return False
+    if os.environ.pop(JUST_UPDATED, None):                 # this start is the restart right after an update
+        LOGGER.info("Update: running the new code (%s)", (installed_version() or "?")[:7])
+        return False
+    try:
+        before, after, changed = await asyncio.wait_for(update(), STARTUP_LIMIT)
+    except Exception as e:
+        LOGGER.warning("Update at startup skipped (%s: %s); starting with the current code", type(e).__name__, e)
+        return False
+    if not changed:
+        LOGGER.info("Update: already up to date (%s)", after)
+        return False
+    LOGGER.info("Update at startup: %s -> %s (%d files), restarting into it", before, after, len(changed))
+    if "requirements.txt" in changed:
+        await install_requirements()
+    return True
+
+
+def update_at_startup():
+    """Runs startup_update before the bot's own event loop exists; restarts into the new code when there is some."""
+    try:
+        updated = asyncio.run(startup_update())
+    except Exception as e:
+        LOGGER.warning("Update at startup failed: %s", e)
+        return
+    if updated:
+        os.environ[JUST_UPDATED] = "1"
+        restart()
