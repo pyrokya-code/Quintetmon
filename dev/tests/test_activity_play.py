@@ -62,6 +62,9 @@ class FakeCommand:
 CMD = FakeCommand()
 P.bot = type("B", (), {"get_command": staticmethod(lambda name: CMD if name == "explore" else None)})()
 
+# what the Activity can start, with its arguments in order
+assert P.START_COMMANDS["evtower"] == ("stat", "slot") and P.START_COMMANDS["explore"] == ("route_name", "slot")
+
 # unknown commands are refused
 status, st = run(P.start(5, "Ari", "trade", {}, "en"))
 assert status == 400

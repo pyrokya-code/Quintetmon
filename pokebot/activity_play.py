@@ -35,7 +35,7 @@ _ids = itertools.count(1)
 
 # what the Activity may start: command -> its arguments, in order
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
-                  "boss": ("slot",), "gym": ("leader", "slot")}
+                  "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot")}
 
 
 # ---------------------------------------------------------------------------------------------- stand-ins for Discord

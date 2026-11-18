@@ -36,6 +36,8 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
+    evtower: "Torre EV", evtowerDesc: "Seis rivales de nivel 1 que dan 3 EVs cada uno.",
+    stats: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
@@ -61,6 +63,8 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
+    evtower: "EV Tower", evtowerDesc: "Six level 1 foes that give 3 EVs each.",
+    stats: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every 3 hours, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
@@ -389,6 +393,8 @@ async function showFight(menu = false) {
       ${card("f-quick", t("quick"), t("quickDesc"))}
       ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
         `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
+      ${card("f-tower", t("evtower"), t("evtowerDesc"), `<select id="stat">${Object.entries(t("stats")).map(([k, v]) =>
+        `<option value="${k}">${esc(v)}</option>`).join("")}</select>`)}
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
       ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}
@@ -404,6 +410,7 @@ async function showFight(menu = false) {
   };
   $("#f-quick").onclick = () => begin("battle");
   $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
+  $("#f-tower").onclick = () => begin("evtower", { stat: $("#stat").value });
   $("#f-legend").onclick = () => begin("legendary");
   $("#f-daily").onclick = () => begin("daily");
   $("#f-boss").onclick = () => begin("boss");
