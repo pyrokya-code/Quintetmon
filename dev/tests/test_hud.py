@@ -1,5 +1,6 @@
-"""The battle HUD (rendering.py): the side conditions with their turns, what each side may see
-(exact HP / ability / item), Gravity among the field labels, and a scene that renders with all of it at once."""
+"""The battle scene (rendering.py), Showdown style: small status boxes with tags (Tera, status, stat changes, effects),
+each side's screens and hazards as text, the field as one line, the rival's ability only outside trainer battles, no
+'moves first' hint, and a scene that renders with everything at once."""
 import asyncio, io
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import init_db
@@ -16,42 +17,42 @@ from pokebot import rendering as R
 LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)
 
-fast, slow = run(build_pokemon("pikachu", level=50)), run(build_pokemon("hariyama", level=50))
+me, foe = run(build_pokemon("pikachu", level=50)), run(build_pokemon("hariyama", level=50))
 assert not hasattr(R, "moves_first")                                                  # the rival's Speed stays hidden
 
-assert R.side_chips({"reflect": 4, "tailwind": 2, "stealth-rock": True, "spikes": 2, "toxic-spikes": 1,
-                     "light-screen": 0, "sticky-web": True}) == [
-    ("REFLECT 4", R.SIDE_CHIP_COLORS["reflect"]), ("TAILWIND 2", R.SIDE_CHIP_COLORS["tailwind"]),
-    ("STEALTH ROCK", R.SIDE_CHIP_COLORS["stealth-rock"]), ("SPIKES x2", R.SIDE_CHIP_COLORS["spikes"]),
-    ("TOXIC SPIKES", R.SIDE_CHIP_COLORS["toxic-spikes"]), ("STICKY WEB", R.SIDE_CHIP_COLORS["sticky-web"])]
-assert R.side_chips({}) == []
-print("side chips ok")
+me.update(status="brn", confused=2, terastallized=True, tera_type="Fire"); me["stat_stages"].update(atk=2, spe=-1)
+assert [t for t, _ in R.battle_tags(me)] == ["Tera Fire", "BRN", "+2 Atk", "-1 Spe", "Confused"]
+assert R.side_lines({"reflect": 4, "tailwind": 2, "stealth-rock": True, "spikes": 2, "toxic-spikes": 1, "light-screen": 0,
+                     "sticky-web": True}) == ["Reflect (4)", "Tailwind (2)", "Stealth Rock", "Spikes x2", "Toxic Spikes",
+                                              "Sticky Web"]
+f = new_field([me], foe); f.update(weather="rain", weather_turns=3, trick_room=2, gravity=4)
+assert R.field_lines(f) == ["Rain (3)", "Trick Room (2)", "Gravity (4)"]
+print("text ok")
 
 # trainer battles hide the rival's ability; wild / boss / gym show it
-pf = new_field_pvp([fast], [slow])
+pf = new_field_pvp([me], [foe])
 assert field_for(pf, "player")["hide_foe"] and field_for(pf, "opp")["hide_foe"]
-img = Image.new("RGBA", (10, 10)); draw = R.ImageDraw.Draw(img, "RGBA")
-shown = R.hud_metrics(draw, R.HudInfo(slow, False, False, ability=True))[0]
-hidden = R.hud_metrics(draw, R.HudInfo(slow, False, False, ability=False))[0]
-assert shown == hidden + 18
+draw = R.ImageDraw.Draw(Image.new("RGBA", (10, 10)), "RGBA")
+assert R.box_layout(draw, R.StatBox(foe, False, ability=True))[0] == R.box_layout(draw, R.StatBox(foe, False))[0] + 16
 print("visibility ok")
 
-# everything at once: it renders, and Gravity is among the field labels
-f = new_field([fast, run(build_pokemon("gengar", level=50))], slow)
-f["parties"]["opp"] = [slow, run(build_pokemon("alakazam", level=50))]
+# everything at once: it renders and every piece of text is drawn
+f = new_field([me, run(build_pokemon("gengar", level=50))], foe)
+f["parties"]["opp"] = [foe, run(build_pokemon("alakazam", level=50))]
 f.update(weather="rain", weather_turns=3, trick_room=2, gravity=4)
 f["sides"]["player"].update(reflect=4, tailwind=2); f["sides"]["opp"].update(**{"stealth-rock": True, "spikes": 2})
-fast.update(status="brn", confused=2, terastallized=True, tera_type="Fire"); fast["stat_stages"].update(atk=2, spe=-1)
-labels = []
+drawn = []
 real_text = R.ImageDraw.ImageDraw.text
 def spy(self, xy, text, *a, **k):
-    labels.append(text); return real_text(self, xy, text, *a, **k)
+    drawn.append(text); return real_text(self, xy, text, *a, **k)
 R.ImageDraw.ImageDraw.text = spy
-buf, ext = R.render_battle_scene(fast, slow, None, None, 0, 0.5, f)
+buf, ext = R.render_battle_scene(me, foe, None, None, 0, 0.5, f)
 R.ImageDraw.ImageDraw.text = real_text
-assert ext in ("png", "gif") and Image.open(io.BytesIO(buf.getvalue())).size == (R.W, R.H)
-for want in ("GRAVITY 4", "TRICK ROOM 2", "REFLECT 4", "TAILWIND 2", "STEALTH ROCK", "SPIKES x2", "TERA FIRE"):
-    assert want in labels, (want, labels)
-assert "MOVES FIRST" not in labels
+assert ext == "png" and Image.open(io.BytesIO(buf.getvalue())).size == (R.W, R.H)
+text = "\n".join(drawn)
+for want in ("Rain (3) · Trick Room (2) · Gravity (4)", "Reflect (4) · Tailwind (2)", "Stealth Rock · Spikes x2",
+             "Tera Fire", "+2 Atk", "-1 Spe", "Confused", "%"):
+    assert want in text, (want, drawn)
+assert "MOVES FIRST" not in text
 assert item_name("light-ball") == "Light Ball" and item_name("leftovers") == "Leftovers"
 print("HUD TESTS PASSED")
