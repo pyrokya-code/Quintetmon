@@ -154,7 +154,7 @@ WEATHER_TINT = {"rain": (40, 80, 160, 34), "sun": (255, 190, 60, 30), "sand": (1
                 "snow": (220, 235, 255, 40), "wind": (150, 200, 190, 28)}
 TAG_GREY = (88, 96, 112)
 VOLATILE_TAGS = (
-    ("confused", "Confused"), ("infatuated", "Infatuated"), ("seeded", "Leech Seed"), ("substitute", "Substitute"),
+    ("confused", "Confused"), ("infatuated", "Infatuated"), ("seeded", "Leech Seed"),         # (Substitute: the doll)
     ("protected", "Protect"), ("endure", "Endure"), ("charging", "Charging"), ("recharge", "Recharging"),
     ("taunt", "Taunt"), ("torment", "Torment"), ("encore_turns", "Encore"), ("disable_turns", "Disable"),
     ("yawn", "Drowsy"), ("ingrain", "Ingrain"), ("aqua_ring", "Aqua Ring"), ("focus_energy", "Focus Energy"),
@@ -186,21 +186,11 @@ def battle_tags(p):
 
 
 def side_lines(side):
-    """One side's screens, Tailwind and hazards as short text: "Reflect (4)", "Spikes x2"..."""
-    out = []
-    for key, name in (("reflect", "Reflect"), ("light-screen", "Light Screen"), ("aurora-veil", "Aurora Veil"),
-                      ("tailwind", "Tailwind"), ("safeguard", "Safeguard"), ("mist", "Mist")):
-        if side.get(key):
-            out.append(f"{name} ({side[key]})")
-    if side.get("stealth-rock"):
-        out.append("Stealth Rock")
-    for key, name in (("spikes", "Spikes"), ("toxic-spikes", "Toxic Spikes")):
-        n = int(side.get(key) or 0)
-        if n:
-            out.append(name + (f" x{n}" if n > 1 else ""))
-    if side.get("sticky-web"):
-        out.append("Sticky Web")
-    return out
+    """One side's timed effects with the turns they have left: "Reflect (4)", "Tailwind (2)"... Hazards have no
+    turns and are drawn on the field, so they are not repeated here."""
+    return [f"{name} ({side[key]})" for key, name in (("reflect", "Reflect"), ("light-screen", "Light Screen"),
+                                                       ("aurora-veil", "Aurora Veil"), ("tailwind", "Tailwind"),
+                                                       ("safeguard", "Safeguard"), ("mist", "Mist")) if side.get(key)]
 
 
 def field_lines(field):

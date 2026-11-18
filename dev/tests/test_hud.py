@@ -23,8 +23,8 @@ assert not hasattr(R, "moves_first")                                            
 me.update(status="brn", confused=2, terastallized=True, tera_type="Fire"); me["stat_stages"].update(atk=2, spe=-1)
 assert [t for t, _ in R.battle_tags(me)] == ["Tera Fire", "BRN", "+2 Atk", "-1 Spe", "Confused"]
 assert R.side_lines({"reflect": 4, "tailwind": 2, "stealth-rock": True, "spikes": 2, "toxic-spikes": 1, "light-screen": 0,
-                     "sticky-web": True}) == ["Reflect (4)", "Tailwind (2)", "Stealth Rock", "Spikes x2", "Toxic Spikes",
-                                              "Sticky Web"]
+                     "sticky-web": True, "safeguard": 3}) == ["Reflect (4)", "Tailwind (2)", "Safeguard (3)"]   # hazards: drawn
+foe["substitute"] = 30; assert "Substitute" not in [t for t, _ in R.battle_tags(foe)]; foe["substitute"] = 0
 f = new_field([me], foe); f.update(weather="rain", weather_turns=3, trick_room=2, gravity=4)
 assert R.field_lines(f) == ["Rain (3)", "Trick Room (2)", "Gravity (4)"]
 print("text ok")
@@ -50,9 +50,9 @@ buf, ext = R.render_battle_scene(me, foe, None, None, 0, 0.5, f)
 R.ImageDraw.ImageDraw.text = real_text
 assert ext == "png" and Image.open(io.BytesIO(buf.getvalue())).size == (R.W, R.H)
 text = "\n".join(drawn)
-for want in ("Rain (3) · Trick Room (2) · Gravity (4)", "Reflect (4) · Tailwind (2)", "Stealth Rock · Spikes x2",
-             "Tera Fire", "+2 Atk", "-1 Spe", "Confused", "%"):
+for want in ("Rain (3) · Trick Room (2) · Gravity (4)", "Reflect (4) · Tailwind (2)", "Tera Fire", "+2 Atk", "-1 Spe", "Confused", "%"):
     assert want in text, (want, drawn)
+assert "Stealth Rock" not in text and "Spikes" not in text
 assert "MOVES FIRST" not in text
 assert item_name("light-ball") == "Light Ball" and item_name("leftovers") == "Leftovers"
 print("HUD TESTS PASSED")
