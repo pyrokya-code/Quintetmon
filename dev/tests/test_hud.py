@@ -56,3 +56,25 @@ for want in ("Rain (3) · Trick Room (2) · Gravity (4)", "Reflect (4) · Tailwi
 assert "MOVES FIRST" not in text
 assert item_name("light-ball") == "Light Ball" and item_name("leftovers") == "Leftovers"
 print("HUD TESTS PASSED")
+
+# ---- field graphics: hazards on the ground, screens in front, the Substitute doll instead of the Pokemon ----
+from pokebot import field_art as A
+used = []
+for name in ("rock", "caltrop", "web", "screen", "substitute"):
+    real = getattr(A, name)
+    def make_spy(real=real, name=name):
+        def spy_art(*a, **k):
+            used.append(name); return real(*a, **k)
+        return spy_art
+    setattr(A, name, make_spy())
+f = new_field([me], foe)
+f["sides"]["opp"].update(**{"stealth-rock": True, "spikes": 2, "toxic-spikes": 1, "light-screen": 3})
+f["sides"]["player"].update(**{"sticky-web": True, "reflect": 4})
+foe["substitute"] = 40
+R.render_battle_scene(me, foe, None, None, 0, None, f)
+assert used.count("rock") == 3 and used.count("caltrop") == 3 and used.count("web") == 1, used
+assert used.count("screen") == 2 and used.count("substitute") == 1, used
+for img in (A.rock(1), A.caltrop(), A.web(200, 48), A.screen("reflect", 120, 120), A.substitute(True, 150)):
+    assert img.mode == "RGBA" and img.getbbox() is not None
+assert A.rock(1) is A.rock(1)                                                         # drawn once, then cached
+print("FIELD ART OK")

@@ -12,6 +12,7 @@ from PIL import ImageDraw
 from PIL import ImageFont
 from PIL import ImageSequence
 
+from pokebot import field_art
 from pokebot.api import SPRITE_CACHE, LRUCache, get_session
 from pokebot.config import FRAME_CACHE_SIZE
 from pokebot.engine.ai import new_field
@@ -347,10 +348,10 @@ def draw_field_line(draw, field):
 
 
 def sprite_variant(frame, poke, fainted):
-    """Fainted Pokemon fade out; one behind a Substitute or flying high (Fly, Dig...) is drawn faint."""
+    """Fainted Pokemon fade out; one flying high or underground (Fly, Dig...) is drawn faint."""
     if fainted:
         return fade_sprite(frame, 0.3)
-    if poke.get("invulnerable") or poke.get("substitute", 0) > 0:
+    if poke.get("invulnerable"):
         return fade_sprite(frame, 0.45)
     return frame
 
@@ -483,6 +484,42 @@ def render_team_preview(mine, rival, my_sprites, rival_sprites, theme_idx, my_ti
     return buf
 
 
+# where each side's field graphics go: (platform centre, scale)
+SIDE_SPOTS = {"opp": ((600, 220), 1.0), "player": ((230, 365), 1.45)}
+ROCK_SPOTS = ((-112, -52, 1), (104, -34, 2), (-62, 22, 3))         # Stealth Rock: floating around the platform
+SPIKE_SPOTS = ((-78, 12), (70, 14), (-8, 24))                     # one caltrop per layer of Spikes
+TOXIC_SPOTS = ((-36, -2), (36, 0))
+
+
+def draw_ground_hazards(img, field):
+    """Sticky Web, Spikes, Toxic Spikes and Stealth Rock on each side, under the sprites."""
+    for side_name, ((cx, cy), k) in SIDE_SPOTS.items():
+        side = field.get("sides", {}).get(side_name) or {}
+        if side.get("sticky-web"):
+            w = int(200 * k)
+            img.alpha_composite(field_art.web(w, int(w * 0.24)), (cx - w // 2, cy - int(w * 0.12)))
+        for kind, spots, color in (("spikes", SPIKE_SPOTS, None), ("toxic-spikes", TOXIC_SPOTS, field_art.TOXIC)):
+            for dx, dy in spots[:int(side.get(kind) or 0)]:
+                c = field_art.caltrop(color or (170, 176, 190), int(22 * k), int(18 * k))
+                img.alpha_composite(c, (int(cx + dx * k - c.width / 2), int(cy + dy * k - c.height / 2)))
+        if side.get("stealth-rock"):
+            for dx, dy, seed in ROCK_SPOTS:
+                r = field_art.rock(seed, int(30 * k), int(30 * k))
+                img.alpha_composite(r, (int(cx + dx * k - r.width / 2), int(cy + dy * k - r.height / 2)))
+
+
+SCREEN_BOXES = {"opp": (505, 58, 190, 190), "player": (98, 150, 264, 255)}
+
+
+def draw_screens(img, field):
+    """Reflect, Light Screen and Aurora Veil: translucent walls in front of the side they protect."""
+    for side_name, (x, y, w, h) in SCREEN_BOXES.items():
+        side = field.get("sides", {}).get(side_name) or {}
+        up = [k for k in ("reflect", "light-screen", "aurora-veil") if side.get(k)]
+        for i, kind in enumerate(up):
+            img.alpha_composite(field_art.screen(kind, w, h), (x + 8 * i, y + 6 * i))
+
+
 def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, field=None):
     """Returns (BytesIO, extension): a GIF when a sprite is animated, otherwise a PNG."""
     field = field or new_field([player], opp)
@@ -490,6 +527,7 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
     tint = WEATHER_TINT.get(wx(field))
     if tint:
         base.alpha_composite(Image.new("RGBA", (W, H), tint))
+    draw_ground_hazards(base, field)
     hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))            # the boxes: a layer drawn over the sprites
     draw = ImageDraw.Draw(hud, "RGBA")
     pvp = bool(field.get("pvp"))
@@ -511,11 +549,15 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
     compiled = []
     for i in range(n_frames):
         frame = base.copy()
-        for poke, frames, anchor in ((opp, o_frames, OPP_ANCHOR), (player, p_frames, PLAYER_ANCHOR)):
-            if not frames:
+        for poke, frames, anchor, back in ((opp, o_frames, OPP_ANCHOR, False), (player, p_frames, PLAYER_ANCHOR, True)):
+            if poke.get("substitute", 0) > 0 and poke["current_hp"] > 0:      # the doll stands in for it
+                fr = field_art.substitute(back, 150 if back else 118)
+            elif not frames:
                 continue
-            fr = sprite_variant(frames[i % len(frames)], poke, poke["current_hp"] <= 0)
-            frame.alpha_composite(fr, (anchor[0] - fr.size[0] // 2, anchor[1] - fr.size[1]))
+            else:
+                fr = sprite_variant(frames[i % len(frames)], poke, poke["current_hp"] <= 0)
+            frame.alpha_composite(fr, (max(0, anchor[0] - fr.size[0] // 2), max(0, anchor[1] - fr.size[1])))
+        draw_screens(frame, field)
         frame.alpha_composite(hud)
         compiled.append(frame.convert("RGB"))
 
