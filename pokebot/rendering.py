@@ -479,7 +479,7 @@ SIDE_SPOTS = {"opp": ((600, 220), 1.0), "player": ((230, 365), 1.45)}
 ROCK_SPOTS = ((-112, -52, 1), (104, -34, 2), (-62, 22, 3))         # Stealth Rock: floating around the platform
 # Spikes and Toxic Spikes: one caltrop per layer, in a row along the platform's front rim (Spikes from the left,
 # Toxic Spikes from the right), so the number of layers can be counted at a glance
-CALTROP_ROW = ((-92, 14), (-56, 20), (-20, 23), (20, 23), (56, 20), (92, 14))
+CALTROP_ROW = ((-104, 12), (-62, 19), (-21, 23), (21, 23), (62, 19), (104, 12))
 
 
 def draw_ground_hazards(img, field):
@@ -503,7 +503,7 @@ def draw_caltrops(img, field):
         spots = [(dx, dy, None) for dx, dy in CALTROP_ROW[:spikes]] + \
                 [(dx, dy, field_art.TOXIC) for dx, dy in CALTROP_ROW[::-1][:toxic]]
         for dx, dy, color in spots:
-            c = field_art.caltrop(color or (176, 182, 196), int(30 * k), int(24 * k))
+            c = field_art.caltrop(color or (176, 182, 196), int(40 * k), int(32 * k))
             img.alpha_composite(c, (int(cx + dx * k - c.width / 2), int(cy + dy * k - c.height / 2)))
 
 
