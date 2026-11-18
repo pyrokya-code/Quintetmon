@@ -225,3 +225,6 @@ __marimo__/
 *.db-shm
 restore.db*
 *.db.gz
+
+# Quintetmon: cloudflared, downloaded by the bot (tunnel.py)
+bin/

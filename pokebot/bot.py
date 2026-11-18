@@ -26,6 +26,11 @@ class PokeBot(commands.AutoShardedBot):
             self.daily_backup.start()
         if getattr(self, "boss_spawner", None) is not None:
             self.boss_spawner.start()
+        from pokebot.tunnel import Tunnel
+        from pokebot.web import WebServer
+        self.web, self.tunnel = WebServer(), Tunnel()       # the Activity's web server, and the tunnel when configured
+        await self.web.start()
+        self.tunnel.start()
 
     async def close(self):
         from pokebot.legendary import legend_announcer
@@ -34,6 +39,10 @@ class PokeBot(commands.AutoShardedBot):
             self.daily_backup.cancel()
         if getattr(self, "boss_spawner", None) is not None:
             self.boss_spawner.cancel()
+        if getattr(self, "tunnel", None) is not None:
+            await self.tunnel.stop()
+        if getattr(self, "web", None) is not None:
+            await self.web.stop()
         await close_session()
         await super().close()
 
