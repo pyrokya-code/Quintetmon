@@ -14,7 +14,7 @@ from pokebot.engine.core import can_tera, change_form, move_type_for, reset_vola
 from pokebot.engine.damage import calc_damage
 from pokebot.gamedata import MEGA_STONES
 from pokebot.movedata import make_move
-from pokebot.rendering import build_badges
+from pokebot.rendering import battle_tags
 
 LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)
@@ -94,7 +94,7 @@ assert spec > phys * 3, (phys, spec)                       # special hits the we
 print("tera blast ok")
 
 # ---- the HUD badge ----
-assert build_badges(same)[0][0] == "TERA ELECTRIC" and not any(b[0].startswith("TERA") for b in build_badges(plain))
+assert battle_tags(same)[0][0] == "Tera Electric" and not any(b[0].startswith("Tera") for b in battle_tags(plain))
 print("badge ok")
 
 # ---- stored Pokemon: the rolled type is saved once, then kept ----
@@ -233,7 +233,7 @@ print("ogerpon ok")
 # ---- Stellar: own types kept, a one-time boost per move type (2x own types, 1.2x others) ----
 from pokebot.engine.execution import use_attack
 st = mon(tera_type="Stellar"); terastallize(st, [])
-assert st["types"] == ["Electric"] and build_badges(st)[0][0] == "TERA STELLAR"
+assert st["types"] == ["Electric"] and battle_tags(st)[0][0] == "Tera Stellar"
 assert damage(st, foe, "thunderbolt")[2] == 2.0 and damage(st, foe, "water-gun")[2] == 1.2
 f = new_field([st], foe)
 use_attack(st, foe, api.MOVE_CACHE["thunderbolt"], [], f)
