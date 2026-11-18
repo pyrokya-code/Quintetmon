@@ -24,8 +24,8 @@ async def share_exp(owner_id, party, active, base_exp, foe_level, log):
     the full reward. Returns the names that gained something."""
     gained_text, names = [], []
     for mon in party:
-        if mon is active or mon["current_hp"] <= 0 or not mon.get("db_id"):
-            continue
+        if mon is active or mon["current_hp"] <= 0 or not mon.get("db_id") or mon.get("true_level"):
+            continue                        # (a Pokemon fighting at a !set battle level gains no EXP)
         gain = max(1, int(calc_exp_yield(base_exp, foe_level, mon["level"]) * EXP_SHARE_RATE))
         old = mon["level"]
         mon["exp"] += gain

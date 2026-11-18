@@ -11,7 +11,7 @@ import discord
 from pokebot.i18n import LocalizedView
 from pokebot.api import normalize_name
 from pokebot.battle_items import apply_on_entry_item
-from pokebot.builder import OWNED_COLS, attach_forms, move_label, moves_learned_between, pokemon_from_row
+from pokebot.builder import OWNED_COLS, apply_battle_level, attach_forms, move_label, moves_learned_between, pokemon_from_row
 from pokebot.battle_store import drop_battle, resumable, save_battle
 from pokebot.checks import ACTIVE_BATTLES
 from pokebot.config import LOGGER, WILD_LEVEL_MARGIN
@@ -473,6 +473,8 @@ class BattleView(LocalizedView):
         if p["current_hp"] > 0:
             restore_transform(p)             # never save a Transform / Imposter copy into the database
             old = new = p["level"]
+            if give_exp and p.get("true_level"):       # fighting at a !set battle level: no EXP (its real level is kept)
+                give_exp = False
             if give_exp:
                 gained = calc_exp_yield(o["base_exp"], o["level"], p["level"])
                 p["exp"] += gained
@@ -503,8 +505,8 @@ class BattleView(LocalizedView):
                     conn.execute(
                         "UPDATE pokedex SET level = ?, exp = ?, moves = ?, evs = ?, "
                         "friendship = MIN(255, COALESCE(friendship, 70) + ?) WHERE id = ? AND user_id = ?",
-                        (p["level"], p["exp"], json.dumps([m["slug"] for m in p["moves"]]), json.dumps(p["evs"]),
-                         friendship, p["db_id"], self.owner.id))
+                        (p.get("true_level") or p["level"], p["exp"], json.dumps([m["slug"] for m in p["moves"]]),
+                         json.dumps(p["evs"]), friendship, p["db_id"], self.owner.id))
         if give_exp and exp_share_enabled(self.owner.id):
             await share_exp(self.owner.id, self.party, p, o["base_exp"], o["level"], log)
 
@@ -669,7 +671,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
     ACTIVE_BATTLES.add(ctx.author.id)
     try:
         async with ctx.typing():
-            party_pokes = [p for p in await asyncio.gather(*(pokemon_from_row(r) for r in rows)) if p]
+            loaded = await asyncio.gather(*(pokemon_from_row(r) for r in rows))
+            party_pokes = [apply_battle_level(p, r) for r, p in zip(rows, loaded) if p]       # !set battle levels
             if not party_pokes:
                 raise RuntimeError("could not load party")
             if opp_factory:

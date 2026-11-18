@@ -19,7 +19,7 @@ from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_
 
 
 OWNED_COLS = ("id, user_id, pokemon_id, pokemon_name, level, moves, ivs, evs, friendship, exp, nature, shiny, "
-              "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form, tera_type")
+              "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form, tera_type, battle_level")
 
 
 NON_LEVEL_EVOLUTION_LEVEL = 30     # a Pokemon whose line has NO level-up evolution to leave by is treated as "leaves at 30"
@@ -262,6 +262,16 @@ async def pokemon_from_row(row):
         poke["form_label"] = form_label(row["pokemon_id"], form)
     if poke and row.get("nickname"):        # a nicknamed Pokemon is called by its nickname in battle logs and sprites
         poke["nickname"] = poke["name"] = poke["label"] = row["nickname"]
+    return poke
+
+
+def apply_battle_level(poke, row):
+    """!set: a Pokemon with a battle level below its real level fights at that level (stats recomputed). The real level is
+    kept in poke["true_level"]: it gains no EXP while set, and nothing ever saves the lower level to the database."""
+    cap = row.get("battle_level") if hasattr(row, "get") else None
+    if poke and cap and cap < poke["level"]:
+        poke["true_level"], poke["level"] = poke["level"], cap
+        apply_stats(poke, heal_to_full=True)
     return poke
 
 

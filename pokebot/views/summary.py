@@ -57,6 +57,8 @@ async def render_pokemon_summary(ctx, row):
                      f"**Location:** {location}\n"
                      f"**Held item:** {held}\n"
                      f"**Tera Type:** {poke.get('tera_type') or '-'}\n"
+                     + (f"**Battle level:** {row['battle_level']} (`!set`)\n"
+                        if row.get("battle_level") and row["battle_level"] < poke["level"] else "")
                      + (f"**Form:** {poke['form_label']}\n" if poke.get("form_label") else "") +
                      f"**Nature:** {nature_str} | **Friendship:** {poke['friendship']}/255"),
         color=discord.Color.gold() if poke.get("shiny") else discord.Color.teal())
