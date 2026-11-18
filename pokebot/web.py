@@ -1,19 +1,23 @@
-"""The bot's small web server: the future Discord Activity talks to it, and Cloudflare Tunnel (tunnel.py) makes it reachable
-from the internet without opening any port on the host.
+"""The bot's small web server, reachable from the internet through the host's HTTPS address (or Cloudflare Tunnel,
+tunnel.py).
 
-For now it only serves a status page (/) and a health check (/health), so the tunnel can be tested end to end.
-It listens on WEB_HOST:WEB_PORT (default 127.0.0.1:8080: only the tunnel, running on the same machine, can reach it).
+It serves the Discord Activity (the page at /, its files under /static, its API under /api: activity_api.py), a status
+page (/status) and a health check (/health). It listens on WEB_HOST:WEB_PORT (default 127.0.0.1:8080; on Altare, its
+HTTPS subdomain forwards to the server's port: WEB_HOST=0.0.0.0, WEB_PORT=<that port>).
 """
 
 from __future__ import annotations
 
+import os
 import time
 
 from aiohttp import web
 
+from pokebot import activity_api
 from pokebot.config import LOGGER, WEB_HOST, WEB_PORT
 
 STARTED = time.time()
+ACTIVITY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "activity")
 
 STATUS_PAGE = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,14 +39,21 @@ async def status_page(request):
     return web.Response(text=STATUS_PAGE, content_type="text/html")
 
 
+async def activity_page(request):
+    return web.FileResponse(os.path.join(ACTIVITY_DIR, "index.html"), headers={"Cache-Control": "no-cache"})
+
+
 async def health(request):
     return web.json_response({"ok": True, "uptime": int(time.time() - STARTED)})
 
 
 def make_app():
     app = web.Application()
-    app.router.add_get("/", status_page)
+    app.router.add_get("/", activity_page)
+    app.router.add_get("/status", status_page)
     app.router.add_get("/health", health)
+    app.router.add_static("/static/", ACTIVITY_DIR)
+    activity_api.add_routes(app)
     return app
 
 

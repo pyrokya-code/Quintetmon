@@ -9,9 +9,10 @@ LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)
 
 app = Wb.make_app()
-assert set(app.router.routes) == {("GET", "/"), ("GET", "/health")}
-page = run(app.router.routes[("GET", "/")](None))
+assert {("GET", "/"), ("GET", "/status"), ("GET", "/health"), ("STATIC", "/static/"), ("POST", "/api/token")} <= set(app.router.routes)
+page = run(app.router.routes[("GET", "/status")](None))
 assert page.content_type == "text/html" and "Quintetmon" in page.text
+assert run(app.router.routes[("GET", "/")](None)).path.endswith("activity/index.html")
 health = json.loads(run(app.router.routes[("GET", "/health")](None)).text)
 assert health["ok"] is True and health["uptime"] >= 0
 server = Wb.WebServer("127.0.0.1", 18080); run(server.start()); assert server.runner is not None

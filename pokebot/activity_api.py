@@ -1,0 +1,255 @@
+"""The Discord Activity's API (served by web.py under /api): login through Discord, then read-only views of the
+trainer's profile, party, Storage Box, a Pokemon's details and badges. Phase 1 changes nothing in the game.
+
+Login: the Activity asks Discord for an OAuth2 code (Embedded App SDK `authorize`), sends it to POST /api/token, and this
+module trades it for an access token with the bot's client secret (DISCORD_CLIENT_SECRET in .env), asks Discord who the
+user is, and hands back a short session token for the other calls (Authorization: Bearer <session>). Sessions live in
+memory: after a restart the Activity simply logs in again.
+
+Sprites come from PokeAPI's GitHub; inside Discord an Activity can only reach its own address, so /api/sprite passes
+them through (only that one source, cached).
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+import time
+from collections import OrderedDict
+
+from aiohttp import web
+
+from pokebot.api import get_session, species_label
+from pokebot.boxfilter import matches, parse_box_args, sort_rows
+from pokebot.builder import OWNED_COLS, apply_battle_level, pokemon_from_row
+from pokebot.config import LOGGER
+from pokebot.database import db
+from pokebot.gyms import GYMS, badges_of, wild_ceiling
+from pokebot.i18n import get_pref
+from pokebot.items import item_name
+
+SESSION_TTL = 12 * 3600
+SESSIONS = {}                                   # session token -> (user_id, expires_at)
+SPRITE_PREFIX = "https://raw.githubusercontent.com/PokeAPI/sprites/"
+SPRITE_CACHE = OrderedDict()
+SPRITE_CACHE_MAX = 400
+BOX_PAGE = 30
+DISCORD_API = "https://discord.com/api/v10"
+
+
+def client_id():
+    from pokebot.bot import bot
+    return os.getenv("DISCORD_CLIENT_ID") or (str(bot.application_id) if getattr(bot, "application_id", None) else "")
+
+
+def client_secret():
+    return os.getenv("DISCORD_CLIENT_SECRET", "").strip()
+
+
+def dev_login_enabled():
+    return os.getenv("WEB_DEV_LOGIN", "0") == "1"
+
+
+def new_session(user_id):
+    token = secrets.token_urlsafe(32)
+    SESSIONS[token] = (int(user_id), time.time() + SESSION_TTL)
+    return token
+
+
+def session_user(request):
+    """The user id behind the request's session, or None."""
+    auth = request.headers.get("Authorization", "")
+    token = auth[7:] if auth.startswith("Bearer ") else ""
+    entry = SESSIONS.get(token)
+    if not entry:
+        return None
+    user_id, expires = entry
+    if expires < time.time():
+        SESSIONS.pop(token, None)
+        return None
+    return user_id
+
+
+def need_user(handler):
+    async def wrapped(request):
+        user_id = session_user(request)
+        if user_id is None:
+            return web.json_response({"error": "login"}, status=401)
+        return await handler(request, user_id)
+    return wrapped
+
+
+def sprite_url(url):
+    return f"/api/sprite?u={url}" if url and url.startswith(SPRITE_PREFIX) else None
+
+
+def dex_sprite(pokemon_id, shiny=False):
+    path = f"sprites/pokemon/{'shiny/' if shiny else ''}{pokemon_id}.png"
+    return sprite_url(SPRITE_PREFIX + "master/" + path)
+
+
+# ---------------------------------------------------------------------------------------------- login
+async def config(request):
+    return web.json_response({"client_id": client_id()})
+
+
+async def token(request):
+    """Trades the Activity's OAuth2 code for an access token, then opens a session for that Discord user."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    code = (body or {}).get("code")
+    if not code or not client_secret() or not client_id():
+        return web.json_response({"error": "not configured" if code else "no code"}, status=400)
+    session = await get_session()
+    form = {"client_id": client_id(), "client_secret": client_secret(), "grant_type": "authorization_code", "code": code}
+    async with session.post(f"{DISCORD_API}/oauth2/token", data=form) as r:
+        if r.status != 200:
+            LOGGER.warning("Activity login: Discord refused the code (HTTP %s)", r.status)
+            return web.json_response({"error": "discord"}, status=401)
+        access = (await r.json()).get("access_token")
+    async with session.get(f"{DISCORD_API}/users/@me", headers={"Authorization": f"Bearer {access}"}) as r:
+        if r.status != 200:
+            return web.json_response({"error": "discord"}, status=401)
+        user = await r.json()
+    return web.json_response({"access_token": access, "session": new_session(user["id"]),
+                              "user": {"id": user["id"], "name": user.get("global_name") or user.get("username")}})
+
+
+async def dev_login(request):
+    """Tests and screenshots only (WEB_DEV_LOGIN=1): a session for any user id, no Discord involved."""
+    if not dev_login_enabled():
+        return web.json_response({"error": "disabled"}, status=404)
+    return web.json_response({"session": new_session(request.query.get("user", "0"))})
+
+
+# ---------------------------------------------------------------------------------------------- reading the game
+def pokemon_json(poke, row):
+    stats = {k: poke.get(k) for k in ("max_hp", "attack", "defense", "special-attack", "special-defense", "speed")}
+    return {
+        "id": row["id"], "slot": row.get("slot"), "box_slot": row.get("box_slot"), "dex": poke["id"],
+        "name": poke["name"], "species": species_label(row["pokemon_name"]), "nickname": row.get("nickname"),
+        "level": row["level"], "battle_level": poke["level"] if poke.get("true_level") else None,
+        "types": poke["types"], "gender": poke.get("gender"), "shiny": bool(poke.get("shiny")), "nature": poke["nature"],
+        "ability": poke.get("ability"), "hidden_ability": bool(poke.get("is_hidden_ability")),
+        "item": item_name(poke["held_item"]) if poke.get("held_item") else None, "tera_type": poke.get("tera_type"),
+        "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
+        "moves": [{"name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
+                   "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],
+        "sprite": sprite_url(poke.get("front_sprite")),
+    }
+
+
+@need_user
+async def me(request, user_id):
+    from pokebot.ranked import get_rating, tier_of
+    with db() as conn:
+        trainer = conn.execute("SELECT name, coins, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?",
+                               (user_id,)).fetchone()
+        if not trainer:
+            return web.json_response({"registered": False})
+        party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
+        box = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL", (user_id,)).fetchone()[0]
+        species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (user_id,)).fetchone()[0]
+    rank = get_rating(user_id)
+    badges = badges_of(user_id) & set(GYMS)
+    lang = get_pref(user_id)[0] or "es"
+    return web.json_response({
+        "registered": True, "name": trainer["name"], "coins": trainer["coins"], "lang": lang,
+        "pvp": {"wins": trainer["pvp_wins"] or 0, "losses": trainer["pvp_losses"] or 0},
+        "rank": {"rating": rank["rating"], "tier": tier_of(rank["rating"]), "wins": rank["wins"], "losses": rank["losses"],
+                 "draws": rank["draws"], "peak": rank["peak"]},
+        "counts": {"party": party, "box": box, "species": species},
+        "badges": len(badges), "wild_ceiling": wild_ceiling(len(badges)),
+    })
+
+
+@need_user
+async def party(request, user_id):
+    with db() as conn:
+        rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
+                            (user_id,)).fetchall()
+    out = []
+    for row in rows:
+        poke = await pokemon_from_row(row)
+        if poke:
+            out.append(pokemon_json(apply_battle_level(poke, row), row))
+    return web.json_response({"party": out})
+
+
+@need_user
+async def box(request, user_id):
+    flt = parse_box_args(request.query.get("q", ""))
+    page = max(1, int(request.query.get("page", "1") or 1)) if str(request.query.get("page", "1")).isdigit() else 1
+    with db() as conn:
+        rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
+                            "is_hidden_ability, gender, ivs, evs FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
+                            "ORDER BY box_slot", (user_id,)).fetchall()
+    total = len(rows)
+    if flt.active:
+        rows = [r for r in rows if matches(r, flt)]
+    rows = sort_rows(rows, flt)
+    pages = max(1, -(-len(rows) // BOX_PAGE))
+    page = min(page, pages)
+    chunk = rows[(page - 1) * BOX_PAGE: page * BOX_PAGE]
+    return web.json_response({
+        "total": total, "matching": len(rows), "page": page, "pages": pages,
+        "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
+                   "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
+                   "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"]))} for r in chunk],
+    })
+
+
+@need_user
+async def pokemon(request, user_id):
+    try:
+        mon_id = int(request.match_info["id"])
+    except ValueError:
+        return web.json_response({"error": "not found"}, status=404)
+    with db() as conn:
+        row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone()
+    poke = await pokemon_from_row(row) if row else None
+    if not poke:
+        return web.json_response({"error": "not found"}, status=404)
+    return web.json_response(pokemon_json(apply_battle_level(poke, row), row))
+
+
+@need_user
+async def badges(request, user_id):
+    won = badges_of(user_id)
+    return web.json_response({"badges": [{"key": k, "leader": g["name"], "type": g["type"], "badge": g["badge"],
+                                          "city": g["city"], "won": k in won} for k, g in GYMS.items()],
+                              "wild_ceiling": wild_ceiling(len(won & set(GYMS)))})
+
+
+async def sprite(request):
+    url = request.query.get("u", "")
+    if not url.startswith(SPRITE_PREFIX) or ".." in url:
+        return web.Response(status=404)
+    data = SPRITE_CACHE.get(url)
+    if data is None:
+        session = await get_session()
+        async with session.get(url) as r:
+            if r.status != 200:
+                return web.Response(status=404)
+            data = await r.read()
+        SPRITE_CACHE[url] = data
+        while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
+            SPRITE_CACHE.popitem(last=False)
+    else:
+        SPRITE_CACHE.move_to_end(url)
+    ctype = "image/gif" if url.endswith(".gif") else "image/png"
+    return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
+
+
+def add_routes(app):
+    app.router.add_get("/api/config", config)
+    app.router.add_post("/api/token", token)
+    app.router.add_get("/api/dev-login", dev_login)
+    app.router.add_get("/api/me", me)
+    app.router.add_get("/api/party", party)
+    app.router.add_get("/api/box", box)
+    app.router.add_get("/api/pokemon/{id}", pokemon)
+    app.router.add_get("/api/badges", badges)
+    app.router.add_get("/api/sprite", sprite)
