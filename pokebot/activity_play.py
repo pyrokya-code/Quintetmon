@@ -7,8 +7,9 @@ messages and button presses. What the bot would have sent (text, the embed, the 
 kept per player as a "screen"; the Activity shows it, and pressing a button there calls that same button's callback.
 Private menus (the Pokemon list, the ball list) become a panel over the battle.
 
-Exploring (`!explore <type>`) and the EV Tower keep going: when a battle ends without the player fleeing or blacking out, the Activity
-asks for the next one (`next_battle`) on the same type. A catch's Keep / Release comes first; closing it keeps the
+Exploring (`!explore <type>`) and the EV Tower keep going: when a battle ends without the player fleeing, the Activity
+asks for the next one (`next_battle`) on the same type; only fleeing ends it (each battle starts with a healthy party,
+so a blackout doesn't). A catch's Keep / Release comes first; closing it keeps the
 Pokemon, like ignoring it in Discord.
 
 A battle left alone in the Activity ends like an ignored Discord battle (the view's on_timeout) after IDLE_TIMEOUT.
@@ -240,11 +241,6 @@ def hunt_ready(screen):
     return (screen.hunt is not None and view is not None and getattr(view, "over", False) and not panel_pending(screen))
 
 
-def blacked_out(view):
-    party = getattr(view, "party", None)
-    return bool(party) and all(p.get("current_hp", 1) <= 0 for p in party)
-
-
 # ---------------------------------------------------------------------------------------------- what the Activity sees
 def _embed_json(embed, lang):
     if embed is None:
@@ -370,8 +366,8 @@ async def press(user_id, name, message_id, component_id, values, lang):
         except Exception as e:
             LOGGER.error("Activity: a button failed", exc_info=e)
             screen.notes.append("Something went wrong. Please try again.")
-        if fled or (getattr(view, "over", False) and blacked_out(view)):
-            screen.hunt = None                              # fleeing (or losing) ends the exploring
+        if fled:
+            screen.hunt = None                              # only fleeing ends a loop (a blackout doesn't)
         return 200, state_json(screen, lang)
 
 

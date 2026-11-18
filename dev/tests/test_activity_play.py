@@ -133,7 +133,7 @@ CMD.callback = boom
 status, st = run(P.start(5, "Ari", "explore", {}, "en"))
 assert status == 200 and st["main"] is None and st["notes"] == ["Error starting battle. Please try again."]
 
-# ---- exploring: battles follow one another until the player flees (or blacks out); a catch is answered first ----
+# ---- exploring: battles follow one another until the player flees (a blackout doesn't stop it); a catch is answered first ----
 class Catch(discord.ui.View):
     def __init__(self):
         super().__init__(); self.done, self.caught, self.kept = False, {"name": "Eevee"}, False
@@ -196,10 +196,12 @@ _, st = run(P.next_battle(7, "Cy", "en"))
 # fleeing ends it
 st = press(st, "Flee")
 assert not st["hunt"] and not st["next"] and run(P.next_battle(7, "Cy", "en"))[0] == 409
-# blacking out ends it too
+# blacking out doesn't end it: only fleeing does
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))
 st = press(st, "Faint")
-assert not st["hunt"] and not st["next"]
+assert st["hunt"] == "explore" and st["next"]
+_, st = run(P.next_battle(7, "Cy", "en")); assert st["in_battle"]
+st = press(st, "Flee"); assert not st["hunt"]
 # the Stop button ends it after a win; a quick battle never chains
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))
 st = press(st, "Win"); assert st["next"]
