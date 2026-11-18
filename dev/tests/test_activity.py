@@ -180,4 +180,9 @@ assert msgs == ["¡Tu **Hariyama** ahora se llama **Toro**!"], msgs
 status, data = call(A.routes, session=ses)
 assert status == 200 and len(data["types"]) == 18 and {"key": "fire", "name": "Fuego"} in data["types"], data
 assert "routes" not in data
+# Spanish messages point to the Spanish command names (both always work); English ones are untouched
+from pokebot.i18n import tr, spanish_commands
+assert spanish_commands("Use `!learn \"x\"` or !shop, not `!devmon` / `/learn`") == "Use `!aprender \"x\"` or !tienda, not `!devmon` / `/learn`"
+assert "`!explorar <tipo>" in tr("Pick a type: `!explore <type> [party slot]`. Types: x.", "es")
+assert tr("Pick a type: `!explore <type> [party slot]`. Types: x.", "en").startswith("Pick a type: `!explore <type>")
 print("ACTIVITY TESTS PASSED")

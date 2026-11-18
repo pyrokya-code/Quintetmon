@@ -241,6 +241,22 @@ def _translate(text, depth=0):
     return text
 
 
+_COMMAND_WORD = re.compile(r"(?<![\w!/])!([a-z][a-z0-9]*)\b")
+_spanish_names = None
+
+
+def spanish_commands(text):
+    """Command hints in Spanish messages use the Spanish names (`!learn` -> `!aprender`), like `!ayuda` does. Only
+    commands with Spanish aliases change; both names always work."""
+    global _spanish_names
+    if "!" not in text:
+        return text
+    if _spanish_names is None:
+        from pokebot.locales.aliases_es import COMMAND_ALIASES
+        _spanish_names = {english: aliases[0] for english, aliases in COMMAND_ALIASES.items() if aliases}
+    return _COMMAND_WORD.sub(lambda m: "!" + _spanish_names.get(m.group(1), m.group(1)), text)
+
+
 def tr(text, lang=None):
     """Translates one string to `lang` (default: the current reader's language). Unknown text is returned unchanged."""
     lang = lang or _current.get()
@@ -250,7 +266,7 @@ def tr(text, lang=None):
     if text in _memo:
         return _memo[text]
     try:
-        out = _translate(text)
+        out = spanish_commands(_translate(text))
     except Exception as e:
         LOGGER.warning("Translation failed for %r: %s", text[:60], e)
         out = text
