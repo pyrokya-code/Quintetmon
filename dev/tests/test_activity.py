@@ -176,4 +176,8 @@ print("rewards ok")
 set_pref(80, "es", True)                                     # and in Spanish for a Spanish-speaking player
 status, msgs = do(action="nickname", slot=1, name="Toro")
 assert msgs == ["¡Tu **Hariyama** ahora se llama **Toro**!"], msgs
+# !explore's types for the Activity's menu: one type each, names in the player's language
+status, data = call(A.routes, session=ses)
+assert status == 200 and len(data["types"]) == 18 and {"key": "fire", "name": "Fuego"} in data["types"], data
+assert "routes" not in data
 print("ACTIVITY TESTS PASSED")

@@ -315,10 +315,11 @@ async def _body(request):
 
 @need_user
 async def routes(request, user_id):
-    from pokebot.config import ROUTES
+    """The types !explore takes (one type per battle)."""
+    from pokebot.gamedata import ALL_TYPE_NAMES
+    from pokebot.locales.aliases_es import type_name
     lang = lang_of(user_id)
-    return web.json_response({"routes": [{"key": k, "name": tr(r["name"], lang), "desc": tr(r.get("desc", ""), lang),
-                                          "types": r.get("types") or []} for k, r in ROUTES.items()]})
+    return web.json_response({"types": [{"key": t.lower(), "name": type_name(t, lang)} for t in ALL_TYPE_NAMES]})
 
 
 @need_user

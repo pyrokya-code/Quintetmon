@@ -35,7 +35,7 @@ PARAMS = {
     "args": ("opciones", "Details", "Detalles"),
     "item": ("objeto", "Item name, e.g. leftovers", "Nombre del objeto, p. ej. leftovers"),
     "stat": ("estadistica", "Stat, e.g. speed", "Estadística, p. ej. speed"),
-    "route_name": ("ruta", "Route or type, e.g. lake (see /routes)", "Ruta o tipo, p. ej. lago (mira /rutas)"),
+    "route_name": ("tipo", "A type, e.g. fire", "Un tipo, p. ej. fuego"),
     "category": ("categoria", "ball, held, evolution, training or mega", "ball, held, evolution, training o mega"),
     "order": ("objeto", "Item to buy, e.g. leftovers", "Objeto a comprar, p. ej. leftovers"),
     "pokemon": ("pokemon", "Pokemon name or Pokedex number", "Nombre del Pokémon o número de Pokédex"),

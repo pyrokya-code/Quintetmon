@@ -36,7 +36,7 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
-    explore: "Explorar una ruta", exploreDesc: "Salvajes de ciertos tipos.", legendary: "Tu legendario",
+    explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo.", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
     boss: "Jefe mundial", bossDesc: "Uno al día, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
@@ -60,7 +60,7 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
-    explore: "Explore a route", exploreDesc: "Wild Pokémon of certain types.", legendary: "Your legendary",
+    explore: "Explore by type", exploreDesc: "Wild Pokémon of one type only.", legendary: "Your legendary",
     legendaryDesc: "A different one every 3 hours, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
     boss: "World boss", bossDesc: "One a day, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
@@ -376,7 +376,7 @@ async function showFight(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
-  const [{ party }, { routes }, { badges }] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges")]);
+  const [{ party }, { types }, { badges }] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges")]);
   const leadSel = `<select id="lead"><option value="">${t("leadAuto")}</option>${party.map((p) =>
     `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
   const card = (id, title, desc, extra = "") => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
@@ -385,8 +385,8 @@ async function showFight(menu = false) {
     <div class="field" style="margin-bottom:12px"><label>${t("lead")}</label>${leadSel}</div>
     <div class="grid list">
       ${card("f-quick", t("quick"), t("quickDesc"))}
-      ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${routes.map((r) =>
-        `<option value="${r.key}">${esc(r.name)}${r.types.length ? ` · ${r.types.join("/")}` : ""}</option>`).join("")}</select>`)}
+      ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
+        `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
       ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}

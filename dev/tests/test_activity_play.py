@@ -67,8 +67,8 @@ status, st = run(P.start(5, "Ari", "trade", {}, "en"))
 assert status == 400
 
 # start: the command's text becomes a note, its battle message the main screen, with the picture behind a key
-status, st = run(P.start(5, "Ari", "explore", {"route_name": " volcano ", "slot": ""}, "en"))
-assert status == 200 and CMD.calls[-1] == ("volcano", None), (status, CMD.calls)
+status, st = run(P.start(5, "Ari", "explore", {"route_name": " fire ", "slot": ""}, "en"))
+assert status == 200 and CMD.calls[-1] == ("fire", None), (status, CMD.calls)
 assert st["in_battle"] and st["notes"] == ["Searching..."] and st["main"]["embed"]["title"] == "Battle started"
 main = st["main"]
 labels = [c["label"] for c in main["components"]]

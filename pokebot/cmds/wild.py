@@ -1,42 +1,32 @@
-"""Wild battles: !battle, !explore, !routes."""
+"""Wild battles: !battle (anything) and !explore <type> (one type only)."""
 
 from __future__ import annotations
 
-import discord
-
 from pokebot.bot import bot
 from pokebot.checks import not_busy
-from pokebot.config import DEFAULT_ROUTE, ROUTES
+from pokebot.config import DEFAULT_ROUTE
+from pokebot.gamedata import ALL_TYPE_NAMES
+from pokebot.i18n import current_lang
+from pokebot.locales.aliases_es import type_name
 from pokebot.views.wild_battle import start_wild_battle
 from pokebot.wild import find_route
+
 
 
 @bot.hybrid_command(name="battle")
 @not_busy()
 async def battle(ctx, *, slot: str = None):
-    """Wild battle anywhere in the Wild Area. Use `!routes` / `!explore` to hunt specific types."""
+    """Wild battle anywhere in the Wild Area. Use `!explore <type>` to hunt one type."""
     await start_wild_battle(ctx, find_route(DEFAULT_ROUTE), slot)
 
 
 @bot.hybrid_command(name="explore", aliases=["route"])
 @not_busy()
 async def explore(ctx, route_name: str = None, *, slot: str = None):
-    """Wild battle on a route that only holds certain types, e.g. `!explore lake` or `!explore fire 2`."""
-    if not route_name:
-        await ctx.send("Pick a route: `!explore <route> [party slot]`. See `!routes` for the list.")
+    """Wild battle with only Pokemon of one type, e.g. `!explore fire` or `!explore water 2`."""
+    if not route_name or not find_route(route_name) or find_route(route_name)["key"] == DEFAULT_ROUTE:
+        lang = current_lang()
+        types = ", ".join(f"`{type_name(t, lang).lower()}`" for t in ALL_TYPE_NAMES)       # in the reader's language
+        await ctx.send(f"Pick a type: `!explore <type> [party slot]`. Types: {types}.")
         return
-    route = find_route(route_name)
-    if not route:
-        await ctx.send(f"I don't know a route called **{route_name}**. See `!routes` for the list.")
-        return
-    await start_wild_battle(ctx, route, slot)
-
-
-@bot.hybrid_command(name="routes")
-async def routes_cmd(ctx):
-    """Lists the routes you can explore."""
-    embed = discord.Embed(title="Routes", color=discord.Color.green(),
-                          description="`!explore <route> [party slot]` - a plain type name works too (`!explore ghost`).")
-    for key, r in ROUTES.items():
-        embed.add_field(name=f"{r['name']} (`{key}`)", value=r["desc"], inline=True)
-    await ctx.send(embed=embed)
+    await start_wild_battle(ctx, find_route(route_name), slot)

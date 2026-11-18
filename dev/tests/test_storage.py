@@ -143,10 +143,18 @@ async def main():
                         ("rock", ["Rock"]), ("ground", ["Ground"]), ("hada", ["Fairy"]), ("psiquico", ["Psychic"]),
                         ("fantasma", ["Ghost"]), ("planta", ["Grass"]), ("bicho", ["Bug"]), ("flying", ["Flying"]),
                         ("dark", ["Dark"]), ("normal", ["Normal"]), ("fire", ["Fire"]), ("fuego", ["Fire"]),
-                        ("water", ["Water"]), ("dragon", ["Dragon"]), ("ruins", ["Psychic", "Fairy"]),
-                        ("ruinas", ["Psychic", "Fairy"]), ("meadow", ["Grass", "Bug"])):
+                        ("water", ["Water"]), ("agua", ["Water"]), ("dragon", ["Dragon"]), ("Dragón", ["Dragon"])):
         assert find_route(word)["types"] == types, (word, find_route(word))
+    for gone in ("ruins", "ruinas", "meadow", "lake", "volcano", "lago"):   # no named routes, no two-type routes
+        assert find_route(gone) is None, gone
     assert find_route("nonsense") is None and find_route(None)["key"] == "wild-area"
+    from pokebot.config import ROUTES
+    assert list(ROUTES) == ["wild-area"]
+    from pokebot.locales.aliases_es import TYPE_NAMES_ES
+    for english, spanish in TYPE_NAMES_ES.items():          # every name the hints show works when typed
+        assert find_route(spanish)["types"] == [english] and find_route(english.lower())["types"] == [english], spanish
+    from pokebot.i18n import tr
+    assert tr(find_route("hada")["name"], "es") == "Sendero Hada" and tr("Psychic Trail", "es") == "Sendero Psíquico"
     from pokebot.config import RARITY_WEIGHTS
     total = sum(RARITY_WEIGHTS.values())
     assert 0.10 <= RARITY_WEIGHTS["very_rare"] / total <= 0.15 and RARITY_WEIGHTS["legendary"] / total <= 0.01
