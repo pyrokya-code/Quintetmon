@@ -107,7 +107,7 @@ def web(w, h):
 
 
 # ---------------------------------------------------------------------------------------------- screens
-SCREEN_COLORS = {"reflect": (255, 120, 150), "light-screen": (255, 220, 90), "aurora-veil": (120, 230, 220)}
+SCREEN_COLORS = {"reflect": (226, 230, 238), "light-screen": (255, 128, 178), "aurora-veil": (120, 230, 220)}
 
 
 def screen(kind, w, h):
