@@ -189,3 +189,13 @@ main:has(.play .pbody) { max-width: 1240px; }
 .cell .held-dot { display: grid; place-items: center; font-size: 13px; }
 .tag.item-tag { display: inline-flex; align-items: center; gap: 3px; }
 .tag.item-tag img { width: 18px; height: 18px; image-rendering: pixelated; margin: -2px 0; }
+
+/* party order: ▲ / ▼ next to each card */
+.party-row { display: flex; gap: 6px; align-items: stretch; }
+.party-row > .mon { flex: 1; min-width: 0; }
+.party-row .order { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.party-row .order .btn { padding: 6px 10px; line-height: 1; }
+.move-row { display: flex; gap: 6px; align-items: stretch; }
+.move-row > .move { flex: 1; min-width: 0; }
+.move-row .order { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.move-row .order .btn { padding: 3px 8px; line-height: 1; font-size: 12px; }

@@ -16,7 +16,7 @@ from pokebot.locales.aliases_es import COMMAND_ALIASES
 CATEGORIES = (
     ("Getting started", ("register", "starter", "profile", "language", "expshare", "help")),
     ("Your Pokemon", ("party", "box", "info", "infobox", "swap", "reorder", "deposit", "withdraw", "release", "nickname", "set")),
-    ("Moves & growth", ("moves", "learn", "evolve", "evs", "lowerevs", "use", "loweriv", "form", "pokedex", "search", "ability")),
+    ("Moves & growth", ("moves", "learn", "swapmoves", "evolve", "evs", "lowerevs", "use", "loweriv", "form", "pokedex", "search", "ability")),
     ("Shop & items", ("shop", "buy", "bag", "hold", "unhold")),
     ("Wild battles", ("battle", "explore", "legendary", "boss", "evtower")),
     ("Trainers", ("challenge", "trade", "offer", "canceltrade")),
@@ -58,6 +58,7 @@ SHORT = {
     "buy": "Buy an item: `!buy leftovers` or `!buy adamant mint`.",
     "bag": "Your item inventory, grouped by category.",
     "hold": "Give a party Pokemon a held item: `!hold leftovers` or `!hold leftovers 3`.",
+    "swapmoves": "Change the order of a Pokemon's moves (their buttons in battle): `!swapmoves 1 3 [party slot]`.",
     "unhold": "Take a held item back into your bag: `!unhold [party slot]`, or from stored Pokemon: `!unhold box 5`, `!unhold box 3 7 12` or `!unhold box all`.",
     "battle": "Fight a wild Pokemon anywhere in the Wild Area. Its level stays near your party's average.",
     "explore": "Wild battle with Pokemon of one type only: `!explore fire` or `!explore water 2`.",

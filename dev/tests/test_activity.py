@@ -216,6 +216,18 @@ assert "No Pokemon in your Storage Box is holding an item." in msgs[0], msgs
 with db() as c:
     c.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = 80 AND slot = 1")
 
+# ---- the order of a Pokemon's moves (its battle buttons) ----
+with db() as c:
+    c.execute("UPDATE pokedex SET moves = ? WHERE user_id = 80 AND slot = 1", (json.dumps(["tackle", "ember", "thunderbolt"]),))
+def moves_of():
+    with db() as c:
+        return json.loads(c.execute("SELECT moves FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()[0])
+status, msgs = do(action="swap_moves", slot=1, a=1, b=3)
+assert moves_of() == ["thunderbolt", "ember", "tackle"] and "switched places" in msgs[0], msgs
+status, msgs = do(action="swap_moves", slot=1, a=2, b=4)                       # only 3 moves
+assert moves_of() == ["thunderbolt", "ember", "tackle"] and "between 1 and 3" in msgs[0], msgs
+assert do(action="swap_moves", slot=1, a=1, b=9)[0] == 400
+
 # ---- phase 4 ----
 # a new player registers with the name the session was opened with (Discord's), then needs a starter
 new = A.new_session(90, "Nova")

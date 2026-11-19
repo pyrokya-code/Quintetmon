@@ -51,6 +51,8 @@ PARAMS = {
     "party_slot": ("espacio_equipo", "Party slot 1-6", "Espacio del equipo 1-6"),
     "slot_a": ("espacio_a", "Party slot 1-6", "Espacio del equipo 1-6"),
     "slot_b": ("espacio_b", "Party slot 1-6", "Espacio del equipo 1-6"),
+    "move_a": ("movimiento_a", "Move number 1-4", "Número de movimiento 1-4"),
+    "move_b": ("movimiento_b", "Move number 1-4", "Número de movimiento 1-4"),
     "where": ("donde", "party or box", "party o box"),
     "slots": ("espacios", "Slot numbers, e.g. `5 8 12`", "Números de espacio, p. ej. `5 8 12`"),
     "target": ("canal", "#channel or off", "#canal u off"),
@@ -70,6 +72,7 @@ ARGS_HELP = {
 }
 # descriptions that read better written out than cut from the !help text: (English, Spanish)
 DESCRIPTIONS = {
+    "swapmoves": ("Change the order of a Pokemon's moves (their buttons in battle)", "Cambia el orden de los movimientos de un Pokémon (sus botones en combate)"),
     "expshare": ("Exp. Share on or off: the rest of your party gets the same EXP", "Repartir Experiencia on u off: el resto del equipo recibe la misma EXP"),
     "help": ("Every command, or the details of one", "Todos los comandos, o los detalles de uno"),
     "boss": ("The world boss: a level 100 trainer that shows up every so often, one try each",

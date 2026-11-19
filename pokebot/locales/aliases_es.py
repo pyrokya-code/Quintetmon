@@ -19,6 +19,7 @@ COMMAND_ALIASES = {
     "infobox": ["infocaja", "datoscaja"],
     "swap": ["cambiar", "intercambiarcaja"],
     "reorder": ["reordenar", "lider"],
+    "swapmoves": ["ordenarmovs", "cambiarmovs"],
     "deposit": ["depositar", "guardar"],
     "withdraw": ["retirar", "sacar"],
     "release": ["liberar", "soltar"],

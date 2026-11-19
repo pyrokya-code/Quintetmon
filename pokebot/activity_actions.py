@@ -118,6 +118,7 @@ ACTIONS = {
     "withdraw": ("withdraw", True, lambda d: ((_int(d.get("box_slot"), 1),), {})),
     "deposit": ("deposit", True, lambda d: ((_int(d.get("party_slot"), 1, 6),), {})),
     "reorder": ("reorder", True, lambda d: ((_int(d.get("a"), 1, 6), _int(d.get("b"), 1, 6)), {})),
+    "swap_moves": ("swapmoves", True, lambda d: ((_int(d.get("a"), 1, 4), _int(d.get("b"), 1, 4)), {"slot": str(_int(d.get("slot"), 1, 6))})),
     "set_level": ("set", False, lambda d: ((_level(d.get("level")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
     "nickname": ("nickname", True, lambda d: ((), {"args": _nickname_args(d)})),
     "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
