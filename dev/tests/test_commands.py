@@ -96,6 +96,11 @@ async def main():
     names = await share_exp(42, party, party[0], 170, 1, log)
     print(log, names)
     assert names == ["Hariyama"] and any("Exp. Share EXP: Hariyama +" in l for l in log)
+    # a Pokemon already at level 100 gains nothing and isn't listed
+    maxed = await build_pokemon("alakazam", level=100, db_id=7)
+    log = []
+    names = await share_exp(42, [party[0], maxed, party[1]], party[0], 170, 1, log)
+    assert names == ["Hariyama"] and not any("Alakazam" in l for l in log), log
     ctx = Ctx(); await call("expshare", ctx, mode="off"); assert not exp_share_enabled(42)
     ctx = Ctx(); await call("expshare", ctx); assert "OFF" in ctx.text()
 

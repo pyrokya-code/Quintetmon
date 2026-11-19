@@ -161,8 +161,11 @@ class TowerBattleView(BattleView):
         embed.set_image(url=f"attachment://{self.filename}")
         embed.add_field(name="Battle Log", value=f"```{trim_log(self.log)[-1000:]}```", inline=False)
         gained = ", ".join(f"+{v} {STAT_LABELS[k]}" for k, v in self.run_evs.items() if v) or "none yet"
+        evs = p.get("evs") or {}
         embed.add_field(name="Tower Progress", value=f"Floor {min(self.tower_index + 1, len(self.tower))}/{len(self.tower)} | "
                                                      f"EVs this run: {gained}", inline=False)
+        embed.add_field(name=f"{p['name']}'s EVs", value=f"{STAT_LABELS[self.stat]}: **{evs.get(self.stat, 0)}/{MAX_EV_PER_STAT}** | "
+                                                         f"Total: {sum(evs.values())}/{MAX_EV_TOTAL}", inline=False)
         conditions = describe_field(self.field)
         if conditions:
             embed.add_field(name="Field", value=conditions, inline=False)

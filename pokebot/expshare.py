@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 
 from pokebot.builder import moves_learned_between
+from pokebot.config import MAX_LEVEL
 from pokebot.database import db
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 
@@ -26,6 +27,8 @@ async def share_exp(owner_id, party, active, base_exp, foe_level, log):
     for mon in party:
         if mon is active or mon["current_hp"] <= 0 or not mon.get("db_id") or mon.get("true_level"):
             continue                        # (a Pokemon fighting at a !set battle level gains no EXP)
+        if mon["level"] >= MAX_LEVEL:
+            continue                        # already at the top: nothing to gain, so it isn't listed either
         gain = max(1, int(calc_exp_yield(base_exp, foe_level, mon["level"]) * EXP_SHARE_RATE))
         old = mon["level"]
         mon["exp"] += gain
