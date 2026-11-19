@@ -33,6 +33,8 @@ def resumable(kind):
     """Class decorator: registers a battle view class under `kind` for resume_battles."""
     def deco(cls):
         cls.PERSIST_KIND = kind
+        if not hasattr(cls, "RESUME_NEEDS_CHANNEL"):
+            cls.RESUME_NEEDS_CHANNEL = True     # most battles are posted in their channel again; PvP goes to DMs
         VIEW_KINDS[kind] = cls
         return cls
     return deco
@@ -167,7 +169,7 @@ async def resume_battles(bot):
                 raise LookupError("unknown kind or too old")
             channel = await _fetch_channel(bot, row["channel_id"])
             users = [await _fetch_user(bot, uid) for uid in user_ids]
-            if channel is None or not all(users):
+            if not all(users) or (channel is None and cls.RESUME_NEEDS_CHANNEL):
                 raise LookupError("channel or trainer not found")
             if any(uid in ACTIVE_BATTLES for uid in user_ids):
                 raise LookupError("trainer already in another battle")
@@ -175,7 +177,7 @@ async def resume_battles(bot):
             view = cls.restore(users, state)
             ACTIVE_BATTLES.update(user_ids)
             use_user(user_ids[0], getattr(channel, "guild", None))
-            if row["message_id"]:                       # the old message's buttons are dead: remove them
+            if channel is not None and row["message_id"]:   # the old message's buttons are dead: remove them
                 try:
                     await channel.get_partial_message(row["message_id"]).edit(view=None)
                 except (discord.HTTPException, AttributeError):

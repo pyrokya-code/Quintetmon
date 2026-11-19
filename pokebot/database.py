@@ -135,7 +135,7 @@ OTHER_SCHEMAS = (
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
-    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER"},
+    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT"},
 }
 
 

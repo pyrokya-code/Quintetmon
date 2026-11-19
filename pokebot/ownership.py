@@ -144,3 +144,43 @@ async def party_target(ctx, target=None):
     if not row:
         await ctx.send(f"Your Party Slot {slot} is empty!")
     return row
+
+
+# ---- fusions (Kyurem, Calyrex, Necrozma) ------------------------------------------------------------------
+# While fused, the partner (Zekrom, Glastrier, Solgaleo...) is not in the party or box: its whole row is kept in the
+# fused Pokemon's `fused_with` column, and comes back to the box, exactly as it was, when they are unfused. A trade
+# moves the fused Pokemon with its partner inside.
+FUSION_KEEP = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny",
+               "ability", "is_hidden_ability", "gender", "held_item", "nickname", "form", "tera_type", "battle_level")
+
+
+def find_fusion_partner(conn, user_id, partner_dex, exclude_id):
+    """The Pokemon of `partner_dex` the fusion takes: a box one first (lowest slot), then a party one."""
+    return conn.execute(
+        "SELECT * FROM pokedex WHERE user_id = ? AND pokemon_id = ? AND id != ? AND fused_with IS NULL "
+        "ORDER BY (box_slot IS NULL), box_slot, slot LIMIT 1", (user_id, partner_dex, exclude_id)).fetchone()
+
+
+def absorb_partner(conn, user_id, fused_id, partner):
+    """The partner leaves the party / box and is kept inside the fused Pokemon."""
+    import json
+    keep = {k: partner[k] for k in FUSION_KEEP if k in partner.keys()}
+    conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (user_id, partner["id"]))
+    conn.execute("UPDATE pokedex SET fused_with = ? WHERE user_id = ? AND id = ?", (json.dumps(keep), user_id, fused_id))
+    if partner["slot"]:
+        close_party_gaps(conn, user_id)
+
+
+def release_partner(conn, user_id, fused_row):
+    """Unfusing: the partner comes back (first free box slot), as it was. Returns its name, or None when there was
+    none kept (Pokemon fused before partners were kept)."""
+    import json
+    raw = fused_row["fused_with"] if "fused_with" in fused_row.keys() else None
+    if not raw:
+        return None
+    keep = json.loads(raw)
+    cols = {**keep, "user_id": user_id, "id": allocate_id(conn, user_id), "slot": None,
+            "box_slot": first_free_box_slot(conn, user_id)}
+    conn.execute(f"INSERT INTO pokedex ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", list(cols.values()))
+    conn.execute("UPDATE pokedex SET fused_with = NULL WHERE user_id = ? AND id = ?", (user_id, fused_row["id"]))
+    return keep.get("nickname") or keep["pokemon_name"]

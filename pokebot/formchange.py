@@ -2,7 +2,8 @@
 
 Pure rules, no Discord and no database, so they can be unit tested. The chosen form is stored in pokedex.form ("heat",
 "therian"...; NULL = normal form) while pokemon_id stays the species' Pokedex number. Fusion forms (Kyurem, Calyrex, Necrozma)
-also need the Pokemon they fuse with: the trainer must own one (party or box). It is not used up.
+also need the Pokemon they fuse with: the trainer must own one (party or box), and it is kept inside the fused Pokemon
+until they are unfused (ownership.absorb_partner / release_partner).
 """
 
 from __future__ import annotations

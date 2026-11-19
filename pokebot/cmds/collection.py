@@ -313,6 +313,11 @@ async def release(ctx, where: str = None, *, slots: str = ""):
         await ctx.send("You must keep at least one Pokemon in your party. Withdraw another one first.")
         return
     rows = [owned[s] for s in slots]
+    fused = [r for r in rows if r.get("fused_with")]
+    if fused:                                          # its partner is inside: unfuse first, so nothing is lost
+        await ctx.send(f"**{fused[0]['pokemon_name']}** is fused with another Pokemon. Unfuse them first with "
+                       "`!form normal`, then release it.")
+        return
     lines, warnings = [], []
     for s, r in zip(slots, rows):
         tags = (" [SHINY]" if r["shiny"] else "") + (" [LEGENDARY]" if r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET else "")

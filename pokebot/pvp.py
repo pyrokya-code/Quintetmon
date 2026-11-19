@@ -278,6 +278,10 @@ class PvPBattleView(LocalizedView):
     def persist_users(self):
         return [self.users["player"].id, self.users["opp"].id]
 
+    # A trainer battle lives in both trainers' DMs, so it comes back even when the channel it started in is gone, or
+    # never was a real one (a battle started from the Activity: after a restart it continues in Discord DMs).
+    RESUME_NEEDS_CHANNEL = False
+
     @classmethod
     def restore(cls, users, state):
         view = cls.__new__(cls)
