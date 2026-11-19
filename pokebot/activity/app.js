@@ -646,7 +646,7 @@ async function lobbyPing() {
   if (state.tab === "versus" && !state.playing && $("#vs-players")) renderPlayers();
   let note = null;
   if (r.invite) note = `<b>${esc(r.invite.from)}</b> ${t(r.invite.kind === "trade" ? "vsInviteTrade" : "vsInviteChallenge")}`;
-  else if (r.in_battle && !state.playing) note = t("vsBattleOn");
+  else if (r.pvp && !state.playing) note = t("vsBattleOn");          // a trainer / ranked battle started elsewhere
   const bar = $("#vs-banner");
   if (!note) { if (bar) bar.remove(); return; }
   if (bar && bar.dataset.note === note) return;
@@ -782,8 +782,10 @@ function messageHtml(msg) {
   return `${msg.content ? `<div class="content">${fmt(msg.content)}</div>` : ""}
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
-    ${msg.image ? `<img class="scene" src="${msg.image}" alt="">` : ""}${fields}
-    ${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}<div class="comps">${comps}</div>`;
+    ${msg.image                         // a battle: the picture, and next to it (or right under it) the moves, then the log
+      ? `<div class="pbody"><div class="pleft"><img class="scene" src="${msg.image}" alt=""></div>
+          <div class="pright"><div class="comps">${comps}</div>${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`
+      : `${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}<div class="comps">${comps}</div>`}`;
 }
 
 function bindPlay(root, msg) {
@@ -806,6 +808,9 @@ function renderPlay(st) {
   if (st.notes && st.notes.length) toast(st.notes);
   if (!["training", "versus"].includes(state.tab)) state.tab = "fight";      // battles show in the tab they were started from
   renderTabs();
+  const keepScroll = state.playing ? window.scrollY : 0;      // a press redraws the screen: stay where the player was
+  const banner = $("#vs-banner");
+  if (banner && st.in_battle && !st.main.shared) banner.remove();      // already looking at the battle
   state.playing = playSignature(st);
   const menu = () => (state.tab === "training" ? showTraining(true) : state.tab === "versus" ? showVersus(true) : showFight(true));
   if (!st.main) { menu(); return; }
@@ -818,6 +823,7 @@ function renderPlay(st) {
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
   bindPlay($("#view"), st.main);
+  if (keepScroll) window.scrollTo(0, keepScroll);
   if (st.main.trade_open) $("#vs-offer").onclick = offerPokemon;
   if (st.next) {
     nextTimer = setTimeout(async () => {             // stays set until the next battle is here: no refresh in between
