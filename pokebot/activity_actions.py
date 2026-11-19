@@ -111,7 +111,8 @@ def _slug(value):
 ACTIONS = {
     "buy": ("buy", False, lambda d: ((), {"order": f"{_slug(d.get('item'))} {_int(d.get('qty', 1), 1, 999)}"})),
     "hold": ("hold", True, lambda d: ((_slug(d.get("item")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
-    "unhold": ("unhold", True, lambda d: ((), {"slot": str(_int(d.get("slot"), 1, 6))})),
+    "unhold": ("unhold", True, lambda d: ((), {"slot": f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot")
+                                                     else "box all" if d.get("box_all") else str(_int(d.get("slot"), 1, 6))})),
     "use": ("use", True, lambda d: ((_slug(d.get("item")),), {"options": _use_options(d)})),
     "swap": ("swap", True, lambda d: ((_int(d.get("party_slot"), 1, 6), _int(d.get("box_slot"), 1)), {})),
     "withdraw": ("withdraw", True, lambda d: ((_int(d.get("box_slot"), 1),), {})),
