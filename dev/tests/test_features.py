@@ -178,5 +178,14 @@ async def main():
     assert pv.active["player"] == 0 and "in the middle of its move" in str(inter.response.sent), inter.response.sent
     print("two-turn lock ok")
 
+    # ---- a level 100 Pokemon gains nothing: no "gained EXP" line (its EVs still count)
+    top = await build_pokemon("pikachu", level=100, moves=["thunderbolt"], db_id=1)
+    foe = await build_pokemon("hariyama", level=5, moves=["tackle"], db_id=None)
+    v4 = WB.BattleView(user, [top], foe, route_name="x"); v4.message = None
+    exp_before, log = top["exp"], []
+    await v4.grant_kill_rewards(log)
+    assert top["exp"] == exp_before and not any("EXP" in l for l in log) and any("EVs gained" in l for l in log), log
+    print("level 100 exp ok")
+
 asyncio.run(main())
 print("FEATURE TESTS PASSED")

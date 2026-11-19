@@ -14,7 +14,7 @@ from pokebot.battle_items import apply_on_entry_item
 from pokebot.builder import OWNED_COLS, apply_battle_level, attach_forms, move_label, moves_learned_between, pokemon_from_row
 from pokebot.battle_store import drop_battle, resumable, save_battle
 from pokebot.checks import ACTIVE_BATTLES
-from pokebot.config import LOGGER, WILD_LEVEL_MARGIN
+from pokebot.config import LOGGER, MAX_LEVEL, WILD_LEVEL_MARGIN
 from pokebot.database import db, exp_share_enabled
 from pokebot.engine.ai import (
     attempt_catch,
@@ -480,7 +480,7 @@ class BattleView(LocalizedView):
             old = new = p["level"]
             if give_exp and p.get("true_level"):       # fighting at a !set battle level: no EXP (its real level is kept)
                 give_exp = False
-            if give_exp:
+            if give_exp and p["level"] < MAX_LEVEL:     # at level 100 there's nothing to gain (and nothing to say)
                 gained = calc_exp_yield(o["base_exp"], o["level"], p["level"])
                 p["exp"] += gained
                 log.append(f"{p['name']} gained {gained} EXP!")
