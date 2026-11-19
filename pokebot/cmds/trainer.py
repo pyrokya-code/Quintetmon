@@ -98,7 +98,7 @@ async def profile(ctx):
 @bot.hybrid_command(name="expshare", aliases=["exp-share", "expall"])
 async def expshare_cmd(ctx, mode: str = None):
     """Turn the Exp. Share on or off: `!expshare on` / `!expshare off`. While on, the rest of your party (the ones still standing)
-    gets half the EXP after every win. The Pokemon that lands the KO still gets the full EXP and the EVs."""
+    gets the same EXP after every win (no EVs: those go only to the Pokemon that lands the KO)."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
             await ctx.send("You are not registered yet. Use `!register` first.")
@@ -106,7 +106,7 @@ async def expshare_cmd(ctx, mode: str = None):
     word = normalize_name(mode) if mode else None
     if word in ON_WORDS:
         set_exp_share(ctx.author.id, True)
-        await ctx.send("The **Exp. Share is ON**: the rest of your party gets half the EXP after every win (no EVs).")
+        await ctx.send("The **Exp. Share is ON**: the rest of your party gets the same EXP after every win (no EVs).")
     elif word in OFF_WORDS:
         set_exp_share(ctx.author.id, False)
         await ctx.send("The **Exp. Share is OFF**: only the Pokemon that lands the KO gets EXP.")

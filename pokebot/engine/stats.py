@@ -114,7 +114,7 @@ def level_from_exp(growth, exp, current_level=1):
 
 
 def calc_exp_yield(base_exp, wild_level, player_level):
-    """Gen 5+ formula for a single participant in a wild battle."""
+    """EXP for fainting a Pokemon: its base EXP x 60, whatever the levels (this bot's own pace, faster than the games)."""
     raw = (base_exp * 100) / 5
     return max(1, math.floor(raw*3) + 1)
 

@@ -2,8 +2,8 @@
 
 Rules (kept deliberately simple):
   * the Pokemon that lands the KO gets the full EXP *and* the EVs, exactly as before;
-  * with the Exp. Share ON, each other non-fainted party member gets EXP_SHARE_RATE (half) of the EXP it would have
-    earned as the active Pokemon, calculated from its own level - and no EVs, like the games;
+  * with the Exp. Share ON, each other non-fainted party member gets EXP_SHARE_RATE times (now 1: the same) the EXP
+    it would have earned as the active Pokemon - and no EVs, like the games; Pokemon at level 100 are skipped;
   * level-ups from shared EXP learn new moves like normal ones (a full moveset just gets a note, use !learn).
 """
 
