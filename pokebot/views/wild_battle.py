@@ -52,7 +52,7 @@ from pokebot.expshare import share_exp
 from pokebot.gamedata import STAT_LABELS, TYPE_BUTTON_STYLES
 from pokebot.items import FREE_BALL, ball_choices, ball_info, ev_gains, remove_item
 from pokebot.ownership import party_target
-from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene
+from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
 from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
 from pokebot.wild import generate_wild
 
@@ -352,6 +352,7 @@ class BattleView(LocalizedView):
     async def render_file(self):
         self.img_no += 1
         p, o = self.player, self.opp
+        reveal_abilities([o], self.log)
         p_sprite, o_sprite = await asyncio.gather(load_sprite(p["back_sprite"] or p["front_sprite"]), load_sprite(o["front_sprite"]))
         buf, ext = await asyncio.to_thread(render_battle_scene, p, o, p_sprite, o_sprite, self.theme,
                                            exp_progress(p), self.field)

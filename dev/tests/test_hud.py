@@ -29,11 +29,22 @@ f = new_field([me], foe); f.update(weather="rain", weather_turns=3, trick_room=2
 assert R.field_lines(f) == ["Rain (3)", "Trick Room (2)", "Gravity (4)"]
 print("text ok")
 
-# trainer battles hide the rival's ability; wild / boss / gym show it
+# the rival's ability is hidden until it activates (any battle)
 pf = new_field_pvp([me], [foe])
 assert field_for(pf, "player")["hide_foe"] and field_for(pf, "opp")["hide_foe"]
 draw = R.ImageDraw.Draw(Image.new("RGBA", (10, 10)), "RGBA")
 assert R.box_layout(draw, R.StatBox(foe, False, ability=True))[0] == R.box_layout(draw, R.StatBox(foe, False))[0] + 16
+# the rival's ability shows only once the battle log names it (it activated), and stays shown
+lbl, abl = foe["label"], foe["ability"]
+R.reveal_abilities([foe], [f"{lbl} used Tackle!", "It's super effective!"])
+assert not foe.get("ability_revealed")
+R.reveal_abilities([foe], [f"{lbl}'s {abl} activated!"])
+assert foe["ability_revealed"]
+R.reveal_abilities([foe], [])
+assert foe["ability_revealed"]
+tracer = {"label": "Gardevoir", "ability": "Static"}
+R.reveal_abilities([tracer], ["Gardevoir traced Pikachu's Static!"])
+assert tracer.get("ability_revealed")
 print("visibility ok")
 
 # a Hidden Ability is marked "(HA)" in the box, while it is still the Pokemon's own one
