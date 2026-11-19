@@ -248,7 +248,7 @@ def _wrap_words(draw, words, width, font, sep=" · "):
 def box_layout(draw, box):
     """(height, tag rows, side lines) of a status box."""
     inner = BOX_W - 20
-    h = 50                                                    # name row, HP bar, HP line
+    h = 50 + TYPE_ROW                                         # name row, types, HP bar, HP line
     if box.ability:
         h += 16
     if box.details and box.exp_pct is not None:
@@ -258,6 +258,19 @@ def box_layout(draw, box):
     sides = _wrap_words(draw, side_lines(box.side), inner, get_font(11, bold=False))
     h += len(sides) * 15 + (2 if sides else 0)
     return h + 8, rows, sides
+
+
+TYPE_ROW = 18                                                 # the row of type chips under the name
+
+
+def draw_types(draw, x, y, types, font):
+    """The Pokemon's types as small colored chips (its current types: a Terastallized one shows its Tera Type)."""
+    for t in types:
+        label = t.upper()
+        w = int(draw.textlength(label, font=font)) + 10
+        draw.rounded_rectangle([x, y, x + w, y + 13], radius=3, fill=tuple(TYPE_COLORS.get(t, (110, 110, 110))) + (235,))
+        draw.text((x + 5, y), label, font=font, fill=(255, 255, 255))
+        x += w + 4
 
 
 def draw_statbox(draw, x, y, box, layout):
@@ -280,6 +293,8 @@ def draw_statbox(draw, x, y, box, layout):
     if poke.get("shiny"):
         draw.polygon(star_points(nx + 6, y + 16, 6, 3, 5), fill=(255, 215, 60))
     draw.text((x + BOX_W - 10 - lvl_w, y + 9), lvl, font=small, fill=MUTED)
+    draw_types(draw, x + 10, y + 27, poke.get("types") or [], get_font(10))
+    y += TYPE_ROW                                             # everything below moves down by the types row
 
     pct = max(0.0, min(1.0, poke["current_hp"] / max(1, poke["max_hp"])))
     bx, by, bw = x + 10, y + 29, inner
