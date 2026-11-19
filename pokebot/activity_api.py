@@ -58,6 +58,16 @@ def new_session(user_id, name=None):
     return token
 
 
+def purge_sessions(now=None):
+    """Forgets expired sessions (one is opened every time someone opens the Activity; without this they would pile up
+    in memory). Returns how many were removed."""
+    now = now if now is not None else time.time()
+    old = [token for token, entry in SESSIONS.items() if entry[1] < now]
+    for token in old:
+        SESSIONS.pop(token, None)
+    return len(old)
+
+
 def session_name(request):
     """The Discord name the session was opened with (for !register), or None."""
     auth = request.headers.get("Authorization", "")

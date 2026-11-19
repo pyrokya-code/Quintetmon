@@ -64,10 +64,15 @@ def last_claim(user_id):
 
 
 def grant_reward(user_id, now=None):
-    """Coins + a random Mint, recorded as this vote's claim. Returns the Mint's slug."""
+    """Coins + a random Mint, recorded as this vote's claim. Returns the Mint's slug, or None when this vote was already
+    claimed: the check is repeated here, right before paying, because two claims can both pass the first check while
+    top.gg is being asked (a double click, or the button and the Activity at once)."""
     now = int(now if now is not None else time.time())
     mint = random.choice(mint_slugs())
     with db() as conn:
+        row = conn.execute("SELECT last_claim FROM vote_claims WHERE user_id = ?", (user_id,)).fetchone()
+        if row and now - row["last_claim"] < VOTE_COOLDOWN:
+            return None
         conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (VOTE_COINS, user_id))
         add_item(conn, user_id, mint, 1)
         conn.execute("INSERT INTO vote_claims (user_id, last_claim, total) VALUES (?, ?, 1) "
@@ -93,6 +98,8 @@ async def claim(user_id):
     if not voted:
         return None, False
     mint = grant_reward(user_id, now)
+    if mint is None:                                    # another claim of this same vote got there first
+        return f"You already claimed your vote reward. You can vote again <t:{int(last_claim(user_id) + VOTE_COOLDOWN)}:R>.", True
     return f"Thanks for voting! You got **{VOTE_COINS:,} coins** and a **{item_name(mint)}**.", True
 
 

@@ -228,6 +228,11 @@ status, msgs = do(action="swap_moves", slot=1, a=2, b=4)                       #
 assert moves_of() == ["thunderbolt", "ember", "tackle"] and "between 1 and 3" in msgs[0], msgs
 assert do(action="swap_moves", slot=1, a=1, b=9)[0] == 400
 
+# ---- expired sessions are forgotten (they would pile up in memory otherwise) ----
+fresh, stale = A.new_session(91, "x"), A.new_session(92, "y")
+A.SESSIONS[stale] = (92, 0, "y")
+assert A.purge_sessions() >= 1 and stale not in A.SESSIONS and fresh in A.SESSIONS and ses in A.SESSIONS
+
 # ---- phase 4 ----
 # a new player registers with the name the session was opened with (Discord's), then needs a starter
 new = A.new_session(90, "Nova")

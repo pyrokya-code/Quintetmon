@@ -110,6 +110,18 @@ ctx = Ctx(202); run(vote(ctx))                                    # same vote: n
 assert ctx.sent[0][0].startswith("You already claimed your vote reward. You can vote again <t:") and coins(202) == 10_000
 with db() as c: c.execute("UPDATE vote_claims SET last_claim = last_claim - ? WHERE user_id = 202", (V.VOTE_COOLDOWN,))
 ctx = Ctx(202); run(vote(ctx)); assert coins(202) == 20_000      # 12 hours later and voted again
+# two claims of the same vote at once (a double click, or the button and the Activity): only one reward
+with db() as c: c.execute("UPDATE vote_claims SET last_claim = last_claim - ? WHERE user_id = 202", (V.VOTE_COOLDOWN,))
+async def slow_voted(uid):
+    await asyncio.sleep(0.05); return True                      # asking top.gg takes a moment
+V.has_voted = slow_voted
+before = coins(202)
+async def both(): return await asyncio.gather(V.claim(202), V.claim(202))
+results = asyncio.new_event_loop().run_until_complete(both())
+assert coins(202) == before + 10_000, (before, coins(202))
+assert sorted(r[0].startswith("Thanks for voting!") for r in results) == [False, True], results
+V.has_voted = fake_voted
+with db() as c: c.execute("UPDATE trainers SET coins = coins - 10000 WHERE user_id = 202")   # back to before, for what follows
 print("vote ok")
 
 # ---- the Claim button, and Spanish ----
