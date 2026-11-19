@@ -87,3 +87,20 @@ async def learn(ctx, new_move_name: str, old_move_name: str = None, *, slot: str
         conn.execute("UPDATE pokedex SET moves = ? WHERE user_id = ? AND id = ?",
                      (json.dumps([m["slug"] for m in current]), ctx.author.id, row["id"]))
     await ctx.send(msg)
+
+
+@bot.hybrid_command(name="swapmoves", aliases=["moveorder"])
+@not_busy()
+async def swapmoves(ctx, move_a: int, move_b: int, *, slot: str = None):
+    """Swaps the places of two of a Pokemon's moves (the order of its buttons in battle): `!swapmoves 1 3 [party slot]`."""
+    row = await party_target(ctx, slot)
+    if not row:
+        return
+    moves = json.loads(row["moves"] or "[]")
+    if not (1 <= move_a <= len(moves) and 1 <= move_b <= len(moves)) or move_a == move_b:
+        await ctx.send(f"Pick two different move numbers between 1 and {len(moves)}, e.g. `!swapmoves 1 3`.")
+        return
+    moves[move_a - 1], moves[move_b - 1] = moves[move_b - 1], moves[move_a - 1]
+    with db() as conn:
+        conn.execute("UPDATE pokedex SET moves = ? WHERE user_id = ? AND id = ?", (json.dumps(moves), ctx.author.id, row["id"]))
+    await ctx.send(f"**{row['pokemon_name']}**'s moves {move_a} and {move_b} switched places.")

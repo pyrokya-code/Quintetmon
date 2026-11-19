@@ -269,10 +269,24 @@ async function showProfile() {
 }
 
 async function showParty() {
-  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  if (!$("#view .party-row")) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const { party } = await api("/api/party");
-  $("#view").innerHTML = party.length ? `<div class="grid party">${party.map(monCard).join("")}</div>` : `<div class="center muted">${t("emptyParty")}</div>`;
+  if (!party.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyParty")}</div>`; return; }
+  // each Pokemon with ▲ / ▼ to change its place right here (the first one leads in battle)
+  $("#view").innerHTML = `<div class="grid party">${party.map((p, i) => `<div class="party-row">${monCard(p)}
+    <div class="order"><button class="btn small" data-up="${p.slot}" title="${esc(t("moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
+      <button class="btn small" data-down="${p.slot}" title="${esc(t("moveDown"))}" ${i === party.length - 1 ? "disabled" : ""}>▼</button></div></div>`).join("")}</div>
+    ${state.me.busy ? `<div class="muted" style="margin-top:8px">${t("busy")}</div>` : ""}`;
   bindMons($("#view"));
+  const move = async (a, b) => {
+    $("#view").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
+    const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify({ action: "reorder", a, b }) });
+    if (res.messages && res.messages.length && !/swapped|cambiaste/i.test(res.messages.join(" "))) toast(res.messages);   // only problems
+    showParty();
+  };
+  $("#view").querySelectorAll("[data-up]").forEach((b) => (b.onclick = () => move(Number(b.dataset.up), Number(b.dataset.up) - 1)));
+  $("#view").querySelectorAll("[data-down]").forEach((b) => (b.onclick = () => move(Number(b.dataset.down), Number(b.dataset.down) + 1)));
 }
 
 async function showBox() {
@@ -571,7 +585,9 @@ async function openMoves(slot, detailId, cls = "", text = "") {
   const shown = data.learnable.filter((m) => (!cls || m.class.toLowerCase() === cls) &&
     (!text || m.name.toLowerCase().includes(text.toLowerCase())));
   openSheet(`<h2 style="margin-top:0">${t("movesOf")} ${esc(data.name)}</h2>
-    <div class="muted" style="font-size:13px">${t("current")}</div><div class="moves">${data.current.map((m) => moveRow(m, "disabled")).join("")}</div>
+    <div class="muted" style="font-size:13px">${t("current")}</div><div class="moves">${data.current.map((m, i) => `<div class="move-row">${moveRow(m, "disabled")}
+      <div class="order"><button class="btn small" data-mup="${i + 1}" ${i === 0 ? "disabled" : ""}>▲</button>
+        <button class="btn small" data-mdown="${i + 1}" ${i === data.current.length - 1 ? "disabled" : ""}>▼</button></div></div>`).join("")}</div>
     <div class="muted" style="font-size:13px;margin-top:12px">${t("learnable")} (${data.learnable.length})</div>
     <div class="row" style="margin:6px 0">${[["", "all"], ["physical", "physical"], ["special", "special"], ["status", "status"]].map(([k, l]) =>
       `<button class="btn small ${cls === k ? "primary" : ""}" data-cls="${k}">${t(l)}</button>`).join("")}
@@ -580,6 +596,14 @@ async function openMoves(slot, detailId, cls = "", text = "") {
       : `<div class="muted">${t("noMoves")}</div>`}</div>`);
   $("#sheet-card").querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => openMoves(slot, detailId, b.dataset.cls, $("#mv-filter").value)));
   $("#mv-filter").onchange = () => openMoves(slot, detailId, cls, $("#mv-filter").value);
+  const reorderMove = async (a, b) => {                // the order of the move buttons in battle
+    $("#sheet-card").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
+    await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                               body: JSON.stringify({ action: "swap_moves", slot, a, b }) });
+    openMoves(slot, detailId, cls, $("#mv-filter") ? $("#mv-filter").value : text); refreshView();
+  };
+  $("#sheet-card").querySelectorAll("[data-mup]").forEach((b) => (b.onclick = () => reorderMove(Number(b.dataset.mup), Number(b.dataset.mup) - 1)));
+  $("#sheet-card").querySelectorAll("[data-mdown]").forEach((b) => (b.onclick = () => reorderMove(Number(b.dataset.mdown), Number(b.dataset.mdown) + 1)));
   const done = async () => { await openMoves(slot, detailId, cls, text); refreshView(); };
   $("#sheet-card").querySelectorAll("[data-learn]").forEach((b) => (b.onclick = () => {
     const move = b.dataset.learn, name = b.dataset.name;

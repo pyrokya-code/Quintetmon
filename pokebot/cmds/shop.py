@@ -295,6 +295,12 @@ async def unhold_box(ctx, words):
     await ctx.send(f"Took back **{len(rows)} items** from your Storage Box: {listed}.")
 
 
+def current_form_key(row):
+    """What to look up for a stored Pokemon: its current form (Landorus-Therian, Calyrex-Shadow...) or its species."""
+    from pokebot.formchange import form_slug
+    return (form_slug(row["pokemon_id"], row.get("form")) if row.get("form") else None) or row["pokemon_id"]
+
+
 async def use_training_item(ctx, slug, meta, rest):
     """Mints, Ability Capsule, Ability Patch and Bottle Caps. The pure rules live in pokebot/training.py."""
     kind, stat, slot = meta["kind"], None, rest
@@ -315,10 +321,10 @@ async def use_training_item(ctx, slug, meta, rest):
         ok, msg, changes = use_mint(row["nature"], meta["nature"], name)
     elif kind == "capsule":
         ability, hidden = row["ability"], bool(row["is_hidden_ability"])
-        base = await get_pokemon_base(row["pokemon_id"])
+        base = await get_pokemon_base(current_form_key(row))      # the abilities of the form it is in now
         ok, msg, changes = use_ability_capsule(base, ability, hidden, name)
     elif kind == "patch":
-        base = await get_pokemon_base(row["pokemon_id"])
+        base = await get_pokemon_base(current_form_key(row))      # the abilities of the form it is in now
         ok, msg, changes = use_ability_patch(base, row["ability"], bool(row["is_hidden_ability"]), name)
     elif kind == "silver-cap":
         ok, msg, changes = use_silver_cap(safe_json(row["ivs"]), stat, name)
