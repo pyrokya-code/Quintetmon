@@ -1,4 +1,4 @@
-"""The first message in a new server: what the bot is, the one setup step an admin should do (the channel for the
+"""The first message in a new server (and forgetting a server's settings when the bot leaves it): what the bot is, the one setup step an admin should do (the channel for the
 legendary / world boss announcements), how to start playing, and the Discord Activity.
 
 It goes to the server's system channel (where Discord posts "X joined"), or else the first text channel the bot can
@@ -86,3 +86,11 @@ async def say_hello(guild):
         LOGGER.info("Joined %s: welcome message sent", guild.name)
     except discord.HTTPException as e:
         LOGGER.warning("Could not send the welcome message in %s: %s", guild.name, e)
+
+
+@bot.listen("on_guild_remove")
+async def forget_guild(guild):
+    """The bot left (or was removed from) a server: its announcement channel setting goes too."""
+    from pokebot.database import db
+    with db() as conn:
+        conn.execute("DELETE FROM legend_channels WHERE guild_id = ?", (guild.id,))

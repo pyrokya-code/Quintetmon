@@ -59,4 +59,12 @@ for name in ("legendchannel", "canallegendario", "register", "registrar", "start
 
 # nowhere to write: nothing breaks
 run(Guild(None, [Channel("x", 0, False)]))
+# leaving a server forgets its announcement channel
+from pokebot.database import db
+with db() as c:
+    c.execute("INSERT INTO legend_channels (guild_id, channel_id, last_window) VALUES (77, 5, 0)")
+    c.execute("INSERT INTO legend_channels (guild_id, channel_id, last_window) VALUES (78, 6, 0)")
+asyncio.run(W.forget_guild(type("G", (), {"id": 77})()))
+with db() as c:
+    assert [r[0] for r in c.execute("SELECT guild_id FROM legend_channels")] == [78]
 print("WELCOME TESTS PASSED")

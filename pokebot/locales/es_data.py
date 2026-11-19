@@ -915,7 +915,7 @@ TEMPLATES = {
     'Done!': '¡Listo!',
     'Your **{0}** is now called **{1}**!': '¡Tu **{0}** ahora se llama **{1}**!',
     '**{0}** no longer has a nickname.': '**{0}** ya no tiene apodo.',
-    'Daily reward: **{0} coins**! A legendary appeared just for you: fight it with `!daily` in Discord.': '¡Recompensa diaria: **{0} monedas**! Apareció un legendario solo para ti: enfréntalo con `!daily` en Discord.',
+    'Daily reward: **{0} coins**! A legendary appeared just for you: fight it from the Fight tab (Daily legendary) or with `!daily` in Discord.': '¡Recompensa diaria: **{0} monedas**! Apareció un legendario solo para ti: enfréntalo desde la pestaña Combatir (Legendario diario) o con `!daily` en Discord.',
     'Vote for the bot on top.gg first, then claim your reward here.': 'Primero vota por el bot en top.gg y después reclama tu recompensa aquí.',
     'This legendary is no longer waiting for you.': 'Este legendario ya no te está esperando.',
     "{0}\nCouldn't look up your legendary right now: use `!daily` again in a moment to see it.": '{0}\nNo pude cargar tu legendario ahora mismo: usa `!daily` de nuevo en un momento para verlo.',
