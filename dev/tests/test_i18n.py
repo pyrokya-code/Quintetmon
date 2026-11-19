@@ -30,7 +30,7 @@ samples = [
  "Bought **3x Leftovers** for 6000 coins!",
  "- **Leftovers** x3", "Fire, Flying",
  "Your language is **English** (automatic). Change it with `!language en` or `!language es`; `!language auto` follows your Discord language.",
- "The **Exp. Share is ON**: the rest of your party gets half the EXP after every win (no EVs).",
+ "The **Exp. Share is ON**: the rest of your party gets the same EXP after every win (no EVs).",
  "The Exp. Share is currently **ON**. Change it with `!expshare on` or `!expshare off`.",
  "Hariyama fainted!\nPikachu gained 4 EXP!\nEVs gained: +3 HP",
  "Tower Master sent out Hariyama!",
