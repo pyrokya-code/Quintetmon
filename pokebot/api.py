@@ -273,7 +273,8 @@ def parse_move(data):
         elif category == "swagger":
             effect = "swagger"
         elif category == "heal" and (meta.get("healing") or 0) > 0:
-            effect, arg = "heal", meta["healing"] / 100
+            # Heal Pulse / Floral Healing heal their target: in a single battle, the opposing Pokemon
+            effect, arg = ("heal" if on_user else "heal-target"), meta["healing"] / 100
         elif category == "ailment":
             code = AILMENT_TO_STATUS.get((meta.get("ailment") or {}).get("name"))
             if code in ("par", "brn", "psn", "slp", "conf"):
@@ -435,7 +436,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move5", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move6", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):
