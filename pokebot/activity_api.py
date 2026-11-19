@@ -182,7 +182,7 @@ async def me(request, user_id):
         "rank": {"rating": rank["rating"], "tier": tier_of(rank["rating"]), "wins": rank["wins"], "losses": rank["losses"],
                  "draws": rank["draws"], "peak": rank["peak"]},
         "counts": {"party": party, "box": box, "species": species},
-        "badges": len(badges), "wild_ceiling": wild_ceiling(len(badges)),
+        "badges": len(badges), "badges_total": len(GYMS), "wild_ceiling": wild_ceiling(len(badges)),
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]),

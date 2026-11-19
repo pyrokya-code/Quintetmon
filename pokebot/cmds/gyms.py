@@ -1,4 +1,4 @@
-"""!gym (Spanish !gimnasio) and !badges (!medallas): the Kanto gym leaders (gyms.py).
+"""!gym (Spanish !gimnasio) and !badges (!medallas): the gym leaders (gyms.py; Kanto for now, more regions later).
 
 `!gym` lists the leaders; `!gym brock [party slot]` challenges one: the first time for the badge, after that the daily
 rematch against the leader's legendary team. Both open with the team preview (views/team_preview.py).
@@ -83,13 +83,13 @@ def registered(user_id):
 
 @bot.hybrid_command(name="gym", aliases=["gyms", "leader", "leaders"])
 async def gym_cmd(ctx, leader: str = None, slot: str = None):
-    """The Kanto gym leaders: `!gym` lists them, `!gym brock` challenges one (for the badge, then a daily rematch)."""
+    """The gym leaders: `!gym` lists them, `!gym brock` challenges one (for the badge, then a daily rematch)."""
     if not registered(ctx.author.id):
         await ctx.send("You must first choose a starter using `!starter <name>`.")
         return
     badges, now = badges_of(ctx.author.id), time.time()
     if leader is None:
-        embed = discord.Embed(title="Kanto Gym Leaders", color=discord.Color.blue(),
+        embed = discord.Embed(title="Gym Leaders", color=discord.Color.blue(),
                               description=f"Every battle is at level {GYM_LEVEL} (lower yours with `!set` if you like). "
                                           f"First win: the badge and {FIRST_WIN_COINS:,} coins. After that, a daily "
                                           f"rematch against a legendary team: {REMATCH_COINS:,} coins and special items.")
@@ -134,7 +134,7 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
 
 @bot.hybrid_command(name="badges")
 async def badges_cmd(ctx):
-    """Your Kanto gym badges and what they do for wild encounters."""
+    """Your gym badges and what they do for wild encounters."""
     badges = badges_of(ctx.author.id) & set(GYMS)
     lines = [f"{'✅' if k in badges else '⬜'} {g['badge']} ({g['name']})" for k, g in GYMS.items()]
     embed = discord.Embed(title=f"{ctx.author.display_name}'s badges: {len(badges)}/{len(GYMS)}",

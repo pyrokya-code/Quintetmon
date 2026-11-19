@@ -17,7 +17,7 @@ TEXT = {
     "en": {
         "title": "Thanks for adding Quintetmon!",
         "intro": "A Pokemon adventure right here in Discord: catch, train and battle with your friends - wild battles, "
-                 "legendaries, world bosses, the Kanto gyms, trainer battles and a global ranked ladder.",
+                 "legendaries, world bosses, gyms, trainer battles and a global ranked ladder.",
         "setup": ("1. Set up a channel (admins)",
                   "Run `!legendchannel #channel` in the channel you want: every 3 hours a new **legendary** is announced "
                   "there, and **world bosses** appear there too. Without it, nobody finds out when they show up!"),
@@ -34,7 +34,7 @@ TEXT = {
     "es": {
         "title": "¡Gracias por agregar Quintetmon!",
         "intro": "Una aventura Pokémon dentro de Discord: captura, entrena y combate con tus amigos. Combates salvajes, "
-                 "legendarios, jefes mundiales, los gimnasios de Kanto, combates entre entrenadores y ranked global.",
+                 "legendarios, jefes mundiales, gimnasios, combates entre entrenadores y ranked global.",
         "setup": ("1. Configura un canal (administradores)",
                   "Usa `!canallegendario #canal` en el canal que quieras: cada 3 horas se anuncia ahí un nuevo "
                   "**legendario**, y también aparecen ahí los **jefes mundiales**. ¡Sin esto nadie se entera cuando "
