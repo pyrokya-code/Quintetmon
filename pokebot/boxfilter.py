@@ -8,7 +8,9 @@
     !box -rattata             everything except Rattata (a leading - excludes)
     !box shiny                only shiny Pokemon (combine with names: `!box shiny eevee`)
     !box legendary            only legendary / mythical / paradox / Ultra Beast Pokemon
-    !box sort:level           sorted (see SORTS): level, dex, name, nature, ability, iv, ev, shiny, recent
+    !box item                 only Pokemon holding an item (`noitem`: holding nothing); Spanish `objeto` / `sinobjeto`
+    !box item:leftovers       holding that item (partial names work: `item:orb`); Spanish `objeto:leftovers`
+    !box sort:level           sorted (see SORTS): level, dex, name, nature, ability, iv, ev, shiny, item, recent
     !box sort:level:asc       ... in the other direction (asc / desc); Spanish: `orden:nivel`, `orden:nivel:asc`
 
 Filtering and sorting never renumber anything: every line keeps its real Box Slot so `!withdraw`, `!swap` and `!release` keep working.
@@ -45,11 +47,13 @@ SORTS = {
     "iv":      (lambda r: _json_total(r.get("ivs")), True, "IV total"),
     "ev":      (lambda r: _json_total(r.get("evs")), True, "EV total"),
     "shiny":   (lambda r: int(bool(r["shiny"])), True, "shiny"),
+    "item":    (lambda r: (0, held_name(r)) if r.get("held_item") else (1, ""), False, "held item"),
     "recent":  (lambda r: r.get("id") or 0, True, "newest"),
     "slot":    (lambda r: r.get("box_slot") or 0, False, "box slot"),
 }
 SORT_LABELS_ES = {"level": "nivel", "dex": "número de Pokédex", "name": "nombre", "nature": "naturaleza",
                   "ability": "habilidad", "iv": "total de IV", "ev": "total de EV", "shiny": "shiny", "recent": "más recientes",
+                  "item": "objeto equipado",
                   "slot": "espacio de caja"}
 SORT_ALIASES = {
     "lvl": "level", "lv": "level", "nivel": "level", "nv": "level",
@@ -62,7 +66,13 @@ SORT_ALIASES = {
     "new": "recent", "newest": "recent", "latest": "recent", "reciente": "recent", "recientes": "recent", "nuevo": "recent",
     "nuevos": "recent",
     "box": "slot", "caja": "slot", "espacio": "slot",
+    "objeto": "item", "items": "item", "held": "item",
 }
+
+
+def held_name(row):
+    from pokebot.items import item_name
+    return item_name(row.get("held_item")).lower() if row.get("held_item") else ""
 
 
 def sort_key_of(word):
@@ -72,6 +82,9 @@ def sort_key_of(word):
 
 SHINY_WORDS = {"shiny", "shinies", "brillante", "brillantes", "shinys"}
 LEGENDARY_WORDS = {"legendary", "legendaries", "legend", "legendario", "legendarios", "legendarias"}
+HELD_WORDS = {"item", "items", "held", "objeto", "objetos", "equipado", "equipados"}
+NO_HELD_WORDS = {"noitem", "no-item", "sinobjeto", "sin-objeto", "unheld"}
+ITEM_PREFIXES = ("item:", "objeto:", "held:")
 
 
 @dataclass
@@ -82,13 +95,16 @@ class BoxFilter:
     numbers: set = field(default_factory=set)         # Pokedex numbers (any may match, together with the names)
     shiny: bool = False
     legendary: bool = False
+    held: bool = None                                 # True: holding something, False: holding nothing, None: either
+    item: str = None                                  # part of a held item's name ("leftovers", "orb")
     sort: str = None                                  # key of SORTS, or None for the Box Slot order
     descending: bool = None                           # None = that sort's natural direction
     bad_sort: str = None                              # the text of an unknown sort, to tell the player
 
     @property
     def active(self):
-        return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary)
+        return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
+                    or self.held is not None or self.item)
 
     def describe(self):
         parts = []
@@ -100,6 +116,10 @@ class BoxFilter:
             parts.append("shiny")
         if self.legendary:
             parts.append("legendary")
+        if self.item:
+            parts.append(f"holding {self.item}")
+        elif self.held is not None:
+            parts.append("holding an item" if self.held else "no item")
         return " | ".join(parts)
 
     @property
@@ -113,7 +133,7 @@ class BoxFilter:
         es = lang == "es"
         label = SORT_LABELS_ES[self.sort] if es else SORTS[self.sort][2]
         down = self.sort_descending
-        if self.sort in ("name", "nature", "ability"):
+        if self.sort in ("name", "nature", "ability", "item"):
             direction = "Z-A" if down else "A-Z"
         elif self.sort in ("shiny", "recent"):
             direction = ("primero" if down else "al final") if es else ("shown first" if down else "shown last")
@@ -131,6 +151,19 @@ def parse_box_args(text):
         words, negate = [], False
         for tok in group.split():
             low = tok.lower()
+            if low.startswith(ITEM_PREFIXES):
+                wanted = normalize_name(low.split(":", 1)[1])
+                if wanted:
+                    flt.item = wanted
+                else:
+                    flt.held = True
+                continue
+            if low in HELD_WORDS:
+                flt.held = True
+                continue
+            if low in NO_HELD_WORDS:
+                flt.held = False
+                continue
             if low.startswith(SORT_PREFIXES):
                 key, _, direction = low.split(":", 1)[1].partition(":")
                 flt.sort = sort_key_of(key) if key else None
@@ -166,6 +199,11 @@ def matches(row, flt):
     if flt.shiny and not row["shiny"]:
         return False
     if flt.legendary and row["pokemon_id"] not in ALL_LEGENDARY_MYTHICAL_SET:
+        return False
+    held = row.get("held_item")
+    if flt.held is not None and bool(held) != flt.held:
+        return False
+    if flt.item and not (held and (flt.item in held or flt.item in normalize_name(held_name(row)))):
         return False
     if any(term in name for term in flt.exclude):
         return False

@@ -45,7 +45,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, legendary, sort:level…",
+    noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, legendario, objeto, objeto:leftovers, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -99,7 +99,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, legendary, sort:level…",
+    noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, legendary, item, item:leftovers, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -206,6 +206,7 @@ async function login() {
 // ---------------------------------------------------------------------------------------------- pieces
 const chip = (type) => `<span class="chip" style="background:${TYPE_COLORS[type] || "#777"}">${esc(type)}</span>`;
 const gender = (g) => (g === "♂" || g === "M") ? `<span style="color:#6ea8ff">♂</span>` : (g === "♀" || g === "F") ? `<span style="color:#ff85b4">♀</span>` : "";
+const heldIcon = (m) => m.item ? `<img class="held" src="${esc(m.item_icon || "")}" alt="" title="${esc(m.item)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'held held-dot',title:this.title,textContent:'🎒'}))">` : "";
 const sprite = (url, cls = "") => url ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy">` : `<img class="${cls}" alt="">`;
 
 function monCard(p) {
@@ -213,7 +214,7 @@ function monCard(p) {
   return `<button class="card mon" data-id="${p.id}">${sprite(p.sprite)}
     <div class="info"><div class="name">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
     <div class="muted" style="font-size:13px">${lvl}</div>
-    <div class="row" style="margin-top:4px">${p.types.map(chip).join("")}${p.item ? `<span class="tag">${esc(p.item)}</span>` : ""}</div></div></button>`;
+    <div class="row" style="margin-top:4px">${p.types.map(chip).join("")}${p.item ? `<span class="tag item-tag">${p.item_icon ? `<img src="${esc(p.item_icon)}" alt="">` : ""}${esc(p.item)}</span>` : ""}</div></div></button>`;
 }
 
 function bindMons(root) {
@@ -294,7 +295,7 @@ async function loadBox() {
   if (!data.matching) { body.innerHTML = `<div class="center">${t("noMatch")}</div>`; return; }
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
-      <button class="card cell" data-id="${m.id}">${sprite(m.sprite)}
+      <button class="card cell" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
         <div class="n">${esc(m.name)} ${m.shiny ? "★" : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>

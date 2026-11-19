@@ -91,4 +91,25 @@ run(view.first_btn.callback(Inter(61)))
 assert view.page == 0
 other = Inter(99); run(view.last_btn.callback(other))
 assert view.page == 0 and other.edited[0][0] == "refused"   # someone else's box: nothing moves
+# ---- held items: filter (any / none / which one, English or Spanish words), sort, and the line in !box ----
+from pokebot.boxfilter import matches
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = 61 AND box_slot = 2")
+    c.execute("UPDATE pokedex SET held_item = 'life-orb' WHERE user_id = 61 AND box_slot = 3")
+    c.execute("UPDATE pokedex SET held_item = 'pikanium-z' WHERE user_id = 61 AND box_slot = 4")
+    rows = c.execute("SELECT * FROM pokedex WHERE user_id = 61").fetchall()
+found = lambda text: sorted(r["box_slot"] for r in rows if matches(r, parse_box_args(text)))
+assert found("item") == [2, 3, 4] and found("objeto") == [2, 3, 4]
+assert found("noitem") == [1] and found("sinobjeto") == [1]
+assert found("item:leftovers") == [2] and found("objeto:orb") == [3] and found("item:life-orb") == [3]
+assert found("item:pikanium") == [4] and found("item:nothing-like-this") == []
+assert found("pikachu item") == [4] and parse_box_args("item:orb").describe() == "holding orb"
+assert [r["box_slot"] for r in sort_rows(rows, parse_box_args("sort:item"))] == [2, 3, 4, 1]   # A-Z, nothing held last
+assert parse_box_args("orden:objeto").sort == "item"
+from pokebot.items import item_icon_url
+assert item_icon_url("leftovers").endswith("/items/leftovers.png") and item_icon_url("pikanium-z").endswith("/pikanium-z--held.png")
+lines = BoxView(61, "boxer", sort_rows(rows, parse_box_args(""))).make_embed().description or ""
+lines += " ".join(f.value for f in BoxView(61, "boxer", sort_rows(rows, parse_box_args(""))).make_embed().fields)
+assert "🎒 Leftovers" in lines and "🎒 Life Orb" in lines, lines
+print("held items ok")
 print("BOX TESTS PASSED")

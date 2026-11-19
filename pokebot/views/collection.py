@@ -6,6 +6,7 @@ import math
 
 import discord
 
+from pokebot.items import item_name
 from pokebot.i18n import LocalizedView, clamp_text, current_lang
 from pokebot.builder import gender_tag, move_line, shown_name
 
@@ -55,6 +56,7 @@ class BoxView(LocalizedView):
             f"{' [SHINY]' if r['shiny'] else ''} "
             f"| Lvl {r['level']}"
             f" | {r['nature']} | {r['ability'] or 'Unknown'}{' [HA]' if r['is_hidden_ability'] else ''}"
+            f"{' | 🎒 ' + item_name(r['held_item']) if r.get('held_item') else ''}"
             for i, r in enumerate(
                 chunk,
                 start=self.page * self.PER_PAGE + 1

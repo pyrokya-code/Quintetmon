@@ -80,8 +80,9 @@ async def party(ctx):
 @bot.hybrid_command(name="box", aliases=["storage"])
 async def box(ctx, *, args: str = None):
     """Browse your Storage Box: `!box [page] [filters] [sort:<order>]`. Filters: species names or `#dex` numbers (comma
-    separated), `-name` to exclude, `shiny`, `legendary`. Orders: level, dex, name, nature, ability, iv, ev, shiny, recent
-    (add `:asc` or `:desc` to flip it). Examples: `!box pikachu`, `!box #25`, `!box shiny`, `!box sort:level`, `!box sort:iv 2`."""
+    separated), `-name` to exclude, `shiny`, `legendary`, `item` / `noitem` / `item:leftovers` (held items). Orders: level,
+    dex, name, nature, ability, iv, ev, shiny, item, recent (add `:asc` or `:desc` to flip it). Examples: `!box pikachu`,
+    `!box #25`, `!box shiny`, `!box item:orb`, `!box sort:level`, `!box sort:iv 2`."""
     flt = parse_box_args(args)
     if flt.bad_sort:
         await ctx.send(f"I can't sort by **{flt.bad_sort}**. Orders: {', '.join(f'`{k}`' for k in SORTS if k != 'slot')} "
@@ -90,7 +91,7 @@ async def box(ctx, *, args: str = None):
     with db() as conn:
         rows = conn.execute(
             "SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, is_hidden_ability, gender, "
-            "ivs, evs FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL ORDER BY box_slot ASC",
+            "ivs, evs, held_item FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL ORDER BY box_slot ASC",
             (ctx.author.id,)
         ).fetchall()
 
