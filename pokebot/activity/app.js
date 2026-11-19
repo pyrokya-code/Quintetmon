@@ -633,7 +633,8 @@ async function pollPlay() {
   // what the other player did shows up by itself (a battle turn, an accepted challenge, a trade offer)
   if (!state.playing || nextTimer || document.hidden || !$("#sheet").classList.contains("hidden")) return;
   const st = await api("/api/play/state").catch(() => null);
-  if (st && state.playing && playSignature(st) !== state.playing) renderPlay(st);
+  if (!st || !st.main || nextTimer) return;            // a refresh never takes the player out of their battle
+  if (state.playing && playSignature(st) !== state.playing) renderPlay(st);
 }
 
 async function lobbyPing() {
@@ -797,6 +798,7 @@ function bindPlay(root, msg) {
 }
 
 let nextTimer = null;
+const NEXT_DELAY = 3000;                     // the pause between battles while exploring / in the tower
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
 function renderPlay(st) {
@@ -818,7 +820,11 @@ function renderPlay(st) {
   bindPlay($("#view"), st.main);
   if (st.main.trade_open) $("#vs-offer").onclick = offerPokemon;
   if (st.next) {
-    nextTimer = setTimeout(async () => { nextTimer = null; renderPlay(await api("/api/play/next", { method: "POST" })); }, 1800);
+    nextTimer = setTimeout(async () => {             // stays set until the next battle is here: no refresh in between
+      const next = await api("/api/play/next", { method: "POST" }).catch(() => null);
+      nextTimer = null;
+      if (next) renderPlay(next);
+    }, NEXT_DELAY);
     $("#play-stop").onclick = async () => { cancelNext(); renderPlay(await api("/api/play/stop", { method: "POST" })); };
   } else if (done) $("#play-back").onclick = menu;
   if (st.panel) {
