@@ -235,7 +235,7 @@ async function showProfile() {
       <div class="card stat"><div class="k">${t("coins")}</div><div class="v">${me.coins.toLocaleString()}</div></div>
       <div class="card stat"><div class="k">${t("rank")}</div><div class="v">${me.rank.rating}</div><div class="muted">${esc(me.rank.tier)}</div></div>
       <div class="card stat"><div class="k">${t("record")}</div><div class="v">${me.rank.wins}-${me.rank.losses}</div><div class="muted">PvP ${me.pvp.wins}-${me.pvp.losses}</div></div>
-      <div class="card stat"><div class="k">${t("badges")}</div><div class="v">${me.badges}/8</div><div class="muted">${t("wildCap")} ${me.wild_ceiling}</div></div>
+      <div class="card stat"><div class="k">${t("badges")}</div><div class="v">${me.badges}/${me.badges_total}</div><div class="muted">${t("wildCap")} ${me.wild_ceiling}</div></div>
       <div class="card stat"><div class="k">${t("species")}</div><div class="v">${me.counts.species}</div></div>
     </div>
     <h2>${t("party")}</h2><div class="grid party" id="profile-party"><div class="muted">${t("loading")}</div></div>
