@@ -202,6 +202,16 @@ def forced_move(p):
     return next((m for m in p["moves"] if m["slug"] == slug), None)
 
 
+def is_locked_in(p):
+    """True while the Pokemon is in the middle of a move that takes it over for several turns (the second turn of Fly /
+    Dig / Solar Beam..., an Outrage rampage). Like in the games, it can't do anything else then: no switching, no items,
+    no Poke Balls."""
+    return bool(p.get("charging") or p.get("rampage"))
+
+
+LOCKED_TEXT = "**{0}** is in the middle of its move and can't do anything else!"
+
+
 def locked_move(p, move):
     """The move `p` really uses this turn: its choice, or the move it is locked into (charging, Outrage, Encore). A Z-Move
     escapes Encore; charging and rampaging still lock it."""

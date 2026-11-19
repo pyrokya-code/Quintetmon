@@ -39,7 +39,7 @@ from pokebot.engine.core import (
     terastallize,
 )
 from pokebot.engine.damage import effective_speed
-from pokebot.engine.restrictions import apply_hazards, locked_move, usable_moves, z_base_moves
+from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, is_locked_in, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 from pokebot.gamedata import TYPE_BUTTON_STYLES
@@ -215,7 +215,7 @@ class SidePanel(LocalizedView):
                 self.button("Z-Move: ON" if b.z_armed[s] else "Z-Move",
                             discord.ButtonStyle.primary if b.z_armed[s] else discord.ButtonStyle.secondary,
                             b.make_toggle_callback(s, turn, "z"), 2)
-            options = b.switch_options(s)
+            options = b.switch_options(s) if not is_locked_in(p) else []     # mid Fly / Dig / Outrage: no switching
             if options:
                 select = discord.ui.Select(placeholder="Switch Pokemon", options=options, row=3)
                 select.callback = b.make_switch_callback(s, turn)
@@ -313,7 +313,7 @@ class PvPBattleView(LocalizedView):
     def mega_available(self, side_name):
         p = self.mon(side_name)                 # Ultra Burst is its own thing: it doesn't need (or use up) the Mega
         return (not self.mega_used[side_name] or is_ultra_burst(p)) and not self.awaiting and not self.preview \
-            and can_mega(p)
+            and can_mega(p) and not is_locked_in(p)
 
     def speed_order(self):
         speeds = {s: effective_speed(self.mon(s), self.field) for s in SIDES}
@@ -325,7 +325,8 @@ class PvPBattleView(LocalizedView):
     # The battle is in DMs, so nothing has to be hidden: each trainer's message carries their moves, the Mega / Tera
     # toggles, a switch menu and Forfeit (SidePanel). Both panels are rebuilt after every change.
     def tera_available(self, side_name):
-        return not self.tera_used[side_name] and not self.awaiting and not self.preview and can_tera(self.mon(side_name))
+        return not self.tera_used[side_name] and not self.awaiting and not self.preview and can_tera(self.mon(side_name)) \
+            and not is_locked_in(self.mon(side_name))
 
     def z_available(self, side_name):
         p = self.mon(side_name)
@@ -441,6 +442,9 @@ class PvPBattleView(LocalizedView):
                     return
                 if idx == self.active[s] or target["current_hp"] <= 0:
                     await interaction.response.send_message("That Pokemon can't battle.")
+                    return
+                if s not in self.awaiting and is_locked_in(self.mon(s)):
+                    await interaction.response.send_message(LOCKED_TEXT.format(self.mon(s)["name"]))
                     return
                 if s in self.awaiting:                        # replacement after a faint / pivot
                     if s in self.pending_choice:
