@@ -1,5 +1,6 @@
-"""The Discord Activity's API (served by web.py under /api): login through Discord, then read-only views of the
-trainer's profile, party, Storage Box, a Pokemon's details and badges. Phase 1 changes nothing in the game.
+"""The Discord Activity's API (served by web.py under /api): login through Discord, the trainer's profile, party,
+Storage Box, a Pokemon's details, badges, shop and bag; actions (activity_actions.py), battles (activity_play.py),
+versus (activity_versus.py), the Pokedex, moves and ranking.
 
 Login: the Activity asks Discord for an OAuth2 code (Embedded App SDK `authorize`), sends it to POST /api/token, and this
 module trades it for an access token with the bot's client secret (DISCORD_CLIENT_SECRET in .env), asks Discord who the
@@ -35,6 +36,7 @@ SESSIONS = {}                                   # session token -> (user_id, exp
 SPRITE_PREFIX = "https://raw.githubusercontent.com/PokeAPI/sprites/"
 SPRITE_CACHE = OrderedDict()
 SPRITE_CACHE_MAX = 400
+SPRITE_MAX_BYTES = 2 * 1024 * 1024
 BOX_PAGE = 30
 DISCORD_API = "https://discord.com/api/v10"
 
@@ -262,7 +264,8 @@ async def badges(request, user_id):
 
 async def sprite(request):
     url = request.query.get("u", "")
-    if not url.startswith(SPRITE_PREFIX) or ".." in url:
+    # PokeAPI's sprites only: no way out of that folder (no "..", nor an encoded one, nor backslashes)
+    if not url.startswith(SPRITE_PREFIX) or ".." in url or "%" in url or "\\" in url or "?" in url or "#" in url:
         return web.Response(status=404)
     data = SPRITE_CACHE.get(url)
     if data is None:
@@ -270,14 +273,20 @@ async def sprite(request):
         async with session.get(url) as r:
             if r.status != 200:
                 return web.Response(status=404)
-            data = await r.read()
+            data = bytearray()
+            async for chunk in r.content.iter_chunked(1 << 16):
+                data += chunk
+                if len(data) > SPRITE_MAX_BYTES:            # sprites are a few KB; anything this big isn't one
+                    return web.Response(status=404)
+            data = bytes(data)
         SPRITE_CACHE[url] = data
         while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
             SPRITE_CACHE.popitem(last=False)
     else:
         SPRITE_CACHE.move_to_end(url)
     ctype = "image/gif" if url.endswith(".gif") else "image/png"
-    return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
+    return web.Response(body=data, content_type=ctype,
+                        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
 
 
 def lang_of(user_id):

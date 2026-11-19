@@ -1,8 +1,10 @@
-// Quintetmon's Discord Activity.
-// Phase 1: profile, party, Storage Box and badges. Phase 2: shop, bag, and acting on Pokemon (items, moves between the
-// box and the party, battle level, nickname), daily and vote rewards. Every action runs the bot's own command on the
-// server (activity_actions.py), so the rules and messages are the commands' own. Phase 3: battles - the Activity shows
-// and drives the bot's own battle screens (activity_play.py): picture, log, buttons and menus.
+// Quintetmon's Discord Activity: the whole game with buttons.
+// Profile, party, Storage Box, badges, shop, bag and everything done to a Pokemon (items, box / party moves, battle
+// level, nickname, moves, evolving, forms, releasing): every action runs the bot's own command on the server
+// (activity_actions.py), so the rules and messages are the commands' own. Battles (wild, exploring and the EV Tower on
+// repeat, legendaries, boss, gyms): the Activity shows and drives the bot's own battle screens (activity_play.py).
+// Versus: challenges, trades and ranked with other players (activity_versus.py). Also: registering and the starter,
+// the Pokedex, training (EVs / IVs) and settings.
 // Inside Discord it logs in with the Embedded App SDK; on localhost, ?dev=<user id> uses the test login (only when the
 // bot runs with WEB_DEV_LOGIN=1).
 
@@ -21,7 +23,6 @@ const TEXT = {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Tienda", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
-    notRegistered: "Todavía no tenés entrenador. Usá !starter en Discord para empezar.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
     vsSearch: "Buscar rival", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
@@ -76,7 +77,6 @@ const TEXT = {
     profile: "Profile", party: "Party", box: "Box", shop: "Shop", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
-    notRegistered: "You don't have a trainer yet. Use !starter in Discord to begin.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
     vsSearch: "Find an opponent", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",

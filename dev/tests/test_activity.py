@@ -88,6 +88,8 @@ _, b = call(A.badges, session=ses)
 assert [x["key"] for x in b["badges"] if x["won"]] == ["brock"] and len(b["badges"]) == 8
 assert run(A.sprite(Req(query={"u": "https://evil.example/x.png"}))).status == 404
 assert run(A.sprite(Req(query={"u": A.SPRITE_PREFIX + "../../x"}))).status == 404
+for sneaky in ("%2e%2e/%2e%2e/x.png", "..%2fx.png", "a\\..\\x.png", "x.png?u=https://evil", "x.png#frag"):
+    assert run(A.sprite(Req(query={"u": A.SPRITE_PREFIX + sneaky}))).status == 404, sneaky
 print("phase 1 ok")
 
 # ---- phase 2: actions run the commands themselves, with their rules and messages ----
@@ -165,7 +167,7 @@ print("rules ok")
 
 before = coins()
 status, msgs = do(action="daily")
-assert coins() == before + 10_000 and "fight it with `!daily` in Discord" in msgs[0], msgs
+assert coins() == before + 10_000 and "or with `!daily` in Discord" in msgs[0], msgs
 status, msgs = do(action="daily")
 assert msgs[0].startswith("You already claimed your daily reward") and coins() == before + 10_000
 assert call(A.me, session=ses)[1]["daily_next"] > 0
