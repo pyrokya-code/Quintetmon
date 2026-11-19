@@ -34,6 +34,7 @@ FEATURE_MODULES = (
     "pokebot.cmds.boss",
     "pokebot.cmds.gyms",
     "pokebot.legendary",
+    "pokebot.welcome",                 # the first message in a new server
 )
 
 
