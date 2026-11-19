@@ -36,6 +36,22 @@ draw = R.ImageDraw.Draw(Image.new("RGBA", (10, 10)), "RGBA")
 assert R.box_layout(draw, R.StatBox(foe, False, ability=True))[0] == R.box_layout(draw, R.StatBox(foe, False))[0] + 16
 print("visibility ok")
 
+# a Hidden Ability is marked "(HA)" in the box, while it is still the Pokemon's own one
+def box_texts(poke, **kw):
+    img = Image.new("RGBA", (400, 300)); d = R.ImageDraw.Draw(img, "RGBA"); said = []
+    real = d.text
+    d.text = lambda xy, text, *a, **k: (said.append(text), real(xy, text, *a, **k))[1]
+    box = R.StatBox(poke, **kw); R.draw_statbox(d, 0, 0, box, R.box_layout(d, box))
+    return said
+ha = run(build_pokemon("pikachu", level=50, ability="Lightning Rod", is_hidden_ability=True))
+assert any(t.startswith("Lightning Rod (HA)") for t in box_texts(ha, details=True)), box_texts(ha, details=True)
+assert any(t == "Lightning Rod (HA)" for t in box_texts(ha, details=False, ability=True))       # the rival's too
+ha["ability"] = "Static"                                                          # e.g. after Skill Swap / Trace
+assert not any("(HA)" in t for t in box_texts(ha, details=True))
+plain = run(build_pokemon("pikachu", level=50, ability="Static", is_hidden_ability=False))
+assert not any("(HA)" in t for t in box_texts(plain, details=True))
+print("hidden ability ok")
+
 # everything at once: it renders and every piece of text is drawn
 f = new_field([me, run(build_pokemon("gengar", level=50))], foe)
 f["parties"]["opp"] = [foe, run(build_pokemon("alakazam", level=50))]

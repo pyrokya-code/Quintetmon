@@ -313,6 +313,8 @@ def draw_statbox(draw, x, y, box, layout):
     ry = y + 56
     if box.ability:
         text = poke.get("ability") or "-"
+        if poke.get("is_hidden_ability") and poke.get("ability") and poke.get("ability") == poke.get("original_ability"):
+            text += " (HA)"                                  # its own Hidden Ability (not one gained by Trace, a Mega...)
         if poke.get("ability_suppressed"):
             text += " (off)"
         if box.details:
