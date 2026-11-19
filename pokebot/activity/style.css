@@ -181,3 +181,11 @@ main:has(.play .pbody) { max-width: 1240px; }
   .play .comps { gap: 6px; }
   .play .crow { gap: 6px; }
 }
+
+/* held items: a small icon on the Pokemon in the box, and next to the item's name on party cards */
+.cell-pic { position: relative; display: inline-block; }
+.cell .held { position: absolute; right: -4px; bottom: -2px; width: 24px; height: 24px; image-rendering: pixelated;
+              background: var(--panel-2); border: 1px solid var(--line); border-radius: 50%; padding: 1px; }
+.cell .held-dot { display: grid; place-items: center; font-size: 13px; }
+.tag.item-tag { display: inline-flex; align-items: center; gap: 3px; }
+.tag.item-tag img { width: 18px; height: 18px; image-rendering: pixelated; margin: -2px 0; }

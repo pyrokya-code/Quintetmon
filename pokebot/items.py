@@ -295,6 +295,16 @@ def item_name(slug):
     return slug.replace("-", " ").title() if slug else "item"          # "light-ball" -> "Light Ball"
 
 
+ITEM_ICON_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/"
+
+
+def item_icon_url(slug):
+    """PokeAPI's small picture of a held item (Z-Crystals are stored there as '<name>--held')."""
+    if not slug:
+        return None
+    return f"{ITEM_ICON_BASE}{slug}--held.png" if slug.endswith("-z") else f"{ITEM_ICON_BASE}{slug}.png"
+
+
 def find_item_slug(text):
     """Resolves user-typed item text to a catalog slug, matching by slug or display name."""
     norm = normalize_name(text)

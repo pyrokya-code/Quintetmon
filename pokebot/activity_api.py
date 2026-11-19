@@ -28,7 +28,7 @@ from pokebot.gyms import GYMS, badges_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.i18n import get_pref, tr
-from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_name, shop_items
+from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_icon_url, item_name, shop_items
 
 SESSION_TTL = 12 * 3600
 SESSIONS = {}                                   # session token -> (user_id, expires_at, Discord name)
@@ -144,6 +144,7 @@ def pokemon_json(poke, row):
         "types": poke["types"], "gender": poke.get("gender"), "shiny": bool(poke.get("shiny")), "nature": poke["nature"],
         "ability": poke.get("ability"), "hidden_ability": bool(poke.get("is_hidden_ability")),
         "item": item_name(poke["held_item"]) if poke.get("held_item") else None, "tera_type": poke.get("tera_type"),
+        "item_icon": sprite_url(item_icon_url(poke.get("held_item"))),
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
         "moves": [{"name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
                    "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],
@@ -208,7 +209,7 @@ async def box(request, user_id):
     page = max(1, int(request.query.get("page", "1") or 1)) if str(request.query.get("page", "1")).isdigit() else 1
     with db() as conn:
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
-                            "is_hidden_ability, gender, ivs, evs FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
+                            "is_hidden_ability, gender, ivs, evs, held_item FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
     total = len(rows)
     if flt.active:
@@ -221,7 +222,9 @@ async def box(request, user_id):
         "total": total, "matching": len(rows), "page": page, "pages": pages,
         "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
                    "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
-                   "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"]))} for r in chunk],
+                   "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])),
+                   "item": item_name(r["held_item"]) if r["held_item"] else None,
+                   "item_icon": sprite_url(item_icon_url(r["held_item"]))} for r in chunk],
     })
 
 

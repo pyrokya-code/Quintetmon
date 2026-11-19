@@ -33,7 +33,7 @@ SHORT = {
     "profile": "Your trainer card: coins, Pokemon caught and trainer battle record.",
     "help": "Shows this list. `!help <command>` explains one command in detail.",
     "party": "Shows your party (slots 1-6).",
-    "box": "Browse your Storage Box: `!box [page] [filters] [sort:order]`. Filters: species names or `#dex` numbers (comma separated), `-name` to exclude, `shiny`, `legendary`. Orders: `level`, `dex`, `name`, `nature`, `ability`, `iv`, `ev`, `shiny`, `recent` (`:asc` / `:desc` flips it) - e.g. `!box shiny` or `!box sort:level`.",
+    "box": "Browse your Storage Box: `!box [page] [filters] [sort:order]`. Filters: species names or `#dex` numbers (comma separated), `-name` to exclude, `shiny`, `legendary`, `item` / `noitem` / `item:leftovers` (held items). Orders: `level`, `dex`, `name`, `nature`, `ability`, `iv`, `ev`, `shiny`, `item`, `recent` (`:asc` / `:desc` flips it) - e.g. `!box shiny`, `!box item:orb` or `!box sort:level`.",
     "info": "Summary card of a party Pokemon: `!info [slot 1-6]`.",
     "infobox": "Summary card of a boxed Pokemon: `!infobox <box slot>`.",
     "swap": "Swap a party Pokemon with a boxed one: `!swap <party slot> <box slot>`.",
