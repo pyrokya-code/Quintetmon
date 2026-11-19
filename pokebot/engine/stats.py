@@ -115,7 +115,7 @@ def level_from_exp(growth, exp, current_level=1):
 
 def calc_exp_yield(base_exp, wild_level, player_level):
     """Gen 5+ formula for a single participant in a wild battle."""
-    raw = (base_exp * wild_level) / 5
+    raw = (base_exp * 100) / 5
     return max(1, math.floor(raw*3) + 1)
 
 
