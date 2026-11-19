@@ -263,6 +263,7 @@ TEMPLATES = {
     ' (confirmed)': ' (confirmado)',
     '{0} offers{1}': '{0} ofrece{1}',
     '{0} offers': '{0} ofrece',
+    "**{0}** is in the middle of its move and can't do anything else!": '¡**{0}** está en medio de su movimiento y no puede hacer otra cosa!',
     '*nothing yet*': '*todavía nada*',
     'A trader has IV / nature / ability display turned off, so those stay hidden here.': 'Un participante tiene desactivada la vista de IV / naturaleza / habilidad, así que se mantienen ocultas aquí.',
     'The trade timed out.': 'El intercambio expiró.',

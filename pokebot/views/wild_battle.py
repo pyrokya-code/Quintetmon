@@ -44,7 +44,7 @@ from pokebot.engine.core import (
 from pokebot.engine.planner import best_action
 from pokebot.gyms import badge_count, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
-from pokebot.engine.restrictions import apply_hazards, forced_move, usable_moves, z_base_moves
+from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.turn import play_turn, resume_turn
 from pokebot.evs import add_evs
@@ -148,10 +148,10 @@ class BattleView(LocalizedView):
 
     def mega_available(self):
         p = self.player                         # Ultra Burst is its own thing: it doesn't need (or use up) the Mega
-        return (not self.mega_used or is_ultra_burst(p)) and not self.must_switch and can_mega(p)
+        return (not self.mega_used or is_ultra_burst(p)) and not self.must_switch and can_mega(p) and not is_locked_in(p)
 
     def tera_available(self):
-        return not self.tera_used and not self.must_switch and can_tera(self.player)
+        return not self.tera_used and not self.must_switch and can_tera(self.player) and not is_locked_in(self.player)
 
     def z_available(self):
         return not self.z_used and not self.must_switch and can_z(self.player, z_base_moves(self.player))
@@ -211,10 +211,12 @@ class BattleView(LocalizedView):
             self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
             return
         self.add_move_buttons()
-        if self.switch_options():
+        locked = is_locked_in(self.player)          # 2nd turn of Fly / Dig..., Outrage: only that move (or fleeing)
+        if self.switch_options() and not locked:
             self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 2)
-        self.public_button("Catch", discord.ButtonStyle.success, self.catch_callback, 3)
-        self.public_button("More Pokeballs", discord.ButtonStyle.success, self.open_more_balls, 3)
+        if not locked:
+            self.public_button("Catch", discord.ButtonStyle.success, self.catch_callback, 3)
+            self.public_button("More Pokeballs", discord.ButtonStyle.success, self.open_more_balls, 3)
         self.public_button("Flee", discord.ButtonStyle.danger, self.flee_callback, 3)
 
     # ---- menus: party, bag and ball lists (posted publicly under the battle) ------------------------------
@@ -241,6 +243,8 @@ class BattleView(LocalizedView):
     def build_ball_panel(self):
         if self.must_switch:
             return "Choose your replacement Pokemon first.", None
+        if is_locked_in(self.player):
+            return LOCKED_TEXT.format(self.player["name"]), None
         options = []
         for slug, qty in ball_choices(self.owner.id):
             if slug == FREE_BALL:                       # the plain Poke Ball is the Catch button
@@ -572,6 +576,10 @@ class BattleView(LocalizedView):
                 await interaction.followup.send("Choose your replacement Pokemon first." if self.must_switch
                                                 else "That's not a ball.")
                 return
+            if is_locked_in(self.player):           # no ball while it is up in the air / underground / rampaging
+                self.private_ids.discard(interaction.id)
+                await interaction.followup.send(LOCKED_TEXT.format(self.player["name"]))
+                return
             if ball_slug != FREE_BALL:
                 with db() as conn:
                     thrown = remove_item(conn, self.owner.id, ball_slug, 1)
@@ -627,6 +635,10 @@ class BattleView(LocalizedView):
                     await interaction.followup.send("That Pokemon can't battle.")
                     return
                 free = self.must_switch
+                if not free and is_locked_in(self.player):
+                    self.private_ids.discard(interaction.id)
+                    await interaction.followup.send(LOCKED_TEXT.format(self.player["name"]))
+                    return
                 if not free and is_trapped(self.player, self.opp):
                     self.private_ids.discard(interaction.id)
                     await interaction.followup.send("Your Pokemon is trapped and can't be switched out!")

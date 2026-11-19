@@ -22,7 +22,7 @@ from pokebot.engine.core import (
     FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, can_mega, mega_evolve, on_switch_out, refresh_gas, reset_volatile,
 )
 from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
-from pokebot.engine.restrictions import apply_hazards
+from pokebot.engine.restrictions import apply_hazards, is_locked_in
 from pokebot.engine.turn import resume_turn
 from pokebot.items import add_item, item_name
 from pokebot.views.wild_battle import BattleView
@@ -56,7 +56,7 @@ class BossBattleView(BattleView):
             self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
             return
         self.add_move_buttons()
-        if self.switch_options():
+        if self.switch_options() and not is_locked_in(self.player):       # mid Fly / Dig / Outrage: no switching
             self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 2)
         self.public_button("Give up", discord.ButtonStyle.danger, self.flee_callback, 3)
 

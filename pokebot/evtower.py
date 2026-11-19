@@ -25,6 +25,7 @@ from pokebot.builder import attach_forms, build_pokemon
 from pokebot.config import LOGGER
 from pokebot.engine.ai import describe_field, trim_log
 from pokebot.engine.core import apply_on_entry_abilities, refresh_gas
+from pokebot.engine.restrictions import is_locked_in
 from pokebot.engine.stats import TYPE_CHART, apply_stats, get_type_multiplier
 from pokebot.gamedata import MAX_EV_PER_STAT, MAX_EV_TOTAL, STAT_KEYS, STAT_LABELS
 from pokebot.movedata import CELEBRATE
@@ -149,7 +150,7 @@ class TowerBattleView(BattleView):
             self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
             return
         self.add_move_buttons()
-        if self.switch_options():
+        if self.switch_options() and not is_locked_in(self.player):       # mid Fly / Dig / Outrage: no switching
             self.public_button("Pokemon", discord.ButtonStyle.secondary, self.open_switch, 2)
         self.public_button("Leave tower", discord.ButtonStyle.danger, self.flee_callback, 3)
 

@@ -1,6 +1,8 @@
 """PP, nickname, ball picker / last move / last ball, always-working flee, legendary IVs, no !reveal."""
-import asyncio, json
+import asyncio
+import json
 from fakes import *
+import discord
 from discord.ext import commands as dcmds
 from pokebot.database import init_db, db
 init_db()
@@ -135,6 +137,46 @@ async def main():
         fl = next(i for i in (v2.children if v2.children else (v2.build_components() or v2.children)) if i.label == "Flee")
         await fl.callback(FakeInteraction(user)); assert v2.over and "You got away safely!" in v2.log, v2.log
     print("flee ok")
+
+    # ---- the 2nd turn of a two-turn move (Fly...): only that move (or fleeing); no Poke Balls / switching while immune
+    from pokebot.movedata import make_move
+    api.MOVE_CACHE["fly"] = make_move(slug="fly", name="Fly", power=90, type="Flying", two_turn=True, **{"class": "physical"})
+    me3 = await build_pokemon("pikachu", level=50, moves=["fly", "tackle"], db_id=1)
+    buddy = await build_pokemon("gengar", level=50, moves=["tackle"], db_id=2)
+    wild3 = await build_pokemon("hariyama", level=70, moves=["tackle"], db_id=None)
+    v3 = WB.BattleView(user, [me3, buddy], wild3, route_name="x"); v3.message = None; v3.build_components()
+    fly = next(i for i in v3.children if i.label.startswith("Fly"))
+    await fly.callback(FakeInteraction(user))
+    assert me3["charging"] == "fly" and me3["invulnerable"], (me3["charging"], v3.log)
+    labels = [i.label for i in v3.children]
+    assert not any(l in ("Catch", "More Pokeballs", "Pokemon") for l in labels) and "Flee" in labels, labels
+    assert [i.label.split(" (")[0] for i in v3.children if i.label != "Flee" and not i.disabled] == ["Fly"], labels
+    hp_before = wild3["current_hp"]
+    inter = FakeInteraction(user); await v3.catch_callback(inter)                   # an old Catch button still pressed
+    assert not v3.over and wild3["current_hp"] == hp_before and me3["charging"] == "fly"
+    assert "in the middle of its move" in str(inter.followup.sent), inter.followup.sent
+    content, panel = v3.build_ball_panel(); assert panel is None and "in the middle of its move" in content
+    sw = v3.make_switch_callback(v3.turn); inter = FakeInteraction(user); inter.data = {"values": ["1"]}
+    await sw(inter); assert v3.active == 0 and "in the middle of its move" in str(inter.followup.sent)
+    await next(i for i in v3.children if i.label.startswith("Fly")).callback(FakeInteraction(user))   # the attack lands
+    assert not me3["charging"] and "Catch" in [i.label for i in v3.children]
+    # ... and in trainer battles: no switching, Mega or Tera while it is up in the air
+    from pokebot.pvp import PvPBattleView
+    a_mon = await build_pokemon("pikachu", level=50, moves=["fly", "tackle"], db_id=1)
+    a_two = await build_pokemon("gengar", level=50, moves=["tackle"], db_id=2)
+    b_mon = await build_pokemon("hariyama", level=50, moves=["tackle"], db_id=3)
+    rival = Obj(id=78, name="Rival", display_name="Rival", mention="<@78>")
+    pv = PvPBattleView(user, rival, [a_mon, a_two], [b_mon]); pv.preview = False
+    pv.build_components()
+    assert any(isinstance(c, discord.ui.Select) for c in pv.panel("player").children)
+    a_mon["charging"], a_mon["invulnerable"] = "fly", "fly"
+    pv.build_components()
+    assert not any(isinstance(c, discord.ui.Select) for c in pv.panel("player").children)
+    assert not pv.tera_available("player") and not pv.mega_available("player")
+    inter = FakeInteraction(user); inter.data = {"values": ["1"]}
+    await pv.make_switch_callback("player", pv.turn)(inter)
+    assert pv.active["player"] == 0 and "in the middle of its move" in str(inter.response.sent), inter.response.sent
+    print("two-turn lock ok")
 
 asyncio.run(main())
 print("FEATURE TESTS PASSED")
