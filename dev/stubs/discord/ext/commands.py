@@ -29,6 +29,10 @@ class Bot:
     def event(self, fn): return fn
     def before_invoke(self, fn): self._before = fn; return fn
     def add_listener(self, fn, name=None): pass
+    def listen(self, name=None):
+        def deco(fn):
+            self.__dict__.setdefault("listeners", {}).setdefault(name or fn.__name__, []).append(fn); return fn
+        return deco
     def get_command(self, n): return self.all_commands.get(n)
     hybrid_command = command
 def check(pred):
