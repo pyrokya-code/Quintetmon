@@ -119,7 +119,7 @@ def ai_score(att, dfn, move, field):
             return 45 if hp > 0.6 and att["stat_stages"]["atk"] < 3 else 0
         if kind == "protect":
             return 25 if att.get("protect_count", 0) == 0 else 0
-        if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards"):
+        if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards", "heal-target"):     # heal-target: it would heal the foe
             return 0
         return _AI_SCORES.get(kind, 10)
     dmg, mult, _ = hit_damage(att, dfn, move, False, field)
@@ -137,8 +137,8 @@ def choose_ai_move(att, dfn, field):
         return options[0]
     scored = [(ai_score(att, dfn, m, field), m) for m in options]
     best_score, best = max(scored, key=lambda x: x[0])
-    if best_score <= 0:
-        return random.choice(options)
+    if best_score <= 0:                           # nothing useful: anything but healing the foe
+        return random.choice([m for m in options if m.get("effect") != "heal-target"] or options)
     if random.random() < 0.7:
         return best
     return random.choice([m for score, m in scored if score > 0] or options)

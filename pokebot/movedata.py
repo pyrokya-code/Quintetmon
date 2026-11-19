@@ -284,7 +284,7 @@ SLUG_EFFECTS = {
 
 
 # effects that are aimed at the opposing Pokemon (so Protect / accuracy / Substitute / immunities apply)
-FOE_KINDS = {"ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap"}
+FOE_KINDS = {"ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap", "heal-target"}
 
 
 SELF_VOLATILES = {"endure", "focus_energy"}

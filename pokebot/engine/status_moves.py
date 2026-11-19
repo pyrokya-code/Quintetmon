@@ -107,6 +107,17 @@ def _h_heal(att, dfn, move, log, field):
     return True
 
 
+def _h_heal_target(att, dfn, move, log, field):
+    """Heal Pulse / Floral Healing: they heal their target, which in a single battle is the opposing Pokemon."""
+    frac = move["arg"]
+    if move["slug"] == "floral-healing" and field.get("terrain") == "grassy":
+        frac = 2 / 3
+    if dfn["current_hp"] <= 0 or dfn["current_hp"] >= dfn["max_hp"]:
+        return False
+    heal_hp(dfn, max(1, int(dfn["max_hp"] * frac)), log, f"{dfn['label']} restored HP!")
+    return True
+
+
 def _h_rest(att, dfn, move, log, field):
     if att["current_hp"] >= att["max_hp"] or att["status"] == "slp" or ab(att) in ("insomnia", "vital-spirit", "comatose") \
             or (is_grounded(att) and field.get("terrain") in ("electric", "misty")):
@@ -418,7 +429,7 @@ def _h_court_change(att, dfn, move, log, field):
 
 
 STATUS_HANDLERS = {
-    "stats": _h_stats, "swagger": _h_swagger, "ailment": _h_ailment, "heal": _h_heal, "rest": _h_rest,
+    "stats": _h_stats, "swagger": _h_swagger, "ailment": _h_ailment, "heal": _h_heal, "heal-target": _h_heal_target, "rest": _h_rest,
     "protect": _h_protect, "weather": _h_weather, "terrain": _h_terrain, "screen": _h_screen, "field": _h_field,
     "hazard": _h_hazard, "clear-hazards": _h_clear_hazards, "substitute": _h_substitute,
     "belly-drum": _h_belly_drum, "ingrain": _h_flag("ingrain", "{} planted its roots!"),
