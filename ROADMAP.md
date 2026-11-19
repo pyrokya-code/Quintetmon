@@ -53,6 +53,26 @@ Showdown (pokepast.es), su nivel, sus monedas y su nombre. El que aparece cada d
 - Si se muestra la imagen del entrenador en el anuncio y en la vista previa del equipo. Mejor evitar arte oficial,
   igual que con el resto del bot.
 
+## 4. Base de datos más rápida (cuando haga falta)
+
+Hoy el bot usa **SQLite** (un archivo, `pokemon_bot.db`, en modo WAL). Para el tamaño actual alcanza y sobra, es simple
+y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
+
+**Cuándo hace falta (señales):**
+- Aparece `database is locked` en la consola, o los comandos tardan cuando hay mucha gente jugando a la vez.
+- El bot pasa a correr en **varios procesos** (por ejemplo, shards repartidos en varias máquinas, o el servidor web de
+  la Activity aparte del bot): SQLite es un archivo local y no se comparte bien entre procesos o máquinas.
+- Cientos de servidores con muchos combates y capturas por minuto.
+
+**Lo que ya ayuda:** todo pasa por `db()` en `pokebot/database.py`, así que hay un solo lugar donde cambiar la conexión.
+
+**Lo que habría que hacer:**
+- Elegir dónde alojar PostgreSQL (Altare, si lo ofrece, o un servicio aparte) y guardar la conexión en el `.env`.
+- Adaptar las consultas que son propias de SQLite (`INSERT OR REPLACE`, `INSERT OR IGNORE`, `PRAGMA`...) y los tipos.
+- Un script que copie todos los datos actuales de SQLite a PostgreSQL, probado antes con una copia.
+- Cambiar el backup diario por DM (hoy manda el archivo `.db`) por un volcado de PostgreSQL.
+- Correr todos los tests contra PostgreSQL antes de migrar el bot real.
+
 ## Orden recomendado
 
 1. **Primero las medallas y el Alto Mando:** la IA mejorada y los equipos competitivos se reutilizan en los otros dos.
