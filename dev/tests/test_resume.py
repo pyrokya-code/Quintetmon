@@ -144,6 +144,17 @@ async def main():
     p2.cancel_timer()
     print("pvp resume ok")
 
+    # ---- a trainer battle started in the Activity (no real channel) continues in Discord DMs after a restart ----
+    BS.drop_battle(p2); ACTIVE_BATTLES.clear(); dms[77].sent.clear(); dms[78].sent.clear()
+    pvp = PvPBattleView(user, foe_user, pa, pb)
+    pvp.message = Obj(id=4, channel=Obj(id=0))                    # the Activity's screen channel
+    BS.save_battle(pvp)
+    assert await BS.resume_battles(FakeBot({}, {77: user, 78: foe_user})) == 1
+    assert dms[77].sent and dms[78].sent and {77, 78} <= ACTIVE_BATTLES
+    dms[77].sent[0][1]["view"].battle.cancel_timer()
+    BS.drop_battle(dms[77].sent[0][1]["view"].battle); ACTIVE_BATTLES.clear()
+    print("activity pvp resume ok")
+
 
 BS.RESUME_PAUSE = 0
 run(main())

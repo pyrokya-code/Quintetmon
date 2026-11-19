@@ -12,7 +12,7 @@ from pokebot.database import db
 from pokebot.formchange import (
     FORMS, NORMAL_WORDS, form_slug, legal_moves, plan_form_change, remap_ability, species_forms,
 )
-from pokebot.ownership import party_target
+from pokebot.ownership import absorb_partner, find_fusion_partner, party_target, release_partner
 
 
 def split_form_args(text):
@@ -57,9 +57,27 @@ async def form_cmd(ctx, *, args: str = ""):
     moves = legal_moves(safe_json(row["moves"], []), new_base)
     if not moves:
         moves = [m["slug"] for m in await default_moves(new_base, row["level"] or 1)]
+    forms = species_forms(species)
+    old_need = (forms.get(current) or {}).get("needs") if current else None
+    new_need = (forms.get(target) or {}).get("needs") if target else None
+    back = taken = None
     with db() as conn:
+        if new_need:                                   # the partner leaves the party / box while they are fused
+            partner = find_fusion_partner(conn, ctx.author.id, new_need[0], row["id"])
+            if partner is None:
+                await ctx.send(f"**{row['pokemon_name']}** can only fuse with a **{new_need[1]}** you own.")
+                return
+        if old_need:                                   # unfusing (or switching fusions): the old partner comes back
+            back = release_partner(conn, ctx.author.id, row)
+        if new_need:
+            absorb_partner(conn, ctx.author.id, row["id"], partner)
+            taken = partner["nickname"] or partner["pokemon_name"]
         conn.execute("UPDATE pokedex SET form = ?, ability = ?, is_hidden_ability = ?, moves = ? WHERE id = ? AND user_id = ?",
                      (target, ability, int(hidden), json.dumps(moves), row["id"], ctx.author.id))
     await ctx.send(msg)
+    if back:
+        await ctx.send(f"**{back}** came back to your Storage Box.")
+    if taken:
+        await ctx.send(f"**{taken}** stays with it until you unfuse them (`!form normal`).")
     if normalize_name(ability) != normalize_name(row["ability"] or ""):
         await ctx.send(f"Its ability is now **{ability}**.")

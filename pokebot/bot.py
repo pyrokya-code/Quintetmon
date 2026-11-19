@@ -31,6 +31,8 @@ class PokeBot(commands.AutoShardedBot):
         self.web, self.tunnel = WebServer(), Tunnel()       # the Activity's web server, and the tunnel when configured
         await self.web.start()
         self.tunnel.start()
+        from pokebot.repairs import run_repairs
+        self.loop.create_task(run_repairs())               # one-time data fixes, in the background
 
     async def close(self):
         from pokebot.legendary import legend_announcer
