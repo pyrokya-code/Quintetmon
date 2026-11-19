@@ -484,7 +484,8 @@ async def routes(request, user_id):
 @need_user
 async def play_state(request, user_id):
     screen = play.screen_for(user_id, actions.trainer_name(user_id))
-    return web.json_response(play.state_json(screen, lang_of(user_id)))
+    async with screen.lock:              # never halfway through a press / the next battle (no battle shown for an instant)
+        return web.json_response(play.state_json(screen, lang_of(user_id)))
 
 
 @need_user
