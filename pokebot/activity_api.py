@@ -344,6 +344,7 @@ async def lobby(request, user_id):
     main = screen.main if screen is not None else None
     return web.json_response({
         "players": players, "invite": versus.pending_for(user_id), "in_battle": bool(screen and play.in_battle(screen)),
+        "pvp": bool(screen and play.in_battle(screen) and type(main.battle).__name__ in ("PvPBattleView", "RankedBattleView")),
         "main": {"id": main.id, "version": main.version} if main is not None and not main.deleted else None,
         "busy": versus.busy(user_id),
     })
