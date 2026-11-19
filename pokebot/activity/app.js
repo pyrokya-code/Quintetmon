@@ -811,9 +811,17 @@ function renderPlay(st) {
   const keepScroll = state.playing ? window.scrollY : 0;      // a press redraws the screen: stay where the player was
   const banner = $("#vs-banner");
   if (banner && st.in_battle && !st.main.shared) banner.remove();      // already looking at the battle
+  const wasPlaying = state.playing;
   state.playing = playSignature(st);
   const menu = () => (state.tab === "training" ? showTraining(true) : state.tab === "versus" ? showVersus(true) : showFight(true));
-  if (!st.main) { menu(); return; }
+  if (!st.main) {
+    if (wasPlaying && st.hunt && !st.checked) {   // mid-loop: look once more before leaving the battle screen
+      setTimeout(async () => { const again = await api("/api/play/state").catch(() => null);
+                               if (again) renderPlay({ ...again, checked: true }); else menu(); }, 900);
+      return;
+    }
+    menu(); return;
+  }
   const tower = st.hunt === "evtower";
   const done = !st.in_battle && !st.main.components.length;
   const foot = st.next
