@@ -67,8 +67,8 @@ const TEXT = {
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
-    legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
-    boss: "Jefe mundial", bossDesc: "Uno al día, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
+    legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
+    boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
   },
   en: {
@@ -121,8 +121,8 @@ const TEXT = {
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
-    legendaryDesc: "A different one every 3 hours, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
-    boss: "World boss", bossDesc: "One a day, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
+    legendaryDesc: "A different one every so often, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
+    boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
   },
 };

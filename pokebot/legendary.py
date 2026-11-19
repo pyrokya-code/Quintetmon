@@ -1,4 +1,4 @@
-"""Legendary spawns every 3 hours (!legendary, !legendchannel) and their announcer task."""
+"""Legendary spawns every LEGEND_INTERVAL (!legendary, !legendchannel) and their announcer task."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ class LegendaryView(LocalizedView):
 @commands.guild_only()
 @not_busy()
 async def legendary(ctx, *, slot: str = None):
-    """Your own legendary of this 3-hour window. You can fight it once: `!legendary [party slot]`."""
+    """Your own legendary for now (a new one comes regularly). You can fight it once: `!legendary [party slot]`."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
             await ctx.send("You must first choose a starter using `!starter <name>`.")
@@ -155,7 +155,8 @@ async def legendchannel(ctx, target: str = None):
         conn.execute("INSERT OR REPLACE INTO legend_channels (guild_id, channel_id, last_window) VALUES (?, ?, ?)",
                      (ctx.guild.id, channel.id, legend_window()))
     end = legend_window_end(legend_window())
-    await ctx.send(f"Legendary spawns will be announced in {channel.mention} every 3 hours. Next one <t:{end}:R>.")
+    hours = max(1, LEGEND_INTERVAL // 3600)             # follows LEGEND_INTERVAL if it ever changes
+    await ctx.send(f"Legendary spawns will be announced in {channel.mention} every {hours} hours. Next one <t:{end}:R>.")
 
 
 @tasks.loop(seconds=30)
