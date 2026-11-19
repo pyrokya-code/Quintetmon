@@ -16,37 +16,32 @@ from pokebot.i18n import lang_from_locale
 TEXT = {
     "en": {
         "title": "Thanks for adding Quintetmon!",
-        "intro": "A Pokemon adventure right here in Discord: catch, train and battle with your friends - wild battles, "
-                 "legendaries, world bosses, gyms, trainer battles and a global ranked ladder.",
+        "intro": "A Pokemon adventure right here in Discord: catch, train and battle with your friends.",
         "setup": ("1. Set up a channel (admins)",
-                  "Run `!legendchannel #channel` in the channel you want: every 3 hours a new **legendary** is announced "
-                  "there, and **world bosses** appear there too. Without it, nobody finds out when they show up!"),
+                  "Run `!legendchannel #channel` in the channel you want: that's where the bot announces "
+                  "**legendaries** and other special appearances. Without it, nobody finds out when they show up!"),
         "start": ("2. Start playing",
                   "`!register`, then `!starter <name>` to pick your first Pokemon (e.g. `!starter charmander`). "
                   "Then `!battle` or `!explore <type>` to find wild Pokemon. Slash commands (`/`) work too."),
         "activity": ("3. Play from the Activity",
                      "Prefer buttons to commands? Press the **Activities** button (the rocket) in a voice channel or a "
-                     "chat and open **Quintetmon**: your party, battles, exploring on repeat, the EV Tower, the shop, "
-                     "the Pokedex and battles or trades with whoever is there with you - no commands needed."),
+                     "chat and open **Quintetmon** to play with buttons, alone or with whoever is there with you."),
         "more": ("More", "`!help` lists every command. `!language es` switches to Spanish."),
         "footer": "Have fun!",
     },
     "es": {
         "title": "¡Gracias por agregar Quintetmon!",
-        "intro": "Una aventura Pokémon dentro de Discord: captura, entrena y combate con tus amigos. Combates salvajes, "
-                 "legendarios, jefes mundiales, gimnasios, combates entre entrenadores y ranked global.",
+        "intro": "Una aventura Pokémon dentro de Discord: captura, entrena y combate con tus amigos.",
         "setup": ("1. Configura un canal (administradores)",
-                  "Usa `!canallegendario #canal` en el canal que quieras: cada 3 horas se anuncia ahí un nuevo "
-                  "**legendario**, y también aparecen ahí los **jefes mundiales**. ¡Sin esto nadie se entera cuando "
-                  "aparecen!"),
+                  "Usa `!canallegendario #canal` en el canal que quieras: ahí el bot anuncia los **legendarios** y "
+                  "otras apariciones especiales. ¡Sin esto nadie se entera cuando aparecen!"),
         "start": ("2. Empieza a jugar",
                   "`!registrar` y después `!inicial <nombre>` para elegir tu primer Pokémon (p. ej. `!inicial "
                   "charmander`). Luego `!batalla` o `!explorar <tipo>` para buscar Pokémon salvajes. También "
                   "funcionan los comandos con `/`."),
         "activity": ("3. Juega desde la Actividad",
                      "¿Prefieres botones antes que comandos? Toca el botón de **Actividades** (el cohete) en un canal de "
-                     "voz o en un chat y abre **Quintetmon**: tu equipo, combates, exploración en bucle, la Torre EV, la "
-                     "tienda, la Pokédex y combates o intercambios con quien esté ahí contigo, sin escribir comandos."),
+                     "voz o en un chat y abre **Quintetmon** para jugar con botones, solo o con quien esté ahí contigo."),
         "more": ("Más", "`!ayuda` muestra todos los comandos. `!idioma en` cambia el bot a inglés."),
         "footer": "¡A divertirse!",
     },

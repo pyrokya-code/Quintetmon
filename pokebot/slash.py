@@ -72,8 +72,8 @@ ARGS_HELP = {
 DESCRIPTIONS = {
     "expshare": ("Exp. Share on or off: the rest of your party gets the same EXP", "Repartir Experiencia on u off: el resto del equipo recibe la misma EXP"),
     "help": ("Every command, or the details of one", "Todos los comandos, o los detalles de uno"),
-    "boss": ("The world boss: a level 100 trainer, once a day for 2 hours, one try each",
-             "El jefe mundial: un entrenador de nivel 100, una vez al día durante 2 horas, un intento cada uno"),
+    "boss": ("The world boss: a level 100 trainer that shows up every so often, one try each",
+             "El jefe mundial: un entrenador de nivel 100 que aparece cada cierto tiempo, un intento cada uno"),
     "ranked": ("Join the global ranked queue: any server, matched by rating", "Entra en la cola ranked global: cualquier servidor, emparejado por puntuación"),
 }
 SPANISH_PARAM_NAMES = {english: spanish for english, (spanish, _, _) in PARAMS.items()}
