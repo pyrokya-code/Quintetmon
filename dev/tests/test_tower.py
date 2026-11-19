@@ -60,6 +60,10 @@ async def main():
         await view.resolve(inter, log)
         assert me["current_hp"] >= hp_before, ("player was hurt!", floor, log)
     assert view.over and view.tower_index == 6, (view.over, view.tower_index)
+    # the screen shows the Pokemon's EVs of the tower's stat (and its total)
+    shown = {f.name: f.value for f in view.make_embed().fields}
+    assert shown[f"{me['name']}'s EVs"] == f"HP: **{me['evs']['hp']}/252** | Total: {sum(me['evs'].values())}/510", shown
+    assert me["evs"]["hp"] == 18
     with db() as c:
         row = c.execute("SELECT evs, exp, level, friendship FROM pokedex WHERE user_id = 42 AND id=?", (pid,)).fetchone()
     evs = json.loads(row["evs"]); print("saved EVs", evs, "exp", row["exp"], "friendship", row["friendship"])
