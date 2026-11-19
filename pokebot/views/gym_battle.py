@@ -42,11 +42,12 @@ class GymBattleView(BossBattleView):
             log.append(f"You won the rematch against {gym['name']}! You got {coins:,} coins and "
                        f"{', '.join(item_name(i) for i in items)}!")
             return
-        new = give_badge(self.owner.id, self.boss_key)
-        with db() as conn:
+        if not give_badge(self.owner.id, self.boss_key):      # already had it (e.g. a battle resumed after a restart)
+            log.append(f"You defeated Gym Leader {gym['name']} again!")
+            return
+        with db() as conn:                                    # the first win's coins come with the new badge, once
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
-        log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins"
-                   + (f" and the {gym['badge']}!" if new else "!"))
+        log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
 
     async def flee_callback(self, interaction):
         """Giving up ends the battle (a rematch try stays spent)."""

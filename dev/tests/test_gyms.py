@@ -118,6 +118,9 @@ log = []; battle.pay_victory(log)
 assert log == ["You defeated Gym Leader Brock! You got 10,000 coins and the Boulder Badge!"], log
 assert G.badges_of(60) == {"brock"} and G.badge_count(60) == 1
 with db() as c: assert c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 10_000
+log = []; battle.pay_victory(log)                        # the same first fight won again (e.g. resumed): no second payment
+assert log == ["You defeated Gym Leader Brock again!"], log
+with db() as c: assert c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 10_000
 print("first fight ok")
 
 # ---- the rematch: once a day, spent at the start, given back when the battle can't start ----

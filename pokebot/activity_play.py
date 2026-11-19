@@ -457,6 +457,8 @@ async def sweeper():
             await sweep()
             from pokebot.activity_versus import expire
             await expire()
+            from pokebot.activity_api import purge_sessions
+            purge_sessions()
         except Exception as e:
             LOGGER.warning("Activity sweeper: %s", e)
 

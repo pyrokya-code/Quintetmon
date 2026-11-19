@@ -993,6 +993,7 @@ TEMPLATES = {
     'You won the rematch against {0}! You got {1} coins and {2}!': '¡Ganaste la revancha contra {0}! ¡Recibiste {1} monedas y {2}!',
     'You defeated Gym Leader {0}! You got {1} coins and the {2}!': '¡Derrotaste al Líder de Gimnasio {0}! ¡Recibiste {1} monedas y la {2}!',
     'You defeated Gym Leader {0}! You got {1} coins!': '¡Derrotaste al Líder de Gimnasio {0}! ¡Recibiste {1} monedas!',
+    'You defeated Gym Leader {0} again!': '¡Volviste a derrotar al Líder de Gimnasio {0}!',
     "{0}'s badges: {1}/{2}": 'Medallas de {0}: {1}/{2}',
     'Effect': 'Efecto',
     'Wild Pokemon up to level {0}, and rare Pokemon appear more often with every badge.': 'Pokémon salvajes hasta nivel {0}, y los Pokémon raros aparecen más seguido con cada medalla.',
