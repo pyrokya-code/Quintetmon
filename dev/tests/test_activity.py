@@ -192,6 +192,30 @@ assert not ev().get("speed") and ev().get("attack") == 40, (msgs, ev())
 status, msgs = do(action="lower_evs", slot=1)                               # no stat: every EV
 assert not any(ev().values()), (msgs, ev())
 
+# ---- items from stored Pokemon: one box slot, several, or the whole box (the party isn't touched) ----
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = 80 AND box_slot = 1")
+    c.execute("UPDATE pokedex SET held_item = 'life-orb' WHERE user_id = 80 AND box_slot = 2")
+    c.execute("UPDATE pokedex SET held_item = 'choice-band' WHERE user_id = 80 AND box_slot = 3")
+    c.execute("UPDATE pokedex SET held_item = 'focus-sash' WHERE user_id = 80 AND slot = 1")
+bag = lambda slug: get_inventory(80).get(slug, 0)
+def holding(where):
+    with db() as c:
+        return c.execute(f"SELECT held_item FROM pokedex WHERE user_id = 80 AND {where}").fetchone()[0]
+before = {k: bag(k) for k in ("leftovers", "life-orb", "choice-band", "focus-sash")}
+status, msgs = do(action="unhold", box_slot=1)
+assert holding("box_slot = 1") is None and bag("leftovers") == before["leftovers"] + 1 and "Box Slot #1" in msgs[0], msgs
+status, msgs = do(action="unhold", box_slot=1)
+assert "None of those Pokemon is holding an item." in msgs[0], msgs
+status, msgs = do(action="unhold", box_all=True)
+assert holding("box_slot = 2") is None and holding("box_slot = 3") is None and "2 items" in msgs[0], msgs
+assert bag("life-orb") == before["life-orb"] + 1 and bag("choice-band") == before["choice-band"] + 1
+assert holding("slot = 1") == "focus-sash"                                   # the party keeps its items
+status, msgs = do(action="unhold", box_all=True)
+assert "No Pokemon in your Storage Box is holding an item." in msgs[0], msgs
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = 80 AND slot = 1")
+
 # ---- phase 4 ----
 # a new player registers with the name the session was opened with (Discord's), then needs a starter
 new = A.new_session(90, "Nova")

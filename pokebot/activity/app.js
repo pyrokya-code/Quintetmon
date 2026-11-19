@@ -62,7 +62,8 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerIv: "Bajar IV", lowerEvs: "Quitar EVs",
     lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
     lowerEvsTitle: "Quitar EVs de", lowerEvsHint: "Cuántos quitar", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
-    yes: "Sí", apply: "Aplicar", lowerTitle: "Bajar EVs e IVs", lowerDesc: "Gratis. Los IVs solo pueden bajar.",
+    yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
+    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Bajar EVs e IVs", lowerDesc: "Gratis. Los IVs solo pueden bajar.",
     towerHunting: "Torre en bucle: al terminar empieza otra. Toca «Salir de la torre» para terminar.", towerNext: "Preparando otra torre…",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
@@ -116,7 +117,8 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerIv: "Lower IV", lowerEvs: "Remove EVs",
     lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
     lowerEvsTitle: "Remove EVs from", lowerEvsHint: "How many to remove", lowerEvsAllConfirm: "Remove every EV from",
-    yes: "Yes", apply: "Apply", lowerTitle: "Lower EVs and IVs", lowerDesc: "Free. IVs can only go down.",
+    yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
+    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Lower EVs and IVs", lowerDesc: "Free. IVs can only go down.",
     towerHunting: "Tower on repeat: another one starts when it ends. Press «Leave tower» to stop.", towerNext: "Setting up another tower…",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
@@ -275,7 +277,8 @@ async function showParty() {
 
 async function showBox() {
   $("#view").innerHTML = `
-    <div class="toolbar"><input id="q" placeholder="${esc(t("search"))}" value="${esc(state.boxQuery)}"></div>
+    <div class="toolbar"><input id="q" placeholder="${esc(t("search"))}" value="${esc(state.boxQuery)}">
+      <button class="btn" id="box-unhold-all" title="${esc(t("unholdAllHint"))}">${t("unholdAll")}</button></div>
     <div id="box-body" class="muted">${t("loading")}</div>`;
   const input = $("#q");
   let timer;
@@ -283,6 +286,11 @@ async function showBox() {
     clearTimeout(timer);
     timer = setTimeout(() => { state.boxQuery = input.value; state.boxPage = 1; loadBox(); }, 300);
   });
+  $("#box-unhold-all").onclick = () => {
+    openSheet(`<h2 style="margin-top:0">${t("unholdAllConfirm")}</h2><p class="muted">${t("unholdAllHint")}</p>
+      <div class="row"><button class="btn primary" id="ua-yes">${t("unholdAll")}</button></div>`);
+    $("#ua-yes").onclick = async () => { closeSheet(); await act("unhold", { box_all: true }); loadBox(); };
+  };
   loadBox();
 }
 
@@ -417,7 +425,8 @@ async function openPokemon(id) {
         ${state.me.counts.party > p.slot ? `<button class="btn" id="a-down">${t("moveDown")}</button>` : ""}</div>
       <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
         <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
-    : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button></div>`;
+    : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
+        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}</div>`;
   openSheet(`
     <div class="detail-head">${sprite(p.sprite)}<div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
@@ -448,6 +457,7 @@ async function openPokemon(id) {
   on("#a-down", async () => { await act("reorder", { a: p.slot, b: p.slot + 1 }); refresh(); });
   on("#a-level-save", async () => { await act("set_level", { slot: p.slot, level: $("#a-level").value }); refresh(); });
   on("#a-level-off", async () => { await act("set_level", { slot: p.slot, level: "off" }); refresh(); });
+  on("#a-unhold-box", async () => { await act("unhold", { box_slot: p.box_slot }); refresh(); });
   on("#a-withdraw", async () => { await act("withdraw", { box_slot: p.box_slot }); closeSheet(); refreshView(); });
   on("#a-swap", () => pickPartyMon(async (slot) => { await act("swap", { party_slot: slot, box_slot: p.box_slot }); refreshView(); }));
   const where = inParty ? { slot: p.slot } : { box_slot: p.box_slot };

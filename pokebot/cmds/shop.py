@@ -231,7 +231,12 @@ async def hold(ctx, item: str, *, slot: str = None):
 @bot.hybrid_command(name="unhold", aliases=["takeitem"])
 @not_busy()
 async def unhold(ctx, *, slot: str = None):
-    """Removes a party Pokemon's held item and returns it to your bag."""
+    """Takes a held item back to your bag: `!unhold [party slot]`, or from stored Pokemon: `!unhold box 5`,
+    `!unhold box 3 7 12` or `!unhold box all`."""
+    words = (slot or "").replace(",", " ").split()
+    if words and words[0].lower() in BOX_WORDS:
+        await unhold_box(ctx, words[1:])
+        return
     row = await party_target(ctx, slot)
     if not row:
         return
@@ -243,6 +248,51 @@ async def unhold(ctx, *, slot: str = None):
         name = item_name(row["held_item"])
         conn.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = ?", (ctx.author.id, row["id"]))
     await ctx.send(f"Took the **{name}** back from **{row['pokemon_name']}**.")
+
+
+BOX_WORDS = {"box", "caja", "b"}
+EVERY_WORDS = {"all", "todo", "todos", "todas"}
+
+
+async def unhold_box(ctx, words):
+    """!unhold box <slots...> / !unhold box all: the held items of stored Pokemon go back to the bag."""
+    uid = ctx.author.id
+    if not words or not (all(w.isdigit() for w in words) or (len(words) == 1 and words[0].lower() in EVERY_WORDS)):
+        await ctx.send("Usage: `!unhold box <box slot> [more box slots...]` or `!unhold box all`.")
+        return
+    with db() as conn:
+        if words[0].lower() in EVERY_WORDS:
+            rows = conn.execute("SELECT id, box_slot, pokemon_name, held_item FROM pokedex WHERE user_id = ? AND "
+                                "box_slot IS NOT NULL AND held_item IS NOT NULL ORDER BY box_slot", (uid,)).fetchall()
+            if not rows:
+                await ctx.send("No Pokemon in your Storage Box is holding an item.")
+                return
+        else:
+            slots = list(dict.fromkeys(int(w) for w in words))
+            marks = ",".join("?" * len(slots))
+            found = {r["box_slot"]: r for r in conn.execute(
+                f"SELECT id, box_slot, pokemon_name, held_item FROM pokedex WHERE user_id = ? AND box_slot IN ({marks})",
+                (uid, *slots))}
+            missing = [s for s in slots if s not in found]
+            if missing:
+                await ctx.send(f"Nothing at Box Slot {', '.join(f'#{s}' for s in missing)}. Check `!box`.")
+                return
+            rows = [found[s] for s in slots if found[s]["held_item"]]
+            if not rows:
+                await ctx.send("None of those Pokemon is holding an item.")
+                return
+        for r in rows:
+            add_item(conn, uid, r["held_item"], 1)
+            conn.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = ?", (uid, r["id"]))
+    if len(rows) == 1:
+        r = rows[0]
+        await ctx.send(f"Took the **{item_name(r['held_item'])}** back from **{r['pokemon_name']}** (Box Slot #{r['box_slot']}).")
+        return
+    counts = {}
+    for r in rows:
+        counts[item_name(r["held_item"])] = counts.get(item_name(r["held_item"]), 0) + 1
+    listed = ", ".join(f"{n}x {name}" if n > 1 else name for name, n in counts.items())
+    await ctx.send(f"Took back **{len(rows)} items** from your Storage Box: {listed}.")
 
 
 async def use_training_item(ctx, slug, meta, rest):

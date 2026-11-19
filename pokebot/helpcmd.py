@@ -58,7 +58,7 @@ SHORT = {
     "buy": "Buy an item: `!buy leftovers` or `!buy adamant mint`.",
     "bag": "Your item inventory, grouped by category.",
     "hold": "Give a party Pokemon a held item: `!hold leftovers` or `!hold leftovers 3`.",
-    "unhold": "Take a Pokemon's held item back into your bag.",
+    "unhold": "Take a held item back into your bag: `!unhold [party slot]`, or from stored Pokemon: `!unhold box 5`, `!unhold box 3 7 12` or `!unhold box all`.",
     "battle": "Fight a wild Pokemon anywhere in the Wild Area. Its level stays near your party's average.",
     "explore": "Wild battle with Pokemon of one type only: `!explore fire` or `!explore water 2`.",
     "evtower": "EV Tower: faint six level 1 dummies that give 3 EVs each. `!evtower` lists the towers, `!evtower speed [party slot]` starts one.",
