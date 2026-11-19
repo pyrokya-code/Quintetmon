@@ -45,7 +45,7 @@ from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot.i18n import tr
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
-from pokebot.rendering import ARENA_THEMES, load_sprite, render_battle_scene, render_team_preview
+from pokebot.rendering import ARENA_THEMES, load_sprite, render_battle_scene, render_team_preview, reveal_abilities
 
 
 PVP_TURN_SECONDS = 120       # time each player gets to act every turn; whoever is idle forfeits
@@ -703,6 +703,7 @@ class PvPBattleView(LocalizedView):
         if self.preview:
             return await self.render_preview(viewer)
         mine, theirs = self.mon(viewer), self.mon(other_side(viewer))
+        reveal_abilities([mine, theirs], self.log)
         mine_v, theirs_v = {**mine, "label": plain_text(mine["label"])}, {**theirs, "label": plain_text(theirs["label"])}
         m_sprite, t_sprite = await asyncio.gather(load_sprite(mine["back_sprite"] or mine["front_sprite"]),
                                                   load_sprite(theirs["front_sprite"]))

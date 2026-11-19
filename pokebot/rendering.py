@@ -536,6 +536,18 @@ def draw_screens(img, field):
             img.alpha_composite(field_art.screen(kind, w, h), (x + 8 * i, y + 6 * i))
 
 
+def reveal_abilities(mons, lines):
+    """The rival's ability stays hidden until it shows itself, as in the games: a battle log line naming it
+    ("Gyarados's Intimidate...", "Gardevoir traced...") marks it as seen for the rest of the battle."""
+    for mon in mons:
+        if not mon or mon.get("ability_revealed") or not mon.get("ability"):
+            continue
+        label = mon.get("label") or mon.get("name") or ""
+        marks = (f"{label}'s {mon['ability']}", f"{label} traced ")
+        if any(m in line for line in lines or () for m in marks):
+            mon["ability_revealed"] = True
+
+
 def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, field=None):
     """Returns (BytesIO, extension): a GIF when a sprite is animated, otherwise a PNG."""
     field = field or new_field([player], opp)
@@ -548,7 +560,7 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
     draw = ImageDraw.Draw(hud, "RGBA")
     pvp = bool(field.get("pvp"))
     parties, sides = field.get("parties", {}), field.get("sides", {})
-    opp_box = StatBox(opp, False, ability=not pvp and not field.get("hide_foe"), party=parties.get("opp", ()),
+    opp_box = StatBox(opp, False, ability=not pvp and bool(opp.get("ability_revealed")), party=parties.get("opp", ()),
                       side=sides.get("opp"))
     pl_box = StatBox(player, not pvp, party=parties.get("player", ()), side=sides.get("player"), exp_pct=p_exp_pct)
     opp_l, pl_l = box_layout(draw, opp_box), box_layout(draw, pl_box)
