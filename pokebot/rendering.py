@@ -580,7 +580,11 @@ def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, f
 
     buf = io.BytesIO()
     if len(compiled) > 1:
-        compiled[0].save(buf, format="GIF", save_all=True, append_images=compiled[1:], duration=duration, loop=0, disposal=2)
+        # one palette for the whole animation, made from the first frame and reused for the others: Pillow would
+        # otherwise work out a new one for every frame, the slowest part of a battle picture by far
+        first = compiled[0].quantize(colors=256)
+        rest = [frame.quantize(palette=first, dither=Image.Dither.NONE) for frame in compiled[1:]]
+        first.save(buf, format="GIF", save_all=True, append_images=rest, duration=duration, loop=0, disposal=2)
         ext = "gif"
     else:
         compiled[0].save(buf, format="PNG")
