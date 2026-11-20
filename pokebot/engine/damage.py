@@ -26,7 +26,7 @@ from pokebot.engine.core import (
     wx,
 )
 from pokebot.engine.stats import TYPE_CHART, get_stage_multiplier, get_type_multiplier
-from pokebot.gamedata import PLATES
+from pokebot.gamedata import LEGEND_ORBS, PLATES
 
 MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
@@ -305,6 +305,9 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if att.get("charged") and mtype == "Electric":
         pm *= 2.0
     if TYPE_BOOST_ITEMS.get(it(att)) == mtype or PLATES.get(it(att)) == mtype:
+        pm *= 1.2
+    orb = LEGEND_ORBS.get(it(att))
+    if orb and normalize_name(att.get("species") or "") == orb[0] and mtype in orb[1]:     # Adamant / Lustrous / Griseous Orb
         pm *= 1.2
     if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
         pm *= 1.5
