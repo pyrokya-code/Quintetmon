@@ -387,8 +387,16 @@ async def _versus(request, user_id, starter):
         target = int(body.get("target"))
     except (TypeError, ValueError):
         return web.json_response({"notes": ["Bad request."]}, status=400)
-    status, data = await starter(user_id, actions.trainer_name(user_id), target, lang_of(user_id))
+    status, data = await starter(user_id, actions.trainer_name(user_id), target, lang_of(user_id),
+                                 remote=bool(body.get("remote")))
     return web.json_response(data, status=status)
+
+
+@need_user
+async def versus_find(request, user_id):
+    """Trainers by name, to invite someone who isn't in this Activity."""
+    from pokebot.activity_versus import find
+    return web.json_response({"players": find(user_id, request.query.get("q", ""))})
 
 
 @need_user
@@ -625,6 +633,7 @@ def add_routes(app):
     app.router.add_post("/api/lobby", lobby)
     app.router.add_post("/api/versus/challenge", versus_challenge)
     app.router.add_post("/api/versus/trade", versus_trade)
+    app.router.add_get("/api/versus/find", versus_find)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/dex", dex)
     app.router.add_get("/api/ability", ability)

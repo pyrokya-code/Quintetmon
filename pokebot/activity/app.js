@@ -24,7 +24,7 @@ const TEXT = {
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
-    vsSearch: "Buscar rival", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
+    vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
@@ -82,7 +82,7 @@ const TEXT = {
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
-    vsSearch: "Find an opponent", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
+    vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
@@ -751,8 +751,27 @@ async function showVersus(menu = false) {
     <div class="card fight"><div><div class="m">${t("vsRanked")} · <b>${r.me.rating}</b> <span class="muted">${esc(r.me.tier)}</span></div>
       <div class="d">${t("vsRankedDesc")}</div></div>
       <div class="row"><button class="btn primary" id="vs-ranked">${t("vsSearch")}</button></div></div>
-    <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div></div>`;
+    <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
+    <div class="card"><div class="m">${t("vsFar")}</div><div class="d muted" style="font-size:13px">${t("vsFarDesc")}</div>
+      <div class="toolbar" style="margin:8px 0 0"><input id="vs-q" placeholder="${t("vsFarHint")}" style="flex:1"><button class="btn" id="vs-find">${t("vsFind")}</button></div>
+      <div id="vs-found" style="margin-top:8px"></div></div></div>`;
   renderPlayers();
+  const findPlayers = async () => {
+    const r2 = await api(`/api/versus/find?q=${encodeURIComponent($("#vs-q").value)}`);
+    const el = $("#vs-found");
+    el.innerHTML = r2.players.length ? r2.players.map((p) => `<div class="vs-player"><span><b>${esc(p.name)}</b>${p.busy ? ` <span class="muted">· ${t("vsBusy")}</span>` : ""}</span>
+        <span class="row"><button class="btn small" data-fch="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsChallenge")}</button>
+        <button class="btn small" data-ftr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button></span></div>`).join("")
+      : `<div class="muted">${t("vsNone")}</div>`;
+    const send = async (path, target) => {
+      const st2 = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target, remote: true }) });
+      if (st2.main) { state.tab = "versus"; toast([t("vsSent")]); renderPlay(st2); } else toast(st2.notes || []);
+    };
+    el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
+    el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
+  };
+  $("#vs-find").onclick = findPlayers;
+  $("#vs-q").onkeydown = (e) => { if (e.key === "Enter") findPlayers(); };
   lobbyPing();
   $("#vs-ranked").onclick = async () => {
     $("#vs-ranked").disabled = true;
