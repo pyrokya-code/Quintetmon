@@ -170,6 +170,21 @@ assert view2.over and view2.won, log
 assert sum(1 for l in log if l.endswith("fainted!")) == 3, log
 print("hazard faint ok")
 
+# the turn the AI Mega Evolves it can't also switch out (like a player); the next turn it may again
+import pokebot.views.boss_battle as BB
+seen = []
+def fake_best(field, player_move, **opts):
+    seen.append(opts["allow_switch"]); return None
+WB.best_action = fake_best
+BB.can_mega = lambda p: not view2.__dict__.get("ai_mega_used")
+BB.mega_evolve = lambda *a, **k: True
+team3 = run(B.build_boss_team("test-boss"))
+view3 = BossBattleView(user, [me], team3, "test-boss", 997, route_name="x"); view3.message = None
+view2 = view3
+run(view3.plan_opponent(None)); run(view3.plan_opponent(None))
+assert seen == [False, True] and view3.ai_mega_used, seen
+print("mega no switch ok")
+
 # ---- spawns, one try, !boss ----
 from pokebot.cmds import boss as C
 day = 86400

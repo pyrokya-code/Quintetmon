@@ -80,18 +80,23 @@ class BossBattleView(BattleView):
     def ai_options(self):
         """A boss is a trainer: it may switch, Terastallize and use a Z-Move once per battle each, and it plans BOSS_TURNS
         turns ahead."""
-        return {"allow_switch": True, "allow_tera": not self.ai_tera_used, "turns": BOSS_TURNS,
-                "allow_z": not self.__dict__.get("ai_z_used", False)}
+        return {"allow_switch": not self.__dict__.get("_mega_this_turn"), "allow_tera": not self.ai_tera_used,
+                "turns": BOSS_TURNS, "allow_z": not self.__dict__.get("ai_z_used", False)}
 
     async def plan_opponent(self, player_move):
         """A trainer Mega Evolves (once per battle) as soon as a Pokemon that can is out, before it plans the turn, so the
-        plan already uses the Mega's stats and ability."""
+        plan already uses the Mega's stats and ability. Like a player, it can't switch out on the turn it Mega Evolves."""
+        megaed = False
         if not self.__dict__.get("ai_mega_used") and can_mega(self.opp) and self.opp["current_hp"] > 0:
-            self.ai_mega_used = True
+            self.ai_mega_used = megaed = True
             mega_log = []
             mega_evolve(self.opp, self.player, self.field, mega_log)
             self.__dict__.setdefault("_ai_log", []).extend(mega_log)
-        return await super().plan_opponent(player_move)
+        self._mega_this_turn = megaed
+        try:
+            return await super().plan_opponent(player_move)
+        finally:
+            self._mega_this_turn = False
 
     def play_ai_turn(self, action, player_move, log):
         log.extend(self.__dict__.pop("_ai_log", []))      # the Mega Evolution happens at the start of the turn
