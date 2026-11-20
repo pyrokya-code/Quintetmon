@@ -308,9 +308,23 @@ async function showBox() {
   loadBox();
 }
 
+// Box pages are whole rows: about 30 Pokemon, rounded up to fill the last row of the grid at this width
+// (.box cells: minmax(96px, 1fr), 10px gap).
+function boxPerPage() {
+  const body = $("#box-body");
+  const width = (body && body.clientWidth) || 300;
+  const cols = Math.max(1, Math.floor((width + 10) / (96 + 10)));
+  return Math.min(60, cols * Math.max(1, Math.ceil(30 / cols)));
+}
+
 async function loadBox() {
   const q = encodeURIComponent(state.boxQuery);
-  const data = await api(`/api/box?q=${q}&page=${state.boxPage}`);
+  const per = boxPerPage();
+  if (state.boxPer && state.boxPer !== per) {           // the window changed: stay near the same Pokemon
+    state.boxPage = Math.floor(((state.boxPage || 1) - 1) * state.boxPer / per) + 1;
+  }
+  state.boxPer = per;
+  const data = await api(`/api/box?q=${q}&page=${state.boxPage}&per=${per}`);
   const body = $("#box-body");
   if (!body) return;
   if (!data.total) { body.innerHTML = `<div class="center">${t("emptyBox")}</div>`; return; }
@@ -928,3 +942,10 @@ async function main() {
 }
 
 main();
+
+// The Box's page size follows the window: a resize that changes how many fit in a row loads the page again.
+let boxResizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(boxResizeTimer);
+  boxResizeTimer = setTimeout(() => { if (state.tab === "box" && $("#box-body") && boxPerPage() !== state.boxPer) loadBox(); }, 250);
+});
