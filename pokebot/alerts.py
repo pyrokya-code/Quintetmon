@@ -1,0 +1,175 @@
+"""Alerts by DM, each one switched on by the player (all off by default): a new legendary window, a world boss, the
+daily reward ready again. The Activity's Profile has the switches (and `!alerts`); every DM has a Play button that
+opens the Activity.
+
+DMs go out one at a time (DM_PAUSE between them) so a big list never runs into Discord's limits; a player whose DMs
+are closed is skipped.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+
+import discord
+from discord.ext import tasks
+
+from pokebot.bot import bot
+from pokebot.config import LOGGER
+from pokebot.database import db, disk_get, disk_set
+from pokebot.i18n import use_user
+
+KINDS = ("legendary", "boss", "daily")
+DM_PAUSE = 1.0
+PLAY_ID = "quintetmon:play"
+
+
+def prefs(user_id):
+    with db() as conn:
+        row = conn.execute("SELECT legendary, boss, daily FROM alerts WHERE user_id = ?", (user_id,)).fetchone()
+    return {k: bool(row[k]) if row else False for k in KINDS}
+
+
+def set_pref(user_id, kind, on):
+    if kind not in KINDS:
+        raise ValueError(kind)
+    with db() as conn:
+        conn.execute("INSERT OR IGNORE INTO alerts (user_id) VALUES (?)", (user_id,))
+        conn.execute(f"UPDATE alerts SET {kind} = ? WHERE user_id = ?", (int(bool(on)), user_id))
+        if kind == "daily" and on:              # don't announce a reward that was already waiting before switching on
+            row = conn.execute("SELECT last_claim FROM daily_claims WHERE user_id = ?", (user_id,)).fetchone()
+            conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"] if row else -1, user_id))
+
+
+def subscribers(kind):
+    with db() as conn:
+        return [r["user_id"] for r in conn.execute(f"SELECT user_id FROM alerts WHERE {kind} = 1")]
+
+
+class PlayButton(discord.ui.View):
+    """The DM's button: opens the Activity right there (where Discord allows it)."""
+
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.add_item(discord.ui.Button(label="Play", style=discord.ButtonStyle.success, custom_id=PLAY_ID))
+
+
+@bot.listen("on_interaction")
+async def open_activity(interaction):
+    if (interaction.data or {}).get("custom_id") != PLAY_ID:
+        return
+    try:
+        await interaction.response.launch_activity()
+    except (discord.HTTPException, AttributeError):
+        use_user(interaction.user.id)
+        from pokebot.i18n import tr
+        try:
+            await interaction.response.send_message(
+                tr("Open **Quintetmon** from the Activities button (the rocket) in a server or here in DMs.", None))
+        except discord.HTTPException:
+            pass
+
+
+async def send_alert(user_id, title, text):
+    """One DM, in the player's language. False when it couldn't be sent (DMs closed, unknown user)."""
+    use_user(user_id)
+    try:
+        user = bot.get_user(user_id) or await bot.fetch_user(user_id)
+        embed = discord.Embed(title=title, description=text, color=discord.Color.gold())
+        embed.set_footer(text="Turn alerts off in the Activity: Profile > Alerts.")
+        await user.send(embed=embed, view=PlayButton())
+        return True
+    except (discord.HTTPException, AttributeError) as e:
+        LOGGER.info("Alert DM to %s failed: %s", user_id, e)
+        return False
+
+
+async def broadcast(kind, title, text):
+    """The same alert to every player who switched `kind` on, one at a time."""
+    sent = 0
+    for user_id in subscribers(kind):
+        if await send_alert(user_id, title, text):
+            sent += 1
+        await asyncio.sleep(DM_PAUSE)
+    if sent:
+        LOGGER.info("Alert '%s' sent to %d player(s)", kind, sent)
+    return sent
+
+
+def _spawn(coro):
+    task = asyncio.get_event_loop().create_task(coro)
+    task.add_done_callback(lambda t: t.exception() and LOGGER.error("Alert failed", exc_info=t.exception()))
+    return task
+
+
+# ---- the three alerts ------------------------------------------------------------------------------------------
+def legendary_window_opened(window, ends_at):
+    """Called by the legendary announcer each time a new window opens (once per window, whatever the servers)."""
+    hit, last = disk_get("alerts:legend_window")
+    if hit and last >= window:
+        return None
+    disk_set("alerts:legend_window", window)
+    return _spawn(broadcast("legendary", "A legendary presence stirs...",
+                            f"Your own legendary is waiting. Meet it in the Activity (Battle > Legendary) - it leaves <t:{ends_at}:R>."))
+
+
+def boss_appeared(name, level, ends_at):
+    return _spawn(broadcast("boss", f"A world boss appeared: {name}!",
+                            f"Its team is level {level}. You get one try - it leaves <t:{ends_at}:R>."))
+
+
+DAILY_COOLDOWN = 24 * 3600
+
+
+async def check_daily(now=None):
+    """DMs the players whose daily reward is ready again (once per claim)."""
+    now = int(now if now is not None else time.time())
+    with db() as conn:
+        due = conn.execute(
+            "SELECT a.user_id, d.last_claim FROM alerts a JOIN daily_claims d ON d.user_id = a.user_id "
+            "WHERE a.daily = 1 AND d.last_claim + ? <= ? AND COALESCE(a.daily_sent_for, 0) != d.last_claim",
+            (DAILY_COOLDOWN, now)).fetchall()
+        for row in due:                                   # mark first: never sent twice
+            conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"], row["user_id"]))
+    for row in due:
+        await send_alert(row["user_id"], "Your daily reward is ready!",
+                         "Claim your coins and your daily legendary in the Activity (Profile > Daily reward).")
+        await asyncio.sleep(DM_PAUSE)
+    return len(due)
+
+
+@tasks.loop(minutes=5)
+async def daily_checker():
+    try:
+        await check_daily()
+    except Exception as e:
+        LOGGER.error("Daily alert check failed", exc_info=e)
+
+
+@daily_checker.before_loop
+async def _before_daily_checker():
+    await bot.wait_until_ready()
+
+
+bot.daily_checker = daily_checker
+
+
+# ---- !alerts (the Activity's switches run it too) -----------------------------------------------------------
+@bot.hybrid_command(name="alerts", aliases=["notifications"])
+async def alerts_cmd(ctx, kind: str = None, mode: str = None):
+    """DM alerts, each one on or off: `!alerts` shows them, `!alerts legendary on`, `!alerts boss off`,
+    `!alerts daily on`, `!alerts all off`."""
+    current = prefs(ctx.author.id)
+    kind = (kind or "").lower()
+    if not kind:
+        lines = [f"**{k.title()}**: {'on' if current[k] else 'off'}" for k in KINDS]
+        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|all> <on|off>`.")
+        return
+    kinds = KINDS if kind == "all" else (kind,)
+    if kind != "all" and kind not in KINDS or (mode or "").lower() not in ("on", "off"):
+        await ctx.send("Usage: `!alerts <legendary|boss|daily|all> <on|off>`.")
+        return
+    for k in kinds:
+        set_pref(ctx.author.id, k, mode.lower() == "on")
+    await ctx.send(f"DM alerts for **{kind}** are now **{mode.lower()}**.")
+

@@ -35,6 +35,7 @@ FEATURE_MODULES = (
     "pokebot.cmds.gyms",
     "pokebot.legendary",
     "pokebot.welcome",                 # the first message in a new server
+    "pokebot.alerts",                  # opt-in DM alerts (legendaries, world bosses, the daily reward)
 )
 
 

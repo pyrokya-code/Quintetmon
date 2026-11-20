@@ -109,6 +109,8 @@ async def announce(spawn):
             await channel.send(embed=embed)
         except discord.HTTPException as e:
             LOGGER.warning("Could not announce the boss in %s: %s", row["channel_id"], e)
+    from pokebot.alerts import boss_appeared                     # and by DM to whoever asked (alerts.py)
+    boss_appeared(boss["name"], boss["level"], spawn["ends_at"])
 
 
 @tasks.loop(seconds=60)

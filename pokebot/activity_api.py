@@ -22,6 +22,7 @@ from aiohttp import web
 
 from pokebot.api import get_session, species_label
 from pokebot.boxfilter import matches, parse_box_args, sort_rows
+from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, LOGGER
 from pokebot.database import db, exp_share_enabled
@@ -200,6 +201,7 @@ async def me(request, user_id):
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]),
+        "alerts": alert_prefs(user_id),
     })
 
 
