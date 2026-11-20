@@ -1,0 +1,51 @@
+"""The Activity's battle scene (activity_scene.py): the battle as data, the log kept by turns, and the newest turn line
+by line with both HP bars after each line (worked out from the HP now and what the lines report), including a Pokemon
+switching in mid-turn."""
+import asyncio
+from fakes import *  # noqa: F401,F403
+from pokebot.database import init_db
+init_db()
+from pokebot.builder import build_pokemon
+from pokebot.engine.ai import new_field
+from pokebot import activity_scene as SC
+
+def run(c): return asyncio.new_event_loop().run_until_complete(c)
+me = run(build_pokemon("pikachu", level=50)); me["side"] = "player"
+foe = run(build_pokemon("hariyama", level=50)); foe["side"] = "opp"
+nxt = run(build_pokemon("gengar", level=50)); nxt["side"] = "opp"
+
+class Battle:
+    def __init__(self):
+        self.player, self.opp, self.party, self.turn, self.over, self.theme = me, foe, [me], 0, False, 2
+        self.field = new_field([me], foe); self.field["parties"]["opp"] = [foe, nxt]; self.log = []
+class Msg:
+    def __init__(self, battle): self.battle = battle
+
+b = Battle()
+SC.record_log(b)                                    # the opening screen: nothing logged yet, but a snapshot
+assert b._web_turns == [] and b._web_snap["opp"]["label"] == "Hariyama"
+# turn 1: Pikachu hits for 40, Hariyama hits back for 30, Pikachu loses 10 to Life Orb; Hariyama faints, Gengar comes in
+foe_hp0, me_hp0 = foe["current_hp"], me["current_hp"]
+b.turn, b.log = 1, ["Pikachu used Thunderbolt for 40 DMG!", "Hariyama used Close Combat for 30 DMG!",
+                    "Pikachu is hurt by its Life Orb! (-10 HP)", "Hariyama fainted!", "The wild trainer sent out Gengar!"]
+foe["current_hp"] = 0; me["current_hp"] = me_hp0 - 40
+b.opp = nxt; b.field["active"]["opp"] = nxt
+s = SC.scene_json(Msg(b), 1, "en")
+assert s["log"] == [{"turn": 1, "lines": b.log}] and s["turn"] == 1
+assert s["foe"]["name"] == "Gengar" and s["foe"]["hp"] is None and s["me"]["hp"] == me_hp0 - 40   # never the rival's HP
+assert s["background"] == "/api/play/bg/2.png" and s["me"]["balls"] == ["ok"] and s["foe"]["balls"] == ["fainted", "ok"]
+a = s["anim"]
+kinds = [(st["kind"], st["actor"], st["target"]) for st in a["steps"]]
+assert kinds == [("attack", "me", "foe"), ("attack", "foe", "me"), ("hurt", "me", "me"), ("faint", "foe", "foe"),
+                 ("switch", None, "foe")], kinds
+assert a["start"]["me"] == me_hp0 and [st["me"] for st in a["steps"]] == [me_hp0, me_hp0 - 30, me_hp0 - 40, me_hp0 - 40, me_hp0 - 40]
+assert a["before"]["foe"]["name"] == "Hariyama"                   # the turn starts with Hariyama out...
+assert a["start"]["foe"] == 100 and a["steps"][0]["foe"] == round(100 * (foe_hp0 - 40) / foe["max_hp"], 1)
+assert a["steps"][-1]["foe"] == 100                               # ...and Gengar comes in healthy on the last line
+# the next turn starts from there: no "before" (same Pokemon), and the log keeps both turns
+b.turn, b.log = 2, ["Gengar used Shadow Ball for 25 DMG!"]
+me["current_hp"] -= 25
+s = SC.scene_json(Msg(b), 1, "en")
+assert [e["turn"] for e in s["log"]] == [1, 2] and s["anim"]["before"] == {} and s["anim"]["start"]["me"] == me["current_hp"] + 25
+assert SC.background_png(2)[:4] == b"\x89PNG" and SC.background_png(99) is None
+print("ACTIVITY SCENE TESTS PASSED")

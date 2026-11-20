@@ -70,6 +70,9 @@ class WebMessage:
                 self.battle = view
             elif hasattr(getattr(view, "battle", None), "over"):      # a trainer battle's controls (SidePanel)
                 self.battle = view.battle
+        if self.battle is not None:                      # the Activity's battle log keeps every turn
+            from pokebot.activity_scene import record_log
+            record_log(self.battle)
         files = [file] if file is not None else (attachments if attachments is not ... else None)
         if files is not None:
             self.image = None
@@ -308,7 +311,7 @@ def _components_json(view, lang):
     return out
 
 
-def _message_json(msg, lang):
+def _message_json(msg, lang, viewer_id=None):
     if msg is None or msg.deleted:
         return None
     view = msg.view
@@ -319,12 +322,26 @@ def _message_json(msg, lang):
             "trade_open": kind == "trade" and view.session.accepted and not view.session.done,
             "embed": _embed_json(msg.embed, lang),
             "image": f"/api/play/image/{msg.id}/{msg.version}?k={msg.key}" if msg.image else None,
+            "scene": _scene(msg, viewer_id, lang),
             "components": [] if finished and view is not None and not view.children else _components_json(view, lang)}
+
+
+def _scene(msg, viewer_id, lang):
+    """The battle as data for the Activity to draw (activity_scene.py); never breaks the screen."""
+    if msg.battle is None:
+        return None
+    try:
+        from pokebot.activity_scene import scene_json
+        return scene_json(msg, viewer_id, lang)
+    except Exception as e:
+        LOGGER.warning("Activity: battle scene failed (%s), showing the picture", e)
+        return None
 
 
 def state_json(screen, lang):
     notes, screen.notes = screen.notes, []
-    return {"main": _message_json(screen.main, lang), "panel": _message_json(screen.panel, lang),
+    uid = screen.user.id
+    return {"main": _message_json(screen.main, lang, uid), "panel": _message_json(screen.panel, lang, uid),
             "notes": [names(tr(n, lang)) for n in notes], "in_battle": in_battle(screen),
             "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen)}
 

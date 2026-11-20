@@ -572,6 +572,18 @@ async def play_image(request):
     return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "private, max-age=600"})
 
 
+async def play_background(request):
+    """An arena background for the Activity's battle scene (public: the same pictures for everyone)."""
+    from pokebot.activity_scene import background_png
+    try:
+        data = background_png(int(request.match_info["n"]))
+    except ValueError:
+        data = None
+    if data is None:
+        return web.Response(status=404)
+    return web.Response(body=data, content_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 def add_routes(app):
     app.router.add_get("/api/config", config)
     app.router.add_post("/api/token", token)
@@ -601,3 +613,4 @@ def add_routes(app):
     app.router.add_post("/api/play/next", play_next)
     app.router.add_post("/api/play/stop", play_stop)
     app.router.add_get("/api/play/image/{mid}/{ver}", play_image)
+    app.router.add_get("/api/play/bg/{n}.png", play_background)
