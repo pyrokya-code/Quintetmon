@@ -40,6 +40,11 @@ STAGE_VALUE = {"atk": 0.08, "spa": 0.08, "spe": 0.08, "def": 0.05, "spd": 0.05}
 WIN_VALUE = 5.0          # a won (or lost) battle outweighs any material lead: a sure win beats a risky faster one
 FAST_BONUS = 1.5         # ...and among wins, the sooner the better (a loss is pushed as far away as possible)
 HAZARD_VALUE = {"stealth-rock": 0.2, "spikes": 0.1, "toxic-spikes": 0.1, "sticky-web": 0.1}
+# A switch hands the player a free turn, and the Pokemon it saves still has to come back in later against the same
+# threat, which the simple follow-ups of a plan never show. So a switch costs SWITCH_COST, and more after a switch the
+# turn before (field["ai_switch_streak"]): the AI switches when it really pays (an immunity, a clear counter) instead of
+# ping-ponging, and can let a doomed Pokemon go down and revenge-kill with the next one (free after a faint).
+SWITCH_COST = 0.4
 
 
 # ---------------------------------------------------------------------------------------------- copies
@@ -241,9 +246,11 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
     if len(choices) == 1:
         return choices[0]
     scored = []
+    streak = field.get("ai_switch_streak", 0)
     for action in choices:
         total = sum(simulate(field, action, player_move, turns) for _ in range(samples))
-        scored.append((total / samples, random.random(), action))          # random: ties broken at random
+        cost = SWITCH_COST * (1 + streak) if action["kind"] == "switch" else 0.0
+        scored.append((total / samples - cost, random.random(), action))  # random: ties broken at random
     scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
     return scored[0][2]
 

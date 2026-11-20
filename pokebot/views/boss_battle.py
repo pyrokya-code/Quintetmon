@@ -100,6 +100,8 @@ class BossBattleView(BattleView):
 
     def play_ai_turn(self, action, player_move, log):
         log.extend(self.__dict__.pop("_ai_log", []))      # the Mega Evolution happens at the start of the turn
+        # consecutive voluntary switches make the next one cost more (planner.SWITCH_COST)
+        self.field["ai_switch_streak"] = self.field.get("ai_switch_streak", 0) + 1 if action["kind"] == "switch" else 0
         if action["kind"] == "switch":                   # switches go first; then only the player's move happens
             self.ai_send(self.field["parties"]["opp"][action["idx"]], log)
             if player_move is not None:
