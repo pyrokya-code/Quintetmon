@@ -22,7 +22,7 @@ from aiohttp import web
 
 from pokebot.api import get_session, species_label
 from pokebot.boxfilter import matches, parse_box_args, sort_rows
-from pokebot.builder import OWNED_COLS, apply_battle_level, pokemon_from_row
+from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, LOGGER
 from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import GYMS, badges_of, wild_ceiling
@@ -152,7 +152,7 @@ def pokemon_json(poke, row):
     stats = {k: poke.get(k) for k in ("max_hp", "attack", "defense", "special-attack", "special-defense", "speed")}
     return {
         "id": row["id"], "slot": row.get("slot"), "box_slot": row.get("box_slot"), "dex": poke["id"],
-        "name": poke["name"], "species": species_label(row["pokemon_name"]), "nickname": row.get("nickname"),
+        "name": poke["name"], "species": poke.get("shown_label") or species_label(row["pokemon_name"]), "nickname": row.get("nickname"),
         "level": row["level"], "battle_level": poke["level"] if poke.get("true_level") else None,
         "types": poke["types"], "gender": poke.get("gender"), "shiny": bool(poke.get("shiny")), "nature": poke["nature"],
         "ability": poke.get("ability"), "hidden_ability": bool(poke.get("is_hidden_ability")),
@@ -212,7 +212,7 @@ async def party(request, user_id):
     for row in rows:
         poke = await pokemon_from_row(row)
         if poke:
-            out.append(pokemon_json(apply_battle_level(poke, row), row))
+            out.append(pokemon_json(await as_shown(apply_battle_level(poke, row)), row))
     return web.json_response({"party": out})
 
 
@@ -254,7 +254,7 @@ async def pokemon(request, user_id):
     poke = await pokemon_from_row(row) if row else None
     if not poke:
         return web.json_response({"error": "not found"}, status=404)
-    return web.json_response(pokemon_json(apply_battle_level(poke, row), row))
+    return web.json_response(pokemon_json(await as_shown(apply_battle_level(poke, row)), row))
 
 
 @need_user

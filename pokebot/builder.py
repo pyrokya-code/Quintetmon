@@ -14,7 +14,8 @@ from pokebot.engine.damage import dynamic_power
 from pokebot.engine.stats import apply_stats, exp_for_level, generate_random_ivs
 from pokebot.evs import clean_evs
 from pokebot.formchange import form_label, form_slug
-from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, PLATES, STAT_LABELS, fixed_tera_type
+from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_LABELS, fixed_tera_type
+from pokebot.zmoves import multitype_type
 from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_POWER_MOVES, VARIABLE_POWER_MOVES, max_pp, pp_left
 
 
@@ -235,9 +236,9 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         "status": None, "status_turns": 0, "side": "player", **fresh_volatile(),
         "moves": move_list, "pp": {m["slug"]: max_pp(m) for m in move_list},
     }
-    if normalize_name(poke["ability"] or "") == "multitype" and normalize_name(held_item or "") in PLATES:
-        plate_type = PLATES[normalize_name(held_item)]
-        poke["types"], poke["base_types"] = [plate_type], [plate_type]
+    arceus_type = multitype_type(held_item, poke["ability"]) if normalize_name(poke["ability"] or "") == "multitype" else None
+    if arceus_type:                                   # Multitype: a plate or a type Z-Crystal sets Arceus' type
+        poke["types"], poke["base_types"] = [arceus_type], [arceus_type]
     # Tera Type: kept when given (stored Pokemon), otherwise one of the species' own types, like in the games
     poke["tera_type"] = fixed_tera_type(base.get("name")) or tera_type or random.choice(list(base["types"]) or ["Normal"])
     apply_stats(poke, heal_to_full=True)
@@ -264,6 +265,33 @@ async def pokemon_from_row(row):
     if poke and row.get("nickname"):        # a nicknamed Pokemon is called by its nickname in battle logs and sprites
         poke["nickname"] = poke["name"] = poke["label"] = row["nickname"]
     return poke
+
+
+def held_form_info(poke):
+    """Groudon / Kyogre holding their orb (Primal) and Rayquaza knowing Dragon Ascent (Mega): the form they always
+    take in battle, or None. Mega Stones and Ultra Burst are a choice in battle, so they don't count."""
+    info = mega_info(poke)
+    if info and (info["kind"] == "primal" or (info["kind"] == "mega" and not info["stone"])):
+        return info
+    return None
+
+
+async def as_shown(poke):
+    """The Pokemon as the party / detail screens show it: Primal Groudon / Kyogre and Mega Rayquaza in that form (name,
+    sprite, types, ability and stats). A copy: battles still start from the normal form and change in battle."""
+    info = held_form_info(poke) if poke else None
+    data = await get_pokemon_base(info["form"]) if info else None
+    if not data:
+        return poke
+    shown = dict(poke)
+    sprite = data["front_shiny"] if poke.get("shiny") and data.get("front_shiny") else data.get("front")
+    shown.update(types=list(data["types"]), base_stats=data["stats"], shown_label=info["label"],
+                 ability=(data.get("std_abilities") or [poke.get("ability")])[0], is_hidden_ability=False,
+                 front_sprite=sprite or poke.get("front_sprite"))
+    if not poke.get("nickname"):
+        shown["name"] = info["label"]
+    apply_stats(shown, heal_to_full=True)
+    return shown
 
 
 def apply_battle_level(poke, row):
