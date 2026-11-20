@@ -162,6 +162,11 @@ async def legendchannel(ctx, target: str = None):
 @tasks.loop(seconds=30)
 async def legend_announcer():
     window = legend_window()
+    try:                                                          # players who asked for a DM (alerts.py)
+        from pokebot.alerts import legendary_window_opened
+        legendary_window_opened(window, legend_window_end(window))
+    except Exception as e:
+        LOGGER.error("Legendary alert failed", exc_info=e)
     with db() as conn:
         rows = conn.execute("SELECT guild_id, channel_id FROM legend_channels WHERE COALESCE(last_window, 0) < ?",
                             (window,)).fetchall()

@@ -73,6 +73,8 @@ const TEXT = {
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar",
+    alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
+    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista",
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Shop", bag: "Bag", badges: "Badges", loading: "Loading…",
@@ -128,6 +130,8 @@ const TEXT = {
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip",
+    alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
+    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready",
   },
 };
 const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -251,10 +255,14 @@ async function showProfile() {
         <div class="field"><label>${t("language")}</label><select id="set-lang">
           <option value="auto" ${!me.lang_manual ? "selected" : ""}>${t("langAuto")}</option>
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
-          <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div></div>
+          <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div>
+        <div class="m" style="margin-top:14px">${t("alerts")}</div><div class="muted" style="font-size:13px">${t("alertsDesc")}</div>
+        ${["legendary", "boss", "daily"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
+          <span>${t("alert_" + k)}</span></label>`).join("")}</div>
       <div class="card" id="ranking"><div class="muted">${t("loading")}</div></div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
+  document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => act("alerts", { kind: box.dataset.alert, on: box.checked })));
   $("#set-lang").onchange = async () => {
     await act("language", { lang: $("#set-lang").value });
     state.lang = state.me.lang === "en" ? "en" : "es";

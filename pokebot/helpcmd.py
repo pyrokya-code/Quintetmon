@@ -21,7 +21,7 @@ CATEGORIES = (
     ("Wild battles", ("battle", "explore", "legendary", "boss", "evtower")),
     ("Trainers", ("challenge", "trade", "offer", "canceltrade")),
     ("Ranked", ("ranked", "rank", "leaderboard")),
-    ("Rewards", ("daily", "vote")),
+    ("Rewards", ("daily", "vote", "alerts")),
     ("Gyms", ("gym", "badges")),
     ("Server admin", ("legendchannel",)),
 )
@@ -77,6 +77,7 @@ SHORT = {
     "gym": "The gym leaders: `!gym` lists them, `!gym brock` challenges one. The first win gives its badge and 10,000 coins; then a daily rematch against a legendary team gives coins and special items. Level 100 battles (`!set` lowers yours).",
     "badges": "Your gym badges. Each one lets wild Pokemon reach higher levels and makes rare Pokemon appear more often.",
     "daily": "Every 24 hours: 10,000 coins and a legendary of your own to fight. `!daily 2` sends party slot 2 first.",
+    "alerts": "DM alerts you switch on: `!alerts legendary on`, `!alerts boss on`, `!alerts daily on` (or `all off`).",
     "vote": "Vote for the bot on top.gg every 12 hours: 10,000 coins and a random Mint each time.",
     "legendchannel": "Admin: announce each new legendary window in a channel: `!legendchannel #channel` or `!legendchannel off`.",
 }

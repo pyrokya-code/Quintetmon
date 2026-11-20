@@ -55,6 +55,7 @@ COMMAND_ALIASES = {
     "gym": ["gimnasio", "gimnasios", "lider", "lideres"],
     "badges": ["medallas", "medalla"],
     "vote": ["votar", "voto"],
+    "alerts": ["alertas", "avisos"],
     "legendchannel": ["canallegendario"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],
     "language": ["idioma", "lenguaje"],

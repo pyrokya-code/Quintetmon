@@ -128,6 +128,8 @@ ACTIONS = {
                                                      + str(_int(d.get("slot"), 1, 6))})),
     "form": ("form", True, lambda d: ((), {"args": f"{_slug(d.get('form'))} {_int(d.get('slot'), 1, 6)}"})),
     "expshare": ("expshare", False, lambda d: (("on" if d.get("on") else "off",), {})),
+    "alerts": ("alerts", False, lambda d: ((_choice(d.get("kind"), ("legendary", "boss", "daily", "all")),
+                                            "on" if d.get("on") else "off"), {})),
     "language": ("language", False, lambda d: ((_choice(d.get("lang"), ("es", "en", "auto")),), {})),
     "starter": ("starter", False, lambda d: ((), {"starter_name": _slug(d.get("starter"))})),
     "offer": ("offer", False, lambda d: ((), {"pokemon_ref": f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot")

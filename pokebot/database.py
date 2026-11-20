@@ -130,6 +130,9 @@ OTHER_SCHEMAS = (
         user_id INTEGER NOT NULL, gym_key TEXT NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, gym_key))""",
     """CREATE TABLE IF NOT EXISTS daily_claims (
         user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, legend_id INTEGER, legend_status TEXT, total INTEGER DEFAULT 0)""",
+    """CREATE TABLE IF NOT EXISTS alerts (
+        user_id INTEGER PRIMARY KEY, legendary INTEGER DEFAULT 0, boss INTEGER DEFAULT 0, daily INTEGER DEFAULT 0,
+        daily_sent_for INTEGER DEFAULT 0)""",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
