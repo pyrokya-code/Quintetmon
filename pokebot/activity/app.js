@@ -72,6 +72,7 @@ const TEXT = {
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
+    battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar",
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Shop", bag: "Bag", badges: "Badges", loading: "Loading…",
@@ -126,6 +127,7 @@ const TEXT = {
     legendaryDesc: "A different one every so often, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
+    battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip",
   },
 };
 const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -827,6 +829,129 @@ function fieldValue(value) {
   return code ? `<pre class="log">${esc(code[1].trim())}</pre>` : `<div>${fmt(value)}</div>`;
 }
 
+// ---------------------------------------------------------------------------------------------- the battle scene
+// The server sends the battle as data (activity_scene.py); the scene is drawn here: the arena, the Pokemon (their
+// animated sprites), a live HUD and the newest turn played back line by line (who attacks, who is hit, HP bars draining,
+// faints), with the whole log by turns next to it.
+const hpColor = (pct) => (pct > 50 ? "var(--good)" : pct > 20 ? "var(--warn)" : "var(--bad)");
+const pctText = (v) => `${v > 0 ? Math.max(1, Math.round(v)) : 0}%`;          // standing at 1 HP is never "0%"
+const BALL_TITLE = { ok: "", status: "status", fainted: "fainted" };
+
+function hudHtml(m, side) {
+  const own = side === "me";
+  const gender = m.gender === "♂" || m.gender === "♀" ? `<span class="g ${m.gender === "♂" ? "m" : "f"}">${m.gender}</span>` : "";
+  const hpText = own && m.max_hp ? `${m.hp}/${m.max_hp}` : pctText(m.pct);
+  const types = m.types.map((ty) => `<span class="ty" style="background:${TYPE_COLORS[ty] || "#555"}">${esc(ty)}</span>`).join("");
+  const tags = m.tags.map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
+  const info = [m.ability, own ? m.item : null].filter(Boolean);
+  return `<div class="hud ${side}">
+    <div class="hn"><b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
+    <div class="hts">${types}</div>
+    <div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
+    <div class="hrow"><span class="hpt" data-hpt="${side}">${hpText}</span><span class="balls">${m.balls.map((b) => `<i class="ball ${b}" title="${BALL_TITLE[b]}"></i>`).join("")}</span></div>
+    ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}
+    ${info.length ? `<div class="hab">${info.map(esc).join(" · ")}</div>` : ""}
+    ${tags || m.chips.length ? `<div class="tags">${tags}${m.chips.map((c) => `<span class="tg side">${esc(c)}</span>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+function sceneHtml(s) {
+  const spr = (m, side) => m.sprite
+    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}" data-spr="${side}"><img src="${m.sprite}" alt=""></div>` : "";
+  return `<div class="bscene${s.weather ? " w-" + s.weather : ""}" style="background-image:url('${s.background}')">
+    ${spr(s.foe, "foe")}${spr(s.me, "me")}
+    ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
+    ${s.field.length ? `<div class="bfield">${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+    <div class="bmsg hidden"></div>
+  </div>`;
+}
+
+function battleLogHtml(s) {
+  const turns = s.log.map((e, i) => `<div class="lturn" data-turn="${i}"><div class="lt">${e.turn === 0 ? t("battleStart") : `${t("turn")} ${e.turn}`}</div>
+      ${e.lines.map((l) => `<div class="ll">${fmt(l)}</div>`).join("")}</div>`).join("");
+  return s.log.length ? `<div class="blog-wrap"><div class="ename">${t("battleLog")}</div><div class="blog">${turns}</div></div>` : "";
+}
+
+// the newest turn, played back once per turn (the screen is redrawn often: a turn already seen shows as it ends)
+let animSeen = null, animTimer = null;
+function playScene(root, msg) {
+  const s = msg.scene;
+  const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
+  if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  if (!sceneEl || !s || !s.anim || !s.anim.steps.length) return;
+  const key = `${msg.id}:${s.turn}`;
+  if (animSeen === key) return;
+  const first = animSeen === null || !animSeen.startsWith(`${msg.id}:`);
+  animSeen = key;
+  if (first && s.turn > 1) return;                      // reopened mid-battle: the last turn shows as it ended
+  clearTimeout(animTimer);
+  const steps = s.anim.steps, box = sceneEl.querySelector(".bmsg");
+  const lastTurn = logEl && logEl.querySelector(`.lturn[data-turn="${s.log.length - 1}"]`);
+  const lines = lastTurn ? [...lastTurn.querySelectorAll(".ll")] : [];
+  lines.forEach((l) => l.classList.add("pending"));
+  // who is on each side while the turn plays: the Pokemon out when it began, until the line that switches it
+  const before = s.anim.before || {}, cur = { me: s.me, foe: s.foe };
+  const show = (side, m, entering) => {
+    cur[side] = m;
+    const hud = sceneEl.querySelector(`.hud.${side}`), el = sceneEl.querySelector(`[data-spr="${side}"]`);
+    if (hud) hud.outerHTML = hudHtml({ ...m, balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
+                          el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
+  };
+  ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
+  const setHp = (side, value, instant) => {
+    if (value == null) return;
+    const bar = sceneEl.querySelector(`[data-hp="${side}"]`), txt = sceneEl.querySelector(`[data-hpt="${side}"]`);
+    const m = cur[side], pct = side === "me" && m.max_hp ? (100 * value) / m.max_hp : value;
+    if (bar) { if (instant) bar.style.transition = "none"; bar.style.width = `${pct}%`; bar.style.background = hpColor(pct);
+               if (instant) { void bar.offsetWidth; bar.style.transition = ""; } }
+    if (txt) txt.textContent = side === "me" && m.max_hp ? `${Math.round(value)}/${m.max_hp}` : pctText(value);
+  };
+  const spr = (side) => sceneEl.querySelector(`[data-spr="${side}"]`);
+  const finals = { me: s.me.fainted, foe: s.foe.fainted };
+  ["me", "foe"].forEach((side) => {
+    setHp(side, s.anim.start[side], true);
+    const el = spr(side);
+    if (el) { el.style.transition = "none"; el.classList.remove("faint"); void el.offsetWidth; el.style.transition = ""; }
+  });
+  sceneEl.classList.add("playing");
+  const comps = root.querySelector(".comps");          // the choices wait for the turn to finish (no spoilers)
+  if (comps) comps.classList.add("waiting");
+  let i = 0;
+  const finish = () => {
+    clearTimeout(animTimer);
+    ["me", "foe"].forEach((side) => { if (cur[side] !== s[side]) show(side, s[side], false); });
+    sceneEl.classList.remove("playing");
+    if (comps) comps.classList.remove("waiting");
+    box.classList.add("hidden");
+    lines.forEach((l) => l.classList.remove("pending"));
+    ["me", "foe"].forEach((side) => { setHp(side, side === "me" && s.me.max_hp ? s.me.hp : s[side].pct);
+                                      const el = spr(side); if (el) el.classList.toggle("faint", finals[side]); });
+    if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  };
+  const step = () => {
+    if (i >= steps.length) { animTimer = setTimeout(finish, 700); return; }
+    const st = steps[i];
+    if (st.kind === "switch" && st.target && cur[st.target] !== s[st.target]) show(st.target, s[st.target], true);
+    box.innerHTML = fmt(st.text);
+    box.classList.remove("hidden");
+    if (lines[i]) { lines[i].classList.remove("pending"); if (logEl) logEl.scrollTop = logEl.scrollHeight; }
+    const act = st.actor && spr(st.actor), tgt = st.target && spr(st.target);
+    const pulse = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+    if (st.kind === "attack" || st.kind === "move") pulse(act, st.actor === "me" ? "lunge-me" : "lunge-foe");
+    if (st.kind === "attack" || st.kind === "hurt") setTimeout(() => pulse(tgt, "hit"), st.kind === "attack" ? 220 : 0);
+    if (st.kind === "heal") pulse(tgt, "heal");
+    if (st.kind === "stat" || st.kind === "status") pulse(tgt, "buff");
+    if (st.kind === "faint" && tgt) tgt.classList.add("faint");
+    setTimeout(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : 60);
+    i += 1;
+    animTimer = setTimeout(step, st.kind === "attack" || st.kind === "faint" ? 1100 : 800);
+  };
+  sceneEl.onclick = () => { if (sceneEl.classList.contains("playing")) finish(); };
+  sceneEl.title = t("skip");
+  step();
+}
+
 function messageHtml(msg) {
   const e = msg.embed || {};
   const fields = (e.fields || []).map((f) => `<div class="efield"><div class="ename">${fmt(f.name)}</div>${fieldValue(f.value)}</div>`).join("");
@@ -839,7 +964,10 @@ function messageHtml(msg) {
   return `${msg.content ? `<div class="content">${fmt(msg.content)}</div>` : ""}
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
-    ${msg.image                         // a battle: the picture, and next to it (or right under it) the moves, then the log
+    ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
+      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}</div>
+          <div class="pright"><div class="comps">${comps}</div>${battleLogHtml(msg.scene)}</div></div>`
+      : msg.image                       // a battle picture (team preview...): the picture, then the moves, then the log
       ? `<div class="pbody"><div class="pleft"><img class="scene" src="${msg.image}" alt=""></div>
           <div class="pright"><div class="comps">${comps}</div>${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`
       : `${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}<div class="comps">${comps}</div>`}`;
@@ -888,6 +1016,7 @@ function renderPlay(st) {
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
   bindPlay($("#view"), st.main);
+  playScene($("#view"), st.main);
   if (keepScroll) window.scrollTo(0, keepScroll);
   if (st.main.trade_open) $("#vs-offer").onclick = offerPokemon;
   if (st.next) {
