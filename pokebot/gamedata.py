@@ -42,6 +42,10 @@ MEGA_STONES = {
 
 # Primal Reversion happens automatically on entry while holding the orb.
 PRIMAL_ORBS = {"red-orb": ("groudon", "groudon-primal"), "blue-orb": ("kyogre", "kyogre-primal")}
+# Sinnoh's legendary orbs: held by their own Pokemon, its moves of these types are 1.2x stronger (forms come from !form)
+LEGEND_ORBS = {"adamant-orb": ("dialga", ("Dragon", "Steel")), "lustrous-orb": ("palkia", ("Dragon", "Water")),
+               "griseous-orb": ("giratina", ("Dragon", "Ghost"))}
+LEGEND_ORB_PRICE = 20000
 
 
 # Mega Rayquaza needs no stone, only the move.

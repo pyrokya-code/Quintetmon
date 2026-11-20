@@ -5,7 +5,7 @@ from __future__ import annotations
 from pokebot.api import normalize_name
 from pokebot.database import db
 from pokebot.gamedata import (
-    ALL_TYPE_NAMES, MEGA_STONES, MEGA_STONE_PRICE, NATURES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
+    ALL_TYPE_NAMES, LEGEND_ORB_PRICE, LEGEND_ORBS, MEGA_STONES, MEGA_STONE_PRICE, NATURES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
 )
 
 
@@ -193,6 +193,14 @@ for _slug, _d in STONE_ITEMS.items():
 
 for _slug, _d in TRAINING_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "training"}
+
+
+# Sinnoh's legendary orbs (sold): only their own Pokemon gets the boost
+for _slug, (_species, _types) in LEGEND_ORBS.items():
+    HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": LEGEND_ORB_PRICE,
+                         "desc": f"Held by {_species.title()}: its {_types[0]} and {_types[1]} moves x1.2."}
+    ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
+del _species, _types
 
 
 # Signature held items that are not sold (bosses carry them; a player who gets one can !hold it)
