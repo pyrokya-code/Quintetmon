@@ -138,7 +138,71 @@ def _switch_side(line, labels):
     return None
 
 
-def animation(lines, me, foe, viewer_side, pvp, lang, before=None):
+def _parties(view):
+    """Every Pokemon of each battle side ("player" / "opp")."""
+    if hasattr(view, "parties"):                                        # trainer battles (pvp.py)
+        return dict(view.parties)
+    field = getattr(view, "field", None) or {}
+    return {"player": list(getattr(view, "party", []) or []),
+            "opp": list((field.get("parties") or {}).get("opp") or [getattr(view, "opp", None)])}
+
+
+def _by_label(parties):
+    return {m["label"]: (side, m) for side, party in parties.items() for m in party if m and m.get("label")}
+
+
+def _starting(line, by_label):
+    best = None
+    for label in by_label:
+        if line.startswith(label) and (best is None or len(label) > len(best)):
+            best = label
+    return best
+
+
+def _named(line, by_label):
+    best = None
+    for label in by_label:
+        if label in line and (best is None or len(label) > len(best)):
+            best = label
+    return best
+
+
+def _pct(amount, mon):
+    pct = round(100 * amount / max(1, mon["max_hp"]))
+    return max(1, pct) if amount > 0 else 0
+
+
+def percentify(lines, parties, snap, now=None):
+    """The turn's lines with damage and healing as a share of the Pokemon's max HP ("for 45% DMG", "(-12% HP)"), the
+    way Showdown shows them, instead of exact numbers. Who was hit is followed through the turn (switches included),
+    starting from who was out when it began; a line it can't place keeps its text."""
+    by_label = _by_label(parties)
+    other = {"player": "opp", "opp": "player"}
+    out_now = {side: ((snap or {}).get(side) or {}).get("label") or (now or {}).get(side) for side in ("player", "opp")}
+    result = []
+    for line in lines:
+        if SWITCH.search(line):
+            label = _named(line, by_label)
+            if label:
+                out_now[by_label[label][0]] = label
+        hit, loss, gain = ATTACK.search(line), HP_LOSS.search(line), HP_GAIN.search(line)
+        starter = _starting(line, by_label)
+        if hit and starter:
+            target_label = out_now.get(other[by_label[starter][0]])
+            if target_label in by_label:
+                dmg = int(hit.group("dmg"))
+                line = line[:hit.start("dmg")] + f"{_pct(dmg, by_label[target_label][1])}%" + line[hit.end("dmg"):]
+        elif (loss or gain) and starter:
+            m = loss or gain
+            amount = int(m.group(1))
+            line = line[:m.start(1)] + f"{_pct(amount, by_label[starter][1])}%" + line[m.end(1):]
+        if starter and not SWITCH.search(line) and out_now.get(by_label[starter][0]) is None:
+            out_now[by_label[starter][0]] = starter
+        result.append(line)
+    return result
+
+
+def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None):
     """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe"}], "start": {"me",
     "foe"}} where "me" / "foe" are the HP bars after that line (my exact HP, the rival's percentage) when they can be worked out. They are found backwards from
     the HP each Pokemon has now, undoing the damage and healing the lines report, and stop at a switch (another
@@ -148,10 +212,11 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None):
     labels = {side: [m.get("label") or m.get("name")] + ([before[side].get("label")] if before.get(side) else [])
               for side, m in now.items()}
     steps = []
-    for line in lines:
+    shown = shown or lines
+    for i, line in enumerate(lines):
         who = _subject(line, labels)
         other = {"me": "foe", "foe": "me"}.get(who)
-        step = {"text": _text(line, viewer_side, pvp, lang), "actor": who, "kind": None, "target": None,
+        step = {"text": _text(shown[i], viewer_side, pvp, lang), "actor": who, "kind": None, "target": None,
                 "delta": {"me": 0, "foe": 0}}
         hit = ATTACK.search(line)
         if SWITCH.search(line):
@@ -213,6 +278,8 @@ def scene_json(msg, viewer_id, lang):
         return None
     reveal_abilities([foe], getattr(view, "log", None) or [])
     record_log(view)
+    parties = _parties(view)
+    now = {side: (mon or {}).get("label") for side, mon in _actives(view).items()}
     turns = view.__dict__.get("_web_turns", [])
     exp = None
     if not pvp and hasattr(view, "player"):
@@ -229,20 +296,21 @@ def scene_json(msg, viewer_id, lang):
         "field": [tr(t, lang) for t in field_lines(field)],
         "weather": wx(field), "terrain": field.get("terrain"),
         "background": f"/api/play/bg/{int(getattr(view, 'theme', 0) or 0)}.png",
-        "log": [{"turn": n, "lines": [_text(line, viewer_side, pvp, lang) for line in lines]} for n, lines, _snap in turns],
+        "log": [{"turn": n, "lines": [_text(line, viewer_side, pvp, lang) for line in percentify(lines, parties, snap, now)]}
+                for n, lines, snap in turns],
         "turn": len(turns),
-        "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang) if turns else None,
+        "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now) if turns else None,
         "over": bool(getattr(view, "over", False)),
     }
 
 
-def _anim(entry, me, foe, viewer_side, pvp, lang):
+def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
     """The newest turn's playback, plus how each side looked when it began if another Pokemon was out then."""
     from pokebot.pvp import other_side
     _turn, lines, snap = entry
     snap = snap or {}
     before = {"me": snap.get(viewer_side), "foe": snap.get(other_side(viewer_side))}
-    out = animation(lines, me, foe, viewer_side, pvp, lang, before)
+    out = animation(lines, me, foe, viewer_side, pvp, lang, before, shown=percentify(lines, parties, snap, now))
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)

@@ -31,7 +31,11 @@ b.turn, b.log = 1, ["Pikachu used Thunderbolt for 40 DMG!", "Hariyama used Close
 foe["current_hp"] = 0; me["current_hp"] = me_hp0 - 40
 b.opp = nxt; b.field["active"]["opp"] = nxt
 s = SC.scene_json(Msg(b), 1, "en")
-assert s["log"] == [{"turn": 1, "lines": b.log}] and s["turn"] == 1
+pct = lambda n, m: f"{max(1, round(100 * n / m['max_hp']))}%"
+shown = ["Pikachu used Thunderbolt for %s DMG!" % pct(40, foe), "Hariyama used Close Combat for %s DMG!" % pct(30, me),
+         "Pikachu is hurt by its Life Orb! (-%s HP)" % pct(10, me), "Hariyama fainted!", "The wild trainer sent out Gengar!"]
+assert s["log"] == [{"turn": 1, "lines": shown}] and s["turn"] == 1, s["log"]      # shares of max HP, never exact damage
+assert [st["text"] for st in s["anim"]["steps"]] == shown
 assert s["foe"]["name"] == "Gengar" and s["foe"]["hp"] is None and s["me"]["hp"] == me_hp0 - 40   # never the rival's HP
 assert s["background"] == "/api/play/bg/2.png" and s["me"]["balls"] == ["ok"] and s["foe"]["balls"] == ["fainted", "ok"]
 a = s["anim"]
