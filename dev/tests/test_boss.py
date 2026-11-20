@@ -156,6 +156,20 @@ assert coins == 50_000 and items & set(B.REWARD_ITEMS) and status == "won", (coi
 assert view.log[-1].startswith("You defeated Test Boss! You got 50,000 coins and a ")
 print("boss battle ok")
 
+# the last boss Pokemon fainting on entry hazards (Stealth Rock) ends the battle at once, no extra turn
+with db() as c:
+    c.execute("INSERT INTO boss_attempts (spawn_id, user_id, status) VALUES (998, 401, 'fought')")
+team2 = run(B.build_boss_team("test-boss"))
+view2 = BossBattleView(user, [me], team2, "test-boss", 998, route_name="x"); view2.message = None
+view2.field["sides"]["opp"]["stealth-rock"] = True
+team2[0]["current_hp"] = 0
+for p in team2[1:]:
+    p["current_hp"], p["ability"] = 1, "Pressure"
+log = []; run(view2.resolve(Inter(), log))
+assert view2.over and view2.won, log
+assert sum(1 for l in log if l.endswith("fainted!")) == 3, log
+print("hazard faint ok")
+
 # ---- spawns, one try, !boss ----
 from pokebot.cmds import boss as C
 day = 86400

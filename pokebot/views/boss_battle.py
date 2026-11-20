@@ -155,13 +155,15 @@ class BossBattleView(BattleView):
 
     # ---- how it ends ---------------------------------------------------------------------------------------
     async def resolve(self, interaction, log):
-        if self.opp["current_hp"] <= 0:
+        while self.opp["current_hp"] <= 0 and not self.over:   # a replacement can faint on entry hazards too
             log.append(f"{self.opp['label']} fainted!")
             nxt = self.best_next()
             if nxt is None:
                 self.pay_victory(log)
             elif self.player["current_hp"] > 0 or any(x["current_hp"] > 0 for x in self.party):
                 self.ai_send(nxt, log)
+            else:
+                break
         if not self.over:
             p = self.player
             if p["current_hp"] <= 0:
