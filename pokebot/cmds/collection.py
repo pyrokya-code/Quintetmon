@@ -8,7 +8,7 @@ from pokebot.i18n import LocalizedView
 from pokebot.bot import bot
 from pokebot.boxfilter import SORTS, matches, parse_box_args, sort_rows
 from pokebot.api import normalize_name, species_label
-from pokebot.builder import OWNED_COLS, gender_tag, shown_name
+from pokebot.builder import OWNED_COLS, gender_tag, held_form_info, safe_json, shown_name
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
 from pokebot.database import db
@@ -58,20 +58,31 @@ def battle_level_note(row):
     return f" (battles at Lv.{cap})" if cap and cap < row["level"] else ""
 
 
+HELD_FORM_ABILITIES = {"groudon-primal": "Desolate Land", "kyogre-primal": "Primordial Sea", "rayquaza-mega": "Delta Stream"}
+
+
 @bot.hybrid_command(name="party", aliases=["team"])
 async def party(ctx):
     with db() as conn:
         rows = conn.execute(
             "SELECT id, pokemon_id, pokemon_name, nickname, level, nature, friendship, slot, shiny, ability, is_hidden_ability, gender, "
-            "battle_level FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot", (ctx.author.id,)).fetchall()
+            "battle_level, held_item, moves FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
+            (ctx.author.id,)).fetchall()
     if not rows:
         await ctx.send(f"**{ctx.author.name}**, your Party is empty. Choose a starter with `!starter <name>`!")
         return
     embed = discord.Embed(title=f"{ctx.author.name}'s Party", color=discord.Color.blue())
     for r in rows:
-        details = f" | {r['nature']} | Ability: **{r['ability'] or 'Unknown'}**{' [HA]' if r['is_hidden_ability'] else ''}"
+        held_form = held_form_info({"species": normalize_name(r["pokemon_name"]), "held_item": r["held_item"],
+                                    "moves": [{"slug": s} for s in safe_json(r["moves"], [])]})
+        shown = shown_name(r["nickname"], r["pokemon_name"])
+        ability = f"**{r['ability'] or 'Unknown'}**{' [HA]' if r['is_hidden_ability'] else ''}"
+        if held_form:                                  # Primal Groudon / Kyogre, Mega Rayquaza: the form they battle in
+            shown = f"{r['nickname']} ({held_form['label']})" if r["nickname"] else held_form["label"]
+            ability = f"**{HELD_FORM_ABILITIES.get(held_form['form'], r['ability'] or 'Unknown')}**"
+        details = f" | {r['nature']} | Ability: {ability}"
         embed.add_field(
-            name=f"Slot {r['slot']}: #{r['pokemon_id']} {shown_name(r['nickname'], r['pokemon_name'])} {gender_tag(r['gender'])}{' [SHINY]' if r['shiny'] else ''}",
+            name=f"Slot {r['slot']}: #{r['pokemon_id']} {shown} {gender_tag(r['gender'])}{' [SHINY]' if r['shiny'] else ''}",
             value=f"Level {r['level']}{battle_level_note(r)}{details}",
             inline=False)
     await ctx.send(embed=embed)

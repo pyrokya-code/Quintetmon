@@ -18,7 +18,7 @@ z_move_for(poke, move) builds the Z-Move dict the engine plays; it is None when 
 from __future__ import annotations
 
 from pokebot.api import normalize_name
-from pokebot.gamedata import ALL_TYPE_NAMES
+from pokebot.gamedata import ALL_TYPE_NAMES, PLATES
 from pokebot.movedata import make_move
 from pokebot.zmoves_data import Z_POWER_OVERRIDES, Z_STATUS_DATA
 
@@ -95,6 +95,17 @@ Z_STATUS_EFFECTS["extreme-evoboost"] = {"kind": "boost", "stats": {s: 2 for s in
 
 
 # ---- what a Pokemon can do with its crystal ------------------------------------------------------------------------
+def multitype_type(item, ability):
+    """Arceus' type from its held item: a plate (Judgment follows a plate whoever holds it), or - with Multitype, as
+    in Sun / Moon - a type Z-Crystal (Fairium Z: Fairy). None for anything else."""
+    item = normalize_name(item or "")
+    if item in PLATES:
+        return PLATES[item]
+    if item in TYPE_CRYSTALS and normalize_name(ability or "") == "multitype":
+        return TYPE_CRYSTALS[item][0]
+    return None
+
+
 def held_crystal(poke):
     item = normalize_name(poke.get("held_item") or "")
     return item if item in TYPE_CRYSTALS or item in SIGNATURE_Z else None
@@ -131,7 +142,10 @@ def z_move_for(poke, move):
         return make_move(slug=normalize_name(name), name=name, power=power, accuracy=None, type=mtype, makes_contact=False,
                          z_base=move, z_signature=True, **{"class": cls}, **extra)
     ztype, zname = TYPE_CRYSTALS[crystal]
-    if move.get("type") != ztype:
+    mtype = move.get("type")
+    if move.get("slug") == "judgment":                    # Arceus' Judgment takes its crystal's type: Twinkle Tackle...
+        mtype = multitype_type(crystal, poke.get("ability")) or mtype
+    if mtype != ztype:
         return None
     if move["class"] == "status":                         # Z-Swords Dance & co.: the move plus its Z bonus
         return {**move, "name": f"Z-{move['name']}", "z_base": move, "z_effect": Z_STATUS_EFFECTS.get(move["slug"])}

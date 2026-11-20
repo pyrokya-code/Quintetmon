@@ -13,7 +13,6 @@ from pokebot.gamedata import (
     MEGA_STONES,
     NO_TERA_SPECIES,
     OGERPON_MASKS,
-    PLATES,
     PRIMAL_ABILITIES,
     STELLAR,
     PRIMAL_ORBS,
@@ -502,8 +501,10 @@ def move_type_for(att, move, field=None):
         return att["tera_type"]
     if slug == "tera-starstorm" and att.get("terastallized") and att.get("species") == "terapagos":
         return STELLAR
-    if slug == "judgment" and normalize_name(att.get("held_item") or "") in PLATES:
-        return PLATES[normalize_name(att["held_item"])]
+    if slug == "judgment":
+        from pokebot.zmoves import multitype_type
+        if multitype_type(att.get("held_item"), att.get("ability")):
+            return multitype_type(att.get("held_item"), att.get("ability"))
     if slug == "ivy-cudgel" and ogerpon_mask(att):
         return OGERPON_MASKS[ogerpon_mask(att)][0]
     if slug == "terrain-pulse" and is_grounded(att):
