@@ -24,7 +24,7 @@ from pokebot.api import get_session, species_label
 from pokebot.boxfilter import matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
-from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, LOGGER
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, LOGGER
 from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import GYMS, badges_of, wild_ceiling
 from pokebot import activity_actions as actions
@@ -202,6 +202,7 @@ async def me(request, user_id):
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]),
         "alerts": alert_prefs(user_id),
+        "dev": user_id in DEV_IDS,
     })
 
 
@@ -586,6 +587,26 @@ async def play_background(request):
     return web.Response(body=data, content_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
+@need_user
+async def dev_panel(request, user_id):
+    """The developer panel's commands (developers only)."""
+    from pokebot import activity_dev as dev
+    if not dev.is_dev(user_id):
+        return web.json_response({"error": "forbidden"}, status=403)
+    return web.json_response({"commands": dev.commands_json()})
+
+
+@need_user
+async def dev_run(request, user_id):
+    from pokebot import activity_dev as dev
+    body = await _body(request)
+    if not isinstance(body, dict):
+        return web.json_response({"messages": ["Bad request."]}, status=400)
+    status, messages = await dev.run(user_id, session_name(request), str(body.get("command") or ""),
+                                     str(body.get("args") or "")[:200], str(body.get("player") or "")[:60], lang_of(user_id))
+    return web.json_response({"messages": messages}, status=status)
+
+
 def add_routes(app):
     app.router.add_get("/api/config", config)
     app.router.add_post("/api/token", token)
@@ -616,3 +637,5 @@ def add_routes(app):
     app.router.add_post("/api/play/stop", play_stop)
     app.router.add_get("/api/play/image/{mid}/{ver}", play_image)
     app.router.add_get("/api/play/bg/{n}.png", play_background)
+    app.router.add_get("/api/dev", dev_panel)
+    app.router.add_post("/api/dev", dev_run)

@@ -41,7 +41,9 @@ _ids = itertools.count(1)
 
 # what the Activity may start: command -> its arguments, in order
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
-                  "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot"), "ranked": ("action",)}
+                  "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot"), "ranked": ("action",),
+                  "devbattle": ("pokemon", "level")}
+DEV_ONLY = ("devbattle",)                # the developer panel's test battle (activity_dev.py)
 
 
 LOOPING = ("explore", "evtower")        # these start again by themselves until the player flees
@@ -351,6 +353,10 @@ async def start(user_id, name, command, args, lang):
     """Starts a battle through its command. Returns (status, state)."""
     if command not in START_COMMANDS:
         return 400, {"notes": ["Unknown command."]}
+    if command in DEV_ONLY:
+        from pokebot.config import DEV_IDS
+        if user_id not in DEV_IDS:
+            return 403, {"notes": ["Developers only."]}
     screen = screen_for(user_id, name)
     async with screen.lock:
         if in_battle(screen):
@@ -369,7 +375,10 @@ async def start(user_id, name, command, args, lang):
 async def _run(screen, command, params):
     screen.main, screen.panel = None, None
     try:
-        await bot.get_command(command).callback(WebCtx(screen), **params)
+        if command in DEV_ONLY:                             # dev commands take plain words
+            await bot.get_command(command).callback(WebCtx(screen), *[v for v in params.values() if v])
+        else:
+            await bot.get_command(command).callback(WebCtx(screen), **params)
     except TypeError:                                       # e.g. a required argument left empty
         screen.notes.append("That doesn't look right. Check the values and try again.")
     except Exception as e:

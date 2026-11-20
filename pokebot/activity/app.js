@@ -73,6 +73,7 @@ const TEXT = {
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar",
+    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista",
   },
@@ -130,6 +131,7 @@ const TEXT = {
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip",
+    dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready",
   },
@@ -1042,12 +1044,52 @@ function renderPlay(st) {
   } else closeSheet();
 }
 
+// ---------------------------------------------------------------------------------------------- developer panel
+// Only a developer sees this tab, and the server checks every request again (activity_dev.py).
+async function showDev() {
+  if (!state.me || !state.me.dev) { go("profile"); return; }
+  const { commands } = await api("/api/dev");
+  $("#view").innerHTML = `<div class="card"><div class="m">${t("dev")}</div>
+      <div class="muted" style="font-size:13px">${t("devDesc")}</div>
+      <div class="field" style="margin-top:10px"><label>${t("devPlayer")}</label><input id="dev-player" placeholder="${t("devPlayerHint")}"></div></div>
+    <div class="card" style="margin-top:10px"><div class="m">devbattle</div>
+      <div class="row"><input id="dev-bmon" placeholder="pokemon"><input id="dev-blvl" placeholder="level" style="width:80px">
+      <button class="btn primary" id="dev-battle">${t("devRun")}</button></div></div>
+    <div class="grid two" style="margin-top:10px">${commands.map((c) => `<div class="card devcmd">
+      <div class="m">${esc(c.key)}${c.player ? ` <span class="muted" style="font-size:12px">· ${t("devPlayer")}</span>` : ""}</div>
+      <div class="row">${c.args ? `<input data-args="${esc(c.key)}" placeholder="${esc(c.args)}" style="flex:1">` : ""}
+        <button class="btn ${c.confirm ? "ds-danger" : ""}" data-run="${esc(c.key)}" data-confirm="${c.confirm ? 1 : ""}" data-player="${c.player ? 1 : ""}">${t("devRun")}</button></div></div>`).join("")}</div>
+    <h2>${t("devOutput")}</h2><pre class="log" id="dev-out"></pre>`;
+  const out = (lines) => { $("#dev-out").innerHTML = lines.map(fmt).join("\n\n"); };
+  const runDev = async (b) => {
+    const key = b.dataset.run;
+    const input = document.querySelector(`[data-args="${key}"]`);
+    b.disabled = true;
+    const res = await api("/api/dev", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: key, args: input ? input.value : "", player: b.dataset.player ? $("#dev-player").value : "" }) }).catch(() => null);
+    b.disabled = false;
+    out(res ? res.messages || [] : ["Error"]);
+    state.me = await api("/api/me");
+  };
+  document.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => {
+    if (!b.dataset.confirm) return runDev(b);
+    openSheet(`<h2 style="margin-top:0">${esc(b.dataset.run)}?</h2>
+      <div class="row"><button class="btn ds-danger" id="dev-yes">${t("devRun")}</button></div>`);
+    $("#dev-yes").onclick = () => { closeSheet(); runDev(b); };
+  }));
+  $("#dev-battle").onclick = async () => {
+    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: "devbattle", args: { pokemon: $("#dev-bmon").value, level: $("#dev-blvl").value } }) });
+    if (st2.main) { state.tab = "fight"; renderPlay(st2); } else out(st2.notes || []);
+  };
+}
+
 // ---------------------------------------------------------------------------------------------- shell
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, versus: showVersus, dex: showDex, shop: showShop, bag: showBag,
-                badges: showBadges };
+                badges: showBadges, dev: showDev };
 
 function renderTabs() {
-  $("#tabs").innerHTML = Object.keys(VIEWS).map((k) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
+  $("#tabs").innerHTML = Object.keys(VIEWS).filter((k) => k !== "dev" || (state.me && state.me.dev)).map((k) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
 }
 
