@@ -199,14 +199,13 @@ async def main():
 
     # ---- an evolution item is only spent when the evolution really happens ------------------------------------------------
     api.POKEMON_CACHE["raichu"] = None
-    from pokebot import evolution as EVO
-    real = EVO.check_item_evolution
     import pokebot.cmds.evolution as CE
-    async def fake_check(name, owned): return ("raichu", "fire-stone")
-    async def fake_pokemon(name, *a, **k): return (None, "not yet")
-    CE.check_item_evolution, CE.check_pokemon_evolution = fake_check, fake_pokemon
+    async def fake_node(name): return {"evolves_to": [{"species": {"name": "raichu"}, "evolution_details": []}]}
+    async def fake_info(uid, row): return {}
+    CE.evolution_node, CE.evolution_info = fake_node, fake_info
+    CE.evolution_options_from_node = lambda node, info: [{"target": "raichu", "item": "fire-stone"}]
     before = get_inventory(55)["fire-stone"]
-    ctx = Ctx(); await call("evolve", ctx, slot="1")
+    ctx = Ctx(); await call("evolve", ctx, args="1")
     assert "Error fetching evolved Pokemon data." in ctx.text(), ctx.text()
     assert get_inventory(55)["fire-stone"] == before, "the stone must not be used up when the evolution fails"
     print("evolve item ok")

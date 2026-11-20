@@ -44,7 +44,7 @@ SHORT = {
     "release": "Release Pokemon for good: `!release party 3` or `!release box 5 8 12` (max 10 at once).",
     "moves": "Learnable moves of a party Pokemon, optionally filtered: `!moves [party slot] [physical/special/status]`.",
     "learn": "Teach a move: `!learn <new move> [move to replace] [party slot]`.",
-    "evolve": "Evolve a Pokemon that meets its requirements: `!evolve [party slot]`.",
+    "evolve": "Evolve a Pokemon that meets its requirements: `!evolve [party slot]`. If it can take several evolutions, pick one: `!evolve <name> [party slot]`.",
     "evs": "Shows the EV spread of a party Pokemon: `!evs [party slot]`.",
     "lowerevs": "Remove EVs for free: `!lowerevs speed`, `!lowerevs attack 20 3` or `!lowerevs all`.",
     "use": "Use a training item: `!use adamant-mint 2`, `!use ability-capsule`, `!use ability-patch`, `!use silver-bottle-cap speed`, `!use gold-bottle-cap`, `!use fire-tera-shard 2`.",

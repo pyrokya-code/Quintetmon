@@ -350,7 +350,10 @@ async def action(request, user_id):
         status, messages = await actions.run_action(user_id, kind, body, "en")    # English, then in the NEW language
         messages = [tr(m, lang_of(user_id)) for m in messages]
     else:
-        status, messages = await actions.run_action(user_id, kind, body, lang)
+        extra = {}
+        status, messages = await actions.run_action(user_id, kind, body, lang, extra=extra)
+        if extra.get("choices"):                       # e.g. the evolutions to pick from
+            return web.json_response({"messages": messages, "choices": extra["choices"]}, status=status)
     return web.json_response({"messages": messages}, status=status)
 
 
