@@ -38,6 +38,7 @@ SPRITE_CACHE = OrderedDict()
 SPRITE_CACHE_MAX = 400
 SPRITE_MAX_BYTES = 2 * 1024 * 1024
 BOX_PAGE = 30
+BOX_PAGE_MIN, BOX_PAGE_MAX = 12, 60      # the Activity asks for whole rows of its grid
 DISCORD_API = "https://discord.com/api/v10"
 
 
@@ -219,6 +220,8 @@ async def party(request, user_id):
 async def box(request, user_id):
     flt = parse_box_args(request.query.get("q", ""))
     page = max(1, int(request.query.get("page", "1") or 1)) if str(request.query.get("page", "1")).isdigit() else 1
+    per = str(request.query.get("per", ""))
+    per = min(BOX_PAGE_MAX, max(BOX_PAGE_MIN, int(per))) if per.isdigit() else BOX_PAGE     # whole rows on the screen
     with db() as conn:
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
                             "is_hidden_ability, gender, ivs, evs, held_item FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
@@ -227,9 +230,9 @@ async def box(request, user_id):
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
     rows = sort_rows(rows, flt)
-    pages = max(1, -(-len(rows) // BOX_PAGE))
+    pages = max(1, -(-len(rows) // per))
     page = min(page, pages)
-    chunk = rows[(page - 1) * BOX_PAGE: page * BOX_PAGE]
+    chunk = rows[(page - 1) * per: page * per]
     return web.json_response({
         "total": total, "matching": len(rows), "page": page, "pages": pages,
         "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
