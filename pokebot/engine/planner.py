@@ -53,7 +53,7 @@ SWITCH_COST = 0.4
 # move), a wincon sets up when it needs to, keeping one alive is worth WINCON_VALUE more, and a player's Pokemon that
 # would sweep the AI's team counts as much against it (so the AI goes after it).
 WINCON_VALUE = 1.0
-FODDER_DISCOUNT = 0.5     # a Pokemon that beats none of the other side's counts this much less: it is the one to sacrifice
+FODDER_DISCOUNT = 0.2     # a Pokemon that beats none of the other side's counts this much less: it is the one to sacrifice
 DUEL_TURNS = 8
 SETUP_LIMIT = 2           # setup moves a Pokemon uses in a duel before attacking
 _ANALYSIS = contextvars.ContextVar("planner_analysis", default=None)     # per decision (each worker thread has its own)
