@@ -124,7 +124,8 @@ ACTIONS = {
     "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
     "learn": ("learn", True, lambda d: ((_slug(d.get("move")), _slug(d.get("forget")) if d.get("forget") else None),
                                         {"slot": str(_int(d.get("slot"), 1, 6))})),
-    "evolve": ("evolve", True, lambda d: ((), {"slot": str(_int(d.get("slot"), 1, 6))})),
+    "evolve": ("evolve", True, lambda d: ((), {"args": (f"{_slug(d.get('target'))} " if d.get("target") else "")
+                                                     + str(_int(d.get("slot"), 1, 6))})),
     "form": ("form", True, lambda d: ((), {"args": f"{_slug(d.get('form'))} {_int(d.get('slot'), 1, 6)}"})),
     "expshare": ("expshare", False, lambda d: (("on" if d.get("on") else "off",), {})),
     "language": ("language", False, lambda d: ((_choice(d.get("lang"), ("es", "en", "auto")),), {})),
@@ -182,8 +183,9 @@ def _nickname_args(d):
     return f"{_int(d.get('slot'), 1, 6)} {name}"
 
 
-async def run_action(user_id, action, data, lang, name=None):
-    """Runs one action for `user_id`. Returns (status, messages) with the messages in `lang`."""
+async def run_action(user_id, action, data, lang, name=None, extra=None):
+    """Runs one action for `user_id`. Returns (status, messages) with the messages in `lang`. `extra` (a dict), when
+    given, receives "choices": the options a command asks the player to pick from (e.g. !evolve's evolutions)."""
     if action not in ACTIONS:
         return 400, ["Unknown action."]
     command_name, needs_free, build = ACTIONS[action]
@@ -198,6 +200,8 @@ async def run_action(user_id, action, data, lang, name=None):
         return 500, ["Command missing."]
     ctx = CapturedCtx(user_id, name or trainer_name(user_id))
     await command.callback(ctx, *args, **kwargs)
+    if extra is not None and getattr(ctx, "choices", None):
+        extra["choices"] = ctx.choices
     return 200, [render(reply, lang) for reply in ctx.replies] or [tr("Done!", lang)]
 
 

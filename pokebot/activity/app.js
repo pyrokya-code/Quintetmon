@@ -34,7 +34,7 @@ const TEXT = {
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
-    evolve: "Evolucionar", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
+    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
     rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
     manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
     all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…",
@@ -88,7 +88,7 @@ const TEXT = {
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
-    evolve: "Evolve", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
+    evolve: "Evolve", evolveInto: "Which evolution do you want?", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
     rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
     manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
     all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…",
@@ -477,7 +477,15 @@ async function openPokemon(id) {
   const where = inParty ? { slot: p.slot } : { box_slot: p.box_slot };
   on("#a-nick-save", async () => { await act("nickname", { ...where, name: $("#a-nick").value }); refresh(); });
   on("#a-nick-off", async () => { await act("nickname", { ...where, name: "reset" }); refresh(); });
-  on("#a-evolve", async () => { await act("evolve", { slot: p.slot }); refresh(); });
+  on("#a-evolve", async () => {
+    const res = await act("evolve", { slot: p.slot });
+    if (!res.choices || !res.choices.length) { refresh(); return; }
+    openSheet(`<h2 style="margin-top:0">${t("evolveInto")}</h2>
+      <div class="row">${res.choices.map((c, i) => `<button class="btn" data-evo="${i}">${esc(c.label)}</button>`).join("")}</div>`);
+    document.querySelectorAll("[data-evo]").forEach((b) => {
+      b.onclick = async () => { closeSheet(); await act("evolve", { slot: p.slot, target: res.choices[Number(b.dataset.evo)].value }); refreshView(); };
+    });
+  });
   on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
   on("#a-moves", () => openMoves(p.slot, id));
   on("#a-release", () => {
