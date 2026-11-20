@@ -36,6 +36,7 @@ FEATURE_MODULES = (
     "pokebot.legendary",
     "pokebot.welcome",                 # the first message in a new server
     "pokebot.alerts",                  # opt-in DM alerts (legendaries, world bosses, the daily reward)
+    "pokebot.gateway",                 # in Discord: /play opens the Activity; other commands point to it
 )
 
 
@@ -48,6 +49,8 @@ def load_features():
     setup_backups(bot)                    # daily database backup by DM + !backup
     apply_command_aliases(bot)            # Spanish command names (!caja, !equipo, !tienda ...)
     setup_slash(bot)                      # the same commands as /slash commands, also in Spanish
+    from pokebot.gateway import prune_slash
+    prune_slash(bot)                      # ...but only /play and the admin ones are left: the game is the Activity
 
 
 def main():

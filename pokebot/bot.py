@@ -104,6 +104,9 @@ async def on_command_error(ctx, error):
     if isinstance(error, commands.NoPrivateMessage):
         await ctx.send("That command only works inside a server.")
         return
+    from pokebot.gateway import MovedToActivity
+    if isinstance(error, MovedToActivity):                  # already answered: it's in the Activity now
+        return
     if isinstance(error, commands.CheckFailure):
         await ctx.send("You can't use that command.")
         return

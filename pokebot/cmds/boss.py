@@ -104,7 +104,7 @@ async def announce(spawn):
         _current.set(lang_from_locale(getattr(getattr(channel, "guild", None), "preferred_locale", None)))
         embed = discord.Embed(title=f"A world boss appeared: {boss['name']}!", color=discord.Color.dark_red(),
                               description=f"Its team is level {boss['level']}. It leaves <t:{spawn['ends_at']}:R>. "
-                                          f"Every trainer gets one try: use `!boss`.")
+                                          f"Every trainer gets one try: open the Activity (`/play`, Battle > World boss).")
         try:
             await channel.send(embed=embed)
         except discord.HTTPException as e:

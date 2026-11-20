@@ -34,6 +34,7 @@ from pokebot.bot import bot
 from pokebot.checks import ACTIVE_BATTLES, TRADES
 from pokebot.config import LOGGER
 from pokebot.i18n import tr
+from pokebot.webctx import mark as mark_activity
 
 IDLE_TIMEOUT = 15 * 60
 SCREENS = {}                            # user id -> Screen
@@ -351,6 +352,7 @@ def state_json(screen, lang):
 # ---------------------------------------------------------------------------------------------- actions
 async def start(user_id, name, command, args, lang):
     """Starts a battle through its command. Returns (status, state)."""
+    mark_activity()
     if command not in START_COMMANDS:
         return 400, {"notes": ["Unknown command."]}
     if command in DEV_ONLY:
@@ -390,6 +392,7 @@ async def _run(screen, command, params):
 
 async def next_battle(user_id, name, lang):
     """The next battle while exploring. Returns (status, state)."""
+    mark_activity()
     screen = screen_for(user_id, name)
     async with screen.lock:
         if not hunt_ready(screen):
@@ -414,6 +417,7 @@ def stop_hunt(user_id):
 
 async def press(user_id, name, message_id, component_id, values, lang):
     """A button press / menu choice on the player's screen. Returns (status, state)."""
+    mark_activity()
     screen = screen_for(user_id, name)
     async with screen.lock:
         msg = screen.find(message_id)
@@ -453,6 +457,7 @@ async def settle_panel(screen):
 
 
 async def close_panel(user_id):
+    mark_activity()
     screen = SCREENS.get(user_id)
     if screen is not None and screen.panel is not None:
         async with screen.lock:
@@ -462,6 +467,7 @@ async def close_panel(user_id):
 
 async def sweep(now=None):
     """Ends battles left alone for IDLE_TIMEOUT (like a Discord battle nobody touches) and forgets idle screens."""
+    mark_activity()
     now = now if now is not None else time.time()
     for user_id, screen in list(SCREENS.items()):
         if now - screen.last < IDLE_TIMEOUT:

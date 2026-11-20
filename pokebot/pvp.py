@@ -702,6 +702,9 @@ class PvPBattleView(LocalizedView):
         self.img_no += 1
         if self.preview:
             return await self.render_preview(viewer)
+        from pokebot.webctx import in_activity
+        if in_activity():                          # the Activity draws the battle itself (activity_scene.py)
+            return None
         mine, theirs = self.mon(viewer), self.mon(other_side(viewer))
         reveal_abilities([mine, theirs], self.log)
         mine_v, theirs_v = {**mine, "label": plain_text(mine["label"])}, {**theirs, "label": plain_text(theirs["label"])}
