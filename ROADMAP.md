@@ -73,11 +73,107 @@ y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
 - Cambiar el backup diario por DM (hoy manda el archivo `.db`) por un volcado de PostgreSQL.
 - Correr todos los tests contra PostgreSQL antes de migrar el bot real.
 
+## 5. Misiones diarias y semanales
+
+Objetivos cortos que se renuevan solos: "atrapa 3 Pokémon de tipo Agua", "gana 5 combates con un Pokémon de tipo
+Fuego", "derrota a un líder de gimnasio", "usa un Movimiento Z". Al completarlas dan monedas, mentas, teralitos u otros
+objetos.
+
+**Lo que ya sirve:** `!daily` (la recompensa diaria y su reinicio), el inventario y todos los puntos donde pasan las cosas
+(capturas, victorias en `wild_battle.py`, gimnasios, PvP, ranked), donde solo hay que sumar un contador.
+
+**Lo nuevo:**
+- Una tabla de progreso por jugador y misión, y un generador que elige las misiones del día y de la semana.
+- `!misiones` / `!quests` y una sección en la Actividad (Perfil) con barras de progreso y un botón para cobrar.
+- Avisar en el mensaje del combate cuando se completa una misión.
+
+**A decidir:**
+- ¿Las mismas misiones para todos (más fácil de comentar entre jugadores) o distintas para cada uno?
+- ¿Cuántas por día y por semana, y cuánto dan? Que las semanales sean más difíciles y den algo raro.
+- ¿Se puede cambiar una misión que no gusta (una vez por día)?
+
+## 6. Tipo destacado del día en `!explore` (shiny potenciado)
+
+Cada día hay un tipo destacado que rota solo, por ejemplo hoy `!explore fairy`. Explorando ese tipo, la probabilidad de
+shiny es mayor. El resto de tipos queda igual, así la gente prueba rutas distintas cada día.
+
+**Lo que ya sirve:** `!explore <tipo>` (también en la Actividad, en bucle) y la tirada de shiny al generar el salvaje.
+
+**Lo nuevo:**
+- Elegir el tipo del día a partir de la fecha (sin guardar nada: el mismo para todos, cambia a medianoche).
+- Aplicar el multiplicador de shiny solo en ese tipo.
+- Mostrarlo: en `!explore` sin tipo, en la Actividad (pestaña Combatir, junto a los tipos) y quizás en el anuncio del
+  canal configurado con `!canallegendario`.
+
+**A decidir:**
+- ¿Cuánto más? (por ejemplo, x3 o x5).
+- ¿Rota en un orden fijo (los 18 tipos en ciclo) o al azar sin repetir hasta pasar por todos?
+- ¿A qué hora cambia? (medianoche de qué zona horaria).
+
+## 7. Incursiones (raids) y combates dobles
+
+Varios jugadores (2 a 4) contra un jefe muy fuerte, a la vez. La Actividad es el lugar ideal: el lobby ya junta a la
+gente que está en la misma llamada o chat.
+
+**Antes hace falta el motor de dobles.** Hoy el motor es de combates individuales (1 contra 1). Para las incursiones:
+- **Objetivos:** elegir a qué rival atacar, y movimientos que golpean a varios (Terremoto, Surf, Onda Ígnea...) con el
+  daño reducido como en los juegos (x0.75).
+- **Habilidades de dobles:** Intimidación a los dos rivales, Encuentro (Friend Guard), Telepatía, Pararrayos y Colector
+  que atraen el ataque, Plus/Minus, Poder Solar compartido...
+- **Movimientos de dobles:** Vasta Guardia (Wide Guard), Señuelo y Polvo Ira (Follow Me / Rage Powder), Refuerzo
+  (Helping Hand), Reflejo y Pantalla de Luz cubriendo a los dos, Cambio Banda (Ally Switch).
+- La IA y la pantalla de combate (imagen y botones) para cuatro Pokémon a la vez.
+
+**Lo que ya sirve:** los jefes (`bosses.py`, con equipos en formato Showdown), la IA que planifica, el lobby y las
+invitaciones de la Actividad (fase 5).
+
+**A decidir:**
+- ¿Raid "a lo Pokémon GO/Escarlata" (un jefe con mucha vida contra 4 jugadores, cada uno con su Pokémon) o dobles
+  clásicos 2 contra 2?
+- Recompensas y cuántos intentos por día; ¿el jefe se puede atrapar al final?
+- ¿Solo en la Actividad o también por Discord?
+
+## 8. Animaciones en los combates
+
+Que lo importante se vea en la imagen y no haya que leer todo el registro: el ataque golpeando, la barra de vida bajando,
+"¡Es muy eficaz!", golpe crítico, el cambio de estado (quemado, paralizado), las subidas y bajadas de estadísticas, la
+megaevolución / teracristalización y el debilitamiento.
+
+**Lo que ya sirve:** los combates ya se dibujan como GIF animado (`rendering.py`, los sprites se mueven) y la Actividad
+muestra la misma imagen.
+
+**Lo nuevo:**
+- Generar los cuadros del turno a partir de lo que pasó (el motor ya deja todo en el registro; convendría que también
+  deje "eventos" ordenados: quién atacó, cuánto daño, efectividad, estados).
+- En Discord: un GIF por turno con esos cuadros (cuidando el tamaño y el tiempo de dibujo, que hoy está en ~170 ms).
+- En la Actividad: animarlo en el navegador (más fluido y sin generar GIFs), con textos cortos sobre la imagen.
+
+**A decidir:** ¿mantener el registro completo debajo (para quien quiera el detalle) o resumirlo?
+
+## 9. Recordatorios
+
+Avisos para que la gente vuelva: "tu recompensa diaria está lista", "ya puedes votar otra vez", "tu revancha de
+gimnasio se renovó", "apareció un legendario / un jefe mundial", "terminó tu temporada de ranked".
+
+**Opciones:**
+- **MD del bot** (lo más simple): solo a quien lo active con un comando (`!recordatorios on`), nunca por defecto.
+- **Notificaciones de la Actividad:** Discord no permite notificaciones push propias de una Actividad; se puede mostrar un
+  aviso al abrirla.
+
+**Lo nuevo:** una tabla con las preferencias de cada jugador (qué avisos quiere), y una tarea que revise cada pocos
+minutos qué recordatorios tocan (como el anunciador de legendarios).
+
+**A decidir:** qué avisos existen, y un límite para no molestar (por ejemplo, como mucho uno cada pocas horas). Ojo con
+los MD: Discord limita los mensajes y algunos usuarios los tienen cerrados.
+
 ## Orden recomendado
 
 1. **Primero las medallas y el Alto Mando:** la IA mejorada y los equipos competitivos se reutilizan en los otros dos.
-2. **Después más jefes mundiales:** solo hace falta el equipo de cada uno.
-3. **Al final los líderes de gimnasio:** es lo que más depende de las personas y de la moderación de cada servidor.
+2. **Misiones, tipo destacado del día y recordatorios:** rápidos de hacer y dan motivos para volver cada día.
+3. **Después más jefes mundiales:** solo hace falta el equipo de cada uno.
+4. **Animaciones:** mejoran todos los combates de una vez.
+5. **Incursiones:** las más grandes, porque antes hay que hacer el motor de dobles.
+6. **Al final los líderes de gimnasio:** es lo que más depende de las personas y de la moderación de cada servidor.
 
 ## Hecho
 
