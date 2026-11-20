@@ -26,6 +26,7 @@ from pokebot.engine.core import (
     wx,
 )
 from pokebot.engine.damage import effective_speed
+from pokebot.engine.execution import hit_damage
 from pokebot.engine.restrictions import check_berry_trigger, locked_move
 from pokebot.engine.status_moves import execute_move, note_faints
 from pokebot.gamedata import SIDE_TIMERS, STAGE_KEYS, WEATHER_END
@@ -172,6 +173,22 @@ def field_end_of_turn(field, log):
                 if s[k] == 0:
                     who = (field.get("names") or {}).get(key) or ("your" if key == "player" else "the wild")
                     log.append(f"{label} wore off on {who} side.")
+    for key, s in field["sides"].items():
+        future = s.get("future")
+        if not future:
+            continue
+        future["turns"] -= 1
+        if future["turns"] > 0:
+            continue
+        s["future"] = None
+        target = (field.get("active") or {}).get(key)
+        if not target or target["current_hp"] <= 0:
+            continue
+        dmg, mult, _ = hit_damage(future["att"], target, future["move"], False, field)
+        if mult == 0 or dmg <= 0:
+            log.append(f"It doesn't affect {target['label']}...")
+        else:
+            lose_hp(target, dmg, log, f"{target['label']} took the {future['move']['name']} attack!")
     if not field.get("echoed_voice_used"):
         field["echoed_voice_count"] = 0
     field["echoed_voice_used"] = False

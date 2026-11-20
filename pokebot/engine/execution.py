@@ -157,10 +157,24 @@ def reach_target(att, dfn, move, log, field):
     return True
 
 
+# Future Sight / Doom Desire: nothing happens now; the attack lands on that side two turns later (turn.py)
+DELAYED_ATTACKS = {"future-sight": "{0} foresaw an attack!", "doom-desire": "{0} chose Doom Desire as its destiny!"}
+DELAYED_TURNS = 3                                          # counted down at the end of this turn and the next two
+
+
 def use_attack(att, dfn, move, log, field):
     """Runs one damaging move. Returns True when it connected (hit the target or its substitute), False when it missed,
     was blocked or failed - Outrage-style locks need to know."""
     who, foe, slug = att["label"], dfn["label"], move["slug"]
+    if slug in DELAYED_ATTACKS and not move.get("_dancer"):
+        target_side = side(field, dfn)
+        if target_side.get("future"):                       # one at a time on each side
+            log.append(f"{who} used {move['name']}... But it failed!")
+            return False
+        target_side["future"] = {"turns": DELAYED_TURNS, "att": att, "move": move}
+        log.append(f"{who} used {move['name']}!")
+        log.append(DELAYED_ATTACKS[slug].format(who))
+        return True
     if not reach_target(att, dfn, move, log, field):
         return False
     if slug in SCREEN_BREAKERS:
