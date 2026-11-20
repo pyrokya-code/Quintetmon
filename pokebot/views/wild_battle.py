@@ -350,6 +350,9 @@ class BattleView(LocalizedView):
         return callback
 
     async def render_file(self):
+        from pokebot.webctx import in_activity
+        if in_activity():                          # the Activity draws the battle itself (activity_scene.py)
+            return None
         self.img_no += 1
         p, o = self.player, self.opp
         reveal_abilities([o], self.log)

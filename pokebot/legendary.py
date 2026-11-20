@@ -179,7 +179,7 @@ async def legend_announcer():
         end = legend_window_end(window)
         embed = discord.Embed(title="A legendary presence stirs...", color=discord.Color.purple(),
                               description=f"Every trainer has their **own** legendary, mythical, paradox or Ultra Beast waiting.\n"
-                                          f"Use `!legendary` to meet yours - you get one fight. It leaves <t:{end}:R>.")
+                                          f"Meet yours in the Activity (`/play`, Battle > Legendary) - you get one fight. It leaves <t:{end}:R>.")
         try:
             _current.set(resolve(0, getattr(channel, "guild", None)))      # announce in the server's language
             await channel.send(embed=embed)

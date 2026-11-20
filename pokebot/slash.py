@@ -75,6 +75,7 @@ DESCRIPTIONS = {
     "swapmoves": ("Change the order of a Pokemon's moves (their buttons in battle)", "Cambia el orden de los movimientos de un Pokémon (sus botones en combate)"),
     "expshare": ("Exp. Share on or off: the rest of your party gets the same EXP", "Repartir Experiencia on u off: el resto del equipo recibe la misma EXP"),
     "help": ("Every command, or the details of one", "Todos los comandos, o los detalles de uno"),
+    "play": ("Open Quintetmon: the whole game is in the Activity", "Abre Quintetmon: todo el juego está en la Actividad"),
     "boss": ("The world boss: a level 100 trainer that shows up every so often, one try each",
              "El jefe mundial: un entrenador de nivel 100 que aparece cada cierto tiempo, un intento cada uno"),
     "ranked": ("Join the global ranked queue: any server, matched by rating", "Entra en la cola ranked global: cualquier servidor, emparejado por puntuación"),

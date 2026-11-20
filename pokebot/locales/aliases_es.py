@@ -56,6 +56,7 @@ COMMAND_ALIASES = {
     "badges": ["medallas", "medalla"],
     "vote": ["votar", "voto"],
     "alerts": ["alertas", "avisos"],
+    "play": ["jugar", "actividad"],
     "legendchannel": ["canallegendario"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],
     "language": ["idioma", "lenguaje"],

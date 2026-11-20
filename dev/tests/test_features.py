@@ -159,7 +159,7 @@ async def main():
     sw = v3.make_switch_callback(v3.turn); inter = FakeInteraction(user); inter.data = {"values": ["1"]}
     await sw(inter); assert v3.active == 0 and "in the middle of its move" in str(inter.followup.sent)
     await next(i for i in v3.children if i.label.startswith("Fly")).callback(FakeInteraction(user))   # the attack lands
-    assert not me3["charging"] and "Catch" in [i.label for i in v3.children]
+    assert not me3["charging"] and (v3.over or v3.must_switch or "Catch" in [i.label for i in v3.children])   # (unless a KO)
     # ... and in trainer battles: no switching, Mega or Tera while it is up in the air
     from pokebot.pvp import PvPBattleView
     a_mon = await build_pokemon("pikachu", level=50, moves=["fly", "tackle"], db_id=1)

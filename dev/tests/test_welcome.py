@@ -37,7 +37,7 @@ run(Guild(general, [rules, general]))
 embed = general.sent[0]["embed"]
 fields = {f.name: f.value for f in embed.fields}
 assert embed.title == "Thanks for adding Quintetmon!" and "`!legendchannel #channel`" in fields["1. Set up a channel (admins)"]
-assert "Activities" in fields["3. Play from the Activity"] and "`!register`" in fields["2. Start playing"]
+assert "`/play`" in fields["2. Start playing"] and "DM alerts" in fields["3. Alerts"]
 
 # otherwise the first channel (by position) it can write in
 system, a, b = Channel("sys", 5, False), Channel("a", 2, True), Channel("b", 1, True)
@@ -50,7 +50,7 @@ run(Guild(es, [es], locale="es-ES"))
 embed = es.sent[0]["embed"]
 fields = {f.name: f.value for f in embed.fields}
 assert embed.title == "¡Gracias por agregar Quintetmon!" and "`!canallegendario #canal`" in fields["1. Configura un canal (administradores)"]
-assert "`!registrar`" in fields["2. Empieza a jugar"] and "Actividades" in fields["3. Juega desde la Actividad"]
+assert "`/jugar`" in fields["2. Empieza a jugar"] and "Alertas por MD" in fields["3. Alertas"]
 
 # every command it mentions exists
 for name in ("legendchannel", "canallegendario", "register", "registrar", "starter", "inicial", "battle", "batalla",
