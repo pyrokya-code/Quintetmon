@@ -16,6 +16,7 @@ not copied, which keeps one simulated turn around 1 ms). Battle views call it fr
 
 from __future__ import annotations
 
+import contextvars
 import copy
 import random
 
@@ -45,6 +46,17 @@ HAZARD_VALUE = {"stealth-rock": 0.2, "spikes": 0.1, "toxic-spikes": 0.1, "sticky
 # turn before (field["ai_switch_streak"]): the AI switches when it really pays (an immunity, a clear counter) instead of
 # ping-ponging, and can let a doomed Pokemon go down and revenge-kill with the next one (free after a faint).
 SWITCH_COST = 0.4
+# Matchups and win conditions (trainers only: plans longer than 2 turns). Once per decision the AI duels each of its
+# Pokemon against each of the player's (short 1v1 simulations, with and without setting up first) and checks which of
+# its Pokemon could beat all of the player's remaining ones alone - its "wincon" (e.g. Dragonite: one Dragon Dance and
+# it outspeeds and KOs everything left). Inside the plans, replacements are picked by that matchup (not by the strongest
+# move), a wincon sets up when it needs to, keeping one alive is worth WINCON_VALUE more, and a player's Pokemon that
+# would sweep the AI's team counts as much against it (so the AI goes after it).
+WINCON_VALUE = 1.0
+FODDER_DISCOUNT = 0.5     # a Pokemon that beats none of the other side's counts this much less: it is the one to sacrifice
+DUEL_TURNS = 8
+SETUP_LIMIT = 2           # setup moves a Pokemon uses in a duel before attacking
+_ANALYSIS = contextvars.ContextVar("planner_analysis", default=None)     # per decision (each worker thread has its own)
 
 
 # ---------------------------------------------------------------------------------------------- copies
@@ -106,6 +118,127 @@ def run_turn(field, ai_action, player_move):
         play_turn(foe, me, player_move, ai_action["move"], log, field)
 
 
+# ---------------------------------------------------------------------------------------------- matchups, wincons
+def is_setup(move):
+    """Dragon Dance, Swords Dance, Nasty Plot, Calm Mind, Shell Smash, Belly Drum...: boosts its user's own stats."""
+    if not move or move.get("class") != "status":
+        return False
+    if move.get("effect") == "belly-drum":
+        return True
+    return move.get("effect") == "stats" and move.get("target") == "user" \
+        and any(c["change"] > 0 for c in move.get("stat_changes") or [])
+
+
+def best_attack(me, foe, field, setup_left=0):
+    """A duel's move: a setup move while `setup_left` (and not already +2 in what it boosts), else the best-scoring
+    non-setup move."""
+    moves = usable_moves(me)
+    if not moves:
+        return None
+    if setup_left:
+        for m in moves:
+            if is_setup(m) and (m.get("effect") == "belly-drum" and me["stat_stages"].get("atk", 0) < 6 or any(
+                    c["change"] > 0 and me["stat_stages"].get(c["stat"], 0) < 2 for c in m.get("stat_changes") or [])):
+                return m
+    attacks = [m for m in moves if not is_setup(m)] or moves
+    return max(attacks, key=lambda m: ai_score(me, foe, m, field))
+
+
+def duel_chain(field, side_name, idx, foe_idxs, setup):
+    """`side_name`'s Pokemon at party index `idx` alone against the other side's `foe_idxs`, one after another (the
+    biggest threat first), both playing their best attack (it sets up first when `setup`). Returns (how many it beats,
+    its HP fraction left)."""
+    other = "player" if side_name == "opp" else "opp"
+    sim = clone(field)
+    sim["events"], sim["turn_open"] = set(), False
+    me = sim["parties"][side_name][idx]
+    if sim["active"][side_name] is not me:
+        switch_in(sim, side_name, me, [])
+    foes = [sim["parties"][other][j] for j in foe_idxs]
+    foes.sort(key=lambda f: -max((ai_score(f, me, m, sim) for m in usable_moves(f)), default=0))
+    beaten, setups = 0, SETUP_LIMIT if setup else 0
+    for foe in foes:
+        if foe["current_hp"] <= 0:
+            beaten += 1
+            continue
+        if sim["active"][other] is not foe:
+            switch_in(sim, other, foe, [])
+        for _turn in range(DUEL_TURNS):
+            if me["current_hp"] <= 0 or foe["current_hp"] <= 0:
+                break
+            sim["events"] = set()
+            mine = best_attack(me, foe, sim, setups)
+            theirs = best_attack(foe, me, sim)
+            if mine is None:
+                return beaten, me["current_hp"] / max(1, me["max_hp"])
+            if is_setup(mine):
+                setups -= 1
+            ai_move, pl_move = (mine, theirs) if side_name == "opp" else (theirs, mine)
+            if ai_move is None:
+                break
+            run_turn(sim, {"kind": "move", "move": ai_move, "tera": False}, pl_move)
+            if sim.get("turn_open"):
+                resume_turn(sim["active"]["player"], sim["active"]["opp"], [], sim)
+        if me["current_hp"] <= 0:
+            return beaten, 0.0
+        if foe["current_hp"] > 0:                    # neither fell in time: no clear win
+            return beaten, me["current_hp"] / max(1, me["max_hp"])
+        beaten += 1
+    return beaten, me["current_hp"] / max(1, me["max_hp"])
+
+
+def analyze(field):
+    """Once per decision: matchup[(ai idx, player idx)] (> 0: the AI's Pokemon wins that 1v1), and the wincons of each
+    side {party idx: {"hp": its HP now, "setup": whether it needs to set up}}."""
+    alive = {s: [i for i, m in enumerate(field["parties"][s]) if m["current_hp"] > 0] for s in ("opp", "player")}
+    matchup = {}
+    for i in alive["opp"]:
+        for j in alive["player"]:
+            best = None
+            for setup in (False, True):
+                won, hp = duel_chain(field, "opp", i, [j], setup)
+                score = (1 + hp) if won else -1.0
+                best = score if best is None else max(best, score)
+            matchup[(i, j)] = best
+    wincons = {"opp": {}, "player": {}}
+    for s, other in (("opp", "player"), ("player", "opp")):
+        if not alive[other]:
+            continue
+        for i in alive[s]:
+            for setup in (False, True):
+                beaten, hp = duel_chain(field, s, i, alive[other], setup)
+                if beaten >= len(alive[other]):
+                    wincons[s][i] = {"hp": field["parties"][s][i]["current_hp"], "setup": setup}
+                    break
+    # utility: the share of the other side's Pokemon it beats 1v1. A Pokemon useful against nothing is cheap to lose,
+    # so it is the one the AI sacrifices (to bring a wincon in for free, to take a hit) and the player's least
+    # useful ones are the AI's least urgent targets.
+    utility = {"opp": {}, "player": {}}
+    for i in alive["opp"]:
+        utility["opp"][i] = sum(1 for j in alive["player"] if matchup[(i, j)] > 0) / max(1, len(alive["player"]))
+    for j in alive["player"]:
+        utility["player"][j] = sum(1 for i in alive["opp"] if matchup[(i, j)] < 0) / max(1, len(alive["opp"]))
+    return {"matchup": matchup, "wincons": wincons, "utility": utility}
+
+
+def wincon_value(field, analysis):
+    """+WINCON_VALUE for each of the AI's wincons still standing (scaled by the HP it kept), minus the same for the
+    player's; and each Pokemon standing counts less the less useful it is in this battle (FODDER_DISCOUNT)."""
+    value = 0.0
+    for s, sign in (("opp", 1), ("player", -1)):
+        party = field["parties"][s]
+        for i, util in (analysis.get("utility") or {}).get(s, {}).items():
+            if i < len(party) and party[i]["current_hp"] > 0:
+                value -= sign * FODDER_DISCOUNT * (1 - util)
+    for s, sign in (("opp", 1), ("player", -1)):
+        party = field["parties"][s]
+        for i, info in analysis["wincons"][s].items():
+            mon = party[i] if i < len(party) else None
+            if mon and mon["current_hp"] > 0:
+                value += sign * WINCON_VALUE * min(1.0, mon["current_hp"] / max(1, info["hp"]))
+    return value
+
+
 # ---------------------------------------------------------------------------------------------- judging a position
 def side_value(field, side_name):
     value = 0.0
@@ -130,7 +263,11 @@ def outcome(field):
 
 def evaluate(field):
     """How good the position is for the AI ("opp"): its material minus the player's, plus WIN_VALUE for a decided battle."""
-    return side_value(field, "opp") - side_value(field, "player") + WIN_VALUE * outcome(field)
+    value = side_value(field, "opp") - side_value(field, "player") + WIN_VALUE * outcome(field)
+    analysis = _ANALYSIS.get()
+    if analysis and not outcome(field):
+        value += wincon_value(field, analysis)
+    return value
 
 
 def speed_bonus(field, turn, turns):
@@ -154,9 +291,19 @@ def options(field, allow_switch, allow_tera, allow_z=False):
 
 
 def follow_up_move(mon, foe, field):
-    """The AI's simple next-turn move inside the lookahead: its best-scoring usable move."""
+    """The AI's simple next-turn move inside the lookahead: its best-scoring usable move - or, for a wincon that needs to
+    set up, its setup move until it is boosted (see analyze)."""
     moves = usable_moves(mon)
-    return max(moves, key=lambda m: ai_score(mon, foe, m, field)) if moves else None
+    if not moves:
+        return None
+    analysis = _ANALYSIS.get()
+    if analysis:
+        party = field["parties"]["opp"]
+        idx = next((i for i, m in enumerate(party) if m is mon), None)
+        info = analysis["wincons"]["opp"].get(idx)
+        if info and info["setup"]:
+            return best_attack(mon, foe, field, setup_left=1)
+    return max(moves, key=lambda m: ai_score(mon, foe, m, field))
 
 
 def player_follow_up(field, player_move):
@@ -175,6 +322,19 @@ def quick_pick(field, side_name):
     alive = [m for m in field["parties"][side_name] if m is not me and m["current_hp"] > 0]
     if not alive:
         return None
+    analysis = _ANALYSIS.get()
+    if analysis:                                      # the one that wins this matchup (for the player: the AI's worst)
+        other = "player" if side_name == "opp" else "opp"
+        party, foes = field["parties"][side_name], field["parties"][other]
+        f = next((i for i, m in enumerate(foes) if m is foe), None)
+        def score(m):
+            i = next(k for k, x in enumerate(party) if x is m)
+            key = (i, f) if side_name == "opp" else (f, i)
+            got = analysis["matchup"].get(key)
+            return None if got is None else (got if side_name == "opp" else -got)
+        scored = [(score(m), m) for m in alive]
+        if all(sc is not None for sc, _ in scored):
+            return max(scored, key=lambda t: t[0])[1]
     return max(alive, key=lambda m: max((ai_score(m, foe, mv, field) for mv in usable_moves(m)), default=0))
 
 
@@ -245,8 +405,16 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
         return None
     if len(choices) == 1:
         return choices[0]
-    scored = []
     streak = field.get("ai_switch_streak", 0)
+    token = _ANALYSIS.set(analyze(field) if turns > 2 else None)
+    try:
+        return _choose(field, choices, player_move, samples, turns, streak)
+    finally:
+        _ANALYSIS.reset(token)
+
+
+def _choose(field, choices, player_move, samples, turns, streak):
+    scored = []
     for action in choices:
         total = sum(simulate(field, action, player_move, turns) for _ in range(samples))
         cost = SWITCH_COST * (1 + streak) if action["kind"] == "switch" else 0.0
@@ -261,11 +429,15 @@ def best_switch_in(field, samples=4, turns=TURNS):
     candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
     if len(candidates) <= 1:
         return candidates[0] if candidates else None
-    scored = []
-    for idx in candidates:
-        total = sum(simulate(field, {"kind": "switch", "idx": idx}, None, turns) for _ in range(samples))
-        scored.append((total / samples, random.random(), idx))
-    return max(scored)[2]
+    token = _ANALYSIS.set(analyze(field) if turns > 2 else None)
+    try:
+        scored = []
+        for idx in candidates:
+            total = sum(simulate(field, {"kind": "switch", "idx": idx}, None, turns) for _ in range(samples))
+            scored.append((total / samples, random.random(), idx))
+        return max(scored)[2]
+    finally:
+        _ANALYSIS.reset(token)
 
 
 def best_lead(field, samples=2):

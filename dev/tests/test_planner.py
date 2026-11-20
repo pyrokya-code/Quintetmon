@@ -143,4 +143,43 @@ t = time.perf_counter(); best_action(f, M["thunderbolt"]); took = time.perf_coun
 assert repr(f) == before and f["active"]["opp"]["current_hp"] == f["active"]["opp"]["max_hp"]
 assert took < 1.0, took
 c = clone(f); assert c["active"]["opp"] is not f["active"]["opp"] and c["active"]["opp"]["moves"][0] is f["active"]["opp"]["moves"][0]
+
+# ---- matchups and win conditions (analyze) ----
+from pokebot.engine import planner as PL
+assert PL.is_setup(M["swords-dance"]) and not PL.is_setup(M["close-combat"]) and not PL.is_setup(M["recover"])
+strong = mon("hariyama", ["close-combat"], "opp", level=70)
+weak = mon("pikachu", ["tackle"], "opp", level=10)
+f = battle([mon("pidgeot", ["tackle"], "player", level=30), mon("sandslash", ["tackle"], "player", level=30)], [weak, strong])
+a = PL.analyze(f)
+assert a["matchup"][(1, 0)] > 0 and a["matchup"][(1, 1)] > 0, a       # the big Hariyama beats both 1v1
+assert a["matchup"][(0, 0)] < 0, a                                     # the level 10 Pikachu doesn't
+assert 1 in a["wincons"]["opp"] and 0 not in a["wincons"]["opp"], a    # Hariyama is the wincon
+assert not a["wincons"]["player"], a
+assert a["utility"]["opp"] == {0: 0.0, 1: 1.0}, a["utility"]                # the weak Pikachu is the fodder
+# inside the plans, the replacement is the one that wins the matchup, not the one with the strongest move
+token = PL._ANALYSIS.set({"matchup": {(1, 0): -1.0, (2, 0): 1.5}, "wincons": {"opp": {}, "player": {}}})
+try:
+    f2 = battle([mon("pikachu", ["thunderbolt"], "player")],
+                [mon("pidgeot", ["tackle"], "opp"), mon("hariyama", ["close-combat"], "opp"), mon("sandslash", ["tackle"], "opp")])
+    f2["active"]["opp"]["current_hp"] = 0
+    assert PL.quick_pick(f2, "opp")["name"] == "Sandslash"
+    # a wincon standing is worth WINCON_VALUE; the player's wincon counts against the AI
+    PL._ANALYSIS.set({"matchup": {}, "wincons": {"opp": {2: {"hp": f2["parties"]["opp"][2]["current_hp"], "setup": False}},
+                                                "player": {}}})
+    up = PL.evaluate(f2)
+    f2["parties"]["opp"][2]["current_hp"] = 0
+    assert up - PL.evaluate(f2) > PL.WINCON_VALUE
+finally:
+    PL._ANALYSIS.reset(token)
+# a wincon that needs to set up uses its setup move in the plans' follow-ups
+sweeper = mon("hariyama", ["swords-dance", "close-combat"], "opp")
+f3 = battle([mon("pidgeot", ["tackle"], "player")], [sweeper])
+token = PL._ANALYSIS.set({"matchup": {}, "wincons": {"opp": {0: {"hp": 1, "setup": True}}, "player": {}}})
+try:
+    assert PL.follow_up_move(sweeper, f3["active"]["player"], f3)["slug"] == "swords-dance"
+    sweeper["stat_stages"]["atk"] = 2
+    assert PL.follow_up_move(sweeper, f3["active"]["player"], f3)["slug"] == "close-combat"
+finally:
+    PL._ANALYSIS.reset(token)
+print("wincons ok")
 print("PLANNER TESTS PASSED")
