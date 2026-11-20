@@ -105,4 +105,27 @@ run(V.challenge(1, "Ann", 2, "en"))
 dec = next(c for c in P.SCREENS[2].main.view.children if c.label == "Decline")
 run(P.press(2, "Ben", P.SCREENS[2].main.id, dec.custom_id, [], "es"))
 assert get_pref(2)[0] == "es"
+
+# ---- someone who isn't in the Activity: found by name, invited by DM, the invitation waits REMOTE_TTL
+import pokebot.alerts as AL
+told = []
+async def fake_alert(uid, title, text): told.append((uid, title)); return True
+AL.send_alert = fake_alert
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (9, 'Zed', 0)")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, moves) VALUES (9, 1, 25, 'Pikachu', 50, 1, '[]')")
+assert [p["name"] for p in V.find(1, "ze")] == ["Zed"] and V.find(1, "z") == []        # 2 letters at least
+assert run(V.challenge(1, "Ann", 9, "en"))[0] == 409                                     # not here: only as remote
+loop = asyncio.new_event_loop()
+async def remote():
+    status, st = await V.challenge(1, "Ann", 9, "en", remote=True)
+    await asyncio.sleep(0)
+    return status
+assert loop.run_until_complete(remote()) == 200 and told == [(9, "Ann challenges you to a battle!")], told
+inv = V.INVITES[-1]
+assert inv["to"] == 9 and inv["ttl"] == V.REMOTE_TTL and V.pending_for(9)["from"] == "Ann"
+loop.run_until_complete(V.expire(now=inv["created"] + V.CHALLENGE_TTL + 5))
+assert not inv["view"].done                                                              # still waiting after a minute
+loop.run_until_complete(V.expire(now=inv["created"] + V.REMOTE_TTL + 1))
+assert inv["view"].done
 print("ACTIVITY VERSUS TESTS PASSED")
