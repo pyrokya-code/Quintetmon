@@ -164,4 +164,24 @@ results[:] = [_aio.TimeoutError()]
 ctx = Ctx(); run(cmd("reload")(ctx)); assert "more than 4 minutes" in ctx.last() and not execs
 results[:] = [OSError("disk full")]
 ctx = Ctx(); run(cmd("reload")(ctx)); assert "Update failed, nothing restarted" in ctx.last() and not execs
+
+# ---- after a !reload restart: "ready again" where it was asked (channel, or DMs from the Activity's dev panel) ----
+import time as _t
+from pokebot.database import disk_get, disk_set
+results[:] = [("aaa", "ccc", ["pokebot/pvp.py"])]; execs.clear()
+ctx = Ctx(); run(cmd("reload")(ctx))
+assert execs and disk_get(D.RELOAD_KEY)[1]["channel_id"] == 5 and "ready again" in ctx.last()
+said = []
+class Place:
+    def __init__(self, kind): self.kind = kind
+    async def send(self, text): said.append((self.kind, text))
+class FakeBot:
+    def get_channel(self, cid): return Place(f"channel {cid}")
+    def get_user(self, uid): return Place(f"user {uid}")
+assert run(D.announce_back(FakeBot())) and said[0][0] == "channel 5" and "Back online and ready" in said[0][1]
+assert not run(D.announce_back(FakeBot()))                                   # said once
+disk_set(D.RELOAD_KEY, {"channel_id": None, "user_id": 10, "version": "ccc", "at": _t.time()})   # from the dev panel
+said.clear(); assert run(D.announce_back(FakeBot())) and said[0][0] == "user 10"
+disk_set(D.RELOAD_KEY, {"channel_id": 5, "user_id": 10, "version": "ccc", "at": _t.time() - D.RELOAD_NOTICE_MAX_AGE - 5})
+said.clear(); assert not run(D.announce_back(FakeBot())) and not said     # a stale one is dropped
 print("DEV TESTS PASSED")

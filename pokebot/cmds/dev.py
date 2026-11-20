@@ -374,7 +374,56 @@ async def reload(ctx, mode: str = None):
         return
     if "requirements.txt" in changed:
         await updater.install_requirements()
-    await ctx.send(f"Updated {before} -> {after}. Restarting now; battles in progress come back in a moment.")
+    await ctx.send(f"Updated {before} -> {after}. Restarting now; battles in progress come back in a moment. "
+                   f"I'll say here when I'm ready again.")
     LOGGER.info("Restarting after !reload (%s -> %s)", before, after)
+    remember_reload(ctx, after)
     await asyncio.sleep(1)
     updater.restart()
+
+
+RELOAD_KEY = "reload:notify"
+RELOAD_NOTICE_MAX_AGE = 30 * 60              # a notice older than this (the restart failed and someone restarted later) is dropped
+
+
+def remember_reload(ctx, version):
+    """Where to say "ready again" after the restart: the channel !reload was used in, or the developer's DMs (the
+    Activity's dev panel has no channel)."""
+    from pokebot.database import disk_set
+    channel = getattr(ctx, "channel", None)
+    disk_set(RELOAD_KEY, {"channel_id": getattr(channel, "id", None) or None, "user_id": ctx.author.id,
+                          "version": version, "at": time.time()})
+
+
+async def announce_back(bot_):
+    """Called once the bot is connected and ready after a start: if it was a !reload, says so where it was asked."""
+    from pokebot.database import db, disk_get
+    from pokebot.i18n import use_user
+    from pokebot.updater import installed_version
+    hit, notice = disk_get(RELOAD_KEY)
+    if not hit or not notice:
+        return False
+    with db() as conn:
+        conn.execute("DELETE FROM api_cache WHERE key = ?", (RELOAD_KEY,))
+    took = time.time() - float(notice.get("at") or 0)
+    if took > RELOAD_NOTICE_MAX_AGE:
+        return False
+    version = (installed_version() or notice.get("version") or "?")[:7]
+    text = f"Back online and ready (version {version}, the restart took {int(took)}s)."
+    use_user(notice.get("user_id"))
+    target = None
+    if notice.get("channel_id"):
+        target = bot_.get_channel(notice["channel_id"])
+        if target is None:
+            try:
+                target = await bot_.fetch_channel(notice["channel_id"])
+            except discord.HTTPException:
+                target = None
+    try:
+        if target is None:
+            target = bot_.get_user(notice["user_id"]) or await bot_.fetch_user(notice["user_id"])
+        await target.send(text)
+        return True
+    except (discord.HTTPException, AttributeError) as e:
+        LOGGER.warning("Couldn't say the reload is done: %s", e)
+        return False

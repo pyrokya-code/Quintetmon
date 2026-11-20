@@ -81,6 +81,11 @@ async def on_ready():
         _battles_resumed = True
         from pokebot.battle_store import resume_battles
         await resume_battles(bot)
+        try:
+            from pokebot.cmds.dev import announce_back
+            await announce_back(bot)                 # "ready again" where !reload was asked
+        except Exception as e:
+            LOGGER.warning("Reload notice failed: %s", e)
     LOGGER.info("Pokemon Bot online as %s (%d servers, %d shard(s))", bot.user, len(bot.guilds), bot.shard_count or 1)
 
 
