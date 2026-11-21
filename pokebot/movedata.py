@@ -14,6 +14,7 @@ STATIC_STAT_CHANGES = {
     "v-create": ([("def", -1), ("spd", -1), ("spe", -1)], "user"),
     "armor-cannon": ([("def", -1), ("spd", -1)], "user"), "spin-out": ([("spe", -2)], "user"),
     "make-it-rain": ([("spa", -1)], "user"), "headlong-rush": ([("def", -1), ("spd", -1)], "user"),
+    "ice-hammer": ([("spe", -1)], "user"),
     "hyperspace-fury": ([("def", -1)], "user"), "clanging-scales": ([("def", -1)], "user"),
     "scale-shot": ([("spe", 1), ("def", -1)], "user"),
     "flame-charge": ([("spe", 1)], "user"), "trailblaze": ([("spe", 1)], "user"),

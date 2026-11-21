@@ -262,6 +262,10 @@ def parse_move(data):
     if slug in STATIC_STAT_CHANGES:
         changes, stat_target = STATIC_STAT_CHANGES[slug]
         stat_changes = [{"stat": s, "change": c} for s, c in changes]
+    elif slug == "tera-blast":
+        stat_changes = []           # only a Stellar Tera Blast lowers its user's stats (engine/execution.py does it)
+    elif dmg_class != "status" and stat_changes and all(c["change"] > 0 for c in stat_changes):
+        stat_target = "user"        # an attack never raises its target's stats: Diamond Storm, Meteor Mash, Ancient Power...
 
     effect = arg = None
     target = "target"
@@ -436,7 +440,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move6", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move7", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):
