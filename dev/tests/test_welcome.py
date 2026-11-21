@@ -36,8 +36,8 @@ general, rules = Channel("general", 1, True), Channel("rules", 0, False)
 run(Guild(general, [rules, general]))
 embed = general.sent[0]["embed"]
 fields = {f.name: f.value for f in embed.fields}
-assert embed.title == "Thanks for adding Quintetmon!" and "`!legendchannel #channel`" in fields["1. Set up a channel (admins)"]
-assert "`/play`" in fields["2. Start playing"] and "DM alerts" in fields["3. Alerts"]
+assert embed.title == "Thanks for adding Quintetmon!" and list(fields) == ["1. Start playing", "2. Alerts", "More"]
+assert "`/play`" in fields["1. Start playing"] and "DM alerts" in fields["2. Alerts"]
 
 # otherwise the first channel (by position) it can write in
 system, a, b = Channel("sys", 5, False), Channel("a", 2, True), Channel("b", 1, True)
@@ -49,12 +49,11 @@ es = Channel("general", 0, True)
 run(Guild(es, [es], locale="es-ES"))
 embed = es.sent[0]["embed"]
 fields = {f.name: f.value for f in embed.fields}
-assert embed.title == "¡Gracias por agregar Quintetmon!" and "`!canallegendario #canal`" in fields["1. Configura un canal (administradores)"]
-assert "`/jugar`" in fields["2. Empieza a jugar"] and "Alertas por MD" in fields["3. Alertas"]
+assert embed.title == "¡Gracias por agregar Quintetmon!"
+assert "`/jugar`" in fields["1. Empieza a jugar"] and "Alertas por MD" in fields["2. Alertas"]
 
 # every command it mentions exists
-for name in ("legendchannel", "canallegendario", "register", "registrar", "starter", "inicial", "battle", "batalla",
-             "explore", "explorar", "language", "idioma"):   # (!help / !ayuda is Discord's help command)
+for name in ("play", "jugar"):
     assert bot.get_command(name) is not None, name
 
 # nowhere to write: nothing breaks

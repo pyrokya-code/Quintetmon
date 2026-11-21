@@ -91,15 +91,13 @@ ctx = Ctx(); run(cmd("spawnboss")(ctx, "end")); assert "left" in ctx.last() and 
 ctx = Ctx(); run(cmd("resetboss")(ctx)); assert "no boss up" in ctx.last()
 print("boss ok")
 
-# ---- !spawnlegend: a fresh legendary + the announcement again ----
+# ---- !spawnlegend: a fresh legendary for this window ----
 from pokebot.legendary import assign_legend, legend_window
 w = legend_window()
 with db() as c:
     c.execute("INSERT INTO legend_spawns (window, user_id, pokemon_id, status) VALUES (?, 10, 150, 'fought')", (w,))
-    c.execute("INSERT INTO legend_channels (guild_id, channel_id, last_window) VALUES (77, 5, ?)", (w,))
 ctx = Ctx(); run(cmd("spawnlegend")(ctx))
-assert assign_legend(10, w)["status"] == "assigned" and "posted again" in ctx.last()
-with db() as c: assert c.execute("SELECT last_window FROM legend_channels WHERE guild_id = 77").fetchone()[0] == w - 1
+assert assign_legend(10, w)["status"] == "assigned" and "fresh legendary" in ctx.last()
 print("legend ok")
 
 # ---- ranked: !devrank, !rankreset (asks first) ----

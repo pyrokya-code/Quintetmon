@@ -1,5 +1,5 @@
-"""The first message in a new server (and forgetting a server's settings when the bot leaves it): what the bot is, the one setup step an admin should do (the channel for the
-legendary / world boss announcements), how to start playing, and the Discord Activity.
+"""The first message in a new server (and forgetting a server's settings when the bot leaves it): what the bot is, how to
+start playing (the Activity, /play) and the DM alerts.
 
 It goes to the server's system channel (where Discord posts "X joined"), or else the first text channel the bot can
 write in. Spanish servers (Discord's server language) get it in Spanish, with the Spanish command names.
@@ -17,14 +17,11 @@ TEXT = {
     "en": {
         "title": "Thanks for adding Quintetmon!",
         "intro": "A Pokemon adventure right here in Discord, played as an Activity: catch, train and battle with your friends.",
-        "setup": ("1. Set up a channel (admins)",
-                  "Run `!legendchannel #channel` in the channel you want: that's where the bot announces "
-                  "**legendaries** and other special appearances. Without it, nobody finds out when they show up!"),
-        "start": ("2. Start playing",
+        "start": ("1. Start playing",
                   "Type `/play` (or press the **Activities** button, the rocket, in a voice channel or a chat) and open "
                   "**Quintetmon**: pick your first Pokemon and play everything with buttons, alone or with whoever is "
                   "there with you."),
-        "activity": ("3. Alerts",
+        "activity": ("2. Alerts",
                      "In the game, **Profile > DM alerts** lets the bot message you when your legendary or a world boss "
                      "shows up, or your daily reward is ready."),
         "more": ("More", "The game shows in your Discord language; you can change it in Profile."),
@@ -33,13 +30,10 @@ TEXT = {
     "es": {
         "title": "¡Gracias por agregar Quintetmon!",
         "intro": "Una aventura Pokémon dentro de Discord, como Actividad: captura, entrena y combate con tus amigos.",
-        "setup": ("1. Configura un canal (administradores)",
-                  "Usa `!canallegendario #canal` en el canal que quieras: ahí el bot anuncia los **legendarios** y "
-                  "otras apariciones especiales. ¡Sin esto nadie se entera cuando aparecen!"),
-        "start": ("2. Empieza a jugar",
+        "start": ("1. Empieza a jugar",
                   "Escribe `/jugar` (o toca el botón de **Actividades**, el cohete, en un canal de voz o en un chat) y abre "
                   "**Quintetmon**: elige tu primer Pokémon y juega todo con botones, solo o con quien esté ahí contigo."),
-        "activity": ("3. Alertas",
+        "activity": ("2. Alertas",
                      "En el juego, **Perfil > Alertas por MD** hace que el bot te escriba cuando aparece tu legendario o un "
                      "jefe mundial, o cuando tu recompensa diaria está lista."),
         "more": ("Más", "El juego se muestra en el idioma de tu Discord; puedes cambiarlo en Perfil."),
@@ -51,7 +45,7 @@ TEXT = {
 def welcome_embed(lang):
     t = TEXT[lang if lang in TEXT else "en"]
     embed = discord.Embed(title=t["title"], description=t["intro"], color=discord.Color.gold())
-    for key in ("setup", "start", "activity", "more"):
+    for key in ("start", "activity", "more"):
         name, value = t[key]
         embed.add_field(name=name, value=value, inline=False)
     embed.set_footer(text=t["footer"])

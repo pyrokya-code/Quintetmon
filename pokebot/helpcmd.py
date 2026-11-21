@@ -23,7 +23,6 @@ CATEGORIES = (
     ("Ranked", ("ranked", "rank", "leaderboard")),
     ("Rewards", ("daily", "vote", "alerts")),
     ("Gyms", ("gym", "badges")),
-    ("Server admin", ("legendchannel",)),
 )
 
 # what each command does - written out in full so nothing ever gets cut off
@@ -79,7 +78,6 @@ SHORT = {
     "daily": "Every 24 hours: 10,000 coins and a legendary of your own to fight. `!daily 2` sends party slot 2 first.",
     "alerts": "DM alerts you switch on: `!alerts legendary on`, `!alerts boss on`, `!alerts daily on` (or `all off`).",
     "vote": "Vote for the bot on top.gg every 12 hours: 10,000 coins and a random Mint each time.",
-    "legendchannel": "Admin: announce each new legendary window in a channel: `!legendchannel #channel` or `!legendchannel off`.",
 }
 
 EMBED_BUDGET = 5500        # Discord caps an embed at 6000 characters in total

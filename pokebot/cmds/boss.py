@@ -1,5 +1,5 @@
 """World bosses: once a day, at a random time, a boss appears for BOSS_DURATION. It is announced in every server's legendary
-channel (!legendchannel) and every trainer gets ONE try at it with `!boss` (Spanish `!jefe`). `!spawnboss` (developers)
+alert by DM to whoever switched it on (alerts.py) and every trainer gets ONE try at it with `!boss` (Spanish `!jefe`). `!spawnboss` (developers)
 makes one appear right away, for testing or events.
 The teams are in bosses.py, the battle in views/boss_battle.py.
 """
@@ -17,7 +17,6 @@ from pokebot.bot import bot
 from pokebot.checks import is_dev
 from pokebot.config import LOGGER
 from pokebot.database import db
-from pokebot.i18n import _current, lang_from_locale
 from pokebot.views.boss_battle import BossBattleView
 from pokebot.views.team_preview import PreviewFightView
 
@@ -92,23 +91,10 @@ def give_attempt_back(spawn_id, user_id):
 
 
 async def announce(spawn):
-    """Posts the boss in every server's legendary channel, in that server's language."""
+    """A new boss: a DM to every player who switched the boss alert on (alerts.py). Marked announced first."""
     boss = BOSSES[spawn["boss_key"]]
     with db() as conn:
-        rows = conn.execute("SELECT guild_id, channel_id FROM legend_channels").fetchall()
         conn.execute("UPDATE boss_spawns SET announced = 1 WHERE id = ?", (spawn["id"],))
-    for row in rows:
-        channel = bot.get_channel(row["channel_id"])
-        if channel is None:
-            continue
-        _current.set(lang_from_locale(getattr(getattr(channel, "guild", None), "preferred_locale", None)))
-        embed = discord.Embed(title=f"A world boss appeared: {boss['name']}!", color=discord.Color.dark_red(),
-                              description=f"Its team is level {boss['level']}. It leaves <t:{spawn['ends_at']}:R>. "
-                                          f"Every trainer gets one try: open the Activity (`/play`, Battle > World boss).")
-        try:
-            await channel.send(embed=embed)
-        except discord.HTTPException as e:
-            LOGGER.warning("Could not announce the boss in %s: %s", row["channel_id"], e)
     from pokebot.alerts import boss_appeared                     # and by DM to whoever asked (alerts.py)
     boss_appeared(boss["name"], boss["level"], spawn["ends_at"])
 

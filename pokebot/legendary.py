@@ -1,4 +1,5 @@
-"""Legendary spawns every LEGEND_INTERVAL (!legendary, !legendchannel) and their announcer task."""
+"""Legendary spawns every LEGEND_INTERVAL (!legendary) and the task that tells players by DM (alerts.py) when a new
+window opens. There are no channel announcements: alerts go to the players who switched them on."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import discord
 from discord.ext import commands
 from discord.ext import tasks
 
-from pokebot.i18n import LocalizedView, _current, resolve
+from pokebot.i18n import LocalizedView
 from pokebot.api import get_pokemon_base, species_label
 from pokebot.bot import bot
 from pokebot.builder import build_pokemon
@@ -131,60 +132,15 @@ async def legendary(ctx, *, slot: str = None):
     view.message = await ctx.send(embed=embed, view=view)
 
 
-@bot.hybrid_command(name="legendchannel", aliases=["setlegendchannel"])
-@commands.guild_only()
-@commands.has_permissions(manage_guild=True)
-async def legendchannel(ctx, target: str = None):
-    """Admin: announce every new legendary window in a channel. `!legendchannel #channel` (or no argument = here), `!legendchannel off`."""
-    if target and target.lower() in ("off", "none", "disable"):
-        with db() as conn:
-            conn.execute("DELETE FROM legend_channels WHERE guild_id = ?", (ctx.guild.id,))
-        await ctx.send("Legendary announcements are off for this server.")
-        return
-    channel = ctx.channel
-    if target:
-        try:
-            channel = await commands.TextChannelConverter().convert(ctx, target)
-        except commands.BadArgument:
-            await ctx.send("I couldn't find that channel. Use `!legendchannel #channel`.")
-            return
-    if not channel.permissions_for(ctx.guild.me).send_messages:
-        await ctx.send(f"I can't send messages in {channel.mention}.")
-        return
-    with db() as conn:
-        conn.execute("INSERT OR REPLACE INTO legend_channels (guild_id, channel_id, last_window) VALUES (?, ?, ?)",
-                     (ctx.guild.id, channel.id, legend_window()))
-    end = legend_window_end(legend_window())
-    hours = max(1, LEGEND_INTERVAL // 3600)             # follows LEGEND_INTERVAL if it ever changes
-    await ctx.send(f"Legendary spawns will be announced in {channel.mention} every {hours} hours. Next one <t:{end}:R>.")
-
-
 @tasks.loop(seconds=30)
 async def legend_announcer():
+    """Each new legendary window: a DM to every player who switched the legendary alert on (alerts.py)."""
     window = legend_window()
-    try:                                                          # players who asked for a DM (alerts.py)
+    try:
         from pokebot.alerts import legendary_window_opened
         legendary_window_opened(window, legend_window_end(window))
     except Exception as e:
         LOGGER.error("Legendary alert failed", exc_info=e)
-    with db() as conn:
-        rows = conn.execute("SELECT guild_id, channel_id FROM legend_channels WHERE COALESCE(last_window, 0) < ?",
-                            (window,)).fetchall()
-    for row in rows:
-        with db() as conn:                                       # mark first: never announce twice
-            conn.execute("UPDATE legend_channels SET last_window = ? WHERE guild_id = ?", (window, row["guild_id"]))
-        channel = bot.get_channel(row["channel_id"])
-        if channel is None:
-            continue
-        end = legend_window_end(window)
-        embed = discord.Embed(title="A legendary presence stirs...", color=discord.Color.purple(),
-                              description=f"Every trainer has their **own** legendary, mythical, paradox or Ultra Beast waiting.\n"
-                                          f"Meet yours in the Activity (`/play`, Battle > Legendary) - you get one fight. It leaves <t:{end}:R>.")
-        try:
-            _current.set(resolve(0, getattr(channel, "guild", None)))      # announce in the server's language
-            await channel.send(embed=embed)
-        except discord.HTTPException:
-            LOGGER.warning("Couldn't announce legendary spawn in channel %s", row["channel_id"])
 
 
 @legend_announcer.before_loop

@@ -15,7 +15,8 @@ class Ctx:
     def __init__(self, name):
         self.command = bot.get_command(name); self.sent = []; self.interaction = None
     async def send(self, content=None, **kw): self.sent.append((content, kw))
-for name in ("play", "legendchannel", "reload"):
+assert bot.get_command("legendchannel") is None                 # no channel announcements any more
+for name in ("play", "reload"):
     assert run(G.only_activity(Ctx(name))) is True
 for name in ("box", "battle", "ranked", "shop", "daily"):
     ctx = Ctx(name)
