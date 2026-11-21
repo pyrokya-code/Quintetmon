@@ -51,5 +51,14 @@ b.turn, b.log = 2, ["Gengar used Shadow Ball for 25 DMG!"]
 me["current_hp"] -= 25
 s = SC.scene_json(Msg(b), 1, "en")
 assert [e["turn"] for e in s["log"]] == [1, 2] and s["anim"]["before"] == {} and s["anim"]["start"]["me"] == me["current_hp"] + 25
+# the rival's item: hidden until a line names it; the Air Balloon announces itself on entry
+assert s["foe"]["item"] is None
+nxt["held_item"] = "air-balloon"
+from pokebot.battle_items import apply_on_entry_item
+b.turn, b.log = 3, []
+apply_on_entry_item(nxt, b.field, b.log)
+assert b.log == ["Gengar floats in the air with its Air Balloon!"], b.log
+s = SC.scene_json(Msg(b), 1, "en")
+assert s["foe"]["item"] == "Air Balloon"
 assert SC.background_png(2)[:4] == b"\x89PNG" and SC.background_png(99) is None
 print("ACTIVITY SCENE TESTS PASSED")

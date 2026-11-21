@@ -65,7 +65,7 @@ def _mon(p, own, lang, pvp):
         "types": list(p.get("types") or []), "pct": round(pct * 100, 1),
         "hp": p["current_hp"] if own else None, "max_hp": p["max_hp"] if own else None,
         "status": p.get("status"), "tags": tags, "ability": ability,
-        "item": item_name(p["held_item"]) if own and p.get("held_item") else None,
+        "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
         "sprite": sprite_url(sprite), "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
     }
 
@@ -276,8 +276,9 @@ def scene_json(msg, viewer_id, lang):
     me, foe, my_party, their_party, field, pvp, viewer_side = _sides(view, viewer_id)
     if me is None or foe is None:
         return None
-    reveal_abilities([foe], getattr(view, "log", None) or [])
     record_log(view)
+    seen = [line for _n, lines, _snap in view.__dict__.get("_web_turns", []) for line in lines]
+    reveal_abilities([foe], seen + list(getattr(view, "log", None) or []))
     parties = _parties(view)
     now = {side: (mon or {}).get("label") for side, mon in _actives(view).items()}
     turns = view.__dict__.get("_web_turns", [])

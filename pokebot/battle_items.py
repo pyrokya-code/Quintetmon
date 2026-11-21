@@ -138,11 +138,14 @@ def check_eject_button(dfn, log, field):
 
 
 def apply_on_entry_item(poke, field, log):
-    """Entry-only held-item effects: terrain seeds and Booster Energy. Called alongside apply_on_entry_abilities."""
+    """Entry-only held-item effects: the Air Balloon's announcement, terrain seeds and Booster Energy. Called alongside
+    apply_on_entry_abilities."""
     if poke["current_hp"] <= 0:
         return
     slug = it(poke)
-    if slug in TERRAIN_SEEDS:
+    if slug == "air-balloon":                         # announced on entry, as in the games: no Ground moves until it pops
+        log.append(f"{poke['label']} floats in the air with its Air Balloon!")
+    elif slug in TERRAIN_SEEDS:
         terrain, stat = TERRAIN_SEEDS[slug]
         if field.get("terrain") == terrain:
             change_stages(poke, poke, [{"stat": stat, "change": 1}], log, field)

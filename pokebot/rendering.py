@@ -537,15 +537,26 @@ def draw_screens(img, field):
 
 
 def reveal_abilities(mons, lines):
-    """The rival's ability stays hidden until it shows itself, as in the games: a battle log line naming it
-    ("Gyarados's Intimidate...", "Gardevoir traced...") marks it as seen for the rest of the battle."""
+    """The rival's ability and held item stay hidden until they show themselves, as in the games. A battle log line
+    naming the ability ("Gyarados's Intimidate...", "Gardevoir traced...") marks it as seen for the rest of the battle;
+    one naming its item ("Snorlax's Leftovers restored HP", "Pikachu is hurt by its Life Orb", "Heatran floats in the
+    air with its Air Balloon", "Gengar obtained Choice Scarf") marks that item (item_revealed = its slug: an item it
+    gets later is hidden again until it shows)."""
+    from pokebot.items import item_name
+    lines = list(lines or ())
     for mon in mons:
-        if not mon or mon.get("ability_revealed") or not mon.get("ability"):
+        if not mon:
             continue
         label = mon.get("label") or mon.get("name") or ""
-        marks = (f"{label}'s {mon['ability']}", f"{label} traced ")
-        if any(m in line for line in lines or () for m in marks):
-            mon["ability_revealed"] = True
+        if not mon.get("ability_revealed") and mon.get("ability"):
+            marks = (f"{label}'s {mon['ability']}", f"{label} traced ")
+            if any(m in line for line in lines for m in marks):
+                mon["ability_revealed"] = True
+        held = mon.get("held_item")
+        if held and mon.get("item_revealed") != held:
+            name = item_name(held)
+            if any(f"{label}'s {name}" in line or (line.startswith(label) and name in line) for line in lines):
+                mon["item_revealed"] = held
 
 
 def render_battle_scene(player, opp, p_sprite, o_sprite, theme_idx, p_exp_pct, field=None):
