@@ -29,6 +29,7 @@ COMMANDS = {
     "battles": ("battles", False, False, "[cancel <n>]"),
     "reload": ("reload", False, True, "[force]"),
     "backup": ("backup", False, False, ""),
+    "appcheck": ("appcheck", False, False, ""),
 }
 
 

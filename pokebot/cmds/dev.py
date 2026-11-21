@@ -50,7 +50,8 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!status` - uptime, servers, battles, queue, next boss, version
 `!battles` / `!battles cancel <n>` - battles in progress / end a stuck one
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
-`!backup` - the database by DM now"""
+`!backup` - the database by DM now
+`!appcheck` - where Discord lets the Activity and /play be used (servers, DMs) and for which installs"""
 
 
 def split_target(ctx, args):
@@ -344,6 +345,27 @@ def cancel_battle(key, user_ids_json):
     users = json.loads(user_ids_json or "[]")
     ACTIVE_BATTLES.difference_update(users)
     return users
+
+
+@dev_command("appcheck")
+async def appcheck(ctx):
+    """What Discord has registered for this app: every global command with where it can be used (contexts) and how
+    the app must be installed for it (integration_types). The Activity's launcher is the Entry Point command (type 4)."""
+    from pokebot.bot import bot as bot_
+    try:
+        commands_ = await bot_.http.get_global_commands(bot_.application_id)
+    except discord.HTTPException as e:
+        await ctx.send(f"Discord refused to list the commands: {e}")
+        return
+    names = {0: "server", 1: "bot DM", 2: "DMs / group DMs"}
+    installs = {0: "server install", 1: "user install"}
+    lines = []
+    for c in commands_:
+        kind = "ACTIVITY LAUNCHER" if c.get("type") == 4 else f"/{c.get('name')}"
+        where = ", ".join(names.get(x, str(x)) for x in (c.get("contexts") or [])) or "not set (servers only)"
+        how = ", ".join(installs.get(x, str(x)) for x in (c.get("integration_types") or [])) or "not set (server install)"
+        lines.append(f"**{kind}** ({c.get('name')}): usable in {where}; needs {how}")
+    await ctx.send("\n".join(lines) or "No global commands registered.")
 
 
 @dev_command("reload")
