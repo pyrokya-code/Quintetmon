@@ -872,7 +872,7 @@ function hudHtml(m, side) {
   const hpText = own && m.max_hp ? `${m.hp}/${m.max_hp}` : pctText(m.pct);
   const types = m.types.map((ty) => `<span class="ty" style="background:${TYPE_COLORS[ty] || "#555"}">${esc(ty)}</span>`).join("");
   const tags = m.tags.map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
-  const info = [m.ability, own ? m.item : null].filter(Boolean);
+  const info = [m.ability, m.item].filter(Boolean);                 // the rival's: only once revealed (server side)
   return `<div class="hud ${side}">
     <div class="hn"><b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
     <div class="hts">${types}</div>

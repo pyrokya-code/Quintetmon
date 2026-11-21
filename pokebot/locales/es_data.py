@@ -668,6 +668,7 @@ TEMPLATES = {
     'Claim your coins and your daily legendary in the Activity (Profile > Daily reward).': 'Cobra tus monedas y tu legendario diario en la Actividad (Perfil > Recompensa diaria).',
     'Turn alerts off in the Activity: Profile > Alerts.': 'Desactiva las alertas en la Actividad: Perfil > Alertas.',
     'Play': 'Jugar',
+    '{0} floats in the air with its Air Balloon!': '¡{0} flota en el aire con su Air Balloon!',
     "Updated {0} -> {1}. Restarting now; battles in progress come back in a moment. I'll say here when I'm ready again.": 'Actualizado {0} -> {1}. Reiniciando; los combates en curso vuelven en un momento. Aviso aquí cuando esté listo.',
     'Back online and ready (version {0}, the restart took {1}s).': 'De vuelta y listo (versión {0}, el reinicio tardó {1} s).',
     'Quintetmon is played in the **Activity** now: press Play (or the Activities button, the rocket) and everything is there - your party, battles, the shop, gyms, ranked...': 'Quintetmon ahora se juega en la **Actividad**: toca Jugar (o el botón de Actividades, el cohete) y ahí está todo: tu equipo, los combates, la tienda, los gimnasios, el ranked...',

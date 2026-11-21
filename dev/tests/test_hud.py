@@ -42,6 +42,15 @@ R.reveal_abilities([foe], [f"{lbl}'s {abl} activated!"])
 assert foe["ability_revealed"]
 R.reveal_abilities([foe], [])
 assert foe["ability_revealed"]
+# its held item shows the same way: once a line names it, until it holds another one
+holder = {"label": "Snorlax", "ability": "Thick Fat", "held_item": "leftovers"}
+R.reveal_abilities([holder], ["Snorlax used Body Slam for 40% DMG!"]); assert not holder.get("item_revealed")
+R.reveal_abilities([holder], ["Snorlax's Leftovers restored HP! (+6% HP)"]); assert holder["item_revealed"] == "leftovers"
+orb = {"label": "Pikachu", "ability": "Static", "held_item": "life-orb"}
+R.reveal_abilities([orb], ["Pikachu is hurt by its Life Orb! (-10% HP)"]); assert orb["item_revealed"] == "life-orb"
+orb["held_item"] = "choice-scarf"                                                  # (Trick) a new item: hidden again
+R.reveal_abilities([orb], []); assert orb["item_revealed"] != orb["held_item"]
+R.reveal_abilities([orb], ["Pikachu obtained Choice Scarf."]); assert orb["item_revealed"] == "choice-scarf"
 tracer = {"label": "Gardevoir", "ability": "Static"}
 R.reveal_abilities([tracer], ["Gardevoir traced Pikachu's Static!"])
 assert tracer.get("ability_revealed")
