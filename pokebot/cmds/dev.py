@@ -43,7 +43,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 **Bosses, legendaries, ranked**
 `!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
 `!resetboss` - give back the try against the current boss
-`!spawnlegend` - a fresh legendary for this window (and the announcement again here)
+`!spawnlegend` - a fresh legendary for this window
 `!devrank <rating>` - set a ranked rating
 `!rankreset` - wipe every ranked rating, match and season (asks first)
 **The bot**
@@ -205,12 +205,7 @@ async def spawnlegend(ctx, *args):
     window = legend_window()
     with db() as conn:
         conn.execute("DELETE FROM legend_spawns WHERE window = ? AND user_id = ?", (window, target.id))
-        announced = False
-        if ctx.guild is not None:
-            announced = conn.execute("UPDATE legend_channels SET last_window = ? WHERE guild_id = ?",
-                                     (window - 1, ctx.guild.id)).rowcount > 0
-    await ctx.send(f"{target.display_name} gets a fresh legendary for this window: use `!legendary`."
-                   + (" The announcement will be posted again within 30 seconds." if announced else ""))
+    await ctx.send(f"{target.display_name} gets a fresh legendary for this window (Activity: Battle > Legendary).")
 
 
 @dev_command("devrank")

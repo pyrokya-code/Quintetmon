@@ -57,7 +57,6 @@ COMMAND_ALIASES = {
     "vote": ["votar", "voto"],
     "alerts": ["alertas", "avisos"],
     "play": ["jugar", "actividad"],
-    "legendchannel": ["canallegendario"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],
     "language": ["idioma", "lenguaje"],
     "evtower": ["torreev", "torreevs", "torre"],

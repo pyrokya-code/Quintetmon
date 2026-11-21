@@ -1,7 +1,6 @@
 """Quintetmon is played in the Activity. In Discord only a few commands are left:
 
 - `/play` (`!play`, `/jugar`): opens the Activity.
-- Server admin: `!legendchannel` (where legendaries and world bosses are announced).
 - `!reload`, for the developers: the way back if the Activity itself ever fails to load.
 
 Every other command typed in Discord answers with where it went (the Activity) and the Play button. The commands
@@ -17,7 +16,7 @@ from discord.ext import commands
 from pokebot.alerts import PlayButton
 from pokebot.bot import bot
 
-DISCORD_COMMANDS = {"play", "legendchannel", "reload"}
+DISCORD_COMMANDS = {"play", "reload"}
 
 
 class MovedToActivity(commands.CheckFailure):
