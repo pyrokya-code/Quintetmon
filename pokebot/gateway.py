@@ -52,6 +52,21 @@ async def play_cmd(ctx):
     await ctx.send("Press **Play** to open Quintetmon.", view=PlayButton())
 
 
+def _open_play_everywhere():
+    """/play works in servers, the bot's DMs and other DMs / group DMs, installed on a server or by a user."""
+    app = getattr(play_cmd, "app_command", None)
+    try:
+        from discord import app_commands
+        if app is not None and hasattr(app_commands, "AppInstallationType"):
+            app.allowed_installs = app_commands.AppInstallationType(guild=True, user=True)
+            app.allowed_contexts = app_commands.AppCommandContext(guild=True, dm_channel=True, private_channel=True)
+    except (AttributeError, TypeError):
+        pass
+
+
+_open_play_everywhere()
+
+
 def prune_slash(bot_):
     """Only the commands still used in Discord stay as /slash commands."""
     tree = getattr(bot_, "tree", None)
