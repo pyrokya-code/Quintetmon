@@ -161,6 +161,7 @@ def _signature(bot):
     payload = [c.to_dict(bot.tree) for c in bot.tree.get_commands()]
     here = pathlib.Path(__file__).parent
     extra = "".join((here / f).read_text(encoding="utf-8") for f in ("locales/aliases_es.py", "locales/es_data.py", "helpcmd.py"))
+    extra += f"entry-point:{INTEGRATION_TYPES}:{CONTEXTS}"
     return hashlib.sha256((json.dumps(payload, sort_keys=True, default=str) + extra).encode()).hexdigest()
 
 
@@ -198,5 +199,20 @@ async def sync_keeping_entry_point(bot):
     payload = ([await c.get_translated_payload(tree, translator) for c in commands] if translator
                else [c.to_dict(tree) for c in commands])
     existing = await bot.http.get_global_commands(app_id)
-    payload += [c for c in existing if c.get("type") == ENTRY_POINT_TYPE]
+    payload += [open_everywhere(c) for c in existing if c.get("type") == ENTRY_POINT_TYPE]
     return await bot.http.bulk_upsert_global_commands(app_id, payload=payload)
+
+
+# Where the Activity (and /play) can be opened: servers, the bot's DMs and other DMs / group DMs; installed on a
+# server or by a user ("User Install" in the Developer Portal). Discord created the Entry Point command when the app
+# was server-only and keeps it that way unless it is told otherwise - then a DM shows "This server does not have
+# access to the requested activity".
+INTEGRATION_TYPES = [0, 1]          # guild install, user install
+CONTEXTS = [0, 1, 2]                # guild, bot DM, private channel (DMs and group DMs)
+
+
+def open_everywhere(command):
+    """The Entry Point command, allowed in servers and DMs, for server and user installs."""
+    command = {k: v for k, v in command.items() if k != "dm_permission"}     # (the old switch; contexts replaces it)
+    command["integration_types"], command["contexts"] = list(INTEGRATION_TYPES), list(CONTEXTS)
+    return command
