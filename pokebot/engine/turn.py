@@ -17,6 +17,7 @@ from pokebot.engine.core import (
     it,
     lose_hp,
     move_priority,
+    release_stale_traps,
     run_form_checks,
     set_gravity,
     side,
@@ -86,6 +87,7 @@ def apply_end_of_turn_effects(p, foe, log, field):
             lose_hp(p, amount, log, f"{who}'s health is sapped by Leech Seed!")
             if foe["current_hp"] > 0:
                 heal_hp(foe, amount, log)
+    release_stale_traps(p, foe)                      # its trapper switched out or fainted: no more Magma Storm
     if p["current_hp"] > 0 and p["trapped_turns"] > 0:
         p["trapped_turns"] -= 1
         if p["trapped_turns"] == 0:

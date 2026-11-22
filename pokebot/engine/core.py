@@ -177,7 +177,7 @@ def heal_hp(p, amount, log, text=None):
 
 def fresh_volatile():
     return {"stat_stages": {k: 0 for k in STAGE_KEYS}, "flinched": False, "recharge": False,
-            "trapped_turns": 0, "trapped_move_name": "", "tox_count": 1,
+            "trapped_turns": 0, "trapped_move_name": "", "trapped_by": None, "no_escape_by": None, "tox_count": 1,
             "confused": 0, "infatuated": False, "seeded": False, "yawn": 0, "substitute": 0, "protected": None,
             "protect_count": 0, "used_protect": False, "endure": False, "focus_energy": False,
             "ingrain": False, "aqua_ring": False, "no_escape": False, "perish": 0,
@@ -466,9 +466,22 @@ def trapped_by_ability(p, foe):
     return False
 
 
+def release_stale_traps(p, foe):
+    """A partial trap (Magma Storm, Fire Spin, Wrap...) and Mean Look / Block / Spider Web end as soon as the Pokemon
+    that used them leaves the field or faints, as in the games. `foe` is the opposing Pokemon out now."""
+    by = p.get("trapped_by")
+    if p.get("trapped_turns", 0) > 0 and by is not None and (by is not foe or by["current_hp"] <= 0):
+        p["trapped_turns"], p["trapped_by"] = 0, None
+    by = p.get("no_escape_by")
+    if p.get("no_escape") and by is not None and (by is not foe or by["current_hp"] <= 0):
+        p["no_escape"], p["no_escape_by"] = False, None
+
+
 def is_trapped(p, foe=None):
     if "Ghost" in p["types"]:
         return False
+    if foe is not None:
+        release_stale_traps(p, foe)
     if p["trapped_turns"] > 0 or p["no_escape"] or p["ingrain"]:
         return True
     return bool(foe) and trapped_by_ability(p, foe)

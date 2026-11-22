@@ -312,6 +312,7 @@ def use_attack(att, dfn, move, log, field):
     if reached and dfn["current_hp"] > 0 and move.get("is_trapping") and dfn["trapped_turns"] == 0:
         dfn["trapped_turns"] = random.randint(4, 5)
         dfn["trapped_move_name"] = move["name"]
+        dfn["trapped_by"] = att                       # it ends when this one leaves (core.release_stale_traps)
         log.append(f"{foe} was trapped by {move['name']}!")
 
     drain = move.get("drain", 0)

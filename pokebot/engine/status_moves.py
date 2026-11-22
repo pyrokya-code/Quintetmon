@@ -315,6 +315,7 @@ def _h_block(att, dfn, move, log, field):
     if dfn["no_escape"] or "Ghost" in dfn["types"] or _sub_blocks(att, dfn, move):
         return False
     dfn["no_escape"] = True
+    dfn["no_escape_by"] = att                         # it ends when this one leaves (core.release_stale_traps)
     log.append(f"{dfn['label']} can no longer escape!")
     return True
 
