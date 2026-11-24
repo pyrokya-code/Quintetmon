@@ -63,7 +63,7 @@ CMD = FakeCommand()
 P.bot = type("B", (), {"get_command": staticmethod(lambda name: CMD if name == "explore" else None)})()
 
 # what the Activity can start, with its arguments in order
-assert P.START_COMMANDS["evtower"] == ("stat", "slot") and P.START_COMMANDS["explore"] == ("route_name", "slot")
+assert "evtower" not in P.START_COMMANDS and P.START_COMMANDS["explore"] == ("route_name", "slot")
 
 # unknown commands are refused
 status, st = run(P.start(5, "Ari", "trade", {}, "en"))
@@ -171,7 +171,7 @@ class HuntCommand:
 
 
 HUNT = HuntCommand()
-P.bot = type("B", (), {"get_command": staticmethod(lambda name: HUNT if name in ("explore", "battle", "evtower") else None)})()
+P.bot = type("B", (), {"get_command": staticmethod(lambda name: HUNT if name in ("explore", "battle") else None)})()
 press = lambda st, label: run(P.press(7, "Cy", st["main"]["id"], next(c["id"] for c in st["main"]["components"]
                                                                        if c["label"] == label), [], "en"))[1]
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fairy"}, "en"))
@@ -206,12 +206,6 @@ st = press(st, "Flee"); assert not st["hunt"]
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))
 st = press(st, "Win"); assert st["next"]
 P.stop_hunt(7); assert not P.state_json(P.SCREENS[7], "en")["next"]
-# the EV Tower loops the same way, on the same stat
-_, st = run(P.start(7, "Cy", "evtower", {"stat": "speed", "slot": "2"}, "en"))
-assert st["hunt"] == "evtower"
-st = press(st, "Win"); assert st["next"]
-_, st = run(P.next_battle(7, "Cy", "en")); assert HUNT.calls[-2:] == ["speed", "speed"] and st["in_battle"]
-st = press(st, "Flee"); assert not st["hunt"]
 _, st = run(P.start(7, "Cy", "battle", {}, "en"))
 assert not st["hunt"]
 st = press(st, "Win"); assert not st["next"]

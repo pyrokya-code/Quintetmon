@@ -9,7 +9,6 @@ from pokebot import battle_store as BS
 from pokebot.builder import build_pokemon
 from pokebot.checks import ACTIVE_BATTLES
 from pokebot.views import wild_battle as WB
-from pokebot.evtower import TowerBattleView
 from pokebot.pvp import PvPBattleView
 
 
@@ -106,19 +105,6 @@ async def main():
     assert await BS.resume_battles(FakeBot({}, {77: user})) == 0 and BS.saved_battles() == []
     ACTIVE_BATTLES.clear()
     print("stale ok")
-
-    # ---- EV tower keeps its floor ----
-    dummies = [await build_pokemon("hariyama", level=1, moves=["tackle"], db_id=None) for _ in range(3)]
-    tower = TowerBattleView(user, [me], dummies[0], route_name="EV Tower", tower=dummies, stat="hp")
-    tower.message = Obj(id=2, channel=Channel(9)); tower.tower_index = 1
-    BS.save_battle(tower)
-    channel = Channel(9)
-    assert await BS.resume_battles(FakeBot({9: channel}, {77: user})) == 1
-    t2 = channel.sent[0][1]["view"]
-    assert isinstance(t2, TowerBattleView) and t2.tower_index == 1 and t2.stat == "hp" and len(t2.tower) == 3
-    assert t2.field["parties"]["opp"][0] is t2.tower[0]
-    t2.finish(); ACTIVE_BATTLES.clear()
-    print("tower resume ok")
 
     # ---- a trainer battle keeps both sides and the locked-in action, and comes back in both trainers' DMs ----
     dms = {77: Channel(1077), 78: Channel(1078)}

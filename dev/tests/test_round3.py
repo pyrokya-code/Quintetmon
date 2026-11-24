@@ -172,12 +172,15 @@ async def main():
     with db() as c:
         c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (56, 'x', 10)")
         add_item(c, 56, "potion", 3); add_item(c, 56, "x-attack", 2); add_item(c, 56, "pomeg-berry", 1); add_item(c, 56, "leftovers", 1)
+        add_item(c, 56, "macho-brace", 1)                          # EV items are gone too, held ones included
+        c.execute("UPDATE pokedex SET held_item = 'power-anklet' WHERE user_id = 55 AND id = 2")
         coins_55 = c.execute("SELECT coins FROM trainers WHERE user_id = 55").fetchone()["coins"]
     refunds = refund_removed_items()
-    assert refunds == {55: 300, 56: 3 * 100 + 2 * 500 + 600}, refunds
+    assert refunds == {55: 300 + 3000, 56: 3 * 100 + 2 * 500 + 600 + 3000}, refunds
     with db() as c:
-        assert c.execute("SELECT coins FROM trainers WHERE user_id = 56").fetchone()["coins"] == 10 + 1900
-        assert c.execute("SELECT coins FROM trainers WHERE user_id = 55").fetchone()["coins"] == coins_55 + 300
+        assert c.execute("SELECT coins FROM trainers WHERE user_id = 56").fetchone()["coins"] == 10 + 4900
+        assert c.execute("SELECT coins FROM trainers WHERE user_id = 55").fetchone()["coins"] == coins_55 + 3300
+        assert c.execute("SELECT held_item FROM pokedex WHERE user_id = 55 AND id = 2").fetchone()["held_item"] is None
         left = {r["item_slug"] for r in c.execute("SELECT item_slug FROM items WHERE user_id IN (55, 56)")}
     assert "potion" not in left and "x-attack" not in left and "leftovers" in left and "fire-stone" in left, left
     assert refund_removed_items() == {}, "running it twice must not pay twice"

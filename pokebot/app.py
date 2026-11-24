@@ -23,7 +23,6 @@ FEATURE_MODULES = (
     "pokebot.cmds.pokedex",
     "pokebot.cmds.evolution",
     "pokebot.cmds.wild",
-    "pokebot.cmds.evtower",
     "pokebot.cmds.admin",              # also loads custom/content.py (your moves, abilities, Pokemon, Megas)
     "pokebot.cmds.dev",                # developer test / monitoring commands (!devhelp)
     "pokebot.trading",

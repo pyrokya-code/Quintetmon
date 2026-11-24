@@ -8,7 +8,6 @@ from pokebot.api import ability_text, get_ability_info, get_pokemon_base, get_sp
 from pokebot.bot import bot
 from pokebot.builder import default_moves, gender_tag, shown_name
 from pokebot.database import db
-from pokebot.gamedata import STAT_LABELS
 from pokebot.i18n import current_lang
 
 
@@ -28,9 +27,6 @@ async def search(ctx, *, pokemon: str):
         f"HP **{st['hp']}** | Atk **{st['attack']}** | Def **{st['defense']}**\n"
         f"SpA **{st['special-attack']}** | SpD **{st['special-defense']}** | Spe **{st['speed']}**\n"
         f"Total: **{sum(st.values())}**"), inline=False)
-    ev_yield = base.get("ev_yield") or {}
-    embed.add_field(name="EV Yield", value=", ".join(f"+{v} {STAT_LABELS[k]}" for k, v in ev_yield.items()) or "None",
-                    inline=False)
     abilities = ", ".join(base.get("std_abilities", []))
     if base.get("hidden_abilities"):
         abilities += f" | Hidden: {', '.join(base['hidden_abilities'])}"

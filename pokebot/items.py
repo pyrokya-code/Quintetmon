@@ -49,15 +49,18 @@ BALL_ITEMS = {
 }
 
 
-# Items that used to be sold (medicine, X items, EV berries) and no longer exist: HP and status always reset between battles
-# here, and EVs are now removed for free with !lowerevs. Whatever a trainer still owns is paid back at the old price the
-# next time the bot starts (see refund_removed_items), so nobody loses value.
+# Items that used to be sold and no longer exist: medicine and X items (HP and status always reset between battles here),
+# EV berries, Macho Brace and the Power items (EVs are set freely in Training now, battles don't give any). Whatever a
+# trainer still owns, in the bag or held by a Pokemon, is paid back at the old price the next time the bot starts (see
+# refund_removed_items), so nobody loses value.
 REMOVED_ITEM_PRICES = {
     "potion": 100, "super-potion": 300, "hyper-potion": 800, "max-potion": 1500, "full-heal": 400, "antidote": 50,
     "burn-heal": 50, "ice-heal": 50, "awakening": 50, "paralyze-heal": 50,
     "x-attack": 500, "x-defense": 500, "x-sp-atk": 500, "x-sp-def": 500, "x-speed": 500, "dire-hit": 500,
     "pomeg-berry": 600, "kelpsy-berry": 600, "qualot-berry": 600, "hondew-berry": 600, "grepa-berry": 600,
     "tamato-berry": 600,
+    "macho-brace": 3000, "power-weight": 3000, "power-bracer": 3000, "power-belt": 3000, "power-lens": 3000,
+    "power-band": 3000, "power-anklet": 3000,
 }
 
 
@@ -139,24 +142,6 @@ del _type
 
 
 # Held items that change how many EVs the holder gains after a win (like the games' Power items).
-POWER_ITEMS = {"power-weight": "hp", "power-bracer": "attack", "power-belt": "defense",
-               "power-lens": "special-attack", "power-band": "special-defense", "power-anklet": "speed"}
-
-
-POWER_ITEM_BONUS = 8
-
-
-EV_HELD_ITEMS = {
-    "macho-brace": {"name": "Macho Brace", "price": 3000, "desc": "Doubles EVs gained after a win, but halves Speed."},
-}
-
-
-for _slug, _stat in POWER_ITEMS.items():
-    EV_HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 3000,
-                            "desc": f"Adds +{POWER_ITEM_BONUS} {STAT_LABELS[_stat]} EVs after a win, but halves Speed."}
-
-
-SPEED_HALVING_ITEMS = set(POWER_ITEMS) | {"macho-brace"}
 
 
 # Mega stones / primal orbs are held items that unlock a form (see mega_info()). Generated from the tables above.
@@ -268,14 +253,17 @@ def shop_items(category):
 
 
 def refund_removed_items():
-    """Pays back, at the old price, every removed item (medicine, X items, EV berries) still sitting in a bag and deletes it.
-    Safe to run on every start: once the rows are gone there is nothing left to do. Returns {user_id: coins refunded}."""
+    """Pays back, at the old price, every removed item still sitting in a bag or held by a Pokemon, and takes it away.
+    Safe to run on every start: once the items are gone there is nothing left to do. Returns {user_id: coins refunded}."""
     slugs = tuple(REMOVED_ITEM_PRICES)
     marks = ",".join("?" * len(slugs))
     refunds = {}
     with db() as conn:
         for row in conn.execute(f"SELECT user_id, item_slug, quantity FROM items WHERE item_slug IN ({marks})", slugs).fetchall():
             refunds[row["user_id"]] = refunds.get(row["user_id"], 0) + REMOVED_ITEM_PRICES[row["item_slug"]] * max(0, row["quantity"])
+        for row in conn.execute(f"SELECT user_id, held_item FROM pokedex WHERE held_item IN ({marks})", slugs).fetchall():
+            refunds[row["user_id"]] = refunds.get(row["user_id"], 0) + REMOVED_ITEM_PRICES[row["held_item"]]
+        conn.execute(f"UPDATE pokedex SET held_item = NULL WHERE held_item IN ({marks})", slugs)
         for user_id, coins in refunds.items():
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, user_id))
         conn.execute(f"DELETE FROM items WHERE item_slug IN ({marks})", slugs)
@@ -283,17 +271,6 @@ def refund_removed_items():
 
 
 BERRY_TRIGGER_ITEMS = {"oran-berry", "sitrus-berry"}
-
-
-def ev_gains(base_yield, held):
-    """EVs a winner gains: the loser's yield, doubled by Macho Brace or +8 in one stat with a Power item."""
-    gains = dict(base_yield or {})
-    if held == "macho-brace":
-        gains = {k: v * 2 for k, v in gains.items()}
-    elif held in POWER_ITEMS:
-        stat = POWER_ITEMS[held]
-        gains[stat] = gains.get(stat, 0) + POWER_ITEM_BONUS
-    return gains
 
 
 def item_name(slug):

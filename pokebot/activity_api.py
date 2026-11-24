@@ -475,7 +475,7 @@ async def dex(request, user_id):
                              (user_id, base["id"])).fetchone()[0]
     return web.json_response({
         "found": True, "id": base["id"], "name": species_label(base["name"]), "types": base["types"],
-        "stats": base["stats"], "total": sum(base["stats"].values()), "ev_yield": base.get("ev_yield") or {},
+        "stats": base["stats"], "total": sum(base["stats"].values()),
         "abilities": list(base.get("std_abilities") or []), "hidden_abilities": list(base.get("hidden_abilities") or []),
         "capture_rate": species.get("capture_rate"), "growth": (species.get("growth") or "").replace("-", " ").title(),
         "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,

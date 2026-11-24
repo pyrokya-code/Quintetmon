@@ -30,7 +30,6 @@ from pokebot.gamedata import LEGEND_ORBS, PLATES
 
 MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
-from pokebot.items import SPEED_HALVING_ITEMS
 from pokebot.movedata import SOUND_MOVES
 
 
@@ -427,8 +426,6 @@ def effective_speed(p, field=None):
         spe = int(spe * 1.5)
     if it(p) == "choice-scarf":
         spe = int(spe * 1.5)
-    if normalize_name(p.get("held_item") or "") in SPEED_HALVING_ITEMS:
-        spe //= 2
     if hab == "slow-start" and p["turns_out"] < 5:
         spe //= 2
     if p["status"] and hab == "quick-feet":

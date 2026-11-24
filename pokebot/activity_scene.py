@@ -1,6 +1,6 @@
 """The Activity's battle screen as data, so the browser draws it (Showdown style) instead of showing the bot's picture.
 
-scene_json() turns any battle view the Activity shows (wild, legendary, gym, world boss, EV Tower, trainer and ranked
+scene_json() turns any battle view the Activity shows (wild, legendary, gym, world boss, trainer and ranked
 battles) into: both Pokemon (name, level, HP, types, status, stat changes, the other chips the picture shows, the
 ability when it may be seen, sprites), each side's party balls and timed effects / hazards, the field (weather,
 terrain, Trick Room...), the background, the whole battle log split by turns, and the newest turn line by line with

@@ -99,13 +99,6 @@ async def main():
     ctx = Ctx(); await call("expshare", ctx, mode="off"); assert not exp_share_enabled(42)
     ctx = Ctx(); await call("expshare", ctx); assert "OFF" in ctx.text()
 
-    # ---- evtower listing / bad stat
-    ctx = Ctx(); await call("evtower", ctx); assert "EV Tower" in ctx.text()
-    ctx = Ctx(); await call("evtower", ctx, stat="banana"); assert "don't know a tower" in ctx.text()
-    from pokebot.evtower import parse_tower_stat
-    assert [parse_tower_stat(x) for x in ("hp","PS","atq","Defensa","spa","AtEsp","spdef","defesp","vel","Speed")] == ["hp","hp","attack","defense","special-attack","special-attack","special-defense","special-defense","speed","speed"]
-    print("tower cmd ok")
-
     # ---- language + hooks
     i18n.install_hooks()
     ctx = Ctx(); await call("language", ctx, choice="es")

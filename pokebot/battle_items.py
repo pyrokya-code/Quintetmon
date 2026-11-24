@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pokebot.engine.core import FORCE_EVENT, ab, change_stages, force_out, it, lose_hp, side_key
-from pokebot.items import EV_HELD_ITEMS, FORM_HELD_ITEMS, HELD_ITEMS, ITEMS, item_name
+from pokebot.items import FORM_HELD_ITEMS, HELD_ITEMS, ITEMS, item_name
 from pokebot.zmoves import crystal_items
 
 
@@ -75,13 +75,10 @@ del _slug, _typ
 HELD_ITEMS.update(COMPETITIVE_HELD_ITEMS)
 
 
-HELD_ITEMS.update(EV_HELD_ITEMS)
-
-
 HELD_ITEMS.update(FORM_HELD_ITEMS)
 
 
-for _slug, _d in {**COMPETITIVE_HELD_ITEMS, **EV_HELD_ITEMS}.items():
+for _slug, _d in COMPETITIVE_HELD_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "held"}
 
 

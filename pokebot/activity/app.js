@@ -1,7 +1,7 @@
 // Quintetmon's Discord Activity: the whole game with buttons.
 // Profile, party, Storage Box, badges, shop, bag and everything done to a Pokemon (items, box / party moves, battle
 // level, nickname, moves, evolving, forms, releasing): every action runs the bot's own command on the server
-// (activity_actions.py), so the rules and messages are the commands' own. Battles (wild, exploring and the EV Tower on
+// (activity_actions.py), so the rules and messages are the commands' own. Battles (wild, exploring on
 // repeat, legendaries, boss, gyms): the Activity shows and drives the bot's own battle screens (activity_play.py).
 // Versus: challenges, trades and ranked with other players (activity_versus.py). Also: registering and the starter,
 // the Pokedex, training (EVs / IVs) and settings.
@@ -29,7 +29,7 @@ const TEXT = {
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
     dex: "Pokédex", dexHint: "Nombre o número (p. ej. pikachu o 25)", dexSearch: "Buscar", dexNotFound: "No encontré ese Pokémon.",
-    baseStats: "Estadísticas base", evYield: "Da EVs", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
+    baseStats: "Estadísticas base", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
     growth: "Crecimiento", owned: "Tenés", legendaryTag: "Legendario", customAb: "Habilidad propia del bot",
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
@@ -58,14 +58,12 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
-    training: "Entrenamiento", evtower: "Torre EV",
-    evtowerDesc: "Seis rivales de nivel 1 que dan 3 EVs cada uno. Se repite hasta que salgas o se llene la estadística.",
-    trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerIv: "Bajar IV", lowerEvs: "Quitar EVs",
+    training: "Entrenamiento",
+    trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerIv: "Bajar IV", lowerEvs: "Editar EVs",
     lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
-    lowerEvsTitle: "Quitar EVs de", lowerEvsHint: "Cuántos quitar", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
+    lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
-    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Bajar EVs e IVs", lowerDesc: "Gratis. Los IVs solo pueden bajar.",
-    towerHunting: "Torre en bucle: al terminar empieza otra. Toca «Salir de la torre» para terminar.", towerNext: "Preparando otra torre…",
+    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 510 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
@@ -87,7 +85,7 @@ const TEXT = {
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
     dex: "Pokédex", dexHint: "Name or number (e.g. pikachu or 25)", dexSearch: "Search", dexNotFound: "I couldn't find that Pokémon.",
-    baseStats: "Base stats", evYield: "EV yield", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
+    baseStats: "Base stats", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
     growth: "Growth", owned: "You own", legendaryTag: "Legendary", customAb: "This bot's own ability",
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
@@ -116,14 +114,12 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
-    training: "Training", evtower: "EV Tower",
-    evtowerDesc: "Six level 1 foes that give 3 EVs each. It repeats until you leave or the stat is full.",
-    trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerIv: "Lower IV", lowerEvs: "Remove EVs",
+    training: "Training",
+    trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerIv: "Lower IV", lowerEvs: "Edit EVs",
     lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
-    lowerEvsTitle: "Remove EVs from", lowerEvsHint: "How many to remove", lowerEvsAllConfirm: "Remove every EV from",
+    lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
-    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Lower EVs and IVs", lowerDesc: "Free. IVs can only go down.",
-    towerHunting: "Tower on repeat: another one starts when it ends. Press «Leave tower» to stop.", towerNext: "Setting up another tower…",
+    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 510 in total at most); battles give no EVs. IVs can only go down.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
@@ -678,7 +674,6 @@ async function showDex(query = state.dexQuery || "") {
         ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}</div></div>
       <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
       <div class="kv" style="margin-top:12px">
-        <span class="k">${t("evYield")}</span><span>${Object.entries(d.ev_yield).map(([k, v]) => `+${v} ${esc(names[k] || k)}`).join(", ") || "-"}</span>
         <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
         <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span></div>
       <h2>${t("abilities")}</h2><div class="row">${d.abilities.map((a) => ab(a, false)).join("")}${d.hidden_abilities.map((a) => ab(a, true)).join("")}</div></div>`;
@@ -808,14 +803,11 @@ async function showTraining(menu = false) {
   const rows = STATS_FOR_CAP.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${ivs[k] ?? 0}</td>
       <td class="num">${evs[k] || 0}<span class="evbar"><i style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></i></span></td>
       <td class="acts"><button class="btn small" data-iv="${k}" ${(ivs[k] ?? 0) > 0 ? "" : "disabled"}>${t("lowerIv")}</button>
-        <button class="btn small" data-ev="${k}" ${(evs[k] || 0) > 0 ? "" : "disabled"}>${t("lowerEvs")}</button></td></tr>`).join("");
+        <button class="btn small" data-ev="${k}">${t("lowerEvs")}</button></td></tr>`).join("");
   $("#view").innerHTML = `
     <div class="field" style="margin-bottom:12px"><label>${t("trainMon")}</label><select id="train-mon">${party.map((x) =>
       `<option value="${x.slot}" ${x.slot === p.slot ? "selected" : ""}>${x.slot}. ${esc(x.name)} (${t("level")} ${x.battle_level || x.level})</option>`).join("")}</select></div>
     <div class="grid list">
-      <div class="card fight"><div><div class="m">${t("evtower")}</div><div class="d">${t("evtowerDesc")}</div></div>
-        <div class="row"><select id="stat">${STATS_FOR_CAP.map((k) => `<option value="${k}">${esc(names[k])}</option>`).join("")}</select>
-          <button class="btn primary" id="f-tower">${t("start")}</button></div></div>
       <div class="card"><div class="m">${t("lowerTitle")}</div><div class="d muted">${t("lowerDesc")}</div>
         ${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
         <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th><th class="num">${t("ev")}</th><th></th></tr></thead>
@@ -824,13 +816,6 @@ async function showTraining(menu = false) {
           <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div></div>
     </div>`;
   $("#train-mon").onchange = () => { state.trainSlot = Number($("#train-mon").value); showTraining(true); };
-  $("#f-tower").onclick = async () => {
-    $("#view").querySelectorAll("button").forEach((b) => (b.disabled = true));
-    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
-                                               body: JSON.stringify({ command: "evtower", args: { stat: $("#stat").value, slot: p.slot } }) });
-    if (st2.main && (st2.in_battle || st2.main.components.length)) renderPlay(st2);
-    else { toast(st2.notes || []); showTraining(true); }
-  };
   const ask = (title, hint, value, min, max, onOk) => {
     openSheet(`<h2 style="margin-top:0">${title}</h2><div class="field"><label>${hint} (${min}-${max})</label>
       <input type="number" id="ask-n" min="${min}" max="${max}" value="${value}"><button class="btn primary" id="ask-ok">${t("apply")}</button></div>`);
@@ -843,8 +828,9 @@ async function showTraining(menu = false) {
   }));
   $("#view").querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.ev;
-    ask(`${t("lowerEvsTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerEvsHint"), evs[k] || 0, 1, evs[k] || 0,
-        (v) => act("lower_evs", { slot: p.slot, stat: k, amount: v }));
+    const most = Math.min(252, (evs[k] || 0) + 510 - total);          // 252 a stat, 510 in all
+    ask(`${t("lowerEvsTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerEvsHint"), evs[k] || 0, 0, most,
+        (v) => act("set_evs", { slot: p.slot, stat: k, value: v }));
   }));
   $("#ev-all").onclick = () => {
     openSheet(`<h2 style="margin-top:0">${t("lowerEvsAllConfirm")} ${esc(p.name)}?</h2>
@@ -1099,7 +1085,7 @@ function bindPlay(root, msg) {
 }
 
 let nextTimer = null, renderToken = 0;
-const NEXT_DELAY = 3000;                     // the pause between battles while exploring / in the tower
+const NEXT_DELAY = 3000;                     // the pause between battles while exploring
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
 function renderPlay(st) {
@@ -1121,12 +1107,11 @@ function renderPlay(st) {
     }
     menu(); return;
   }
-  const tower = st.hunt === "evtower";
   const done = !st.in_battle && !st.main.components.length;
   const foot = st.next
-    ? `<div class="hunt next"><span>${t(tower ? "towerNext" : "nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
+    ? `<div class="hunt next"><span>${t("nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
     : done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>`
-    : st.hunt ? `<div class="hunt">${t(tower ? "towerHunting" : "hunting")}</div>` : "";
+    : st.hunt ? `<div class="hunt">${t("hunting")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
   bindPlay($("#view"), st.main);
