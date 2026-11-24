@@ -948,6 +948,9 @@ const sfx = (() => {
     subon: () => { tone("square", 500, 900, 0.12, 0.07); tone("sine", 900, 1200, 0.15, 0.05, 0.1); },
     suboff: () => { noise(0.2, 0.12, 0, 3000); tone("sine", 700, 250, 0.25, 0.06); },
     status: () => { tone("sawtooth", 300, 260, 0.35, 0.05); tone("sine", 420, 380, 0.35, 0.05, 0.05); },
+    miss: () => { noise(0.3, 0.1, 0, 6000); tone("sine", 900, 300, 0.25, 0.04); },
+    nope: () => { tone("square", 196, 190, 0.12, 0.07); tone("square", 147, 140, 0.2, 0.07, 0.13); },
+    protect: () => { tone("sine", 1400, 1600, 0.25, 0.06); tone("triangle", 2100, 2300, 0.2, 0.04, 0.05); noise(0.1, 0.06, 0, 6000); },
   };
   return {
     get on() { return on; },
@@ -1065,7 +1068,7 @@ function battleLogHtml(s) {
 let animSeen = null, animTimer = null, animDone = null, animLater = [];
 // how long each kind of line stays on screen (ms): long enough for its animation and sound, no longer
 const LEAVE_MS = 450;                 // a Pokemon still standing leaves (shrinks away) before the next one comes in
-const STEP_WAIT = { form: 900, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
+const STEP_WAIT = { miss: 1000, nope: 900, protect: 1000, form: 900, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
 // every timer a turn's playback starts: all cancelled together when it is skipped, ends or another one starts
 function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
 function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
@@ -1137,7 +1140,7 @@ function playScene(root, msg) {
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
   const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
-  const ANIMS = ["mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
+  const ANIMS = ["dodge", "nope", "shield", "mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
   // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
   const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
@@ -1212,6 +1215,11 @@ function playScene(root, msg) {
       pulse(tgt, st.kind === "attack" ? "hit" : "hurt"); sfx.play(st.kind === "attack" ? "hit" : "hurt"); },
                                                                st.kind === "attack" ? 220 : 0);
     if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
+    // a move that doesn't land: the target sidesteps (missed), shakes it off (failed / no effect), or shields (Protect)
+    if (st.kind === "miss") { pulse(act, st.actor === "me" ? "lunge-me" : "lunge-foe");
+                              later(() => { pulse(tgt, "dodge"); sfx.play("miss"); }, 200); }
+    if (st.kind === "nope") { later(() => { pulse(tgt, "nope"); sfx.play("nope"); }, 60); }
+    if (st.kind === "protect") { pulse(tgt, "shield"); sfx.play("protect"); }
     if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => setTags(side, tags));
     if (st.fx) Object.entries(st.fx).forEach(([side, fx]) => { setFx(sceneEl, side, fx, true); sfx.play("field"); });
     if (st.sub) Object.entries(st.sub).forEach(([side, on]) => { setSub(sceneEl, side, on, true); sfx.play(on ? "subon" : "suboff"); });

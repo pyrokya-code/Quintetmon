@@ -227,6 +227,12 @@ main:has(.play .pbody) { max-width: 1240px; }
 .spr.buff { animation: buff .7s ease-out; }
 @keyframes lunge-me { 40% { transform: translate(14%, -10%); } }
 @keyframes lunge-foe { 40% { transform: translate(-14%, 10%); } }
+.spr.dodge { animation: dodge .55s ease-out; }
+@keyframes dodge { 30% { transform: translateX(-12%) skewX(-8deg); opacity: .55; } 60% { transform: translateX(-12%); opacity: .55; } }
+.spr.nope { animation: nope .45s ease-in-out; }
+@keyframes nope { 20%, 60% { transform: translateX(-3%); } 40%, 80% { transform: translateX(3%); } }
+.spr.shield > img:first-child { animation: shield .8s ease-out; }
+@keyframes shield { 0%, 100% { filter: none; } 30%, 60% { filter: drop-shadow(0 0 6px #7fe3ff) drop-shadow(0 0 14px #49b8ff) brightness(1.2); } }
 @keyframes hit { 0%, 50%, 100% { opacity: 1; transform: translateX(0); } 25%, 75% { opacity: .2; transform: translateX(4%); } }
 @keyframes buff { 50% { filter: drop-shadow(0 0 1.2cqw #8ec5ff) brightness(1.15); transform: translateY(-3%); } }
 .hud { position: absolute; width: 33%; padding: .8cqw 1.1cqw; border-radius: 1cqw; background: rgba(14, 18, 26, .82);

@@ -643,7 +643,10 @@ class BattleView(LocalizedView):
             shakes, caught = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"], info["bonus"])
             caught_pokemon = None
             log = [f"{self.owner.name} threw a {info['name']}!"]
-            log.append("Oh no! The Pokemon broke free instantly!" if shakes == 0 else "Shake... " * shakes)
+            if shakes == 0:
+                log.append("Oh no! The Pokemon broke free instantly!")
+            for _ in range(shakes):                  # one line per shake: the log doesn't give the ending away
+                log.append("Shake... ")
             if caught:
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")

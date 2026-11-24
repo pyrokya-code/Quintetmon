@@ -167,4 +167,16 @@ assert st[0]["kind"] == "form" and st[0]["target"] == "foe" and st[0]["mon"] == 
 assert [x["kind"] for x in st] == ["form", "attack", "faint"] and [x["foe"] for x in st] == [full, 0, 0]
 assert SC.animation(["Pikachu regained its true power through Ultra Burst!"], mine, dict(vs), "player", False, "en",
                     mon_json=lambda side, m: {"name": m["label"]})["steps"][0]["kind"] == "form"
+# a throw shown shake by shake: one step (one wobble) per line
+a = SC.animation(["Ash threw a Great Ball!", "Shake... ", "Shake... ", "Aww! Gengar broke free!"], mine, mega, "player",
+                 False, "en")
+assert [(x["kind"], x.get("shakes")) for x in a["steps"]] == [("throw", None), ("shake", 1), ("shake", 1), ("free", None)]
+# moves that don't land have their own steps: missed (the target dodges), failed / no effect (a shake), Protect (a shield)
+a = SC.animation(["Makuhita's Close Combat missed!", "Pikachu used Counter... But it failed!", "Makuhita used Fake Out!",
+                  "Fake Out can't affect Pikachu! (Psychic Terrain)", "It doesn't affect Pikachu...",
+                  "Pikachu protected itself from Tackle!", "Makuhita used Tackle... it doesn't affect Pikachu!"],
+                 mine, dict(vs), "player", False, "en")
+got = [(x["kind"], x["target"]) for x in a["steps"]]
+assert got == [("miss", "foe"), ("nope", "foe"), ("move", None), ("nope", "foe"), ("nope", "foe"), ("protect", "foe"),
+               ("nope", "foe")], got
 print("ACTIVITY SCENE TESTS PASSED")

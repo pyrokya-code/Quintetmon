@@ -117,7 +117,20 @@ def priority_blocked(att, dfn, move, field):
 
 
 def reach_target(att, dfn, move, log, field):
-    """All the checks between 'move was selected' and 'move connects'. Logs why it failed."""
+    """All the checks between 'move was selected' and 'move connects'. When it fails, the log says who used what first
+    ("Koraidon used Counter!" then why it failed), as in the games."""
+    out = []
+    if _reach_target(att, dfn, move, out, field):
+        log.extend(out)
+        return True
+    who = att["label"]
+    if not (out and (out[0].startswith(f"{who}'s {move['name']} missed") or out[0].startswith(f"{who} used "))):
+        out.insert(0, f"{who} used {move['name']}!")
+    log.extend(out)
+    return False
+
+
+def _reach_target(att, dfn, move, log, field):
     who, foe, slug = att["label"], dfn["label"], move["slug"]
     blocker = priority_blocked(att, dfn, move, field)
     if blocker:
@@ -328,8 +341,8 @@ def use_attack(att, dfn, move, log, field):
         is_crit = plain and random.random() < crit_chance
         dmg, mult, stab = hit_damage(att, dfn, hit, is_crit, field)
         if dmg < 0:
-            if landed == 0:
-                log.append("But it failed!")
+            if landed == 0:                           # Counter with nothing to counter & co.
+                log.append(f"{who} used {move['name']}... But it failed!")
                 return False
             break
         if mult == 0:
