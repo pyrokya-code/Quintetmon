@@ -249,10 +249,15 @@ def item_name(slug):
 ITEM_ICON_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/"
 
 
+ICON_NAMES = {"silver-bottle-cap": "bottle-cap"}      # PokeAPI's own name for the picture
+NO_ICON = {"stellar-tera-shard", "zuper-ampharosite"}  # PokeAPI has no picture of these
+
+
 def item_icon_url(slug):
-    """PokeAPI's small picture of a held item (Z-Crystals are stored there as '<name>--held')."""
-    if not slug:
+    """PokeAPI's small picture of an item (Z-Crystals are stored there as '<name>--held'), or None."""
+    if not slug or slug in NO_ICON:
         return None
+    slug = ICON_NAMES.get(slug, slug)
     return f"{ITEM_ICON_BASE}{slug}--held.png" if slug.endswith("-z") else f"{ITEM_ICON_BASE}{slug}.png"
 
 

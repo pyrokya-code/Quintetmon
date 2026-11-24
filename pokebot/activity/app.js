@@ -353,7 +353,10 @@ async function loadBox() {
 // ---------------------------------------------------------------------------------------------- the market
 // No shop: items drop in battles (loot.py) and players sell them to each other here (market.py).
 const rarityTag = (i) => i.rarity ? `<span class="rar r-${i.rarity}">${esc(i.rarity_name)}</span>` : "";
-const itemPic = (i) => i.icon ? `<img class="ipic" src="${esc(i.icon)}" alt="" onerror="this.remove()">` : "";
+// the item's picture (PokeAPI, through the bot's own address); a plain tile when there is none or it fails to load
+const itemPic = (i) => i.icon
+  ? `<span class="ipic"><img src="${esc(i.icon)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"></span>`
+  : `<span class="ipic none"></span>`;
 
 async function showShop() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;

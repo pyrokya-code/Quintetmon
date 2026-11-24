@@ -314,7 +314,7 @@ def item_json(slug, lang, owned=0):
     meta = ITEMS[slug]
     tier = RARITY.get(slug)
     return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
-            "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_url(slug),
+            "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": sprite_url(item_icon_url(slug)),
             "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None, "sellable": tier is not None}
 
 
