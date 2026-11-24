@@ -1004,6 +1004,7 @@ function playScene(root, msg) {
   let resolveDone;
   animDone = new Promise((r) => (resolveDone = r));
   const steps = s.anim.steps, box = sceneEl.querySelector(".bmsg");
+  const withMons = steps.some((st) => st.mon);
   const lastTurn = logEl && logEl.querySelector(`.lturn[data-turn="${s.log.length - 1}"]`);
   const lines = lastTurn ? [...lastTurn.querySelectorAll(".ll")] : [];
   lines.forEach((l) => l.classList.add("pending"));
@@ -1060,8 +1061,10 @@ function playScene(root, msg) {
     if (i >= steps.length) { animTimer = setTimeout(finish, 700); return; }
     const st = steps[i];
     if (st.kind === "switch" && st.target) {
-      if (st.mon) show(st.target, st.mon, true);              // whoever this line brings in (even one that faints next)
-      else if (cur[st.target] !== s[st.target]) show(st.target, s[st.target], true);
+      // a line that brings a Pokemon in carries it (even one that faints next); "withdrew" / "Come back" lines bring
+      // nobody in and change nothing (only scenes from before steps carried a Pokemon fall back to the final one)
+      if (st.mon) show(st.target, st.mon, true);
+      else if (!withMons && cur[st.target] !== s[st.target]) show(st.target, s[st.target], true);
     }
     box.innerHTML = fmt(st.text);
     box.classList.remove("hidden");

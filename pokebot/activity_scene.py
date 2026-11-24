@@ -371,8 +371,8 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)
-        if was is not None and was.get("label") != mon.get("label") \
-                and any(st["kind"] == "switch" and st["target"] == side for st in out["steps"]):
+        if was is not None and any(st["kind"] == "switch" and st["target"] == side for st in out["steps"]):
+            # (also when the same Pokemon is out again at the end: it is drawn as it was when the turn began)
             out["before"][side] = _mon(was, own, lang, pvp)
     return out
 
