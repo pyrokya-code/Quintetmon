@@ -122,4 +122,16 @@ a = SC.animation(["Makuhita's Atk and Def rose!", "Makuhita's Spe fell!", "Genga
                  mine, t3, "player", False, "en", party={"me": [mine], "foe": [t3]})
 assert [(st["kind"], st.get("dir"), st["target"]) for st in a["steps"]] == \
     [("stat", "up", "me"), ("stat", "down", "me"), ("faint", None, "foe")], a["steps"]
+assert SC.stat_deltas("Omastar's Atk, SpA and Spe sharply rose!") == {"atk": 2, "spa": 2, "spe": 2}
+assert SC.stat_deltas("Pikachu's Atk sharply rose! Pikachu's Spe rose!") == {"atk": 2, "spe": 1}
+# the HUD's stat tags step by step: Shell Smash from 0 -> the rises -> then the drops too
+smasher = run(build_pokemon("pikachu", level=50)); smasher["side"] = "player"; smasher["label"] = "Pikachu"
+smasher["stat_stages"].update({"atk": 2, "spa": 2, "spe": 2, "def": -1, "spd": -1})
+start = dict(smasher, stat_stages={k: 0 for k in smasher["stat_stages"]})
+lines = SC.group_stat_lines(["Pikachu used Shell Smash!", "Pikachu's Atk sharply rose!", "Pikachu's SpA sharply rose!",
+                             "Pikachu's Spe sharply rose!", "Pikachu's Def fell!", "Pikachu's SpD fell!"])
+a = SC.animation(lines, smasher, t3, "player", False, "en", {"me": start, "foe": dict(t3)},
+                 party={"me": [smasher], "foe": [t3]}, tags_json=lambda side, m, st: sorted(k for k, v in st.items() if v))
+assert a["start_tags"]["me"] == [] and a["steps"][1]["tags"]["me"] == ["atk", "spa", "spe"]
+assert a["steps"][2]["tags"]["me"] == ["atk", "def", "spa", "spd", "spe"], a["steps"]
 print("ACTIVITY SCENE TESTS PASSED")
