@@ -1,4 +1,5 @@
-"""!evolve: every evolution whose requirements are met is offered; with several, the player picks one by name."""
+"""!evolve: every evolution this Pokemon can take is offered (evolution.py: the level, or nothing, and the gender);
+with several, the player picks one."""
 
 from __future__ import annotations
 
@@ -6,13 +7,12 @@ import random
 
 import discord
 
-from pokebot.api import get_move, get_pokemon_base, normalize_name, species_label
+from pokebot.api import get_pokemon_base, normalize_name, species_label
 from pokebot.bot import bot
-from pokebot.builder import build_pokemon, pokemon_from_row, safe_json
+from pokebot.builder import build_pokemon, safe_json
 from pokebot.checks import not_busy
 from pokebot.database import db
 from pokebot.evolution import evolution_node, evolution_options_from_node
-from pokebot.items import get_inventory, item_name, remove_item
 from pokebot.ownership import party_target
 
 
@@ -27,29 +27,10 @@ def split_evolve_args(text):
     return (" ".join(words) or None), slot
 
 
-async def evolution_info(user_id, row):
-    """What the evolution requirements look at for this stored Pokemon."""
-    poke = await pokemon_from_row(row)
-    moves = safe_json(row["moves"], [])
-    move_types = set()
-    for slug in moves:
-        move = await get_move(slug)
-        if move:
-            move_types.add(move["type"].lower())
-    with db() as conn:
-        party = conn.execute("SELECT pokemon_id FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 AND id != ?",
-                             (user_id, row["id"])).fetchall()
-    party_species, party_types = set(), set()
-    for r in party:
-        base = await get_pokemon_base(r["pokemon_id"])
-        if base:
-            party_species.add(normalize_name(base["species"]))
-            party_types.update(t.lower() for t in base.get("types") or [])
+async def evolution_info(row):
+    """What the evolution rules look at for this stored Pokemon."""
     base = await get_pokemon_base(row["pokemon_id"])
-    return {"form": (base or {}).get("name"), "level": row["level"] or 1, "friendship": row["friendship"] if row["friendship"] is not None else 70,
-            "gender": row["gender"], "attack": (poke or {}).get("attack"), "defense": (poke or {}).get("defense"),
-            "moves": {normalize_name(m) for m in moves}, "move_types": move_types, "party_species": party_species,
-            "party_types": party_types, "items": {s for s, n in get_inventory(user_id).items() if n > 0}}
+    return {"form": (base or {}).get("name"), "level": row["level"] or 1, "gender": row["gender"]}
 
 
 @bot.hybrid_command(name="evolve")
@@ -68,33 +49,32 @@ async def evolve(ctx, *, args: str = None):
         if not node or not node.get("evolves_to"):
             await ctx.send(f"**{species_label(species_name)}** cannot evolve.")
             return
-        options = evolution_options_from_node(node, await evolution_info(ctx.author.id, row))
+        options = evolution_options_from_node(node, await evolution_info(row))
         if wanted:
             key = normalize_name(wanted)
-            chosen = next((o for o in options if o["target"] == key), None)
+            chosen = key if key in options else None
             if chosen is None:
                 known = {e["species"]["name"] for e in node["evolves_to"]}
                 if key in known:
-                    await ctx.send(f"**{pname}** doesn't meet the requirements to evolve into **{species_label(key)}** yet. "
-                                   f"Check `!shop evolution` for items that might help.")
+                    await ctx.send(f"**{pname}** can't evolve into **{species_label(key)}** yet: it needs a higher level"
+                                   " (or the other gender).")
                 else:
                     await ctx.send(f"**{pname}** can't evolve into **{wanted}**. It evolves into: "
                                    + ", ".join(species_label(n) for n in sorted(known)) + ".")
                 return
         elif not options:
-            await ctx.send(f"**{species_label(species_name)}** doesn't meet the requirements to evolve yet. "
-                           f"Check `!shop evolution` for items that might help.")
+            await ctx.send(f"**{species_label(species_name)}** can't evolve yet: it needs a higher level (or the other gender).")
             return
         elif len(options) > 1:
-            names = ", ".join(f"**{species_label(o['target'])}**" for o in options)
-            ctx.choices = [{"value": o["target"], "label": species_label(o["target"])} for o in options]
+            names = ", ".join(f"**{species_label(o)}**" for o in options)
+            ctx.choices = [{"value": o, "label": species_label(o)} for o in options]
             slot_no = row["slot"]
             await ctx.send(f"**{pname}** can evolve into {names}. Choose one: `!evolve <name> {slot_no}` "
-                           f"(e.g. `!evolve {options[0]['target']} {slot_no}`).")
+                           f"(e.g. `!evolve {options[0]} {slot_no}`).")
             return
         else:
             chosen = options[0]
-        target, item_used = chosen["target"], chosen["item"]
+        target = chosen
         evo_base = await get_pokemon_base(target)
         std, hidden = (evo_base["std_abilities"], evo_base["hidden_abilities"]) if evo_base else ([], [])
         old_ab = row["ability"]
@@ -114,15 +94,11 @@ async def evolve(ctx, *, args: str = None):
         await ctx.send("Error fetching evolved Pokemon data.")
         return
     with db() as conn:
-        if item_used and not remove_item(conn, ctx.author.id, item_used, 1):      # only spent once the evolution really happens
-            await ctx.send(f"You don't have any {item_name(item_used)}.")
-            return
         conn.execute("UPDATE pokedex SET form = NULL, pokemon_id = ?, pokemon_name = ?, ability = ?, is_hidden_ability = ? WHERE user_id = ? AND id = ?",
                      (evolved["id"], evolved["name"], evolved["ability"], int(evolved["is_hidden_ability"]), ctx.author.id, row["id"]))
-    stone_note = f" using a **{item_name(item_used)}**" if item_used else ""
     embed = discord.Embed(
         title="What? Your Pokemon is evolving!",
-        description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolved['name']}**{stone_note}!",
+        description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolved['name']}**!",
         color=discord.Color.purple())
     if evolved["front_sprite"]:
         embed.set_thumbnail(url=evolved["front_sprite"])

@@ -1,4 +1,4 @@
-"""Round 3: EXP for catching, Ability Patch, !lowerevs, shop/bag order, merged evolution menu, refund of removed items."""
+"""Round 3: EXP for catching, Ability Patch, !lowerevs, shop/bag order, refund of removed items."""
 import asyncio, json
 from fakes import *
 from discord.ext import commands as dcmds
@@ -92,14 +92,12 @@ async def main():
     print("catch exp ok")
 
     # ---- the shop: categories, order, no medicine / battle / EV berries ----------------------------------------
-    assert list(ITEM_CATEGORIES) == ["ball", "held", "evolution", "training", "mega", "z"], list(ITEM_CATEGORIES)
+    assert list(ITEM_CATEGORIES) == ["ball", "held", "training", "mega", "z"], list(ITEM_CATEGORIES)
     for gone in list(REMOVED_ITEM_PRICES) + ["pomeg-berry"]:
         assert gone not in ITEMS, gone
-    assert not any(m["category"] in ("medicine", "battle", "ev", "stone") for m in ITEMS.values())
-    assert CATEGORY_ALIASES["stone"] == "evolution" and CATEGORY_ALIASES["piedras"] == "evolution"
-    evo = [m["slug"] for m in shop_items("evolution")]
-    assert evo[:10] == ["fire-stone", "water-stone", "thunder-stone", "leaf-stone", "moon-stone", "sun-stone", "shiny-stone",
-                        "dusk-stone", "dawn-stone", "ice-stone"], evo[:12]
+    assert not any(m["category"] in ("medicine", "battle", "ev", "stone", "evolution") for m in ITEMS.values())
+    assert "stone" not in CATEGORY_ALIASES and "fire-stone" not in ITEMS and "dawn-stone" not in ITEMS
+    assert ITEMS["metal-coat"]["category"] == "held"                   # still a held item (Steel moves +20%)
     held = [m["slug"] for m in shop_items("held")]
     assert held[:4] == ["leftovers", "life-orb", "choice-scarf", "choice-band"], held[:6]
     assert held.index("sitrus-berry") < held.index("oran-berry") < held.index("charcoal") < held.index("yache-berry")
@@ -113,10 +111,9 @@ async def main():
     for cat in ITEM_CATEGORIES:                                        # every item is listed in its category, nothing twice
         slugs = [m["slug"] for m in shop_items(cat)]
         assert len(slugs) == len(set(slugs)) and slugs, cat
-    ctx = Ctx(); await call("shop", ctx, category="stone"); t = ctx.text()
-    assert "Evolution Items" in t and "Fire Stone" in t and t.index("Fire Stone") < t.index("Water Stone"), t
+    ctx = Ctx(); await call("shop", ctx, category="stone"); assert "Unknown category" in ctx.text()
     ctx = Ctx(); await call("shop", ctx, category="medicine"); assert "Unknown category" in ctx.text()
-    ctx = Ctx(); await call("shop", ctx); t = ctx.text(); assert "Medicine" not in t and "EV Berries" not in t and "Evolution Stones" not in t, t
+    ctx = Ctx(); await call("shop", ctx); t = ctx.text(); assert "Medicine" not in t and "EV Berries" not in t and "Evolution" not in t, t
     v = ShopView(55, "training"); assert v.make_embed().fields[0].name.startswith("Ability Capsule")
     print("shop order ok")
 
@@ -162,27 +159,23 @@ async def main():
     assert evs("2")["hp"] == 4 and evs("2")["attack"] == 0
     print("lowerevs ok")
 
-    # ---- evolution stones now live in the evolution menu and still work --------------------------------------------------
-    assert ITEMS["fire-stone"]["category"] == "evolution"
-    with db() as c: add_item(c, 55, "fire-stone", 1); add_item(c, 55, "potion", 3)
-    ctx = Ctx(); await call("bag", ctx); t = ctx.text()
-    assert "Evolution Items" in t and "Fire Stone" in t and "Potion" not in t and "Evolution Stones" not in t, t
-
     # ---- refund of removed items ----------------------------------------------------------------------------------------
     with db() as c:
         c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (56, 'x', 10)")
         add_item(c, 56, "potion", 3); add_item(c, 56, "x-attack", 2); add_item(c, 56, "pomeg-berry", 1); add_item(c, 56, "leftovers", 1)
         add_item(c, 56, "macho-brace", 1)                          # EV items are gone too, held ones included
+        add_item(c, 56, "fire-stone", 2); add_item(c, 56, "metal-coat", 1)     # stones / evolution items too (not Metal Coat)
         c.execute("UPDATE pokedex SET held_item = 'power-anklet' WHERE user_id = 55 AND id = 2")
         coins_55 = c.execute("SELECT coins FROM trainers WHERE user_id = 55").fetchone()["coins"]
     refunds = refund_removed_items()
-    assert refunds == {55: 300 + 3000, 56: 3 * 100 + 2 * 500 + 600 + 3000}, refunds
+    assert refunds == {55: 3000, 56: 3 * 100 + 2 * 500 + 600 + 3000 + 2 * 2000}, refunds
     with db() as c:
-        assert c.execute("SELECT coins FROM trainers WHERE user_id = 56").fetchone()["coins"] == 10 + 4900
-        assert c.execute("SELECT coins FROM trainers WHERE user_id = 55").fetchone()["coins"] == coins_55 + 3300
+        assert c.execute("SELECT coins FROM trainers WHERE user_id = 56").fetchone()["coins"] == 10 + 8900
+        assert c.execute("SELECT coins FROM trainers WHERE user_id = 55").fetchone()["coins"] == coins_55 + 3000
         assert c.execute("SELECT held_item FROM pokedex WHERE user_id = 55 AND id = 2").fetchone()["held_item"] is None
         left = {r["item_slug"] for r in c.execute("SELECT item_slug FROM items WHERE user_id IN (55, 56)")}
-    assert "potion" not in left and "x-attack" not in left and "leftovers" in left and "fire-stone" in left, left
+    assert "potion" not in left and "x-attack" not in left and "leftovers" in left and "fire-stone" not in left, left
+    assert "metal-coat" in left
     assert refund_removed_items() == {}, "running it twice must not pay twice"
     print("refund ok")
 
@@ -198,19 +191,6 @@ async def main():
     assert all(len(f.value) <= 1024 for f in embed.fields), [len(f.value) for f in embed.fields]
     print([ (f.name, len(f.value)) for f in embed.fields])
     print("bag fields ok")
-
-    # ---- an evolution item is only spent when the evolution really happens ------------------------------------------------
-    api.POKEMON_CACHE["raichu"] = None
-    import pokebot.cmds.evolution as CE
-    async def fake_node(name): return {"evolves_to": [{"species": {"name": "raichu"}, "evolution_details": []}]}
-    async def fake_info(uid, row): return {}
-    CE.evolution_node, CE.evolution_info = fake_node, fake_info
-    CE.evolution_options_from_node = lambda node, info: [{"target": "raichu", "item": "fire-stone"}]
-    before = get_inventory(55)["fire-stone"]
-    ctx = Ctx(); await call("evolve", ctx, args="1")
-    assert "Error fetching evolved Pokemon data." in ctx.text(), ctx.text()
-    assert get_inventory(55)["fire-stone"] == before, "the stone must not be used up when the evolution fails"
-    print("evolve item ok")
 
 asyncio.run(main())
 print("ROUND3 TESTS PASSED")

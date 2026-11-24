@@ -10,7 +10,7 @@ from pokebot.gamedata import (
 
 
 ITEM_CATEGORIES = {
-    "ball": "Poke Balls", "held": "Held Items", "evolution": "Evolution Items", "training": "Training Items",
+    "ball": "Poke Balls", "held": "Held Items", "training": "Training Items",
     "mega": "Mega Stones", "z": "Z-Crystals",
 }
 
@@ -18,8 +18,6 @@ ITEM_CATEGORIES = {
 CATEGORY_ALIASES = {
     "ball": "ball", "balls": "ball", "pokeball": "ball", "pokeballs": "ball",
     "held": "held", "helditem": "held", "helditems": "held",
-    "stone": "evolution", "stones": "evolution",          # evolution stones live in the Evolution Items menu
-    "evolution": "evolution", "evo": "evolution", "evoitem": "evolution", "evoitems": "evolution",
     "mega": "mega", "megas": "mega", "megastone": "mega", "megastones": "mega", "orb": "mega", "orbs": "mega",
     "training": "training", "train": "training", "mint": "training", "mints": "training", "capsule": "training",
     "cap": "training", "caps": "training", "bottlecap": "training", "bottlecaps": "training", "iv": "training",
@@ -27,8 +25,6 @@ CATEGORY_ALIASES = {
     # Spanish
     "bola": "ball", "bolas": "ball",
     "equipables": "held", "equipable": "held", "objeto": "held", "objetos": "held", "objetosequipables": "held",
-    "piedra": "evolution", "piedras": "evolution", "evolucion": "evolution", "evoluciones": "evolution",
-    "objetosevolutivos": "evolution",
     "entrenamiento": "training", "entrenar": "training", "menta": "training", "mentas": "training",
     "capsula": "training", "tapon": "training", "tapones": "training", "parche": "training",
     "megapiedra": "mega", "megapiedras": "mega", "orbe": "mega", "orbes": "mega",
@@ -50,7 +46,8 @@ BALL_ITEMS = {
 
 
 # Items that used to be sold and no longer exist: medicine and X items (HP and status always reset between battles here),
-# EV berries, Macho Brace and the Power items (EVs are set freely in Training now, battles don't give any). Whatever a
+# EV berries, Macho Brace and the Power items (EVs are set freely in Training now, battles don't give any), evolution
+# stones and items (evolving only needs the level, or nothing). Whatever a
 # trainer still owns, in the bag or held by a Pokemon, is paid back at the old price the next time the bot starts (see
 # refund_removed_items), so nobody loses value.
 REMOVED_ITEM_PRICES = {
@@ -61,6 +58,17 @@ REMOVED_ITEM_PRICES = {
     "tamato-berry": 600,
     "macho-brace": 3000, "power-weight": 3000, "power-bracer": 3000, "power-belt": 3000, "power-lens": 3000,
     "power-band": 3000, "power-anklet": 3000,
+    # evolution stones and items: evolving needs no item now (!evolve, evolution.py)
+    "kings-rock": 2500, "dragon-scale": 2500, "up-grade": 2000, "dubious-disc": 3000, "protector": 3000,
+    "electirizer": 3000, "magmarizer": 3000, "reaper-cloth": 3000, "prism-scale": 2500, "oval-stone": 2000,
+    "deep-sea-tooth": 3000, "deep-sea-scale": 3000, "whipped-dream": 3000, "sachet": 3000, "cracked-pot": 2500,
+    "chipped-pot": 2500, "galarica-cuff": 2500, "galarica-wreath": 2500, "black-augurite": 3500, "peat-block": 3500,
+    "auspicious-armor": 3500, "malicious-armor": 3500, "masterpiece-teacup": 4000, "unremarkable-teacup": 3000,
+    "syrupy-apple": 3000, "strawberry-sweet": 1500, "love-sweet": 1500, "berry-sweet": 1500, "clover-sweet": 1500,
+    "flower-sweet": 1500, "star-sweet": 1500, "ribbon-sweet": 1500, "razor-claw": 3000, "razor-fang": 3000,
+    "sweet-apple": 2500, "tart-apple": 2500, "metal-alloy": 3500, "fire-stone": 2000, "water-stone": 2000,
+    "thunder-stone": 2000, "leaf-stone": 2000, "moon-stone": 2000, "sun-stone": 2000, "shiny-stone": 2500,
+    "dusk-stone": 2500, "dawn-stone": 2500, "ice-stone": 2500,
 }
 
 
@@ -77,22 +85,6 @@ HELD_ITEMS = {
     "oran-berry":   {"name": "Oran Berry", "price": 300, "desc": "Heals 10 HP once, when HP drops to 25% or below."},
     "sitrus-berry": {"name": "Sitrus Berry", "price": 800, "desc": "Heals 25% max HP once, when HP drops to 25% or below."},
     "lum-berry":    {"name": "Lum Berry", "price": 900, "desc": "Cures any status condition or confusion once, immediately."},
-}
-
-
-# Evolution stones: consumed by !evolve to trigger item-based evolutions, matched against the same
-# PokeAPI evolution_details the level-up path already reads (trigger "use-item").
-STONE_ITEMS = {
-    "fire-stone":    {"name": "Fire Stone", "price": 2000, "desc": "Evolves certain Pokemon when used."},
-    "water-stone":   {"name": "Water Stone", "price": 2000, "desc": "Evolves certain Pokemon when used."},
-    "thunder-stone": {"name": "Thunder Stone", "price": 2000, "desc": "Evolves certain Pokemon when used."},
-    "leaf-stone":    {"name": "Leaf Stone", "price": 2000, "desc": "Evolves certain Pokemon when used."},
-    "moon-stone":    {"name": "Moon Stone", "price": 2000, "desc": "Evolves certain Pokemon when used."},
-    "sun-stone":     {"name": "Sun Stone", "price": 2000, "desc": "Evolves certain Pokemon when used."},
-    "shiny-stone":   {"name": "Shiny Stone", "price": 2500, "desc": "Evolves certain Pokemon when used."},
-    "dusk-stone":    {"name": "Dusk Stone", "price": 2500, "desc": "Evolves certain Pokemon when used."},
-    "dawn-stone":    {"name": "Dawn Stone", "price": 2500, "desc": "Evolves certain Pokemon when used."},
-    "ice-stone":     {"name": "Ice Stone", "price": 2500, "desc": "Evolves certain Pokemon when used."},
 }
 
 
@@ -172,10 +164,6 @@ for _slug, _d in HELD_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "held"}
 
 
-for _slug, _d in STONE_ITEMS.items():
-    ITEMS[_slug] = {**_d, "slug": _slug, "category": "evolution"}
-
-
 for _slug, _d in TRAINING_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "training"}
 
@@ -237,7 +225,7 @@ TRAINING_POPULARITY = ("ability-capsule", "ability-patch", "gold-bottle-cap", "s
     + tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES + ["Stellar"])
 
 
-SHOP_ORDER = {"held": HELD_POPULARITY, "evolution": tuple(STONE_ITEMS), "training": TRAINING_POPULARITY}
+SHOP_ORDER = {"held": HELD_POPULARITY, "training": TRAINING_POPULARITY}
 
 
 def shop_sort_key(meta):
