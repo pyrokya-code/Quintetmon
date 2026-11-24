@@ -2,7 +2,8 @@
 
 Every RAID_INTERVAL (3 hours, the same windows as the legendaries) a new raid opens, the same for everyone: 1-5 stars,
 one floor per star with rarity going up (1 star: a common; 2 stars: a common, then an uncommon boss; ... 5 stars: up
-to a legendary as the final boss). Each floor's Pokemon is Terastallized.
+to a legendary as the final boss). Each floor's Pokemon is Terastallized. Right after a 1 or 2 star raid, the next one
+is always 4 or 5 stars.
 
 A trainer opens a group and invites friends (up to GROUP_SIZE trainers); when the leader starts, empty seats are taken
 by bots. Everyone brings ONE Pokemon, healed before every floor. On a floor each trainer fights the floor's Pokemon in
@@ -102,9 +103,19 @@ async def _species_of_tier(tier, rng):
     return None
 
 
-async def make_raid(window, rng=random):
-    """Rolls a window's raid: {"window", "stars", "floors": [{"dex", "tier", "level", "tera"}]}."""
-    stars = rng.choices(list(STAR_WEIGHTS), weights=list(STAR_WEIGHTS.values()))[0]
+PITY_LOW, PITY_HIGH = (1, 2), (4, 5)     # after a 1-2 star raid, the next one is 4-5 stars
+
+
+def roll_stars(previous=None, rng=random):
+    """The raid's stars: weighted, but right after a 1 or 2 star raid it is a 4 or 5 star one (bad-luck protection)."""
+    pool = {s: w for s, w in STAR_WEIGHTS.items() if previous not in PITY_LOW or s in PITY_HIGH}
+    return rng.choices(list(pool), weights=list(pool.values()))[0]
+
+
+async def make_raid(window, rng=random, previous=None):
+    """Rolls a window's raid: {"window", "stars", "floors": [{"dex", "tier", "level", "tera"}]}. `previous`: the stars
+    of the raid before it (for the bad-luck protection)."""
+    stars = roll_stars(previous, rng)
     floors = []
     for i, tier in enumerate(TIERS[:stars]):
         dex = await _species_of_tier(tier, rng)
@@ -121,7 +132,9 @@ async def current_raid(now=None):
         row = conn.execute("SELECT data FROM raid_windows WHERE window = ?", (window,)).fetchone()
     if row:
         return json.loads(row["data"])
-    raid = await make_raid(window)
+    with db() as conn:                                  # the last raid rolled before this one (for the pity)
+        prev = conn.execute("SELECT data FROM raid_windows WHERE window < ? ORDER BY window DESC LIMIT 1", (window,)).fetchone()
+    raid = await make_raid(window, previous=json.loads(prev["data"])["stars"] if prev else None)
     with db() as conn:
         conn.execute("INSERT OR IGNORE INTO raid_windows (window, data) VALUES (?, ?)", (window, json.dumps(raid)))
         row = conn.execute("SELECT data FROM raid_windows WHERE window = ?", (window,)).fetchone()

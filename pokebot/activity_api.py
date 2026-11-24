@@ -192,6 +192,11 @@ def forms_of(pokemon_id):
 
 @need_user
 async def me(request, user_id):
+    try:
+        from pokebot.missions import prepare
+        prepare(user_id)                                   # today's missions get ready in the background
+    except Exception:
+        pass
     from pokebot.ranked import get_rating, tier_of
     with db() as conn:
         trainer = conn.execute("SELECT name, coins, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?",
@@ -462,7 +467,7 @@ async def missions_view(request, user_id):
     async def row_json(r):
         info = json.loads(r["params"])
         sprite = None
-        if r["kind"] == "catch_legend":
+        if r["kind"] in ("catch_line", "catch_legend"):
             base = await get_pokemon_base(info.get("dex") or info.get("base"))
             sprite = sprite_url((base or {}).get("front"))
         return {"text": tr(MS.mission_text(r), lang), "progress": min(r["progress"], r["goal"]), "goal": r["goal"],

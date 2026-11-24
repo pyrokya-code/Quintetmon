@@ -44,6 +44,13 @@ with db() as c:
                   "(?, 1, 297, 'hariyama', 100, 1, ?, '{}', '[\"tackle\", \"close-combat\"]')",
                   (uid, json.dumps({k: 31 for k in R.STAT_KEYS})))
 
+# ---- the stars: after a 1-2 star raid the next one is 4-5 stars ------------------------------------------------------
+_r = random.Random(4)
+assert all(R.roll_stars(1, _r) in (4, 5) and R.roll_stars(2, _r) in (4, 5) for _ in range(300))
+assert {R.roll_stars(3, _r) for _ in range(400)} == {1, 2, 3, 4, 5}
+assert {R.roll_stars(None, _r) for _ in range(400)} == {1, 2, 3, 4, 5}
+print("pity ok")
+
 # ---- groups ----------------------------------------------------------------------------------------------------------
 g = run(R.create(1, "Ash"))
 for bad in (lambda: R.join(2, "Misty", g.id),            # not invited

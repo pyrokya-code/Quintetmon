@@ -475,6 +475,7 @@ TEMPLATES = {
     'You left the floor.': 'Saliste del piso.',
     'A critical capture!': '¡Captura crítica!',
     "Catch the legendary {0} (it shows up while exploring its type's trail)": 'Atrapa al legendario {0} (aparece explorando el sendero de su tipo)',
+    'Catch {0} Pokemon of the {1} line (any stage counts)': 'Atrapa {0} Pokémon de la línea de {1} (cuenta cualquier etapa)',
     'Catch {0} common Pokemon': 'Atrapa {0} Pokémon comunes',
     'Catch {0} uncommon Pokemon': 'Atrapa {0} Pokémon poco comunes',
     'Catch {0} rare Pokemon': 'Atrapa {0} Pokémon raros',

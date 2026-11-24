@@ -566,13 +566,10 @@ class BattleView(LocalizedView):
             await share_exp(self.owner.id, self.party, p, o["base_exp"], o["level"], log)
 
     async def handle_victory(self, log):
+        """A wild Pokemon beaten: EXP and maybe an item (wild battles pay no coins: the economy runs on the market)."""
         o = self.opp
-        coins = max(10, o["level"] * 10)
         announce_faints(log, o)
-        log.append(f"You earned {coins} PokeCoins.")
         await self.grant_kill_rewards(log)
-        with db() as conn:
-            conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
         if self.route_name not in NO_DROP_ROUTES:        # wild battles and exploring may drop an item (loot.py)
             drop = loot.roll(self.owner.id, "wild", theme=loot.trail_type(self.route_name))
             if drop:
