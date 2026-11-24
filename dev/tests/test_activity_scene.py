@@ -94,4 +94,18 @@ hp = [st["foe"] for st in a["steps"]]
 full = 100.0
 assert hp[0] == 0 and hp[2] == full and hp[3] == round(100 * (t2["max_hp"] - rock) / t2["max_hp"], 1) and hp[5] == 0, hp
 assert hp[6] == full, hp                                           # Gengar comes in healthy
+
+# U-turn / Volt Switch out and back in the same turn: the one that leaves brings nobody in by itself ("withdrew"), the
+# next one in faints, then the first comes back and takes the rocks - in that order, each with its own HP
+vs = run(build_pokemon("pikachu", level=50)); vs["side"] = "opp"; vs["label"] = "Pikachu"
+mid = run(build_pokemon("gengar", level=50)); mid["side"] = "opp"; mid["label"] = "Gengar"; mid["current_hp"] = 0
+rock = vs["max_hp"] // 8; vs["current_hp"] = vs["max_hp"] - rock
+lines = ["Pikachu used Volt Switch for 30 DMG!", "Brock withdrew Pikachu!", "Brock sent out Gengar!",
+         f"Makuhita used Knock Off for {mid['max_hp']} DMG!", "Gengar fainted!", "Brock sent out Pikachu!",
+         f"Pointed stones dug into Pikachu! (-{rock} HP)"]
+a = SC.animation(lines, mine, vs, "player", False, "en", {"me": dict(mine), "foe": dict(vs, current_hp=vs["max_hp"])},
+                 party={"me": [mine], "foe": [vs, mid]}, mon_json=lambda side, m: {"name": m["label"]})
+st = a["steps"]
+assert "mon" not in st[1] and st[2]["mon"] == {"name": "Gengar"} and st[5]["mon"] == {"name": "Pikachu"}
+assert [x["foe"] for x in st] == [full, full, full, 0, 0, full, round(100 * (vs["max_hp"] - rock) / vs["max_hp"], 1)]
 print("ACTIVITY SCENE TESTS PASSED")
