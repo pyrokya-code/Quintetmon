@@ -1174,4 +1174,10 @@ TEMPLATES = {
     'Remove EVs for free: `!lowerevs speed`, `!lowerevs attack 20 3` or `!lowerevs all`.': 'Quita EV gratis: `!lowerevs speed`, `!lowerevs attack 20 3` o `!lowerevs all`.',
     'Browse the PokeMart: `!shop` or `!shop <ball/held/evolution/training/mega>`.': 'Explora la PokéTienda: `!shop` o `!shop <ball/held/evolution/training/mega>`.',
     'Buy an item: `!buy leftovers` or `!buy adamant mint`.': 'Compra un objeto: `!buy leftovers` o `!buy adamant mint`.',
+    "**{0}** can't evolve into **{1}** yet: it needs a higher level (or the other gender).": '**{0}** todavía no puede evolucionar a **{1}**: necesita más nivel (o el otro género).',
+    "**{0}** can't evolve yet: it needs a higher level (or the other gender).": '**{0}** todavía no puede evolucionar: necesita más nivel (o el otro género).',
+    'Usage: `!setevs <stat> <0-252> [party slot]`, e.g. `!setevs speed 252 2`.': 'Uso: `!setevs <estadística> <0-252> [espacio del equipo]`, p. ej. `!setevs speed 252 2`.',
+    'A stat can have at most {0} EVs.': 'Una estadística puede tener como máximo {0} EV.',
+    '**{0}** can only have {1} {2} EVs: {3} in total at most. Lower another stat first.': '**{0}** solo puede tener {1} EV de {2}: {3} en total como máximo. Baja otra estadística primero.',
+    '**{0}** now has {1} {2} EVs ({3}/{4} in total).': '**{0}** ahora tiene {1} EV de {2} ({3}/{4} en total).',
 }
