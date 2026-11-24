@@ -32,6 +32,7 @@ from pokebot.movedata import SEMI_INV_HITS, THAW_MOVES, pp_left
 def apply_hazards(p, field, log):
     """Everything that greets a Pokemon coming in: hazards, then a pending Z-Memento / Z-Parting Shot heal."""
     _hazards(p, field, log)
+    check_berry_trigger(p, log)                                   # Stealth Rock to half HP: the Sitrus Berry acts
     s = side(field, p)
     if s.get("z_heal_next") and p["current_hp"] > 0:
         s["z_heal_next"] = False
@@ -68,10 +69,10 @@ def _hazards(p, field, log):
 
 
 def check_berry_trigger(p, log):
-    """Oran/Sitrus Berry: heals once when HP drops to 25% or below (50% with Gluttony), then is consumed."""
+    """Oran/Sitrus Berry: heals once when HP drops to half or below (as in the games since Gen 4), then is consumed."""
     if p["current_hp"] <= 0 or it(p) not in BERRY_TRIGGER_ITEMS:
         return
-    if hp_frac(p) > (0.5 if ab(p) == "gluttony" else 0.25):
+    if hp_frac(p) > 0.5:
         return
     slug = it(p)
     amount = 10 if slug == "oran-berry" else max(1, p["max_hp"] // 4)

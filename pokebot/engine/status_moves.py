@@ -640,7 +640,8 @@ def execute_move(att, dfn, move, log, field):
     if it(att) in CHOICE_ITEMS and not att.get("choice_lock") and slug != "struggle":
         att["choice_lock"] = slug
 
-    if move.get("first_turn_only") and att["turns_out"] > 0:
+    att["move_actions"] = att.get("move_actions", 0) + 1
+    if move.get("first_turn_only") and att["move_actions"] > 1:      # Fake Out: its first move since it came in
         log.append(f"{who} used {move['name']}... But it failed!")
         return
     if slug == "focus-punch" and sum(att["dmg_taken"].values()) > 0:

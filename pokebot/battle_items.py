@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pokebot.engine.core import FORCE_EVENT, ab, change_stages, force_out, it, lose_hp, side_key
+from pokebot.engine.core import PIVOT_EVENT, ab, change_stages, force_out, it, lose_hp, side_key
 from pokebot.items import FORM_HELD_ITEMS, HELD_ITEMS, ITEMS, item_name
 from pokebot.zmoves import crystal_items
 
@@ -127,11 +127,11 @@ def check_red_card(att, dfn, log, field):
 
 def check_eject_button(dfn, log, field):
     key = side_key(dfn)
-    if it(dfn) == "eject-button" and dfn["current_hp"] > 0 and (key == "player" or field.get("pvp")) \
+    if it(dfn) == "eject-button" and dfn["current_hp"] > 0 and (key == "player" or field.get("pvp") or field.get("trainer")) \
             and any(x is not dfn and x["current_hp"] > 0 for x in field["parties"][key]):
         dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
         log.append(f"{dfn['label']}'s Eject Button whisked it to safety!")
-        field["events"].add(FORCE_EVENT[key])
+        field["events"].add(PIVOT_EVENT[key])        # its trainer picks who comes in (like U-turn); its move is lost
 
 
 def apply_on_entry_item(poke, field, log):

@@ -21,6 +21,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db
 from pokebot.engine.ai import describe_field, new_field, trim_log
 from pokebot.engine.core import (
+    announce_faints,
     FORCE_EVENT,
     PASS_KEYS,
     PIVOT_EVENT,
@@ -41,7 +42,7 @@ from pokebot.engine.core import (
 from pokebot.engine.damage import effective_speed
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, is_locked_in, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move
-from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
+from pokebot.engine.turn import begin_turn, continue_after_force, end_turn, play_turn, resume_turn
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot.i18n import tr
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
@@ -127,8 +128,15 @@ def single_move_turn(att, dfn, move, log, field):
         move = locked_move(att, move)
         att["chosen_move"] = move
         execute_move(att, dfn, move, log, field)
-        if not field["events"] & STOP_EVENTS:
-            end_turn(player, opp, log, field)
+        if field["events"] & FLEE_EVENTS:
+            return
+        if field["events"] & set(FORCE_EVENT.values()):
+            field["after_force"] = (None, None)             # the view drags the Pokemon out, then the turn ends
+            return
+        if PIVOT_EVENT[side_key(att)] in field["events"]:
+            field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None
+            return
+    end_turn(player, opp, log, field)
 
 
 async def load_pvp_party(user):
@@ -574,6 +582,7 @@ class PvPBattleView(LocalizedView):
         self.field["active"][s] = target
         reset_volatile(target)
         target.update(carried)
+        target["fresh"] = old["current_hp"] > 0   # came in mid-turn (a switch, U-turn, Roar...), not to replace a fainted one
         log.append(f"{target['name']} was dragged out!" if dragged else f"{trainer} sent out {target['name']}!")
         refresh_gas(self.field)
         apply_hazards(target, self.field, log)
@@ -617,8 +626,7 @@ class PvPBattleView(LocalizedView):
             single_move_turn(att, dfn, acts[movers[0]]["move"], log, f)
         else:
             begin_turn(p, o, f)
-            if p["current_hp"] > 0 and o["current_hp"] > 0:
-                end_turn(p, o, log, f)
+            end_turn(p, o, log, f)                          # both switched: the end of the turn still comes
         await self.after_action(log)
 
     def handle_forced(self, log):
@@ -649,12 +657,12 @@ class PvPBattleView(LocalizedView):
 
     async def after_action(self, log):
         f = self.field
-        self.handle_forced(log)
-        for s in SIDES:
-            m = self.mon(s)
-            if m["current_hp"] <= 0 and not m.get("faint_logged"):
-                m["faint_logged"] = True
-                log.append(f"{m['label']} fainted!")
+        for _ in range(6):                                  # dragged out: switched, then the rest of the turn plays
+            self.handle_forced(log)
+            if "after_force" not in f:
+                break
+            continue_after_force(self.mon("player"), self.mon("opp"), log, f)
+        announce_faints(log, *(self.mon(s) for s in SIDES))
         alive = {s: any(x["current_hp"] > 0 for x in self.parties[s]) for s in SIDES}
         self.turn += 1
         self.actions, self.pending_choice = {}, {}

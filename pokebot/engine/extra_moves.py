@@ -592,7 +592,7 @@ def revive(field, key, idx, log):
     if mon["current_hp"] > 0:
         return False
     mon["current_hp"] = max(1, mon["max_hp"] // 2)
-    mon["status"] = None
+    mon["status"], mon["faint_logged"] = None, False
     log.append(f"{mon['label']} was revived and is ready to fight again!")
     field["sides"][key].pop("revive_pending", None)
     return True
