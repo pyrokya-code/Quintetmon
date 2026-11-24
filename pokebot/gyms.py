@@ -128,6 +128,21 @@ def rematch_ready_at(user_id, key):
     return (row["last_at"] + REMATCH_COOLDOWN) if row else 0
 
 
+def rematches_of(user_id, now=None):
+    """{gym key: when its rematch is ready again (0 = now)} for every badge this trainer won."""
+    now = int(now if now is not None else time.time())
+    won = badges_of(user_id)
+    with db() as conn:
+        last = {r["gym_key"]: r["last_at"] for r in
+                conn.execute("SELECT gym_key, last_at FROM gym_rematches WHERE user_id = ?", (user_id,))}
+    out = {}
+    for key in GYMS:
+        if key in won:
+            at = last[key] + REMATCH_COOLDOWN if key in last else 0
+            out[key] = at if at > now else 0
+    return out
+
+
 def claim_rematch(user_id, key, now=None):
     """Spends today's rematch. Returns the previous timestamp (to give it back) or False when it isn't available."""
     now = int(now if now is not None else time.time())
@@ -141,8 +156,9 @@ def claim_rematch(user_id, key, now=None):
 
 def give_rematch_back(user_id, key, previous):
     with db() as conn:
-        if previous:
-            conn.execute("UPDATE gym_rematches SET last_at = ? WHERE user_id = ? AND gym_key = ?", (previous, user_id, key))
+        if previous:                     # (alerted: they already know it's ready, they just tried it)
+            conn.execute("UPDATE gym_rematches SET last_at = ?, alerted = 1 WHERE user_id = ? AND gym_key = ?",
+                         (previous, user_id, key))
         else:
             conn.execute("DELETE FROM gym_rematches WHERE user_id = ? AND gym_key = ?", (user_id, key))
 

@@ -27,7 +27,7 @@ from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, LOGGER
 from pokebot.database import db, exp_share_enabled
-from pokebot.gyms import GYMS, badges_of, gym_level, wild_ceiling
+from pokebot.gyms import GYMS, badges_of, gym_level, rematches_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.i18n import get_pref, tr
@@ -270,8 +270,10 @@ async def pokemon(request, user_id):
 @need_user
 async def badges(request, user_id):
     won = badges_of(user_id)
+    rematch = rematches_of(user_id)            # won badges: when the rematch is ready again (0 = now)
     return web.json_response({"badges": [{"key": k, "leader": g["name"], "type": g["type"], "badge": g["badge"],
-                                          "city": g["city"], "won": k in won, "level": gym_level(k)} for k, g in GYMS.items()],
+                                          "city": g["city"], "won": k in won, "level": gym_level(k, k in won),
+                                          "rematch_at": rematch.get(k)} for k, g in GYMS.items()],
                               "wild_ceiling": wild_ceiling(len(won & set(GYMS)))})
 
 
