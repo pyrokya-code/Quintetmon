@@ -22,7 +22,10 @@ const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada 3 horas.",
-    rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdNow: "Raid actual", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
+    rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdNow: "Raid actual", rdLooking: "jugadores buscando raid ahora",
+    rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
+    rdUnqueue: "Salir de la cola", rdWithFriends: "Con amigos",
+    rdQueueHint: "Cuando hay {size} buscando, se arma un grupo y arranca solo. Si en 2 minutos no se juntan, arranca con los que haya y los bots completan.", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
     rdJoin: "Unirme", rdGroup: "Tu grupo", rdBot: "Bot (completa el lugar vacío)", rdPick: "Elegir mi Pokémon", rdPicked: "Pokémon listo",
     rdNoPick: "falta elegir", rdInvite: "Invitar", rdSearch: "Buscar entrenador…", rdOnline: "En la Actividad", rdStart: "Empezar raid",
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
@@ -99,7 +102,10 @@ const TEXT = {
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every 3 hours.",
-    rdNext: "New raid", rdNextIn: "Next raid in", rdNow: "Current raid", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
+    rdNext: "New raid", rdNextIn: "Next raid in", rdNow: "Current raid", rdLooking: "players looking for a raid now",
+    rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
+    rdUnqueue: "Leave the queue", rdWithFriends: "With friends",
+    rdQueueHint: "When {size} are looking, a group forms and starts by itself. If they don't gather within 2 minutes, it starts with whoever is there and bots fill in.", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
     rdJoin: "Join", rdGroup: "Your group", rdBot: "Bot (fills the empty seat)", rdPick: "Pick my Pokémon", rdPicked: "Pokémon ready",
     rdNoPick: "not picked yet", rdInvite: "Invite", rdSearch: "Search trainer…", rdOnline: "In the Activity", rdStart: "Start raid",
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
@@ -410,10 +416,18 @@ async function showRaid() {
         <div class="dim" style="font-size:11px">${t("level")} ${f.level}</div>${f.tera ? chip(f.tera) : ""}</div>`).join("");
     let body = "";
     if (!g) {
+      const q = d.queue;
       body = d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>`
         : `${d.invites.length ? `<h2>${t("rdInvites")}</h2>${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
               <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : ""}
-           <div class="row" style="margin-top:10px"><button class="btn primary" id="rd-create">${t("rdCreate")}</button></div>`;
+           <h2>${t("rdQueue")}</h2>
+           ${q.me ? `<div class="rd-searching">🔎 ${t("rdSearching")} <span class="dim">(${q.count} ${t("rdInQueue")})</span></div>
+               <div class="dim" style="font-size:12px">${t("rdQueueHint").replace("{size}", d.rules.size)}</div>
+               <div class="row" style="margin-top:8px"><button class="btn" id="rd-unqueue">${t("rdUnqueue")}</button></div>`
+             : `<div class="muted" style="font-size:13px">${t("rdQueueHint").replace("{size}", d.rules.size)}</div>
+               <div class="row" style="margin-top:8px"><button class="btn primary" id="rd-queue">${t("rdFind")}</button></div>`}
+           <h2>${t("rdWithFriends")}</h2>
+           <div class="row"><button class="btn" id="rd-create">${t("rdCreate")}</button></div>`;
     } else {
       const mem = g.members.map((m) => `<div class="rd-mem">${m.mon ? sprite(m.mon.sprite, "rd-mon") : `<div class="rd-mon rd-q">?</div>`}
           <div><div><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""}</div>
@@ -450,7 +464,8 @@ async function showRaid() {
     const keepQ = $("#rd-q") ? $("#rd-q").value : "";
     const focused = document.activeElement && document.activeElement.id === "rd-q";
     $("#raid-panel").innerHTML = `<div class="card rd-clock"><div class="dim">${t("rdNextIn")}</div>
-        <div class="rd-count" data-until="${d.ends}">${clock(d.ends)}</div></div>
+        <div class="rd-count" data-until="${d.ends}">${clock(d.ends)}</div>
+        <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
         <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>
       <div class="rd-floors">${floors}</div>
@@ -459,6 +474,11 @@ async function showRaid() {
     if ($("#rd-q")) { $("#rd-q").value = keepQ; if (focused) $("#rd-q").focus(); }
     const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
     on("#rd-create", async () => { await raidAct("create"); draw(); });
+    on("#rd-unqueue", async () => { await raidAct("unqueue"); draw(); });
+    on("#rd-queue", async () => {
+      const { party } = await api("/api/party");
+      pickPartyMon(async (slot) => { const p = party.find((x) => x.slot === slot); if (p) { await raidAct("queue", { id: p.id }); draw(); } });
+    });
     on("#rd-leave", async () => { await raidAct("leave"); draw(); });
     on("#rd-start", async () => { await raidAct("start"); draw(); });
     on("#rd-throw", async () => { await raidAct("throw"); draw(); });
