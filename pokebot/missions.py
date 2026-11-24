@@ -3,7 +3,8 @@
 Each trainer gets their own missions:
   weekly   catch one specific legendary (a different one for each trainer) - it shows up while exploring a trail of
            one of its types (LEGEND_CHANCE per encounter) until it is caught - plus WEEKLY_TIERS Pokemon of each wild
-           rarity (any species of that rarity). All of it done: a ticket for that week's lottery (one ticket a week).
+           rarity (any species of that rarity). All of it done: a ticket for that week's lottery (one ticket a week)
+           and WEEKLY_ITEMS item rolls, each epic or legendary (loot.py, source "weekly").
   daily    DAILY_TIERS Pokemon of the common and uncommon rarities. Each goal pays DAILY_COINS and DAILY_BALLS Poke
            Balls; finishing both gives a bonus item roll (loot.py, source "daily").
 The rarity is the hidden wild rarity of the species (wild.rarity_of).
@@ -29,6 +30,7 @@ WEEKLY_TIERS = {"common": 15, "uncommon": 8, "rare": 4, "very_rare": 2}      # p
 TIER_NAMES = {"common": "common", "uncommon": "uncommon", "rare": "rare", "very_rare": "very rare"}
 DAILY_TIERS = {"common": 5, "uncommon": 2}
 DAILY_COINS, DAILY_BALLS = 1500, 3
+WEEKLY_ITEMS = 3                         # the weekly mission also gives 3 items, each epic or legendary (50 / 50)
 PICK_TRIES = 40
 
 
@@ -178,7 +180,12 @@ def _complete(user_id, row, now):
         with db() as conn:
             conn.execute("INSERT OR IGNORE INTO lottery_tickets (week, user_id) VALUES (?, ?)",
                          (int(row["period"][2:]), user_id))
-        return ["Weekly mission complete! You got a ticket for Saturday's lottery."]
+        lines = ["Weekly mission complete! You got a ticket for Saturday's lottery."]
+        for _ in range(WEEKLY_ITEMS):                       # and WEEKLY_ITEMS items, each epic or legendary (50 / 50)
+            drop = loot.roll(user_id, "weekly")
+            if drop:
+                lines.append(loot.drop_line(drop))
+        return lines
     with db() as conn:
         conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (DAILY_COINS, user_id))
         add_item(conn, user_id, BASIC_BALL, DAILY_BALLS)

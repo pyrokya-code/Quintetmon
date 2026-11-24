@@ -65,8 +65,11 @@ for name, dex, n in (("pikachu", 25, 9), ("gengar", 94, 6), ("alakazam", 65, 4),
 assert not MS.has_ticket(1, MS.week_key(tue))
 lines = run(MS.record_catch(1, "hariyama", 297, now=tue))
 assert lines == ["Weekly goal done!", "Catch 2 very rare Pokemon"], lines
+inv_before = sum(get_inventory(1).values())
 lines = run(MS.record_catch(1, "mewtwo", 150, now=tue))
-assert lines == ["Weekly mission complete! You got a ticket for Saturday's lottery."], lines
+assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lottery." and len(lines) == 4, lines
+assert all("(Epic)" in l or "(Legendary)" in l for l in lines[1:]), lines
+assert sum(get_inventory(1).values()) == inv_before + 3
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
 print("weekly ok")
 

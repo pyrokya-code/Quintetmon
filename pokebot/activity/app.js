@@ -22,7 +22,7 @@ const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
-    msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
+    msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 3 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
     msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
     msHolders: "tickets en juego", msLast: "Último sorteo", msWon: "ganó", msNobody: "Nadie tenía ticket: el pozo se acumuló.", msYouWon: "¡Ganaste vos!",
     msLegendHint: "Aparece explorando:", msDone: "Completada",
@@ -89,7 +89,7 @@ const TEXT = {
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
-    msWeeklyReward: "All of it: a ticket for Saturday's draw.", msResets: "Renew", msLottery: "Weekly lottery",
+    msWeeklyReward: "All of it: a ticket for Saturday's draw and 3 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
     msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
     msHolders: "tickets in play", msLast: "Last draw", msWon: "won", msNobody: "Nobody had a ticket: the pool carried over.", msYouWon: "You won!",
     msLegendHint: "Shows up exploring:", msDone: "Done",
