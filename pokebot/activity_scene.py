@@ -23,17 +23,53 @@ ATTACK = re.compile(r" used (?P<move>.+?) for (?P<dmg>\d+) DMG")
 USED = re.compile(r" used (?P<move>[^.!]+)")
 HP_LOSS = re.compile(r"\(-(\d+) HP\)\s*$")
 HP_GAIN = re.compile(r"\(\+(\d+) HP\)\s*$")
-FAINT = re.compile(r" fainted!\s*$")
+FAINT = re.compile(r" fainted!(?:\s|$)")         # also "Torracat fainted! You earned 290 PokeCoins."
 STAT = re.compile(r"'s (?:Atk|Def|SpA|SpD|Spe|Acc|Eva|accuracy|evasiveness|stats?)\b.* (?:rose|fell|won't go)")
 SWITCH = re.compile(r"(?:^Go, |^Come back, | sent out | withdrew | was dragged out!)")
 STATUS = re.compile(r" (?:was|is) (?:burned|paralyzed|poisoned|badly poisoned|frozen|put to sleep|fast asleep)|"
                     r" fell asleep| became confused")
+# one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
+STAT_LINE = re.compile(r"^(?P<who>.+)'s (?P<stat>Atk|Def|SpA|SpD|Spe|Acc|Eva) (?P<deg>sharply |drastically )?"
+                       r"(?P<dir>rose|fell)!$")
 # a ball thrown at a wild Pokemon (wild_battle.throw_ball)
 THROW = re.compile(r" threw an? .+!\s*$")
 SHAKES = re.compile(r"^(?:Shake\.\.\. ?)+$")
 INSTANT_FREE = re.compile(r"broke free instantly!")
 CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
 BROKE_FREE = re.compile(r"^Aww! .+ broke free!")
+
+
+def group_stat_lines(lines):
+    """Consecutive stat changes of one Pokemon in one direction become one line, so they play as one block: Calm Mind
+    "Gardevoir's SpA and SpD rose!"; Shell Smash its rises first ("Atk, SpA and Spe sharply rose!"), then its drops
+    ("Def and SpD fell!"). Rises / drops by different amounts stay as their own sentences, in one block."""
+    out, group = [], []
+
+    def flush():
+        if not group:
+            return
+        if len(group) == 1:
+            out.append(group[0].string)
+        elif len({m["deg"] for m in group}) == 1:
+            stats = [m["stat"] for m in group]
+            names = stats[0] if len(stats) == 1 else ", ".join(stats[:-1]) + " and " + stats[-1]
+            out.append(f"{group[0]['who']}'s {names} {group[0]['deg'] or ''}{group[0]['dir']}!")
+        else:
+            out.append(" ".join(m.string for m in group))
+        group.clear()
+
+    for line in lines:
+        m = STAT_LINE.match(line or "")
+        if m and group and (m["who"], m["dir"]) == (group[0]["who"], group[0]["dir"]):
+            group.append(m)
+            continue
+        flush()
+        if m:
+            group.append(m)
+        else:
+            out.append(line)
+    flush()
+    return out
 
 
 def _hex(color):
@@ -279,7 +315,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step.update(kind="heal", target=who)
             step["delta"][who] += int(HP_GAIN.search(line).group(1))
         elif STAT.search(line) and who:
-            step.update(kind="stat", target=who)
+            step.update(kind="stat", target=who, dir="up" if " rose" in line else "down" if " fell" in line else None)
         elif STATUS.search(line) and who:
             step.update(kind="status", target=who)
         elif USED.search(line) and who:
@@ -351,7 +387,8 @@ def scene_json(msg, viewer_id, lang):
         "field": [tr(t, lang) for t in field_lines(field)],
         "weather": wx(field), "terrain": field.get("terrain"),
         "background": f"/api/play/bg/{int(getattr(view, 'theme', 0) or 0)}.png",
-        "log": [{"turn": n, "lines": [_text(line, viewer_side, pvp, lang) for line in percentify(lines, parties, snap, now)]}
+        "log": [{"turn": n, "lines": [_text(line, viewer_side, pvp, lang)
+                                      for line in percentify(group_stat_lines(lines), parties, snap, now)]}
                 for n, lines, snap in turns],
         "turn": len(turns),
         "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now) if turns else None,
@@ -363,6 +400,7 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
     """The newest turn's playback, plus how each side looked when it began if another Pokemon was out then."""
     from pokebot.pvp import other_side
     _turn, lines, snap = entry
+    lines = group_stat_lines(lines)
     snap = snap or {}
     before = {"me": snap.get(viewer_side), "foe": snap.get(other_side(viewer_side))}
     party = {"me": parties.get(viewer_side) or [me], "foe": parties.get(other_side(viewer_side)) or [foe]}

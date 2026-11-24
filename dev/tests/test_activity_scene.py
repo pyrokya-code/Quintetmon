@@ -108,4 +108,18 @@ a = SC.animation(lines, mine, vs, "player", False, "en", {"me": dict(mine), "foe
 st = a["steps"]
 assert "mon" not in st[1] and st[2]["mon"] == {"name": "Gengar"} and st[5]["mon"] == {"name": "Pikachu"}
 assert [x["foe"] for x in st] == [full, full, full, 0, 0, full, round(100 * (vs["max_hp"] - rock) / vs["max_hp"], 1)]
+
+# stat changes play as blocks: the rises together, then the drops together (Shell Smash); Calm Mind in one
+lines = SC.group_stat_lines(["Omastar used Shell Smash!", "Omastar's Atk sharply rose!", "Omastar's SpA sharply rose!",
+                             "Omastar's Spe sharply rose!", "Omastar's Def fell!", "Omastar's SpD fell!",
+                             "Gardevoir's SpA rose!", "Gardevoir's SpD rose!", "Pikachu's Atk sharply rose!",
+                             "Pikachu's Spe rose!", "Hariyama's Def fell!"])
+assert lines == ["Omastar used Shell Smash!", "Omastar's Atk, SpA and Spe sharply rose!", "Omastar's Def and SpD fell!",
+                 "Gardevoir's SpA and SpD rose!", "Pikachu's Atk sharply rose! Pikachu's Spe rose!", "Hariyama's Def fell!"], lines
+from pokebot.i18n import tr
+assert tr("Omastar's Atk, SpA and Spe sharply rose!", "es") == "¡Atk, SpA y Spe de Omastar subieron mucho!"
+a = SC.animation(["Makuhita's Atk and Def rose!", "Makuhita's Spe fell!", "Gengar fainted! You earned 290 PokeCoins."],
+                 mine, t3, "player", False, "en", party={"me": [mine], "foe": [t3]})
+assert [(st["kind"], st.get("dir"), st["target"]) for st in a["steps"]] == \
+    [("stat", "up", "me"), ("stat", "down", "me"), ("faint", None, "foe")], a["steps"]
 print("ACTIVITY SCENE TESTS PASSED")
