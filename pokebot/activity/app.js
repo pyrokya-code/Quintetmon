@@ -929,8 +929,11 @@ const sfx = (() => {
     click: () => { tone("square", 1500, 1400, 0.05, 0.12); tone("square", 2100, 2000, 0.05, 0.1, 0.07); },
     caught: () => { [523, 659, 784, 1047].forEach((f, i) => tone("square", f, f, 0.16, 0.07, 0.25 + i * 0.13)); },
     burst: () => { noise(0.25, 0.25, 0, 5000); tone("sawtooth", 900, 150, 0.25, 0.08); },
-    heal: () => { tone("sine", 600, 1200, 0.35, 0.08); },
-    stat: () => { tone("triangle", 400, 800, 0.25, 0.08); },
+    heal: () => { [660, 880, 1320].forEach((f, i) => tone("sine", f, f * 1.05, 0.22, 0.07, i * 0.09)); },
+    hurt: () => { noise(0.14, 0.18, 0, 900); tone("triangle", 220, 120, 0.12, 0.08); },
+    statup: () => { [392, 523, 659, 784].forEach((f, i) => tone("triangle", f, f * 1.08, 0.12, 0.08, i * 0.07)); },
+    statdown: () => { [784, 622, 494, 392].forEach((f, i) => tone("triangle", f, f * 0.94, 0.13, 0.08, i * 0.08)); },
+    status: () => { tone("sawtooth", 300, 260, 0.35, 0.05); tone("sine", 420, 380, 0.35, 0.05, 0.05); },
   };
   return {
     get on() { return on; },
@@ -1037,7 +1040,9 @@ function playScene(root, msg) {
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
   const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
-  const restart = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const ANIMS = ["hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
+  // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
+  const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
   const comps = root.querySelector(".comps");          // the choices wait for the turn to finish (no spoilers)
   if (comps) comps.classList.add("waiting");
@@ -1073,10 +1078,12 @@ function playScene(root, msg) {
     const pulse = restart;
     let wait = st.kind === "attack" || st.kind === "faint" ? 1100 : 800;
     if (st.kind === "attack" || st.kind === "move") pulse(act, st.actor === "me" ? "lunge-me" : "lunge-foe");
-    if (st.kind === "attack" || st.kind === "hurt") setTimeout(() => { pulse(tgt, "hit"); sfx.play("hit"); },
+    if (st.kind === "attack" || st.kind === "hurt") setTimeout(() => {
+      pulse(tgt, st.kind === "attack" ? "hit" : "hurt"); sfx.play(st.kind === "attack" ? "hit" : "hurt"); },
                                                                st.kind === "attack" ? 220 : 0);
     if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
-    if (st.kind === "stat" || st.kind === "status") { pulse(tgt, "buff"); sfx.play("stat"); }
+    if (st.kind === "stat" && st.dir) { pulse(tgt, st.dir === "up" ? "statup" : "statdown"); sfx.play(st.dir === "up" ? "statup" : "statdown"); }
+    if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }
     if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }
     if (st.kind === "throw") {                         // the ball flies in, opens, and the Pokemon is drawn inside
       const b = ballEl(); b.className = "pball"; restart(b, "throw"); sfx.play("throw");
