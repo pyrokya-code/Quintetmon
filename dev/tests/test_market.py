@@ -29,7 +29,7 @@ with db() as c:
 rng = random.Random(1)
 drops = [L.roll(1, "wild", rng=rng) for _ in range(2000)]
 got = [d for d in drops if d]
-assert 900 < len(got) < 1100, len(got)                                # about half of the wins
+assert 580 < len(got) < 740, len(got)                                 # about a third of the wins (33%)
 assert sum(get_inventory(1).values()) == sum(q for _, _, q in got)
 # bad luck: never 15 rolls in a row without a rare or better
 streak, worst = 0, 0

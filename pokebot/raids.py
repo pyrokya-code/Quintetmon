@@ -23,7 +23,8 @@ The Gen 9 Tera Raid rules inside each floor:
             Sp. Def), "Heal up" (half the HP back, status cured); a cheer takes the trainer's turn
   extra     from EXTRA_STARS stars the boss acts outside its turns at BOSS_ACTIONS points of the pool: it clears its own
             stat drops and status and steals a Tera charge from each trainer, then later wipes the trainers' stat boosts
-A cleared floor lets every trainer throw one raid ball at their own copy of that Pokemon (FLOOR_CATCH; the final boss
+A cleared floor gives every trainer an item (rarity by the floor Pokemon's: loot.py "raid_<tier>") and lets them throw
+one raid ball at their own copy of that Pokemon (FLOOR_CATCH; the final boss
 is always caught). The final boss comes with PERFECT_IVS[stars] IVs at 31; a hidden ability is only possible from
 HA_MIN_STARS stars (likelier the rarer the Pokemon, HA_CHANCE). Each trainer runs one raid per window.
 
@@ -193,6 +194,7 @@ class Group:
         self.out = set()                            # trainers out of this floor (fainted / out of turns)
         self.thrown = {}                            # user id -> True (caught) / False on the cleared floor
         self.caught = {}                            # user id -> [species names caught]
+        self.drops = {}                             # user id -> [item lines won]
         self.charges = {}                           # user id -> Tera Orb charges
         self.tera_used = set()
         self.cheers = {}                            # user id -> cheers left
@@ -255,9 +257,20 @@ class Group:
                     self.charges[uid] = max(0, self.charges.get(uid, 0) - 1)
             for uid in self.members:
                 self.pending.setdefault(uid, []).append(kind)
-        if self.pool <= 0:
+        if self.pool <= 0 and self.state == "floor":
             self.state = "cleared"
+            self.floor_drops()
         return bots, happened
+
+    def floor_drops(self):
+        """A cleared floor: an item for every trainer of the group, its rarity by the floor Pokemon's (loot.py,
+        "raid_<tier>"), half the time of its Tera Type when there's one."""
+        from pokebot import loot
+        floor = self.floor_info
+        for uid in self.members:
+            drop = loot.roll(uid, f"raid_{floor['tier']}", theme=floor.get("tera"))
+            if drop:
+                self.drops.setdefault(uid, []).append(loot.drop_line(drop))
 
     def charge(self, user_id):
         self.charges[user_id] = min(TERA_CHARGES, self.charges.get(user_id, 0) + 1)
@@ -297,7 +310,7 @@ class Group:
                 "bots": [BOT_NAMES[i] for i in range(self.bots)], "floor": self.floor,
                 "floors": len(self.raid["floors"]), "pool": self.pool, "pool_max": self.pool_max,
                 "pct": round(100 * self.pool / self.pool_max, 1) if self.pool_max else 100,
-                "caught": self.caught.get(viewer, []), "my_pick": self.picks.get(viewer),
+                "caught": self.caught.get(viewer, []), "drops": self.drops.get(viewer, []), "my_pick": self.picks.get(viewer),
                 "thrown": viewer in self.thrown, "invited": [str(u) for u in self.invited],
                 "charges": self.charges.get(viewer, 0), "tera_charges": TERA_CHARGES, "tera_used": viewer in self.tera_used,
                 "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield,

@@ -4,7 +4,7 @@ battles and exploring, gyms, the world boss) and from other players (the market,
   common -> uncommon -> rare -> epic -> legendary
 
 Poke, Great, Ultra and Quick Balls drop as a pack of 5-10 (a Master Ball alone).
-Wild battles and exploring drop an item half the time (an epic one in 50 drops, a legendary one in 100). Each
+Wild battles and exploring drop an item a third of the time (33%) (an epic one in 50 drops, a legendary one in 100). Each
 source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
 """
@@ -75,11 +75,17 @@ ITEM_TYPES = item_types()
 
 # where items drop: (chance of a roll, {rarity: weight in %})
 SOURCES = {
-    "wild": (0.50, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
+    "wild": (0.33, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
     "gym": (1.0, {"uncommon": 40, "rare": 35, "epic": 18, "legendary": 7}),           # rematches only
     "boss": (1.0, {"epic": 80, "legendary": 20}),
     "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all daily missions done
     "weekly": (1.0, {"epic": 50, "legendary": 50}),                                    # the weekly mission: 3 rolls
+    # raids: one item per cleared floor for every trainer, by the floor Pokemon's rarity
+    "raid_common": (1.0, {"common": 100}),
+    "raid_uncommon": (1.0, {"common": 60, "uncommon": 40}),
+    "raid_rare": (1.0, {"uncommon": 50, "rare": 50}),
+    "raid_very_rare": (1.0, {"rare": 45, "epic": 55}),
+    "raid_legendary": (1.0, {"epic": 40, "legendary": 60}),
 }
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type

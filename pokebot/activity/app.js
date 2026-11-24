@@ -32,7 +32,7 @@ const TEXT = {
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
     rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
-    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdRules: "Un Pokémon por jugador, curado en cada piso. {turns} turnos por piso; cada golpe baja la vida compartida. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
+    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. {turns} turnos por piso; cada golpe baja la vida compartida. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
     rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
     mons: "Pokémon", player: "Jugador",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
@@ -113,7 +113,7 @@ const TEXT = {
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
     rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
-    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdRules: "One Pokémon each, healed every floor. {turns} turns per floor; every hit comes off the shared HP. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
+    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. {turns} turns per floor; every hit comes off the shared HP. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
     rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
     mons: "Pokémon", player: "Player",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
@@ -462,7 +462,8 @@ async function showRaid() {
         act = `<h2>${g.state === "done" ? t("rdWon") : t("rdLost")}</h2><button class="btn" id="rd-leave">${t("rdLeave")}</button>`;
       }
       body = `<h2>${t("rdGroup")} · ${t("rdFloor")} ${Math.min(g.floor + 1, g.floors)}/${g.floors}</h2><div class="rd-mems">${mem}</div>${act}
-        ${g.caught.length ? `<div class="muted" style="margin-top:8px">${t("rdYourCatches")}: ${g.caught.map(esc).join(", ")}</div>` : ""}`;
+        ${g.caught.length ? `<div class="muted" style="margin-top:8px">${t("rdYourCatches")}: ${g.caught.map(esc).join(", ")}</div>` : ""}
+        ${g.drops.length ? `<div class="muted" style="margin-top:6px">${t("rdYourItems")}:<br>${g.drops.map(fmt).join("<br>")}</div>` : ""}`;
     }
     const keepQ = $("#rd-q") ? $("#rd-q").value : "";
     const focused = document.activeElement && document.activeElement.id === "rd-q";
