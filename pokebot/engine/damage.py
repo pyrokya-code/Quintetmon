@@ -412,6 +412,9 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and type_mult > 1:
         fm *= 0.5
     fm *= ability_mult("incoming_mult", d_hab, att, dfn, move, mtype, type_mult, field)
+    if dfn.get("raid_shield"):           # a Tera Raid boss's shield (raids.py): x0.20 / x0.35 / x0.75 by the attacker's Tera
+        tera = att.get("terastallized") and att.get("tera_type")
+        fm *= 0.20 if not tera else 0.75 if tera == mtype else 0.35
     return max(1, int(dmg * fm)), type_mult, stab
 
 
