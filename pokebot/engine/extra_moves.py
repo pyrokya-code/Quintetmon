@@ -581,16 +581,35 @@ def _h_bestow(att, dfn, move, log, field):
     return True
 
 
-def _h_revival_blessing(att, dfn, move, log, field):
-    """Brings back the first fainted Pokemon of the party with half its HP."""
-    key = "player" if att.get("side", "player") == "player" else "opp"
-    fainted = [m for m in field.get("parties", {}).get(key, []) if m["current_hp"] <= 0 and m is not att]
-    if not fainted:
+def fainted_allies(field, key):
+    """(party index, Pokemon) of every fainted member of side `key`'s party."""
+    return [(i, m) for i, m in enumerate(field.get("parties", {}).get(key, [])) if m["current_hp"] <= 0]
+
+
+def revive(field, key, idx, log):
+    """Revival Blessing's effect on the chosen party member: back with half its HP and no status."""
+    mon = field["parties"][key][idx]
+    if mon["current_hp"] > 0:
         return False
-    mon = fainted[0]
     mon["current_hp"] = max(1, mon["max_hp"] // 2)
     mon["status"] = None
     log.append(f"{mon['label']} was revived and is ready to fight again!")
+    field["sides"][key].pop("revive_pending", None)
+    return True
+
+
+def _h_revival_blessing(att, dfn, move, log, field):
+    """Revives a fainted party member with half its HP. A trainer picks which (the battle shows a menu: the side's
+    "revive_pending" flag); the AI picks the strongest one by itself."""
+    key = "player" if att.get("side", "player") == "player" else "opp"
+    fainted = fainted_allies(field, key)
+    if not fainted:
+        return False
+    if key == "opp" and not field.get("pvp"):
+        idx, _ = max(fainted, key=lambda im: (im[1]["level"], sum(im[1].get("base_stats", {}).values())))
+        return revive(field, key, idx, log)
+    field["sides"][key]["revive_pending"] = True
+    log.append(f"{att['label']} is ready to bring back a fainted ally! Choose one.")
     return True
 
 

@@ -187,5 +187,21 @@ async def main():
     assert top["evs"] == evs_before
     print("level 100 exp ok")
 
+    # ---- Revival Blessing in a wild battle: a menu of the fainted Pokemon comes first, then the battle goes on
+    a = await build_pokemon("pikachu", level=50, moves=["tackle"], db_id=1)
+    gone = await build_pokemon("gengar", level=50, moves=["tackle"], db_id=2); gone["current_hp"] = 0
+    wild = await build_pokemon("hariyama", level=5, moves=["tackle"], db_id=None)
+    v5 = WB.BattleView(user, [a, gone], wild, route_name="x"); v5.message = None
+    v5.field["sides"]["player"]["revive_pending"] = True
+    v5.build_components()
+    menu = v5.children[0]
+    assert len(v5.children) == 1 and menu.placeholder == "Choose a Pokemon to revive!" and [o.value for o in menu.options] == ["1"]
+    inter = FakeInteraction(user); inter.data = {"values": ["1"]}
+    await menu.callback(inter)
+    assert gone["current_hp"] == gone["max_hp"] // 2 and not v5.field["sides"]["player"].get("revive_pending")
+    assert any("Gengar was revived" in l for l in v5.log), v5.log
+    assert any(getattr(c, "label", "") == "Catch" for c in v5.children)            # back to the normal buttons
+    print("revival blessing menu ok")
+
 asyncio.run(main())
 print("FEATURE TESTS PASSED")

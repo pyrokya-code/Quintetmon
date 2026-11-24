@@ -124,4 +124,42 @@ from pokebot.engine.core import is_trapped
 a, b, f = fresh()
 H["wonder-room"](a, b, M, log, f); assert f["wonder_room"] == 5
 H["fairy-lock"](a, b, M, log, f); assert is_trapped(a) and is_trapped(b)
+
+# ---- Beat Up: one hit per healthy party member; Poltergeist shows the target's item (fails without one) ----
+def attack(slug, mtype, cls="physical", power=None, hits=None):
+    meta = {"category": {"name": "damage"}}
+    if hits:
+        meta.update(min_hits=hits[0], max_hits=hits[1])
+    return parse_move({**raw(slug), "damage_class": {"name": cls}, "type": {"name": mtype}, "power": power,
+                       "target": {"name": "selected-pokemon"}, "meta": meta, "accuracy": 100})
+beat = attack("beat-up", "dark")
+a, b = run(mon("pikachu", ["tackle"], "player")), run(mon("hariyama", ["tackle"], "opp"))
+c, d = run(mon("gengar", ["tackle"], "player")), run(mon("pikachu", ["tackle"], "player"))
+d["status"] = "par"                                  # a statused member doesn't join in
+f = new_field([a, c, d], b); a["speed"], b["speed"] = 999, 1
+log = []; play_turn(a, b, beat, b["moves"][0], log, f)
+assert any("Beat Up for" in l and "Hit 2 times" in l for l in log), log
+polter = attack("poltergeist", "ghost", power=110)
+a, b = run(mon("gengar", ["tackle"], "player")), run(mon("pikachu", ["tackle"], "opp"))
+b["held_item"] = "leftovers"; f = new_field([a], b); a["speed"], b["speed"] = 999, 1
+log = []; play_turn(a, b, polter, b["moves"][0], log, f)
+assert "Pikachu is about to be attacked by its Leftovers!" in log, log
+from pokebot.rendering import reveal_abilities
+reveal_abilities([b], log); assert b["item_revealed"] == "leftovers"
+b["held_item"] = None
+log = []; play_turn(a, b, polter, b["moves"][0], log, f)
+assert any("Poltergeist... But it failed!" in l for l in log), log
+# ---- Revival Blessing: the trainer picks who comes back; the AI picks by itself ----
+from pokebot.engine.extra_moves import fainted_allies, revive
+a, b = run(mon("pikachu", ["tackle"], "player")), run(mon("hariyama", ["tackle"], "opp"))
+c, d = run(mon("gengar", ["tackle"], "player")), run(mon("hariyama", ["tackle"], "player"))
+c["current_hp"] = d["current_hp"] = 0
+f = new_field([a, c, d], b); log = []
+assert H["revival-blessing"](a, b, M, log, f) and f["sides"]["player"]["revive_pending"] and c["current_hp"] == 0
+assert [i for i, _ in fainted_allies(f, "player")] == [1, 2]
+assert revive(f, "player", 2, log) and d["current_hp"] == d["max_hp"] // 2 and not f["sides"]["player"].get("revive_pending")
+assert not revive(f, "player", 2, log)                                  # already standing
+e = run(mon("gengar", ["tackle"], "opp")); e["current_hp"] = 0
+f2 = new_field([a], b); f2["parties"]["opp"] = [b, e]; log = []
+assert H["revival-blessing"](b, a, M, log, f2) and e["current_hp"] > 0 and not f2["sides"]["opp"].get("revive_pending")
 print("UNIQUE MOVES TESTS PASSED")

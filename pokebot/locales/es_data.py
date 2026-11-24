@@ -1291,4 +1291,8 @@ TEMPLATES = {
     '{0} is locked in a nightmare!': '¡{0} está atrapado en una pesadilla!',
     "{0}'s electromagnetism wore off!": '¡El electromagnetismo de {0} terminó!',
     '{0} was freed from the telekinesis!': '¡{0} se liberó de la telequinesis!',
+    '{0} is about to be attacked by its {1}!': '¡{0} está a punto de ser atacado por su {1}!',
+    '{0} is ready to bring back a fainted ally! Choose one.': '¡{0} está listo para revivir a un aliado debilitado! Elige uno.',
+    'Choose a Pokemon to revive!': '¡Elige un Pokémon para revivir!',
+    "That Pokemon can't be revived.": 'Ese Pokémon no se puede revivir.',
 }
