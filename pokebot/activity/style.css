@@ -394,3 +394,14 @@ b.ready { color: var(--good); }
 .pball.crit { animation: crit 1.2s ease-out; }
 @keyframes crit { 0% { filter: none; } 25%, 70% { filter: drop-shadow(0 0 10px #ffd84a) drop-shadow(0 0 22px #ffb300) brightness(1.4); transform: scale(1.15); }
                   100% { filter: none; } }
+
+.rd-floors { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.rd-floor { background: var(--panel-2); border-radius: 8px; padding: 8px; width: 104px; text-align: center; display: grid; gap: 3px; justify-items: center; }
+.rd-floor.now { outline: 2px solid var(--accent); }
+.rd-floor.past { opacity: .45; }
+.rd-spr { width: 64px; height: 64px; image-rendering: pixelated; object-fit: contain; }
+.rd-q { width: 64px; height: 64px; display: grid; place-items: center; font-size: 30px; color: var(--dim); }
+.rd-mems { display: grid; gap: 4px; margin: 6px 0 10px; }
+.rd-mem { display: flex; gap: 8px; align-items: center; }
+.rd-pool { height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; margin-top: 6px; }
+.rd-pool i { display: block; height: 100%; background: linear-gradient(90deg, #e25050, #f0b429); transition: width .5s; }

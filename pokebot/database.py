@@ -142,6 +142,8 @@ OTHER_SCHEMAS = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER, seller_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
         item_slug TEXT NOT NULL, quantity INTEGER NOT NULL, price INTEGER NOT NULL, tax INTEGER NOT NULL, sold_at INTEGER NOT NULL)""",
     "CREATE TABLE IF NOT EXISTS market_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS raid_windows (window INTEGER PRIMARY KEY, data TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS raid_runs (window INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (window, user_id))",
     """CREATE TABLE IF NOT EXISTS missions (
         user_id INTEGER NOT NULL, period TEXT NOT NULL, slot INTEGER NOT NULL, kind TEXT NOT NULL, params TEXT NOT NULL,
         goal INTEGER NOT NULL, progress INTEGER DEFAULT 0, done INTEGER DEFAULT 0, PRIMARY KEY (user_id, period, slot))""",

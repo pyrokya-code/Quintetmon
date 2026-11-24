@@ -21,6 +21,15 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
+    raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada 3 horas.",
+    rdNext: "Nueva raid", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
+    rdJoin: "Unirme", rdGroup: "Tu grupo", rdBot: "Bot (completa el lugar vacío)", rdPick: "Elegir mi Pokémon", rdPicked: "Pokémon listo",
+    rdNoPick: "falta elegir", rdInvite: "Invitar", rdSearch: "Buscar entrenador…", rdOnline: "En la Actividad", rdStart: "Empezar raid",
+    rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
+    rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
+    rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
+    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdRules: "Un Pokémon por jugador, curado en cada piso. {turns} turnos por piso; cada golpe baja la vida compartida. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
+    rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
     msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 3 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
     msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
@@ -88,6 +97,15 @@ const TEXT = {
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
+    raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every 3 hours.",
+    rdNext: "New raid", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
+    rdJoin: "Join", rdGroup: "Your group", rdBot: "Bot (fills the empty seat)", rdPick: "Pick my Pokémon", rdPicked: "Pokémon ready",
+    rdNoPick: "not picked yet", rdInvite: "Invite", rdSearch: "Search trainer…", rdOnline: "In the Activity", rdStart: "Start raid",
+    rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
+    rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
+    rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
+    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdRules: "One Pokémon each, healed every floor. {turns} turns per floor; every hit comes off the shared HP. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
+    rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
     msWeeklyReward: "All of it: a ticket for Saturday's draw and 3 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
     msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
@@ -362,6 +380,106 @@ async function loadBox() {
   bindMons(body);
   $("#prev").onclick = () => { state.boxPage -= 1; loadBox(); };
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
+}
+
+// ---------------------------------------------------------------------------------------------- raids
+async function raidAct(what, body = {}) {
+  const res = await api(`/api/raid/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  toast(res.messages || []);
+  return res;
+}
+
+async function showRaid() {
+  clearInterval(state.raidPoll);
+  const draw = async () => {
+    if (state.tab !== "fight" || !$("#raid-panel")) { clearInterval(state.raidPoll); return; }
+    const d = await api("/api/raid");
+    const g = d.group;
+    const stars = "★".repeat(d.stars);
+    const floors = d.floors.map((f, i) => `<div class="rd-floor ${g && g.state !== "lobby" && i < g.floor ? "past" : ""} ${g && i === g.floor && g.state !== "lobby" ? "now" : ""}">
+        ${f.sprite ? sprite(f.sprite, "rd-spr") : `<div class="rd-q">?</div>`}<div class="dim" style="font-size:11px">${t("rdFloor")} ${i + 1}</div>
+        <div style="font-size:12px">${esc(f.name)}</div><div class="rar r-${f.tier === "very_rare" ? "epic" : f.tier}">${esc(f.tier_label)}</div>
+        <div class="dim" style="font-size:11px">${t("level")} ${f.level}</div>${f.tera ? chip(f.tera) : ""}</div>`).join("");
+    let body = "";
+    if (!g) {
+      body = d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>`
+        : `${d.invites.length ? `<h2>${t("rdInvites")}</h2>${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
+              <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : ""}
+           <div class="row" style="margin-top:10px"><button class="btn primary" id="rd-create">${t("rdCreate")}</button></div>`;
+    } else {
+      const mem = g.members.map((m) => `<div class="rd-mem"><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""}
+          <span class="dim">${g.state === "lobby" ? (m.picked ? `✓ ${t("rdPicked")}` : t("rdNoPick"))
+            : m.out ? t("rdOut") : g.state === "floor" ? `${m.fighting ? t("rdFighting") : t("rdWaiting")} · ${m.turns_left} ${t("rdTurns")}`
+            : g.state === "cleared" ? (m.threw == null ? "…" : m.threw ? `✓ ${t("rdCaught")}` : `✗ ${t("rdEscaped")}`) : ""}</span></div>`).join("")
+        + (g.state === "lobby" ? Array.from({ length: d.rules.size - g.members.length }, () => `<div class="rd-mem dim">${t("rdBot")}</div>`).join("")
+          : g.bots.map((b) => `<div class="rd-mem dim">🤖 ${esc(b)}</div>`).join(""));
+      let act = "";
+      if (g.state === "lobby") {
+        act = `<div class="row"><button class="btn" id="rd-pick">${t("rdPick")}</button>
+            ${g.me_leader ? `<button class="btn primary" id="rd-start">${t("rdStart")}</button>` : `<span class="muted">${t("rdWaitLeader")}</span>`}
+            <button class="btn ds-danger" id="rd-leave">${t("rdLeave")}</button></div>
+          ${g.me_leader ? `<h2>${t("rdInvite")}</h2><div class="row"><input id="rd-q" placeholder="${t("rdSearch")}"></div><div id="rd-found" class="row"></div>` : ""}`;
+      } else if (g.state === "ready" || g.state === "floor") {
+        const pct = g.state === "floor" ? g.pct : 100;
+        act = `<div class="rd-pool"><i style="width:${pct}%"></i></div><div class="dim" style="font-size:12px">${pct}%${g.shield ? ` · 🛡️ ${t("rdShield")}` : ""}</div>
+          <div class="row" style="margin-top:6px"><span>${t("rdOrb")}: ${"◆".repeat(g.charges)}${"◇".repeat(Math.max(0, g.tera_charges - g.charges))}${g.tera_used ? " ✓" : ""}</span>
+            <span>· ${t("rdCheers")}: ${g.cheers}</span></div>
+          ${!g.out && !g.me_fighting
+            ? `<div class="row" style="margin-top:8px"><button class="btn primary" id="rd-fight">${t("rdFight")} ${g.floor + 1}</button></div>` : ""}`;
+      } else if (g.state === "cleared") {
+        act = `<h2>${t("rdCleared")}</h2>${g.floor_mon ? `<div class="row">${sprite(g.floor_mon.sprite, "rd-spr")}<b>${esc(g.floor_mon.name)}</b></div>` : ""}
+          <div class="row">${g.thrown ? "" : `<button class="btn primary" id="rd-throw">${t("rdThrow")}</button>`}
+            <button class="btn" id="rd-next">${t("rdNextFloor")}</button></div>
+          ${g.members.some((m) => m.threw == null) ? `<div class="muted" style="font-size:13px">${t("rdWaitThrows")}</div>` : ""}`;
+      } else {
+        act = `<h2>${g.state === "done" ? t("rdWon") : t("rdLost")}</h2><button class="btn" id="rd-leave">${t("rdLeave")}</button>`;
+      }
+      body = `<h2>${t("rdGroup")} · ${t("rdFloor")} ${Math.min(g.floor + 1, g.floors)}/${g.floors}</h2><div class="rd-mems">${mem}</div>${act}
+        ${g.caught.length ? `<div class="muted" style="margin-top:8px">${t("rdYourCatches")}: ${g.caught.map(esc).join(", ")}</div>` : ""}`;
+    }
+    const keepQ = $("#rd-q") ? $("#rd-q").value : "";
+    const focused = document.activeElement && document.activeElement.id === "rd-q";
+    $("#raid-panel").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between">
+        <div class="m" style="font-size:18px">${t("raid")} <span style="color:var(--warn)">${stars}</span></div>
+        <div class="muted" style="font-size:13px">${t("rdNext")} ${relTime(d.ends)}</div></div>
+      <div class="rd-floors">${floors}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">${t("rdRules").replace("{turns}", d.rules.turns).replace("{tera}", d.rules.tera).replace("{cheers}", d.rules.cheers)}</div></div>
+      <div class="card" style="margin-top:10px">${body}</div>`;
+    if ($("#rd-q")) { $("#rd-q").value = keepQ; if (focused) $("#rd-q").focus(); }
+    const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+    on("#rd-create", async () => { await raidAct("create"); draw(); });
+    on("#rd-leave", async () => { await raidAct("leave"); draw(); });
+    on("#rd-start", async () => { await raidAct("start"); draw(); });
+    on("#rd-throw", async () => { await raidAct("throw"); draw(); });
+    on("#rd-next", async () => { await raidAct("next"); draw(); });
+    on("#rd-pick", async () => {
+      const { party } = await api("/api/party");
+      pickPartyMon(async (slot) => { const p = party.find((x) => x.slot === slot); if (p) { await raidAct("pick", { id: p.id }); draw(); } });
+    });
+    on("#rd-fight", async () => {
+      clearInterval(state.raidPoll);
+      const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                  body: JSON.stringify({ command: "raidfloor", args: {} }) });
+      if (st2.main) renderPlay(st2); else { toast(st2.notes || []); showRaid(); }
+    });
+    document.querySelectorAll("[data-rjoin]").forEach((b) => (b.onclick = async () => { await raidAct("join", { group: Number(b.dataset.rjoin) }); draw(); }));
+    if ($("#rd-q") && !$("#rd-q").dataset.bound) {
+      $("#rd-q").dataset.bound = "1";
+      const search = async () => {
+        const res = await api("/api/raid/search", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify({ q: $("#rd-q").value.trim() }) });
+        const people = [...res.online.map((p) => ({ ...p, online: true })), ...res.found.filter((f) => !res.online.some((o) => o.id === f.id))];
+        $("#rd-found").innerHTML = people.map((p) => `<button class="btn" data-rinv="${p.id}">${t("rdInvite")} ${esc(p.name)}${p.online ? " ●" : ""}</button>`).join("");
+        document.querySelectorAll("[data-rinv]").forEach((b) => (b.onclick = async () => { await raidAct("invite", { id: b.dataset.rinv }); }));
+      };
+      $("#rd-q").oninput = () => { clearTimeout(state.rdSearchT); state.rdSearchT = setTimeout(search, 300); };
+      search();
+    }
+  };
+  $("#view").innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn" id="rd-back">← ${t("fight")}</button></div><div id="raid-panel"><div class="muted">${t("loading")}</div></div>`;
+  $("#rd-back").onclick = () => { clearInterval(state.raidPoll); showFight(true); };
+  await draw();
+  state.raidPoll = setInterval(draw, 3000);
 }
 
 // ---------------------------------------------------------------------------------------------- missions & lottery
@@ -708,6 +826,7 @@ async function showFight(menu = false) {
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
       ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}
+      ${card("f-raid", t("raid"), t("raidDesc"))}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
         ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
         `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""}>${esc(b.leader)}
@@ -727,6 +846,7 @@ async function showFight(menu = false) {
   $("#f-daily").onclick = () => begin("daily");
   $("#f-boss").onclick = () => begin("boss");
   $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
+  $("#f-raid").onclick = () => showRaid();
 }
 
 // ---------------------------------------------------------------------------------------------- phase 4
@@ -1535,6 +1655,7 @@ function refreshView() { VIEWS[state.tab]().catch((e) => console.error(e)); }
 
 async function go(tab) {
   cancelNext();                                   // leaving the battle: the next one waits until you come back
+  clearInterval(state.raidPoll);
   state.playing = null;
   state.tab = tab;
   renderTabs();

@@ -483,6 +483,90 @@ async def missions_view(request, user_id):
 
 
 @need_user
+async def raid_view(request, user_id):
+    """The Raid panel: this window's raid (the final boss shown, the floors revealed as the group reaches them), the
+    player's group, the invitations they got, and when the next raid opens."""
+    from pokebot import raids as RD
+    from pokebot.api import get_pokemon_base
+    lang = lang_of(user_id)
+    RD.cleanup()
+    raid = await RD.current_raid()
+    g = RD.group_of(user_id)
+
+    async def mon(dex):
+        base = await get_pokemon_base(dex) or {}
+        return {"name": species_label(base.get("species") or base.get("name") or str(dex)),
+                "sprite": sprite_url(base.get("front"))}
+    reached = (g.floor if g and g.state != "lobby" else -1)
+    floors = []
+    for i, f in enumerate(raid["floors"]):
+        shown = i == len(raid["floors"]) - 1 or i <= reached
+        floors.append({"tier": f["tier"], "tier_label": tr(RD.TIER_LABELS[f["tier"]], lang), "level": f["level"],
+                       "tera": f["tera"] if shown else None, **(await mon(f["dex"]) if shown else {"name": "?", "sprite": None})})
+    group = g.json(user_id) if g else None
+    if group and g.state == "cleared":
+        group["floor_mon"] = await mon(g.floor_info["dex"])
+    return web.json_response({
+        "stars": raid["stars"], "floors": floors, "ends": RD.window_end(raid["window"]),
+        "done": RD.ran_this_window(user_id, raid["window"]) and not g, "group": group,
+        "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
+        "rules": {"turns": RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
+    })
+
+
+@need_user
+async def raid_act(request, user_id):
+    """POST /api/raid/{create,invite,search,join,leave,pick,start,throw,next}."""
+    from pokebot import raids as RD
+    from pokebot.activity_versus import LOBBY, find
+    from pokebot.activity_actions import trainer_name
+    lang = lang_of(user_id)
+    body = await _body(request)
+    what = request.match_info["what"]
+    name = trainer_name(user_id)
+    try:
+        if what == "create":
+            await RD.create(user_id, name)
+            text = "Raid group created! Invite your friends, pick your Pokemon and start (empty seats get bots)."
+        elif what == "search":                                 # who to invite: online first, then by name
+            online = [{"id": str(uid), "name": e["name"]} for uid, e in LOBBY.items() if uid != user_id]
+            found = find(user_id, body.get("q") or "") if body.get("q") else []
+            return web.json_response({"online": online[:20], "found": found})
+        elif what == "invite":
+            target = _int_field(body, "id")
+            if target is None:
+                raise RD.RaidError("Pick someone to invite.")
+            RD.invite(user_id, target)
+            from pokebot.alerts import _spawn, send_alert
+            _spawn(send_alert(target, f"{name} invited you to a raid!",
+                              "Open the Activity (Battle > Raid) to join their group."))
+            text = f"Invitation sent to {trainer_name(target)}."
+        elif what == "join":
+            RD.join(user_id, name, _int_field(body, "group") or -1)
+            text = "You joined the raid group! Pick your Pokemon."
+        elif what == "leave":
+            RD.leave(user_id)
+            text = "You left the raid group."
+        elif what == "pick":
+            RD.pick(user_id, _int_field(body, "id") or -1)
+            text = "Pokemon ready for the raid."
+        elif what == "start":
+            RD.start(user_id)
+            text = "The raid begins! Fight the first floor."
+        elif what == "throw":
+            caught, mon_name = await RD.throw(user_id)
+            text = f"Gotcha! {mon_name} was caught!" if caught else f"Oh no! {mon_name} broke free from the raid ball."
+        elif what == "next":
+            g = RD.advance(user_id)
+            text = "Raid complete! Well done." if g.state == "done" else "On to the next floor!"
+        else:
+            return web.json_response({"messages": ["Bad request."]}, status=404)
+    except RD.RaidError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({"messages": [tr(text, lang)]})
+
+
+@need_user
 async def bag(request, user_id):
     lang = lang_of(user_id)
     inv = get_inventory(user_id)
@@ -796,6 +880,8 @@ def add_routes(app):
     app.router.add_get("/api/market", market_view)
     app.router.add_post("/api/market/{what}", market_act)
     app.router.add_get("/api/missions", missions_view)
+    app.router.add_get("/api/raid", raid_view)
+    app.router.add_post("/api/raid/{what}", raid_act)
     app.router.add_get("/api/bag", bag)
     app.router.add_post("/api/action", action)
     app.router.add_get("/api/routes", routes)
