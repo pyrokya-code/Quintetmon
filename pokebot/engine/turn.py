@@ -89,6 +89,20 @@ def apply_end_of_turn_effects(p, foe, log, field):
                 heal_hp(foe, amount, log)
     if p["current_hp"] > 0 and p.get("cursed") and not mg:
         lose_hp(p, max(1, p["max_hp"] // 4), log, f"{who} is afflicted by the curse!")
+    if p["current_hp"] > 0 and p.get("nightmare"):
+        if p["status"] != "slp":
+            p["nightmare"] = False
+        elif not mg:
+            lose_hp(p, max(1, p["max_hp"] // 4), log, f"{who} is locked in a nightmare!")
+    if p["current_hp"] > 0 and p.get("octolock") and foe["current_hp"] > 0:
+        change_stages(foe, p, [{"stat": "def", "change": -1}, {"stat": "spd", "change": -1}], log, field)
+    for key, text in (("magnet_rise", "{}'s electromagnetism wore off!"), ("telekinesis", "{} was freed from the telekinesis!"),
+                      ("heal_block", "{}'s Heal Block wore off!"), ("embargo", "{} can use items again!"),
+                      ("laser_focus", None)):
+        if p.get(key):
+            p[key] -= 1
+            if p[key] == 0 and text and p["current_hp"] > 0:
+                log.append(text.format(who))
     release_stale_traps(p, foe)                      # its trapper switched out or fainted: no more Magma Storm
     if p["current_hp"] > 0 and p["trapped_turns"] > 0:
         p["trapped_turns"] -= 1
@@ -165,6 +179,25 @@ def field_end_of_turn(field, log):
         field["trick_room"] -= 1
         if field["trick_room"] == 0:
             log.append("The twisted dimensions returned to normal!")
+    for key, text in (("wonder_room", "Wonder Room wore off, and Defense and Sp. Def stats returned to normal!"),
+                      ("magic_room", "Magic Room wore off, and held items' effects returned to normal!"),
+                      ("mud_sport", "The effects of Mud Sport have faded."),
+                      ("water_sport", "The effects of Water Sport have faded."), ("fairy_lock", None)):
+        if field.get(key):
+            field[key] -= 1
+            if field[key] <= 0:
+                field[key] = 0
+                if text:
+                    log.append(text)
+                if key in ("magic_room", "fairy_lock"):
+                    for party in field.get("parties", {}).values():
+                        for mon in party:
+                            mon["magic_room" if key == "magic_room" else "fairy_locked"] = False
+    for s in field["sides"].values():
+        if s.get("lucky_chant"):
+            s["lucky_chant"] -= 1
+            if s["lucky_chant"] <= 0:
+                log.append("The Lucky Chant wore off!")
     if field.get("gravity"):
         field["gravity"] -= 1
         if field["gravity"] <= 0:
@@ -224,6 +257,8 @@ def begin_turn(player, opp, field):
         p["flinched"] = False
         p["moved"] = False
         p["chosen_move"] = None
+        p["magic_coat"] = p["snatch"] = p["electrified"] = p["powder"] = False     # this-turn-only effects
+    field["ion_deluge"] = False
 
 
 def decide_order(player, opp, p_move, o_move, log, field):

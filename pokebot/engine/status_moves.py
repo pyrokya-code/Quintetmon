@@ -329,7 +329,7 @@ def _h_volatile(att, dfn, move, log, field):
     if it(dfn) == "mental-herb" and (dfn["taunt"] or dfn["torment"] or dfn["disable_turns"] or dfn["encore_turns"]):
         dfn["taunt"] = dfn["disable_turns"] = dfn["encore_turns"] = 0
         dfn["torment"], dfn["disable_slug"] = False, None
-        dfn["held_item"] = None
+        dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None     # Recycle can bring it back
         log.append(f"{foe}'s Mental Herb cured it!")
     return True
 
@@ -468,6 +468,14 @@ STATUS_HANDLERS = {
     "gravity": _h_gravity, "trick": _h_trick, "strength-sap": _h_strength_sap, "healing-wish": _h_healing_wish, "court-change": _h_court_change,
     "curse": _h_curse, "memento": _h_memento,
 }
+from pokebot.engine.extra_moves import EXTRA_HANDLERS  # noqa: E402  (they use this module lazily)
+STATUS_HANDLERS.update(EXTRA_HANDLERS)
+
+
+# self-targeting effects Snatch can steal (boosts, healing, screens, Substitute...)
+SNATCHABLE = {"stats", "heal", "heal-cure", "screen", "substitute", "belly-drum", "ingrain", "aqua-ring", "wish",
+              "magnet-rise", "stockpile", "fillet-away", "take-heart", "tidy-up", "lucky-chant", "refresh", "curse",
+              "acupressure", "rest", "volatile"}
 
 
 def is_reflectable(move):
@@ -493,6 +501,15 @@ def execute_status_move(att, dfn, move, log, field):
     if def_ab(att, dfn) == "magic-bounce" and is_reflectable(move) and not move.get("_bounced"):
         log.append(f"{att['label']}'s {move['name']} was bounced back by {dfn['label']}'s Magic Bounce!")
         handler(dfn, att, {**move, "_bounced": True}, log, field)
+        return
+    if dfn.get("magic_coat") and is_reflectable(move) and not move.get("_bounced"):
+        log.append(f"{att['label']}'s {move['name']} was bounced back by Magic Coat!")
+        handler(dfn, att, {**move, "_bounced": True}, log, field)
+        return
+    if dfn.get("snatch") and move.get("target") == "user" and move["effect"] in SNATCHABLE and dfn["current_hp"] > 0:
+        dfn["snatch"] = False
+        log.append(f"{dfn['label']} snatched {att['label']}'s move!")
+        handler(dfn, att, move, log, field)
         return
 
     # Announce the move BEFORE its effects so the log reads "used X" -> "stat rose"
@@ -554,6 +571,9 @@ def execute_move(att, dfn, move, log, field):
     who, slug = att["label"], move.get("slug", "")
     if att["current_hp"] <= 0:
         return
+    att["destiny_bond"] = False                   # Destiny Bond lasts until its user moves again
+    if slug != "destiny-bond":
+        att["destiny_bond_used"] = False
     att["moved"] = True
     att["glaive_rush"] = False
     if not can_act(att, move, log, field):
@@ -601,7 +621,7 @@ def execute_move(att, dfn, move, log, field):
                   (slug == "electro-shot" and wx(field) == "rain")
         if not instant and it(att) == "power-herb":
             instant = True
-            att["held_item"] = None
+            att["consumed_item"], att["held_item"] = att.get("held_item"), None     # Recycle can bring it back
             log.append(f"{who}'s Power Herb let it skip its charging turn!")
         if not instant:
             att["charging"] = slug
@@ -615,6 +635,8 @@ def execute_move(att, dfn, move, log, field):
             return
     cancel_charge(att)
     att["last_move"], att["last_move_z"] = slug, False
+    if slug not in ("copycat", "struggle"):
+        field["last_used_move"] = move                  # what Copycat copies
     if it(att) in CHOICE_ITEMS and not att.get("choice_lock") and slug != "struggle":
         att["choice_lock"] = slug
 

@@ -29,7 +29,7 @@ from pokebot.movedata import SOUND_MOVES, WIND_MOVES, make_move, max_pp
 
 def it(p):
     """Current held-item slug (normalized), or "" if none (Klutz ignores held items)."""
-    if ab(p) == "klutz":
+    if ab(p) == "klutz" or p.get("embargo") or p.get("magic_room"):    # Embargo / Magic Room: items do nothing
         return ""
     return normalize_name(p.get("held_item") or "")
 
@@ -85,7 +85,7 @@ def raw_ab(p):
 
 def ab(p):
     """The Pokemon's active ability ("" while suppressed by Neutralizing Gas)."""
-    return "" if p.get("ability_suppressed") else raw_ab(p)
+    return "" if p.get("ability_suppressed") or p.get("gastro_acid") else raw_ab(p)
 
 
 def def_ab(att, dfn):
@@ -129,6 +129,8 @@ def refresh_gas(field):
 def is_grounded(p):
     if p.get("gravity"):                       # Gravity pulls everything down (set on every Pokemon while it lasts)
         return True
+    if p.get("magnet_rise") or p.get("telekinesis"):    # Magnet Rise / Telekinesis: floating for a few turns
+        return False
     return "Flying" not in p["types"] and ab(p) != "levitate" and it(p) != "air-balloon"
 
 
@@ -163,6 +165,8 @@ def lose_hp(p, amount, log, text=None):
 
 
 def heal_hp(p, amount, log, text=None):
+    if p.get("heal_block"):                       # Heal Block: no healing of any kind while it lasts
+        return 0
     amount = max(0, min(amount, p["max_hp"] - p["current_hp"]))
     p["current_hp"] += amount
     if text and amount:
@@ -182,7 +186,22 @@ def fresh_volatile():
             "chosen_move": None, "salt_cure": False, "rampage": None, "glaive_rush": False,
             "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False,
             "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False,
-            "choice_lock": None}
+            "choice_lock": None, "gastro_acid": False, "magnet_rise": 0, "telekinesis": 0, "heal_block": 0,
+            "embargo": 0, "destiny_bond": False, "stockpile": 0, "lock_on": False, "laser_focus": 0,
+            "nightmare": False, "identified": False, "miracle_eye": False, "imprison": False, "grudge": False,
+            "octolock": False, "powder": False, "magic_coat": False, "snatch": False, "electrified": False,
+            "bide": None}
+
+
+def backup_stat(p, *keys):
+    """Remembers a value a move changes only for this battle stint (Skill Swap's ability, Power Trick's stats,
+    Mimic's moves...): restore_transform puts it back when the Pokemon leaves, is caught or the battle ends."""
+    store = p.setdefault("battle_backup", {})
+    for key in keys:
+        if key not in store:
+            value = p.get(key)
+            store[key] = dict(value) if isinstance(value, dict) else [dict(m) if isinstance(m, dict) else m
+                                                                       for m in value] if isinstance(value, list) else value
 
 
 def transform_into(att, dfn, log):
@@ -209,6 +228,10 @@ def restore_transform(p):
     if backup:
         p.update(backup)
         p["transform_backup"] = None
+    changed = p.get("battle_backup")
+    if changed:
+        p.update(changed)
+        p["battle_backup"] = None
 
 
 def pick_form_sprites(data, shiny):
@@ -477,7 +500,7 @@ def is_trapped(p, foe=None):
         return False
     if foe is not None:
         release_stale_traps(p, foe)
-    if p["trapped_turns"] > 0 or p["no_escape"] or p["ingrain"]:
+    if p["trapped_turns"] > 0 or p["no_escape"] or p["ingrain"] or p.get("fairy_locked"):
         return True
     return bool(foe) and trapped_by_ability(p, foe)
 
@@ -505,6 +528,9 @@ def move_type_for(att, move, field=None):
     t, slug, hab = move.get("type", "Normal"), move.get("slug", ""), ab(att)
     if slug == "weather-ball":
         return {"sun": "Fire", "rain": "Water", "sand": "Rock", "snow": "Ice"}.get(wx(field), t)
+    if slug == "natural-gift":
+        from pokebot.movedata import NATURAL_GIFT_TYPES
+        return NATURAL_GIFT_TYPES.get(it(att) or move.get("_berry", ""), t)
     if slug == "tera-blast" and att.get("terastallized"):
         return att["tera_type"]
     if slug == "tera-starstorm" and att.get("terastallized") and att.get("species") == "terapagos":
@@ -517,12 +543,16 @@ def move_type_for(att, move, field=None):
         return OGERPON_MASKS[ogerpon_mask(att)][0]
     if slug == "terrain-pulse" and is_grounded(att):
         return {"electric": "Electric", "grassy": "Grass", "psychic": "Psychic", "misty": "Fairy"}.get(field.get("terrain"), t)
+    if att.get("electrified"):                       # Electrify: this turn's move is Electric
+        return "Electric"
     if hab == "normalize":
         return "Normal"
     if t == "Normal" and hab in ATE_ABILITIES:
         return ATE_ABILITIES[hab]
     if hab == "liquid-voice" and slug in SOUND_MOVES:
         return "Water"
+    if t == "Normal" and field.get("ion_deluge"):     # Ion Deluge: Normal moves are Electric this turn
+        return "Electric"
     return t
 
 
@@ -600,7 +630,7 @@ def inflict_status(p, code, log, src=None):
         log.append(f"{p['label']} became confused!")
         if it(p) == "lum-berry":
             p["confused"] = 0
-            p["held_item"] = None
+            p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
             log.append(f"{p['label']}'s Lum Berry cured the confusion!")
         return
     p["status"], p["tox_count"] = code, 1
@@ -608,7 +638,7 @@ def inflict_status(p, code, log, src=None):
     log.append(f"{p['label']} was {STATUS_TEXT[code]}")
     if it(p) == "lum-berry":
         p["status"] = None
-        p["held_item"] = None
+        p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
         log.append(f"{p['label']}'s Lum Berry cured the status!")
     if src is not None and src is not p and ab(src) == "poison-puppeteer" and code in ("psn", "tox") \
             and not p.get("confused") and p["current_hp"] > 0:      # Pecharunt: its poison also confuses
@@ -678,7 +708,7 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
         for k in tgt["stat_stages"]:
             if tgt["stat_stages"][k] < 0:
                 tgt["stat_stages"][k] = 0
-        tgt["held_item"] = None
+        tgt["consumed_item"], tgt["held_item"] = tgt.get("held_item"), None     # Recycle can bring it back
         log.append(f"{tgt['label']}'s White Herb restored its lowered stats!")
     return changed
 
@@ -754,6 +784,10 @@ def apply_on_entry_abilities(att, dfn, log, field):
     if ab(att) == "tera-shift" and "terastal" in (att.get("forms") or {}) and att.get("form") != "terastal":
         change_form(att, "terastal", log, f"{att['label']} transformed into its Terastal Form!", permanent=True)
         att["ability"] = ((att["forms"]["terastal"].get("std_abilities") or ["Tera Shell"])[0])
+    sub_hp = side(field, att).pop("shed_tail_sub", 0) if field else 0
+    if sub_hp and att["current_hp"] > 0:                   # Shed Tail: the decoy waits for whoever comes in next
+        att["substitute"] = sub_hp
+        log.append(f"{att['label']} is protected by the decoy!")
     refresh_gas(field)
     hab, who = ab(att), att["label"]
     used = att.setdefault("used_once", set())

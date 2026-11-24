@@ -103,7 +103,7 @@ def check_rocky_helmet(att, dfn, move, log, field):
 def check_weakness_policy(dfn, mult, log, field):
     if it(dfn) == "weakness-policy" and mult > 1 and dfn["current_hp"] > 0:
         change_stages(dfn, dfn, [{"stat": "atk", "change": 2}, {"stat": "spa", "change": 2}], log, field)
-        dfn["held_item"] = None
+        dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
 
 
 def check_balloon_pop(dfn, log):
@@ -115,12 +115,12 @@ def check_balloon_pop(dfn, log):
 def check_resist_berry_consumed(dfn, mtype, mult, log):
     if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and mult > 1 and dfn["current_hp"] > 0:
         log.append(f"{dfn['label']}'s {item_name(it(dfn))} weakened the hit!")
-        dfn["held_item"] = None
+        dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
 
 
 def check_red_card(att, dfn, log, field):
     if it(dfn) == "red-card" and dfn["current_hp"] > 0 and att["current_hp"] > 0:
-        dfn["held_item"] = None
+        dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
         log.append(f"{dfn['label']}'s Red Card forces {att['label']} out!")
         force_out(att, log, field)
 
@@ -129,7 +129,7 @@ def check_eject_button(dfn, log, field):
     key = side_key(dfn)
     if it(dfn) == "eject-button" and dfn["current_hp"] > 0 and (key == "player" or field.get("pvp")) \
             and any(x is not dfn and x["current_hp"] > 0 for x in field["parties"][key]):
-        dfn["held_item"] = None
+        dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
         log.append(f"{dfn['label']}'s Eject Button whisked it to safety!")
         field["events"].add(FORCE_EVENT[key])
 
@@ -146,8 +146,8 @@ def apply_on_entry_item(poke, field, log):
         terrain, stat = TERRAIN_SEEDS[slug]
         if field.get("terrain") == terrain:
             change_stages(poke, poke, [{"stat": stat, "change": 1}], log, field)
-            poke["held_item"] = None
+            poke["consumed_item"], poke["held_item"] = poke.get("held_item"), None
     elif slug == "booster-energy" and ab(poke) in ("protosynthesis", "quark-drive"):
         poke["booster_active"] = True
-        poke["held_item"] = None
+        poke["consumed_item"], poke["held_item"] = poke.get("held_item"), None
         log.append(f"{poke['label']}'s Booster Energy activated its {poke['ability']}!")

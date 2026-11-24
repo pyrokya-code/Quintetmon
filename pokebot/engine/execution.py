@@ -80,6 +80,12 @@ def _hit_damage(att, dfn, move, is_crit, field):
         return max(1, int(amount * (1.5 if counter == "both" else 2))), mult, 1.0
     if fx == "level":
         return att["level"], mult, 1.0
+    if fx == "gambit":                                    # Final Gambit: all of its HP (it faints after)
+        return att["current_hp"], mult, 1.0
+    if fx == "psywave":
+        return max(1, att["level"] * random.randint(50, 150) // 100), mult, 1.0
+    if fx == "bide-release":
+        return move["_stored"] * 2, 1.0, 1.0
     if fx == "half":
         return max(1, dfn["current_hp"] // 2), mult, 1.0
     if fx == "three-quarters":                            # Guardian of Alola
@@ -162,6 +168,89 @@ DELAYED_ATTACKS = {"future-sight": "{0} foresaw an attack!", "doom-desire": "{0}
 DELAYED_TURNS = 3                                          # counted down at the end of this turn and the next two
 
 
+MAGNITUDES = ((4, 10, 5), (5, 30, 10), (6, 50, 20), (7, 70, 30), (8, 90, 20), (9, 110, 10), (10, 150, 5))
+
+
+def _fail(att, move, log):
+    log.append(f"{att['label']} used {move['name']}... But it failed!")
+    return None
+
+
+def _magnitude(att, dfn, move, log, field):
+    level, power, _ = random.choices(MAGNITUDES, weights=[w for *_, w in MAGNITUDES])[0]
+    log.append(f"Magnitude {level}!")
+    return {**move, "_power": power}
+
+
+def _present(att, dfn, move, log, field):
+    roll = random.random()
+    if roll < 0.2:                                    # a "present" that heals the target
+        log.append(f"{att['label']} used {move['name']}!")
+        if not heal_hp(dfn, max(1, dfn["max_hp"] // 4), log, f"{dfn['label']} restored HP!"):
+            log.append(f"{dfn['label']} can't receive the gift!")
+        return None
+    return {**move, "_power": 40 if roll < 0.6 else 80 if roll < 0.9 else 120}
+
+
+def _natural_gift(att, dfn, move, log, field):
+    from pokebot.movedata import NATURAL_GIFT_TYPES
+    berry = it(att)
+    if berry not in NATURAL_GIFT_TYPES or att.get("embargo"):
+        return _fail(att, move, log)
+    att["consumed_item"], att["held_item"] = att["held_item"], None
+    return {**move, "_power": 80, "_berry": berry, "type": NATURAL_GIFT_TYPES[berry]}
+
+
+def _fling(att, dfn, move, log, field):
+    from pokebot.movedata import FLING_POWER
+    from pokebot.engine.status_moves import _locked_item
+    item = it(att)
+    if not item or _locked_item(att) or att.get("embargo"):
+        return _fail(att, move, log)
+    att["consumed_item"], att["held_item"] = att["held_item"], None
+    log.append(f"{att['label']} flung its {item_name(item)}!")
+    return {**move, "_power": FLING_POWER.get(item, 10 if item.endswith("-berry") else 30)}
+
+
+def _spit_up(att, dfn, move, log, field):
+    n = att.get("stockpile", 0)
+    if not n:
+        return _fail(att, move, log)
+    return {**move, "_power": 100 * n}
+
+
+def _bide(att, dfn, move, log, field):
+    """Bide: two turns storing the damage it takes, then hits back for double."""
+    state = att.get("bide")
+    if state is None:
+        att["bide"] = {"turns": 2, "dmg": 0}
+        log.append(f"{att['label']} is storing energy!")
+        return None
+    state["turns"] -= 1
+    if state["turns"] > 0:
+        log.append(f"{att['label']} is storing energy!")
+        return None
+    att["bide"] = None
+    log.append(f"{att['label']} unleashed its energy!")
+    if state["dmg"] <= 0:
+        return _fail(att, move, log)
+    return {**move, "fixed": "bide-release", "_stored": state["dmg"]}
+
+
+def _beat_up(att, dfn, move, log, field):
+    """Beat Up: every healthy member of the party joins in (one hit here, as strong as all of theirs together)."""
+    key = "player" if att.get("side", "player") == "player" else "opp"
+    crew = [m for m in field.get("parties", {}).get(key, [att]) if m["current_hp"] > 0 and not m.get("status")] or [att]
+    power = sum(5 + (m.get("base_stats") or {}).get("attack", 50) // 10 for m in crew)
+    if len(crew) > 1:
+        log.append(f"{len(crew)} Pokemon joined the attack!")
+    return {**move, "_power": power, "min_hits": 1, "max_hits": 1}
+
+
+SPECIAL_SETUP = {"beat-up": _beat_up, "magnitude": _magnitude, "present": _present, "natural-gift": _natural_gift, "fling": _fling,
+                 "spit-up": _spit_up, "bide": _bide}
+
+
 def use_attack(att, dfn, move, log, field):
     """Runs one damaging move. Returns True when it connected (hit the target or its substitute), False when it missed,
     was blocked or failed - Outrage-style locks need to know."""
@@ -175,6 +264,10 @@ def use_attack(att, dfn, move, log, field):
         log.append(f"{who} used {move['name']}!")
         log.append(DELAYED_ATTACKS[slug].format(who))
         return True
+    if slug in SPECIAL_SETUP:
+        move = SPECIAL_SETUP[slug](att, dfn, move, log, field)
+        if move is None:                              # stored energy, failed for lack of a berry / item...
+            return False
     if not reach_target(att, dfn, move, log, field):
         return False
     if slug in SCREEN_BREAKERS:
@@ -203,7 +296,7 @@ def use_attack(att, dfn, move, log, field):
                 and not move.get("self_ko") and move.get("max_hits", 1) == 1)
     if parental:
         n_hits = 2
-    crit_chance = crit_chance_for(att, dfn, move)
+    crit_chance = crit_chance_for(att, dfn, move, field)
     total = landed = 0
     any_crit = reached = False
     mult = stab = 1.0
@@ -257,13 +350,15 @@ def use_attack(att, dfn, move, log, field):
         elif it(dfn) == "focus-sash" and dfn["current_hp"] == dfn["max_hp"] and dmg >= dfn["current_hp"]:
             dmg = dfn["current_hp"] - 1
             reactions.append(f"{foe} hung on using its Focus Sash!")
-            dfn["held_item"] = None
+            dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None     # Recycle can bring it back
         if dfn["endure"]:
             dmg = min(dmg, max(0, dfn["current_hp"] - 1))
         dmg = min(dmg, dfn["current_hp"])
         hp_before = dfn["current_hp"]
         dfn["current_hp"] -= dmg
         dfn["dmg_taken"]["special" if move["class"] == "special" else "physical"] += dmg
+        if dfn.get("bide"):
+            dfn["bide"]["dmg"] += dmg
         dfn["rage_fist_count"] = dfn.get("rage_fist_count", 0) + 1
         if dfn["status"] == "frz" and dfn["current_hp"] > 0 and (move_type_for(att, move, field) == "Fire" or slug in ("scald", "steam-eruption")):
             dfn["status"] = None
@@ -377,8 +472,20 @@ def use_attack(att, dfn, move, log, field):
         att["held_item"], dfn["held_item"] = dfn["held_item"], None
         log.append(f"{who} stole {foe}'s {item_name(att['held_item'])} with Magician!")
 
+    if slug == "final-gambit" and reached:
+        att["current_hp"] = 0
+    if slug == "spit-up":
+        n, att["stockpile"] = att.get("stockpile", 0), 0
+        if n:
+            change_stages(att, att, [{"stat": "def", "change": -n}, {"stat": "spd", "change": -n}], log, field)
     if dfn["current_hp"] <= 0:
         on_ko(att, dfn, log, field)
+        if dfn.get("destiny_bond") and att["current_hp"] > 0:
+            att["current_hp"] = 0
+            log.append(f"{foe} took its attacker down with it!")
+        if dfn.get("grudge") and (att.get("pp") or {}).get(slug):
+            att["pp"][slug] = 0
+            log.append(f"{who}'s {move['name']} lost all its PP due to the grudge!")
     elif move.get("force_switch") and reached and att["current_hp"] > 0:
         force_out(dfn, log, field)
     elif reached and att["current_hp"] > 0 and dfn["current_hp"] > 0:

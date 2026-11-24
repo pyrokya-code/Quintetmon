@@ -150,6 +150,8 @@ async def default_moves(base, level):
 async def load_moves(entries):
     slugs = [e.get("slug") if isinstance(e, dict) else e for e in (entries or [])]
     result = await asyncio.gather(*(get_move(s) for s in slugs if s))
+    if "nature-power" in slugs:              # the moves it turns into, ready for the (synchronous) engine
+        await asyncio.gather(*(get_move(s) for s in ("tri-attack", "thunderbolt", "energy-ball", "moonblast", "psychic")))
     return [m for m in result if m][:4]
 
 

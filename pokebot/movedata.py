@@ -6,6 +6,7 @@ from __future__ import annotations
 # Stat changes applied to the user/target. Overrides PokeAPI where the API data is missing or unreliable.
 # (chance for secondary effects still comes from the API, e.g. Charge Beam 70%, Fiery Dance 50%)
 STATIC_STAT_CHANGES = {
+    "spicy-extract": ([("atk", 2), ("def", -2)], "target"), "shelter": ([("def", 2)], "user"),
     "draco-meteor": ([("spa", -2)], "user"), "overheat": ([("spa", -2)], "user"),
     "leaf-storm": ([("spa", -2)], "user"), "fleur-cannon": ([("spa", -2)], "user"),
     "psycho-boost": ([("spa", -2)], "user"), "superpower": ([("atk", -1), ("def", -1)], "user"),
@@ -53,7 +54,8 @@ STATIC_STAT_CHANGES = {
 }
 
 
-DYNAMIC_POWER_MOVES = {"return", "frustration", "echoed-voice", "triple-axel", "triple-kick", "grass-knot", "low-kick", "heavy-slam", "heat-crash"}
+DYNAMIC_POWER_MOVES = {"beat-up", "magnitude", "trump-card", "hard-press", "pika-papow", "veevee-volley", "present", "spit-up",
+                       "natural-gift", "fling", "return", "frustration", "echoed-voice", "triple-axel", "triple-kick", "grass-knot", "low-kick", "heavy-slam", "heat-crash"}
 
 
 RECHARGE_MOVES = {"hyper-beam", "giga-impact", "blast-burn", "frenzy-plant", "hydro-cannon",
@@ -214,7 +216,23 @@ UNSPECIFIED_POWER_MOVES = {
     "power-trip", "punishment", "wring-out", "crush-grip", "return", "frustration", "echoed-voice",
     "triple-axel", "triple-kick", "last-respects", "payback", "bolt-beak", "fishious-rend",
     "rising-voltage", "terrain-pulse",
+    "beat-up", "magnitude", "trump-card", "hard-press", "pika-papow", "veevee-volley", "present", "spit-up", "natural-gift", "fling",
 }
+
+# Natural Gift: the berry's type (every berry here is 80 power)
+NATURAL_GIFT_TYPES = {"oran-berry": "Poison", "sitrus-berry": "Psychic", "lum-berry": "Flying", "occa-berry": "Fire",
+                      "passho-berry": "Water", "wacan-berry": "Electric", "rindo-berry": "Grass", "yache-berry": "Ice",
+                      "chople-berry": "Fighting", "kebia-berry": "Poison", "shuca-berry": "Ground",
+                      "coba-berry": "Flying", "payapa-berry": "Psychic", "tanga-berry": "Bug", "charti-berry": "Rock",
+                      "kasib-berry": "Ghost", "haban-berry": "Dragon", "colbur-berry": "Dark", "babiri-berry": "Steel",
+                      "roseli-berry": "Fairy", "chilan-berry": "Normal"}
+# Fling's power by item (anything else: 30); berries, herbs and the like 10
+FLING_POWER = {"thick-club": 90, "hard-stone": 100, "rocky-helmet": 60, "terrain-extender": 60, "heavy-duty-boots": 80,
+               "assault-vest": 80, "eviolite": 40, "weakness-policy": 80, "black-sludge": 30, "life-orb": 30,
+               "choice-band": 10, "choice-specs": 10, "choice-scarf": 10, "focus-sash": 10, "leftovers": 10,
+               "air-balloon": 10, "red-card": 10, "eject-button": 10, "mental-herb": 10, "white-herb": 10,
+               "power-herb": 10, "expert-belt": 10, "safety-goggles": 80, "booster-energy": 30, "light-clay": 30,
+               "damp-rock": 60, "heat-rock": 60, "icy-rock": 40, "smooth-rock": 10}
 
 
 CONDITIONAL_DOUBLE_MOVES = {
@@ -242,7 +260,7 @@ AILMENT_TO_STATUS = {
 
 
 # "level" = user level, "half" = half of target's current HP, "ohko" = one-hit KO, "endeavor" = HP gap
-FIXED_DAMAGE = {"dragon-rage": 40, "sonic-boom": 20, "night-shade": "level", "seismic-toss": "level",
+FIXED_DAMAGE = {"final-gambit": "gambit", "psywave": "psywave", "bide": "bide", "dragon-rage": 40, "sonic-boom": 20, "night-shade": "level", "seismic-toss": "level",
                 "super-fang": "half", "natures-madness": "half", "ruination": "half", "endeavor": "endeavor",
                 "fissure": "ohko", "guillotine": "ohko", "horn-drill": "ohko", "sheer-cold": "ohko"}
 
@@ -282,11 +300,30 @@ SLUG_EFFECTS = {
     "heal-bell": ("cure-team", None), "aromatherapy": ("cure-team", None),
     "mean-look": ("block", None), "block": ("block", None), "spider-web": ("block", None),
     "curse": ("curse", None), "memento": ("memento", None),
+    # engine/extra_moves.py
+    **{slug: (slug, None) for slug in (
+        "splash", "sleep-talk", "destiny-bond", "tidy-up", "shed-tail", "fillet-away", "take-heart", "refresh", "purify",
+        "psycho-shift", "psych-up", "guard-swap", "power-swap", "heart-swap", "topsy-turvy", "acupressure",
+        "power-trick", "power-shift", "speed-swap", "guard-split", "power-split", "flower-shield", "worry-seed",
+        "simple-beam", "entrainment", "role-play", "skill-swap", "gastro-acid", "soak", "trick-or-treat",
+        "forests-curse", "reflect-type", "camouflage", "conversion", "conversion-2", "spite", "magnet-rise",
+        "heal-block", "corrosive-gas", "recycle",
+        "metronome", "copycat", "mirror-move", "me-first", "assist", "nature-power", "mimic", "transform", "magic-coat",
+        "snatch", "laser-focus", "imprison", "grudge", "nightmare", "embargo", "miracle-eye", "telekinesis",
+        "electrify", "powder", "octolock", "fairy-lock", "ion-deluge", "lucky-chant", "wonder-room", "magic-room",
+        "mud-sport", "water-sport", "magic-powder", "bestow", "revival-blessing")},
+    "lock-on": ("lock-on", None), "mind-reader": ("lock-on", None),
+    "foresight": ("identify", None), "odor-sleuth": ("identify", None),
+    "lunar-blessing": ("heal-cure", None), "jungle-healing": ("heal-cure", None),
+    "stockpile": ("stockpile", None),
 }
 
 
 # effects that are aimed at the opposing Pokemon (so Protect / accuracy / Substitute / immunities apply)
-FOE_KINDS = {"memento", "ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap", "heal-target"}
+FOE_KINDS = {"me-first", "nightmare", "embargo", "identify", "miracle-eye", "telekinesis", "electrify", "powder",
+             "octolock", "magic-powder", "bestow", "purify", "psycho-shift", "topsy-turvy", "worry-seed", "simple-beam", "entrainment", "skill-swap",
+             "gastro-acid", "soak", "trick-or-treat", "forests-curse", "spite", "heal-block", "corrosive-gas",
+             "memento", "ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap", "heal-target"}
 
 
 SELF_VOLATILES = {"endure", "focus_energy"}

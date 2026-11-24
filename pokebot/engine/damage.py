@@ -41,6 +41,15 @@ def dynamic_power(move, att, dfn, field=None):
 
     if slug == "echoed-voice":
         return 40 * min(5, field.get("echoed_voice_count", 0) + 1)
+    if slug in ("beat-up", "magnitude", "present", "fling", "natural-gift", "spit-up") and move.get("_power"):
+        return move["_power"]                     # rolled / worked out once when the move was used (execution.py)
+    if slug == "trump-card":
+        left = (att.get("pp") or {}).get(slug, 5)
+        return {0: 200, 1: 80, 2: 60, 3: 50}.get(left, 40)
+    if slug == "hard-press":
+        return max(1, int(100 * dfn["current_hp"] / max(1, dfn["max_hp"])))
+    if slug in ("pika-papow", "veevee-volley"):
+        return max(1, min(102, int(att.get("friendship", 70) * 10 / 25)))
     if slug in ("grass-knot", "low-kick"):
         kg = eff_weight(dfn) / 10.0
         for limit, p in ((10.0, 20), (25.0, 40), (50.0, 60), (100.0, 80), (200.0, 100)):
@@ -125,6 +134,10 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if a_hab in ("scrappy", "minds-eye") and mtype in ("Normal", "Fighting"):
         d_types = [t for t in d_types if t != "Ghost"]
     ignore_imm = bool(run_ability_hook("ignore_immunity", a_hab, att, dfn, move, mtype, field))
+    if dfn.get("identified") and mtype in ("Normal", "Fighting"):      # Foresight / Odor Sleuth
+        d_types = [t for t in d_types if t != "Ghost"] or ["Normal"]
+    if dfn.get("miracle_eye") and mtype == "Psychic":                  # Miracle Eye
+        d_types = [t for t in d_types if t != "Dark"] or ["Normal"]
     type_mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
     if mtype == "Stellar":                      # neutral against everything, super effective on Terastallized Pokemon
         type_mult = 2.0 if dfn.get("terastallized") else 1.0
@@ -191,7 +204,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if a_hab == "unaware":
         d_stage = 0
     atk = int(a_owner[a_key] * get_stage_multiplier(a_stage))
-    defn = int(dfn[d_key] * get_stage_multiplier(d_stage))
+    raw_def = {"defense": "special-defense", "special-defense": "defense"}[d_key] if field.get("wonder_room") else d_key
+    defn = int(dfn[raw_def] * get_stage_multiplier(d_stage))        # Wonder Room swaps the raw Defense and Sp. Def
 
     # ---- attack-stat modifiers
     am = 1.0
@@ -326,6 +340,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if a_hab == "supreme-overlord":
         pm *= 1 + 0.1 * min(5, sum(1 for x in field.get("parties", {}).get(side_key(att), []) if x["current_hp"] <= 0))
     pm *= aura_mult(field, mtype)
+    if (field.get("mud_sport") and mtype == "Electric") or (field.get("water_sport") and mtype == "Fire"):
+        pm /= 3
     pm *= ability_mult("power_mult", a_hab, att, dfn, move, mtype, field)      # your own abilities (custom/content.py)
     if a_ground:
         if (terrain == "electric" and mtype == "Electric") or (terrain == "grassy" and mtype == "Grass") \
