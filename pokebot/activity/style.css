@@ -227,8 +227,9 @@ main:has(.play .pbody) { max-width: 1240px; }
 .spr.buff { animation: buff .7s ease-out; }
 @keyframes lunge-me { 40% { transform: translate(14%, -10%); } }
 @keyframes lunge-foe { 40% { transform: translate(-14%, 10%); } }
-.spr.dodge { animation: dodge .55s ease-out; }
-@keyframes dodge { 30% { transform: translateX(-12%) skewX(-8deg); opacity: .55; } 60% { transform: translateX(-12%); opacity: .55; } }
+.spr.dodge { animation: dodge .7s ease-out; }
+@keyframes dodge { 25% { transform: translateX(-38%) skewX(-10deg); opacity: .6; } 65% { transform: translateX(-38%); opacity: .6; }
+                   100% { transform: none; opacity: 1; } }
 .spr.nope { animation: nope .45s ease-in-out; }
 @keyframes nope { 20%, 60% { transform: translateX(-3%); } 40%, 80% { transform: translateX(3%); } }
 .spr.shield > img:first-child { animation: shield .8s ease-out; }
