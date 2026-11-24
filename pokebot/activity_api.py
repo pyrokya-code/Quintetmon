@@ -192,6 +192,11 @@ def forms_of(pokemon_id):
 
 @need_user
 async def me(request, user_id):
+    try:
+        from pokebot.missions import prepare
+        prepare(user_id)                                   # today's missions get ready in the background
+    except Exception:
+        pass
     from pokebot.ranked import get_rating, tier_of
     with db() as conn:
         trainer = conn.execute("SELECT name, coins, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?",

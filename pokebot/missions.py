@@ -33,6 +33,7 @@ MAX_DEX = 1025
 DAILY_COINS, DAILY_BALLS = 1500, 3
 WEEKLY_ITEMS = 3                         # the weekly mission also gives 3 items, each epic or legendary (50 / 50)
 PICK_TRIES = 80
+PREPARE_TIMEOUT = 120
 
 
 # ---- time ----------------------------------------------------------------------------------------------------------
@@ -90,6 +91,37 @@ async def ensure(user_id, now=None):
         await _fill_lines(user_id, week, WEEKLY_LINES, weekly, first_slot=1)
         weekly = _rows(user_id, week)
     return daily, weekly
+
+
+def current(user_id, now=None):
+    """The trainer's missions that exist right now (never waits for new ones: see prepare)."""
+    now = int(now if now is not None else time.time())
+    _drop_rarity_rows(user_id, f"d:{day_key(now)}", f"w:{week_key(now)}")
+    return _rows(user_id, f"d:{day_key(now)}"), _rows(user_id, f"w:{week_key(now)}")
+
+
+def complete_set(daily, weekly):
+    return len(daily) >= len(DAILY_LINES) and len(weekly) >= 1 + len(WEEKLY_LINES)
+
+
+_PREPARING = {}
+
+
+def prepare(user_id):
+    """Rolls the trainer's missions in the background when they're missing (picking a line can take many PokeAPI
+    lookups: a battle never waits for it). Returns the task, or None when nothing was missing."""
+    import asyncio
+    if complete_set(*current(user_id)):
+        return None
+    task = _PREPARING.get(user_id)
+    if task is None or task.done():
+        async def run():
+            try:
+                await asyncio.wait_for(ensure(user_id), PREPARE_TIMEOUT)
+            except Exception as e:
+                LOGGER.warning("Missions for %s not ready yet: %s", user_id, e)
+        task = _PREPARING[user_id] = asyncio.get_event_loop().create_task(run())
+    return task
 
 
 async def _fill_lines(user_id, period, goals, rows, first_slot):
@@ -175,7 +207,9 @@ async def weekly_legend_for(user_id, route, now=None, rng=random):
         types = (route or {}).get("types") or []
         if not types:
             return None
-        _, weekly = await ensure(user_id, now)
+        daily, weekly = current(user_id, now)
+        if not complete_set(daily, weekly):
+            prepare(user_id)
         legend = next((r for r in weekly if r["kind"] == "catch_legend"), None)
         if not legend or legend["done"]:
             return None
@@ -200,7 +234,9 @@ async def record_catch(user_id, species_name, dex=None, now=None):
 async def _record_catch(user_id, species_name, dex, now):
     from pokebot.api import get_species
     now = int(now if now is not None else time.time())
-    daily, weekly = await ensure(user_id, now)
+    daily, weekly = current(user_id, now)              # the ones that exist: a catch never waits for new ones
+    if not complete_set(daily, weekly):
+        prepare(user_id)
     sp = await get_species(species_name)
     chain = (sp or {}).get("evolution_chain")
     lines = []
