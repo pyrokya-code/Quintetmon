@@ -571,7 +571,11 @@ class BattleView(LocalizedView):
         announce_faints(log, o)
         await self.grant_kill_rewards(log)
         if self.route_name not in NO_DROP_ROUTES:        # wild battles and exploring may drop an item (loot.py)
-            drop = loot.roll(self.owner.id, "wild", theme=loot.trail_type(self.route_name))
+            from pokebot.api import get_species
+            from pokebot.wild import rarity_of
+            sp = await get_species(o.get("species") or o["name"])
+            drop = loot.roll(self.owner.id, "wild", theme=loot.trail_type(self.route_name),
+                             species_tier=rarity_of(o.get("id"), sp) if sp else None)
             if drop:
                 log.append(loot.drop_line(drop))
         self.over = True

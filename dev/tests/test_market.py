@@ -57,6 +57,13 @@ for _ in range(200):
         assert d[2] == 1, d
 with db() as c: add_item(c, 2, "poke-ball", 5)
 assert M.sellable("poke-ball") and M.sellable("master-ball")
+# the beaten Pokemon's rarity: rare / epic / legendary weights up, out of common, the total unchanged
+w = L.SOURCES["wild"][1]
+for tier, mult in L.SPECIES_BOOST.items():
+    b = L.boosted(w, tier)
+    assert abs(sum(b.values()) - 100) < 1e-9 and b["uncommon"] == 22
+    assert abs(b["legendary"] - w["legendary"] * mult) < 1e-9 and b["common"] <= w["common"]
+assert L.boosted(w, "legendary") == {"common": 66.0, "uncommon": 22, "rare": 6.0, "epic": 4.0, "legendary": 2.0}
 print("rolls ok")
 
 # ---- the market ------------------------------------------------------------------------------------------------------
