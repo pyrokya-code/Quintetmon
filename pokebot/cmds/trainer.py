@@ -13,6 +13,7 @@ from pokebot.config import SHINY_ODDS, STARTERS_BY_GEN, STARTER_SET
 from pokebot.i18n import LANGS, fold, get_pref, resolve, set_pref, use_ctx
 from pokebot.database import db, exp_share_enabled, set_exp_share
 from pokebot.ownership import add_pokemon
+from pokebot.items import STARTER_BALLS, give_starter_balls
 
 
 ON_WORDS = ("on", "show", "yes", "true", "1", "si", "activar", "encender")
@@ -26,7 +27,9 @@ async def register(ctx):
             await ctx.send(f"**{ctx.author.name}**, you are already registered! Pick your starter with `!starter <name>`.")
             return
         conn.execute("INSERT INTO trainers (user_id, name, coins) VALUES (?, ?, 100)", (ctx.author.id, ctx.author.name))
-    await ctx.send(f"Congratulations **{ctx.author.name}**! You registered as a Trainer and received 100 PokeCoins!\n"
+        give_starter_balls(conn, ctx.author.id)
+    await ctx.send(f"Congratulations **{ctx.author.name}**! You registered as a Trainer and received 100 PokeCoins "
+                   f"and {STARTER_BALLS} Poke Balls!\n"
                    "Now pick your starter with `!starter <name>` (e.g. `!starter Charmander`).")
 
 

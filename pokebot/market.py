@@ -25,7 +25,7 @@ class MarketError(Exception):
 
 
 def sellable(slug):
-    """Only items with a rarity (every item that drops) can be sold. The free Poke Ball isn't an item."""
+    """Only items with a rarity (every item that drops, balls included) can be sold."""
     return slug in RARITY and slug in ITEMS
 
 

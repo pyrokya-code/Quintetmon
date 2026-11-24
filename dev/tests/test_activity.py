@@ -261,6 +261,7 @@ status, me90 = call(A.me, session=new)
 assert me90["registered"] and me90["needs_starter"] and me90["exp_share"] is False
 with db() as c:
     assert c.execute("SELECT name FROM trainers WHERE user_id = 90").fetchone()[0] == "Nova"
+    assert c.execute("SELECT quantity FROM items WHERE user_id = 90 AND item_slug = 'poke-ball'").fetchone()[0] == 10
 assert call(A.action, session=new, body={"action": "starter", "starter": "../x"})[0] == 400
 # settings: Exp. Share and language (answered in the new language)
 status, msgs = do(action="expshare", on=True)

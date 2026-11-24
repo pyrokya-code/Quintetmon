@@ -51,7 +51,7 @@ from pokebot.engine.turn import continue_after_force, play_turn, resume_turn
 from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot import loot
-from pokebot.items import FREE_BALL, ball_choices, ball_info, remove_item
+from pokebot.items import ball_choices, ball_info, catch_ball, remove_item
 from pokebot.ownership import party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
 from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
@@ -80,7 +80,7 @@ NO_DROP_ROUTES = ("Legendary Encounter", "Dev Battle")      # legendaries (and t
 @resumable("wild")
 class BattleView(LocalizedView):
     """Public battle message. The four moves are buttons right on the message (with their PP), next to Pokemon / Catch /
-    More Pokeballs / Flee. Catch throws a Poke Ball at once; More Pokeballs opens the list of the other balls you own. The
+    More Pokeballs / Flee. Catch throws a Poke Ball at once; More Pokeballs opens the list of every ball you own. The
     party and ball lists are long select menus, posted publicly under the battle. Hiding movesets is a PvP-only thing
     (see pvp.py)."""
 
@@ -284,12 +284,11 @@ class BattleView(LocalizedView):
             return LOCKED_TEXT.format(self.player["name"]), None
         options = []
         for slug, qty in ball_choices(self.owner.id):
-            if slug == FREE_BALL:                       # the plain Poke Ball is the Catch button
-                continue
             info = ball_info(slug)
             options.append(discord.SelectOption(label=f"{info['name']} x{qty}", value=slug, description=info["desc"][:100]))
         if not options:
-            return "You don't own any other Poke Balls. Buy Great, Ultra or Master Balls with `!shop ball`.", None
+            return ("You don't have any Poke Balls. They drop in battles, come with the daily reward and are sold on "
+                    "the market."), None
         panel = MenuPanel()
         select = discord.ui.Select(placeholder="Choose a ball", options=options)
         select.callback = self.make_ball_callback(self.turn)
@@ -614,13 +613,19 @@ class BattleView(LocalizedView):
         return callback
 
     async def catch_callback(self, interaction):
-        """The Catch button: throws the infinite Poke Ball right away."""
+        """The Catch button: throws a Poke Ball right away (or the next ball up when none are left)."""
         if not await self.begin(interaction):
             return
-        await self.throw_ball(interaction, FREE_BALL)
+        ball = catch_ball(self.owner.id)
+        if ball is None:
+            await interaction.followup.send("You don't have any Poke Balls left (a Master Ball is only thrown from "
+                                            "More Pokeballs). They drop in battles, come with the daily reward and "
+                                            "are sold on the market.")
+            return
+        await self.throw_ball(interaction, ball)
 
     async def throw_ball(self, interaction, ball_slug):
-        """Throws the chosen ball. The plain Poke Ball is infinite; every other ball is used up (checked first)."""
+        """Throws the chosen ball; it is used up (checked first)."""
         async with self.lock:
             info = ball_info(ball_slug)
             if self.must_switch or info is None:
@@ -632,13 +637,12 @@ class BattleView(LocalizedView):
                 self.private_ids.discard(interaction.id)
                 await interaction.followup.send(LOCKED_TEXT.format(self.player["name"]))
                 return
-            if ball_slug != FREE_BALL:
-                with db() as conn:
-                    thrown = remove_item(conn, self.owner.id, ball_slug, 1)
-                if not thrown:
-                    self.private_ids.discard(interaction.id)
-                    await interaction.followup.send(f"You don't have any {info['name']} left.")
-                    return
+            with db() as conn:
+                thrown = remove_item(conn, self.owner.id, ball_slug, 1)
+            if not thrown:
+                self.private_ids.discard(interaction.id)
+                await interaction.followup.send(f"You don't have any {info['name']} left.")
+                return
             o = self.opp
             shakes, caught = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"], info["bonus"])
             caught_pokemon = None

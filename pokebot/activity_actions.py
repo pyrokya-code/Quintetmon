@@ -263,7 +263,7 @@ async def release(user_id, data, lang):
 
 async def claim_daily_reward(user_id, lang):
     """The daily coins; the legendary it brings is fought from the Fight tab (or !daily in Discord)."""
-    from pokebot.cmds.daily import DAILY_COINS, DAILY_COOLDOWN, claim_daily, daily_row
+    from pokebot.cmds.daily import DAILY_COINS, DAILY_COOLDOWN, claim_daily, daily_row, last_daily_balls
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
             return 400, [tr("You are not registered yet. Use `!register` first.", lang)]
@@ -272,8 +272,9 @@ async def claim_daily_reward(user_id, lang):
     again = int(row["last_claim"] + DAILY_COOLDOWN)
     if legend is None:
         return 200, [tr(f"You already claimed your daily reward. Come back <t:{again}:R>.", lang)]
-    return 200, [tr(f"Daily reward: **{DAILY_COINS:,} coins**! A legendary appeared just for you: fight it from the "
-                    "Fight tab (Daily legendary) or with `!daily` in Discord.", lang)]
+    return 200, [tr(f"Daily reward: **{DAILY_COINS:,} coins** and **{last_daily_balls(user_id)} Poke Balls**! A "
+                    "legendary appeared just for you: fight it from the Fight tab (Daily legendary) or with `!daily` in "
+                    "Discord.", lang)]
 
 
 async def claim_vote_reward(user_id, lang):

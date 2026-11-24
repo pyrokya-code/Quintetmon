@@ -48,7 +48,7 @@ assert coins(201) == 10_000
 row = D.daily_row(201)
 assert row["legend_id"] in ALL_LEGENDARY_MYTHICAL_SET and row["legend_status"] == "waiting"
 e, view = ctx.sent[0][1]["embed"], ctx.sent[0][1]["view"]
-assert e.description.startswith("Daily reward: **10,000 coins**!") and view.children[0].label == "Fight!"
+assert e.description.startswith("Daily reward: **10,000 coins** and **") and view.children[0].label == "Fight!"
 ctx = Ctx(201); run(daily(ctx))                                   # same day, legendary still waiting: shown again
 assert coins(201) == 10_000 and ctx.sent[0][1]["embed"].description.startswith("Your daily legendary is still waiting")
 ctx = Ctx(999); run(daily(ctx)); assert "not registered" in ctx.sent[0][0]
@@ -139,6 +139,15 @@ fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("Thanks f
 fi = FollowInter(201); run(V.VoteView(202).claim(fi)); assert fi.said[0][1][0] == "Use `!vote` to claim your own reward."
 tr = i18n.tr
 assert tr("Thanks for voting! You got **10,000 coins** and a **Adamant Mint**.", "es") == "¡Gracias por votar! Recibiste **10,000 monedas** y una **Adamant Mint**."
-assert tr("Daily reward: **10,000 coins**! And a legendary appeared just for you.", "es").startswith("¡Recompensa diaria:")
+assert tr("Daily reward: **10,000 coins** and **7 Poke Balls**! And a legendary appeared just for you.", "es").startswith("¡Recompensa diaria:")
 assert tr("Claim reward", "es") == "Reclamar recompensa" and tr("Rewards", "es") == "Recompensas"
+# Poke Balls: a pack of 5-10 with every daily, 10 for a new trainer, and once for everyone who was already playing
+from pokebot.items import STARTER_BALLS, grant_starter_balls_once
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (901, 'Ball', 0)")
+assert D.claim_daily(901, now=10**9)
+got = get_inventory(901)["poke-ball"]
+assert 5 <= got <= 10 and got == D.last_daily_balls(901), got
+assert grant_starter_balls_once() >= 1 and get_inventory(901)["poke-ball"] == got + STARTER_BALLS
+assert grant_starter_balls_once() == 0 and get_inventory(901)["poke-ball"] == got + STARTER_BALLS      # only once
 print("REWARDS TESTS PASSED")

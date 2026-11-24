@@ -18,10 +18,12 @@ from pokebot.checks import ACTIVE_BATTLES, TRADES
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, LEGENDARY_LEVEL
 from pokebot.database import db
 from pokebot.i18n import LocalizedView
+from pokebot.items import BASIC_BALL, add_item
 from pokebot.legendary import LEGEND_ROUTE, build_legend
 from pokebot.views.wild_battle import start_wild_battle
 
 DAILY_COINS = 10_000
+DAILY_BALLS = (5, 10)          # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
 
 
@@ -31,7 +33,8 @@ def daily_row(user_id):
 
 
 def claim_daily(user_id, now=None):
-    """Pays the coins and rolls the legendary. Returns its Pokedex id, or None when the 24 hours are not over yet."""
+    """Pays the coins and the Poke Balls and rolls the legendary. Returns its Pokedex id, or None when the 24 hours are
+    not over yet. How many balls it gave: last_daily_balls(user_id)."""
     now = int(now if now is not None else time.time())
     legend = random.choice(sorted(ALL_LEGENDARY_MYTHICAL_SET))
     with db() as conn:
@@ -39,10 +42,20 @@ def claim_daily(user_id, now=None):
         if row and now - row["last_claim"] < DAILY_COOLDOWN:
             return None
         conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (DAILY_COINS, user_id))
+        balls = random.randint(*DAILY_BALLS)
+        add_item(conn, user_id, BASIC_BALL, balls)
+        LAST_BALLS[user_id] = balls
         conn.execute("INSERT INTO daily_claims (user_id, last_claim, legend_id, legend_status, total) VALUES (?, ?, ?, 'waiting', 1) "
                      "ON CONFLICT(user_id) DO UPDATE SET last_claim = excluded.last_claim, legend_id = excluded.legend_id, "
                      "legend_status = 'waiting', total = total + 1", (user_id, now, legend))
     return legend
+
+
+LAST_BALLS = {}
+
+
+def last_daily_balls(user_id):
+    return LAST_BALLS.get(user_id, DAILY_BALLS[0])
 
 
 def set_daily_legend(user_id, new, expected):
@@ -134,7 +147,8 @@ async def daily_cmd(ctx, *, slot: str = None):
             return
         header = f"Your daily legendary is still waiting for you. Next daily <t:{again}:R>."
     else:
-        header = f"Daily reward: **{DAILY_COINS:,} coins**! And a legendary appeared just for you."
+        header = (f"Daily reward: **{DAILY_COINS:,} coins** and **{last_daily_balls(uid)} Poke Balls**! "
+                  "And a legendary appeared just for you.")
     async with ctx.typing():
         embed = await legend_embed(row["legend_id"], header)
     if embed is None:

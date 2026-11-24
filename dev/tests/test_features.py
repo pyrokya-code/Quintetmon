@@ -87,10 +87,10 @@ async def main():
     assert bot.get_command("reveal") is None
     print("nickname + public info ok")
 
-    # ---- the Poke Ball isn't an item (infinite, free)
-    assert "poke-ball" not in ITEMS
-    with db() as c: add_item(c, 77, "great-ball", 2)
-    assert ball_choices(77) == [("poke-ball", None), ("great-ball", 2)]
+    # ---- the Poke Ball is a normal ball: used up, owned like any item
+    assert "poke-ball" in ITEMS
+    with db() as c: add_item(c, 77, "great-ball", 2); add_item(c, 77, "poke-ball", 3)
+    assert ball_choices(77) == [("poke-ball", 3), ("great-ball", 2)]
 
     # ---- the wild battle view
     me = await build_pokemon("pikachu", level=20, moves=["thunderbolt", "roost", "tackle", "ember"], db_id=1)
@@ -108,18 +108,19 @@ async def main():
     assert me["pp"]["roost"] == 7, me["pp"]
     labels = [i.label for i in view.children]
     assert not any(l.startswith("Last") for l in labels), labels
-    # Catch = one tap, plain Poke Ball (infinite); More Pokeballs lists only the other balls
+    # Catch = one tap, a plain Poke Ball (used up); More Pokeballs lists every ball owned
     assert "More Pokeballs" in labels
     cb = next(i for i in view.children if i.label == "Catch")
     inter = FakeInteraction(user); await cb.callback(inter)
     assert get_inventory(77)["great-ball"] == 2, "the Catch button must not use up a Great Ball"
+    assert get_inventory(77)["poke-ball"] == 2, "the Catch button throws (and uses up) a Poke Ball"
     if not view.over:
         more = next(i for i in view.children if i.label == "More Pokeballs")
         inter = FakeInteraction(user); await more.callback(inter)
         assert "ephemeral" not in inter.response.sent[1], inter.response.sent[1]      # the picker is a public message
         content, panel = view.build_ball_panel()
         select = panel.children[0]
-        assert [o.value for o in select.options] == ["great-ball"], [o.value for o in select.options]
+        assert [o.value for o in select.options] == ["poke-ball", "great-ball"], [o.value for o in select.options]
         inter = FakeInteraction(user); inter.data = {"values": ["great-ball"]}
         await select.callback(inter)
         assert get_inventory(77)["great-ball"] == 1
