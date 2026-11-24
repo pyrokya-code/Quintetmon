@@ -262,6 +262,7 @@ TEMPLATES = {
     'None': 'Ninguno',
     'Unknown': 'Desconocido',
     'Type: {0} | Held item: {1}': 'Tipo: {0} | Objeto: {1}',
+    'Type: {0} (its held item stays with its trainer)': 'Tipo: {0} (su objeto se queda con su entrenador)',
     'Nature: {0}\nAbility: **{1}**{2}\nIVs: {3}/186 (': 'Naturaleza: {0}\nHabilidad: **{1}**{2}\nIV: {3}/186 (',
     'Nature / ability / IVs: hidden': 'Naturaleza / habilidad / IV: ocultos',
     'Accept trade': 'Aceptar intercambio',
