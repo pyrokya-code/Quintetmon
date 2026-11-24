@@ -22,7 +22,7 @@ const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada 3 horas.",
-    rdNext: "Nueva raid", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
+    rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdNow: "Raid actual", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
     rdJoin: "Unirme", rdGroup: "Tu grupo", rdBot: "Bot (completa el lugar vacío)", rdPick: "Elegir mi Pokémon", rdPicked: "Pokémon listo",
     rdNoPick: "falta elegir", rdInvite: "Invitar", rdSearch: "Buscar entrenador…", rdOnline: "En la Actividad", rdStart: "Empezar raid",
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
@@ -30,6 +30,7 @@ const TEXT = {
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
     rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdRules: "Un Pokémon por jugador, curado en cada piso. {turns} turnos por piso; cada golpe baja la vida compartida. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
     rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
+    mons: "Pokémon",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
     msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 3 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
     msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
@@ -98,7 +99,7 @@ const TEXT = {
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every 3 hours.",
-    rdNext: "New raid", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
+    rdNext: "New raid", rdNextIn: "Next raid in", rdNow: "Current raid", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
     rdJoin: "Join", rdGroup: "Your group", rdBot: "Bot (fills the empty seat)", rdPick: "Pick my Pokémon", rdPicked: "Pokémon ready",
     rdNoPick: "not picked yet", rdInvite: "Invite", rdSearch: "Search trainer…", rdOnline: "In the Activity", rdStart: "Start raid",
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
@@ -106,6 +107,7 @@ const TEXT = {
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
     rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdRules: "One Pokémon each, healed every floor. {turns} turns per floor; every hit comes off the shared HP. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
     rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
+    mons: "Pokémon",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
     msWeeklyReward: "All of it: a ticket for Saturday's draw and 3 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
     msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
@@ -389,10 +391,16 @@ async function raidAct(what, body = {}) {
   return res;
 }
 
+// "01:23:45" until a unix time
+function clock(until) {
+  const s = Math.max(0, Math.round(until - Date.now() / 1000));
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
 async function showRaid() {
   clearInterval(state.raidPoll);
   const draw = async () => {
-    if (state.tab !== "fight" || !$("#raid-panel")) { clearInterval(state.raidPoll); return; }
+    if (state.tab !== "raid" || !$("#raid-panel")) { clearInterval(state.raidPoll); return; }
     const d = await api("/api/raid");
     const g = d.group;
     const stars = "★".repeat(d.stars);
@@ -407,12 +415,14 @@ async function showRaid() {
               <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : ""}
            <div class="row" style="margin-top:10px"><button class="btn primary" id="rd-create">${t("rdCreate")}</button></div>`;
     } else {
-      const mem = g.members.map((m) => `<div class="rd-mem"><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""}
-          <span class="dim">${g.state === "lobby" ? (m.picked ? `✓ ${t("rdPicked")}` : t("rdNoPick"))
+      const mem = g.members.map((m) => `<div class="rd-mem">${m.mon ? sprite(m.mon.sprite, "rd-mon") : `<div class="rd-mon rd-q">?</div>`}
+          <div><div><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""}</div>
+          ${m.mon ? `<div style="font-size:13px">${esc(m.mon.name)}${m.mon.shiny ? " ★" : ""} <span class="dim">${t("level")} ${m.mon.level}</span></div>` : ""}
+          <span class="dim" style="font-size:12px">${g.state === "lobby" ? (m.picked ? `✓ ${t("rdPicked")}` : t("rdNoPick"))
             : m.out ? t("rdOut") : g.state === "floor" ? `${m.fighting ? t("rdFighting") : t("rdWaiting")} · ${m.turns_left} ${t("rdTurns")}`
-            : g.state === "cleared" ? (m.threw == null ? "…" : m.threw ? `✓ ${t("rdCaught")}` : `✗ ${t("rdEscaped")}`) : ""}</span></div>`).join("")
-        + (g.state === "lobby" ? Array.from({ length: d.rules.size - g.members.length }, () => `<div class="rd-mem dim">${t("rdBot")}</div>`).join("")
-          : g.bots.map((b) => `<div class="rd-mem dim">🤖 ${esc(b)}</div>`).join(""));
+            : g.state === "cleared" ? (m.threw == null ? "…" : m.threw ? `✓ ${t("rdCaught")}` : `✗ ${t("rdEscaped")}`) : ""}</span></div></div>`).join("")
+        + (g.state === "lobby" ? Array.from({ length: d.rules.size - g.members.length }, () => `<div class="rd-mem dim"><div class="rd-mon rd-q">🤖</div>${t("rdBot")}</div>`).join("")
+          : g.bots.map((b) => `<div class="rd-mem dim"><div class="rd-mon rd-q">🤖</div>${esc(b)}</div>`).join(""));
       let act = "";
       if (g.state === "lobby") {
         act = `<div class="row"><button class="btn" id="rd-pick">${t("rdPick")}</button>
@@ -439,9 +449,10 @@ async function showRaid() {
     }
     const keepQ = $("#rd-q") ? $("#rd-q").value : "";
     const focused = document.activeElement && document.activeElement.id === "rd-q";
-    $("#raid-panel").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between">
-        <div class="m" style="font-size:18px">${t("raid")} <span style="color:var(--warn)">${stars}</span></div>
-        <div class="muted" style="font-size:13px">${t("rdNext")} ${relTime(d.ends)}</div></div>
+    $("#raid-panel").innerHTML = `<div class="card rd-clock"><div class="dim">${t("rdNextIn")}</div>
+        <div class="rd-count" data-until="${d.ends}">${clock(d.ends)}</div></div>
+      <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
+        <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>
       <div class="rd-floors">${floors}</div>
       <div class="muted" style="font-size:12px;margin-top:6px">${t("rdRules").replace("{turns}", d.rules.turns).replace("{tera}", d.rules.tera).replace("{cheers}", d.rules.cheers)}</div></div>
       <div class="card" style="margin-top:10px">${body}</div>`;
@@ -476,10 +487,15 @@ async function showRaid() {
       search();
     }
   };
-  $("#view").innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn" id="rd-back">← ${t("fight")}</button></div><div id="raid-panel"><div class="muted">${t("loading")}</div></div>`;
-  $("#rd-back").onclick = () => { clearInterval(state.raidPoll); showFight(true); };
+  $("#view").innerHTML = `<div id="raid-panel"><div class="muted">${t("loading")}</div></div>`;
   await draw();
   state.raidPoll = setInterval(draw, 3000);
+  clearInterval(state.raidClock);                   // the big countdown ticks every second
+  state.raidClock = setInterval(() => {
+    const el = $(".rd-count");
+    if (!el || state.tab !== "raid") { clearInterval(state.raidClock); return; }
+    el.textContent = clock(Number(el.dataset.until));
+  }, 1000);
 }
 
 // ---------------------------------------------------------------------------------------------- missions & lottery
@@ -846,7 +862,7 @@ async function showFight(menu = false) {
   $("#f-daily").onclick = () => begin("daily");
   $("#f-boss").onclick = () => begin("boss");
   $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
-  $("#f-raid").onclick = () => showRaid();
+  $("#f-raid").onclick = () => go("raid");
 }
 
 // ---------------------------------------------------------------------------------------------- phase 4
@@ -1560,7 +1576,8 @@ function renderPlay(st) {
   if (banner && st.in_battle && !st.main.shared) banner.remove();      // already looking at the battle
   const wasPlaying = state.playing;
   state.playing = playSignature(st);
-  const menu = () => (state.tab === "training" ? showTraining(true) : state.tab === "versus" ? showVersus(true) : showFight(true));
+  const menu = () => (state.tab === "training" ? showTraining(true) : state.tab === "versus" ? showVersus(true)
+    : state.tab === "raid" ? showRaid() : showFight(true));
   if (!st.main) {
     if (wasPlaying && st.hunt && !st.checked) {   // mid-loop: look once more before leaving the battle screen
       setTimeout(async () => { const again = await api("/api/play/state").catch(() => null);
@@ -1643,21 +1660,37 @@ async function showDev() {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, missions: showMissions, training: showTraining, versus: showVersus,
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus,
                 dex: showDex, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
+// the tab bar: the most used first; some tabs are a group with a second row (Pokémon: Party · Box · Training)
+const TAB_ORDER = ["profile", "mons", "bag", "fight", "raid", "missions", "shop", "versus", "dex", "dev"];
+const TAB_GROUPS = { profile: ["profile", "badges"], mons: ["party", "box", "training"] };
+const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
+
 function renderTabs() {
-  $("#tabs").innerHTML = Object.keys(VIEWS).filter((k) => k !== "dev" || (state.me && state.me.dev)).map((k) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
-  $("#tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+  const current = groupOf(state.tab) || state.tab;
+  $("#tabs").innerHTML = TAB_ORDER.filter((k) => k !== "dev" || (state.me && state.me.dev))
+    .map((k) => `<button data-tab="${k}" class="${k === current ? "on" : ""}">${t(k)}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    const g = TAB_GROUPS[b.dataset.tab];
+    go(g ? ((state.lastSub || {})[b.dataset.tab] || g[0]) : b.dataset.tab);
+  }));
+  const sub = $("#subtabs"), group = groupOf(state.tab);
+  if (!sub) return;
+  sub.classList.toggle("hidden", !group);
+  sub.innerHTML = group ? TAB_GROUPS[group].map((k) => `<button data-sub="${k}" class="pill ${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("") : "";
+  sub.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => go(b.dataset.sub)));
 }
 
 function refreshView() { VIEWS[state.tab]().catch((e) => console.error(e)); }
 
 async function go(tab) {
   cancelNext();                                   // leaving the battle: the next one waits until you come back
-  clearInterval(state.raidPoll);
+  clearInterval(state.raidPoll); clearInterval(state.raidClock);
   state.playing = null;
   state.tab = tab;
+  if (groupOf(tab)) (state.lastSub = state.lastSub || {})[groupOf(tab)] = tab;     // a group's tab remembers its last page
   renderTabs();
   closeSheet();
   try { await VIEWS[tab](); } catch (e) { console.error(e); $("#view").innerHTML = `<div class="center muted">${esc(e.message)}</div>`; }

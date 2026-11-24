@@ -405,3 +405,11 @@ b.ready { color: var(--good); }
 .rd-mem { display: flex; gap: 8px; align-items: center; }
 .rd-pool { height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; margin-top: 6px; }
 .rd-pool i { display: block; height: 100%; background: linear-gradient(90deg, #e25050, #f0b429); transition: width .5s; }
+
+.rd-clock { text-align: center; padding: 18px; }
+.rd-count { font-size: 56px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; color: var(--warn); line-height: 1.1; }
+.rd-mem { display: flex; gap: 10px; align-items: center; background: var(--panel-2); border-radius: 8px; padding: 6px 10px; }
+.rd-mon { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; flex: none; font-size: 24px; }
+
+.subtabs { display: flex; gap: 6px; padding: 8px 0 10px; overflow-x: auto; scrollbar-width: none; }
+.subtabs.hidden { display: none; }
