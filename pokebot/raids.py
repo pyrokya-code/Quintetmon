@@ -402,6 +402,77 @@ def start(leader_id):
     return g
 
 
+# ---- the global queue ---------------------------------------------------------------------------------------------------
+# A trainer with a Pokemon picked can look for a group instead of inviting friends: as soon as GROUP_SIZE are waiting,
+# the GROUP_SIZE who waited longest become a group that starts at once; whoever waited QUEUE_WAIT seconds starts with
+# whoever is there (bots fill the rest).
+QUEUE = {}                       # user id -> {"name", "mon", "since"}
+QUEUE_WAIT = 120
+QUEUE_STALE = 30                 # a trainer whose Raid tab stopped asking (closed the Activity) leaves the queue
+
+
+def queue_seen(user_id, now=None):
+    import time as _t
+    if user_id in QUEUE:
+        QUEUE[user_id]["seen"] = now or _t.time()
+
+
+def queue_count(now=None):
+    import time as _t
+    now = now or _t.time()
+    for uid, e in list(QUEUE.items()):
+        if now - e.get("seen", e["since"]) > QUEUE_STALE:
+            QUEUE.pop(uid, None)
+    return len(QUEUE)
+
+
+def queue_join(user_id, name, mon_id, now=None):
+    import time as _t
+    now = now or _t.time()
+    window = raid_window(now)
+    if group_of(user_id):
+        raise RaidError("You're already in a raid group.")
+    if ran_this_window(user_id, window):
+        raise RaidError("You already did this raid. A new one opens every 3 hours.")
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone():
+            raise RaidError("That Pokemon isn't yours.")
+    QUEUE[user_id] = {"name": name, "mon": mon_id, "since": QUEUE.get(user_id, {}).get("since", now), "seen": now}
+
+
+def queue_leave(user_id):
+    return QUEUE.pop(user_id, None) is not None
+
+
+async def match_queue(now=None):
+    """Makes groups out of the queue (see above). Returns the groups made."""
+    import time as _t
+    now = now or _t.time()
+    queue_count(now)                                  # the ones who left first
+    made = []
+    while QUEUE:
+        waiting = sorted(QUEUE.items(), key=lambda kv: kv[1]["since"])
+        if len(waiting) < GROUP_SIZE and now - waiting[0][1]["since"] < QUEUE_WAIT:
+            break
+        take = waiting[:GROUP_SIZE]
+        for uid, _ in take:
+            QUEUE.pop(uid, None)
+        take = [(uid, e) for uid, e in take if not group_of(uid) and not ran_this_window(uid, raid_window(now))]
+        if not take:
+            continue
+        (leader, first), rest = take[0], take[1:]
+        g = await create(leader, first["name"], now)
+        g.picks[leader] = first["mon"]
+        for uid, e in rest:
+            g.members.append(uid)
+            g.names[uid] = e["name"]
+            g.picks[uid] = e["mon"]
+            MEMBER_OF[uid] = g.id
+        start(leader)
+        made.append(g)
+    return made
+
+
 # ---- building the floor's Pokemon -------------------------------------------------------------------------------
 async def build_floor_boss(floor):
     """The floor's Pokemon for one trainer's battle (Terastallized; its HP is replaced by the shared pool)."""

@@ -155,4 +155,26 @@ with db() as c:
 assert sum(1 for v in json.loads(row["ivs"]).values() if v == 31) == 3, row["ivs"]
 R.advance(1)
 assert g.state == "done"
+# ---- the global queue: 4 waiting -> a group that starts at once; after QUEUE_WAIT, whoever is there + bots ---------------
+R.GROUPS.clear(); R.MEMBER_OF.clear()
+with db() as c:
+    c.execute("DELETE FROM raid_runs")
+    for uid, name in ((4, "Gary"), (5, "Erika"), (6, "Koga"), (7, "Sabrina"), (8, "Blaine")):
+        c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (?, ?, 0, 2)", (uid, name))
+        c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) VALUES "
+                  "(?, 1, 25, 'pikachu', 50, 1, '{}', '{}', '[\"tackle\"]')", (uid,))
+t0 = 1_000_000
+for k, uid in enumerate((4, 5, 6)):
+    R.queue_join(uid, f"P{uid}", 1, now=t0 + k)
+assert R.queue_count(t0 + 5) == 3 and run(R.match_queue(t0 + 5)) == []          # 3 waiting: not yet
+R.queue_join(7, "P7", 1, now=t0 + 6)
+made = run(R.match_queue(t0 + 7))
+assert len(made) == 1 and made[0].members == [4, 5, 6, 7] and made[0].bots == 0 and made[0].state == "ready"
+assert R.queue_count(t0 + 7) == 0 and R.group_of(5) is made[0]
+R.queue_join(8, "P8", 1, now=t0 + 10)
+assert run(R.match_queue(t0 + 20)) == []                                         # alone, waiting
+R.queue_seen(8, now=t0 + 100)
+made = run(R.match_queue(t0 + 10 + R.QUEUE_WAIT))
+assert len(made) == 1 and made[0].members == [8] and made[0].bots == 3          # waited long enough: bots fill
+print("queue ok")
 print("RAID TESTS PASSED")

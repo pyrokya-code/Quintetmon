@@ -496,6 +496,11 @@ async def raid_view(request, user_id):
     lang = lang_of(user_id)
     RD.cleanup()
     raid = await RD.current_raid()
+    RD.queue_seen(user_id)
+    try:
+        await RD.match_queue()                            # the global queue forms its groups as players look
+    except RD.RaidError:
+        pass
     g = RD.group_of(user_id)
 
     async def mon(dex):
@@ -527,6 +532,8 @@ async def raid_view(request, user_id):
         "done": RD.ran_this_window(user_id, raid["window"]) and not g, "group": group,
         "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
         "rules": {"turns": RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
+        "queue": {"count": RD.queue_count(), "me": user_id in RD.QUEUE,
+                  "since": RD.QUEUE[user_id]["since"] if user_id in RD.QUEUE else None, "wait": RD.QUEUE_WAIT},
     })
 
 
@@ -542,6 +549,7 @@ async def raid_act(request, user_id):
     name = trainer_name(user_id)
     try:
         if what == "create":
+            RD.queue_leave(user_id)
             await RD.create(user_id, name)
             text = "Raid group created! Invite your friends, pick your Pokemon and start (empty seats get bots)."
         elif what == "search":                                 # who to invite: online first, then by name
@@ -557,7 +565,14 @@ async def raid_act(request, user_id):
             _spawn(send_alert(target, f"{name} invited you to a raid!",
                               "Open the Activity (Battle > Raid) to join their group."))
             text = f"Invitation sent to {trainer_name(target)}."
+        elif what == "queue":
+            RD.queue_join(user_id, name, _int_field(body, "id") or -1)
+            text = "Looking for a raid group..."
+        elif what == "unqueue":
+            RD.queue_leave(user_id)
+            text = "You left the queue."
         elif what == "join":
+            RD.queue_leave(user_id)
             RD.join(user_id, name, _int_field(body, "group") or -1)
             text = "You joined the raid group! Pick your Pokemon."
         elif what == "leave":
