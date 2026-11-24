@@ -489,8 +489,8 @@ async function showMissions() {
   const bar = (m) => `<div class="ms-bar"><i style="width:${Math.round((100 * m.progress) / m.goal)}%"></i></div>`;
   const card = (m) => `<div class="card ms ${m.done ? "done" : ""}">
       ${m.sprite ? sprite(m.sprite, "ms-spr") : `<span class="ms-tier t-${m.tier}"></span>`}
-      <div class="ms-main"><div class="m">${esc(m.text.replace(/ \(.*\)$/, ""))}</div>
-        ${m.kind === "catch_legend" ? `<div class="d">${t("msLegendHint")} ${m.types.map(chip).join("")}</div>` : ""}
+      <div class="ms-main"><div class="m">${esc(m.kind === "catch_legend" ? m.text.replace(/ \(.*\)$/, "") : m.text)}</div>
+        ${m.types.length ? `<div class="d">${t("msLegendHint")} ${m.types.map(chip).join("")}</div>` : ""}
         ${bar(m)}<div class="dim" style="font-size:12px">${m.done ? `✓ ${t("msDone")}` : `${m.progress} / ${m.goal}`}</div></div></div>`;
   const last = d.last ? (d.last.winner ? `${esc(d.last.winner)} ${t("msWon")} <b>${d.last.amount.toLocaleString()}</b>${d.last.me ? ` — ${t("msYouWon")}` : ""}`
     : t("msNobody")) : "-";

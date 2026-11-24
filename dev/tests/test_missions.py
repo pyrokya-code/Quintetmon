@@ -1,6 +1,6 @@
-"""Missions and the weekly lottery (missions.py): Argentina days and Saturday-20:00 weeks; the dailies (5 common, 2
-uncommon) pay coins + Poke Balls and a bonus item when both are done; the weekly (a specific legendary found while
-exploring its type's trail, plus Pokemon of each rarity) gives one lottery ticket; the draw gives the whole pool to
+"""Missions and the weekly lottery (missions.py): Argentina days and Saturday-20:00 weeks; the dailies (5 of a common
+line, 2 of an uncommon line - any stage of the line counts) pay coins + Poke Balls and a bonus item when both are done;
+the weekly (a specific legendary found while exploring its type's trail, plus a line per rarity) gives one ticket; the draw gives the whole pool to
 one ticket, once, and carries the pool over when nobody has a ticket."""
 import asyncio, calendar, random
 from fakes import *  # noqa: F401,F403
@@ -23,23 +23,38 @@ assert MS.day_key(ts(2026, 11, 25, 2)) == "2026-11-24" and MS.day_key(ts(2026, 1
 assert MS.next_day(tue) == ts(2026, 11, 25, 3)
 print("time ok")
 
-# ---- the missions -------------------------------------------------------------------------------------------------
+# ---- the missions: each one names an evolution line (any stage counts); rarities stay hidden -----------------------
 async def legend(rng=random): return {"dex": 150, "base": "mewtwo", "types": ["Psychic"]}
 MS.pick_legend = legend
-TIERS = {"pikachu": "common", "gengar": "uncommon", "alakazam": "rare", "hariyama": "very_rare"}
-W.rarity_of = lambda dex, sp: "legendary" if dex == 150 else TIERS.get((sp or {}).get("name"), "common")
+LINES = {"common": ("c/pika", "pichu", 172), "uncommon": ("c/gas", "gastly", 92), "rare": ("c/abra", "abra", 63),
+         "very_rare": ("c/maku", "makuhita", 296)}
+async def line(tier, avoid=(), rng=random):
+    chain, base, dex = LINES[tier]
+    return {"chain": chain, "base": base, "dex": dex, "types": ["Normal"], "tier": tier}
+MS.pick_line = line
+CHAINS = {"pikachu": "c/pika", "raichu": "c/pika", "gengar": "c/gas", "alakazam": "c/abra", "hariyama": "c/maku",
+          "mewtwo": "c/mew", "rattata": "c/rat"}
+import pokebot.api as API
+async def species(name): return {"name": name, "evolution_chain": CHAINS.get(name)}
+API.get_species = species
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 0), (2, 'Gary', 0)")
+    # a mission from before line missions: rolled again as a line
+    c.execute("INSERT INTO missions (user_id, period, slot, kind, params, goal) VALUES (2, ?, 0, 'catch_tier', '{\"tier\": \"common\"}', 5)",
+              (f"d:{MS.day_key(tue)}",))
 daily, weekly = run(MS.ensure(1, tue))
-assert [(r["kind"], r["goal"]) for r in daily] == [("catch_tier", 5), ("catch_tier", 2)]
-assert [(r["kind"], r["goal"]) for r in weekly] == [("catch_legend", 1), ("catch_tier", 15), ("catch_tier", 8),
-                                                    ("catch_tier", 4), ("catch_tier", 2)]
+assert [(r["kind"], r["goal"]) for r in daily] == [("catch_line", 5), ("catch_line", 2)]
+assert [(r["kind"], r["goal"]) for r in weekly] == [("catch_legend", 1), ("catch_line", 15), ("catch_line", 8),
+                                                    ("catch_line", 4), ("catch_line", 2)]
 assert run(MS.ensure(1, tue + 60))[0] == daily                     # the same ones all day
-assert MS.mission_text(weekly[0]).startswith("Catch the legendary Mewtwo") and MS.mission_text(daily[1]) == "Catch 2 uncommon Pokemon"
+assert MS.mission_text(weekly[0]).startswith("Catch the legendary Mewtwo")
+assert MS.mission_text(daily[1]) == "Catch 2 Pokemon of the Gastly line (any stage counts)"
+assert [r["kind"] for r in run(MS.ensure(2, tue))[0]] == ["catch_line", "catch_line"]       # the old one replaced
+assert run(MS.record_catch(1, "rattata", 19, now=tue)) == []                                # another line: nothing
 
 lines = []
-for _ in range(5):
-    lines += run(MS.record_catch(1, "pikachu", 25, now=tue))
+for name in ("pikachu", "raichu", "pikachu", "raichu", "pikachu"):            # any stage of the line counts
+    lines += run(MS.record_catch(1, name, 25, now=tue))
 assert lines == ["Daily mission complete! +1,500 coins and 3 Poke Balls."], lines
 lines = run(MS.record_catch(1, "gengar", 94, now=tue)) + run(MS.record_catch(1, "gengar", 94, now=tue))
 assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("All daily missions done!"), lines
@@ -64,7 +79,7 @@ for name, dex, n in (("pikachu", 25, 9), ("gengar", 94, 6), ("alakazam", 65, 4),
         run(MS.record_catch(1, name, dex, now=tue))
 assert not MS.has_ticket(1, MS.week_key(tue))
 lines = run(MS.record_catch(1, "hariyama", 297, now=tue))
-assert lines == ["Weekly goal done!", "Catch 2 very rare Pokemon"], lines
+assert lines == ["Weekly goal done!", "Catch 2 Pokemon of the Makuhita line (any stage counts)"], lines
 inv_before = sum(get_inventory(1).values())
 lines = run(MS.record_catch(1, "mewtwo", 150, now=tue))
 assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lottery." and len(lines) == 4, lines

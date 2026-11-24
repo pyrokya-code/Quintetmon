@@ -462,7 +462,7 @@ async def missions_view(request, user_id):
     async def row_json(r):
         info = json.loads(r["params"])
         sprite = None
-        if r["kind"] == "catch_legend":
+        if r["kind"] in ("catch_line", "catch_legend"):
             base = await get_pokemon_base(info.get("dex") or info.get("base"))
             sprite = sprite_url((base or {}).get("front"))
         return {"text": tr(MS.mission_text(r), lang), "progress": min(r["progress"], r["goal"]), "goal": r["goal"],

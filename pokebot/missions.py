@@ -2,12 +2,13 @@
 
 Each trainer gets their own missions:
   weekly   catch one specific legendary (a different one for each trainer) - it shows up while exploring a trail of
-           one of its types (LEGEND_CHANCE per encounter) until it is caught - plus WEEKLY_TIERS Pokemon of each wild
-           rarity (any species of that rarity). All of it done: a ticket for that week's lottery (one ticket a week)
-           and WEEKLY_ITEMS item rolls, each epic or legendary (loot.py, source "weekly").
-  daily    DAILY_TIERS Pokemon of the common and uncommon rarities. Each goal pays DAILY_COINS and DAILY_BALLS Poke
-           Balls; finishing both gives a bonus item roll (loot.py, source "daily").
-The rarity is the hidden wild rarity of the species (wild.rarity_of).
+           one of its types (LEGEND_CHANCE per encounter) until it is caught - plus, for each wild rarity, N Pokemon
+           of one specific evolution line of that rarity (WEEKLY_LINES). All of it done: a ticket for that week's
+           lottery (one ticket a week) and WEEKLY_ITEMS item rolls, each epic or legendary (loot.py, "weekly").
+  daily    N Pokemon of one specific common line and of one uncommon line (DAILY_LINES). Each goal pays DAILY_COINS
+           and DAILY_BALLS Poke Balls; finishing both gives a bonus item roll (loot.py, source "daily").
+A line mission names a species: any stage of its evolution line counts. Players never see rarities (they are the
+bot's hidden wild rarity, wild.rarity_of, of the line's first stage): they only pick the line and how many to catch.
 
 The lottery: the market's tax goes to the pool (market.py); every Saturday at 20:00 Argentina time (UTC-3, no DST) one
 ticket of the week is drawn and its trainer takes the whole pool (a DM tells them). With no tickets the pool carries
@@ -26,12 +27,12 @@ from pokebot.database import db
 ARG = -3 * 3600                          # Argentina: UTC-3 all year
 DRAW_WEEKDAY, DRAW_HOUR = 5, 20          # Saturday (Monday = 0), 20:00 Argentina time
 LEGEND_CHANCE = 0.03                     # the weekly legendary, per encounter on a trail of one of its types
-WEEKLY_TIERS = {"common": 15, "uncommon": 8, "rare": 4, "very_rare": 2}      # plus the legendary
-TIER_NAMES = {"common": "common", "uncommon": "uncommon", "rare": "rare", "very_rare": "very rare"}
-DAILY_TIERS = {"common": 5, "uncommon": 2}
+WEEKLY_LINES = {"common": 15, "uncommon": 8, "rare": 4, "very_rare": 2}      # plus the legendary
+DAILY_LINES = {"common": 5, "uncommon": 2}
+MAX_DEX = 1025
 DAILY_COINS, DAILY_BALLS = 1500, 3
 WEEKLY_ITEMS = 3                         # the weekly mission also gives 3 items, each epic or legendary (50 / 50)
-PICK_TRIES = 40
+PICK_TRIES = 80
 
 
 # ---- time ----------------------------------------------------------------------------------------------------------
@@ -75,19 +76,70 @@ async def ensure(user_id, now=None):
     the weekly legendary is slot 0, then one row per rarity."""
     now = int(now if now is not None else time.time())
     day, week = f"d:{day_key(now)}", f"w:{week_key(now)}"
+    _drop_rarity_rows(user_id, day, week)
     daily, weekly = _rows(user_id, day), _rows(user_id, week)
-    if not daily:
-        for slot, (tier, goal) in enumerate(DAILY_TIERS.items()):
-            _store(user_id, day, slot, {"tier": tier}, goal, kind="catch_tier")
+    if len(daily) < len(DAILY_LINES):
+        await _fill_lines(user_id, day, DAILY_LINES, daily, first_slot=0)
         daily = _rows(user_id, day)
     if not weekly:
         info = await pick_legend()
         if info is not None:
             _store(user_id, week, 0, info, 1, kind="catch_legend")
-            for slot, (tier, goal) in enumerate(WEEKLY_TIERS.items(), start=1):
-                _store(user_id, week, slot, {"tier": tier}, goal, kind="catch_tier")
+        weekly = _rows(user_id, week)
+    if weekly and len(weekly) < 1 + len(WEEKLY_LINES):
+        await _fill_lines(user_id, week, WEEKLY_LINES, weekly, first_slot=1)
         weekly = _rows(user_id, week)
     return daily, weekly
+
+
+async def _fill_lines(user_id, period, goals, rows, first_slot):
+    """One line mission per rarity of `goals` that the period doesn't have yet (different lines)."""
+    have = {r["slot"] for r in rows}
+    used = {json.loads(r["params"]).get("chain") for r in rows}
+    for slot, (tier, goal) in enumerate(goals.items(), start=first_slot):
+        if slot in have:
+            continue
+        info = await pick_line(tier, avoid=used)
+        if info is None:
+            continue
+        used.add(info["chain"])
+        _store(user_id, period, slot, info, goal, kind="catch_line")
+
+
+def _drop_rarity_rows(user_id, *periods):
+    """Missions made before line missions ("catch N common Pokemon") are rolled again as lines."""
+    with db() as conn:
+        for period in periods:
+            conn.execute("DELETE FROM missions WHERE user_id = ? AND period = ? AND kind = 'catch_tier'", (user_id, period))
+
+
+async def _line_info(dex):
+    """{"chain", "base", "dex", "types", "tier"} of the evolution line a species belongs to (its first stage), or
+    None (unknown, or a legendary)."""
+    from pokebot.api import get_pokemon_base, get_species
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+    from pokebot.wild import rarity_of
+    sp = await get_species(str(dex))
+    if not sp or not sp.get("evolution_chain"):
+        return None
+    while sp.get("evolves_from"):                      # down to the first stage of the line
+        sp = await get_species(sp["evolves_from"])
+        if not sp:
+            return None
+    base = await get_pokemon_base(sp["name"])
+    if not base or base.get("id") in ALL_LEGENDARY_MYTHICAL_SET:
+        return None
+    return {"chain": sp["evolution_chain"], "base": base.get("species") or sp["name"], "dex": base.get("id"),
+            "types": list(base.get("types") or []), "tier": rarity_of(base.get("id"), sp)}
+
+
+async def pick_line(tier, avoid=(), rng=random):
+    """A random evolution line whose first stage has this hidden rarity (never a legendary)."""
+    for _ in range(PICK_TRIES):
+        info = await _line_info(rng.randint(1, MAX_DEX))
+        if info and info["tier"] == tier and info["chain"] not in avoid:
+            return info
+    return None
 
 
 async def pick_legend(rng=random):
@@ -103,7 +155,7 @@ async def pick_legend(rng=random):
     return None
 
 
-def _store(user_id, period, slot, info, goal, kind="catch_tier"):
+def _store(user_id, period, slot, info, goal, kind="catch_line"):
     with db() as conn:
         conn.execute("INSERT OR IGNORE INTO missions (user_id, period, slot, kind, params, goal, progress, done) "
                      "VALUES (?, ?, ?, ?, ?, ?, 0, 0)", (user_id, period, slot, kind, json.dumps(info), goal))
@@ -114,7 +166,7 @@ def mission_text(row):
     from pokebot.api import species_label
     if row["kind"] == "catch_legend":
         return f"Catch the legendary {species_label(info['base'])} (it shows up while exploring its type's trail)"
-    return f"Catch {row['goal']} {TIER_NAMES[info['tier']]} Pokemon"          # (four templates in the locales)
+    return f"Catch {row['goal']} Pokemon of the {species_label(info['base'])} line (any stage counts)"
 
 
 async def weekly_legend_for(user_id, route, now=None, rng=random):
@@ -147,18 +199,17 @@ async def record_catch(user_id, species_name, dex=None, now=None):
 
 async def _record_catch(user_id, species_name, dex, now):
     from pokebot.api import get_species
-    from pokebot.wild import rarity_of
     now = int(now if now is not None else time.time())
     daily, weekly = await ensure(user_id, now)
     sp = await get_species(species_name)
-    tier = rarity_of(dex, sp) if sp else None
+    chain = (sp or {}).get("evolution_chain")
     lines = []
     for row in [*daily, *weekly]:
         info = json.loads(row["params"])
         if row["kind"] == "catch_legend":
             hit = dex is not None and info.get("dex") == dex
-        else:
-            hit = tier == info.get("tier")
+        else:                                        # any stage of the line counts
+            hit = chain is not None and info.get("chain") == chain
         if row["done"] or not hit:
             continue
         progress = row["progress"] + 1
