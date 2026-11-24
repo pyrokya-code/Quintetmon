@@ -743,6 +743,7 @@ const playSignature = (st) => st.main ? JSON.stringify([st.main.id, st.main.vers
 async function pollPlay() {
   // what the other player did shows up by itself (a battle turn, an accepted challenge, a trade offer)
   if (!state.playing || nextTimer || document.hidden || !$("#sheet").classList.contains("hidden")) return;
+  if (document.querySelector(".bscene.playing")) return;          // a turn is playing: its end shows next poll
   const st = await api("/api/play/state").catch(() => null);
   if (!st || !st.main || nextTimer) return;            // a refresh never takes the player out of their battle
   if (state.playing && playSignature(st) !== state.playing) renderPlay(st);
@@ -1052,7 +1053,13 @@ function battleLogHtml(s) {
 // the newest turn, played back once per turn (the screen is redrawn often: a turn already seen shows as it ends)
 // Returns a promise that settles once the turn has played (right away when there is nothing to play), so what comes
 // after it (the catch prompt, the next battle) waits for the animation instead of spoiling it.
-let animSeen = null, animTimer = null, animDone = null;
+let animSeen = null, animTimer = null, animDone = null, animLater = [];
+// how long each kind of line stays on screen (ms): long enough for its animation and sound, no longer
+const STEP_WAIT = { attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
+// every timer a turn's playback starts: all cancelled together when it is skipped, ends or another one starts
+function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
+function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
+
 function playScene(root, msg) {
   const s = msg.scene;
   const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
@@ -1067,6 +1074,7 @@ function playScene(root, msg) {
   animSeen = key;
   if (first && s.turn > 1) { animDone = null; return Promise.resolve(); }   // reopened mid-battle: the last turn as it ended
   clearTimeout(animTimer);
+  stopLater();                                           // whatever an earlier playback still had pending
   let resolveDone;
   animDone = new Promise((r) => (resolveDone = r));
   const steps = s.anim.steps, box = sceneEl.querySelector(".bmsg");
@@ -1128,6 +1136,8 @@ function playScene(root, msg) {
   let i = 0;
   const finish = () => {
     clearTimeout(animTimer);
+    stopLater();                                         // a skip: nothing of the turn may still move afterwards
+    sceneEl.querySelectorAll(".abil.show").forEach((el) => { clearTimeout(el._hide); el.classList.remove("show"); });
     ["me", "foe"].forEach((side) => { if (cur[side] !== s[side]) show(side, s[side], false); });
     ["me", "foe"].forEach((side) => { if (s.fx) setFx(sceneEl, side, s.fx[side], false); setSub(sceneEl, side, !!s[side].sub, false); });
     sceneEl.classList.remove("playing");
@@ -1157,7 +1167,7 @@ function playScene(root, msg) {
     if (st.ability && !st._bannered) {                       // first the banner, then (same step) the effect
       st._bannered = true;
       showAbility(st.ability);
-      animTimer = setTimeout(step, 850);
+      animTimer = setTimeout(step, 900);
       return;
     }
     if (st.kind === "switch" && st.target) {
@@ -1171,9 +1181,10 @@ function playScene(root, msg) {
     if (lines[i]) { lines[i].classList.remove("pending"); if (logEl) logEl.scrollTop = logEl.scrollHeight; }
     const act = st.actor && spr(st.actor), tgt = st.target && spr(st.target);
     const pulse = restart;
-    let wait = st.kind === "attack" || st.kind === "faint" ? 1100 : 800;
+    let wait = STEP_WAIT[st.kind] || 750;
+    if (st.fx || st.sub) wait = Math.max(wait, 950);            // let a rock drop / a wall shimmer in
     if (st.kind === "attack" || st.kind === "move") pulse(act, st.actor === "me" ? "lunge-me" : "lunge-foe");
-    if (st.kind === "attack" || st.kind === "hurt") setTimeout(() => {
+    if (st.kind === "attack" || st.kind === "hurt") later(() => {
       pulse(tgt, st.kind === "attack" ? "hit" : "hurt"); sfx.play(st.kind === "attack" ? "hit" : "hurt"); },
                                                                st.kind === "attack" ? 220 : 0);
     if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
@@ -1185,22 +1196,22 @@ function playScene(root, msg) {
     if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }
     if (st.kind === "throw") {                         // the ball flies in, opens, and the Pokemon is drawn inside
       const b = ballEl(); b.className = "pball"; restart(b, "throw"); sfx.play("throw");
-      setTimeout(() => { sfx.play("open"); const f = spr("foe"); if (f) f.classList.add("absorbed"); }, 620);
+      later(() => { sfx.play("open"); const f = spr("foe"); if (f) f.classList.add("absorbed"); }, 620);
       wait = 1300;
     }
     if (st.kind === "shake") {                         // one wobble per shake, with a pause before each: the suspense
       const n = st.shakes || 0;
-      for (let k = 0; k < n; k += 1) setTimeout(() => { if (ball) { restart(ball, "wobble"); sfx.play("wobble"); } }, 350 + k * 1000);
+      for (let k = 0; k < n; k += 1) later(() => { if (ball) { restart(ball, "wobble"); sfx.play("wobble"); } }, 350 + k * 1000);
       wait = n ? 350 + n * 1000 + 300 : 400;
     }
     if (st.kind === "caught") { if (ball) ball.className = "pball locked"; sfx.play("click"); sfx.play("caught"); wait = 1800; }
     if (st.kind === "free") {                          // the ball bursts open and the Pokemon is back
       if (ball) restart(ball, "burst"); sfx.play("burst");
       const f = spr("foe"); if (f) { f.classList.remove("absorbed"); restart(f, "enter"); }
-      setTimeout(() => { if (ball) { ball.remove(); ball = null; } }, 400);
+      later(() => { if (ball) { ball.remove(); ball = null; } }, 400);
       wait = 1100;
     }
-    setTimeout(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : 60);
+    later(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : 60);
     i += 1;
     animTimer = setTimeout(step, wait);
   };

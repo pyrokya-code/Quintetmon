@@ -162,4 +162,17 @@ assert not revive(f, "player", 2, log)                                  # alread
 e = run(mon("gengar", ["tackle"], "opp")); e["current_hp"] = 0
 f2 = new_field([a], b); f2["parties"]["opp"] = [b, e]; log = []
 assert H["revival-blessing"](b, a, M, log, f2) and e["current_hp"] > 0 and not f2["sides"]["opp"].get("revive_pending")
+
+# ---- regressions found by the real-data battle fuzz ----
+# the AI weighing Bide before it is used (fixed damage "bide" as a number, never a string)
+from pokebot.engine.ai import ai_score
+bide = parse_move({**raw("bide"), "damage_class": {"name": "physical"}, "type": {"name": "normal"},
+                   "target": {"name": "user"}, "meta": {"category": {"name": "damage"}}, "accuracy": None})
+a, b, f = fresh()
+assert ai_score(a, b, bide, f) == 0
+# a second ability change after the Pokemon came back in (its backup was restored and emptied)
+a, b, f = fresh(); a["ability"], b["ability"] = "Static", "Guts"
+H["skill-swap"](a, b, M, log, f); reset_volatile(a); reset_volatile(b)
+assert H["skill-swap"](a, b, M, log, f) and ab(a) == "guts"
+reset_volatile(a); assert ab(a) == "static"
 print("UNIQUE MOVES TESTS PASSED")

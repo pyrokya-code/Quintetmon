@@ -86,6 +86,9 @@ def _hit_damage(att, dfn, move, is_crit, field):
         return max(1, att["level"] * random.randint(50, 150) // 100), mult, 1.0
     if fx == "bide-release":
         return move["_stored"] * 2, 1.0, 1.0
+    if fx == "bide":                                      # (the AI weighing Bide before it is used)
+        stored = (att.get("bide") or {}).get("dmg", 0)
+        return (stored * 2, 1.0, 1.0) if stored > 0 else (-1, 1.0, 1.0)
     if fx == "half":
         return max(1, dfn["current_hp"] // 2), mult, 1.0
     if fx == "three-quarters":                            # Guardian of Alola
@@ -96,6 +99,8 @@ def _hit_damage(att, dfn, move, is_crit, field):
         if (move["slug"] == "sheer-cold" and "Ice" in dfn["types"]) or def_ab(att, dfn) == "sturdy":
             return 0, 0.0, 1.0
         return dfn["current_hp"], mult, 1.0
+    if not isinstance(fx, (int, float)):                  # a fixed-damage kind this function doesn't know: no damage
+        return -1, 1.0, 1.0
     return fx, mult, 1.0
 
 
