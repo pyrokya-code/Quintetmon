@@ -933,6 +933,7 @@ const sfx = (() => {
     hurt: () => { noise(0.14, 0.18, 0, 900); tone("triangle", 220, 120, 0.12, 0.08); },
     statup: () => { [392, 523, 659, 784].forEach((f, i) => tone("triangle", f, f * 1.08, 0.12, 0.08, i * 0.07)); },
     statdown: () => { [784, 622, 494, 392].forEach((f, i) => tone("triangle", f, f * 0.94, 0.13, 0.08, i * 0.08)); },
+    ability: () => { tone("square", 660, 660, 0.07, 0.08); tone("square", 880, 880, 0.07, 0.08, 0.08); tone("square", 1175, 1175, 0.12, 0.08, 0.16); },
     field: () => { noise(0.25, 0.08, 0, 2500); tone("sine", 300, 500, 0.3, 0.05); },
     subon: () => { tone("square", 500, 900, 0.12, 0.07); tone("sine", 900, 1200, 0.15, 0.05, 0.1); },
     suboff: () => { noise(0.2, 0.12, 0, 3000); tone("sine", 700, 250, 0.25, 0.06); },
@@ -1034,6 +1035,7 @@ function sceneHtml(s) {
     <div class="fxl under"></div>
     ${spr(s.foe, "foe")}${spr(s.me, "me")}
     <div class="fxl over"></div>
+    <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
     ${s.field.length ? `<div class="bfield">${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
     <div class="bmsg hidden"></div>
@@ -1140,9 +1142,24 @@ function playScene(root, msg) {
     if (logEl) logEl.scrollTop = logEl.scrollHeight;
     resolveDone();
   };
+  // the games' ability banner: "Gyarados's / Intimidate" slides in on its side, with a sound, before the effect plays
+  const showAbility = (ab) => {
+    const el = sceneEl.querySelector(`.abil.${ab.side}`);
+    if (!el) return;
+    el.innerHTML = `<span class="who">${esc(ab.who)}</span><span class="nm">${esc(ab.name)}</span>`;
+    el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+    sfx.play("ability");
+    clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove("show"), 1900);
+  };
   const step = () => {
     if (i >= steps.length) { animTimer = setTimeout(finish, 700); return; }
     const st = steps[i];
+    if (st.ability && !st._bannered) {                       // first the banner, then (same step) the effect
+      st._bannered = true;
+      showAbility(st.ability);
+      animTimer = setTimeout(step, 850);
+      return;
+    }
     if (st.kind === "switch" && st.target) {
       // a line that brings a Pokemon in carries it (even one that faints next); "withdrew" / "Come back" lines bring
       // nobody in and change nothing (only scenes from before steps carried a Pokemon fall back to the final one)

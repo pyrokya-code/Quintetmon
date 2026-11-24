@@ -344,3 +344,14 @@ main:has(.play .pbody) { max-width: 1240px; }
 .spr.sub-pop .doll { animation: sub-pop .5s cubic-bezier(.3, 1.6, .6, 1); }
 .spr.sub-pop:not(.subbed) > img:first-child { animation: enter .45s ease-out; }
 @keyframes sub-pop { from { transform: scale(.2) translateY(30%); opacity: 0; } }
+/* the ability banner (like the games): slides in on its side's edge for a moment */
+.abil { position: absolute; top: 40%; display: flex; flex-direction: column; gap: .2cqw; padding: .9cqw 2cqw;
+        background: linear-gradient(90deg, rgba(20, 26, 38, .95), rgba(44, 56, 84, .95)); color: #fff;
+        border: 1px solid rgba(255, 255, 255, .3); font-size: 2cqw; line-height: 1.15; pointer-events: none; z-index: 4;
+        opacity: 0; transition: transform .25s ease-out, opacity .25s ease-out; white-space: nowrap; }
+.abil .who { font-size: 1.5cqw; color: #b9c4d8; }
+.abil .nm { font-weight: 800; letter-spacing: .3px; }
+.abil.me { left: 0; border-radius: 0 1cqw 1cqw 0; transform: translateX(-105%); }
+.abil.foe { right: 0; top: 22%; border-radius: 1cqw 0 0 1cqw; transform: translateX(105%); text-align: right; align-items: flex-end; }
+.abil.show { opacity: 1; transform: translateX(0); }
+@media (max-width: 560px) { .abil { font-size: 3cqw; } .abil .who { font-size: 2.4cqw; } }

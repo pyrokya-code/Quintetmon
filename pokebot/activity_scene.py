@@ -304,6 +304,18 @@ def fx_target(line, actor, labels):
     return "both"
 
 
+def _ability_shown(line, by_label):
+    """{"side", "who", "name"} when the line shows a Pokemon's ability at work ("Gyarados's Intimidate cuts...",
+    "Gardevoir traced Gengar's Cursed Body!"), else None."""
+    from pokebot.pvp import plain_text
+    for side, labs in by_label.items():
+        for label, mon in labs.items():
+            ability = mon.get("ability")
+            if ability and (f"{label}'s {ability}" in line or line.startswith(f"{label} traced ")):
+                return {"side": side, "who": plain_text(mon.get("name") or label), "name": ability}
+    return None
+
+
 SUB_ON = re.compile(r"(?:put up a substitute|is protected by the decoy)")
 SUB_OFF = re.compile(r"'s substitute faded!")
 
@@ -374,6 +386,9 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step["kind"] = "move"
         if USED.search(line) and who:
             last_actor = who
+        shows = _ability_shown(line, by_label)              # "Gyarados's Intimidate ...": the games' ability banner
+        if shows and (not steps or steps[-1].get("ability") != shows):
+            step["ability"] = shows
         if fx:                                              # hazards / screens: they show up (or go) on this line
             where = fx_target(line, who or last_actor, labels)
             if where:

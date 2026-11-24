@@ -149,5 +149,10 @@ a = SC.animation(lines, mine, gen, "player", False, "en", party={"me": [mine], "
 assert a["start_fx"]["foe"]["rocks"] is False and a["steps"][1]["fx"] == {"foe": fx_end["foe"]}, a["steps"][1]
 assert a["steps"][3]["fx"] == {"foe": fx_end["foe"]} and a["steps"][5]["sub"] == {"me": True}
 assert a["start_sub"]["me"] is False
+# an ability at work gets the games' banner on its step (once for a run of lines about it)
+gya = run(build_pokemon("hariyama", level=50)); gya["side"] = "player"; gya["label"] = "Gyarados"; gya["ability"] = "Intimidate"
+a = SC.animation(["Go, Gyarados!", "Gyarados's Intimidate cuts Gengar's Attack!", "Gengar's Atk fell!"], gya, gen,
+                 "player", False, "en", party={"me": [gya], "foe": [gen]})
+assert a["steps"][1]["ability"] == {"side": "me", "who": "Hariyama", "name": "Intimidate"} and "ability" not in a["steps"][2]
 assert SC.art_png("rock1")[:4] == b"\x89PNG" and SC.art_png("nope") is None
 print("ACTIVITY SCENE TESTS PASSED")
