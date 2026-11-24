@@ -25,6 +25,7 @@ assert not T.Tunnel(token="").enabled and T.Tunnel(token="abc").enabled
 T.Tunnel(token="").start()                                                         # no token: nothing starts
 assert T.download_url("x86_64").endswith("cloudflared-linux-amd64")
 assert T.download_url("aarch64").endswith("cloudflared-linux-arm64") and T.download_url("sparc") is None
+assert T.download_url("AMD64", windows=True).endswith("cloudflared-windows-amd64.exe")      # Windows (platform.machine())
 secret = "s3cr3t-token"
 assert secret not in " ".join(T.command()) and T.command()[-2:] == ["--no-autoupdate", "run"]
 assert T.child_env(secret)["TUNNEL_TOKEN"] == secret

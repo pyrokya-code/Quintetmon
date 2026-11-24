@@ -192,8 +192,25 @@ async def install_requirements(timeout=300):
         LOGGER.warning("Update: pip install took longer than %ss, restarting anyway", timeout)
 
 
+RESTART_EXIT_CODE = 3      # Windows: tools/run_windows.bat starts the bot again when it exits
+
+
 def restart():
+    """Starts the new code. Linux / macOS: the process replaces itself. Windows can't do that cleanly (os.execv starts a
+    second process and the old one keeps the console), so the bot exits and tools/run_windows.bat starts it again."""
+    if os.name == "nt":
+        logging_flush()
+        os._exit(RESTART_EXIT_CODE)
     os.execv(sys.executable, [sys.executable, "-m", "pokebot"])
+
+
+def logging_flush():
+    import logging
+    for handler in logging.getLogger().handlers:
+        try:
+            handler.flush()
+        except Exception:
+            pass
 
 
 STARTUP_LIMIT = 90
