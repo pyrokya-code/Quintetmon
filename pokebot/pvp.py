@@ -64,10 +64,6 @@ def other_side(side_name):
     return "opp" if side_name == "player" else "player"
 
 
-def trainer_tag(user):
-    return user.display_name[:10]
-
-
 # ---- point of view ----------------------------------------------------------------------------------------
 # Each trainer reads the battle from their own side, so names can't be fixed text: a Pokemon's label is stored with an
 # invisible side mark, and pov_text() turns the log into "Gengar" for your own Pokemon and "Gengar (rival)" for the

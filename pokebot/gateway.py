@@ -15,6 +15,7 @@ from discord.ext import commands
 
 from pokebot.alerts import PlayButton
 from pokebot.bot import bot
+from pokebot.slash import PLAY_DESCRIPTION
 
 DISCORD_COMMANDS = {"play", "reload"}
 
@@ -40,7 +41,7 @@ if hasattr(bot, "add_check"):                 # (the test stand-in for discord.p
     bot.add_check(only_activity)
 
 
-@bot.hybrid_command(name="play", aliases=["activity"])
+@bot.hybrid_command(name="play", aliases=["activity", "jugar", "actividad"], description=PLAY_DESCRIPTION)
 async def play_cmd(ctx):
     """Opens Quintetmon (the Activity)."""
     if ctx.interaction is not None:

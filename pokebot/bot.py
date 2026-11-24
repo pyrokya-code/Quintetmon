@@ -10,7 +10,6 @@ from pokebot.i18n import install_hooks, remember_locale, use_ctx
 from pokebot.api import close_session, get_session
 from pokebot.checks import BusyError
 from pokebot.config import LOGGER, MESSAGE_CONTENT_INTENT, SLASH_SYNC
-from pokebot.helpcmd import PokeHelp, display_name
 
 
 class PokeBot(commands.AutoShardedBot):
@@ -28,11 +27,9 @@ class PokeBot(commands.AutoShardedBot):
             self.boss_spawner.start()
         if getattr(self, "daily_checker", None) is not None:
             self.daily_checker.start()
-        from pokebot.tunnel import Tunnel
         from pokebot.web import WebServer
-        self.web, self.tunnel = WebServer(), Tunnel()       # the Activity's web server, and the tunnel when configured
+        self.web = WebServer()                              # the Activity's web server
         await self.web.start()
-        self.tunnel.start()
         from pokebot.repairs import run_repairs
         self.loop.create_task(run_repairs())               # one-time data fixes, in the background
 
@@ -45,8 +42,6 @@ class PokeBot(commands.AutoShardedBot):
             self.boss_spawner.cancel()
         if getattr(self, "daily_checker", None) is not None:
             self.daily_checker.cancel()
-        if getattr(self, "tunnel", None) is not None:
-            await self.tunnel.stop()
         if getattr(self, "web", None) is not None:
             await self.web.stop()
         await close_session()
@@ -57,7 +52,7 @@ intents = discord.Intents.default()
 intents.message_content = MESSAGE_CONTENT_INTENT
 
 # "!" and "@Bot " both work as prefixes; the mention keeps text commands usable without the Message Content intent
-bot = PokeBot(command_prefix=commands.when_mentioned_or("!"), intents=intents, help_command=PokeHelp())
+bot = PokeBot(command_prefix=commands.when_mentioned_or("!"), intents=intents, help_command=None)
 
 install_hooks()                 # Spanish support: translate outgoing messages (see pokebot/i18n.py)
 
@@ -115,11 +110,10 @@ async def on_command_error(ctx, error):
     if isinstance(error, commands.CheckFailure):
         await ctx.send("You can't use that command.")
         return
-    help_name = display_name(ctx.command) if ctx.command else "help"
     if isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(f"Missing argument `{error.param.name}`. Try `!help {help_name}`.")
+        await ctx.send(f"Missing argument `{error.param.name}`.")
     elif isinstance(error, commands.UserInputError):
-        await ctx.send(f"Invalid input. Try `!help {help_name}`.")
+        await ctx.send("Invalid input.")
     else:
         LOGGER.error("Command %s failed", ctx.command, exc_info=getattr(error, "original", error))
         await ctx.send("Something went wrong. Please try again.")

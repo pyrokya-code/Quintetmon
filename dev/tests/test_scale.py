@@ -30,7 +30,7 @@ for i in range(rendering._FRAME_CACHE.maxsize + 10):
 assert len(rendering._FRAME_CACHE) == rendering._FRAME_CACHE.maxsize
 print("frame cache ok")
 
-# ---- slash commands: descriptions within Discord's 100 characters, Spanish names / texts from the translator ----
+# ---- slash commands: only /play is left, /jugar for Spanish Discord clients ----
 import asyncio
 from discord import app_commands
 from pokebot.database import init_db, db
@@ -38,30 +38,18 @@ init_db()
 import pokebot.app as app
 app.load_features()
 from pokebot.bot import bot
-from pokebot.slash import PokeTranslator, shorten, slash_description
-
-assert shorten("Browse your Storage Box: `!box [page]`. More text.") == "Browse your Storage Box"
-assert shorten("Pick your starter Pokemon, e.g. `!starter bulbasaur`. Run it") == "Pick your starter Pokemon"
-assert len(shorten("x" * 300)) == 100
-for c in bot.commands:
-    for lang in ("en", "es"):
-        d = slash_description(c, lang)
-        assert 1 <= len(d) <= 100 and "`" not in d, (c.name, lang, d)
-assert slash_description(bot.get_command("box"), "es") == "Explora tu Caja"
+from pokebot.slash import PokeTranslator
 
 class Ctx:                      # stand-in for discord's TranslationContext
     def __init__(self, where, data=None): self.location, self.data = where, data
 L = app_commands.TranslationContextLocation
 t = PokeTranslator()
 def run(coro): return asyncio.get_event_loop().run_until_complete(coro)
-box = bot.get_command("box")
-assert run(t.translate(app_commands.locale_str("box"), "es-ES", Ctx(L.command_name, box))) == "caja"
-assert run(t.translate(app_commands.locale_str("box"), "es-419", Ctx(L.command_name, box))) == "caja"
-assert run(t.translate(app_commands.locale_str("box"), "en-US", Ctx(L.command_name, box))) is None
-assert run(t.translate(app_commands.locale_str("evs"), "es-ES", Ctx(L.command_name, bot.get_command("evs")))) is None   # same name
-assert run(t.translate(app_commands.locale_str("slot"), "es-ES", Ctx(L.parameter_name))) == "espacio"
-assert run(t.translate(app_commands.locale_str("Party slot 1-6 (empty = your lead)"), "es-ES", Ctx(L.parameter_description))) \
-    == "Espacio del equipo 1-6 (vacío = tu líder)"
+play = bot.get_command("play")
+assert run(t.translate(app_commands.locale_str("play"), "es-ES", Ctx(L.command_name, play))) == "jugar"
+assert run(t.translate(app_commands.locale_str("play"), "es-419", Ctx(L.command_name, play))) == "jugar"
+assert run(t.translate(app_commands.locale_str("play"), "en-US", Ctx(L.command_name, play))) is None
+assert "Actividad" in run(t.translate(app_commands.locale_str("x"), "es-ES", Ctx(L.command_description, play)))
 print("slash ok")
 
 # ---- !release takes its slots as text now (slash commands can't take a variable number of options) ----

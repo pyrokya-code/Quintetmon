@@ -61,4 +61,13 @@ assert b.log == ["Gengar floats in the air with its Air Balloon!"], b.log
 s = SC.scene_json(Msg(b), 1, "en")
 assert s["foe"]["item"] == "Air Balloon"
 assert SC.background_png(2)[:4] == b"\x89PNG" and SC.background_png(99) is None
+
+# a ball thrown: the throw, the shakes (how many), then caught / broke free, so the browser can play the suspense
+a = SC.animation(["Ash threw a Great Ball!", "Shake... Shake... Shake... ", "Gotcha! Gengar was caught!"],
+                 me, nxt, "player", False, "en")
+assert [(st["kind"], st["target"], st.get("shakes")) for st in a["steps"]] == \
+    [("throw", "foe", None), ("shake", "foe", 3), ("caught", "foe", None)], a["steps"]
+a = SC.animation(["Ash threw a Poke Ball!", "Oh no! The Pokemon broke free instantly!", "Aww! Gengar broke free!"],
+                 me, nxt, "player", False, "en")
+assert [(st["kind"], st.get("shakes")) for st in a["steps"]] == [("throw", None), ("shake", 0), ("free", None)]
 print("ACTIVITY SCENE TESTS PASSED")

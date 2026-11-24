@@ -28,6 +28,12 @@ STAT = re.compile(r"'s (?:Atk|Def|SpA|SpD|Spe|Acc|Eva|accuracy|evasiveness|stats
 SWITCH = re.compile(r"(?:^Go, |^Come back, | sent out | withdrew | was dragged out!)")
 STATUS = re.compile(r" (?:was|is) (?:burned|paralyzed|poisoned|badly poisoned|frozen|put to sleep|fast asleep)|"
                     r" fell asleep| became confused")
+# a ball thrown at a wild Pokemon (wild_battle.throw_ball)
+THROW = re.compile(r" threw an? .+!\s*$")
+SHAKES = re.compile(r"^(?:Shake\.\.\. ?)+$")
+INSTANT_FREE = re.compile(r"broke free instantly!")
+CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
+BROKE_FREE = re.compile(r"^Aww! .+ broke free!")
 
 
 def _hex(color):
@@ -219,7 +225,15 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None):
         step = {"text": _text(shown[i], viewer_side, pvp, lang), "actor": who, "kind": None, "target": None,
                 "delta": {"me": 0, "foe": 0}}
         hit = ATTACK.search(line)
-        if SWITCH.search(line):
+        if THROW.search(line):
+            step.update(kind="throw", target="foe", actor=None)
+        elif SHAKES.match(line.strip()) or INSTANT_FREE.search(line):
+            step.update(kind="shake", target="foe", actor=None, shakes=line.count("Shake"))
+        elif CAUGHT.match(line):
+            step.update(kind="caught", target="foe", actor=None)
+        elif BROKE_FREE.match(line):
+            step.update(kind="free", target="foe", actor=None)
+        elif SWITCH.search(line):
             step.update(kind="switch", target=_switch_side(line, labels))
         elif hit and who:
             step.update(kind="attack", target=other)

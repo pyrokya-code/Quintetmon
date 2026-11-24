@@ -1,11 +1,8 @@
-"""Spanish aliases: command names and type names players may type (item names are English only). Accents and capitals never matter
-(normalize_name folds them), so `!caja`, `!CAJA` and `!cája` are the same word.
-
-Add more in COMMAND_ALIASES / TYPE_ALIASES - `apply_command_aliases(bot)` registers the command ones at startup
-and skips any alias that would clash with an existing command.
+"""Spanish names: of the commands (the bot's texts that still name one use the Spanish name, i18n.spanish_commands) and
+of the types (typed in searches, shown in Spanish). Accents and capitals never matter (normalize_name folds them).
 """
 
-# English command name -> Spanish aliases. The first one is the name Spanish players see in `!ayuda`
+# English command name -> Spanish names. The first one is the name Spanish texts use
 # (it may be the English name itself when that is what Spanish players say too, e.g. `!evs`, `!pokedex`).
 COMMAND_ALIASES = {
     "register": ["registrar", "registro", "inscribir"],
@@ -82,20 +79,3 @@ def type_name(english, lang):
     """A type's name in `lang`."""
     return TYPE_NAMES_ES.get(english, english) if lang == "es" else english
 
-
-def apply_command_aliases(bot):
-    """Registers the Spanish aliases on the bot's commands. Returns how many were added."""
-    from pokebot.api import normalize_name
-    added = 0
-    for name, aliases in COMMAND_ALIASES.items():
-        command = bot.get_command(name)
-        if command is None:
-            continue
-        for alias in aliases:
-            alias = normalize_name(alias)
-            if alias in bot.all_commands or alias == command.name:
-                continue
-            command.aliases = list(command.aliases) + [alias]
-            bot.all_commands[alias] = command
-            added += 1
-    return added

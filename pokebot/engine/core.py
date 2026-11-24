@@ -92,11 +92,6 @@ def def_ab(att, dfn):
     """Defender's ability as seen by the attacker (Mold Breaker, Mycelium Might & co. ignore it)."""
     return "" if (ab(att) in MOLD_BREAKERS or att.get("mm_active") or att.get("ability_breaker")) else ab(dfn)
 
-def ignores_immunity(att, dfn, move, mtype, field):
-    """True if the attacker's custom ability lets this move ignore type immunities."""
-    return bool(run_ability_hook("ignore_immunity", ab(att), att, dfn, move, mtype, field))
-
-
 def side_key(p):
     return "player" if p.get("side", "player") == "player" else "opp"
 

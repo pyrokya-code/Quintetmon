@@ -1,4 +1,4 @@
-# Generated/maintained with tools/compile_batch.py and tools/add_extra.py - English template -> Spanish template.
+# English template -> Spanish template (tools/extract_strings.py lists the ones still missing).
 TEMPLATES = {
     'Set the DISCORD_TOKEN environment variable before starting the bot.': 'Define la variable de entorno DISCORD_TOKEN antes de iniciar el bot.',
     'You need the **Manage Server** permission to use that command.': 'Necesitas el permiso **Administrar servidor** para usar ese comando.',
