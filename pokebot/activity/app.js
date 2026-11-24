@@ -76,7 +76,8 @@ const TEXT = {
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
-    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista",
+    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista",
+    rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
@@ -135,7 +136,8 @@ const TEXT = {
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
-    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready",
+    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready",
+    rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
   },
 };
 const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -250,7 +252,6 @@ async function showProfile() {
       <div class="card stat"><div class="k">${t("badges")}</div><div class="v">${me.badges}/${me.badges_total}</div><div class="muted">${t("wildCap")} ${me.wild_ceiling}</div></div>
       <div class="card stat"><div class="k">${t("species")}</div><div class="v">${me.counts.species}</div></div>
     </div>
-    <h2>${t("party")}</h2><div class="grid party" id="profile-party"><div class="muted">${t("loading")}</div></div>
     <div class="grid two" style="margin-top:16px">
       <div class="card"><div class="m">${t("settings")}</div>
         <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
@@ -260,7 +261,7 @@ async function showProfile() {
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
           <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div>
         <div class="m" style="margin-top:14px">${t("alerts")}</div><div class="muted" style="font-size:13px">${t("alertsDesc")}</div>
-        ${["legendary", "boss", "daily"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
+        ${["legendary", "boss", "daily", "rematch"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
       <div class="card" id="ranking"><div class="muted">${t("loading")}</div></div>
     </div>`;
@@ -274,10 +275,6 @@ async function showProfile() {
   };
   api("/api/ranking").then(renderRanking);
   $("#daily").onclick = async () => { await act("daily"); showProfile(); };
-  const { party } = await api("/api/party");
-  const el = $("#profile-party");
-  el.innerHTML = party.length ? party.map(monCard).join("") : `<div class="muted">${t("emptyParty")}</div>`;
-  bindMons(el);
 }
 
 async function showParty() {
@@ -449,7 +446,14 @@ async function showBadges() {
       <div class="card badge ${b.won ? "" : "off"}"><span class="dot" style="background:${b.won ? TYPE_COLORS[b.type] : "transparent"}"></span>
         <div><div style="font-weight:700">${esc(b.badge)}</div>
         <div class="muted" style="font-size:13px">${t("leader")}: ${esc(b.leader)} · ${esc(b.city)} · ${t("level")} ${b.level}</div>
-        <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : t("missing")}</div></div></div>`).join("")}</div>`;
+        <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : t("missing")}${rematchNote(b)}</div></div></div>`).join("")}</div>`;
+}
+
+// a won badge's rematch: " · Rematch ready" or " · Rematch in 5 hours"
+function rematchNote(b) {
+  if (!b.won || b.rematch_at == null) return "";
+  return b.rematch_at ? ` · <span class="dim">${t("rematchNext")} ${relTime(b.rematch_at)}</span>`
+                      : ` · <b class="ready">${t("rematchReady")}</b>`;
 }
 
 // ---------------------------------------------------------------------------------------------- pickers
@@ -576,6 +580,8 @@ async function showFight(menu = false) {
   const [{ party }, { types }, { badges }] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges")]);
   const leadSel = `<select id="lead"><option value="">${t("leadAuto")}</option>${party.map((p) =>
     `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
+  const readyGyms = badges.filter((b) => b.won && b.rematch_at === 0);
+  const pickGym = (readyGyms[0] || badges.find((b) => !b.won) || {}).key;      // a rematch that's ready, else the next badge
   const card = (id, title, desc, extra = "") => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
     <div class="row">${extra}<button class="btn primary" id="${id}">${t("start")}</button></div></div>`;
   $("#view").innerHTML = `
@@ -587,8 +593,11 @@ async function showFight(menu = false) {
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
       ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}
-      ${card("f-gym", t("gyms"), t("gymsDesc"), `<select id="leader">${badges.map((b) =>
-        `<option value="${b.key}">${esc(b.leader)} (${esc(b.type)}) · ${t("level")} ${b.level}${b.won ? " ✓" : ""}</option>`).join("")}</select>`)}
+      ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
+        ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
+        `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""}>${esc(b.leader)}
+          (${esc(b.type)}) · ${t("level")} ${b.level}${!b.won ? "" : b.rematch_at ? ` ✓ · ${t("rematchNext")} ${relTime(b.rematch_at)}`
+          : ` ✓ · ⚔ ${t("rematchReady")}`}</option>`).join("")}</select>`)}
     </div>`;
   const lead = () => $("#lead").value || null;
   const begin = async (command, args = {}) => {
@@ -1055,6 +1064,7 @@ function battleLogHtml(s) {
 // after it (the catch prompt, the next battle) waits for the animation instead of spoiling it.
 let animSeen = null, animTimer = null, animDone = null, animLater = [];
 // how long each kind of line stays on screen (ms): long enough for its animation and sound, no longer
+const LEAVE_MS = 450;                 // a Pokemon still standing leaves (shrinks away) before the next one comes in
 const STEP_WAIT = { attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
 // every timer a turn's playback starts: all cancelled together when it is skipped, ends or another one starts
 function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
@@ -1127,7 +1137,7 @@ function playScene(root, msg) {
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
   const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
-  const ANIMS = ["hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
+  const ANIMS = ["leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
   // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
   const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
@@ -1138,7 +1148,8 @@ function playScene(root, msg) {
     clearTimeout(animTimer);
     stopLater();                                         // a skip: nothing of the turn may still move afterwards
     sceneEl.querySelectorAll(".abil.show").forEach((el) => { clearTimeout(el._hide); el.classList.remove("show"); });
-    ["me", "foe"].forEach((side) => { if (cur[side] !== s[side]) show(side, s[side], false); });
+    ["me", "foe"].forEach((side) => { const el = spr(side); if (el) el.classList.remove("leave");
+                                      if (cur[side] !== s[side]) show(side, s[side], false); });
     ["me", "foe"].forEach((side) => { if (s.fx) setFx(sceneEl, side, s.fx[side], false); setSub(sceneEl, side, !!s[side].sub, false); });
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
@@ -1170,11 +1181,18 @@ function playScene(root, msg) {
       animTimer = setTimeout(step, 900);
       return;
     }
+    let swap = 0;                                           // how long the one going out takes to leave
     if (st.kind === "switch" && st.target) {
       // a line that brings a Pokemon in carries it (even one that faints next); "withdrew" / "Come back" lines bring
       // nobody in and change nothing (only scenes from before steps carried a Pokemon fall back to the final one)
-      if (st.mon) show(st.target, st.mon, true);
-      else if (!withMons && cur[st.target] !== s[st.target]) show(st.target, s[st.target], true);
+      const incoming = st.mon || (!withMons && cur[st.target] !== s[st.target] ? s[st.target] : null);
+      if (incoming) {
+        const el = spr(st.target), side = st.target;
+        if (el && !el.classList.contains("faint") && !el.classList.contains("absorbed")) {
+          restart(el, "leave"); sfx.play("click"); swap = LEAVE_MS;   // still standing (Roar, Dragon Tail, U-turn...)
+        }
+        later(() => { if (el) el.classList.remove("leave"); show(side, incoming, true); sfx.play("open"); }, swap);
+      }
     }
     box.innerHTML = fmt(st.text);
     box.classList.remove("hidden");
@@ -1211,9 +1229,9 @@ function playScene(root, msg) {
       later(() => { if (ball) { ball.remove(); ball = null; } }, 400);
       wait = 1100;
     }
-    later(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : 60);
+    later(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : swap + 60);
     i += 1;
-    animTimer = setTimeout(step, wait);
+    animTimer = setTimeout(step, wait + swap);
   };
   sceneEl.onclick = () => { if (sceneEl.classList.contains("playing")) finish(); };
   sceneEl.title = t("skip");

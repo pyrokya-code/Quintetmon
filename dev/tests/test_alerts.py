@@ -15,11 +15,11 @@ sent = []
 async def fake_send(uid, title, text): sent.append((uid, title)); return True
 AL.send_alert, AL.DM_PAUSE = fake_send, 0
 
-assert AL.prefs(1) == {"legendary": False, "boss": False, "daily": False}          # off by default
+assert AL.prefs(1) == {"legendary": False, "boss": False, "daily": False, "rematch": False}          # off by default
 ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "legendary", "on"))
 assert AL.prefs(1)["legendary"] and "now **on**" in ctx.replies[0]
 assert run(run_action(2, "alerts", {"kind": "boss", "on": True}, "en"))[0] == 200   # the Activity's toggle
-assert AL.prefs(2) == {"legendary": False, "boss": True, "daily": False}
+assert AL.prefs(2) == {"legendary": False, "boss": True, "daily": False, "rematch": False}
 ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "nonsense", "on")); assert "Usage" in ctx.replies[0]
 
 # legendary: once per window, only to who asked
@@ -43,7 +43,30 @@ assert run(AL.check_daily(now)) == 0                                           #
 assert run(AL.check_daily(now + 23 * 3600)) == 1 and sent == [(3, "Your daily reward is ready!")]
 assert run(AL.check_daily(now + 24 * 3600)) == 0                               # once per claim
 ctx = CapturedCtx(3, "C"); run(AL.alerts_cmd.callback(ctx, "all", "off"))
-assert AL.prefs(3) == {"legendary": False, "boss": False, "daily": False}
+assert AL.prefs(3) == {"legendary": False, "boss": False, "daily": False, "rematch": False}
+
+# rematch: one DM per player listing the leaders ready again, once per rematch fought; ones already waiting when it
+# was switched on aren't announced; giving a rematch back (the fight never started) doesn't announce it again
+from pokebot import gyms as G
+with db() as c:
+    c.execute("INSERT INTO gym_badges (user_id, gym_key, earned_at) VALUES (4, 'brock', 0), (4, 'misty', 0), (4, 'erika', 0)")
+    c.execute("INSERT INTO gym_rematches (user_id, gym_key, last_at) VALUES (4, 'brock', ?)", (now - 90000,))
+AL.set_pref(4, "rematch", True)
+sent.clear(); assert run(AL.check_rematches(now)) == 0                          # brock was waiting already
+G.claim_rematch(4, "misty", now - 3600); G.claim_rematch(4, "erika", now - 1800)
+assert G.rematches_of(4, now) == {"brock": 0, "misty": now - 3600 + G.REMATCH_COOLDOWN, "erika": now - 1800 + G.REMATCH_COOLDOWN}
+assert run(AL.check_rematches(now)) == 0
+assert run(AL.check_rematches(now + G.REMATCH_COOLDOWN)) == 1 and sent == [(4, "A gym rematch is ready!")]
+assert run(AL.check_rematches(now + G.REMATCH_COOLDOWN)) == 0                   # once
+prev = G.claim_rematch(4, "brock", now + G.REMATCH_COOLDOWN); G.give_rematch_back(4, "brock", prev)
+assert run(AL.check_rematches(now + 3 * G.REMATCH_COOLDOWN)) == 0 and G.rematches_of(4, now)["brock"] == 0
+assert G.claim_rematch(4, "misty", now + G.REMATCH_COOLDOWN)                       # fought again -> due again later
+assert run(AL.check_rematches(now + 3 * G.REMATCH_COOLDOWN)) == 1
+AL.set_pref(5, "rematch", False)
+with db() as c:
+    c.execute("INSERT INTO gym_rematches (user_id, gym_key, last_at) VALUES (5, 'brock', 0)")
+assert run(AL.check_rematches(now)) == 0                                       # switched off: nothing
+assert run(run_action(5, "alerts", {"kind": "rematch", "on": True}, "en"))[0] == 200 and AL.prefs(5)["rematch"]
 
 # two alerts at once: Discord says "too fast" -> the DM waits and goes out anyway (one queue for every alert DM)
 import importlib, discord

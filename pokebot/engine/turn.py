@@ -81,12 +81,13 @@ def apply_end_of_turn_effects(p, foe, log, field):
             heal_hp(p, s["wish"][1], log, f"{who}'s wish came true!")
     if p["current_hp"] > 0 and (p["ingrain"] or p["aqua_ring"]):
         heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who} restored a little HP!")
-    if p["current_hp"] > 0 and p["seeded"]:
-        amount = max(1, p["max_hp"] // 8)
-        if not mg:
-            lose_hp(p, amount, log, f"{who}'s health is sapped by Leech Seed!")
-            if foe["current_hp"] > 0:
-                heal_hp(foe, amount, log)
+    if p["current_hp"] > 0 and p["seeded"] and foe["current_hp"] > 0 and not mg:   # nobody across: nothing to feed
+        amount = min(max(1, p["max_hp"] // 8), p["current_hp"])
+        lose_hp(p, amount, log, f"{who}'s health is sapped by Leech Seed!")
+        if hab == "liquid-ooze":
+            lose_hp(foe, amount, log, f"{foe['label']} sucked up liquid ooze!")
+        else:
+            heal_hp(foe, amount, log, f"{foe['label']} absorbed the sapped HP!")
     if p["current_hp"] > 0 and p.get("cursed") and not mg:
         lose_hp(p, max(1, p["max_hp"] // 4), log, f"{who} is afflicted by the curse!")
     if p["current_hp"] > 0 and p.get("nightmare"):

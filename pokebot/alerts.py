@@ -1,5 +1,5 @@
 """Alerts by DM, each one switched on by the player (all off by default): a new legendary window, a world boss, the
-daily reward ready again. The Activity's Profile has the switches (and `!alerts`); every DM has a Play button that
+daily reward ready again, a gym rematch ready again. The Activity's Profile has the switches (and `!alerts`); every DM has a Play button that
 opens the Activity.
 
 DMs go out one at a time (DM_PAUSE between them) so a big list never runs into Discord's limits; a player whose DMs
@@ -19,14 +19,14 @@ from pokebot.config import LOGGER
 from pokebot.database import db, disk_get, disk_set
 from pokebot.i18n import use_user
 
-KINDS = ("legendary", "boss", "daily")
+KINDS = ("legendary", "boss", "daily", "rematch")
 DM_PAUSE = 1.0
 PLAY_ID = "quintetmon:play"
 
 
 def prefs(user_id):
     with db() as conn:
-        row = conn.execute("SELECT legendary, boss, daily FROM alerts WHERE user_id = ?", (user_id,)).fetchone()
+        row = conn.execute(f"SELECT {', '.join(KINDS)} FROM alerts WHERE user_id = ?", (user_id,)).fetchone()
     return {k: bool(row[k]) if row else False for k in KINDS}
 
 
@@ -39,6 +39,8 @@ def set_pref(user_id, kind, on):
         if kind == "daily" and on:              # don't announce a reward that was already waiting before switching on
             row = conn.execute("SELECT last_claim FROM daily_claims WHERE user_id = ?", (user_id,)).fetchone()
             conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"] if row else -1, user_id))
+        if kind == "rematch" and on:            # same: the rematches already waiting aren't announced
+            conn.execute("UPDATE gym_rematches SET alerted = 1 WHERE user_id = ?", (user_id,))
 
 
 def subscribers(kind):
@@ -156,12 +158,39 @@ async def check_daily(now=None):
     return len(due)
 
 
+async def check_rematches(now=None):
+    """DMs the players whose gym rematches are ready again: one DM per player listing the leaders, once per rematch
+    fought (claim_rematch writes a fresh row, so it's due again after the next fight)."""
+    from pokebot.gyms import GYMS, REMATCH_COOLDOWN
+    now = int(now if now is not None else time.time())
+    with db() as conn:
+        due = conn.execute(
+            "SELECT g.user_id, g.gym_key FROM gym_rematches g JOIN alerts a ON a.user_id = g.user_id "
+            "WHERE a.rematch = 1 AND g.last_at + ? <= ? AND COALESCE(g.alerted, 0) = 0",
+            (REMATCH_COOLDOWN, now)).fetchall()
+        for row in due:                                   # mark first: never sent twice
+            conn.execute("UPDATE gym_rematches SET alerted = 1 WHERE user_id = ? AND gym_key = ?",
+                         (row["user_id"], row["gym_key"]))
+    by_user = {}
+    for row in due:
+        if row["gym_key"] in GYMS:
+            by_user.setdefault(row["user_id"], []).append(GYMS[row["gym_key"]]["name"])
+    for user_id, leaders in by_user.items():
+        await send_alert(user_id, "A gym rematch is ready!",
+                         f"Ready again: **{', '.join(leaders)}**. Fight them in the Activity (Battle > Gyms).")
+    return len(by_user)
+
+
 @tasks.loop(minutes=5)
 async def daily_checker():
     try:
         await check_daily()
     except Exception as e:
         LOGGER.error("Daily alert check failed", exc_info=e)
+    try:
+        await check_rematches()
+    except Exception as e:
+        LOGGER.error("Rematch alert check failed", exc_info=e)
 
 
 @daily_checker.before_loop
@@ -176,16 +205,16 @@ bot.daily_checker = daily_checker
 @bot.hybrid_command(name="alerts", aliases=["notifications"])
 async def alerts_cmd(ctx, kind: str = None, mode: str = None):
     """DM alerts, each one on or off: `!alerts` shows them, `!alerts legendary on`, `!alerts boss off`,
-    `!alerts daily on`, `!alerts all off`."""
+    `!alerts daily on`, `!alerts rematch on`, `!alerts all off`."""
     current = prefs(ctx.author.id)
     kind = (kind or "").lower()
     if not kind:
         lines = [f"**{k.title()}**: {'on' if current[k] else 'off'}" for k in KINDS]
-        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|all> <on|off>`.")
+        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|rematch|all> <on|off>`.")
         return
     kinds = KINDS if kind == "all" else (kind,)
     if kind != "all" and kind not in KINDS or (mode or "").lower() not in ("on", "off"):
-        await ctx.send("Usage: `!alerts <legendary|boss|daily|all> <on|off>`.")
+        await ctx.send("Usage: `!alerts <legendary|boss|daily|rematch|all> <on|off>`.")
         return
     for k in kinds:
         set_pref(ctx.author.id, k, mode.lower() == "on")

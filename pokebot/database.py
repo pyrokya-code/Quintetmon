@@ -127,12 +127,13 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS gym_badges (
         user_id INTEGER NOT NULL, gym_key TEXT NOT NULL, earned_at INTEGER NOT NULL, PRIMARY KEY (user_id, gym_key))""",
     """CREATE TABLE IF NOT EXISTS gym_rematches (
-        user_id INTEGER NOT NULL, gym_key TEXT NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, gym_key))""",
+        user_id INTEGER NOT NULL, gym_key TEXT NOT NULL, last_at INTEGER NOT NULL, alerted INTEGER DEFAULT 0,
+        PRIMARY KEY (user_id, gym_key))""",
     """CREATE TABLE IF NOT EXISTS daily_claims (
         user_id INTEGER PRIMARY KEY, last_claim INTEGER NOT NULL, legend_id INTEGER, legend_status TEXT, total INTEGER DEFAULT 0)""",
     """CREATE TABLE IF NOT EXISTS alerts (
         user_id INTEGER PRIMARY KEY, legendary INTEGER DEFAULT 0, boss INTEGER DEFAULT 0, daily INTEGER DEFAULT 0,
-        daily_sent_for INTEGER DEFAULT 0)""",
+        daily_sent_for INTEGER DEFAULT 0, rematch INTEGER DEFAULT 0)""",
     "CREATE TABLE IF NOT EXISTS loot_pity (user_id INTEGER PRIMARY KEY, since_rare INTEGER DEFAULT 0, since_epic INTEGER DEFAULT 0)",
     """CREATE TABLE IF NOT EXISTS market_listings (
         id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id INTEGER NOT NULL, item_slug TEXT NOT NULL, quantity INTEGER NOT NULL,
@@ -147,6 +148,8 @@ OTHER_SCHEMAS = (
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT"},
+    "alerts": {"rematch": "INTEGER DEFAULT 0"},
+    "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
 }
 
 

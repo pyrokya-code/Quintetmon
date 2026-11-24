@@ -175,4 +175,19 @@ a, b, f = fresh(); a["ability"], b["ability"] = "Static", "Guts"
 H["skill-swap"](a, b, M, log, f); reset_volatile(a); reset_volatile(b)
 assert H["skill-swap"](a, b, M, log, f) and ab(a) == "guts"
 reset_volatile(a); assert ab(a) == "static"
+# Leech Seed: the seeder gets the HP (with its own line), Liquid Ooze hurts it instead, nothing when nobody is across
+from pokebot.engine.turn import apply_end_of_turn_effects
+a, b = run(mon("pikachu", ["tackle"], "player")), run(mon("hariyama", ["tackle"], "opp"))
+b["seeded"], a["current_hp"] = True, 50
+f = new_field([a], b); log = []
+apply_end_of_turn_effects(b, a, log, f)
+gain = max(1, b["max_hp"] // 8)
+assert b["current_hp"] == b["max_hp"] - gain and a["current_hp"] == 50 + gain, log
+assert any("absorbed the sapped HP" in l for l in log), log
+b["current_hp"], a["current_hp"], b["ability"], log = b["max_hp"], 0, b["ability"], []
+apply_end_of_turn_effects(b, a, log, f)
+assert b["current_hp"] == b["max_hp"] and not log, log                 # the seeder fainted: no drain at all
+a["current_hp"], b["ability"], log = 100, "liquid-ooze", []
+apply_end_of_turn_effects(b, a, log, f)
+assert a["current_hp"] == 100 - gain and any("liquid ooze" in l for l in log), log
 print("UNIQUE MOVES TESTS PASSED")
