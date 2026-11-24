@@ -44,4 +44,20 @@ assert run(AL.check_daily(now + 23 * 3600)) == 1 and sent == [(3, "Your daily re
 assert run(AL.check_daily(now + 24 * 3600)) == 0                               # once per claim
 ctx = CapturedCtx(3, "C"); run(AL.alerts_cmd.callback(ctx, "all", "off"))
 assert AL.prefs(3) == {"legendary": False, "boss": False, "daily": False}
+
+# two alerts at once: Discord says "too fast" -> the DM waits and goes out anyway (one queue for every alert DM)
+import importlib, discord
+AL2 = importlib.reload(AL)                                       # the real send_alert again
+AL2.DM_PAUSE, AL2.TOO_FAST_WAIT = 0, (0, 0)
+tries = []
+class TooFast(discord.HTTPException):
+    code = 40003
+class User:
+    async def send(self, **kw):
+        tries.append(1)
+        if len(tries) == 1:
+            raise TooFast()
+from pokebot.bot import bot as _bot
+_bot.get_user = lambda uid: User()
+assert run(AL2.send_alert(1, "t", "x")) and len(tries) == 2
 print("ALERTS TESTS PASSED")

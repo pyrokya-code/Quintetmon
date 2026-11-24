@@ -53,9 +53,27 @@ def load_features():
     prune_slash(bot)                      # ...but only /play and the admin ones are left: the game is the Activity
 
 
+def no_quick_edit():
+    """Windows: turns the console's QuickEdit mode off. With it on, a click in the bot's window starts selecting text
+    and PAUSES the bot (no Discord, no Activity) until a key is pressed. Does nothing elsewhere or without a console."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-10)                  # the console's input
+        mode = ctypes.c_uint32()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            ENABLE_QUICK_EDIT_MODE, ENABLE_EXTENDED_FLAGS = 0x0040, 0x0080
+            kernel32.SetConsoleMode(handle, (mode.value & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS)
+    except Exception:
+        pass
+
+
 def main():
     if not TOKEN:
         raise SystemExit("Set the DISCORD_TOKEN environment variable before starting the bot.")
+    no_quick_edit()                       # Windows: a click in the console window must never pause the bot
     from pokebot.updater import update_at_startup
     update_at_startup()                   # the latest code from GitHub first: restarting the bot is enough to update it
     from pokebot.backup import restore_pending
