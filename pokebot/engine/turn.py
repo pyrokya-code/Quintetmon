@@ -87,6 +87,8 @@ def apply_end_of_turn_effects(p, foe, log, field):
             lose_hp(p, amount, log, f"{who}'s health is sapped by Leech Seed!")
             if foe["current_hp"] > 0:
                 heal_hp(foe, amount, log)
+    if p["current_hp"] > 0 and p.get("cursed") and not mg:
+        lose_hp(p, max(1, p["max_hp"] // 4), log, f"{who} is afflicted by the curse!")
     release_stale_traps(p, foe)                      # its trapper switched out or fainted: no more Magma Storm
     if p["current_hp"] > 0 and p["trapped_turns"] > 0:
         p["trapped_turns"] -= 1
@@ -264,7 +266,12 @@ def play_turn(player, opp, p_move, o_move, log, field):
         if side_key(second_p) in pivoted:     # Emergency Exit / Wimp Out: leaves before it can move
             field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None
             return
-        execute_move(second_p, first_p, second_m, log, field)
+        if first_p["current_hp"] <= 0 and second_m and (second_m.get("class") != "status"
+                                                         or second_m.get("target") == "target"):
+            # the first mover fainted by itself (Memento, Explosion, Healing Wish): nothing left to aim at
+            log.append(f"{second_p['label']} used {second_m['name']}... but there was no target!")
+        else:
+            execute_move(second_p, first_p, second_m, log, field)
     if ev & STOP_EVENTS:
         field_end_of_turn(field, log)
         return

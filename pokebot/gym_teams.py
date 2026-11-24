@@ -34,14 +34,14 @@ Adamant Nature
 - Aqua Jet
 - Swords Dance
 
-Omastar @ Focus Sash
+Omastar @ White Herb
 Ability: Shell Armor
 EVs: 252 SpA / 4 SpD / 252 Spe
 Modest Nature
-- Stealth Rock
+- Shell Smash
 - Hydro Pump
+- Ancient Power
 - Ice Beam
-- Earth Power
 
 Aerodactyl @ Choice Band
 Ability: Unnerve
@@ -513,7 +513,7 @@ Adamant Nature
 - Gunk Shot
 - Knock Off
 - Shadow Sneak
-- Drain Punch
+- Curse
 
 Venomoth @ Life Orb
 Ability: Tinted Lens
@@ -902,7 +902,7 @@ Jolly Nature
 - Earthquake
 - Stone Edge
 - Sucker Punch
-- Swords Dance
+- Memento
 
 Marowak @ Thick Club
 Ability: Rock Head

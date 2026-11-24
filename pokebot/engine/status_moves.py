@@ -225,6 +225,33 @@ def _h_belly_drum(att, dfn, move, log, field):
     return True
 
 
+def _h_curse(att, dfn, move, log, field):
+    """Curse: a Ghost (its current types) pays half its max HP to curse the foe (1/4 of its max HP every turn until it
+    switches out); anyone else gets +1 Attack, +1 Defense and -1 Speed."""
+    if "Ghost" not in att["types"]:
+        st = att["stat_stages"]
+        if st["atk"] >= 6 and st["def"] >= 6 and st["spe"] <= -6:
+            return False
+        change_stages(att, att, [{"stat": "atk", "change": 1}, {"stat": "def", "change": 1},
+                                 {"stat": "spe", "change": -1}], log, field)
+        return True
+    if dfn["current_hp"] <= 0 or dfn.get("cursed") or dfn.get("protected"):
+        return False
+    att["current_hp"] = max(0, att["current_hp"] - att["max_hp"] // 2)
+    dfn["cursed"] = True
+    log.append(f"{att['label']} cut its own HP and laid a curse on {dfn['label']}!")
+    return True
+
+
+def _h_memento(att, dfn, move, log, field):
+    """Memento: the user faints and the foe's Attack and Sp. Atk drop by 2."""
+    if dfn["current_hp"] <= 0 or dfn.get("protected"):
+        return False
+    change_stages(att, dfn, [{"stat": "atk", "change": -2}, {"stat": "spa", "change": -2}], log, field)
+    att["current_hp"] = 0                    # the faint itself is announced by the turn, like Healing Wish's
+    return True
+
+
 def _h_flag(flag, text):
     def handler(att, dfn, move, log, field):
         if att[flag]:
@@ -439,6 +466,7 @@ STATUS_HANDLERS = {
     "pain-split": _h_pain_split, "haze": _h_haze, "wish": _h_wish, "cure-team": _h_cure_team,
     "teleport": _h_teleport, "baton-pass": _h_baton_pass, "celebrate": _h_celebrate,
     "gravity": _h_gravity, "trick": _h_trick, "strength-sap": _h_strength_sap, "healing-wish": _h_healing_wish, "court-change": _h_court_change,
+    "curse": _h_curse, "memento": _h_memento,
 }
 
 

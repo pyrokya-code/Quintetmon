@@ -119,6 +119,12 @@ def ai_score(att, dfn, move, field):
             return 45 if hp > 0.6 and att["stat_stages"]["atk"] < 3 else 0
         if kind == "protect":
             return 25 if att.get("protect_count", 0) == 0 else 0
+        if kind == "curse":                     # a Ghost's curse costs half its HP; anyone else's is a slow setup
+            if "Ghost" in att["types"]:
+                return 30 if hp > 0.6 and not dfn.get("cursed") else 0
+            return 40 if att["stat_stages"]["atk"] < 2 else 0
+        if kind == "memento":                   # a parting gift when it is about to go down anyway
+            return 45 if hp < 0.3 else 0
         if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards", "heal-target"):     # heal-target: it would heal the foe
             return 0
         return _AI_SCORES.get(kind, 10)
