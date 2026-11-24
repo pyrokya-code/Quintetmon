@@ -15,12 +15,13 @@ ITEM_CATEGORIES = {
 }
 
 
-# Balls: "bonus" multiplies the catch-rate formula the same way the games' ball bonus does. The Catch button lets the
-# trainer pick the ball. The plain Poke Ball is infinite and free (never consumed, never sold), so it is NOT part of
-# ITEMS; the others drop in battles (loot.py) and are used up on every throw.
-FREE_BALL = "poke-ball"
-FREE_BALL_INFO = {"name": "Poke Ball", "bonus": 1.0, "desc": "A basic ball. x1 catch rate. Infinite."}
+# Balls: "bonus" multiplies the catch-rate formula the same way the games' ball bonus does. Every ball is used up on
+# each throw; they drop in battles in packs (loot.py), the daily reward gives Poke Balls and new trainers start with
+# STARTER_BALLS. The Catch button throws a plain Poke Ball (or the next ball up when there are none left).
+BASIC_BALL = "poke-ball"
+STARTER_BALLS = 10
 BALL_ITEMS = {
+    "poke-ball":   {"name": "Poke Ball",   "price": 200,   "bonus": 1.0, "desc": "A basic ball. x1 catch rate."},
     "great-ball":  {"name": "Great Ball",  "price": 600,   "bonus": 1.5, "desc": "A good ball. x1.5 catch rate."},
     "ultra-ball":  {"name": "Ultra Ball",  "price": 1200,  "bonus": 2.0, "desc": "A great ball. x2 catch rate."},
     "master-ball": {"name": "Master Ball", "price": 50000, "bonus": 255.0, "desc": "Catches anything, guaranteed."},
@@ -289,12 +290,35 @@ def remove_item(conn, user_id, slug, qty=1):
 
 
 def ball_info(slug):
-    """Name / bonus / description of any ball a trainer can throw (the free Poke Ball included), or None."""
-    return FREE_BALL_INFO if slug == FREE_BALL else BALL_ITEMS.get(slug)
+    """Name / bonus / description of a ball, or None."""
+    return BALL_ITEMS.get(slug)
 
 
 def ball_choices(user_id):
-    """[(slug, quantity or None)] of the balls the trainer can throw right now: the infinite Poke Ball first (None = infinite),
-    then every shop ball they own."""
+    """[(slug, quantity)] of the balls the trainer owns, weakest first."""
     inv = get_inventory(user_id)
-    return [(FREE_BALL, None)] + [(s, inv[s]) for s in BALL_ITEMS if inv.get(s, 0) > 0]
+    return [(s, inv[s]) for s in BALL_ITEMS if inv.get(s, 0) > 0]
+
+
+def catch_ball(user_id):
+    """The ball the Catch button throws: a plain Poke Ball, else the next one up (never a Master Ball by itself)."""
+    return next((s for s, _ in ball_choices(user_id) if s != "master-ball"), None)
+
+
+def give_starter_balls(conn, user_id):
+    add_item(conn, user_id, BASIC_BALL, STARTER_BALLS)
+
+
+def grant_starter_balls_once():
+    """When the infinite Poke Ball went away: every trainer who registered before gets the starter Poke Balls, once.
+    Returns how many trainers got them (0 after the first time)."""
+    from pokebot.database import disk_get, disk_set
+    done, _ = disk_get("items:starter_balls_granted")
+    if done:
+        return 0
+    with db() as conn:
+        users = [r["user_id"] for r in conn.execute("SELECT user_id FROM trainers")]
+        for uid in users:
+            give_starter_balls(conn, uid)
+    disk_set("items:starter_balls_granted", 1)
+    return len(users)

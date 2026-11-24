@@ -11,9 +11,9 @@ from pokebot.items import ITEMS, add_item, get_inventory
 
 # ---- every item but the custom Mega Stone has exactly one rarity -------------------------------------------------------
 all_slugs = [s for pool in L.POOLS.values() for s in pool]
-assert len(all_slugs) == len(set(all_slugs)) == 226, (len(all_slugs), len(set(all_slugs)))
+assert len(all_slugs) == len(set(all_slugs)) == 227, (len(all_slugs), len(set(all_slugs)))
 assert set(all_slugs) == set(ITEMS) - {"zuper-ampharosite"}, set(ITEMS) ^ set(all_slugs)
-assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 32, "uncommon": 70, "rare": 79, "epic": 28, "legendary": 17}
+assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 33, "uncommon": 70, "rare": 79, "epic": 28, "legendary": 17}
 assert L.RARITY["leftovers"] == "epic" and L.RARITY["gengarite"] == "legendary" and L.RARITY["audinite"] == "uncommon"
 assert L.RARITY["jolly-mint"] == "uncommon" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["gold-bottle-cap"] == "legendary"
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"
@@ -30,10 +30,10 @@ rng = random.Random(1)
 drops = [L.roll(1, "wild", rng=rng) for _ in range(2000)]
 got = [d for d in drops if d]
 assert 900 < len(got) < 1100, len(got)                                # about half of the wins
-assert sum(get_inventory(1).values()) == len(got)
+assert sum(get_inventory(1).values()) == sum(q for _, _, q in got)
 # bad luck: never 15 rolls in a row without a rare or better
 streak, worst = 0, 0
-for slug, tier in got:
+for slug, tier, _qty in got:
     streak = 0 if L.RARITIES.index(tier) >= 2 else streak + 1
     worst = max(worst, streak)
 assert worst < L.PITY_RARE, worst
@@ -41,12 +41,22 @@ assert L.pick_rarity({"common": 100}, since_rare=14) == "rare" and L.pick_rarity
 assert L.pick_rarity({"common": 100}, since_rare=3) == "common"
 # a gym always drops, never common; a themed roll favours its type
 gym = [L.roll(2, "gym", theme="Fire", rng=rng) for _ in range(300)]
-assert all(gym) and all(t != "common" for _, t in gym)
-fire = sum(1 for s, _ in gym if L.ITEM_TYPES.get(s) == "Fire")
+assert all(gym) and all(t != "common" for _, t, _ in gym)
+fire = sum(1 for s, _, _ in gym if L.ITEM_TYPES.get(s) == "Fire")
 assert fire > 60, fire
-assert all(t in ("epic", "legendary") for _, t in (L.roll(2, "boss", rng=rng) for _ in range(50)))
+assert all(t in ("epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng) for _ in range(50)))
 assert L.trail_type("Fire Trail") == "Fire" and L.trail_type("Wild Area") is None and L.trail_type(None) is None
-assert L.drop_line(("leftovers", "epic")) == "Item found: **Leftovers** (Epic)!"
+assert L.drop_line(("leftovers", "epic", 1)) == "Item found: **Leftovers** (Epic)!"
+assert L.drop_line(("ultra-ball", "uncommon", 7)) == "Item found: **Ultra Ball x7** (Uncommon)!"
+# balls come in packs of 5-10, the Master Ball alone; Poke Balls can be sold
+for _ in range(200):
+    d = L.roll(2, "wild", rng=rng)
+    if d and d[0] in L.BALL_PACKS:
+        assert 5 <= d[2] <= 10, d
+    elif d:
+        assert d[2] == 1, d
+with db() as c: add_item(c, 2, "poke-ball", 5)
+assert M.sellable("poke-ball") and M.sellable("master-ball")
 print("rolls ok")
 
 # ---- the market ------------------------------------------------------------------------------------------------------
@@ -56,8 +66,7 @@ with db() as c:
     add_item(c, 1, "jolly-mint", 1)
 for bad in (lambda: M.create_listing(1, "leftovers", 5, 100),            # more than owned
             lambda: M.create_listing(1, "leftovers", 1, 0),              # free
-            lambda: M.create_listing(1, "zuper-ampharosite", 1, 10),     # not sellable
-            lambda: M.create_listing(1, "poke-ball", 1, 10)):
+            lambda: M.create_listing(1, "zuper-ampharosite", 1, 10)):     # not sellable
     try:
         bad(); raise AssertionError("should be refused")
     except M.MarketError:

@@ -64,6 +64,10 @@ async def main():
     view.build_components()
     labels = [i.label for i in view.children]
     assert "Bag" not in labels and "Catch" in labels, labels
+    from pokebot.items import add_item
+    inter = FakeInteraction(user); await view.catch_callback(inter)
+    assert not view.over, "no Poke Balls: nothing is thrown"
+    with db() as c: add_item(c, 55, "poke-ball", 3)
     inter = FakeInteraction(user); await view.catch_callback(inter)
     assert view.over and any("Gotcha" in l for l in view.log), view.log
     assert any("gained" in l and "EXP" in l for l in view.log), view.log

@@ -3,6 +3,7 @@ battles and exploring, gyms, the world boss) and from other players (the market,
 
   common -> uncommon -> rare -> epic -> legendary
 
+Poke, Great and Ultra Balls drop as a pack of 5-10 (a Master Ball alone).
 Wild battles and exploring drop an item half the time (an epic one in 50 drops, a legendary one in 100). Each
 source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
@@ -44,7 +45,7 @@ TOP_COMPETITIVE = ("leftovers", "life-orb", "choice-band", "choice-specs", "choi
                    "focus-sash", "assault-vest", "rocky-helmet")
 
 POOLS = {
-    "common": ("great-ball", "oran-berry", "sitrus-berry", "lum-berry", *TYPE_RESIST_BERRIES, *TERRAIN_SEEDS,
+    "common": ("poke-ball", "great-ball", "oran-berry", "sitrus-berry", "lum-berry", *TYPE_RESIST_BERRIES, *TERRAIN_SEEDS,
                "mental-herb", "power-herb", "white-herb", "eject-button", "red-card", "air-balloon"),
     "uncommon": ("ultra-ball", *TERA_SHARDS, *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON),
     "rare": ("damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender",
@@ -80,6 +81,8 @@ SOURCES = {
 }
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type
+BALL_PACKS = {"poke-ball", "great-ball", "ultra-ball"}      # these drop as a pack of 5-10 (the Master Ball alone)
+PACK_SIZE = (5, 10)
 
 
 def _pity(conn, user_id):
@@ -109,7 +112,7 @@ def pick_item(tier, theme=None, rng=random):
 
 def roll(user_id, source, theme=None, rng=random):
     """Maybe drops an item for this trainer from `source` ("wild", "gym", "boss"): adds it to the bag and returns
-    (slug, rarity), or None when there was no roll."""
+    (slug, rarity, quantity), or None when there was no roll. Balls come in packs (BALL_PACKS)."""
     chance, weights = SOURCES[source]
     if rng.random() >= chance:
         return None
@@ -123,13 +126,16 @@ def roll(user_id, source, theme=None, rng=random):
         conn.execute("INSERT INTO loot_pity (user_id, since_rare, since_epic) VALUES (?, ?, ?) ON CONFLICT(user_id) "
                      "DO UPDATE SET since_rare = excluded.since_rare, since_epic = excluded.since_epic",
                      (user_id, since_rare, since_epic))
-        add_item(conn, user_id, slug, 1)
-    return slug, tier
+        qty = rng.randint(*PACK_SIZE) if slug in BALL_PACKS else 1
+        add_item(conn, user_id, slug, qty)
+    return slug, tier, qty
 
 
 def drop_line(drop):
     """The battle log's line for a drop."""
-    slug, tier = drop
+    slug, tier, qty = (tuple(drop) + (1,))[:3]
+    if qty > 1:
+        return f"Item found: **{item_name(slug)} x{qty}** ({RARITY_NAMES[tier]})!"
     return f"Item found: **{item_name(slug)}** ({RARITY_NAMES[tier]})!"
 
 
