@@ -196,7 +196,8 @@ def fresh_volatile():
 def backup_stat(p, *keys):
     """Remembers a value a move changes only for this battle stint (Skill Swap's ability, Power Trick's stats,
     Mimic's moves...): restore_transform puts it back when the Pokemon leaves, is caught or the battle ends."""
-    store = p.setdefault("battle_backup", {})
+    store = p.get("battle_backup") or {}            # (None once restored: a fresh one for this stint)
+    p["battle_backup"] = store
     for key in keys:
         if key not in store:
             value = p.get(key)
