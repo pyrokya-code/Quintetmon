@@ -3,8 +3,8 @@ battles and exploring, gyms, the world boss) and from other players (the market,
 
   common -> uncommon -> rare -> epic -> legendary
 
-Each source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader
-favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
+Wild battles and exploring drop an item half the time (an epic one in 50 drops, a legendary one in 100). Each
+source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
 """
 
@@ -74,7 +74,7 @@ ITEM_TYPES = item_types()
 
 # where items drop: (chance of a roll, {rarity: weight in %})
 SOURCES = {
-    "wild": (0.10, {"common": 74.69, "uncommon": 22, "rare": 3, "epic": 0.3, "legendary": 0.01}),
+    "wild": (0.50, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
     "gym": (1.0, {"uncommon": 59, "rare": 32, "epic": 8, "legendary": 1}),
     "boss": (1.0, {"rare": 45, "epic": 45, "legendary": 10}),
 }
