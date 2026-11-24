@@ -78,6 +78,15 @@ old = sqlite3.connect(safety); assert old.execute("SELECT coins FROM trainers").
 init_db()                                                                     # the restored database works as usual
 print("restore ok")
 
+# ---- an uncompressed database named restore.db.gz (extracted from the .gz, kept the name) is restored too ----
+with db() as c:
+    c.execute("UPDATE trainers SET coins = 2 WHERE user_id = 1")
+open(B.restore_path(), "wb").write(gzip.decompress(data))
+assert B.restore_pending()
+with db() as c:
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()["coins"] == 500
+print("plain restore ok")
+
 # ---- a file that is not a database is refused and nothing changes ----
 open(B.restore_path(), "wb").write(gzip.compress(b"not a database"))
 assert B.restore_pending() is None and not os.path.exists(B.restore_path())

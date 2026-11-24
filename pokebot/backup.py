@@ -110,7 +110,9 @@ def restore_pending():
     with tempfile.NamedTemporaryFile(dir=folder, suffix=".db", delete=False) as tmp:
         new_db = tmp.name
     try:
-        opener = gzip.open if source.endswith(".gz") else open
+        with open(source, "rb") as probe:                    # by its content, not its name: a .db named .gz works too
+            compressed = probe.read(2) == b"\x1f\x8b"
+        opener = gzip.open if compressed else open
         with opener(source, "rb") as src, open(new_db, "wb") as dst:
             shutil.copyfileobj(src, dst)
         check = sqlite3.connect(new_db)
