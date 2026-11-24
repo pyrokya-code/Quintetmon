@@ -389,3 +389,8 @@ b.ready { color: var(--good); }
 .lottery .lot-row { display: flex; gap: 28px; margin-top: 8px; flex-wrap: wrap; }
 .lottery .k { font-size: 12px; color: var(--muted); } .lottery .v { font-size: 20px; font-weight: 700; }
 .good { color: var(--good); font-weight: 600; }
+
+/* a critical capture: the ball flares gold */
+.pball.crit { animation: crit 1.2s ease-out; }
+@keyframes crit { 0% { filter: none; } 25%, 70% { filter: drop-shadow(0 0 10px #ffd84a) drop-shadow(0 0 22px #ffb300) brightness(1.4); transform: scale(1.15); }
+                  100% { filter: none; } }

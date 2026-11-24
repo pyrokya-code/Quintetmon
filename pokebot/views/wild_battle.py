@@ -659,9 +659,15 @@ class BattleView(LocalizedView):
                 return
             o = self.opp
             remember_ball(self.owner.id, ball_slug)
-            shakes, caught = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"], ball_bonus(ball_slug, o))
+            with db() as conn:
+                species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?",
+                                       (self.owner.id,)).fetchone()[0]
+            shakes, caught, *crit = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"],
+                                                  ball_bonus(ball_slug, o), species_caught=species)
             caught_pokemon = None
             log = [f"{self.owner.name} threw a {info['name']}!"]
+            if crit and crit[0]:                     # the ball glows: one shake decides it
+                log.append("A critical capture!")
             if shakes == 0:
                 log.append("Oh no! The Pokemon broke free instantly!")
             for _ in range(shakes):                  # one line per shake: the log doesn't give the ending away

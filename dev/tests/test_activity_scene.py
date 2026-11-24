@@ -179,4 +179,21 @@ a = SC.animation(["Makuhita's Close Combat missed!", "Pikachu used Counter... Bu
 got = [(x["kind"], x["target"]) for x in a["steps"]]
 assert got == [("miss", "foe"), ("nope", "foe"), ("move", None), ("nope", "foe"), ("nope", "foe"), ("protect", "foe"),
                ("nope", "foe")], got
+# a critical capture: its own step (the ball flares), then a single shake
+a = SC.animation(["Ash threw a Poke Ball!", "A critical capture!", "Shake... ", "Gotcha! Gengar was caught!"], mine, mega,
+                 "player", False, "en")
+assert [(x["kind"], x.get("shakes")) for x in a["steps"]] == [("throw", None), ("critical", None), ("shake", 1), ("caught", None)]
+
+# the catch formula: no critical capture with 30 species or fewer; with many, about floor(value * 2.5 / 6) / 256; a
+# critical capture shows one shake
+import random as _r
+from pokebot.engine.ai import attempt_catch, critical_multiplier
+assert critical_multiplier(0) == 0 and critical_multiplier(30) == 0 and critical_multiplier(31) == 0.5
+assert critical_multiplier(601) == 2.5 and critical_multiplier(200) == 1.0
+_r.seed(3)
+assert not any(attempt_catch(10, 100, 45, None, 1.0, species_caught=10)[2] for _ in range(500))
+rolls = [attempt_catch(1, 100, 255, None, 1.0, species_caught=700) for _ in range(2000)]
+crits = [r for r in rolls if r[2]]
+assert 650 < len(crits) < 1000, len(crits)                          # ~106/256 of the throws
+assert all(r[0] == 1 and r[1] for r in crits)                         # one shake, and a sure catch stays sure
 print("ACTIVITY SCENE TESTS PASSED")
