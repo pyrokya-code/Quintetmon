@@ -121,8 +121,13 @@ async def main():
         ra = c.execute("SELECT id FROM pokedex WHERE user_id = ? AND slot = 2", (A,)).fetchone()["id"]
         rb = c.execute("SELECT id FROM pokedex WHERE user_id = ? AND slot = 3", (B,)).fetchone()["id"]
         next_b = c.execute("SELECT next_poke_id FROM trainers WHERE user_id = ?", (B,)).fetchone()["next_poke_id"]
+        c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = ? AND id = ?", (A, ra))
     view.session = Obj(starter_id=A, partner_id=B, offers={A: {"db_id": ra, "name": "A3"}, B: {"db_id": rb, "name": "B3"}})
     ok, msg = view.execute(); assert ok, msg
+    from pokebot.items import get_inventory
+    with db() as c:                                                 # the held item stayed with A, in the bag
+        assert c.execute("SELECT held_item FROM pokedex WHERE user_id = ? AND pokemon_name = 'A3'", (B,)).fetchone()[0] is None
+    assert get_inventory(A).get("leftovers") == 1 and not get_inventory(B).get("leftovers")
     assert party_layout(A)[2] == "B3" and party_layout(B)[3] == "A3", (party_layout(A), party_layout(B))
     with db() as c:
         new_id = c.execute("SELECT id FROM pokedex WHERE user_id = ? AND pokemon_name = 'A3'", (B,)).fetchone()["id"]

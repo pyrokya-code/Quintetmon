@@ -12,7 +12,7 @@ from pokebot.builder import OWNED_COLS, gender_tag, pokemon_from_row
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.database import db
 from pokebot.gamedata import STAT_KEYS
-from pokebot.items import item_name
+from pokebot.items import add_item, item_name
 from pokebot.ownership import allocate_id, get_box_pokemon
 from pokebot.views.summary import nature_text
 
@@ -47,7 +47,7 @@ async def trade_snapshot(row):
 def trade_summary_text(snap, detailed):
     st = snap["stats"]
     lines = [f"**#{snap['id']} {snap['name']}** {gender_tag(snap['gender'])}{' [SHINY]' if snap['shiny'] else ''} - Lv {snap['level']}",
-             f"Type: {', '.join(snap['types'])} | Held item: {snap['held']}",
+             f"Type: {', '.join(snap['types'])} (its held item stays with its trainer)",
              f"HP {st['max_hp']} | Atk {st['attack']} | Def {st['defense']}\n"
              f"SpA {st['special-attack']} | SpD {st['special-defense']} | Spe {st['speed']}"]
     if detailed:
@@ -190,7 +190,8 @@ class TradeView(LocalizedView):
     def execute(self):
         """Swaps the two Pokemon in one transaction after re-checking that each still belongs to its trader. Every Pokemon
         gets a fresh id in its new trainer's own group and takes over the exact place (party slot or box slot) the other
-        traded Pokemon leaves, so neither trainer's party or box layout changes."""
+        traded Pokemon leaves, so neither trainer's party or box layout changes. A held item is not traded: it goes back
+        to its trainer's bag."""
         s = self.session
         a_id, b_id = s.starter_id, s.partner_id
         snap_a, snap_b = s.offers[a_id], s.offers[b_id]
@@ -203,6 +204,9 @@ class TradeView(LocalizedView):
             conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (b_id, rb["id"]))
             for row, new_owner, place in ((ra, b_id, rb), (rb, a_id, ra)):
                 cols = dict(row)
+                if cols.get("held_item"):                   # the held item stays with its trainer: back to their bag
+                    add_item(conn, row["user_id"], cols["held_item"], 1)
+                    cols["held_item"] = None
                 cols.update(user_id=new_owner, id=allocate_id(conn, new_owner), slot=place["slot"], box_slot=place["box_slot"])
                 conn.execute(f"INSERT INTO pokedex ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", list(cols.values()))
         return True, f"Trade complete! {snap_a['name']} and {snap_b['name']} found new trainers."
