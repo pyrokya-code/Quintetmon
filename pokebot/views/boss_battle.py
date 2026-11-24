@@ -15,7 +15,7 @@ import discord
 
 from pokebot.battle_items import apply_on_entry_item
 from pokebot.battle_store import resumable
-from pokebot.bosses import BOSSES, REWARD_ITEMS
+from pokebot.bosses import BOSSES
 from pokebot.database import db
 from pokebot.engine.ai import describe_field, trim_log
 from pokebot.engine.core import (
@@ -24,7 +24,7 @@ from pokebot.engine.core import (
 from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
 from pokebot.engine.restrictions import apply_hazards, is_locked_in
 from pokebot.engine.turn import resume_turn
-from pokebot.items import add_item, item_name
+from pokebot import loot
 from pokebot.views.wild_battle import BattleView
 
 
@@ -190,13 +190,14 @@ class BossBattleView(BattleView):
     def pay_victory(self, log):
         self.over, self.won = True, True
         coins = self.boss["coins"]
-        item = random.choice(REWARD_ITEMS)
         with db() as conn:
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
-            add_item(conn, self.owner.id, item, 1)
             conn.execute("UPDATE boss_attempts SET status = 'won' WHERE spawn_id = ? AND user_id = ?",
                          (self.spawn_id, self.owner.id))
-        log.append(f"You defeated {self.boss['name']}! You got {coins:,} coins and a {item_name(item)}!")
+        log.append(f"You defeated {self.boss['name']}! You got {coins:,} coins!")
+        drop = loot.roll(self.owner.id, "boss")           # always an item: rare, epic or legendary (loot.py)
+        if drop:
+            log.append(loot.drop_line(drop))
 
     async def flee_callback(self, interaction):
         """Giving up ends the battle; the try is spent."""

@@ -133,6 +133,14 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS alerts (
         user_id INTEGER PRIMARY KEY, legendary INTEGER DEFAULT 0, boss INTEGER DEFAULT 0, daily INTEGER DEFAULT 0,
         daily_sent_for INTEGER DEFAULT 0)""",
+    "CREATE TABLE IF NOT EXISTS loot_pity (user_id INTEGER PRIMARY KEY, since_rare INTEGER DEFAULT 0, since_epic INTEGER DEFAULT 0)",
+    """CREATE TABLE IF NOT EXISTS market_listings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id INTEGER NOT NULL, item_slug TEXT NOT NULL, quantity INTEGER NOT NULL,
+        price INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS market_sales (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER, seller_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
+        item_slug TEXT NOT NULL, quantity INTEGER NOT NULL, price INTEGER NOT NULL, tax INTEGER NOT NULL, sold_at INTEGER NOT NULL)""",
+    "CREATE TABLE IF NOT EXISTS market_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.

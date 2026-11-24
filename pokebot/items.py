@@ -15,27 +15,9 @@ ITEM_CATEGORIES = {
 }
 
 
-CATEGORY_ALIASES = {
-    "ball": "ball", "balls": "ball", "pokeball": "ball", "pokeballs": "ball",
-    "held": "held", "helditem": "held", "helditems": "held",
-    "mega": "mega", "megas": "mega", "megastone": "mega", "megastones": "mega", "orb": "mega", "orbs": "mega",
-    "training": "training", "train": "training", "mint": "training", "mints": "training", "capsule": "training",
-    "cap": "training", "caps": "training", "bottlecap": "training", "bottlecaps": "training", "iv": "training",
-    "patch": "training", "abilitypatch": "training",
-    # Spanish
-    "bola": "ball", "bolas": "ball",
-    "equipables": "held", "equipable": "held", "objeto": "held", "objetos": "held", "objetosequipables": "held",
-    "entrenamiento": "training", "entrenar": "training", "menta": "training", "mentas": "training",
-    "capsula": "training", "tapon": "training", "tapones": "training", "parche": "training",
-    "megapiedra": "mega", "megapiedras": "mega", "orbe": "mega", "orbes": "mega",
-    "z": "z", "zcrystal": "z", "zcrystals": "z", "crystal": "z", "crystals": "z", "zmove": "z", "zmoves": "z",
-    "cristal": "z", "cristales": "z", "cristalz": "z", "cristalesz": "z", "movimientoz": "z",
-}
-
-
 # Balls: "bonus" multiplies the catch-rate formula the same way the games' ball bonus does. The Catch button lets the
 # trainer pick the ball. The plain Poke Ball is infinite and free (never consumed, never sold), so it is NOT part of
-# ITEMS / the shop; the others are bought in the shop and used up on every throw.
+# ITEMS; the others drop in battles (loot.py) and are used up on every throw.
 FREE_BALL = "poke-ball"
 FREE_BALL_INFO = {"name": "Poke Ball", "bonus": 1.0, "desc": "A basic ball. x1 catch rate. Infinite."}
 BALL_ITEMS = {
@@ -233,11 +215,6 @@ def shop_sort_key(meta):
     order = SHOP_ORDER.get(meta["category"], ())
     rank = order.index(meta["slug"]) if meta["slug"] in order else len(order)
     return rank, meta["price"], meta["name"]
-
-
-def shop_items(category):
-    """Every item of a category, in the order the shop and the bag show them."""
-    return sorted((m for m in ITEMS.values() if m["category"] == category and not m.get("not_for_sale")), key=shop_sort_key)
 
 
 def refund_removed_items():

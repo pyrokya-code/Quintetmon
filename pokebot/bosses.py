@@ -109,7 +109,6 @@ IVs: 0 Atk
 }
 
 # What a win pays besides the boss's coins: one of these, at random
-REWARD_ITEMS = ("gold-bottle-cap", "ability-patch", "stellar-tera-shard")
 
 
 def species_slug(name):

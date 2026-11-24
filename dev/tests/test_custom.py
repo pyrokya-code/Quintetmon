@@ -14,7 +14,8 @@ from pokebot.custom.registry import ABILITIES
 from pokebot.engine.ai import new_field
 from pokebot.engine.core import apply_on_entry_abilities, can_mega, mega_evolve, ab
 from pokebot.engine.turn import play_turn
-from pokebot.items import ITEMS, shop_items
+from pokebot.items import ITEMS
+from pokebot.loot import RARITY
 from pokebot.ownership import find_owned
 
 species(181, "ampharos", ["Electric"], [90, 75, 85, 115, 90, 55], abil=("Static",))
@@ -42,7 +43,7 @@ with db() as c:
 assert "zuperbia-blessing" in ABILITIES
 assert "static-lance" in api.MOVE_CACHE and api.MOVE_CACHE["static-lance"]["status_effect"] == "par"
 assert api.MOVE_CACHE["sucker-bolt"]["priority"] == 3
-assert ITEMS["zuper-ampharosite"]["not_for_sale"] and ITEMS["zuper-ampharosite"] not in shop_items("mega")
+assert ITEMS["zuper-ampharosite"]["not_for_sale"] and "zuper-ampharosite" not in RARITY      # never drops, can't be sold
 print("registration ok")
 
 # ---- !give ----
@@ -100,6 +101,7 @@ play_turn(plain, target, api.MOVE_CACHE["thunderbolt"], api.MOVE_CACHE["tackle"]
 assert target["current_hp"] == 9999                                     # without the ability Ground is immune
 print("zuperbia immunity ok")
 
-# ---- buying the stone is refused ----
-ctx = Ctx(500); run(bot.get_command("buy").callback(ctx, order="zuper ampharosite")); assert "can't be bought" in ctx.text(), ctx.text()
+# ---- the custom stone can't go on the market ----
+from pokebot import market
+assert not market.sellable("zuper-ampharosite")
 print("CUSTOM TESTS PASSED")

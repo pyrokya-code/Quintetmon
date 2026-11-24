@@ -11,7 +11,6 @@ async def main():
     await run("box")
     await run("party")
     await run("profile")
-    await run("shop", category="held")
     await run("bag")
     await run("expshare", mode="on")
     await run("pokedex")

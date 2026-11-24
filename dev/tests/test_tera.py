@@ -112,11 +112,11 @@ assert row["tera_type"] == "Electric"
 print("storage ok")
 
 # ---- Tera Shards ----
-from pokebot.items import ITEMS, add_item, shop_items
+from pokebot.items import ITEMS, add_item
+from pokebot.loot import RARITY
 shards = [s for s, m in ITEMS.items() if m.get("kind") == "tera-shard"]
 assert len(shards) == 19 and ITEMS["fire-tera-shard"]["name"] == "Fire Tera Shard" and ITEMS["fire-tera-shard"]["price"] == 10000
-assert "fire-tera-shard" in [m["slug"] if isinstance(m, dict) and "slug" in m else m for m in shop_items("training")] or \
-    any(getattr(x, "get", lambda k: None)("name") == "Fire Tera Shard" for x in shop_items("training"))
+assert all(RARITY[s] == "uncommon" for s in shards)                # they drop in battles (loot.py)
 
 
 class Ctx:

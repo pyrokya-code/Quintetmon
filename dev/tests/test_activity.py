@@ -117,17 +117,24 @@ def party_of(uid=80):
                           "ORDER BY slot", (uid,))]
 
 
-status, shop_page = call(A.shop, session=ses, query={"category": "held"})
-assert status == 200 and shop_page["coins"] == 4321 and any(i["slug"] == "leftovers" for i in shop_page["items"])
-assert all(i["for_sale"] for i in shop_page["items"])
-status, msgs = do(action="buy", item="leftovers", qty=2)
-assert status == 200 and coins() == 4321 - 4000 and get_inventory(80)["leftovers"] == 2, msgs
-status, msgs = do(action="buy", item="leftovers", qty=5)
-assert msgs == ["You need 10000 coins but only have 321."] and get_inventory(80)["leftovers"] == 2, msgs
-assert do(action="buy", item="DROP TABLE", qty=1)[0] == 400                        # junk never reaches the command
+from pokebot.items import add_item
+with db() as c: add_item(c, 80, "leftovers", 3)                           # no shop: items drop in battles
+assert do(action="buy", item="leftovers", qty=2)[0] == 400                 # there is no buying from the bot any more
 _, bag_page = call(A.bag, session=ses)
-assert [(i["slug"], i["owned"], i["holdable"]) for i in bag_page["items"]] == [("leftovers", 2, True)]
-print("shop and bag ok")
+assert [(i["slug"], i["owned"], i["holdable"], i["rarity"], i["sellable"]) for i in bag_page["items"]] == \
+    [("leftovers", 3, True, "epic", True)]
+# the market: list one, see it among my listings, take it down
+status, out = call(A.market_act, session=ses, match={"what": "sell"}, body={"item": "leftovers", "qty": 1, "price": 5000})
+assert status == 200 and get_inventory(80)["leftovers"] == 2, out
+_, page = call(A.market_view, session=ses)
+assert page["coins"] == 4321 and page["listings"] == [] and [(l["slug"], l["price"]) for l in page["mine"]] == [("leftovers", 5000)]
+status, out = call(A.market_act, session=ses, match={"what": "sell"}, body={"item": "leftovers", "qty": 9, "price": 5})
+assert status == 400 and "don't have 9" in out["messages"][0], out
+status, out = call(A.market_act, session=ses, match={"what": "cancel"}, body={"listing": page["mine"][0]["id"]})
+assert status == 200 and get_inventory(80)["leftovers"] == 3, out
+assert call(A.market_act, session=ses, match={"what": "nope"}, body={})[0] == 404
+with db() as c: c.execute("UPDATE items SET quantity = 2 WHERE user_id = 80 AND item_slug = 'leftovers'")
+print("market and bag ok")
 
 status, msgs = do(action="hold", item="leftovers", slot=2)
 assert party_of()[1][2] == "leftovers" and get_inventory(80)["leftovers"] == 1, msgs
@@ -135,7 +142,7 @@ status, msgs = do(action="unhold", slot=2)
 assert party_of()[1][2] is None and get_inventory(80)["leftovers"] == 2, msgs
 with db() as c:
     c.execute("UPDATE trainers SET coins = 100000 WHERE user_id = 80")
-do(action="buy", item="adamant-mint", qty=1)
+with db() as c: add_item(c, 80, "adamant-mint", 1)
 status, msgs = do(action="use", item="adamant-mint", slot=1)
 with db() as c:
     assert c.execute("SELECT nature FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()["nature"] == "Adamant", msgs
@@ -160,7 +167,6 @@ print("pokemon actions ok")
 ACTIVE_BATTLES.add(80)
 status, msgs = do(action="deposit", party_slot=2)
 assert status == 409 and [p[1] for p in party_of()] == ["Hariyama", "Pikachu"]
-assert do(action="buy", item="leftovers", qty=1)[0] == 200                           # buying is fine mid-battle (like !buy)
 ACTIVE_BATTLES.discard(80)
 assert do(action="nope")[0] == 400 and do(action="reorder", a=1, b=9)[0] == 400
 print("rules ok")
