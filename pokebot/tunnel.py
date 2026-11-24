@@ -18,16 +18,19 @@ from pokebot.api import get_session
 from pokebot.config import CLOUDFLARE_TUNNEL_TOKEN, LOGGER
 
 BIN_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bin")
-BINARY = os.path.join(BIN_DIR, "cloudflared")
+WINDOWS = os.name == "nt"
+BINARY = os.path.join(BIN_DIR, "cloudflared.exe" if WINDOWS else "cloudflared")
 RELEASES = "https://github.com/cloudflare/cloudflared/releases/latest/download/"
 ARCHES = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64", "armv7l": "arm", "i386": "386",
           "i686": "386"}
 RESTART_DELAYS = (5, 15, 30, 60, 120)        # seconds before restarting cloudflared after it stops (then 120 each time)
 
 
-def download_url(machine=None):
+def download_url(machine=None, windows=WINDOWS):
     arch = ARCHES.get((machine or platform.machine()).lower())
-    return f"{RELEASES}cloudflared-linux-{arch}" if arch else None
+    if not arch:
+        return None
+    return f"{RELEASES}cloudflared-windows-{arch}.exe" if windows else f"{RELEASES}cloudflared-linux-{arch}"
 
 
 def command():
