@@ -70,17 +70,37 @@ async def open_activity(interaction):
             pass
 
 
+_DM_LOCK = None
+TOO_FAST = 40003                 # Discord: "You are opening direct messages too fast"
+TOO_FAST_WAIT = (5, 20)          # seconds before trying again, then again
+
+
 async def send_alert(user_id, title, text):
-    """One DM, in the player's language. False when it couldn't be sent (DMs closed, unknown user)."""
-    use_user(user_id)
-    try:
-        user = bot.get_user(user_id) or await bot.fetch_user(user_id)
-        embed = discord.Embed(title=title, description=text, color=discord.Color.gold())
-        embed.set_footer(text="Turn alerts off in the Activity: Profile > Alerts.")
-        await user.send(embed=embed, view=PlayButton())
-        return True
-    except (discord.HTTPException, AttributeError) as e:
-        LOGGER.info("Alert DM to %s failed: %s", user_id, e)
+    """One DM, in the player's language. False when it couldn't be sent (DMs closed, unknown user). Every DM of the
+    bot's alerts goes through one queue, DM_PAUSE apart, so two alerts at once (a boss and a legendary) never trip
+    Discord's limit; if it does say "too fast", it waits and tries again."""
+    global _DM_LOCK
+    if _DM_LOCK is None:
+        _DM_LOCK = asyncio.Lock()
+    async with _DM_LOCK:
+        for attempt in range(len(TOO_FAST_WAIT) + 1):
+            use_user(user_id)
+            try:
+                user = bot.get_user(user_id) or await bot.fetch_user(user_id)
+                embed = discord.Embed(title=title, description=text, color=discord.Color.gold())
+                embed.set_footer(text="Turn alerts off in the Activity: Profile > Alerts.")
+                await user.send(embed=embed, view=PlayButton())
+                await asyncio.sleep(DM_PAUSE)
+                return True
+            except discord.HTTPException as e:
+                if getattr(e, "code", None) == TOO_FAST and attempt < len(TOO_FAST_WAIT):
+                    await asyncio.sleep(TOO_FAST_WAIT[attempt])
+                    continue
+                LOGGER.info("Alert DM to %s failed: %s", user_id, e)
+                return False
+            except AttributeError as e:
+                LOGGER.info("Alert DM to %s failed: %s", user_id, e)
+                return False
         return False
 
 
@@ -88,9 +108,8 @@ async def broadcast(kind, title, text):
     """The same alert to every player who switched `kind` on, one at a time."""
     sent = 0
     for user_id in subscribers(kind):
-        if await send_alert(user_id, title, text):
+        if await send_alert(user_id, title, text):            # (send_alert spaces the DMs out itself)
             sent += 1
-        await asyncio.sleep(DM_PAUSE)
     if sent:
         LOGGER.info("Alert '%s' sent to %d player(s)", kind, sent)
     return sent
@@ -134,7 +153,6 @@ async def check_daily(now=None):
     for row in due:
         await send_alert(row["user_id"], "Your daily reward is ready!",
                          "Claim your coins and your daily legendary in the Activity (Profile > Daily reward).")
-        await asyncio.sleep(DM_PAUSE)
     return len(due)
 
 
