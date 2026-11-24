@@ -214,7 +214,12 @@ main:has(.play .pbody) { max-width: 1240px; }
            image-rendering: pixelated; }
 .spr.foe { left: 63.75%; bottom: 48.9%; width: 22.5%; height: 40%; }
 .spr.me { left: 15.6%; bottom: 18.2%; width: 26.25%; height: 46.7%; }
-.spr.faint { opacity: .25; filter: grayscale(1); transform: translateY(6%); }
+.spr { overflow: hidden; }
+/* fainting: the Pokemon sinks out of sight, the way the games do it */
+.spr.faint img { transform: translateY(105%); opacity: 0; transition: transform .7s ease-in, opacity .3s ease-in .5s; }
+/* caught in a ball: it shrinks into the ball in a red flash */
+.spr.absorbed img { transform: scale(0); opacity: 0; filter: brightness(2.5) sepia(1) hue-rotate(-50deg) saturate(4);
+                    transform-origin: bottom center; transition: transform .35s ease-in, opacity .35s ease-in, filter .2s; }
 .spr.hidden-mon { opacity: .45; }
 .spr.lunge-me { animation: lunge-me .45s ease-out; }
 .spr.lunge-foe { animation: lunge-foe .45s ease-out; }
@@ -271,3 +276,23 @@ main:has(.play .pbody) { max-width: 1240px; }
 .devcmd input, #dev-bmon, #dev-blvl { background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
   border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 0; }
 #dev-out { white-space: pre-wrap; }
+/* the thrown ball: flies to the wild Pokemon, wobbles once per shake, clicks shut or bursts open */
+.pball { position: absolute; left: calc(75% - 2.2cqw); bottom: 48.9%; width: 4.4cqw; height: 4.4cqw; z-index: 2;
+         border-radius: 50%; border: .3cqw solid #1b1d22; box-sizing: border-box; transform-origin: 50% 100%;
+         background: linear-gradient(#e2363a 0 44%, #1b1d22 44% 56%, #f3f3f3 56%); box-shadow: 0 .4cqw .6cqw rgba(0, 0, 0, .35); }
+.pball::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1.3cqw; height: 1.3cqw; transform: translate(-50%, -50%);
+                border-radius: 50%; background: #f3f3f3; border: .3cqw solid #1b1d22; box-sizing: border-box; }
+.pball.throw { animation: ball-throw .6s cubic-bezier(.3, .6, .5, 1); }
+.pball.wobble { animation: ball-wobble .55s ease-in-out; }
+.pball.locked { filter: brightness(.8); }
+.pball.locked::before { content: "✦ ✦ ✦"; position: absolute; left: 50%; bottom: 110%; transform: translateX(-50%);
+                        color: #ffe066; font-size: 1.8cqw; white-space: nowrap; animation: ball-stars .9s ease-out forwards; }
+.pball.burst { animation: ball-burst .35s ease-out forwards; }
+@keyframes ball-throw { 0% { transform: translate(-48cqw, 28cqw) rotate(-720deg); } 55% { transform: translate(-18cqw, -6cqw) rotate(-260deg); } }
+@keyframes ball-wobble { 25% { transform: rotate(-22deg); } 75% { transform: rotate(22deg); } }
+@keyframes ball-stars { from { opacity: 0; transform: translate(-50%, 60%); } 40% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -40%); } }
+@keyframes ball-burst { to { transform: scale(1.7); opacity: 0; } }
+.snd { position: absolute; right: 1.2cqw; top: 1.2cqw; z-index: 3; width: 4.6cqw; height: 4.6cqw; min-width: 24px; min-height: 24px;
+       border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(14, 18, 26, .7); color: #eef0f4;
+       font-size: 2.2cqw; display: grid; place-items: center; cursor: pointer; padding: 0; }
+@media (max-width: 560px) { .snd { font-size: 3cqw; } }

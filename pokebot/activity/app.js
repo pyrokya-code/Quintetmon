@@ -72,7 +72,7 @@ const TEXT = {
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
-    battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar",
+    battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista",
@@ -130,7 +130,7 @@ const TEXT = {
     legendaryDesc: "A different one every so often, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
-    battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip",
+    battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready",
@@ -858,6 +858,55 @@ function fieldValue(value) {
   return code ? `<pre class="log">${esc(code[1].trim())}</pre>` : `<div>${fmt(value)}</div>`;
 }
 
+// ---------------------------------------------------------------------------------------------- sound effects
+// Short sounds made on the spot with Web Audio (no sound files): hits, faints and the ball's throw, shakes, click and
+// burst. The speaker button on the battle scene turns them off; the choice is remembered in this browser.
+const sfx = (() => {
+  let ctx = null;
+  let on = true;
+  try { on = localStorage.getItem("qm-sound") !== "off"; } catch (e) { /* storage blocked: sounds stay on */ }
+  const audio = () => {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  };
+  // one tone: wave, pitch from f0 to f1 (Hz), length (s), loudness, start delay (s)
+  const tone = (wave, f0, f1, len, vol = 0.18, at = 0) => {
+    const a = audio(); if (!a) return;
+    const t0 = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+    o.type = wave; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + len);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
+    o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + len + 0.02);
+  };
+  const noise = (len, vol = 0.2, at = 0, cutoff = 1800) => {
+    const a = audio(); if (!a) return;
+    const t0 = a.currentTime + at, buf = a.createBuffer(1, Math.ceil(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = "lowpass"; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
+    src.connect(f).connect(g).connect(a.destination); src.start(t0);
+  };
+  const SOUNDS = {
+    hit: () => { noise(0.16, 0.28, 0, 1400); tone("square", 180, 60, 0.12, 0.12); },
+    faint: () => { tone("square", 700, 90, 0.75, 0.1); tone("triangle", 350, 45, 0.8, 0.14, 0.05); },
+    throw: () => { noise(0.35, 0.12, 0, 3200); tone("sine", 500, 1300, 0.3, 0.06); },
+    open: () => { tone("square", 1200, 300, 0.18, 0.08); noise(0.12, 0.1, 0, 4000); },
+    wobble: () => { tone("square", 260, 200, 0.07, 0.1); tone("square", 220, 170, 0.07, 0.1, 0.11); },
+    click: () => { tone("square", 1500, 1400, 0.05, 0.12); tone("square", 2100, 2000, 0.05, 0.1, 0.07); },
+    caught: () => { [523, 659, 784, 1047].forEach((f, i) => tone("square", f, f, 0.16, 0.07, 0.25 + i * 0.13)); },
+    burst: () => { noise(0.25, 0.25, 0, 5000); tone("sawtooth", 900, 150, 0.25, 0.08); },
+    heal: () => { tone("sine", 600, 1200, 0.35, 0.08); },
+    stat: () => { tone("triangle", 400, 800, 0.25, 0.08); },
+  };
+  return {
+    get on() { return on; },
+    toggle() { on = !on; try { localStorage.setItem("qm-sound", on ? "on" : "off"); } catch (e) { /* not kept */ }
+               if (on) audio(); return on; },
+    play(name) { if (!on || !SOUNDS[name]) return; try { SOUNDS[name](); } catch (e) { /* no audio here */ } },
+  };
+})();
+
 // ---------------------------------------------------------------------------------------------- the battle scene
 // The server sends the battle as data (activity_scene.py); the scene is drawn here: the arena, the Pokemon (their
 // animated sprites), a live HUD and the newest turn played back line by line (who attacks, who is hit, HP bars draining,
@@ -892,6 +941,7 @@ function sceneHtml(s) {
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
     ${s.field.length ? `<div class="bfield">${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
     <div class="bmsg hidden"></div>
+    <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;
 }
 
@@ -902,18 +952,24 @@ function battleLogHtml(s) {
 }
 
 // the newest turn, played back once per turn (the screen is redrawn often: a turn already seen shows as it ends)
-let animSeen = null, animTimer = null;
+// Returns a promise that settles once the turn has played (right away when there is nothing to play), so what comes
+// after it (the catch prompt, the next battle) waits for the animation instead of spoiling it.
+let animSeen = null, animTimer = null, animDone = null;
 function playScene(root, msg) {
   const s = msg.scene;
   const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
-  if (!sceneEl || !s || !s.anim || !s.anim.steps.length) return;
+  const sndBtn = sceneEl && sceneEl.querySelector("[data-snd]");
+  if (sndBtn) sndBtn.onclick = (ev) => { ev.stopPropagation(); sndBtn.textContent = sfx.toggle() ? "🔊" : "🔇"; };
+  if (!sceneEl || !s || !s.anim || !s.anim.steps.length) return Promise.resolve();
   const key = `${msg.id}:${s.turn}`;
-  if (animSeen === key) return;
+  if (animSeen === key) return animDone || Promise.resolve();
   const first = animSeen === null || !animSeen.startsWith(`${msg.id}:`);
   animSeen = key;
-  if (first && s.turn > 1) return;                      // reopened mid-battle: the last turn shows as it ended
+  if (first && s.turn > 1) { animDone = null; return Promise.resolve(); }   // reopened mid-battle: the last turn as it ended
   clearTimeout(animTimer);
+  let resolveDone;
+  animDone = new Promise((r) => (resolveDone = r));
   const steps = s.anim.steps, box = sceneEl.querySelector(".bmsg");
   const lastTurn = logEl && logEl.querySelector(`.lturn[data-turn="${s.log.length - 1}"]`);
   const lines = lastTurn ? [...lastTurn.querySelectorAll(".ll")] : [];
@@ -943,6 +999,11 @@ function playScene(root, msg) {
     const el = spr(side);
     if (el) { el.style.transition = "none"; el.classList.remove("faint"); void el.offsetWidth; el.style.transition = ""; }
   });
+  // the ball thrown this turn, if any: caught (stays shut, the Pokemon inside) or not (gone, the Pokemon back out)
+  const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
+  let ball = null;
+  const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
+  const restart = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
   const comps = root.querySelector(".comps");          // the choices wait for the turn to finish (no spoilers)
   if (comps) comps.classList.add("waiting");
@@ -956,7 +1017,11 @@ function playScene(root, msg) {
     lines.forEach((l) => l.classList.remove("pending"));
     ["me", "foe"].forEach((side) => { setHp(side, side === "me" && s.me.max_hp ? s.me.hp : s[side].pct);
                                       const el = spr(side); if (el) el.classList.toggle("faint", finals[side]); });
+    const foeEl = spr("foe");
+    if (caughtNow) { if (foeEl) foeEl.classList.add("absorbed"); const b = ballEl(); b.className = "pball locked"; }
+    else { if (foeEl) foeEl.classList.remove("absorbed"); if (ball) { ball.remove(); ball = null; } }
     if (logEl) logEl.scrollTop = logEl.scrollHeight;
+    resolveDone();
   };
   const step = () => {
     if (i >= steps.length) { animTimer = setTimeout(finish, 700); return; }
@@ -966,19 +1031,39 @@ function playScene(root, msg) {
     box.classList.remove("hidden");
     if (lines[i]) { lines[i].classList.remove("pending"); if (logEl) logEl.scrollTop = logEl.scrollHeight; }
     const act = st.actor && spr(st.actor), tgt = st.target && spr(st.target);
-    const pulse = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+    const pulse = restart;
+    let wait = st.kind === "attack" || st.kind === "faint" ? 1100 : 800;
     if (st.kind === "attack" || st.kind === "move") pulse(act, st.actor === "me" ? "lunge-me" : "lunge-foe");
-    if (st.kind === "attack" || st.kind === "hurt") setTimeout(() => pulse(tgt, "hit"), st.kind === "attack" ? 220 : 0);
-    if (st.kind === "heal") pulse(tgt, "heal");
-    if (st.kind === "stat" || st.kind === "status") pulse(tgt, "buff");
-    if (st.kind === "faint" && tgt) tgt.classList.add("faint");
+    if (st.kind === "attack" || st.kind === "hurt") setTimeout(() => { pulse(tgt, "hit"); sfx.play("hit"); },
+                                                               st.kind === "attack" ? 220 : 0);
+    if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
+    if (st.kind === "stat" || st.kind === "status") { pulse(tgt, "buff"); sfx.play("stat"); }
+    if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }
+    if (st.kind === "throw") {                         // the ball flies in, opens, and the Pokemon is drawn inside
+      const b = ballEl(); b.className = "pball"; restart(b, "throw"); sfx.play("throw");
+      setTimeout(() => { sfx.play("open"); const f = spr("foe"); if (f) f.classList.add("absorbed"); }, 620);
+      wait = 1300;
+    }
+    if (st.kind === "shake") {                         // one wobble per shake, with a pause before each: the suspense
+      const n = st.shakes || 0;
+      for (let k = 0; k < n; k += 1) setTimeout(() => { if (ball) { restart(ball, "wobble"); sfx.play("wobble"); } }, 350 + k * 1000);
+      wait = n ? 350 + n * 1000 + 300 : 400;
+    }
+    if (st.kind === "caught") { if (ball) ball.className = "pball locked"; sfx.play("click"); sfx.play("caught"); wait = 1800; }
+    if (st.kind === "free") {                          // the ball bursts open and the Pokemon is back
+      if (ball) restart(ball, "burst"); sfx.play("burst");
+      const f = spr("foe"); if (f) { f.classList.remove("absorbed"); restart(f, "enter"); }
+      setTimeout(() => { if (ball) { ball.remove(); ball = null; } }, 400);
+      wait = 1100;
+    }
     setTimeout(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : 60);
     i += 1;
-    animTimer = setTimeout(step, st.kind === "attack" || st.kind === "faint" ? 1100 : 800);
+    animTimer = setTimeout(step, wait);
   };
   sceneEl.onclick = () => { if (sceneEl.classList.contains("playing")) finish(); };
   sceneEl.title = t("skip");
   step();
+  return animDone;
 }
 
 function messageHtml(msg) {
@@ -1013,7 +1098,7 @@ function bindPlay(root, msg) {
   root.querySelectorAll("[data-s]").forEach((s) => (s.onchange = () => s.value && send(s.dataset.s, [s.value])));
 }
 
-let nextTimer = null;
+let nextTimer = null, renderToken = 0;
 const NEXT_DELAY = 3000;                     // the pause between battles while exploring / in the tower
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
@@ -1045,21 +1130,28 @@ function renderPlay(st) {
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
   bindPlay($("#view"), st.main);
-  playScene($("#view"), st.main);
+  const token = ++renderToken;
+  const played = playScene($("#view"), st.main);
   if (keepScroll) window.scrollTo(0, keepScroll);
   if (st.main.trade_open) $("#vs-offer").onclick = offerPokemon;
   if (st.next) {
-    nextTimer = setTimeout(async () => {             // stays set until the next battle is here: no refresh in between
+    const startNext = () => { if (token !== renderToken || nextTimer !== -1) return; nextTimer = setTimeout(async () => {             // stays set until the next battle is here: no refresh in between
       const next = await api("/api/play/next", { method: "POST" }).catch(() => null);
       nextTimer = null;
       if (next) renderPlay(next);
-    }, NEXT_DELAY);
+    }, NEXT_DELAY); };
+    nextTimer = -1;                                  // set (waiting for the turn to finish playing)
+    played.then(startNext);
     $("#play-stop").onclick = async () => { cancelNext(); renderPlay(await api("/api/play/stop", { method: "POST" })); };
   } else if (done) $("#play-back").onclick = menu;
-  if (st.panel) {
-    openSheet(messageHtml(st.panel));
-    bindPlay($("#sheet-card"), st.panel);
-    $("#sheet-card .close").onclick = async () => { closeSheet(); renderPlay(await api("/api/play/close-panel", { method: "POST" })); };
+  if (st.panel) {                                     // e.g. keep / release after a catch: once the ball has clicked shut
+    const panel = st.panel;
+    played.then(() => {
+      if (token !== renderToken) return;
+      openSheet(messageHtml(panel));
+      bindPlay($("#sheet-card"), panel);
+      $("#sheet-card .close").onclick = async () => { closeSheet(); renderPlay(await api("/api/play/close-panel", { method: "POST" })); };
+    });
   } else closeSheet();
 }
 
