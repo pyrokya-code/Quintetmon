@@ -509,6 +509,17 @@ async def raid_view(request, user_id):
         floors.append({"tier": f["tier"], "tier_label": tr(RD.TIER_LABELS[f["tier"]], lang), "level": f["level"],
                        "tera": f["tera"] if shown else None, **(await mon(f["dex"]) if shown else {"name": "?", "sprite": None})})
     group = g.json(user_id) if g else None
+    if group:                                            # who brings what
+        with db() as conn:
+            for m in group["members"]:
+                mid = g.picks.get(int(m["id"]))
+                row = conn.execute("SELECT pokemon_id, pokemon_name, nickname, level, shiny FROM pokedex WHERE user_id = ? AND id = ?",
+                                   (int(m["id"]), mid)).fetchone() if mid else None
+                if row:
+                    base = await get_pokemon_base(row["pokemon_id"]) or {}
+                    m["mon"] = {"name": row["nickname"] or species_label(row["pokemon_name"]), "level": row["level"],
+                                "shiny": bool(row["shiny"]),
+                                "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
     if group and g.state == "cleared":
         group["floor_mon"] = await mon(g.floor_info["dex"])
     return web.json_response({
