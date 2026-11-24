@@ -420,6 +420,7 @@ TEMPLATES = {
     '{0} wants to learn a new move!': '¡{0} quiere aprender un movimiento nuevo!',
     '{0} fainted! You earned {1} PokeCoins.': '¡{0} se debilitó! Ganaste {1} PokéMonedas.',
     'You earned {0} PokeCoins.': 'Ganaste {0} PokéMonedas.',
+    'A critical capture!': '¡Captura crítica!',
     "Catch the legendary {0} (it shows up while exploring its type's trail)": 'Atrapa al legendario {0} (aparece explorando el sendero de su tipo)',
     'Catch {0} common Pokemon': 'Atrapa {0} Pokémon comunes',
     'Catch {0} uncommon Pokemon': 'Atrapa {0} Pokémon poco comunes',

@@ -1063,6 +1063,7 @@ const sfx = (() => {
     subon: () => { tone("square", 500, 900, 0.12, 0.07); tone("sine", 900, 1200, 0.15, 0.05, 0.1); },
     suboff: () => { noise(0.2, 0.12, 0, 3000); tone("sine", 700, 250, 0.25, 0.06); },
     status: () => { tone("sawtooth", 300, 260, 0.35, 0.05); tone("sine", 420, 380, 0.35, 0.05, 0.05); },
+    critical: () => { [880, 1175, 1568, 2093].forEach((f, i) => tone("triangle", f, f * 1.02, 0.18, 0.07, i * 0.06)); noise(0.3, 0.06, 0.1, 7000); },
     miss: () => { noise(0.3, 0.1, 0, 6000); tone("sine", 900, 300, 0.25, 0.04); },
     nope: () => { tone("square", 196, 190, 0.12, 0.07); tone("square", 147, 140, 0.2, 0.07, 0.13); },
     protect: () => { tone("sine", 1400, 1600, 0.25, 0.06); tone("triangle", 2100, 2300, 0.2, 0.04, 0.05); noise(0.1, 0.06, 0, 6000); },
@@ -1274,7 +1275,7 @@ function playScene(root, msg) {
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
   const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
-  const ANIMS = ["miss-me", "miss-foe", "nope", "shield", "mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
+  const ANIMS = ["crit", "miss-me", "miss-foe", "nope", "shield", "mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
   // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
   const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
@@ -1369,6 +1370,9 @@ function playScene(root, msg) {
       const n = st.shakes || 0;
       for (let k = 0; k < n; k += 1) later(() => { if (ball) { restart(ball, "wobble"); sfx.play("wobble"); } }, 350 + k * 1000);
       wait = n ? 350 + n * 1000 + 300 : 400;
+    }
+    if (st.kind === "critical") {                    // a critical capture: the ball flares gold before its single shake
+      const b = ballEl(); restart(b, "crit"); sfx.play("critical"); wait = 1300;
     }
     if (st.kind === "caught") { if (ball) ball.className = "pball locked"; sfx.play("click"); sfx.play("caught"); wait = 1800; }
     if (st.kind === "free") {                          // the ball bursts open and the Pokemon is back

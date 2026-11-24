@@ -36,6 +36,7 @@ THROW = re.compile(r" threw an? .+!\s*$")
 SHAKES = re.compile(r"^(?:Shake\.\.\. ?)+$")
 INSTANT_FREE = re.compile(r"broke free instantly!")
 CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
+CRITICAL = re.compile(r"^A critical capture!$")
 BROKE_FREE = re.compile(r"^Aww! .+ broke free!")
 # a move that doesn't land: missed (the target dodges), failed, didn't affect, or Protect stopped it
 MISSED = re.compile(r"'s .+ missed(?: on hit #\d+)?!$")
@@ -362,6 +363,8 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step.update(kind="throw", target="foe", actor=None)
         elif SHAKES.match(line.strip()) or INSTANT_FREE.search(line):
             step.update(kind="shake", target="foe", actor=None, shakes=line.count("Shake"))
+        elif CRITICAL.match(line):
+            step.update(kind="critical", target="foe", actor=None)
         elif CAUGHT.match(line):
             step.update(kind="caught", target="foe", actor=None)
         elif BROKE_FREE.match(line):

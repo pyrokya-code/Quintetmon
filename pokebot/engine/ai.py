@@ -74,14 +74,28 @@ def describe_field(field):
     return "\n".join(parts)
 
 
-def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0):
+# Critical capture (Gen 5+): the more species a trainer has caught, the likelier; the ball then shakes once and one
+# check decides it. Multipliers by species caught, from the top.
+CRITICAL_CAPTURE = ((600, 2.5), (450, 2.0), (300, 1.5), (150, 1.0), (30, 0.5), (0, 0.0))
+
+
+def critical_multiplier(species_caught):
+    return next(m for floor_, m in CRITICAL_CAPTURE if species_caught > floor_) if species_caught > 0 else 0.0
+
+
+def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0, species_caught=0):
+    """(shakes shown, caught, critical). A critical capture shakes once: one check catches it or not."""
     bonus = {"slp": 2.5, "frz": 2.5, "tox": 1.5, "psn": 1.5, "brn": 1.5, "par": 1.5}.get(status, 1.0) * ball_bonus
     a = math.floor(((3 * max_hp - 2 * hp) * rate * bonus) / (3 * max_hp))
-    if a * 10 >= 255:        # server tweak: catching is easier than in the main games
-        return 3, True
-    b = math.floor(65535 * (a * 10 / 255) ** 0.25)
+    value = min(255, a * 10)                 # server tweak: catching is easier than in the main games (x10)
+    critical = random.randint(0, 255) < math.floor(value * critical_multiplier(species_caught) / 6)
+    if value >= 255:
+        return (1, True, True) if critical else (3, True, False)
+    b = math.floor(65535 * (value / 255) ** 0.25)
+    if critical:
+        return 1, random.randint(0, 65535) < b, True
     shakes = sum(1 for _ in range(4) if random.randint(0, 65535) < b)
-    return min(3, shakes), shakes == 4
+    return min(3, shakes), shakes == 4, False
 
 
 _AI_SCORES = {"volatile": 20, "block": 20, "pain-split": 20, "haze": 20, "wish": 30, "cure-team": 10,
