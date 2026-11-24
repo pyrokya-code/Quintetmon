@@ -227,9 +227,11 @@ main:has(.play .pbody) { max-width: 1240px; }
 .spr.buff { animation: buff .7s ease-out; }
 @keyframes lunge-me { 40% { transform: translate(14%, -10%); } }
 @keyframes lunge-foe { 40% { transform: translate(-14%, 10%); } }
-.spr.dodge { animation: dodge .7s ease-out; }
-@keyframes dodge { 25% { transform: translateX(-38%) skewX(-10deg); opacity: .6; } 65% { transform: translateX(-38%); opacity: .6; }
-                   100% { transform: none; opacity: 1; } }
+/* a miss: the attacker lunges, veers off to the side of its target and comes back */
+.spr.miss-me { animation: miss-me .75s ease-out; }
+.spr.miss-foe { animation: miss-foe .75s ease-out; }
+@keyframes miss-me { 30% { transform: translate(14%, -10%); } 55% { transform: translate(30%, 6%) rotate(8deg); } 100% { transform: none; } }
+@keyframes miss-foe { 30% { transform: translate(-14%, 10%); } 55% { transform: translate(-30%, -6%) rotate(-8deg); } 100% { transform: none; } }
 .spr.nope { animation: nope .45s ease-in-out; }
 @keyframes nope { 20%, 60% { transform: translateX(-3%); } 40%, 80% { transform: translateX(3%); } }
 .spr.shield > img:first-child { animation: shield .8s ease-out; }
