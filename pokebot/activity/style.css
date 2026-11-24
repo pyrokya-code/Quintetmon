@@ -376,3 +376,16 @@ main:has(.play .pbody) { max-width: 1240px; }
 b.ready { color: var(--good); }
 .mkt-mon { display: flex; gap: 10px; align-items: center; }
 .mkt-spr { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; }
+
+.ms { display: flex; gap: 12px; align-items: center; }
+.ms.done { opacity: .65; }
+.ms-main { flex: 1; min-width: 0; }
+.ms-spr { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; }
+.ms-tier { width: 40px; height: 40px; border-radius: 50%; flex: none; margin: 0 8px; }
+.ms-tier.t-common { background: #b8bec9; } .ms-tier.t-uncommon { background: #4fc46a; }
+.ms-tier.t-rare { background: #4f8ff0; } .ms-tier.t-very_rare { background: #a35ce6; }
+.ms-bar { height: 7px; border-radius: 4px; background: var(--panel-2); margin: 6px 0 3px; overflow: hidden; }
+.ms-bar i { display: block; height: 100%; background: var(--good); transition: width .4s; }
+.lottery .lot-row { display: flex; gap: 28px; margin-top: 8px; flex-wrap: wrap; }
+.lottery .k { font-size: 12px; color: var(--muted); } .lottery .v { font-size: 20px; font-weight: 700; }
+.good { color: var(--good); font-weight: 600; }

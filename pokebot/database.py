@@ -142,6 +142,12 @@ OTHER_SCHEMAS = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER, seller_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
         item_slug TEXT NOT NULL, quantity INTEGER NOT NULL, price INTEGER NOT NULL, tax INTEGER NOT NULL, sold_at INTEGER NOT NULL)""",
     "CREATE TABLE IF NOT EXISTS market_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+    """CREATE TABLE IF NOT EXISTS missions (
+        user_id INTEGER NOT NULL, period TEXT NOT NULL, slot INTEGER NOT NULL, kind TEXT NOT NULL, params TEXT NOT NULL,
+        goal INTEGER NOT NULL, progress INTEGER DEFAULT 0, done INTEGER DEFAULT 0, PRIMARY KEY (user_id, period, slot))""",
+    "CREATE TABLE IF NOT EXISTS lottery_tickets (week INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (week, user_id))",
+    """CREATE TABLE IF NOT EXISTS lottery_draws (
+        week INTEGER PRIMARY KEY, winner_id INTEGER, amount INTEGER NOT NULL, tickets INTEGER NOT NULL, drawn_at INTEGER NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS market_pokemon (
         id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id INTEGER NOT NULL, data TEXT NOT NULL, pokemon_id INTEGER NOT NULL,
         pokemon_name TEXT NOT NULL, level INTEGER, shiny INTEGER DEFAULT 0, price INTEGER NOT NULL,

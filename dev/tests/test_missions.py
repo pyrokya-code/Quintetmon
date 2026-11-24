@@ -1,0 +1,86 @@
+"""Missions and the weekly lottery (missions.py): Argentina days and Saturday-20:00 weeks; the dailies (5 common, 2
+uncommon) pay coins + Poke Balls and a bonus item when both are done; the weekly (a specific legendary found while
+exploring its type's trail, plus Pokemon of each rarity) gives one lottery ticket; the draw gives the whole pool to
+one ticket, once, and carries the pool over when nobody has a ticket."""
+import asyncio, calendar, random
+from fakes import *  # noqa: F401,F403
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import missions as MS, market as MK, wild as W
+from pokebot.items import get_inventory
+
+def run(c): return asyncio.new_event_loop().run_until_complete(c)
+def ts(y, mo, d, h, mi=0): return calendar.timegm((y, mo, d, h, mi, 0))
+
+# ---- time: Saturday 20:00 in Argentina is 23:00 UTC; a day starts at 03:00 UTC
+tue = ts(2026, 11, 24, 12)
+assert MS.next_draw(tue) == ts(2026, 11, 28, 23)
+assert MS.next_draw(ts(2026, 11, 28, 22, 59)) == ts(2026, 11, 28, 23)
+assert MS.next_draw(ts(2026, 11, 28, 23)) == ts(2026, 12, 5, 23)          # at the draw: the next week starts
+assert MS.day_key(ts(2026, 11, 25, 2)) == "2026-11-24" and MS.day_key(ts(2026, 11, 25, 3)) == "2026-11-25"
+assert MS.next_day(tue) == ts(2026, 11, 25, 3)
+print("time ok")
+
+# ---- the missions -------------------------------------------------------------------------------------------------
+async def legend(rng=random): return {"dex": 150, "base": "mewtwo", "types": ["Psychic"]}
+MS.pick_legend = legend
+TIERS = {"pikachu": "common", "gengar": "uncommon", "alakazam": "rare", "hariyama": "very_rare"}
+W.rarity_of = lambda dex, sp: "legendary" if dex == 150 else TIERS.get((sp or {}).get("name"), "common")
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 0), (2, 'Gary', 0)")
+daily, weekly = run(MS.ensure(1, tue))
+assert [(r["kind"], r["goal"]) for r in daily] == [("catch_tier", 5), ("catch_tier", 2)]
+assert [(r["kind"], r["goal"]) for r in weekly] == [("catch_legend", 1), ("catch_tier", 15), ("catch_tier", 8),
+                                                    ("catch_tier", 4), ("catch_tier", 2)]
+assert run(MS.ensure(1, tue + 60))[0] == daily                     # the same ones all day
+assert MS.mission_text(weekly[0]).startswith("Catch the legendary Mewtwo") and MS.mission_text(daily[1]) == "Catch 2 uncommon Pokemon"
+
+lines = []
+for _ in range(5):
+    lines += run(MS.record_catch(1, "pikachu", 25, now=tue))
+assert lines == ["Daily mission complete! +1,500 coins and 3 Poke Balls."], lines
+lines = run(MS.record_catch(1, "gengar", 94, now=tue)) + run(MS.record_catch(1, "gengar", 94, now=tue))
+assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("All daily missions done!"), lines
+with db() as c:
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()[0] == 3000
+assert get_inventory(1)["poke-ball"] == 6
+assert run(MS.record_catch(1, "pikachu", 25, now=tue)) == []      # done for today: nothing more
+print("daily ok")
+
+# the weekly legendary: only while exploring a trail of its type, rarely
+class Hit:
+    def random(self): return 0.0
+class Miss:
+    def random(self): return 0.99
+assert run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) == 150
+assert run(MS.weekly_legend_for(1, {"types": ["Fire"]}, tue, Hit())) is None
+assert run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Miss())) is None
+assert run(MS.weekly_legend_for(1, {"name": "Wild Area"}, tue, Hit())) is None         # not a trail
+# the weekly: everything for one ticket (commons caught for the daily counted for it too)
+for name, dex, n in (("pikachu", 25, 9), ("gengar", 94, 6), ("alakazam", 65, 4), ("hariyama", 297, 1)):
+    for _ in range(n):
+        run(MS.record_catch(1, name, dex, now=tue))
+assert not MS.has_ticket(1, MS.week_key(tue))
+lines = run(MS.record_catch(1, "hariyama", 297, now=tue))
+assert lines == ["Weekly goal done!", "Catch 2 very rare Pokemon"], lines
+lines = run(MS.record_catch(1, "mewtwo", 150, now=tue))
+assert lines == ["Weekly mission complete! You got a ticket for Saturday's lottery."], lines
+assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
+print("weekly ok")
+
+# ---- the lottery ----------------------------------------------------------------------------------------------------
+with db() as c:
+    c.execute("INSERT INTO market_meta (key, value) VALUES (?, 9000)", (MK.POOL_KEY,))
+week = MS.week_key(tue)
+assert MS.due_draws(tue) == [week - 7 * 86400]                    # last week's draw (nobody had a ticket)
+assert MS.draw(week - 7 * 86400, tue)["winner_id"] is None and MK.pool() == 9000      # the pool carries over
+assert MS.due_draws(week + 60) == [week]
+r = MS.draw(week, week + 60)
+assert r == {"week": week, "winner_id": 1, "amount": 9000, "tickets": 1} and MK.pool() == 0
+assert MS.draw(week, week + 120) is None                          # once
+with db() as c:
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()[0] == 12000
+assert MS.last_draw()["winner_id"] == 1
+print("MISSIONS TESTS PASSED")

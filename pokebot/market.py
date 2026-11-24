@@ -2,7 +2,7 @@
 
 A listing takes the items out of the seller's bag at once (they can't be used or sold twice) and comes back if it is
 cancelled or nobody buys it within LISTING_HOURS. Anyone else can buy some or all of it at the asked price. Each sale
-pays a TAX that goes to the lottery pool (a weekly draw, coming with the weekly missions); the seller gets the rest.
+pays a TAX that goes to the lottery pool (the weekly draw, missions.py); the seller gets the rest.
 Every sale is recorded (market_sales): the last prices shown to players, and a trail for spotting odd trades.
 
 Pokemon work the same way: a listed Pokemon leaves the seller's party / box at once (its whole row waits in

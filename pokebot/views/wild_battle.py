@@ -669,6 +669,8 @@ class BattleView(LocalizedView):
             if caught:
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")
+                from pokebot.missions import record_catch
+                log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
                 await self.grant_kill_rewards(log, friendship=0)      # catching pays EXP, like defeating it
                 log.append("Choose whether to keep it.")
                 caught_pokemon = o
@@ -762,8 +764,13 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             party_pokes = [apply_battle_level(p, r) for r, p in zip(rows, loaded) if p]       # !set battle levels
             if not party_pokes:
                 raise RuntimeError("could not load party")
+            from pokebot.missions import weekly_legend_for
+            legend = None if opp_factory else await weekly_legend_for(ctx.author.id, route)
             if opp_factory:
                 opp = await opp_factory()
+            elif legend:                 # exploring a trail of its type: the trainer's weekly-mission legendary
+                from pokebot.legendary import build_legend
+                opp = await build_legend(legend)
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges = badge_count(ctx.author.id)           # gym badges: higher wild levels and rarer finds

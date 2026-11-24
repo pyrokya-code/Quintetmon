@@ -21,6 +21,11 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
+    missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
+    msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
+    msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
+    msHolders: "tickets en juego", msLast: "Último sorteo", msWon: "ganó", msNobody: "Nadie tenía ticket: el pozo se acumuló.", msYouWon: "¡Ganaste vos!",
+    msLegendHint: "Aparece explorando:", msDone: "Completada",
     mktPool: "Pozo del sorteo", mktDesc: "Los ítems salen de los combates y se venden entre jugadores. Cada venta paga un {tax}% de impuesto que va al pozo del sorteo semanal. Las publicaciones duran {hours} horas; si nadie compra, el ítem vuelve a tu mochila.",
     mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
     mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
@@ -83,6 +88,11 @@ const TEXT = {
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
+    missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
+    msWeeklyReward: "All of it: a ticket for Saturday's draw.", msResets: "Renew", msLottery: "Weekly lottery",
+    msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
+    msHolders: "tickets in play", msLast: "Last draw", msWon: "won", msNobody: "Nobody had a ticket: the pool carried over.", msYouWon: "You won!",
+    msLegendHint: "Shows up exploring:", msDone: "Done",
     mktPool: "Lottery pool", mktDesc: "Items drop in battles and players sell them to each other. Every sale pays a {tax}% tax that goes to the weekly lottery pool. Listings last {hours} hours; if nobody buys, the item goes back to your bag.",
     mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
     mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
@@ -352,6 +362,33 @@ async function loadBox() {
   bindMons(body);
   $("#prev").onclick = () => { state.boxPage -= 1; loadBox(); };
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
+}
+
+// ---------------------------------------------------------------------------------------------- missions & lottery
+async function showMissions() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const d = await api("/api/missions");
+  const bar = (m) => `<div class="ms-bar"><i style="width:${Math.round((100 * m.progress) / m.goal)}%"></i></div>`;
+  const card = (m) => `<div class="card ms ${m.done ? "done" : ""}">
+      ${m.sprite ? sprite(m.sprite, "ms-spr") : `<span class="ms-tier t-${m.tier}"></span>`}
+      <div class="ms-main"><div class="m">${esc(m.text.replace(/ \(.*\)$/, ""))}</div>
+        ${m.kind === "catch_legend" ? `<div class="d">${t("msLegendHint")} ${m.types.map(chip).join("")}</div>` : ""}
+        ${bar(m)}<div class="dim" style="font-size:12px">${m.done ? `✓ ${t("msDone")}` : `${m.progress} / ${m.goal}`}</div></div></div>`;
+  const last = d.last ? (d.last.winner ? `${esc(d.last.winner)} ${t("msWon")} <b>${d.last.amount.toLocaleString()}</b>${d.last.me ? ` — ${t("msYouWon")}` : ""}`
+    : t("msNobody")) : "-";
+  $("#view").innerHTML = `
+    <div class="card lottery">
+      <div class="m">🎟️ ${t("msLottery")}</div>
+      <div class="lot-row"><div><div class="k">${t("msPool")}</div><div class="v">${d.pool.toLocaleString()}</div></div>
+        <div><div class="k">${t("msDraw")}</div><div class="v">${relTime(d.draw_at)}</div></div>
+        <div><div class="k">${t("msHolders")}</div><div class="v">${d.tickets}</div></div></div>
+      <div class="${d.ticket ? "good" : "muted"}" style="margin-top:6px">${d.ticket ? t("msTicket") : t("msNoTicket")}</div>
+      <div class="dim" style="font-size:12px;margin-top:4px">${t("msLast")}: ${last}</div></div>
+    <h2>${t("msWeekly")}</h2><div class="muted" style="font-size:13px;margin-bottom:8px">${t("msWeeklyReward")} · ${t("msResets")} ${relTime(d.draw_at)}</div>
+    <div class="grid list">${d.weekly.map(card).join("")}</div>
+    <h2>${t("msDaily")}</h2><div class="muted" style="font-size:13px;margin-bottom:8px">${t("msDailyReward").replace("{coins}", d.daily_reward.coins.toLocaleString())
+      .replace("{balls}", d.daily_reward.balls)} · ${t("msResets")} ${relTime(d.day_ends)}</div>
+    <div class="grid list">${d.daily.map(card).join("")}</div>`;
 }
 
 // ---------------------------------------------------------------------------------------------- the market
@@ -1482,8 +1519,8 @@ async function showDev() {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, training: showTraining, versus: showVersus, dex: showDex, shop: showShop, bag: showBag,
-                badges: showBadges, dev: showDev };
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, missions: showMissions, training: showTraining, versus: showVersus,
+                dex: showDex, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 function renderTabs() {
   $("#tabs").innerHTML = Object.keys(VIEWS).filter((k) => k !== "dev" || (state.me && state.me.dev)).map((k) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
