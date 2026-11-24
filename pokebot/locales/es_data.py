@@ -475,6 +475,7 @@ TEMPLATES = {
     'You left the floor.': 'Saliste del piso.',
     'Looking for a raid group...': 'Buscando un grupo de raid...',
     'You left the queue.': 'Saliste de la cola.',
+    'The raid is closed. A new one opens every 3 hours, for 50 minutes.': 'La raid está cerrada. Se abre una nueva cada 3 horas, durante 50 minutos.',
     'A critical capture!': '¡Captura crítica!',
     "Catch the legendary {0} (it shows up while exploring its type's trail)": 'Atrapa al legendario {0} (aparece explorando el sendero de su tipo)',
     'Catch {0} Pokemon of the {1} line (any stage counts)': 'Atrapa {0} Pokémon de la línea de {1} (cuenta cualquier etapa)',

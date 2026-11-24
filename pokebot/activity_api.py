@@ -529,6 +529,7 @@ async def raid_view(request, user_id):
         group["floor_mon"] = await mon(g.floor_info["dex"])
     return web.json_response({
         "stars": raid["stars"], "floors": floors, "ends": RD.window_end(raid["window"]),
+        "open": RD.is_open(), "closes": RD.closes_at(), "opens": RD.opens_at(),
         "done": RD.ran_this_window(user_id, raid["window"]) and not g, "group": group,
         "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
         "rules": {"turns": RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},

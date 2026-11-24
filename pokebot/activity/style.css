@@ -417,3 +417,5 @@ b.ready { color: var(--good); }
 .rd-looking { margin-top: 6px; color: var(--muted); }
 .rd-looking b { color: var(--text); font-size: 18px; }
 .rd-searching { font-weight: 600; }
+
+.rd-clock.open .rd-count { color: var(--good); }
