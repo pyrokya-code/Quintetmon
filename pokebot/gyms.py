@@ -1,10 +1,10 @@
 """Kanto gym leaders: badges, daily rematches with legendary teams, and what badges do for wild encounters.
 
-    first fight   the leader's regular team at level 100 (players may lower theirs with !set). Unlimited tries, in any
-                  order. Winning gives the badge and FIRST_WIN_COINS.
+    first fight   six of the leader's own Pokemon from the games, at the leader's level (BADGE_LEVELS: Brock 30 up to
+                  Giovanni 72); the challenger's Pokemon fight at that level at most. Unlimited tries, in any order.
+                  Winning gives the badge, FIRST_WIN_COINS and an item drop (loot.py).
     rematch       once a badge is won: the leader's legendary team at level 100, one try per REMATCH_COOLDOWN (spent when
-                  the battle starts). Winning gives REMATCH_COINS, the leader's type item (its Z-Crystal or Tera Shard)
-                  and, sometimes, a rare item.
+                  the battle starts). Winning gives REMATCH_COINS and an item drop.
     badges        each badge raises the highest level wild Pokemon can have (wild_ceiling: 60 -> 92 with all 8; the
                   Elite Four will take it to 100) and moves encounter odds from common towards rare (rarity_weights).
 
@@ -22,7 +22,9 @@ from pokebot.config import RARITY_WEIGHTS, WILD_MAX_LEVEL
 from pokebot.database import db
 from pokebot.gym_teams import TEAMS
 
-GYM_LEVEL = 100
+GYM_LEVEL = 100                             # rematches
+BADGE_LEVELS = {"brock": 30, "misty": 36, "lt-surge": 42, "erika": 48, "koga": 54, "sabrina": 60, "blaine": 66,
+                "giovanni": 72}
 FIRST_WIN_COINS = 10_000
 REMATCH_COINS = 20_000
 REMATCH_COOLDOWN = 24 * 3600
@@ -79,8 +81,25 @@ def ready(key, rematch=False):
     return bool(GYMS[key]["rematch_team" if rematch else "team"].strip())
 
 
+def gym_level(key, rematch=False):
+    """The level of the battle: the leader's team is at it, and the challenger's Pokemon at most at it."""
+    return GYM_LEVEL if rematch else BADGE_LEVELS[key]
+
+
+def cap_party(party, level):
+    """The challenger's Pokemon above `level` fight at `level` (stats recomputed, healed; nothing is saved, and the real
+    level is kept in true_level like !set does)."""
+    from pokebot.engine.stats import apply_stats
+    for poke in party:
+        if poke and poke["level"] > level:
+            poke.setdefault("true_level", poke["level"])
+            poke["level"] = level
+            apply_stats(poke, heal_to_full=True)
+    return party
+
+
 async def build_gym_team(key, rematch=False):
-    return await build_showdown_team(GYMS[key]["rematch_team" if rematch else "team"], GYM_LEVEL)
+    return await build_showdown_team(GYMS[key]["rematch_team" if rematch else "team"], gym_level(key, rematch))
 
 
 # ---------------------------------------------------------------------------------------------- badges

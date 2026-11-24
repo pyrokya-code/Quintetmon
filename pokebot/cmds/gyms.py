@@ -13,7 +13,7 @@ import discord
 from pokebot.bot import bot
 from pokebot.database import db
 from pokebot.gyms import (
-    FIRST_WIN_COINS, GYM_LEVEL, GYMS, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
+    FIRST_WIN_COINS, GYMS, cap_party, gym_level, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
     ready, rematch_ready_at, wild_ceiling,
 )
 from pokebot.views.gym_battle import GymBattleView
@@ -73,6 +73,7 @@ class GymView(PreviewFightView):
         return self.title()
 
     def make_view(self, owner, party, team, route_name=None):
+        cap_party(party, gym_level(self.key, self.rematch))        # the challenger fights at the leader's level at most
         return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name)
 
 
@@ -90,9 +91,10 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
     badges, now = badges_of(ctx.author.id), time.time()
     if leader is None:
         embed = discord.Embed(title="Gym Leaders", color=discord.Color.blue(),
-                              description=f"Every battle is at level {GYM_LEVEL} (lower yours with `!set` if you like). "
-                                          f"First win: the badge and {FIRST_WIN_COINS:,} coins. After that, a daily "
-                                          f"rematch against a legendary team: {REMATCH_COINS:,} coins and special items.")
+                              description=f"Each leader has a level (Brock the lowest, Giovanni the highest): your Pokemon fight at "
+                                          f"that level at most. First win: the badge, {FIRST_WIN_COINS:,} coins and an "
+                                          f"item. After that, a daily level 100 rematch against a legendary team: "
+                                          f"{REMATCH_COINS:,} coins and an item.")
         for key, g in GYMS.items():
             if not ready(key):
                 status = "Coming soon"
@@ -124,11 +126,12 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
             return
     embed = discord.Embed(title=f"{'Rematch: ' if rematch else ''}Gym Leader {g['name']}",
                           color=discord.Color(TYPE_COLORS.get(g["type"], 0x888888)),
-                          description=(f"{g['city']} - {g['type']} type. Level {GYM_LEVEL} team."
+                          description=(f"{g['city']} - {g['type']} type. Level {gym_level(key, rematch)} team"
+                                       + ("." if rematch else ": your Pokemon fight at that level at most.")
                                        + (" Legendary team, one try per day: it is used when the battle starts."
                                           if rematch else " You can try as many times as you like.")))
-    embed.add_field(name="Reward", value=(f"{REMATCH_COINS:,} coins and special items" if rematch
-                                          else f"The {g['badge']} and {FIRST_WIN_COINS:,} coins"), inline=False)
+    embed.add_field(name="Reward", value=(f"{REMATCH_COINS:,} coins and an item" if rematch
+                                          else f"The {g['badge']}, {FIRST_WIN_COINS:,} coins and an item"), inline=False)
     await ctx.send(embed=embed, view=GymView(ctx.author.id, key, rematch, slot))
 
 

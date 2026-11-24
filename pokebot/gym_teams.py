@@ -1,65 +1,65 @@
-"""The Kanto gym leaders' teams, pasted from pokepast.es in Showdown's format (gyms.py loads them).
-"team" is the badge battle, "rematch" the daily rematch. Each paste's link and author are noted above it."""
+"""The Kanto gym leaders' teams in Showdown's format (gyms.py loads them).
+"team" is the badge battle: six Pokemon the leader used in the games (no legendaries), full IVs / EVs, at the leader's
+level (gyms.BADGE_LEVELS). "rematch" is the daily rematch at level 100, pasted from pokepast.es (link and author above
+each)."""
 
 TEAMS = {
     "brock": {
-        # https://pokepast.es/78d277cbca78b1ad (Scarfire, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Iron Boulder @ Air Balloon
-Ability: Quark Drive
+Golem @ Weakness Policy
+Ability: Sturdy
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Stealth Rock
+- Earthquake
+- Stone Edge
+- Explosion
+
+Rhydon @ Eviolite
+Ability: Lightning Rod
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Earthquake
+- Rock Slide
+- Megahorn
+- Swords Dance
+
+Kabutops @ Life Orb
+Ability: Swift Swim
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Waterfall
+- Stone Edge
+- Aqua Jet
+- Swords Dance
+
+Omastar @ Focus Sash
+Ability: Shell Armor
+EVs: 252 SpA / 4 SpD / 252 Spe
+Modest Nature
+- Stealth Rock
+- Hydro Pump
+- Ice Beam
+- Earth Power
+
+Aerodactyl @ Choice Band
+Ability: Unnerve
 EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
-- Swords Dance
-- Mighty Cleave
-- Close Combat
-- Zen Headbutt
+- Stone Edge
+- Earthquake
+- Double-Edge
+- Aerial Ace
 
-Ogerpon-Cornerstone (F) @ Cornerstone Mask
+Onix @ Eviolite
 Ability: Sturdy
-EVs: 4 HP / 252 Atk / 252 Spe
-Jolly Nature
-- Swords Dance
-- Ivy Cudgel
-- Power Whip
-- Trailblaze
-
-Tyranitar @ Heavy-Duty Boots
-Ability: Sand Stream
-EVs: 252 HP / 16 Def / 240 SpD
-Careful Nature
-- Knock Off
-- Dragon Tail
-- Thunder Wave
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
 - Stealth Rock
-
-Coalossal @ Heavy-Duty Boots
-Ability: Flame Body
-EVs: 252 HP / 252 Def / 4 SpD
-Bold Nature
-IVs: 0 Atk
-- Flamethrower
-- Body Press
-- Spikes
-- Will-O-Wisp
-
-Glimmora @ Choice Scarf
-Ability: Corrosion
-EVs: 252 SpA / 252 Spe
-Timid Nature
-IVs: 0 Atk
-- Power Gem
-- Earth Power
-- Toxic
-- Energy Ball
-
-Garganacl @ Leftovers
-Ability: Purifying Salt
-EVs: 252 HP / 4 Atk / 252 SpD
-Careful Nature
-- Salt Cure
-- Iron Defense
-- Body Press
-- Recover
+- Rock Slide
+- Dragon Tail
+- Roar
 """,
         # https://pokepast.es/a9ddf0e344bb9daf (NDM Samples, gen9nationaldexmonotype)
         "rematch": """
@@ -126,62 +126,61 @@ IVs: 0 Atk
 """,
     },
     "misty": {
-        # https://pokepast.es/62bdc5756ed5396d (unknown, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Keldeo-Resolute @ Heavy-Duty Boots
-Ability: Justified
+Starmie @ Life Orb
+Ability: Analytic
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
-- Calm Mind
-- Secret Sword
-- Surf
-- Vacuum Wave
-
-Greninja @ Choice Scarf
-Ability: Protean
-EVs: 4 Atk / 252 SpA / 252 Spe
-Naive Nature
+- Hydro Pump
+- Psychic
+- Thunderbolt
 - Ice Beam
-- Dark Pulse
-- Sludge Wave
-- U-turn
 
-Toxapex @ Heavy-Duty Boots
-Ability: Regenerator
-EVs: 248 HP / 252 Def / 8 SpD
-Impish Nature
-- Poison Jab
-- Recover
-- Haze
-- Toxic
-
-Swampert @ Heavy-Duty Boots
-Ability: Torrent
-EVs: 252 HP / 24 Atk / 232 SpD
-Careful Nature
-- Earthquake
-- Flip Turn
-- Stealth Rock
-- Knock Off
-
-Ogerpon-Wellspring (F) @ Wellspring Mask
-Ability: Water Absorb
+Gyarados @ Leftovers
+Ability: Intimidate
 EVs: 252 Atk / 4 SpD / 252 Spe
 Jolly Nature
-- Swords Dance
-- Ivy Cudgel
-- Horn Leech
-- Play Rough
+- Dragon Dance
+- Waterfall
+- Bounce
+- Earthquake
 
-Samurott-Hisui @ Heavy-Duty Boots
-Ability: Sharpness
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Ceaseless Edge
-- Sacred Sword
-- Sucker Punch
-- Swords Dance
+Lapras @ Sitrus Berry
+Ability: Water Absorb
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Freeze-Dry
+- Hydro Pump
+- Thunderbolt
+- Perish Song
+
+Golduck @ Choice Scarf
+Ability: Cloud Nine
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Hydro Pump
+- Ice Beam
+- Psychic
+- Focus Blast
+
+Quagsire @ Leftovers
+Ability: Unaware
+EVs: 252 HP / 252 Def / 4 SpD
+Relaxed Nature
+- Scald
+- Earthquake
+- Recover
+- Toxic
+
+Politoed @ Damp Rock
+Ability: Drizzle
+EVs: 252 HP / 4 Def / 252 SpD
+Calm Nature
+- Scald
+- Ice Beam
+- Encore
+- Perish Song
 """,
         # https://pokepast.es/3cfed5cfd3afc392 (Elvira, gen9nationaldexmonotype)
         "rematch": """
@@ -249,65 +248,61 @@ Bold Nature
 """,
     },
     "lt-surge": {
-        # https://pokepast.es/72d2fe583cf3157c (unknown, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Regieleki @ Light Clay
-Ability: Transistor
-EVs: 252 HP / 4 SpD / 252 Spe
+Raichu @ Life Orb
+Ability: Lightning Rod
+EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-- Volt Switch
-- Rapid Spin
+- Nasty Plot
+- Thunderbolt
+- Focus Blast
+- Grass Knot
+
+Electrode @ Light Clay
+Ability: Soundproof
+EVs: 252 HP / 4 SpA / 252 Spe
+Timid Nature
 - Light Screen
 - Reflect
+- Volt Switch
+- Explosion
 
-Iron Hands @ Shuca Berry
-Ability: Quark Drive
-EVs: 116 Def / 252 SpD / 140 Spe
-Adamant Nature
-- Swords Dance
-- Drain Punch
-- Thunder Punch
-- Ice Punch
-
-Rotom-Wash @ Leftovers
-Ability: Levitate
-EVs: 212 HP / 48 Def / 248 Spe
-Timid Nature
-IVs: 0 Atk
-- Hydro Pump
-- Stored Power
-- Nasty Plot
-- Substitute
-
-Raging Bolt @ Air Balloon
-Ability: Protosynthesis
-EVs: 252 SpA / 4 SpD / 252 Spe
-Modest Nature
-IVs: 20 Atk
-- Calm Mind
-- Draco Meteor
-- Thunderclap
-- Thunderbolt
-
-Magnezone @ Assault Vest
+Magneton @ Choice Specs
 Ability: Analytic
-EVs: 248 HP / 60 SpA / 192 SpD / 8 Spe
+EVs: 252 HP / 252 SpA / 4 SpD
 Modest Nature
-IVs: 0 Atk
 - Thunderbolt
 - Flash Cannon
 - Volt Switch
-- Mirror Coat
+- Tri Attack
 
-Zapdos @ Heavy-Duty Boots
-Ability: Static
+Electabuzz @ Eviolite
+Ability: Vital Spirit
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Wild Charge
+- Ice Punch
+- Cross Chop
+- Volt Switch
+
+Jolteon @ Choice Specs
+Ability: Volt Absorb
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
+- Thunderbolt
+- Shadow Ball
 - Volt Switch
-- Heat Wave
-- Hurricane
-- Roost
+- Hyper Voice
+
+Magnezone @ Assault Vest
+Ability: Magnet Pull
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Thunderbolt
+- Flash Cannon
+- Volt Switch
+- Body Press
 """,
         # https://pokepast.es/494343530ef58b37 (NDM Samples, gen9nationaldexmonotype)
         "rematch": """
@@ -378,66 +373,61 @@ Jolly Nature
 """,
     },
     "erika": {
-        # https://pokepast.es/ac102903bb5039d6 (unknown, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Ogerpon-Hearthflame (F) @ Hearthflame Mask
-Ability: Mold Breaker
-Tera Type: Fire
-EVs: 252 Atk / 4 Def / 252 Spe
+Vileplume @ Black Sludge
+Ability: Effect Spore
+EVs: 252 HP / 252 Def / 4 SpD
+Bold Nature
+- Giga Drain
+- Sludge Bomb
+- Strength Sap
+- Sleep Powder
+
+Victreebel @ Heat Rock
+Ability: Chlorophyll
+EVs: 252 SpA / 4 SpD / 252 Spe
+Modest Nature
+- Sunny Day
+- Solar Beam
+- Sludge Bomb
+- Weather Ball
+
+Tangrowth @ Rocky Helmet
+Ability: Regenerator
+EVs: 252 HP / 252 Def / 4 SpD
+Relaxed Nature
+- Giga Drain
+- Knock Off
+- Sleep Powder
+- Earthquake
+
+Bellossom @ Leftovers
+Ability: Chlorophyll
+EVs: 252 HP / 252 SpA / 4 Spe
+Modest Nature
+- Quiver Dance
+- Giga Drain
+- Moonblast
+- Strength Sap
+
+Jumpluff @ Leftovers
+Ability: Infiltrator
+EVs: 252 HP / 4 Atk / 252 Spe
 Jolly Nature
-- Ivy Cudgel
-- Power Whip
-- Taunt
+- Acrobatics
+- Leech Seed
+- Sleep Powder
 - U-turn
 
-Meowscarada @ Choice Band
-Ability: Protean
-Tera Type: Grass
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Thunder Punch
-- Triple Axel
-- Knock Off
-- Low Kick
-
-Amoonguss @ Heavy-Duty Boots
-Ability: Regenerator
-EVs: 236 HP / 20 Def / 252 SpD
-Careful Nature
-IVs: 0 Atk
-- Sludge Bomb
-- Foul Play
-- Spore
-- Synthesis
-
-Hydrapple @ Heavy-Duty Boots
-Ability: Regenerator
-EVs: 232 HP / 252 Def / 24 SpD
-Bold Nature
-IVs: 0 Atk
-- Fickle Beam
-- Earth Power
-- Nasty Plot
-- Recover
-
-Brambleghast @ Heavy-Duty Boots
-Ability: Wind Rider
-EVs: 252 Atk / 4 SpD / 252 Spe
-Jolly Nature
-- Poltergeist
-- Shadow Sneak
-- Spikes
-- Rapid Spin
-
-Rotom-Mow @ Choice Scarf
-Ability: Levitate
-EVs: 4 Def / 252 SpA / 252 Spe
+Roserade @ Focus Sash
+Ability: Natural Cure
+EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
+- Toxic Spikes
 - Leaf Storm
-- Will-O-Wisp
-- Trick
-- Volt Switch
+- Sludge Bomb
+- Shadow Ball
 """,
         # https://pokepast.es/7bb3e8afbc5a4538 (NDM Samples, gen9nationaldexmonotype)
         "rematch": """
@@ -505,65 +495,61 @@ IVs: 0 Atk
 """,
     },
     "koga": {
-        # https://pokepast.es/9d9c77d401bc785d (cpt.kraken & Pengairxan, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Pecharunt
-Ability: Poison Puppeteer
-EVs: 252 HP / 180 Def / 76 Spe
+Weezing @ Black Sludge
+Ability: Levitate
+EVs: 252 HP / 252 Def / 4 SpD
 Bold Nature
-IVs: 0 Atk
-- Hex
-- Malignant Chain
-- Nasty Plot
-- Recover
+- Sludge Bomb
+- Flamethrower
+- Will-O-Wisp
+- Pain Split
 
-Iron Moth @ Heavy-Duty Boots
-Ability: Quark Drive
+Muk @ Black Sludge
+Ability: Poison Touch
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Gunk Shot
+- Knock Off
+- Shadow Sneak
+- Drain Punch
+
+Venomoth @ Life Orb
+Ability: Tinted Lens
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
-- Flamethrower
-- Discharge
-- Toxic
-- Morning Sun
+- Quiver Dance
+- Bug Buzz
+- Sludge Bomb
+- Sleep Powder
 
-Amoonguss @ Heavy-Duty Boots
-Ability: Regenerator
-EVs: 248 HP / 252 Def / 8 SpD
-Bold Nature
-IVs: 0 Atk
-- Giga Drain
-- Foul Play
-- Spore
-- Synthesis
+Crobat @ Heavy-Duty Boots
+Ability: Infiltrator
+EVs: 252 HP / 4 Atk / 252 Spe
+Jolly Nature
+- Brave Bird
+- Cross Poison
+- U-turn
+- Roost
 
-Okidogi (M) @ Choice Scarf
-Ability: Toxic Chain
+Ariados @ Focus Sash
+Ability: Swarm
 EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
-- Close Combat
-- Knock Off
-- Ice Punch
-- Gunk Shot
+- Sticky Web
+- Toxic Spikes
+- Sucker Punch
+- Megahorn
 
-Muk-Alola @ Black Sludge
-Ability: Poison Touch
-EVs: 252 HP / 4 Atk / 252 SpD
-Careful Nature
-- Knock Off
-- Drain Punch
-- Ice Punch
-- Protect
-
-Weezing-Galar @ Black Sludge
-Ability: Levitate
-EVs: 244 HP / 252 Def / 12 Spe
-Bold Nature
-IVs: 0 Atk
-- Strange Steam
-- Defog
-- Pain Split
-- Will-O-Wisp
+Forretress @ Leftovers
+Ability: Sturdy
+EVs: 252 HP / 252 Def / 4 SpD
+Relaxed Nature
+- Spikes
+- Rapid Spin
+- Gyro Ball
+- Volt Switch
 """,
         # https://pokepast.es/56d6686e3014501e (NDM Samples, gen9nationaldexmonotype)
         "rematch": """
@@ -633,65 +619,61 @@ Jolly Nature
 """,
     },
     "sabrina": {
-        # https://pokepast.es/931ff526e3857f2a (unknown, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Deoxys-Speed @ Life Orb
-Ability: Pressure
-EVs: 4 Def / 252 SpA / 252 Spe
+Alakazam @ Life Orb
+Ability: Magic Guard
+EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
-- Expanding Force
-- Focus Blast
+- Psychic
 - Shadow Ball
+- Focus Blast
 - Nasty Plot
 
-Indeedee (M) @ Terrain Extender
-Ability: Psychic Surge
-EVs: 4 Def / 252 SpA / 252 Spe
-Timid Nature
-IVs: 0 Atk
-- Expanding Force
-- Shadow Ball
-- Encore
-- Healing Wish
-
-Gallade (M) @ Assault Vest
-Ability: Sharpness
-Tera Type: Psychic
-EVs: 248 HP / 48 Atk / 108 SpD / 104 Spe
-Adamant Nature
-- Psycho Cut
-- Sacred Sword
-- Night Slash
-- Shadow Sneak
-
-Iron Boulder @ Choice Scarf
-Ability: Quark Drive
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Mighty Cleave
-- Close Combat
-- Megahorn
-- Earthquake
-
-Hatterene (F) @ Heavy-Duty Boots
+Espeon @ Leftovers
 Ability: Magic Bounce
-EVs: 248 HP / 252 Def / 8 SpD
-Bold Nature
-IVs: 0 Atk
-- Draining Kiss
-- Expanding Force
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
 - Calm Mind
-- Trick Room
+- Psychic
+- Dazzling Gleam
+- Morning Sun
 
-Bronzong @ Leftovers
-Ability: Levitate
-EVs: 248 HP / 36 Def / 224 SpD
-Careful Nature
-- Heavy Slam
-- Body Press
-- Iron Defense
-- Stealth Rock
+Mr. Mime @ Light Clay
+Ability: Filter
+EVs: 252 HP / 4 SpA / 252 Spe
+Timid Nature
+- Reflect
+- Light Screen
+- Psychic
+- Dazzling Gleam
+
+Slowbro @ Leftovers
+Ability: Regenerator
+EVs: 252 HP / 252 Def / 4 SpD
+Bold Nature
+- Scald
+- Psychic
+- Slack Off
+- Thunder Wave
+
+Hypno @ Leftovers
+Ability: Insomnia
+EVs: 252 HP / 4 Def / 252 SpD
+Calm Nature
+- Psychic
+- Wish
+- Protect
+- Thunder Wave
+
+Jynx @ Choice Specs
+Ability: Dry Skin
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Ice Beam
+- Psychic
+- Focus Blast
+- Lovely Kiss
 """,
         # https://pokepast.es/e6eff3062b7da8c5 (Neko, gen9nationaldexmonotype)
         "rematch": """
@@ -760,63 +742,61 @@ Jolly Nature
 """,
     },
     "blaine": {
-        # https://pokepast.es/73b038220fc64283 (unknown, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Volcarona @ Heavy-Duty Boots
-Ability: Flame Body
-EVs: 212 HP / 252 Def / 44 Spe
-Timid Nature
-IVs: 0 Atk
-- Quiver Dance
-- Flamethrower
-- Will-O-Wisp
+Arcanine @ Heavy-Duty Boots
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Flare Blitz
+- Extreme Speed
+- Wild Charge
 - Morning Sun
+
+Rapidash @ Choice Band
+Ability: Flash Fire
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Flare Blitz
+- Wild Charge
+- High Horsepower
+- Megahorn
+
+Magmortar @ Assault Vest
+Ability: Vital Spirit
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Fire Blast
+- Thunderbolt
+- Focus Blast
+- Psychic
 
 Ninetales @ Heat Rock
 Ability: Drought
-EVs: 4 Def / 252 SpA / 252 Spe
+EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
-- Weather Ball
-- Will-O-Wisp
-- Healing Wish
-- Encore
+- Nasty Plot
+- Flamethrower
+- Solar Beam
+- Hypnosis
 
-Ogerpon-Hearthflame (F) @ Hearthflame Mask
-Ability: Mold Breaker
-EVs: 252 Atk / 4 SpD / 252 Spe
-Jolly Nature
-- Swords Dance
-- Ivy Cudgel
-- Power Whip
-- Trailblaze
-
-Heatran @ Air Balloon
-Ability: Flash Fire
-EVs: 252 HP / 228 SpD / 28 Spe
-Sassy Nature
-- Lava Plume
-- Earth Power
-- Heavy Slam
+Magcargo @ Leftovers
+Ability: Flame Body
+EVs: 252 HP / 252 Def / 4 SpD
+Bold Nature
 - Stealth Rock
+- Lava Plume
+- Recover
+- Earth Power
 
-Ceruledge @ Focus Sash
-Ability: Weak Armor
-EVs: 252 Atk / 4 SpD / 252 Spe
-Jolly Nature
-- Swords Dance
-- Poltergeist
-- Bitter Blade
-- Shadow Sneak
-
-Cinderace @ Heavy-Duty Boots
-Ability: Libero
-EVs: 252 Atk / 4 SpD / 252 Spe
-Jolly Nature
-- Pyro Ball
-- High Jump Kick
-- Sucker Punch
-- Court Change
+Flareon @ Choice Band
+Ability: Guts
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Flare Blitz
+- Superpower
+- Quick Attack
+- Facade
 """,
         # https://pokepast.es/322c1c2f3f315aa2 (NDM Samples, gen9nationaldexmonotype)
         "rematch": """
@@ -886,63 +866,61 @@ IVs: 0 Atk
 """,
     },
     "giovanni": {
-        # https://pokepast.es/2512075dd9439699 (unknown, gen9monotype)
+        # badge battle: the leader's own Pokemon from the games, no legendaries (gyms.BADGE_LEVELS)
         "team": """
-Hippowdon @ Eject Button
-Ability: Sand Stream
-EVs: 252 HP / 252 Def / 4 SpD
-Impish Nature
-- Earthquake
-- Whirlwind
-- Stealth Rock
-- Slack Off
-
-Excadrill @ Choice Band
-Ability: Sand Rush
-EVs: 252 Atk / 4 SpD / 252 Spe
-Jolly Nature
-- Earthquake
-- Iron Head
-- Rock Slide
-- X-Scissor
-
-Mamoswine @ Assault Vest
-Ability: Thick Fat
-EVs: 252 Atk / 116 SpD / 140 Spe
+Rhyperior @ Weakness Policy
+Ability: Solid Rock
+EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Ice Shard
-- Icicle Crash
 - Earthquake
-- Smack Down
+- Stone Edge
+- Megahorn
+- Rock Polish
 
-Clodsire @ Heavy-Duty Boots
-Ability: Water Absorb
-Tera Type: Poison
-EVs: 248 HP / 232 Def / 28 SpD
-Impish Nature
-- Earthquake
-- Toxic
-- Poison Jab
-- Recover
-
-Landorus (M) @ Life Orb
+Nidoking @ Life Orb
 Ability: Sheer Force
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-IVs: 0 Atk
-- Gravity
 - Earth Power
-- Focus Blast
 - Sludge Wave
+- Ice Beam
+- Flamethrower
 
-Great Tusk @ Choice Scarf
-Ability: Protosynthesis
-EVs: 252 Atk / 4 SpD / 252 Spe
+Nidoqueen @ Black Sludge
+Ability: Sheer Force
+EVs: 252 HP / 4 SpA / 252 Def
+Bold Nature
+- Stealth Rock
+- Earth Power
+- Sludge Wave
+- Toxic Spikes
+
+Dugtrio @ Focus Sash
+Ability: Arena Trap
+EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
-- Close Combat
-- Headlong Rush
-- Supercell Slam
-- Knock Off
+- Earthquake
+- Stone Edge
+- Sucker Punch
+- Swords Dance
+
+Marowak @ Thick Club
+Ability: Rock Head
+EVs: 252 HP / 252 Atk / 4 Def
+Adamant Nature
+- Earthquake
+- Double-Edge
+- Swords Dance
+- Stone Edge
+
+Garchomp @ Choice Scarf
+Ability: Rough Skin
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Earthquake
+- Outrage
+- Stone Edge
+- Fire Fang
 """,
         # https://pokepast.es/6dc44868973a34f5 (NDM Samples, gen9nationaldexmonotype)
         "rematch": """

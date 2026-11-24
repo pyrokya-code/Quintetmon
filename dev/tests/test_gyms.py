@@ -51,7 +51,9 @@ G.GYMS["brock"]["team"] = TEAM
 G.GYMS["brock"]["rematch_team"] = TEAM
 G.GYMS["misty"]["team"] = G.GYMS["misty"]["rematch_team"] = ""          # a leader without a team: "coming soon"
 team = run(G.build_gym_team("brock"))
-assert [p["level"] for p in team] == [100, 100]
+assert [p["level"] for p in team] == [30, 30]                              # the badge battle: at the leader's level
+assert [p["level"] for p in run(G.build_gym_team("brock", rematch=True))] == [100, 100]
+assert [G.BADGE_LEVELS[k] for k in G.GYMS] == [30, 36, 42, 48, 54, 60, 66, 72] and G.gym_level("koga", rematch=True) == 100
 assert G.ready("brock") and G.ready("brock", rematch=True) and not G.ready("misty")
 
 with db() as c:
@@ -106,12 +108,14 @@ print("list ok")
 ctx = Ctx(); run(gym(ctx, "brock"))
 view = ctx.sent[0][1]["view"]
 assert isinstance(view, CG.GymView) and not view.rematch and [f.value for f in ctx.sent[0][1]["embed"].fields] == \
-    ["The Boulder Badge and 10,000 coins"]
+    ["The Boulder Badge, 10,000 coins and an item"]
 run(view.fight(Inter()))
 assert view.children[0].placeholder == "Choose your lead!" and len(view.team) == 2
 run(view.choose_lead(Inter(["1"])))
 battle = started[-1]["view"]
 assert isinstance(battle, GymBattleView) and started[-1]["route"] == "Gym Leader Brock" and started[-1]["slot"] == "1"
+me = battle.party[0]                                       # the level 50 Pikachu fights at Brock's 30 (nothing saved)
+assert me["level"] == 30 and me["true_level"] == 50 and me["current_hp"] == me["max_hp"]
 assert battle.field["trainer"] and battle.author_text() == "Gym Leader Brock (Rock)"
 assert battle.ai_options()["turns"] == 9 and battle.ai_options()["allow_z"]
 log = []; battle.pay_victory(log)
@@ -144,7 +148,28 @@ with db() as c:
     owned = c.execute("SELECT COUNT(*) FROM items WHERE user_id = 60 AND quantity > 0").fetchone()[0]
     assert owned >= 1 and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 30_000
 assert G.claim_rematch(60, "brock") is False                                         # still today
+assert started[-1]["view"].party[0]["level"] == 50                         # the level 100 rematch caps nothing
 print("rematch ok")
+
+# ---- Thick Club: Marowak's Attack doubled (Giovanni's), nobody else's ----
+from pokebot.engine.damage import calc_damage
+from pokebot.engine.ai import new_field
+import pokebot.engine.damage as D
+async def thick():
+    wak = await build_pokemon("hariyama", level=50, moves=["tackle"])       # (the test data has no Marowak: dressed up)
+    foe = await build_pokemon("pikachu", level=50, moves=["tackle"])
+    wak["side"], foe["side"] = "player", "opp"
+    f = new_field([wak], foe)
+    move = wak["moves"][0]
+    random.seed(3); plain = calc_damage(wak, foe, move, field=f)
+    wak["held_item"] = "thick-club"
+    random.seed(3); club = calc_damage(wak, foe, move, field=f)
+    wak["species"] = "marowak"
+    random.seed(3); wak_club = calc_damage(wak, foe, move, field=f)
+    return plain, club, wak_club
+plain, club, wak_club = run(thick())
+assert club[0] == plain[0] and wak_club[0] > 1.8 * plain[0], (plain, club, wak_club)
+print("thick club ok")
 
 # ---- !badges ----
 ctx = Ctx(); run(badges(ctx)); e = ctx.sent[0][1]["embed"]

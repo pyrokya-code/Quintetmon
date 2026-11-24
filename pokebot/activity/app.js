@@ -71,7 +71,7 @@ const TEXT = {
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
-    boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias.",
+    boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
@@ -130,7 +130,7 @@ const TEXT = {
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every so often, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
-    boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches.",
+    boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
@@ -448,7 +448,7 @@ async function showBadges() {
     <div class="grid badges">${data.badges.map((b) => `
       <div class="card badge ${b.won ? "" : "off"}"><span class="dot" style="background:${b.won ? TYPE_COLORS[b.type] : "transparent"}"></span>
         <div><div style="font-weight:700">${esc(b.badge)}</div>
-        <div class="muted" style="font-size:13px">${t("leader")}: ${esc(b.leader)} · ${esc(b.city)}</div>
+        <div class="muted" style="font-size:13px">${t("leader")}: ${esc(b.leader)} · ${esc(b.city)} · ${t("level")} ${b.level}</div>
         <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : t("missing")}</div></div></div>`).join("")}</div>`;
 }
 
@@ -588,7 +588,7 @@ async function showFight(menu = false) {
       ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}
       ${card("f-gym", t("gyms"), t("gymsDesc"), `<select id="leader">${badges.map((b) =>
-        `<option value="${b.key}">${esc(b.leader)} (${esc(b.type)})${b.won ? " ✓" : ""}</option>`).join("")}</select>`)}
+        `<option value="${b.key}">${esc(b.leader)} (${esc(b.type)}) · ${t("level")} ${b.level}${b.won ? " ✓" : ""}</option>`).join("")}</select>`)}
     </div>`;
   const lead = () => $("#lead").value || null;
   const begin = async (command, args = {}) => {

@@ -1204,4 +1204,8 @@ TEMPLATES = {
     'You need {0} coins for that.': 'Necesitas {0} monedas para eso.',
     'You defeated {0}! You got {1} coins!': '¡Derrotaste a {0}! ¡Obtuviste {1} monedas!',
     'You won the rematch against {0}! You got {1} coins!': '¡Ganaste la revancha contra {0}! ¡Obtuviste {1} monedas!',
+    'Each leader has a level (Brock the lowest, Giovanni the highest): your Pokemon fight at that level at most. First win: the badge, {0} coins and an item. After that, a daily level 100 rematch against a legendary team: {1} coins and an item.': 'Cada líder tiene un nivel (Brock el más bajo, Giovanni el más alto): tus Pokémon pelean como máximo a ese nivel. Primera victoria: la medalla, {0} monedas y un ítem. Después, una revancha diaria a nivel 100 contra un equipo legendario: {1} monedas y un ítem.',
+    '{0} - {1} type. Level {2} team: your Pokemon fight at that level at most. You can try as many times as you like.': '{0} - tipo {1}. Equipo de nivel {2}: tus Pokémon pelean como máximo a ese nivel. Puedes intentarlo todas las veces que quieras.',
+    '{0} coins and an item': '{0} monedas y un ítem',
+    'The {0}, {1} coins and an item': 'La {0}, {1} monedas y un ítem',
 }
