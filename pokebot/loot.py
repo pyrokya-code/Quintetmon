@@ -78,7 +78,8 @@ SOURCES = {
     "wild": (0.50, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
     "gym": (1.0, {"uncommon": 40, "rare": 35, "epic": 18, "legendary": 7}),           # rematches only
     "boss": (1.0, {"epic": 80, "legendary": 20}),
-    "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all three daily missions done
+    "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all daily missions done
+    "weekly": (1.0, {"epic": 50, "legendary": 50}),                                    # the weekly mission: 3 rolls
 }
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type
