@@ -70,4 +70,28 @@ assert [(st["kind"], st["target"], st.get("shakes")) for st in a["steps"]] == \
 a = SC.animation(["Ash threw a Poke Ball!", "Oh no! The Pokemon broke free instantly!", "Aww! Gengar broke free!"],
                  me, nxt, "player", False, "en")
 assert [(st["kind"], st.get("shakes")) for st in a["steps"]] == [("throw", None), ("shake", 0), ("free", None)]
+
+# a Pokemon that comes in and faints in the same turn (Stealth Rock, then an attack): each one that came in is shown
+# with its own sprite / HUD and HP, and the hits are put on it (not on the one out at the end)
+t1 = run(build_pokemon("hariyama", level=50)); t1["side"] = "opp"; t1["label"] = "Hariyama"
+t2 = run(build_pokemon("pikachu", level=5)); t2["side"] = "opp"; t2["label"] = "Pikachu"
+t3 = run(build_pokemon("gengar", level=50)); t3["side"] = "opp"; t3["label"] = "Gengar"
+mine = run(build_pokemon("hariyama", level=60)); mine["side"] = "player"; mine["label"] = "Makuhita"
+rock = t2["max_hp"] // 8
+t1["current_hp"], t2["current_hp"] = 0, 0
+lines = ["Makuhita used Close Combat for 200 DMG!", "Hariyama fainted!", "The rival sent out Pikachu!",
+         f"Pikachu is hurt by Stealth Rock! (-{rock} HP)", f"Makuhita used Close Combat for {t2['max_hp'] - rock} DMG!",
+         "Pikachu fainted!",
+         "The rival sent out Gengar!"]
+before = {"me": dict(mine), "foe": {**t1, "current_hp": 200}}
+a = SC.animation(lines, mine, t3, "player", False, "en", before, party={"me": [mine], "foe": [t1, t2, t3]},
+                 mon_json=lambda side, m: {"name": m["label"]})
+kinds = [(st["kind"], st["target"]) for st in a["steps"]]
+assert kinds == [("attack", "foe"), ("faint", "foe"), ("switch", "foe"), ("hurt", "foe"), ("attack", "foe"),
+                 ("faint", "foe"), ("switch", "foe")], kinds
+assert a["steps"][2]["mon"] == {"name": "Pikachu"} and a["steps"][6]["mon"] == {"name": "Gengar"}
+hp = [st["foe"] for st in a["steps"]]
+full = 100.0
+assert hp[0] == 0 and hp[2] == full and hp[3] == round(100 * (t2["max_hp"] - rock) / t2["max_hp"], 1) and hp[5] == 0, hp
+assert hp[6] == full, hp                                           # Gengar comes in healthy
 print("ACTIVITY SCENE TESTS PASSED")
