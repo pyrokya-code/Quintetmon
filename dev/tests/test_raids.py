@@ -128,6 +128,9 @@ print("failure ok")
 # ---- clearing a floor and the raid ball ---------------------------------------------------------------------------
 g.pool = 1; g.state = "floor"; g.hit(2, 5)
 assert g.state == "cleared"
+assert len(g.drops[1]) == 1 and len(g.drops[2]) == 1 and "(Common)" in g.drops[1][0], g.drops   # floor 1: a common
+from pokebot import loot as L
+assert L.SOURCES["raid_legendary"][1] == {"epic": 40, "legendary": 60} and L.SOURCES["wild"][0] == 0.33
 class Lucky:
     def random(self): return 0.0
     def sample(self, pop, k): return list(pop)[:k]

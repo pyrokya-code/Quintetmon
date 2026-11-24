@@ -514,6 +514,8 @@ async def raid_view(request, user_id):
         floors.append({"tier": f["tier"], "tier_label": tr(RD.TIER_LABELS[f["tier"]], lang), "level": f["level"],
                        "tera": f["tera"] if shown else None, **(await mon(f["dex"]) if shown else {"name": "?", "sprite": None})})
     group = g.json(user_id) if g else None
+    if group:
+        group["drops"] = [tr(line, lang) for line in group["drops"]]
     if group:                                            # who brings what
         with db() as conn:
             for m in group["members"]:
