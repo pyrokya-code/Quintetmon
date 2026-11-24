@@ -18,7 +18,7 @@ class Ctx:
 assert bot.get_command("legendchannel") is None                 # no channel announcements any more
 for name in ("play", "reload"):
     assert run(G.only_activity(Ctx(name))) is True
-for name in ("box", "battle", "ranked", "shop", "daily"):
+for name in ("box", "battle", "ranked", "bag", "daily"):
     ctx = Ctx(name)
     try:
         run(G.only_activity(ctx)); raise AssertionError("should be refused")

@@ -20,7 +20,10 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 
 const TEXT = {
   es: {
-    profile: "Perfil", party: "Equipo", box: "Caja", shop: "Tienda", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
+    profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
+    mktPool: "Pozo del sorteo", mktDesc: "Los ítems salen de los combates y se venden entre jugadores. Cada venta paga un {tax}% de impuesto que va al pozo del sorteo semanal. Las publicaciones duran {hours} horas; si nadie compra, el ítem vuelve a tu mochila.",
+    mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
+    mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
@@ -76,7 +79,10 @@ const TEXT = {
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista",
   },
   en: {
-    profile: "Profile", party: "Party", box: "Box", shop: "Shop", bag: "Bag", badges: "Badges", loading: "Loading…",
+    profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
+    mktPool: "Lottery pool", mktDesc: "Items drop in battles and players sell them to each other. Every sale pays a {tax}% tax that goes to the weekly lottery pool. Listings last {hours} hours; if nobody buys, the item goes back to your bag.",
+    mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
+    mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
@@ -134,7 +140,7 @@ const TEXT = {
 };
 const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
 
-const state = { session: null, sdk: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1, shopCat: "ball" };
+const state = { session: null, sdk: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1 };
 const $ = (sel) => document.querySelector(sel);
 const t = (key) => (TEXT[state.lang] || TEXT.es)[key] || key;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -236,8 +242,7 @@ async function showProfile() {
     <div class="card"><div style="font-size:20px;font-weight:700">${esc(me.name)}</div>
       <div class="muted">${me.counts.party} ${t("party_short")} · ${me.counts.box} ${t("box_short")}</div>
       <div class="row" style="margin-top:12px">
-        <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${t("daily")}${dailyReady ? "" : ` · ${t("dailyNext")} ${relTime(me.daily_next)}`}</button>
-        <button class="btn" id="vote">${t("claimVote")}</button></div></div>
+        <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${t("daily")}${dailyReady ? "" : ` · ${t("dailyNext")} ${relTime(me.daily_next)}`}</button></div></div>
     <div class="grid stats4" style="margin-top:10px">
       <div class="card stat"><div class="k">${t("coins")}</div><div class="v">${me.coins.toLocaleString()}</div></div>
       <div class="card stat"><div class="k">${t("rank")}</div><div class="v">${me.rank.rating}</div><div class="muted">${esc(me.rank.tier)}</div></div>
@@ -269,7 +274,6 @@ async function showProfile() {
   };
   api("/api/ranking").then(renderRanking);
   $("#daily").onclick = async () => { await act("daily"); showProfile(); };
-  $("#vote").onclick = async () => { await act("vote"); showProfile(); };
   const { party } = await api("/api/party");
   const el = $("#profile-party");
   el.innerHTML = party.length ? party.map(monCard).join("") : `<div class="muted">${t("emptyParty")}</div>`;
@@ -349,25 +353,66 @@ async function loadBox() {
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
 }
 
+// ---------------------------------------------------------------------------------------------- the market
+// No shop: items drop in battles (loot.py) and players sell them to each other here (market.py).
+const rarityTag = (i) => i.rarity ? `<span class="rar r-${i.rarity}">${esc(i.rarity_name)}</span>` : "";
+const itemPic = (i) => i.icon ? `<img class="ipic" src="${esc(i.icon)}" alt="" onerror="this.remove()">` : "";
+
 async function showShop() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  const data = await api(`/api/shop?category=${state.shopCat}`);
+  const q = state.mktQ || "", rar = state.mktRarity || "";
+  const data = await api(`/api/market?q=${encodeURIComponent(q)}&rarity=${rar}`);
+  const last = (slug) => data.last_prices[slug] != null ? `<div class="dim" style="font-size:12px">${t("mktLast")}: ${data.last_prices[slug].toLocaleString()}</div>` : "";
+  const row = (l, mine) => `<div class="card item"><div class="item-main"><div class="m">${itemPic(l)}${esc(l.name)} ${rarityTag(l)}</div>
+      <div class="d">${esc(l.desc)}</div>
+      <div class="dim" style="font-size:12px">${mine ? "" : `${t("mktSeller")}: ${esc(l.seller)} · `}${t("mktLeft")} ${l.quantity} · ${t("mktEnds")} ${relTime(l.expires_at)}</div>${last(l.slug)}</div>
+    <div class="item-buy"><div class="price">${l.price.toLocaleString()}</div>
+      ${mine ? `<button class="btn" data-cancel="${l.id}">${t("mktCancel")}</button>`
+        : `<div class="row"><input type="number" min="1" max="${l.quantity}" value="1" class="qty" data-qty="${l.id}">
+           <button class="btn primary" data-buy="${l.id}" data-price="${l.price}">${t("buy")}</button></div>`}</div></div>`;
   $("#view").innerHTML = `
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <div class="row">${data.categories.map((c) => `<button class="pill ${c.key === data.category ? "on" : ""}" data-cat="${c.key}">${esc(c.label)}</button>`).join("")}</div>
-      <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div></div>
-    <div class="grid list">${data.items.map((i) => `
-      <div class="card item"><div class="item-main"><div class="m">${esc(i.name)}</div><div class="d">${esc(i.desc)}</div>
-        <div class="dim" style="font-size:12px">${t("owned")}: ${i.owned}</div></div>
-        <div class="item-buy"><div class="price">${i.price.toLocaleString()}</div>
-          <div class="row"><input type="number" min="1" max="99" value="1" class="qty" data-qty="${i.slug}">
-          <button class="btn primary" data-buy="${i.slug}" ${i.price > data.coins ? "disabled" : ""}>${t("buy")}</button></div></div></div>`).join("")}</div>`;
-  $("#view").querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => { state.shopCat = b.dataset.cat; showShop(); });
-  $("#view").querySelectorAll("[data-buy]").forEach((b) => b.onclick = async () => {
+      <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
+      <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
+    <div class="row" style="margin-bottom:10px"><input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">
+      <button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
+      ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}</div>
+    ${data.mine.length ? `<h2>${t("mktMine")}</h2><div class="grid list">${data.mine.map((l) => row(l, true)).join("")}</div>` : ""}
+    <h2>${t("mktForSale")}</h2>
+    ${data.listings.length ? `<div class="grid list">${data.listings.map((l) => row(l, false)).join("")}</div>`
+      : `<div class="center muted" style="min-height:20vh">${t("mktEmpty")}</div>`}`;
+  const mact = async (what, body) => {
+    const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    toast(res.messages || []); state.me = await api("/api/me"); showShop();
+  };
+  $("#mkt-q").onchange = () => { state.mktQ = $("#mkt-q").value.trim(); showShop(); };
+  $("#view").querySelectorAll("[data-rar]").forEach((b) => (b.onclick = () => { state.mktRarity = b.dataset.rar; showShop(); }));
+  $("#view").querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => {
     const qty = Number($(`[data-qty="${b.dataset.buy}"]`).value) || 1;
-    await act("buy", { item: b.dataset.buy, qty });
-    showShop();
-  });
+    mact("buy", { listing: Number(b.dataset.buy), qty });
+  }));
+  $("#view").querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => mact("cancel", { listing: Number(b.dataset.cancel) })));
+}
+
+// selling from the bag: how many and at what price each
+function sellSheet(i, done) {
+  openSheet(`<h2 style="margin-top:0">${t("mktSell")}: ${esc(i.name)} ${rarityTag(i)}</h2>
+    <div class="field"><label>${t("mktQty")} (1-${i.owned})</label><input type="number" id="sell-qty" min="1" max="${i.owned}" value="1"></div>
+    <div class="field"><label>${t("mktPrice")}</label><input type="number" id="sell-price" min="1" value=""></div>
+    <div class="muted" style="font-size:13px" id="sell-note"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="sell-ok">${t("mktList")}</button></div>`);
+  const note = () => {
+    const qty = Number($("#sell-qty").value) || 0, price = Number($("#sell-price").value) || 0;
+    const total = qty * price, tax = Math.floor(total * 0.05);
+    $("#sell-note").textContent = price ? `${t("mktYouGet")}: ${(total - tax).toLocaleString()} (${t("mktTax")} ${tax.toLocaleString()})` : "";
+  };
+  $("#sell-qty").oninput = note; $("#sell-price").oninput = note;
+  $("#sell-ok").onclick = async () => {
+    const res = await api("/api/market/sell", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item: i.slug, qty: Number($("#sell-qty").value), price: Number($("#sell-price").value) }) });
+    toast(res.messages || []); closeSheet(); done();
+  };
 }
 
 async function showBag() {
@@ -380,13 +425,15 @@ async function showBag() {
     if (i.category !== last) { html += `<h2>${esc(labels[i.category] || i.category)}</h2>`; last = i.category; }
     const button = i.holdable ? `<button class="btn" data-hold="${i.slug}">${t("equip")}</button>`
       : i.category === "training" ? `<button class="btn" data-use="${i.slug}" data-kind="${i.kind}">${t("use")}</button>` : "";
-    html += `<div class="card item"><div class="item-main"><div class="m">${esc(i.name)} <span class="dim">x${i.owned}</span></div>
-      <div class="d">${esc(i.desc)}</div></div><div class="item-buy">${button}</div></div>`;
+    const sell = i.sellable ? `<button class="btn" data-sell="${i.slug}">${t("mktSell")}</button>` : "";
+    html += `<div class="card item"><div class="item-main"><div class="m">${itemPic(i)}${esc(i.name)} <span class="dim">x${i.owned}</span> ${rarityTag(i)}</div>
+      <div class="d">${esc(i.desc)}</div></div><div class="item-buy"><div class="row">${button}${sell}</div></div></div>`;
   }
   $("#view").innerHTML = `<div class="grid list">${html}</div>`;
   $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
     await act("hold", { item: b.dataset.hold, slot }); showBag();
   }));
+  $("#view").querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => sellSheet(data.items.find((x) => x.slug === b.dataset.sell), showBag)));
   $("#view").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
     if (b.dataset.kind === "silver-cap") {
       pickStat(async (stat) => { await act("use", { item: b.dataset.use, slot, stat }); showBag(); });

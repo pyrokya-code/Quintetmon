@@ -55,11 +55,12 @@ async def main():
     ctx = Ctx(); await call("box", ctx); assert "4 Pokemon stored" in ctx.text()
     print("box filters ok")
 
-    # ---- shop: new category + multi-word buy + spanish names
-    ctx = Ctx(); await call("buy", ctx, order="adamant mint 2"); print(ctx.text()); assert "Bought **2x Adamant Mint** for 30000" in ctx.text()
-    ctx = Ctx(); await call("buy", ctx, order="adamant-mint"); assert "Bought **1x Adamant Mint**" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("buy", ctx, order="ability-capsule"); ctx = Ctx(); await call("buy", ctx, order="silver bottle cap"); ctx = Ctx(); await call("buy", ctx, order="gold bottle cap")
-    ctx = Ctx(); await call("buy", ctx, order="potion 3"); assert "No item called **potion**" in ctx.text(), ctx.text()      # medicine is gone
+    # ---- no shop: the items come from battles (here, straight into the bag)
+    assert bot.get_command("buy") is None and bot.get_command("shop") is None
+    from pokebot.items import add_item
+    with db() as c:
+        for slug, n in (("adamant-mint", 3), ("ability-capsule", 1), ("silver-bottle-cap", 1), ("gold-bottle-cap", 1)):
+            add_item(c, 42, slug, n)
 
     # ---- !use mint / capsule / caps
     ctx = Ctx(); await call("use", ctx, item="adamant", options="mint"); print(ctx.text()); assert "changed from Timid to **Adamant**" in ctx.text()
@@ -76,9 +77,6 @@ async def main():
     assert r["nature"] == "Adamant" and r["ability"] == "Lightning Rod" and all(v == 31 for v in json.loads(r["ivs"]).values()), dict(r)
     assert inv.get("adamant-mint") == 2 and inv.get("gold-bottle-cap", 0) == 0, inv
     print("training items ok", inv)
-
-    # ---- shop listing
-    ctx = Ctx(); await call("shop", ctx, category="training"); print(ctx.text()[:300])
 
     # ---- exp share
     ctx = Ctx(); await call("expshare", ctx, mode="on"); assert "ON" in ctx.text()

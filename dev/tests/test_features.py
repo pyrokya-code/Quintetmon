@@ -87,10 +87,8 @@ async def main():
     assert bot.get_command("reveal") is None
     print("nickname + public info ok")
 
-    # ---- shop: no Poke Ball
+    # ---- the Poke Ball isn't an item (infinite, free)
     assert "poke-ball" not in ITEMS
-    ctx = Ctx(); await bot.get_command("buy").callback(ctx, order="poke ball"); assert "infinite" in ctx.text(), ctx.text()
-    add_item_ok = True
     with db() as c: add_item(c, 77, "great-ball", 2)
     assert ball_choices(77) == [("poke-ball", None), ("great-ball", 2)]
 

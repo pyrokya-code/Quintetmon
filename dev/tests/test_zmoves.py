@@ -1,5 +1,5 @@
 """Z-Moves: type and signature Z-Moves with their powers, Z status moves and their bonuses, Protect, the once-per-battle
-rule and no Tera with a Z-Crystal, the buttons in wild and trainer battles, the boss AI and the shop."""
+rule and no Tera with a Z-Crystal, the buttons in wild and trainer battles, the boss AI and the bag."""
 import asyncio, json, random
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import init_db
@@ -160,11 +160,13 @@ assert not any(o.get("z") for o in options(f, False, False))
 assert [o["move"]["name"] for o in options(f, False, False, allow_z=True) if o.get("z")] == ["Gigavolt Havoc"]
 print("boss ok")
 
-# ---- the shop: a Z-Crystals category, holdable, in Spanish ----
+# ---- Z-Crystals: a bag category, holdable, rare drops, in Spanish ----
 from pokebot.battle_items import HELD_ITEMS
-from pokebot.items import ITEMS, ITEM_CATEGORIES, shop_items
+from pokebot.items import ITEMS, ITEM_CATEGORIES
+from pokebot.loot import RARITY
 from pokebot.i18n import tr
-assert ITEM_CATEGORIES["z"] == "Z-Crystals" and len(shop_items("z")) == 18 + 17
+assert ITEM_CATEGORIES["z"] == "Z-Crystals" and sum(1 for m in ITEMS.values() if m["category"] == "z") == 18 + 17
+assert all(RARITY[s] == "rare" for s, m in ITEMS.items() if m["category"] == "z")
 assert ITEMS["firium-z"]["name"] == "Firium Z" and ITEMS["firium-z"]["price"] == 8000 and "firium-z" in HELD_ITEMS
 assert ITEMS["pikanium-z"]["price"] == 15000
 assert tr("Z-Crystals", "es") == "Cristales Z" and tr(ITEMS["firium-z"]["desc"], "es").startswith("Convierte un movimiento")

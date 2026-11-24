@@ -48,6 +48,7 @@ from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.turn import play_turn, resume_turn
 from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
+from pokebot import loot
 from pokebot.items import FREE_BALL, ball_choices, ball_info, remove_item
 from pokebot.ownership import party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
@@ -69,6 +70,9 @@ class MenuPanel(LocalizedView):
                 await self.message.delete()
             except discord.HTTPException:
                 pass
+
+
+NO_DROP_ROUTES = ("Legendary Encounter", "Dev Battle")      # legendaries (and the developer's test battles) drop nothing
 
 
 @resumable("wild")
@@ -516,6 +520,10 @@ class BattleView(LocalizedView):
         await self.grant_kill_rewards(log)
         with db() as conn:
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
+        if self.route_name not in NO_DROP_ROUTES:        # wild battles and exploring may drop an item (loot.py)
+            drop = loot.roll(self.owner.id, "wild", theme=loot.trail_type(self.route_name))
+            if drop:
+                log.append(loot.drop_line(drop))
         self.over = True
 
     def make_move_callback(self, move, turn):

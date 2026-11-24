@@ -115,7 +115,8 @@ assert isinstance(battle, GymBattleView) and started[-1]["route"] == "Gym Leader
 assert battle.field["trainer"] and battle.author_text() == "Gym Leader Brock (Rock)"
 assert battle.ai_options()["turns"] == 9 and battle.ai_options()["allow_z"]
 log = []; battle.pay_victory(log)
-assert log == ["You defeated Gym Leader Brock! You got 10,000 coins and the Boulder Badge!"], log
+assert log[0] == "You defeated Gym Leader Brock! You got 10,000 coins and the Boulder Badge!", log
+assert len(log) == 2 and log[1].startswith("Item found: **"), log          # every win drops an item (loot.py)
 assert G.badges_of(60) == {"brock"} and G.badge_count(60) == 1
 with db() as c: assert c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 10_000
 log = []; battle.pay_victory(log)                        # the same first fight won again (e.g. resumed): no second payment
@@ -138,10 +139,10 @@ assert G.rematch_ready_at(60, "brock") > 0 and started[-1]["view"].rematch
 ctx = Ctx(); run(gym(ctx, "brock")); assert ctx.sent[0][0].startswith("You already fought today's rematch against Brock. Next one <t:")
 random.seed(0)
 log = []; started[-1]["view"].pay_victory(log)
-assert log[0].startswith("You won the rematch against Brock! You got 20,000 coins and "), log
+assert log[0] == "You won the rematch against Brock! You got 20,000 coins!" and log[1].startswith("Item found: **"), log
 with db() as c:
-    owned = {r["item_slug"] for r in c.execute("SELECT item_slug FROM items WHERE user_id = 60")}
-    assert owned & {"rockium-z", "rock-tera-shard"} and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 30_000
+    owned = c.execute("SELECT COUNT(*) FROM items WHERE user_id = 60 AND quantity > 0").fetchone()[0]
+    assert owned >= 1 and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 30_000
 assert G.claim_rematch(60, "brock") is False                                         # still today
 print("rematch ok")
 

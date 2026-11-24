@@ -13,6 +13,7 @@ them through (only that one source, cached).
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
 import time
@@ -30,7 +31,7 @@ from pokebot.gyms import GYMS, badges_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.i18n import get_pref, tr
-from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_icon_url, item_name, shop_items
+from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_icon_url, item_name
 
 SESSION_TTL = 12 * 3600
 SESSIONS = {}                                   # session token -> (user_id, expires_at, Discord name)
@@ -307,26 +308,101 @@ def lang_of(user_id):
 
 def item_json(slug, lang, owned=0):
     from pokebot.battle_items import HELD_ITEMS
+    from pokebot.loot import RARITY, RARITY_NAMES
     meta = ITEMS[slug]
-    return {"slug": slug, "name": meta["name"], "price": meta.get("price", 0), "category": meta["category"],
-            "desc": tr(meta.get("desc", ""), lang), "owned": owned, "holdable": slug in HELD_ITEMS,
-            "kind": meta.get("kind"), "for_sale": not meta.get("not_for_sale")}
+    tier = RARITY.get(slug)
+    return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
+            "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_url(slug),
+            "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None, "sellable": tier is not None}
+
+
+# ---------------------------------------------------------------------------------------------- the market
+def _trainer_names(ids):
+    if not ids:
+        return {}
+    with db() as conn:
+        rows = conn.execute(f"SELECT user_id, name FROM trainers WHERE user_id IN ({','.join('?' * len(ids))})",
+                            list(ids)).fetchall()
+    return {r["user_id"]: r["name"] for r in rows}
+
+
+def _listing_json(row, lang, names):
+    return {**item_json(row["item_slug"], lang), "id": row["id"], "quantity": row["quantity"], "price": row["price"],
+            "seller": names.get(row["seller_id"], "?"), "expires_at": row["expires_at"]}
 
 
 @need_user
-async def shop(request, user_id):
+async def market_view(request, user_id):
+    from pokebot import market
+    from pokebot.loot import RARITIES, RARITY_NAMES
     lang = lang_of(user_id)
-    category = request.query.get("category") or "ball"
-    if category not in ITEM_CATEGORIES:
-        category = "ball"
-    inv = get_inventory(user_id)
+    market.expire()
+    rarity = request.query.get("rarity") or None
+    found = market.listings(search=request.query.get("q"), rarity=rarity if rarity in RARITIES else None,
+                            exclude_seller=user_id)
+    mine = market.listings(seller_id=user_id)
+    names = _trainer_names({r["seller_id"] for r in found})
     with db() as conn:
         row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
     return web.json_response({
-        "coins": row["coins"] if row else 0, "category": category,
-        "categories": [{"key": k, "label": tr(label, lang)} for k, label in ITEM_CATEGORIES.items()],
-        "items": [item_json(m["slug"], lang, inv.get(m["slug"], 0)) for m in shop_items(category)],
+        "coins": row["coins"] if row else 0, "pool": market.pool(), "tax": market.TAX, "hours": market.LISTING_HOURS,
+        "rarities": [{"key": t, "label": tr(RARITY_NAMES[t], lang)} for t in RARITIES],
+        "listings": [_listing_json(r, lang, names) for r in found[:200]],
+        "mine": [_listing_json(r, lang, {}) for r in mine],
+        "last_prices": market.last_prices(),
     })
+
+
+def _int_field(body, key, low=1, high=None):
+    try:
+        value = int(body.get(key))
+    except (TypeError, ValueError):
+        return None
+    return value if value >= low and (high is None or value <= high) else None
+
+
+@need_user
+async def market_act(request, user_id):
+    """POST /api/market/{sell,buy,cancel}: the market's three actions."""
+    from pokebot import market
+    lang = lang_of(user_id)
+    body = await _body(request)
+    what = request.match_info["what"]
+    try:
+        if what == "sell":
+            slug, qty, price = str(body.get("item") or ""), _int_field(body, "qty"), _int_field(body, "price")
+            if qty is None or price is None:
+                raise market.MarketError("Write a quantity and a price.")
+            market.create_listing(user_id, slug, qty, price)
+            text = f"Listed {qty}x {item_name(slug)} at {price:,} coins each for {market.LISTING_HOURS} hours."
+        elif what == "buy":
+            listing, qty = _int_field(body, "listing"), _int_field(body, "qty")
+            if listing is None or qty is None:
+                raise market.MarketError("Write a quantity.")
+            sale = market.buy(user_id, listing, qty)
+            text = f"Bought {qty}x {item_name(sale['slug'])} for {sale['total']:,} coins."
+            asyncio.get_running_loop().create_task(_tell_seller(sale))
+        elif what == "cancel":
+            listing = _int_field(body, "listing")
+            slug, qty = market.cancel_listing(user_id, listing if listing is not None else -1)
+            text = f"Listing cancelled: {qty}x {item_name(slug)} went back to your bag."
+        else:
+            return web.json_response({"messages": ["Bad request."]}, status=404)
+    except market.MarketError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({"messages": [tr(text, lang)]})
+
+
+async def _tell_seller(sale):
+    """A DM to the seller: what sold and what they got (after the tax)."""
+    try:
+        from pokebot.alerts import send_alert
+        got = sale["total"] - sale["tax"]
+        await send_alert(sale["seller_id"], "Market sale",
+                         f"You sold {sale['quantity']}x {item_name(sale['slug'])} for {got:,} coins "
+                         f"(after the {sale['tax']:,} coin tax).")
+    except Exception as e:
+        LOGGER.warning("Market sale DM failed: %s", e)
 
 
 @need_user
@@ -631,7 +707,8 @@ def add_routes(app):
     app.router.add_get("/api/pokemon/{id}", pokemon)
     app.router.add_get("/api/badges", badges)
     app.router.add_get("/api/sprite", sprite)
-    app.router.add_get("/api/shop", shop)
+    app.router.add_get("/api/market", market_view)
+    app.router.add_post("/api/market/{what}", market_act)
     app.router.add_get("/api/bag", bag)
     app.router.add_post("/api/action", action)
     app.router.add_get("/api/routes", routes)

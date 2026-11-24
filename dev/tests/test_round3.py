@@ -1,4 +1,4 @@
-"""Round 3: EXP for catching, Ability Patch, !lowerevs, shop/bag order, refund of removed items."""
+"""Round 3: EXP for catching, Ability Patch, !lowerevs, bag order, refund of removed items."""
 import asyncio, json
 from fakes import *
 from discord.ext import commands as dcmds
@@ -10,11 +10,11 @@ from pokebot.bot import bot
 from pokebot import api
 from pokebot.builder import build_pokemon
 from pokebot.views import wild_battle as WB
-from pokebot.items import (ITEMS, ITEM_CATEGORIES, CATEGORY_ALIASES, add_item, get_inventory, shop_items, refund_removed_items,
+from pokebot.items import (ITEMS, ITEM_CATEGORIES, add_item, get_inventory, shop_sort_key, refund_removed_items,
                            REMOVED_ITEM_PRICES, MINT_POPULARITY)
 from pokebot.training import use_ability_patch
 from pokebot.ownership import find_owned
-from pokebot.cmds.shop import chunk_lines, ShopView
+from pokebot.cmds.shop import chunk_lines
 
 async def render_file(self): return None
 WB.BattleView.render_file = render_file
@@ -91,12 +91,14 @@ async def main():
     assert me["exp"] == exp_before and not view.over, view.log
     print("catch exp ok")
 
-    # ---- the shop: categories, order, no medicine / battle / EV berries ----------------------------------------
+    # ---- the bag's categories and order (most used first); no medicine / battle / EV berries / stones ------------------
+    def shop_items(cat):
+        return sorted((m for m in ITEMS.values() if m["category"] == cat and not m.get("not_for_sale")), key=shop_sort_key)
     assert list(ITEM_CATEGORIES) == ["ball", "held", "training", "mega", "z"], list(ITEM_CATEGORIES)
     for gone in list(REMOVED_ITEM_PRICES) + ["pomeg-berry"]:
         assert gone not in ITEMS, gone
     assert not any(m["category"] in ("medicine", "battle", "ev", "stone", "evolution") for m in ITEMS.values())
-    assert "stone" not in CATEGORY_ALIASES and "fire-stone" not in ITEMS and "dawn-stone" not in ITEMS
+    assert "fire-stone" not in ITEMS and "dawn-stone" not in ITEMS
     assert ITEMS["metal-coat"]["category"] == "held"                   # still a held item (Steel moves +20%)
     held = [m["slug"] for m in shop_items("held")]
     assert held[:4] == ["leftovers", "life-orb", "choice-scarf", "choice-band"], held[:6]
@@ -111,11 +113,7 @@ async def main():
     for cat in ITEM_CATEGORIES:                                        # every item is listed in its category, nothing twice
         slugs = [m["slug"] for m in shop_items(cat)]
         assert len(slugs) == len(set(slugs)) and slugs, cat
-    ctx = Ctx(); await call("shop", ctx, category="stone"); assert "Unknown category" in ctx.text()
-    ctx = Ctx(); await call("shop", ctx, category="medicine"); assert "Unknown category" in ctx.text()
-    ctx = Ctx(); await call("shop", ctx); t = ctx.text(); assert "Medicine" not in t and "EV Berries" not in t and "Evolution" not in t, t
-    v = ShopView(55, "training"); assert v.make_embed().fields[0].name.startswith("Ability Capsule")
-    print("shop order ok")
+    print("bag order ok")
 
     # ---- Ability Patch (pure rules) --------------------------------------------------------------------------------
     base = {"hidden_abilities": ["Lightning Rod"], "std_abilities": ["Static"]}
@@ -127,7 +125,7 @@ async def main():
     print("patch rules ok")
 
     # ---- Ability Patch (command) ------------------------------------------------------------------------------------
-    ctx = Ctx(); await call("buy", ctx, order="ability patch 2"); assert "Bought **2x Ability Patch** for 150000" in ctx.text(), ctx.text()
+    with db() as c: add_item(c, 55, "ability-patch", 2)
     ctx = Ctx(); await call("use", ctx, item="ability-patch", options="2"); assert "no Hidden Ability" in ctx.text(), ctx.text()
     assert get_inventory(55)["ability-patch"] == 2, "a refused patch must not be spent"
     ctx = Ctx(); await call("use", ctx, item="ability", options="patch"); assert "Hidden Ability, **Lightning Rod**" in ctx.text(), ctx.text()

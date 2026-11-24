@@ -152,8 +152,10 @@ with db() as c:
     coins = c.execute("SELECT coins FROM trainers WHERE user_id = 401").fetchone()["coins"]
     items = {r["item_slug"] for r in c.execute("SELECT item_slug FROM items WHERE user_id = 401 AND quantity > 0")}
     status = c.execute("SELECT status FROM boss_attempts WHERE spawn_id = 999 AND user_id = 401").fetchone()["status"]
-assert coins == 50_000 and items & set(B.REWARD_ITEMS) and status == "won", (coins, items, status)
-assert view.log[-1].startswith("You defeated Test Boss! You got 50,000 coins and a ")
+from pokebot.loot import RARITY
+assert coins == 50_000 and len(items) == 1 and status == "won", (coins, items, status)
+assert RARITY[items.pop()] in ("rare", "epic", "legendary")                   # the boss always drops a rare or better
+assert view.log[-2] == "You defeated Test Boss! You got 50,000 coins!" and view.log[-1].startswith("Item found: **")
 print("boss battle ok")
 
 # the last boss Pokemon fainting on entry hazards (Stealth Rock) ends the battle at once, no extra turn

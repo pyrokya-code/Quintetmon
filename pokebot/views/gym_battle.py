@@ -9,7 +9,7 @@ from __future__ import annotations
 from pokebot.battle_store import resumable
 from pokebot.database import db
 from pokebot.gyms import FIRST_WIN_COINS, GYMS, give_badge, rematch_rewards
-from pokebot.items import add_item, item_name
+from pokebot import loot
 from pokebot.views.boss_battle import BossBattleView
 
 
@@ -34,13 +34,11 @@ class GymBattleView(BossBattleView):
         self.over, self.won = True, True
         gym = self.boss
         if self.rematch:
-            coins, items = rematch_rewards(self.boss_key)
+            coins = rematch_rewards(self.boss_key)
             with db() as conn:
                 conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
-                for item in items:
-                    add_item(conn, self.owner.id, item, 1)
-            log.append(f"You won the rematch against {gym['name']}! You got {coins:,} coins and "
-                       f"{', '.join(item_name(i) for i in items)}!")
+            log.append(f"You won the rematch against {gym['name']}! You got {coins:,} coins!")
+            self.drop_item(log)
             return
         if not give_badge(self.owner.id, self.boss_key):      # already had it (e.g. a battle resumed after a restart)
             log.append(f"You defeated Gym Leader {gym['name']} again!")
@@ -48,6 +46,13 @@ class GymBattleView(BossBattleView):
         with db() as conn:                                    # the first win's coins come with the new badge, once
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
         log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
+        self.drop_item(log)
+
+    def drop_item(self, log):
+        """Every win against a leader drops an item, often of the leader's type (loot.py)."""
+        drop = loot.roll(self.owner.id, "gym", theme=self.boss["type"])
+        if drop:
+            log.append(loot.drop_line(drop))
 
     async def flee_callback(self, interaction):
         """Giving up ends the battle (a rematch try stays spent)."""

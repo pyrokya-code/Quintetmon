@@ -1,14 +1,12 @@
-"""Shop, bag, held items, training items and EV commands."""
+"""Bag, held items, training items and EV commands. (No shop: items drop in battles and are traded on the market.)"""
 
 from __future__ import annotations
 
 import json
-import math
 
 import discord
 
-from pokebot.i18n import LocalizedView
-from pokebot.api import get_pokemon_base, normalize_name
+from pokebot.api import get_pokemon_base
 from pokebot.bot import bot
 from pokebot.builder import safe_json
 from pokebot.checks import not_busy
@@ -16,17 +14,14 @@ from pokebot.database import db
 from pokebot.evs import clean_evs, remove_evs
 from pokebot.gamedata import MAX_EV_PER_STAT, MAX_EV_TOTAL, STAT_KEYS, STAT_LABELS
 from pokebot.items import (
-    CATEGORY_ALIASES,
     HELD_ITEMS,
     ITEMS,
-    FREE_BALL,
     ITEM_CATEGORIES,
     add_item,
     find_item_slug,
     get_inventory,
     item_name,
     remove_item,
-    shop_items,
     shop_sort_key,
 )
 from pokebot.ownership import party_target
@@ -44,129 +39,6 @@ def split_item_words(words):
         if slug:
             return slug, " ".join(words[take:]) or None
     return None, None
-
-
-class ShopView(LocalizedView):
-    """Browse item categories with buttons; each category is paginated (Discord allows at most
-    25 embed fields, and some categories - held items in particular - have far more than that)."""
-    PER_PAGE = 8
-
-    def __init__(self, owner_id, category=None):
-        super().__init__(timeout=120)
-        self.owner_id = owner_id
-        self.category = category
-        self.page = 0
-        self.cat_buttons = {}
-        for i, (key, label) in enumerate(ITEM_CATEGORIES.items()):
-            btn = discord.ui.Button(label=label, row=i // 4,
-                                    style=discord.ButtonStyle.primary if key == category else discord.ButtonStyle.secondary)
-            btn.callback = self.make_pick(key)
-            self.cat_buttons[key] = btn
-            self.add_item(btn)
-        self.prev_btn = discord.ui.Button(label="< Prev", style=discord.ButtonStyle.secondary, row=2)
-        self.next_btn = discord.ui.Button(label="Next >", style=discord.ButtonStyle.secondary, row=2)
-        self.prev_btn.callback = self.make_flip(-1)
-        self.next_btn.callback = self.make_flip(1)
-        self.add_item(self.prev_btn)
-        self.add_item(self.next_btn)
-        self.sync_nav()
-
-    def category_items(self):
-        return shop_items(self.category)          # most used first (see items.SHOP_ORDER)
-
-    def sync_nav(self):
-        items = self.category_items() if self.category else []
-        pages = max(1, math.ceil(len(items) / self.PER_PAGE))
-        self.page = max(0, min(self.page, pages - 1))
-        self.prev_btn.disabled = not self.category or self.page <= 0
-        self.next_btn.disabled = not self.category or self.page >= pages - 1
-
-    def make_embed(self):
-        if not self.category:
-            embed = discord.Embed(title="PokeMart", description="Pick a category below, or `!shop <category>`.",
-                                  color=discord.Color.gold())
-            for key, label in ITEM_CATEGORIES.items():
-                count = sum(1 for m in ITEMS.values() if m["category"] == key)
-                embed.add_field(name=label, value=f"{count} items - `!shop {key}`", inline=True)
-            return embed
-        items = self.category_items()
-        pages = max(1, math.ceil(len(items) / self.PER_PAGE))
-        chunk = items[self.page * self.PER_PAGE:(self.page + 1) * self.PER_PAGE]
-        embed = discord.Embed(title=f"PokeMart - {ITEM_CATEGORIES[self.category]}",
-                              description="Buy with `!buy <item> [quantity]`.", color=discord.Color.gold())
-        for meta in chunk:
-            embed.add_field(name=f"{meta['name']} - {meta['price']} coins", value=meta["desc"], inline=False)
-        embed.set_footer(text=f"Page {self.page + 1}/{pages} - {len(items)} items")
-        return embed
-
-    def make_pick(self, key):
-        async def callback(interaction):
-            if interaction.user.id != self.owner_id:
-                await interaction.response.send_message("This isn't your shop visit!")
-                return
-            self.category, self.page = key, 0
-            for ckey, btn in self.cat_buttons.items():
-                btn.style = discord.ButtonStyle.primary if ckey == key else discord.ButtonStyle.secondary
-            self.sync_nav()
-            await interaction.response.edit_message(embed=self.make_embed(), view=self)
-        return callback
-
-    def make_flip(self, delta):
-        async def callback(interaction):
-            if interaction.user.id != self.owner_id:
-                await interaction.response.send_message("This isn't your shop visit!")
-                return
-            self.page += delta
-            self.sync_nav()
-            await interaction.response.edit_message(embed=self.make_embed(), view=self)
-        return callback
-
-
-@bot.hybrid_command(name="shop", aliases=["mart"])
-async def shop(ctx, *, category: str = None):
-    """Browse the PokeMart. `!shop` for all categories, or `!shop <ball/held/evolution/training/mega>`."""
-    key = CATEGORY_ALIASES.get(normalize_name(category)) if category else None
-    if category and not key:
-        await ctx.send(f"Unknown category. Try: {', '.join(ITEM_CATEGORIES)}.")
-        return
-    view = ShopView(ctx.author.id, key)
-    await ctx.send(embed=view.make_embed(), view=view)
-
-
-@bot.hybrid_command(name="buy", aliases=["purchase"])
-async def buy(ctx, *, order: str):
-    """Buys an item from the shop, e.g. `!buy leftovers` or `!buy adamant mint`."""
-    words = order.split()
-    quantity = 1
-    if len(words) > 1 and words[-1].isdigit():
-        quantity = int(words.pop())
-    item = " ".join(words)
-    if quantity < 1:
-        await ctx.send("Quantity must be at least 1.")
-        return
-    slug = find_item_slug(item)
-    if not slug and normalize_name(item) in (FREE_BALL, "pokeball"):
-        await ctx.send("Poke Balls aren't for sale: you already have **infinite** Poke Balls. Pick one with the Catch button!")
-        return
-    if not slug:
-        await ctx.send(f"No item called **{item}**. Check `!shop` for what's available.")
-        return
-    meta = ITEMS[slug]
-    if meta.get("not_for_sale"):
-        await ctx.send(f"**{meta['name']}** can't be bought in the shop.")
-        return
-    cost = meta["price"] * quantity
-    with db() as conn:
-        trainer = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone()
-        if not trainer:
-            await ctx.send("You are not registered yet. Use `!starter <name>` to begin.")
-            return
-        if trainer["coins"] < cost:
-            await ctx.send(f"You need {cost} coins but only have {trainer['coins']}.")
-            return
-        conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ?", (cost, ctx.author.id))
-        add_item(conn, ctx.author.id, slug, quantity)
-    await ctx.send(f"Bought **{quantity}x {meta['name']}** for {cost} coins!")
 
 
 def chunk_lines(lines, limit=1000):

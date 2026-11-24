@@ -14,7 +14,6 @@ Teams are pasted in Showdown's format (pokepast.es), like bosses.py. A leader wh
 
 from __future__ import annotations
 
-import random
 import time
 
 from pokebot.api import normalize_name
@@ -27,15 +26,10 @@ GYM_LEVEL = 100
 FIRST_WIN_COINS = 10_000
 REMATCH_COINS = 20_000
 REMATCH_COOLDOWN = 24 * 3600
-RARE_DROP_CHANCE = 0.15
-RARE_DROPS = ("ability-patch", "gold-bottle-cap", "master-ball")
 CEILING_PER_BADGE = 4                       # 60 + 8 x 4 = 92; the Elite Four will add the rest up to 100
 
 # per badge, encounter weight moved from common Pokemon to rarer ones (sums to 0)
 RARITY_SHIFT = {"common": -2.0, "uncommon": 0.2, "rare": 1.0, "very_rare": 0.75, "legendary": 0.05}
-
-TYPE_CRYSTAL = {"Rock": "rockium-z", "Water": "waterium-z", "Electric": "electrium-z", "Grass": "grassium-z",
-                "Poison": "poisonium-z", "Psychic": "psychium-z", "Fire": "firium-z", "Ground": "groundium-z"}
 
 GYMS = {
     "brock": {"name": "Brock", "city": "Pewter City", "type": "Rock", "badge": "Boulder Badge", "team": "", "rematch_team": ""},
@@ -135,12 +129,8 @@ def give_rematch_back(user_id, key, previous):
 
 
 def rematch_rewards(key):
-    """(coins, [item slugs]) for beating a leader's rematch."""
-    gym = GYMS[key]
-    items = [random.choice((TYPE_CRYSTAL[gym["type"]], f"{gym['type'].lower()}-tera-shard"))]
-    if random.random() < RARE_DROP_CHANCE:
-        items.append(random.choice(RARE_DROPS))
-    return REMATCH_COINS, items
+    """The coins for beating a leader's rematch (the item is a drop, loot.py)."""
+    return REMATCH_COINS
 
 
 # ---------------------------------------------------------------------------------------------- what badges do
