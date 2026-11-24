@@ -22,7 +22,8 @@ const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada 3 horas.",
-    rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdNow: "Raid actual", rdLooking: "jugadores buscando raid ahora",
+    rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdClosesIn: "¡Raid abierta! Cierra en",
+    rdClosed: "La raid está cerrada. Cada raid se puede empezar solo durante 50 minutos: volvé cuando el contador llegue a cero (los grupos que ya empezaron pueden terminarla).", rdNow: "Raid actual", rdLooking: "jugadores buscando raid ahora",
     rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
     rdUnqueue: "Salir de la cola", rdWithFriends: "Con amigos",
     rdQueueHint: "Cuando hay {size} buscando, se arma un grupo y arranca solo. Si en 2 minutos no se juntan, arranca con los que haya y los bots completan.", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
@@ -102,7 +103,8 @@ const TEXT = {
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every 3 hours.",
-    rdNext: "New raid", rdNextIn: "Next raid in", rdNow: "Current raid", rdLooking: "players looking for a raid now",
+    rdNext: "New raid", rdNextIn: "Next raid in", rdClosesIn: "Raid open! Closes in",
+    rdClosed: "The raid is closed. Each raid can be started only for 50 minutes: come back when the countdown hits zero (groups already fighting can finish it).", rdNow: "Current raid", rdLooking: "players looking for a raid now",
     rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
     rdUnqueue: "Leave the queue", rdWithFriends: "With friends",
     rdQueueHint: "When {size} are looking, a group forms and starts by itself. If they don't gather within 2 minutes, it starts with whoever is there and bots fill in.", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
@@ -417,7 +419,8 @@ async function showRaid() {
     let body = "";
     if (!g) {
       const q = d.queue;
-      body = d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>`
+      body = !d.open ? `<div class="muted">${t("rdClosed")}</div>`
+        : d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>`
         : `${d.invites.length ? `<h2>${t("rdInvites")}</h2>${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
               <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : ""}
            <h2>${t("rdQueue")}</h2>
@@ -463,8 +466,9 @@ async function showRaid() {
     }
     const keepQ = $("#rd-q") ? $("#rd-q").value : "";
     const focused = document.activeElement && document.activeElement.id === "rd-q";
-    $("#raid-panel").innerHTML = `<div class="card rd-clock"><div class="dim">${t("rdNextIn")}</div>
-        <div class="rd-count" data-until="${d.ends}">${clock(d.ends)}</div>
+    const until = d.open ? d.closes : d.opens;
+    $("#raid-panel").innerHTML = `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
+        <div class="rd-count" data-until="${until}">${clock(until)}</div>
         <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
         <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>

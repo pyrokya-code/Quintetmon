@@ -37,6 +37,8 @@ RAID = {"window": R.raid_window(), "stars": 4, "floors": [
     {"dex": 297, "tier": "very_rare", "level": 90, "tera": "Fighting"}]}
 async def fixed(now=None): return dict(RAID)
 R.current_raid = fixed
+OPEN_FOR = R.RAID_OPEN
+R.RAID_OPEN = R.RAID_INTERVAL                 # the tests below don't depend on the time of day (checked at the end)
 with db() as c:
     for uid, name in ((1, "Ash"), (2, "Misty"), (3, "Brock")):
         c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (?, ?, 0, 2)", (uid, name))
@@ -163,7 +165,7 @@ with db() as c:
         c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (?, ?, 0, 2)", (uid, name))
         c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) VALUES "
                   "(?, 1, 25, 'pikachu', 50, 1, '{}', '{}', '[\"tackle\"]')", (uid,))
-t0 = 1_000_000
+t0 = 400 * R.RAID_INTERVAL + 60
 for k, uid in enumerate((4, 5, 6)):
     R.queue_join(uid, f"P{uid}", 1, now=t0 + k)
 assert R.queue_count(t0 + 5) == 3 and run(R.match_queue(t0 + 5)) == []          # 3 waiting: not yet
@@ -177,4 +179,18 @@ R.queue_seen(8, now=t0 + 100)
 made = run(R.match_queue(t0 + 10 + R.QUEUE_WAIT))
 assert len(made) == 1 and made[0].members == [8] and made[0].bots == 3          # waited long enough: bots fill
 print("queue ok")
+# ---- open only for the first 50 minutes of each window ----------------------------------------------------------------
+R.RAID_OPEN = OPEN_FOR
+w0 = 500 * R.RAID_INTERVAL
+assert R.is_open(w0 + 60) and R.is_open(w0 + 49 * 60) and not R.is_open(w0 + 51 * 60)
+assert R.closes_at(w0 + 60) == w0 + 50 * 60 and R.opens_at(w0 + 51 * 60) == w0 + R.RAID_INTERVAL
+R.GROUPS.clear(); R.MEMBER_OF.clear(); R.QUEUE.clear()
+for bad in (lambda: run(R.create(4, "Gary", now=w0 + 51 * 60)), lambda: R.queue_join(4, "Gary", 1, now=w0 + 51 * 60)):
+    try:
+        bad(); raise AssertionError("closed")
+    except R.RaidError:
+        pass
+R.QUEUE[4] = {"name": "Gary", "mon": 1, "since": w0, "seen": w0}
+assert run(R.match_queue(w0 + 51 * 60)) == [] and not R.QUEUE                   # closing empties the queue
+print("open window ok")
 print("RAID TESTS PASSED")

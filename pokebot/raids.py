@@ -1,7 +1,8 @@
 """Raids: a dungeon of floors that up to four trainers clear together, Gen 9 Tera Raid style.
 
 Every RAID_INTERVAL (3 hours, the same windows as the legendaries) a new raid opens, the same for everyone: 1-5 stars,
-one floor per star with rarity going up (1 star: a common; 2 stars: a common, then an uncommon boss; ... 5 stars: up
+It can be started only in the first RAID_OPEN (50) minutes of its window, so everyone looks for a group at once;
+groups already fighting finish it. One floor per star with rarity going up (1 star: a common; 2 stars: a common, then an uncommon boss; ... 5 stars: up
 to a legendary as the final boss). Each floor's Pokemon is Terastallized. Right after a 1 or 2 star raid, the next one
 is always 4 or 5 stars.
 
@@ -73,6 +74,28 @@ class RaidError(Exception):
 # ---- the window's raid ----------------------------------------------------------------------------------------------
 def raid_window(now=None):
     return int((time.time() if now is None else now) // RAID_INTERVAL)
+
+
+RAID_OPEN = 50 * 60              # a raid can be started only in the first 50 minutes of its window (everyone at once)
+
+
+def is_open(now=None):
+    now = time.time() if now is None else now
+    return now - raid_window(now) * RAID_INTERVAL < RAID_OPEN
+
+
+def closes_at(now=None):
+    return raid_window(now) * RAID_INTERVAL + RAID_OPEN
+
+
+def opens_at(now=None):
+    """When the next raid can be started (the start of the next window)."""
+    return window_end(raid_window(now))
+
+
+def _need_open(now=None):
+    if not is_open(now):
+        raise RaidError("The raid is closed. A new one opens every 3 hours, for 50 minutes.")
 
 
 def window_end(window):
@@ -310,6 +333,7 @@ def disband(group):
 
 async def create(user_id, name, now=None):
     cleanup(now)
+    _need_open(now)
     if group_of(user_id):
         raise RaidError("You're already in a raid group.")
     raid = await current_raid(now)
@@ -335,6 +359,7 @@ def invite(leader_id, target_id):
 
 
 def join(user_id, name, group_id):
+    _need_open()
     g = GROUPS.get(group_id)
     if not g or user_id not in g.invited or g.state != "lobby":
         raise RaidError("That invitation is gone.")
@@ -385,11 +410,12 @@ def pick(user_id, mon_id):
     return g
 
 
-def start(leader_id):
+def start(leader_id, now=None):
     """The leader starts: empty seats go to bots; everyone's raid for this window is spent."""
     g = group_of(leader_id)
     if not g or g.leader != leader_id or g.state != "lobby":
         raise RaidError("Only the leader can start, from the lobby.")
+    _need_open(now)
     missing = [g.names[u] for u in g.members if u not in g.picks]
     if missing:
         raise RaidError(f"Waiting for a Pokemon from: {', '.join(missing)}.")
@@ -429,6 +455,7 @@ def queue_count(now=None):
 def queue_join(user_id, name, mon_id, now=None):
     import time as _t
     now = now or _t.time()
+    _need_open(now)
     window = raid_window(now)
     if group_of(user_id):
         raise RaidError("You're already in a raid group.")
@@ -448,6 +475,9 @@ async def match_queue(now=None):
     """Makes groups out of the queue (see above). Returns the groups made."""
     import time as _t
     now = now or _t.time()
+    if not is_open(now):                              # closed: nobody is looking any more
+        QUEUE.clear()
+        return []
     queue_count(now)                                  # the ones who left first
     made = []
     while QUEUE:
@@ -468,7 +498,7 @@ async def match_queue(now=None):
             g.names[uid] = e["name"]
             g.picks[uid] = e["mon"]
             MEMBER_OF[uid] = g.id
-        start(leader)
+        start(leader, now)
         made.append(g)
     return made
 
