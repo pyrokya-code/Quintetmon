@@ -19,7 +19,7 @@ assert L.RARITY["jolly-mint"] == "uncommon" and L.RARITY["charcoal"] == "uncommo
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"
 for source, (_, weights) in L.SOURCES.items():
     assert abs(sum(weights.values()) - 100) < 1e-6, source
-assert "common" not in L.SOURCES["gym"][1] and L.SOURCES["boss"][1]["legendary"] == 10
+assert "common" not in L.SOURCES["gym"][1] and L.SOURCES["boss"][1] == {"epic": 80, "legendary": 20}
 print("rarities ok")
 
 # ---- rolls: chance, pity, themes ------------------------------------------------------------------------------------
@@ -44,7 +44,7 @@ gym = [L.roll(2, "gym", theme="Fire", rng=rng) for _ in range(300)]
 assert all(gym) and all(t != "common" for _, t in gym)
 fire = sum(1 for s, _ in gym if L.ITEM_TYPES.get(s) == "Fire")
 assert fire > 60, fire
-assert all(t in ("rare", "epic", "legendary") for _, t in (L.roll(2, "boss", rng=rng) for _ in range(50)))
+assert all(t in ("epic", "legendary") for _, t in (L.roll(2, "boss", rng=rng) for _ in range(50)))
 assert L.trail_type("Fire Trail") == "Fire" and L.trail_type("Wild Area") is None and L.trail_type(None) is None
 assert L.drop_line(("leftovers", "epic")) == "Item found: **Leftovers** (Epic)!"
 print("rolls ok")

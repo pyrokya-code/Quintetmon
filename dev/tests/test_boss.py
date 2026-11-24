@@ -154,7 +154,7 @@ with db() as c:
     status = c.execute("SELECT status FROM boss_attempts WHERE spawn_id = 999 AND user_id = 401").fetchone()["status"]
 from pokebot.loot import RARITY
 assert coins == 50_000 and len(items) == 1 and status == "won", (coins, items, status)
-assert RARITY[items.pop()] in ("rare", "epic", "legendary")                   # the boss always drops a rare or better
+assert RARITY[items.pop()] in ("epic", "legendary")                           # the boss always drops an epic or better
 assert view.log[-2] == "You defeated Test Boss! You got 50,000 coins!" and view.log[-1].startswith("Item found: **")
 print("boss battle ok")
 
