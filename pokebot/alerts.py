@@ -191,6 +191,11 @@ async def daily_checker():
         await check_rematches()
     except Exception as e:
         LOGGER.error("Rematch alert check failed", exc_info=e)
+    try:
+        from pokebot.missions import run_due_draws          # Saturday 20:00 (Argentina): the weekly lottery
+        await run_due_draws()
+    except Exception as e:
+        LOGGER.error("Lottery draw failed", exc_info=e)
 
 
 @daily_checker.before_loop

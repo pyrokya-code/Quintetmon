@@ -13,6 +13,7 @@ them through (only that one source, cached).
 
 from __future__ import annotations
 
+import json
 import asyncio
 import os
 import secrets
@@ -449,6 +450,39 @@ async def _tell_seller(sale):
 
 
 @need_user
+async def missions_view(request, user_id):
+    """The Missions tab: today's three dailies, this week's missions, the lottery (pool, my ticket, next draw, last
+    winner)."""
+    from pokebot import market, missions as MS
+    from pokebot.api import get_pokemon_base
+    lang = lang_of(user_id)
+    daily, weekly = await MS.ensure(user_id)
+    week = MS.week_key()
+
+    async def row_json(r):
+        info = json.loads(r["params"])
+        sprite = None
+        if r["kind"] == "catch_legend":
+            base = await get_pokemon_base(info.get("dex") or info.get("base"))
+            sprite = sprite_url((base or {}).get("front"))
+        return {"text": tr(MS.mission_text(r), lang), "progress": min(r["progress"], r["goal"]), "goal": r["goal"],
+                "done": bool(r["done"]), "kind": r["kind"], "sprite": sprite, "types": info.get("types") or [],
+                "tier": info.get("tier")}
+    last = MS.last_draw()
+    winner = None
+    if last and last.get("winner_id"):
+        winner = _trainer_names({last["winner_id"]}).get(last["winner_id"], "?")
+    return web.json_response({
+        "daily": [await row_json(r) for r in daily], "weekly": [await row_json(r) for r in weekly],
+        "daily_reward": {"coins": MS.DAILY_COINS, "balls": MS.DAILY_BALLS},
+        "ticket": MS.has_ticket(user_id, week), "tickets": len(MS.tickets(week)), "pool": market.pool(),
+        "draw_at": MS.next_draw(), "day_ends": MS.next_day(),
+        "last": {"winner": winner, "amount": last["amount"], "tickets": last["tickets"], "at": last["drawn_at"],
+                 "me": last.get("winner_id") == user_id} if last else None,
+    })
+
+
+@need_user
 async def bag(request, user_id):
     lang = lang_of(user_id)
     inv = get_inventory(user_id)
@@ -761,6 +795,7 @@ def add_routes(app):
     app.router.add_get("/api/sprite", sprite)
     app.router.add_get("/api/market", market_view)
     app.router.add_post("/api/market/{what}", market_act)
+    app.router.add_get("/api/missions", missions_view)
     app.router.add_get("/api/bag", bag)
     app.router.add_post("/api/action", action)
     app.router.add_get("/api/routes", routes)
