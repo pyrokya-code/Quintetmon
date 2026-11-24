@@ -4,7 +4,8 @@ battles and exploring, gyms, the world boss) and from other players (the market,
   common -> uncommon -> rare -> epic -> legendary
 
 Poke, Great, Ultra and Quick Balls drop as a pack of 5-10 (a Master Ball alone).
-Wild battles and exploring drop an item a third of the time (33%) (an epic one in 50 drops, a legendary one in 100). Each
+Wild battles and exploring drop an item a third of the time (33%), slightly better the rarer the beaten Pokemon
+(SPECIES_BOOST) (an epic one in 50 drops, a legendary one in 100). Each
 source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
 """
@@ -87,6 +88,8 @@ SOURCES = {
     "raid_very_rare": (1.0, {"rare": 45, "epic": 55}),
     "raid_legendary": (1.0, {"epic": 40, "legendary": 60}),
 }
+# a wild Pokemon's own (hidden) rarity nudges the drop: its rare / epic / legendary weights x this, out of "common"
+SPECIES_BOOST = {"common": 1.0, "uncommon": 1.15, "rare": 1.3, "very_rare": 1.5, "legendary": 2.0}
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type
 BALL_PACKS = {"poke-ball", "great-ball", "ultra-ball", "quick-ball"}      # these drop as a pack of 5-10 (the Master Ball alone)
@@ -118,10 +121,28 @@ def pick_item(tier, theme=None, rng=random):
     return rng.choice(pool)
 
 
-def roll(user_id, source, theme=None, rng=random):
+def boosted(weights, species_tier):
+    """The weights with the beaten Pokemon's rarity bonus (SPECIES_BOOST): rare+ up, the difference out of common."""
+    mult = SPECIES_BOOST.get(species_tier or "common", 1.0)
+    if mult == 1.0:
+        return weights
+    out = dict(weights)
+    extra = 0.0
+    for tier in ("rare", "epic", "legendary"):
+        if tier in out:
+            extra += out[tier] * (mult - 1)
+            out[tier] = out[tier] * mult
+    if "common" in out:
+        out["common"] = max(0.0, out["common"] - extra)
+    return out
+
+
+def roll(user_id, source, theme=None, rng=random, species_tier=None):
     """Maybe drops an item for this trainer from `source` ("wild", "gym", "boss"): adds it to the bag and returns
-    (slug, rarity, quantity), or None when there was no roll. Balls come in packs (BALL_PACKS)."""
+    (slug, rarity, quantity), or None when there was no roll. Balls come in packs (BALL_PACKS). `species_tier`: the
+    beaten wild Pokemon's rarity (better items, slightly: SPECIES_BOOST)."""
     chance, weights = SOURCES[source]
+    weights = boosted(weights, species_tier)
     if rng.random() >= chance:
         return None
     with db() as conn:
