@@ -1065,7 +1065,7 @@ function battleLogHtml(s) {
 let animSeen = null, animTimer = null, animDone = null, animLater = [];
 // how long each kind of line stays on screen (ms): long enough for its animation and sound, no longer
 const LEAVE_MS = 450;                 // a Pokemon still standing leaves (shrinks away) before the next one comes in
-const STEP_WAIT = { attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
+const STEP_WAIT = { form: 900, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
 // every timer a turn's playback starts: all cancelled together when it is skipped, ends or another one starts
 function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
 function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
@@ -1137,7 +1137,7 @@ function playScene(root, msg) {
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
   const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
-  const ANIMS = ["leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
+  const ANIMS = ["mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
   // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
   const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
@@ -1194,6 +1194,12 @@ function playScene(root, msg) {
         later(() => { if (el) el.classList.remove("leave"); show(side, incoming, true); sfx.play("open"); }, swap);
       }
     }
+    if (st.kind === "form" && st.target && st.mon) {       // Mega Evolution: a flash of light, then the new form
+      const el = spr(st.target), side = st.target;
+      restart(el, "mega"); sfx.play("ability");
+      later(() => show(side, st.mon, false), 450);
+      swap = 450;
+    }
     box.innerHTML = fmt(st.text);
     box.classList.remove("hidden");
     if (lines[i]) { lines[i].classList.remove("pending"); if (logEl) logEl.scrollTop = logEl.scrollHeight; }
@@ -1233,8 +1239,8 @@ function playScene(root, msg) {
     i += 1;
     animTimer = setTimeout(step, wait + swap);
   };
-  sceneEl.onclick = () => { if (sceneEl.classList.contains("playing")) finish(); };
-  sceneEl.title = t("skip");
+  sceneEl.onclick = null;                              // no skipping: every turn plays out whole, the same for everyone
+  sceneEl.title = "";
   step();
   return animDone;
 }

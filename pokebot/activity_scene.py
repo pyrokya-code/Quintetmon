@@ -37,6 +37,8 @@ SHAKES = re.compile(r"^(?:Shake\.\.\. ?)+$")
 INSTANT_FREE = re.compile(r"broke free instantly!")
 CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
 BROKE_FREE = re.compile(r"^Aww! .+ broke free!")
+# Mega Evolution / Primal Reversion / Ultra Burst (engine/core._apply_mega_form): the sprite changes on this line
+FORM = re.compile(r" (?:Mega Evolved into|reverted to) (?P<new>.+)!$| regained its true power through Ultra Burst!$")
 
 
 STAT_KEYS_BY_LABEL = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe", "Acc": "acc", "Eva": "eva"}
@@ -366,6 +368,9 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             entering = _entering(line, labels[side]) if side else None
             if entering:
                 step["enter"] = entering
+        elif FORM.search(line) and who:
+            step.update(kind="form", target=who)
+            step["form"] = FORM.search(line).group("new")
         elif hit and who:
             step.update(kind="attack", target=other)
             step["delta"][other] -= int(hit.group("dmg"))
@@ -430,7 +435,11 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             if tags_json:                                        # the stat tags as they stand after each change
                 _stage_tags(side, owner, steps, lo, hi, n == 0 and before.get(side) is not None, start_tags, tags_json)
     for step in steps:
+        if step["kind"] == "form" and mon_json:            # the new form, drawn as it is now (its sprite, its name)
+            side = step["target"]
+            step["mon"] = mon_json(side, by_label[side].get(step.get("form")) or now[side])
         del step["delta"]
+        step.pop("form", None)
         step.pop("enter", None)
         step.pop("stages", None)
     out = {"steps": steps, "start": start}
@@ -532,8 +541,8 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None):
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)
-        if was is not None and any(st["kind"] == "switch" and st["target"] == side for st in out["steps"]):
-            # (also when the same Pokemon is out again at the end: it is drawn as it was when the turn began)
+        if was is not None and any(st["kind"] in ("switch", "form") and st["target"] == side for st in out["steps"]):
+            # (also when the same Pokemon is out again at the end, or Mega Evolves: drawn as it was when the turn began)
             out["before"][side] = _mon(was, own, lang, pvp)
     return out
 
