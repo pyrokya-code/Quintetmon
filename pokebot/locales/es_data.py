@@ -1295,4 +1295,5 @@ TEMPLATES = {
     '{0} is ready to bring back a fainted ally! Choose one.': '¡{0} está listo para revivir a un aliado debilitado! Elige uno.',
     'Choose a Pokemon to revive!': '¡Elige un Pokémon para revivir!',
     "That Pokemon can't be revived.": 'Ese Pokémon no se puede revivir.',
+    'Each leader has a level (Brock the lowest, Giovanni the highest): your Pokemon fight at that level at most. First win: the badge and {0} coins. After that, a daily level 100 rematch against a legendary team: {1} coins and an item.': 'Cada líder tiene un nivel (Brock el más bajo, Giovanni el más alto): tus Pokémon pelean como máximo a ese nivel. Primera victoria: la medalla y {0} monedas. Después, una revancha diaria a nivel 100 contra un equipo legendario: {1} monedas y un ítem.',
 }

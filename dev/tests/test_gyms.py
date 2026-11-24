@@ -108,7 +108,7 @@ print("list ok")
 ctx = Ctx(); run(gym(ctx, "brock"))
 view = ctx.sent[0][1]["view"]
 assert isinstance(view, CG.GymView) and not view.rematch and [f.value for f in ctx.sent[0][1]["embed"].fields] == \
-    ["The Boulder Badge, 10,000 coins and an item"]
+    ["The Boulder Badge and 10,000 coins"]
 run(view.fight(Inter()))
 assert view.children[0].placeholder == "Choose your lead!" and len(view.team) == 2
 run(view.choose_lead(Inter(["1"])))
@@ -120,7 +120,7 @@ assert battle.field["trainer"] and battle.author_text() == "Gym Leader Brock (Ro
 assert battle.ai_options()["turns"] == 9 and battle.ai_options()["allow_z"]
 log = []; battle.pay_victory(log)
 assert log[0] == "You defeated Gym Leader Brock! You got 10,000 coins and the Boulder Badge!", log
-assert len(log) == 2 and log[1].startswith("Item found: **"), log          # every win drops an item (loot.py)
+assert len(log) == 1, log                                    # the badge battle drops no item (only rematches)
 assert G.badges_of(60) == {"brock"} and G.badge_count(60) == 1
 with db() as c: assert c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 10_000
 log = []; battle.pay_victory(log)                        # the same first fight won again (e.g. resumed): no second payment

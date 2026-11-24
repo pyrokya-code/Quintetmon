@@ -46,10 +46,9 @@ class GymBattleView(BossBattleView):
         with db() as conn:                                    # the first win's coins come with the new badge, once
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
         log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
-        self.drop_item(log)
 
     def drop_item(self, log):
-        """Every win against a leader drops an item, often of the leader's type (loot.py)."""
+        """A won rematch drops an item, often of the leader's type (loot.py). The badge battle gives no item."""
         drop = loot.roll(self.owner.id, "gym", theme=self.boss["type"])
         if drop:
             log.append(loot.drop_line(drop))

@@ -2,7 +2,7 @@
 
     first fight   six of the leader's own Pokemon from the games, at the leader's level (BADGE_LEVELS: Brock 30 up to
                   Giovanni 72); the challenger's Pokemon fight at that level at most. Unlimited tries, in any order.
-                  Winning gives the badge, FIRST_WIN_COINS and an item drop (loot.py).
+                  Winning gives the badge and FIRST_WIN_COINS (no item: only rematches drop one, loot.py).
     rematch       once a badge is won: the leader's legendary team at level 100, one try per REMATCH_COOLDOWN (spent when
                   the battle starts). Winning gives REMATCH_COINS and an item drop.
     badges        each badge raises the highest level wild Pokemon can have (wild_ceiling: 60 -> 92 with all 8; the
