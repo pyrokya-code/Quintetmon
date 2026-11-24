@@ -107,10 +107,7 @@ def _tags(p, lang, stages=None):
     """The HUD's tags for `p` (Tera, status, stat changes, other effects); `stages`: other stat stages to show."""
     from pokebot.rendering import battle_tags
     shown = {**p, "stat_stages": stages} if stages is not None else p
-    tags = [{"text": tr(text, lang), "color": _hex(color)} for text, color in battle_tags(shown)]
-    if p.get("substitute", 0) > 0 and p["current_hp"] > 0:
-        tags.insert(0, {"text": tr("Substitute", lang), "color": "#58606f"})
-    return tags
+    return [{"text": tr(text, lang), "color": _hex(color)} for text, color in battle_tags(shown)]
 
 
 def _mon(p, own, lang, pvp):
@@ -131,6 +128,7 @@ def _mon(p, own, lang, pvp):
         "status": p.get("status"), "tags": tags, "ability": ability,
         "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
         "sprite": sprite_url(sprite), "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
+        "sub": p.get("substitute", 0) > 0 and p["current_hp"] > 0,              # the Substitute doll stands in
     }
 
 
@@ -138,18 +136,24 @@ def _balls(party):
     return [("fainted" if m["current_hp"] <= 0 else "status" if m.get("status") else "ok") for m in party]
 
 
+DRAWN_SCREENS = ("reflect", "light-screen", "aurora-veil")
+
+
 def _side_chips(side, lang):
+    """A side's timed effects as text (Tailwind (2), Safeguard (4)...). Hazards, screens and Substitute aren't here:
+    the scene draws them (field_fx)."""
     from pokebot.rendering import side_lines
-    chips = [tr(t, lang) for t in side_lines(side or {})]
+    side = {k: v for k, v in (side or {}).items() if k not in DRAWN_SCREENS}
+    return [tr(t, lang) for t in side_lines(side)]
+
+
+def field_fx(side):
+    """What the scene draws on one side of the field: Stealth Rock, Spikes / Toxic Spikes layers, Sticky Web, and the
+    screens up (Reflect, Light Screen, Aurora Veil)."""
     side = side or {}
-    if side.get("stealth-rock"):
-        chips.append(tr("Stealth Rock", lang))
-    for key, name in (("spikes", "Spikes"), ("toxic-spikes", "Toxic Spikes")):
-        if side.get(key):
-            chips.append(tr(name, lang) + (f" ×{side[key]}" if side[key] > 1 else ""))
-    if side.get("sticky-web"):
-        chips.append(tr("Sticky Web", lang))
-    return chips
+    return {"rocks": bool(side.get("stealth-rock")), "spikes": int(side.get("spikes") or 0),
+            "toxic": int(side.get("toxic-spikes") or 0), "web": bool(side.get("sticky-web")),
+            "screens": [k for k in DRAWN_SCREENS if side.get(k)]}
 
 
 def _actives(battle):
@@ -165,6 +169,8 @@ def _snapshot(battle):
     for side, mon in _actives(battle).items():
         if mon is not None:
             out[side] = {**mon, "stat_stages": dict(mon.get("stat_stages") or {})}
+    sides = (getattr(battle, "field", None) or {}).get("sides") or {}
+    out["_fx"] = {key: field_fx(sides.get(key)) for key in ("player", "opp")}     # hazards / screens then
     return out
 
 
@@ -281,8 +287,29 @@ def _entering(line, side_labels):
     return best
 
 
+FX_WORDS = ("Stealth Rock", "Spikes", "Sticky Web", "Reflect", "Light Screen", "Aurora Veil", "hazards",
+            "battle effects", "wore off on", "Tidying up", "Pointed stones float", "scattered around")
+
+
+def fx_target(line, actor, labels):
+    """Which side(s) of the field a line changes the hazards / screens of: "me", "foe", "both" or None."""
+    if not any(w in line for w in FX_WORDS) or HP_LOSS.search(line):
+        return None
+    if ("foe's side" in line or "around the foe" in line) and actor:
+        return {"me": "foe", "foe": "me"}[actor]          # set by `actor` on its opponent's side
+    if "took effect on" in line:
+        return _switch_side(line, labels) or "both"
+    if "binding effects" in line and actor:                # Rapid Spin / Mortal Spin: its own side
+        return actor
+    return "both"
+
+
+SUB_ON = re.compile(r"(?:put up a substitute|is protected by the decoy)")
+SUB_OFF = re.compile(r"'s substitute faded!")
+
+
 def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, party=None, mon_json=None,
-              tags_json=None):
+              tags_json=None, fx=None, fx_start=None):
     """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe", "mon"?}], "start":
     {"me", "foe"}}. "me" / "foe" are the HP bars after that line (my exact HP, the rival's percentage) when they can be
     worked out; a switch step that brings a Pokemon in carries it as "mon" (drawn with `mon_json(side, mon)`), so one
@@ -304,6 +331,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
     labels = {side: list(labs) for side, labs in by_label.items()}
     steps = []
     shown = shown or lines
+    last_actor = None
     for i, line in enumerate(lines):
         who = _subject(line, labels)
         if who is None and (HP_LOSS.search(line) or HP_GAIN.search(line) or FAINT.search(line)):
@@ -344,6 +372,16 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step.update(kind="status", target=who)
         elif USED.search(line) and who:
             step["kind"] = "move"
+        if USED.search(line) and who:
+            last_actor = who
+        if fx:                                              # hazards / screens: they show up (or go) on this line
+            where = fx_target(line, who or last_actor, labels)
+            if where:
+                step["fx"] = {s: fx[s] for s in (("me", "foe") if where == "both" else (where,))}
+        if SUB_ON.search(line) and (who or _switch_side(line, labels)):
+            step["sub"] = {who or _switch_side(line, labels): True}
+        elif SUB_OFF.search(line) and _switch_side(line, labels):
+            step["sub"] = {_switch_side(line, labels): False}
         steps.append(step)
 
     start, start_tags = {}, {}
@@ -383,6 +421,18 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
     out = {"steps": steps, "start": start}
     if tags_json:
         out["start_tags"] = start_tags
+    if fx:                                                  # the field as the turn began: its own, unless a line changed it
+        start_fx = {}
+        for side in ("me", "foe"):
+            changed = any(side in st.get("fx", {}) for st in steps)
+            start_fx[side] = (fx_start or {}).get(side) or fx[side] if changed else fx[side]
+        out["start_fx"] = start_fx
+    out["start_sub"] = {}
+    for side in ("me", "foe"):
+        first = next((st["sub"][side] for st in steps if side in st.get("sub", {})), None)
+        was = (before or {}).get(side)
+        out["start_sub"][side] = (was.get("substitute", 0) > 0 and was["current_hp"] > 0) if was is not None \
+            else (not first if first is not None else bool(now[side].get("substitute", 0) > 0 and now[side]["current_hp"] > 0))
     return out
 
 
@@ -438,18 +488,20 @@ def scene_json(msg, viewer_id, lang):
                "exp": None if exp is None else round(exp * 100, 1)},
         "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang)},
         "field": [tr(t, lang) for t in field_lines(field)],
+        "fx": {"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
         "weather": wx(field), "terrain": field.get("terrain"),
         "background": f"/api/play/bg/{int(getattr(view, 'theme', 0) or 0)}.png",
         "log": [{"turn": n, "lines": [_text(line, viewer_side, pvp, lang)
                                       for line in percentify(group_stat_lines(lines), parties, snap, now)]}
                 for n, lines, snap in turns],
         "turn": len(turns),
-        "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now) if turns else None,
+        "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now,
+                      fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))}) if turns else None,
         "over": bool(getattr(view, "over", False)),
     }
 
 
-def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
+def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None):
     """The newest turn's playback, plus how each side looked when it began if another Pokemon was out then."""
     from pokebot.pvp import other_side
     _turn, lines, snap = entry
@@ -459,7 +511,9 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
     party = {"me": parties.get(viewer_side) or [me], "foe": parties.get(other_side(viewer_side)) or [foe]}
     out = animation(lines, me, foe, viewer_side, pvp, lang, before, shown=percentify(lines, parties, snap, now),
                     party=party, mon_json=lambda side, m: _mon(m, side == "me", lang, pvp),
-                    tags_json=lambda side, m, stages: _tags(m, lang, stages))
+                    tags_json=lambda side, m, stages: _tags(m, lang, stages),
+                    fx=fx, fx_start=({"me": snap["_fx"].get(viewer_side), "foe": snap["_fx"].get(other_side(viewer_side))}
+                                     if snap.get("_fx") else None))
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)
@@ -483,3 +537,28 @@ def background_png(idx):
         get_background(idx).save(buf, format="PNG", optimize=True)
         _BG_CACHE[idx] = buf.getvalue()
     return _BG_CACHE[idx]
+
+
+_ART_CACHE = {}
+ART = {                                       # the field's drawings (field_art.py, the same as the battle picture's)
+    "rock1": lambda fa: fa.rock(1, 60, 60), "rock2": lambda fa: fa.rock(2, 60, 60), "rock3": lambda fa: fa.rock(3, 60, 60),
+    "caltrop": lambda fa: fa.caltrop((176, 182, 196), 80, 64), "toxic": lambda fa: fa.caltrop(fa.TOXIC, 80, 64),
+    "web": lambda fa: fa.web(400, 96),
+    "screen-reflect": lambda fa: fa.screen("reflect", 240, 240),
+    "screen-light-screen": lambda fa: fa.screen("light-screen", 240, 240),
+    "screen-aurora-veil": lambda fa: fa.screen("aurora-veil", 240, 240),
+    "sub-front": lambda fa: fa.substitute(False, 160), "sub-back": lambda fa: fa.substitute(True, 160),
+}
+
+
+def art_png(name):
+    """One of the field's drawings as PNG (Stealth Rock, Spikes, Sticky Web, screens, the Substitute doll), cached."""
+    from io import BytesIO
+    from pokebot import field_art
+    if name not in ART:
+        return None
+    if name not in _ART_CACHE:
+        buf = BytesIO()
+        ART[name](field_art).save(buf, format="PNG", optimize=True)
+        _ART_CACHE[name] = buf.getvalue()
+    return _ART_CACHE[name]

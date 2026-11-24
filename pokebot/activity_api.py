@@ -603,6 +603,15 @@ async def routes(request, user_id):
     return web.json_response({"types": [{"key": t.lower(), "name": type_name(t, lang)} for t in ALL_TYPE_NAMES]})
 
 
+async def play_art(request):
+    """The field's drawings for the Activity's battle scene (public, the same for everyone)."""
+    from pokebot.activity_scene import art_png
+    data = art_png(request.match_info["name"])
+    if data is None:
+        return web.Response(status=404)
+    return web.Response(body=data, content_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @need_user
 async def play_state(request, user_id):
     screen = play.screen_for(user_id, actions.trainer_name(user_id))
@@ -729,5 +738,6 @@ def add_routes(app):
     app.router.add_post("/api/play/stop", play_stop)
     app.router.add_get("/api/play/image/{mid}/{ver}", play_image)
     app.router.add_get("/api/play/bg/{n}.png", play_background)
+    app.router.add_get("/api/play/art/{name}.png", play_art)
     app.router.add_get("/api/dev", dev_panel)
     app.router.add_post("/api/dev", dev_run)
