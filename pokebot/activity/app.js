@@ -1135,7 +1135,7 @@ function bindPlay(root, msg) {
 }
 
 let nextTimer = null, renderToken = 0;
-const NEXT_DELAY = 3000;                     // the pause between battles while exploring
+const NEXT_DELAY = 1000;                     // the pause between battles while exploring (after the last turn played)
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
 function renderPlay(st) {
