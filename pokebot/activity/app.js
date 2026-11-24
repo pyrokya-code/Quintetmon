@@ -22,6 +22,8 @@ const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     mktPool: "Pozo del sorteo", mktDesc: "Los ítems salen de los combates y se venden entre jugadores. Cada venta paga un {tax}% de impuesto que va al pozo del sorteo semanal. Las publicaciones duran {hours} horas; si nadie compra, el ítem vuelve a tu mochila.",
+    mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
+    mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
     mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
@@ -82,6 +84,8 @@ const TEXT = {
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     mktPool: "Lottery pool", mktDesc: "Items drop in battles and players sell them to each other. Every sale pays a {tax}% tax that goes to the weekly lottery pool. Listings last {hours} hours; if nobody buys, the item goes back to your bag.",
+    mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
+    mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
     mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
@@ -370,18 +374,36 @@ async function showShop() {
       ${mine ? `<button class="btn" data-cancel="${l.id}">${t("mktCancel")}</button>`
         : `<div class="row"><input type="number" min="1" max="${l.quantity}" value="1" class="qty" data-qty="${l.id}">
            <button class="btn primary" data-buy="${l.id}" data-price="${l.price}">${t("buy")}</button></div>`}</div></div>`;
+  const monsTab = state.mktKind === "pokemon";
+  const ivTotal = (p) => Object.values(p.ivs || {}).reduce((a, b) => a + (b || 0), 0);
+  const monRow = (p, mine) => `<div class="card item"><div class="item-main"><div class="m mkt-mon">${sprite(p.sprite, "mkt-spr")}
+        <div><div>${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""} <span class="dim">${t("level")} ${p.level}</span></div>
+        <div class="row" style="margin-top:3px">${p.types.map(chip).join("")}</div></div></div>
+      <div class="d">${esc(p.nature)} · ${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""} · ${t("mktIvs")} ${ivTotal(p)}/186</div>
+      <div class="dim" style="font-size:12px">${mine ? "" : `${t("mktSeller")}: ${esc(p.seller)} · `}${t("mktEnds")} ${relTime(p.expires_at)}</div></div>
+    <div class="item-buy"><div class="price">${p.price.toLocaleString()}</div><div class="row">
+      <button class="btn" data-view="${p.listing}">${t("mktView")}</button>
+      ${mine ? `<button class="btn" data-mcancel="${p.listing}">${t("mktCancel")}</button>`
+        : `<button class="btn primary" data-mbuy="${p.listing}">${t("buy")}</button>`}</div></div></div>`;
+  const itemsHtml = `${data.mine.length ? `<h2>${t("mktMine")}</h2><div class="grid list">${data.mine.map((l) => row(l, true)).join("")}</div>` : ""}
+    <h2>${t("mktForSale")}</h2>
+    ${data.listings.length ? `<div class="grid list">${data.listings.map((l) => row(l, false)).join("")}</div>`
+      : `<div class="center muted" style="min-height:20vh">${t("mktEmpty")}</div>`}`;
+  const monsHtml = `${data.my_pokemon.length ? `<h2>${t("mktMine")}</h2><div class="grid list">${data.my_pokemon.map((p) => monRow(p, true)).join("")}</div>` : ""}
+    <h2>${t("mktForSale")}</h2>
+    ${data.pokemon.length ? `<div class="grid list">${data.pokemon.map((p) => monRow(p, false)).join("")}</div>`
+      : `<div class="center muted" style="min-height:20vh">${t("mktMonsEmpty")}</div>`}`;
   $("#view").innerHTML = `
+    <div class="row" style="margin-bottom:10px"><button class="pill ${monsTab ? "" : "on"}" data-kind="items">${t("mktItems")}</button>
+      <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
     <div class="row" style="margin-bottom:10px"><input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">
-      <button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
-      ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}</div>
-    ${data.mine.length ? `<h2>${t("mktMine")}</h2><div class="grid list">${data.mine.map((l) => row(l, true)).join("")}</div>` : ""}
-    <h2>${t("mktForSale")}</h2>
-    ${data.listings.length ? `<div class="grid list">${data.listings.map((l) => row(l, false)).join("")}</div>`
-      : `<div class="center muted" style="min-height:20vh">${t("mktEmpty")}</div>`}`;
+      ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
+      ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>
+    ${monsTab ? monsHtml : itemsHtml}`;
   const mact = async (what, body) => {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
@@ -393,6 +415,13 @@ async function showShop() {
     mact("buy", { listing: Number(b.dataset.buy), qty });
   }));
   $("#view").querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => mact("cancel", { listing: Number(b.dataset.cancel) })));
+  $("#view").querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => { state.mktKind = b.dataset.kind; showShop(); }));
+  $("#view").querySelectorAll("[data-mbuy]").forEach((b) => (b.onclick = () => mact("buy_pokemon", { listing: Number(b.dataset.mbuy) })));
+  $("#view").querySelectorAll("[data-mcancel]").forEach((b) => (b.onclick = () => mact("cancel_pokemon", { listing: Number(b.dataset.mcancel) })));
+  $("#view").querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => {
+    const p = [...data.pokemon, ...data.my_pokemon].find((x) => x.listing === Number(b.dataset.view));
+    if (p) openSheet(monInfoHtml(p));
+  }));
 }
 
 // selling from the bag: how many and at what price each
@@ -490,6 +519,50 @@ async function pickHeldItem(onPick) {
 }
 
 // ---------------------------------------------------------------------------------------------- one Pokemon
+// everything about a Pokemon, read-only (a market listing): the same layout as its own page, without actions
+function monInfoHtml(p) {
+  const statRows = Object.entries(STAT_NAMES).map(([k, label]) => {
+    const v = p.stats[k] ?? 0, pct = Math.min(100, Math.round((v / 400) * 100));
+    const color = pct > 60 ? "var(--good)" : pct > 35 ? "var(--warn)" : "var(--bad)";
+    const iv = (p.ivs || {})[IV_KEYS[k]] ?? "-", ev = (p.evs || {})[IV_KEYS[k]] ?? 0;
+    return `<span class="muted">${label}</span><b>${v}</b><span class="bar"><i style="width:${pct}%;background:${color}"></i></span>
+            <span class="dim" style="font-size:12px">${iv} / ${ev}</span>`;
+  }).join("");
+  const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
+      <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
+  return `<div class="detail-head">${sprite(p.sprite)}<div>
+      <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
+      <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}</div>
+      <div class="row" style="margin-top:6px">${p.types.map(chip).join("")}</div></div></div>
+    <div class="kv">
+      <span class="k">${t("ability")}</span><span>${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""}</span>
+      <span class="k">${t("nature")}</span><span>${esc(p.nature)}</span>
+      <span class="k">${t("tera")}</span><span>${p.tera_type ? chip(p.tera_type) : "-"}</span>
+      ${p.price != null ? `<span class="k">${t("mktSeller")}</span><span>${esc(p.seller || "-")} · <b>${p.price.toLocaleString()}</b></span>` : ""}
+    </div>
+    <h2>${t("stats")} <span class="dim" style="font-size:12px;font-weight:400">${t("ivs")} / ${t("evs")}</span></h2>
+    <div class="bars">${statRows}</div>
+    <h2>${t("moves")}</h2><div class="moves">${moves}</div>`;
+}
+
+// selling one of your Pokemon: the price, then it leaves your party / box until it sells or comes back
+function sellMonSheet(p, done) {
+  openSheet(`<h2 style="margin-top:0">${t("mktSellMon")}: ${esc(p.name)}</h2>
+    <div class="field"><label>${t("mktPrice")}</label><input type="number" id="msell-price" min="1" value=""></div>
+    <div class="muted" style="font-size:13px" id="msell-note"></div>
+    <p class="muted" style="font-size:13px">${t("mktMonNote")}</p>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="msell-ok">${t("mktList")}</button></div>`);
+  $("#msell-price").oninput = () => {
+    const price = Number($("#msell-price").value) || 0, tax = Math.floor(price * 0.05);
+    $("#msell-note").textContent = price ? `${t("mktYouGet")}: ${(price - tax).toLocaleString()} (${t("mktTax")} ${tax.toLocaleString()})` : "";
+  };
+  $("#msell-ok").onclick = async () => {
+    const res = await api("/api/market/sell_pokemon", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: p.id, price: Number($("#msell-price").value) }) });
+    toast(res.messages || []); closeSheet(); state.me = await api("/api/me"); done();
+  };
+}
+
 async function openPokemon(id) {
   openSheet(`<div class="muted">${t("loading")}</div>`);
   const p = await api(`/api/pokemon/${id}`);
@@ -534,7 +607,8 @@ async function openPokemon(id) {
     <div class="actions">${partyActions}
       <div class="field"><label>${t("nickname")}</label><input id="a-nick" maxlength="12" value="${esc(p.nickname || "")}">
         <button class="btn" id="a-nick-save">${t("save")}</button>${p.nickname ? `<button class="btn" id="a-nick-off">${t("reset")}</button>` : ""}</div>
-      <div class="row"><button class="btn ds-danger" id="a-release">${t("releaseBtn")}</button></div></div>
+      <div class="row"><button class="btn" id="a-sell">${t("mktSellMon")}</button>
+        <button class="btn ds-danger" id="a-release">${t("releaseBtn")}</button></div></div>
     <h2>${t("stats")} <span class="dim" style="font-size:12px;font-weight:400">${t("ivs")} / ${t("evs")}</span></h2>
     <div class="bars">${statRows}</div>
     <h2>${t("moves")}</h2><div class="moves">${moves}</div>`);
@@ -564,6 +638,7 @@ async function openPokemon(id) {
   });
   on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
   on("#a-moves", () => openMoves(p.slot, id));
+  on("#a-sell", () => sellMonSheet(p, refreshView));
   on("#a-release", () => {
     const rare = p.shiny || p.legendary;
     openSheet(`<h2 style="margin-top:0">${t("releaseConfirm")} ${esc(p.name)}?</h2>

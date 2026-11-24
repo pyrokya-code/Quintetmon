@@ -357,7 +357,26 @@ async def market_view(request, user_id):
         "listings": [_listing_json(r, lang, names) for r in found[:200]],
         "mine": [_listing_json(r, lang, {}) for r in mine],
         "last_prices": market.last_prices(),
+        "pokemon": await _mon_listings(market.pokemon_listings(exclude_seller=user_id, search=request.query.get("q")),
+                                       names),
+        "my_pokemon": await _mon_listings(market.pokemon_listings(seller_id=user_id), {}),
     })
+
+
+async def _mon_listings(rows, names):
+    """Listed Pokemon with everything a buyer may want to know (moves, IVs, EVs, nature, ability...)."""
+    from pokebot.builder import pokemon_from_row
+    ids = {r["seller_id"] for r in rows} - set(names)
+    names = {**names, **_trainer_names(ids)}
+    out = []
+    for r in rows[:60]:
+        row = {**r["data"], "id": r["id"], "user_id": None, "slot": None, "box_slot": None, "held_item": None}
+        poke = await pokemon_from_row(row)
+        if not poke:
+            continue
+        out.append({**pokemon_json(poke, row), "listing": r["id"], "price": r["price"],
+                    "seller": names.get(r["seller_id"], "?"), "expires_at": r["expires_at"]})
+    return out
 
 
 def _int_field(body, key, low=1, high=None):
@@ -370,7 +389,7 @@ def _int_field(body, key, low=1, high=None):
 
 @need_user
 async def market_act(request, user_id):
-    """POST /api/market/{sell,buy,cancel}: the market's three actions."""
+    """POST /api/market/{sell,buy,cancel} for items, {sell,buy,cancel}_pokemon for Pokemon."""
     from pokebot import market
     lang = lang_of(user_id)
     body = await _body(request)
@@ -393,6 +412,23 @@ async def market_act(request, user_id):
             listing = _int_field(body, "listing")
             slug, qty = market.cancel_listing(user_id, listing if listing is not None else -1)
             text = f"Listing cancelled: {qty}x {item_name(slug)} went back to your bag."
+        elif what == "sell_pokemon":
+            mon, price = _int_field(body, "id"), _int_field(body, "price")
+            if mon is None or price is None:
+                raise market.MarketError("Write a price.")
+            market.list_pokemon(user_id, mon, price)
+            text = (f"Your Pokemon is on the market at {price:,} coins for {market.LISTING_HOURS} hours "
+                    "(its held item went back to your bag).")
+        elif what == "buy_pokemon":
+            listing = _int_field(body, "listing")
+            sale = market.buy_pokemon(user_id, listing if listing is not None else -1)
+            text = f"Bought {species_label(sale['name'])} for {sale['total']:,} coins: it's in your box."
+            asyncio.get_running_loop().create_task(_tell_seller(
+                {"quantity": 1, "slug": None, "name": species_label(sale["name"]), **sale}))
+        elif what == "cancel_pokemon":
+            listing = _int_field(body, "listing")
+            name = market.cancel_pokemon(user_id, listing if listing is not None else -1)
+            text = f"Listing cancelled: {species_label(name)} went back to your box."
         else:
             return web.json_response({"messages": ["Bad request."]}, status=404)
     except market.MarketError as e:
@@ -405,9 +441,9 @@ async def _tell_seller(sale):
     try:
         from pokebot.alerts import send_alert
         got = sale["total"] - sale["tax"]
+        what = f"{sale['quantity']}x {item_name(sale['slug'])}" if sale.get("slug") else sale["name"]
         await send_alert(sale["seller_id"], "Market sale",
-                         f"You sold {sale['quantity']}x {item_name(sale['slug'])} for {got:,} coins "
-                         f"(after the {sale['tax']:,} coin tax).")
+                         f"You sold {what} for {got:,} coins (after the {sale['tax']:,} coin tax).")
     except Exception as e:
         LOGGER.warning("Market sale DM failed: %s", e)
 
