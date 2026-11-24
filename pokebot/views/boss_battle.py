@@ -52,6 +52,8 @@ class BossBattleView(BattleView):
         self.clear_items()
         if self.over:
             return
+        if self.revive_pending() and self.add_revive_menu():
+            return
         if self.must_switch:
             self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)
             return

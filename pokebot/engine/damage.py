@@ -41,7 +41,7 @@ def dynamic_power(move, att, dfn, field=None):
 
     if slug == "echoed-voice":
         return 40 * min(5, field.get("echoed_voice_count", 0) + 1)
-    if slug in ("beat-up", "magnitude", "present", "fling", "natural-gift", "spit-up") and move.get("_power"):
+    if slug in ("magnitude", "present", "fling", "natural-gift", "spit-up") and move.get("_power"):
         return move["_power"]                     # rolled / worked out once when the move was used (execution.py)
     if slug == "trump-card":
         left = (att.get("pp") or {}).get(slug, 5)

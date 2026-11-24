@@ -203,9 +203,44 @@ class BattleView(LocalizedView):
         btn.callback = callback
         self.add_item(btn)
 
+    def revive_pending(self):
+        return bool(self.field["sides"]["player"].get("revive_pending")) and not self.over
+
+    def revive_options(self):
+        from pokebot.engine.extra_moves import fainted_allies
+        return [discord.SelectOption(label=f"{m['name']} Lv.{m['level']}", value=str(i))
+                for i, m in fainted_allies(self.field, "player")]
+
+    def add_revive_menu(self):
+        """Revival Blessing: which fainted Pokemon comes back (before anything else)."""
+        options = self.revive_options()
+        if not options:                       # nobody left to revive (e.g. a resumed battle)
+            self.field["sides"]["player"].pop("revive_pending", None)
+            return False
+        select = discord.ui.Select(placeholder="Choose a Pokemon to revive!", options=options, row=0)
+        select.callback = self.make_revive_callback(self.turn)
+        self.add_item(select)
+        return True
+
+    def make_revive_callback(self, turn):
+        async def callback(interaction):
+            if not await self.begin(interaction, turn):
+                return
+            async with self.lock:
+                from pokebot.engine.extra_moves import revive
+                log = []
+                if not self.revive_pending() or not revive(self.field, "player", int(interaction.data["values"][0]), log):
+                    await interaction.followup.send("That Pokemon can't be revived.")
+                    return
+                self.log = log
+                await self.refresh(interaction)
+        return callback
+
     def build_components(self):
         self.clear_items()
         if self.over:
+            return
+        if self.revive_pending() and self.add_revive_menu():
             return
         if self.must_switch:
             self.public_button("Choose next Pokemon", discord.ButtonStyle.primary, self.open_switch, 0)

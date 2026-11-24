@@ -238,16 +238,25 @@ def _bide(att, dfn, move, log, field):
 
 
 def _beat_up(att, dfn, move, log, field):
-    """Beat Up: every healthy member of the party joins in (one hit here, as strong as all of theirs together)."""
+    """Beat Up: one hit for each member of the party able to fight and without a status (the user included), each as
+    strong as that member's base Attack (5 + base Attack / 10)."""
     key = "player" if att.get("side", "player") == "player" else "opp"
-    crew = [m for m in field.get("parties", {}).get(key, [att]) if m["current_hp"] > 0 and not m.get("status")] or [att]
-    power = sum(5 + (m.get("base_stats") or {}).get("attack", 50) // 10 for m in crew)
-    if len(crew) > 1:
-        log.append(f"{len(crew)} Pokemon joined the attack!")
-    return {**move, "_power": power, "min_hits": 1, "max_hits": 1}
+    crew = [m for m in field.get("parties", {}).get(key, [att]) if m["current_hp"] > 0 and not m.get("status")]
+    if att not in crew:
+        crew.insert(0, att)
+    return {**move, "_hit_powers": [5 + (m.get("base_stats") or {}).get("attack", 50) // 10 for m in crew]}
 
 
-SPECIAL_SETUP = {"beat-up": _beat_up, "magnitude": _magnitude, "present": _present, "natural-gift": _natural_gift, "fling": _fling,
+def _poltergeist(att, dfn, move, log, field):
+    """Poltergeist: attacks with the target's own item (and so shows it); with no item it fails."""
+    item = dfn.get("held_item")
+    if not item:
+        return _fail(att, move, log)
+    log.append(f"{dfn['label']} is about to be attacked by its {item_name(item)}!")
+    return move
+
+
+SPECIAL_SETUP = {"beat-up": _beat_up, "poltergeist": _poltergeist, "magnitude": _magnitude, "present": _present, "natural-gift": _natural_gift, "fling": _fling,
                  "spit-up": _spit_up, "bide": _bide}
 
 
@@ -284,7 +293,7 @@ def use_attack(att, dfn, move, log, field):
                 dfn["stat_stages"][k] = 0
             log.append(f"{who} stole the target's boosted stats!")
 
-    powers = THREE_HIT_POWER_INCREASE_MOVES.get(slug)
+    powers = THREE_HIT_POWER_INCREASE_MOVES.get(slug) or move.get("_hit_powers")      # (Beat Up: one per member)
     if powers:
         n_hits = len(powers)
     elif ab(att) == "skill-link" and move.get("max_hits", 1) > 1:
@@ -306,7 +315,8 @@ def use_attack(att, dfn, move, log, field):
     for i in range(n_hits):
         if dfn["current_hp"] <= 0 or att["current_hp"] <= 0:
             break
-        if powers and i > 0 and ab(att) != "skill-link" and not hit_check(att, dfn, move, field):
+        if powers and i > 0 and slug in THREE_HIT_POWER_INCREASE_MOVES and ab(att) != "skill-link" \
+                and not hit_check(att, dfn, move, field):
             reactions.append(f"{who}'s {move['name']} missed on hit #{i + 1}!")
             break
         hit = {**move, "power": powers[i]} if powers else move

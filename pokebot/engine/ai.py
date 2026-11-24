@@ -109,7 +109,6 @@ EXTRA_SCORES = {
     "magnet-rise": lambda a, d, hp: 0 if a.get("magnet_rise") else 15,
     "transform": lambda a, d, hp: 0 if a.get("transform_backup") else 35,
     "shed-tail": lambda a, d, hp: 30 if hp > 0.6 else 0,
-    "revival-blessing": lambda a, d, hp: 60,
     "spite": lambda a, d, hp: 10 if d.get("last_move") else 0,
 }
 
@@ -151,6 +150,9 @@ def ai_score(att, dfn, move, field):
             return 40 if att["stat_stages"]["atk"] < 2 else 0
         if kind == "memento":                   # a parting gift when it is about to go down anyway
             return 45 if hp < 0.3 else 0
+        if kind == "revival-blessing":          # worth it once somebody on its side has fainted
+            mine = field.get("parties", {}).get("player" if att.get("side", "player") == "player" else "opp", [])
+            return 60 if any(m["current_hp"] <= 0 for m in mine) else 0
         if kind in EXTRA_SCORES:
             return EXTRA_SCORES[kind](att, dfn, hp)
         if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards", "heal-target"):     # heal-target: it would heal the foe

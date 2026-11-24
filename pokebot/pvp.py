@@ -173,6 +173,17 @@ class SidePanel(LocalizedView):
                 self.add_item(select)
             self.button("Forfeit", discord.ButtonStyle.danger, b.make_forfeit_callback(s), 4)
             return
+        if b.field["sides"][s].get("revive_pending"):          # Revival Blessing: pick who comes back first
+            from pokebot.engine.extra_moves import fainted_allies
+            options = [discord.SelectOption(label=f"{m['name']} Lv.{m['level']}", value=str(i))
+                       for i, m in fainted_allies(b.field, s)]
+            if options:
+                select = discord.ui.Select(placeholder="Choose a Pokemon to revive!", options=options, row=0)
+                select.callback = b.make_revive_callback(s, turn)
+                self.add_item(select)
+                self.button("Forfeit", discord.ButtonStyle.danger, b.make_forfeit_callback(s), 4)
+                return
+            b.field["sides"][s].pop("revive_pending", None)
         if b.awaiting:
             if s in b.awaiting and s not in b.pending_choice and b.switch_options(s):
                 select = discord.ui.Select(placeholder="Choose your next Pokemon!", options=b.switch_options(s), row=0)
@@ -428,6 +439,23 @@ class PvPBattleView(LocalizedView):
                 self.actions[s] = {"kind": "move", "move": z or move, "mega": mega, "tera": tera}
                 await interaction.response.defer()
                 await self.after_lock_in()
+        return callback
+
+    def make_revive_callback(self, s, turn):
+        """Revival Blessing: the chosen fainted Pokemon comes back with half its HP."""
+        async def callback(interaction):
+            if await self.refuse(interaction, s, turn):
+                return
+            async with self.lock:
+                from pokebot.engine.extra_moves import revive
+                log = []
+                if not self.field["sides"][s].get("revive_pending") \
+                        or not revive(self.field, s, int(interaction.data["values"][0]), log):
+                    await interaction.response.send_message("That Pokemon can't be revived.")
+                    return
+                self.log = list(self.log or []) + log
+                await interaction.response.defer()
+                await self.update_status()
         return callback
 
     def make_switch_callback(self, s, turn):
