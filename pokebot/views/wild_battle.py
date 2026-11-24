@@ -51,7 +51,7 @@ from pokebot.engine.turn import continue_after_force, play_turn, resume_turn
 from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot import loot
-from pokebot.items import ball_choices, ball_info, catch_ball, remove_item
+from pokebot.items import ball_bonus, ball_choices, ball_info, catch_ball, last_ball, remember_ball, remove_item
 from pokebot.ownership import party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
 from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
@@ -254,6 +254,10 @@ class BattleView(LocalizedView):
         if not locked:
             self.public_button("Catch", discord.ButtonStyle.success, self.catch_callback, 3)
             self.public_button("More Pokeballs", discord.ButtonStyle.success, self.open_more_balls, 3)
+            last = last_ball(self.owner.id)
+            if last and last[0] != catch_ball(self.owner.id):      # the ball thrown last time, one tap away
+                name = ball_info(last[0])["name"]
+                self.public_button(f"{name} x{last[1]}", discord.ButtonStyle.success, self.last_ball_callback, 3)
         self.public_button("Flee", discord.ButtonStyle.danger, self.flee_callback, 3)
 
     # ---- menus: party, bag and ball lists (posted publicly under the battle) ------------------------------
@@ -624,6 +628,16 @@ class BattleView(LocalizedView):
             return
         await self.throw_ball(interaction, ball)
 
+    async def last_ball_callback(self, interaction):
+        """The 'last ball' button: throws the same kind of ball as last time."""
+        if not await self.begin(interaction):
+            return
+        last = last_ball(self.owner.id)
+        if last is None:
+            await interaction.followup.send("You don't have that ball any more.")
+            return
+        await self.throw_ball(interaction, last[0])
+
     async def throw_ball(self, interaction, ball_slug):
         """Throws the chosen ball; it is used up (checked first)."""
         async with self.lock:
@@ -644,7 +658,8 @@ class BattleView(LocalizedView):
                 await interaction.followup.send(f"You don't have any {info['name']} left.")
                 return
             o = self.opp
-            shakes, caught = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"], info["bonus"])
+            remember_ball(self.owner.id, ball_slug)
+            shakes, caught = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"], ball_bonus(ball_slug, o))
             caught_pokemon = None
             log = [f"{self.owner.name} threw a {info['name']}!"]
             if shakes == 0:

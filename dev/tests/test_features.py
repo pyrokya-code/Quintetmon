@@ -124,6 +124,13 @@ async def main():
         inter = FakeInteraction(user); inter.data = {"values": ["great-ball"]}
         await select.callback(inter)
         assert get_inventory(77)["great-ball"] == 1
+        # the ball thrown last time gets its own button (a Great Ball here); a Quick Ball is x5 on the first turn only
+        from pokebot.items import ball_bonus, last_ball
+        assert last_ball(77) == ("great-ball", 1)
+        if not view.over:
+            view.build_components()
+            assert "Great Ball x1" in [i.label for i in view.children], [i.label for i in view.children]
+        assert ball_bonus("quick-ball", {"turns_out": 0}) == 5.0 and ball_bonus("quick-ball", {"turns_out": 2}) == 1.0
     print("wild view ok")
 
     # ---- flee always works, even when trapped

@@ -150,6 +150,7 @@ ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT"},
     "alerts": {"rematch": "INTEGER DEFAULT 0"},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
+    "trainers": {"last_ball": "TEXT"},
 }
 
 
