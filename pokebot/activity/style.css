@@ -374,3 +374,5 @@ main:has(.play .pbody) { max-width: 1240px; }
 @media (max-width: 560px) { .abil { font-size: 3cqw; } .abil .who { font-size: 2.4cqw; } }
 .tag.ready { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); font-weight: 700; vertical-align: 2px; }
 b.ready { color: var(--good); }
+.mkt-mon { display: flex; gap: 10px; align-items: center; }
+.mkt-spr { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; }

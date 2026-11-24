@@ -1,6 +1,6 @@
 """Item drops (loot.py) and the market (market.py): every droppable item has one rarity, the sources' tables, bad-luck
 protection, themed rolls; listing, buying with the tax going to the lottery pool, cancelling, expiring."""
-import random
+import json, random
 from fakes import *  # noqa: F401,F403
 from pokebot.database import db, init_db
 init_db()
@@ -109,4 +109,68 @@ except M.MarketError:
     pass
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM market_sales").fetchone()[0] == 1          # every sale is recorded
+
+# ---- Pokemon on the market: out of the seller's hands while listed, to the buyer's box, back when cancelled / expired
+IV = json.dumps({k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")})
+with db() as c:
+    c.execute("UPDATE trainers SET coins = 100000 WHERE user_id IN (1, 2)")
+    for i, (dex, name, slot, box) in enumerate(((25, "pikachu", 1, None), (94, "gengar", 2, None), (297, "hariyama", None, 1),
+                                                 (90001, "zuper-ampharos", None, 2)), start=1):
+        c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, box_slot, ivs, evs, moves, "
+                  "held_item) VALUES (1, ?, ?, ?, 50, ?, ?, ?, '{}', '[\"tackle\"]', ?)",
+                  (100 + i, dex, name, slot, box, IV, "life-orb" if name == "gengar" else None))
+def party(uid):
+    with db() as c:
+        return {r["slot"]: r["pokemon_name"] for r in c.execute("SELECT slot, pokemon_name FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (uid,))}
+for bad in (lambda: M.list_pokemon(1, 104, 500),        # custom
+            lambda: M.list_pokemon(2, 101, 500),        # not theirs
+            lambda: M.list_pokemon(1, 101, 0)):         # free
+    try:
+        bad(); raise AssertionError("should be refused")
+    except M.MarketError:
+        pass
+before_orb = get_inventory(1).get("life-orb", 0)
+lid = M.list_pokemon(1, 101, 5000, now=2000)               # Pikachu, party slot 1
+assert party(1) == {1: "gengar"}                           # the party closed the gap
+try:
+    M.list_pokemon(1, 102, 5000); raise AssertionError("the last one in the party")
+except M.MarketError:
+    pass
+lid2 = M.list_pokemon(1, 103, 7000, now=2000)              # Hariyama from the box
+assert [l["pokemon_name"] for l in M.pokemon_listings(exclude_seller=2, now=2001)] == ["pikachu", "hariyama"] or \
+       {l["pokemon_name"] for l in M.pokemon_listings(now=2001)} == {"pikachu", "hariyama"}
+sale = M.buy_pokemon(2, lid, now=2001)
+assert sale["total"] == 5000 and sale["tax"] == 250
+with db() as c:
+    got = c.execute("SELECT * FROM pokedex WHERE user_id = 2 AND pokemon_name = 'pikachu'").fetchone()
+    assert got and got["box_slot"] is not None and got["slot"] is None and json.loads(got["ivs"])["speed"] == 31
+    coins = {r["user_id"]: r["coins"] for r in c.execute("SELECT user_id, coins FROM trainers WHERE user_id IN (1, 2)")}
+assert coins == {1: 104750, 2: 95000}, coins
+try:
+    M.buy_pokemon(2, lid, now=2002); raise AssertionError("already sold")
+except M.MarketError:
+    pass
+assert M.cancel_pokemon(1, lid2) == "hariyama"
+with db() as c:
+    assert c.execute("SELECT box_slot FROM pokedex WHERE user_id = 1 AND pokemon_name = 'hariyama'").fetchone()[0] is not None
+# the held item stays with the seller; an unsold Pokemon comes back when its time is up
+with db() as c:
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves, held_item) "
+              "VALUES (1, 120, 65, 'alakazam', 40, 3, ?, '{}', '[\"tackle\"]', 'choice-specs')", (IV,))
+M.list_pokemon(1, 120, 900, now=3000)
+assert get_inventory(1).get("choice-specs") == 1
+assert M.expire(now=3000 + M.LISTING_HOURS * 3600) >= 1 and not M.pokemon_listings(now=3000 + M.LISTING_HOURS * 3600)
+with db() as c:
+    back = c.execute("SELECT held_item, box_slot FROM pokedex WHERE user_id = 1 AND pokemon_name = 'alakazam'").fetchone()
+assert back and back["held_item"] is None and back["box_slot"] is not None
+# a fused Pokemon sells as one: its partner travels inside it and comes out (for the new owner) when unfused
+partner = json.dumps({"pokemon_id": 644, "pokemon_name": "zekrom", "level": 70, "moves": "[]", "ivs": IV, "evs": "{}"})
+with db() as c:
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, ivs, evs, moves, form, fused_with) "
+              "VALUES (1, 130, 646, 'kyurem', 70, 9, ?, '{}', '[\"tackle\"]', 'black', ?)", (IV, partner))
+lf = M.list_pokemon(1, 130, 1000, now=4000)
+M.buy_pokemon(2, lf, now=4001)
+with db() as c:
+    k = c.execute("SELECT form, fused_with FROM pokedex WHERE user_id = 2 AND pokemon_name = 'kyurem'").fetchone()
+assert k["form"] == "black" and json.loads(k["fused_with"])["pokemon_name"] == "zekrom"
 print("MARKET TESTS PASSED")
