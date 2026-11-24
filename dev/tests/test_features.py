@@ -203,5 +203,23 @@ async def main():
     assert any(getattr(c, "label", "") == "Catch" for c in v5.children)            # back to the normal buttons
     print("revival blessing menu ok")
 
+    # ---- two Pokemon out at once (both replaced after a double faint): both are in before either ability acts, and
+    #      the faster one's goes first; a speed tie is a coin flip
+    rival2 = Obj(id=78, name="Rival", display_name="Rival", mention="<@78>")
+    user.display_name = getattr(user, "display_name", "tester")
+    fast = await build_pokemon("pikachu", level=50, moves=["tackle"]); fast["ability"] = "Intimidate"
+    slow = await build_pokemon("hariyama", level=50, moves=["tackle"]); slow["ability"] = "Intimidate"
+    gone_a = await build_pokemon("gengar", level=50, moves=["tackle"]); gone_b = await build_pokemon("gengar", level=50, moves=["tackle"])
+    gone_a["current_hp"] = gone_b["current_hp"] = 0
+    pv2 = PvPBattleView(user, rival2, [gone_a, fast], [gone_b, slow]); pv2.preview = False
+    fast["speed"], slow["speed"] = 300, 10
+    log = []
+    pv2.do_switch("player", 1, log, entry=False); pv2.do_switch("opp", 1, log, entry=False)
+    pv2.entry_effects(["player", "opp"], log)
+    lines = [l for l in log if "Intimidate" in l]
+    assert lines[0].startswith(fast["label"]) and lines[1].startswith(slow["label"]), log
+    assert fast["stat_stages"]["atk"] == -1 and slow["stat_stages"]["atk"] == -1      # each one hit the other, now out
+    print("simultaneous entry order ok")
+
 asyncio.run(main())
 print("FEATURE TESTS PASSED")

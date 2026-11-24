@@ -559,7 +559,8 @@ class PvPBattleView(LocalizedView):
         else:
             await self.update_status()
 
-    def do_switch(self, s, idx, log, dragged=False, pass_stats=False):
+    def do_switch(self, s, idx, log, dragged=False, pass_stats=False, entry=True):
+        """`entry=False`: its ability and item wait (two replacements at once: entry_effects, fastest first)."""
         old, target = self.mon(s), self.parties[s][idx]
         foe = self.mon(other_side(s))
         trainer = self.users[s].display_name
@@ -576,9 +577,17 @@ class PvPBattleView(LocalizedView):
         log.append(f"{target['name']} was dragged out!" if dragged else f"{trainer} sent out {target['name']}!")
         refresh_gas(self.field)
         apply_hazards(target, self.field, log)
-        if target["current_hp"] > 0:
+        if entry and target["current_hp"] > 0:
             apply_on_entry_abilities(target, foe, log, self.field)
             apply_on_entry_item(target, self.field, log)
+
+    def entry_effects(self, sides, log):
+        """Pokemon that came out together: abilities, then items, fastest first (a speed tie is a coin flip)."""
+        order = [s for s in self.speed_order() if s in sides and self.mon(s)["current_hp"] > 0]
+        for s in order:
+            apply_on_entry_abilities(self.mon(s), self.mon(other_side(s)), log, self.field)
+        for s in order:
+            apply_on_entry_item(self.mon(s), self.field, log)
 
     async def run_turn(self):
         self.cancel_timer()
@@ -626,8 +635,12 @@ class PvPBattleView(LocalizedView):
         log, f = [], self.field
         pass_stats = "pass_stats" in f["events"]
         order = [s for s in self.speed_order() if s in self.awaiting]
+        together = len(order) > 1                    # both replaced at once: both are out before either ability acts
         for s in order:
-            self.do_switch(s, self.pending_choice[s], log, pass_stats=pass_stats and PIVOT_EVENT[s] in f["events"])
+            self.do_switch(s, self.pending_choice[s], log, pass_stats=pass_stats and PIVOT_EVENT[s] in f["events"],
+                           entry=not together)
+        if together:
+            self.entry_effects(order, log)
         f["events"] -= set(PIVOT_EVENT.values()) | {"pass_stats"}
         self.awaiting, self.pending_choice = set(), {}
         if f["turn_open"]:

@@ -45,6 +45,7 @@ from pokebot.gyms import badge_count, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
+from pokebot.engine.damage import effective_speed
 from pokebot.engine.turn import play_turn, resume_turn
 from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
@@ -735,10 +736,14 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 raise RuntimeError("could not generate opponent")
             await asyncio.gather(attach_forms(opp), *(attach_forms(p) for p in party_pokes))
         view = (view_factory or BattleView)(ctx.author, party_pokes, opp, route_name=route["name"])
-        apply_on_entry_abilities(view.player, view.opp, view.log, view.field)
-        apply_on_entry_abilities(view.opp, view.player, view.log, view.field)
-        apply_on_entry_item(view.player, view.field, view.log)
-        apply_on_entry_item(view.opp, view.field, view.log)
+        # both come out at once: their abilities (then items) act fastest first, a speed tie is a coin flip
+        pair = [(view.player, view.opp), (view.opp, view.player)]
+        random.shuffle(pair)
+        pair.sort(key=lambda mf: effective_speed(mf[0], view.field), reverse=True)
+        for mon, foe in pair:
+            apply_on_entry_abilities(mon, foe, view.log, view.field)
+        for mon, _ in pair:
+            apply_on_entry_item(mon, view.field, view.log)
         await view.send_initial(ctx)
         return True
     except Exception as e:
