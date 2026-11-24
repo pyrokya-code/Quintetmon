@@ -1021,18 +1021,29 @@ function playScene(root, msg) {
                           el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
   };
   ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
+  const lastHp = {};
   const setHp = (side, value, instant) => {
     if (value == null) return;
+    lastHp[side] = value;
     const bar = sceneEl.querySelector(`[data-hp="${side}"]`), txt = sceneEl.querySelector(`[data-hpt="${side}"]`);
     const m = cur[side], pct = side === "me" && m.max_hp ? (100 * value) / m.max_hp : value;
     if (bar) { if (instant) bar.style.transition = "none"; bar.style.width = `${pct}%`; bar.style.background = hpColor(pct);
                if (instant) { void bar.offsetWidth; bar.style.transition = ""; } }
     if (txt) txt.textContent = side === "me" && m.max_hp ? `${Math.round(value)}/${m.max_hp}` : pctText(value);
   };
+  // the HUD's tags (stat changes...) as they stand at this point of the turn; the HP bar stays where it was
+  const setTags = (side, tags) => {
+    const hud = sceneEl.querySelector(`.hud.${side}`);
+    if (!hud || !tags) return;
+    cur[side] = { ...cur[side], tags };
+    hud.outerHTML = hudHtml({ ...cur[side], balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    if (lastHp[side] != null) setHp(side, lastHp[side], true);
+  };
   const spr = (side) => sceneEl.querySelector(`[data-spr="${side}"]`);
   const finals = { me: s.me.fainted, foe: s.foe.fainted };
   ["me", "foe"].forEach((side) => {
     setHp(side, s.anim.start[side], true);
+    if (s.anim.start_tags && s.anim.start_tags[side]) setTags(side, s.anim.start_tags[side]);
     const el = spr(side);
     if (el) { el.style.transition = "none"; el.classList.remove("faint"); void el.offsetWidth; el.style.transition = ""; }
   });
@@ -1082,6 +1093,7 @@ function playScene(root, msg) {
       pulse(tgt, st.kind === "attack" ? "hit" : "hurt"); sfx.play(st.kind === "attack" ? "hit" : "hurt"); },
                                                                st.kind === "attack" ? 220 : 0);
     if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
+    if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => setTags(side, tags));
     if (st.kind === "stat" && st.dir) { pulse(tgt, st.dir === "up" ? "statup" : "statdown"); sfx.play(st.dir === "up" ? "statup" : "statdown"); }
     if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }
     if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }

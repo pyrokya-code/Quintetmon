@@ -39,6 +39,21 @@ CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
 BROKE_FREE = re.compile(r"^Aww! .+ broke free!")
 
 
+STAT_KEYS_BY_LABEL = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe", "Acc": "acc", "Eva": "eva"}
+STAT_SENTENCE = re.compile(r"'s (?P<stats>(?:Atk|Def|SpA|SpD|Spe|Acc|Eva)(?:(?:, | and )(?:Atk|Def|SpA|SpD|Spe|Acc|Eva))*) "
+                           r"(?P<deg>sharply |drastically )?(?P<dir>rose|fell)!")
+
+
+def stat_deltas(line):
+    """{stat key: stages} a (grouped) stat line reports: "X's Atk, SpA and Spe sharply rose!" -> +2 each."""
+    out = {}
+    for m in STAT_SENTENCE.finditer(line or ""):
+        n = {"": 1, "sharply ": 2, "drastically ": 3}[m["deg"] or ""] * (1 if m["dir"] == "rose" else -1)
+        for label in re.split(r", | and ", m["stats"]):
+            out[STAT_KEYS_BY_LABEL[label]] = out.get(STAT_KEYS_BY_LABEL[label], 0) + n
+    return out
+
+
 def group_stat_lines(lines):
     """Consecutive stat changes of one Pokemon in one direction become one line, so they play as one block: Calm Mind
     "Gardevoir's SpA and SpD rose!"; Shell Smash its rises first ("Atk, SpA and Spe sharply rose!"), then its drops
@@ -88,14 +103,21 @@ def _sides(view, viewer_id):
     return view.player, view.opp, view.party, (field.get("parties") or {}).get("opp") or [view.opp], field, False, "player"
 
 
-def _mon(p, own, lang, pvp):
+def _tags(p, lang, stages=None):
+    """The HUD's tags for `p` (Tera, status, stat changes, other effects); `stages`: other stat stages to show."""
     from pokebot.rendering import battle_tags
+    shown = {**p, "stat_stages": stages} if stages is not None else p
+    tags = [{"text": tr(text, lang), "color": _hex(color)} for text, color in battle_tags(shown)]
+    if p.get("substitute", 0) > 0 and p["current_hp"] > 0:
+        tags.insert(0, {"text": tr("Substitute", lang), "color": "#58606f"})
+    return tags
+
+
+def _mon(p, own, lang, pvp):
     from pokebot.pvp import plain_text
     from pokebot.activity_api import sprite_url
     pct = max(0.0, min(1.0, p["current_hp"] / max(1, p["max_hp"])))
-    tags = [{"text": tr(text, lang), "color": _hex(color)} for text, color in battle_tags(p)]
-    if p.get("substitute", 0) > 0 and p["current_hp"] > 0:
-        tags.insert(0, {"text": tr("Substitute", lang), "color": "#58606f"})
+    tags = _tags(p, lang)
     shows_ability = own or bool(p.get("ability_revealed"))
     ability = p.get("ability") if shows_ability else None
     if ability and p.get("is_hidden_ability") and p.get("ability") == p.get("original_ability"):
@@ -259,7 +281,8 @@ def _entering(line, side_labels):
     return best
 
 
-def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, party=None, mon_json=None):
+def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, party=None, mon_json=None,
+              tags_json=None):
     """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe", "mon"?}], "start":
     {"me", "foe"}}. "me" / "foe" are the HP bars after that line (my exact HP, the rival's percentage) when they can be
     worked out; a switch step that brings a Pokemon in carries it as "mon" (drawn with `mon_json(side, mon)`), so one
@@ -316,13 +339,14 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step["delta"][who] += int(HP_GAIN.search(line).group(1))
         elif STAT.search(line) and who:
             step.update(kind="stat", target=who, dir="up" if " rose" in line else "down" if " fell" in line else None)
+            step["stages"] = stat_deltas(line)
         elif STATUS.search(line) and who:
             step.update(kind="status", target=who)
         elif USED.search(line) and who:
             step["kind"] = "move"
         steps.append(step)
 
-    start = {}
+    start, start_tags = {}, {}
     for side, mon in now.items():
         scale = (lambda v, m: v) if side == "me" else (lambda v, m: round(100 * v / max(1, m["max_hp"]), 1))
         first = before.get(side) or mon
@@ -350,10 +374,39 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
                     steps[lo][side] = scale(max(0, min(top, hp + steps[lo]["delta"][side])), owner)
             if n > 0 and mon_json:
                 steps[lo]["mon"] = mon_json(side, owner)
+            if tags_json:                                        # the stat tags as they stand after each change
+                _stage_tags(side, owner, steps, lo, hi, n == 0 and before.get(side) is not None, start_tags, tags_json)
     for step in steps:
         del step["delta"]
         step.pop("enter", None)
-    return {"steps": steps, "start": start}
+        step.pop("stages", None)
+    out = {"steps": steps, "start": start}
+    if tags_json:
+        out["start_tags"] = start_tags
+    return out
+
+
+def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
+    """Stat stages through one Pokemon's stretch of the turn: forwards from those it began the turn with, or backwards
+    from those it has now; each stat step gets the tags for its side as they stand after it."""
+    def clamp(st):
+        return {k: max(-6, min(6, v)) for k, v in st.items()}
+    mine = [st for st in steps[lo:hi] if st.get("stages") and st["target"] == side]
+    stages = dict(owner.get("stat_stages") or {})
+    if not forwards:                                   # undo the changes back to the start of its stretch
+        for st in reversed(mine):
+            for k, v in st["stages"].items():
+                stages[k] = stages.get(k, 0) - v
+    stages = clamp(stages)
+    if lo == 0:
+        start_tags[side] = tags_json(side, owner, dict(stages))
+    elif mine:                                         # it came in on steps[lo]: its tags as it entered
+        steps[lo].setdefault("tags", {})[side] = tags_json(side, owner, dict(stages))
+    for st in mine:
+        for k, v in st["stages"].items():
+            stages[k] = stages.get(k, 0) + v
+        stages = clamp(stages)
+        st.setdefault("tags", {})[side] = tags_json(side, owner, dict(stages))
 
 
 def scene_json(msg, viewer_id, lang):
@@ -405,7 +458,8 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
     before = {"me": snap.get(viewer_side), "foe": snap.get(other_side(viewer_side))}
     party = {"me": parties.get(viewer_side) or [me], "foe": parties.get(other_side(viewer_side)) or [foe]}
     out = animation(lines, me, foe, viewer_side, pvp, lang, before, shown=percentify(lines, parties, snap, now),
-                    party=party, mon_json=lambda side, m: _mon(m, side == "me", lang, pvp))
+                    party=party, mon_json=lambda side, m: _mon(m, side == "me", lang, pvp),
+                    tags_json=lambda side, m, stages: _tags(m, lang, stages))
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)
