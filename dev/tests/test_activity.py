@@ -193,6 +193,16 @@ status, msgs = do(action="lower_evs", slot=1, stat="speed")                 # no
 assert not ev().get("speed") and ev().get("attack") == 40, (msgs, ev())
 status, msgs = do(action="lower_evs", slot=1)                               # no stat: every EV
 assert not any(ev().values()), (msgs, ev())
+# EVs go up here too (battles give none): 252 a stat, 510 in all
+status, msgs = do(action="set_evs", slot=1, stat="speed", value=252)
+assert status == 200 and ev()["speed"] == 252 and "now has 252 Spe EVs (252/510" in msgs[0], msgs
+do(action="set_evs", slot=1, stat="attack", value=252)
+status, msgs = do(action="set_evs", slot=1, stat="hp", value=10)
+assert ev()["hp"] == 0 and "can only have 6 HP EVs" in msgs[0], msgs
+do(action="set_evs", slot=1, stat="hp", value=6); assert sum(ev().values()) == 510
+do(action="set_evs", slot=1, stat="speed", value=0); assert ev()["speed"] == 0 and ev()["attack"] == 252
+assert do(action="set_evs", slot=1, stat="speed", value=300)[0] == 400
+do(action="lower_evs", slot=1)
 
 # ---- items from stored Pokemon: one box slot, several, or the whole box (the party isn't touched) ----
 with db() as c:

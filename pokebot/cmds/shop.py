@@ -21,8 +21,6 @@ from pokebot.items import (
     ITEMS,
     FREE_BALL,
     ITEM_CATEGORIES,
-    POWER_ITEMS,
-    POWER_ITEM_BONUS,
     add_item,
     find_item_slug,
     get_inventory,
@@ -436,6 +434,37 @@ async def lowerevs(ctx, *, args: str = ""):
     await ctx.send(text)
 
 
+@bot.hybrid_command(name="setevs")
+@not_busy()
+async def setevs(ctx, *, args: str = ""):
+    """Sets a stat's EVs, for free: `!setevs speed 252 [party slot]`. 0-252 per stat and 510 in total; battles give no
+    EVs, this is the way to train them (Training in the Activity)."""
+    usage = "Usage: `!setevs <stat> <0-252> [party slot]`, e.g. `!setevs speed 252 2`."
+    stat, remaining = split_stat_arg(args)
+    rest = (remaining or "").split()
+    if not stat or not rest or not rest[0].isdigit():
+        await ctx.send(usage)
+        return
+    value = int(rest[0])
+    if value > MAX_EV_PER_STAT:
+        await ctx.send(f"A stat can have at most {MAX_EV_PER_STAT} EVs.")
+        return
+    row = await party_target(ctx, " ".join(rest[1:]) or None)
+    if not row:
+        return
+    name = row["pokemon_name"]
+    evs = clean_evs(safe_json(row["evs"]))
+    room = MAX_EV_TOTAL - (sum(evs.values()) - evs[stat])
+    if value > room:
+        await ctx.send(f"**{name}** can only have {room} {STAT_LABELS[stat]} EVs: {MAX_EV_TOTAL} in total at most. "
+                       "Lower another stat first.")
+        return
+    evs[stat] = value
+    with db() as conn:
+        conn.execute("UPDATE pokedex SET evs = ? WHERE user_id = ? AND id = ?", (json.dumps(evs), ctx.author.id, row["id"]))
+    await ctx.send(f"**{name}** now has {value} {STAT_LABELS[stat]} EVs ({sum(evs.values())}/{MAX_EV_TOTAL} in total).")
+
+
 @bot.hybrid_command(name="evs", aliases=["ev"])
 async def evs_cmd(ctx, *, slot: str = None):
     """Shows the EV spread of a party Pokemon: `!evs [party slot]`."""
@@ -448,10 +477,4 @@ async def evs_cmd(ctx, *, slot: str = None):
         filled = evs[k] * 12 // MAX_EV_PER_STAT
         lines.append(f"{STAT_LABELS[k]:<4} {evs[k]:>3}/{MAX_EV_PER_STAT}  [{'#' * filled}{'.' * (12 - filled)}]")
     lines.append(f"Total {sum(evs.values()):>3}/{MAX_EV_TOTAL}")
-    held = normalize_name(row["held_item"] or "")
-    note = ""
-    if held == "macho-brace":
-        note = "\nMacho Brace: EV gains are doubled."
-    elif held in POWER_ITEMS:
-        note = f"\n{item_name(held)}: +{POWER_ITEM_BONUS} {STAT_LABELS[POWER_ITEMS[held]]} EVs per win."
-    await ctx.send(f"**{row['pokemon_name']}'s EVs**\n```{chr(10).join(lines)}```{note}")
+    await ctx.send(f"**{row['pokemon_name']}'s EVs**\n```{chr(10).join(lines)}```")

@@ -7,7 +7,7 @@ messages and button presses. What the bot would have sent (text, the embed, the 
 kept per player as a "screen"; the Activity shows it, and pressing a button there calls that same button's callback.
 Private menus (the Pokemon list, the ball list) become a panel over the battle.
 
-Exploring (`!explore <type>`) and the EV Tower keep going: when a battle ends without the player fleeing, the Activity
+Exploring (`!explore <type>`) keeps going: when a battle ends without the player fleeing, the Activity
 asks for the next one (`next_battle`) on the same type; only fleeing ends it (each battle starts with a healthy party,
 so a blackout doesn't). A catch's Keep / Release comes first; closing it keeps the
 Pokemon, like ignoring it in Discord.
@@ -42,12 +42,12 @@ _ids = itertools.count(1)
 
 # what the Activity may start: command -> its arguments, in order
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
-                  "boss": ("slot",), "gym": ("leader", "slot"), "evtower": ("stat", "slot"), "ranked": ("action",),
+                  "boss": ("slot",), "gym": ("leader", "slot"), "ranked": ("action",),
                   "devbattle": ("pokemon", "level")}
 DEV_ONLY = ("devbattle",)                # the developer panel's test battle (activity_dev.py)
 
 
-LOOPING = ("explore", "evtower")        # these start again by themselves until the player flees
+LOOPING = ("explore",)                 # starts again by itself until the player flees
 
 
 # ---------------------------------------------------------------------------------------------- stand-ins for Discord

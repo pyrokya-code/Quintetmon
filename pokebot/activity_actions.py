@@ -122,6 +122,8 @@ ACTIONS = {
     "set_level": ("set", False, lambda d: ((_level(d.get("level")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
     "nickname": ("nickname", True, lambda d: ((), {"args": _nickname_args(d)})),
     "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
+    "set_evs": ("setevs", True, lambda d: ((), {"args": f"{_stat(d.get('stat'))} {_int(d.get('value'), 0, 252)} "
+                                                         f"{_int(d.get('slot'), 1, 6)}"})),
     "learn": ("learn", True, lambda d: ((_slug(d.get("move")), _slug(d.get("forget")) if d.get("forget") else None),
                                         {"slot": str(_int(d.get("slot"), 1, 6))})),
     "evolve": ("evolve", True, lambda d: ((), {"args": (f"{_slug(d.get('target'))} " if d.get("target") else "")

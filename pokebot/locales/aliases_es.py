@@ -56,7 +56,6 @@ COMMAND_ALIASES = {
     "play": ["jugar", "actividad"],
     "expshare": ["repartirexp", "repartirexperiencia", "compartirexp", "expcompartida"],
     "language": ["idioma", "lenguaje"],
-    "evtower": ["torreev", "torreevs", "torre"],
 }
 
 # Spanish type name (accents and capitals never matter) -> English type, for `!explore <tipo>`

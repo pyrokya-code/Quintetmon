@@ -9,7 +9,6 @@ import random
 import discord
 
 from pokebot.i18n import LocalizedView
-from pokebot.api import normalize_name
 from pokebot.battle_items import apply_on_entry_item
 from pokebot.builder import OWNED_COLS, apply_battle_level, attach_forms, move_label, moves_learned_between, pokemon_from_row
 from pokebot.battle_store import drop_battle, resumable, save_battle
@@ -47,10 +46,9 @@ from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.turn import play_turn, resume_turn
-from pokebot.evs import add_evs
 from pokebot.expshare import share_exp
-from pokebot.gamedata import STAT_LABELS, TYPE_BUTTON_STYLES
-from pokebot.items import FREE_BALL, ball_choices, ball_info, ev_gains, remove_item
+from pokebot.gamedata import TYPE_BUTTON_STYLES
+from pokebot.items import FREE_BALL, ball_choices, ball_info, remove_item
 from pokebot.ownership import party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
 from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
@@ -82,8 +80,7 @@ class BattleView(LocalizedView):
 
     # what is saved after every turn so the battle survives a restart (battle_store.py)
     PERSIST = ("party", "opp", "field", "route_name", "active", "log", "over", "must_switch", "mega_used", "mega_armed",
-               "tera_used", "tera_armed", "z_used", "z_armed",
-               "run_evs", "turn", "theme")
+               "tera_used", "tera_armed", "z_used", "z_armed", "turn", "theme")
 
     def __init__(self, owner, party, opp, route_name=None):
         super().__init__(timeout=300)
@@ -103,7 +100,6 @@ class BattleView(LocalizedView):
         self.tera_armed = False         # the Terastallize button was toggled on for the next move
         self.z_used = False             # one Z-Move per battle
         self.z_armed = False            # the Z-Move button was toggled on: the move buttons show the Z-Moves
-        self.run_evs = {}               # EVs gained so far in this battle (shown by the EV Tower)
         self.lock = asyncio.Lock()
         self.message = None
         self.img_no = 0
@@ -304,7 +300,7 @@ class BattleView(LocalizedView):
     async def plan_opponent(self, player_move):
         """The opponent's action this turn, chosen by simulating its options against the move the player picked
         (None: the player switched or threw a ball). Runs in a worker thread so the bot never stalls."""
-        scripted = self.opp.get("scripted_move") or forced_move(self.opp)       # EV Tower dummies, Outrage locks...
+        scripted = self.opp.get("scripted_move") or forced_move(self.opp)       # scripted moves, Outrage locks...
         if scripted:
             return {"kind": "move", "move": scripted, "tera": False}
         try:
@@ -473,11 +469,11 @@ class BattleView(LocalizedView):
         self.log = log
         await self.refresh(interaction)
 
-    async def grant_kill_rewards(self, log, friendship=5, give_exp=True, give_evs=True):
-        """EXP, level-ups, EVs and new moves for the active Pokemon (saved to the database), plus the Exp. Share for the
-        rest of the party when the trainer switched it on. Shared by wild battles, catches and the EV Tower.
-        `give_exp=False` (EV Tower) pays only EVs and friendship: no EXP, no level-ups and no Exp. Share.
-        `give_evs=False` (a catch) pays only EXP: like the main games, EVs come from fainting a Pokemon, not from catching it."""
+    async def grant_kill_rewards(self, log, friendship=5):
+        """EXP, level-ups and new moves for the active Pokemon (saved to the database), plus the Exp. Share for the rest
+        of the party when the trainer switched it on. Shared by wild battles and catches. Battles give no EVs: they are
+        set in Training."""
+        give_exp = True
         p, o = self.player, self.opp
         if p["current_hp"] > 0:
             restore_transform(p)             # never save a Transform / Imposter copy into the database
@@ -492,13 +488,7 @@ class BattleView(LocalizedView):
                 if new > old:
                     p["level"] = new
                     log.append(f"{p['name']} grew to Level {new}!")
-            held = normalize_name(p.get("held_item") or "")
-            ev_gain = add_evs(p["evs"], ev_gains(o.get("ev_yield"), held)) if give_evs else {}
-            if ev_gain:
-                log.append("EVs gained: " + ", ".join(f"+{v} {STAT_LABELS[k]}" for k, v in ev_gain.items()))
-                for k, v in ev_gain.items():
-                    self.run_evs[k] = self.run_evs.get(k, 0) + v
-            if new > old or ev_gain:
+            if new > old:
                 apply_stats(p)
             if new > old:
                 for mv in await moves_learned_between(p, old, new):
@@ -512,10 +502,10 @@ class BattleView(LocalizedView):
             if p["db_id"]:
                 with db() as conn:
                     conn.execute(
-                        "UPDATE pokedex SET level = ?, exp = ?, moves = ?, evs = ?, "
+                        "UPDATE pokedex SET level = ?, exp = ?, moves = ?, "
                         "friendship = MIN(255, COALESCE(friendship, 70) + ?) WHERE id = ? AND user_id = ?",
                         (p.get("true_level") or p["level"], p["exp"], json.dumps([m["slug"] for m in p["moves"]]),
-                         json.dumps(p["evs"]), friendship, p["db_id"], self.owner.id))
+                         friendship, p["db_id"], self.owner.id))
         if give_exp and exp_share_enabled(self.owner.id):
             await share_exp(self.owner.id, self.party, p, o["base_exp"], o["level"], log)
 
@@ -599,7 +589,7 @@ class BattleView(LocalizedView):
             if caught:
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")
-                await self.grant_kill_rewards(log, friendship=0, give_evs=False)      # catching pays EXP, like defeating it
+                await self.grant_kill_rewards(log, friendship=0)      # catching pays EXP, like defeating it
                 log.append("Choose whether to keep it.")
                 caught_pokemon = o
                 self.over = True
@@ -663,7 +653,7 @@ class BattleView(LocalizedView):
 
 
 async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None):
-    """Shared by !battle, !explore, !legendary and !evtower: loads the party, rolls a wild Pokemon for the route (or awaits
+    """Shared by !battle, !explore and !legendary: loads the party, rolls a wild Pokemon for the route (or awaits
     `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
     subclass. Returns True once the battle is on."""
     if ctx.author.id in ACTIVE_BATTLES:

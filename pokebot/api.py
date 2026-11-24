@@ -50,7 +50,7 @@ POKEMON_CACHE = OrderedDict()
 
 
 MOVE_CACHE = OrderedDict()
-MOVE_CACHE["celebrate"] = CELEBRATE     # hand-made move (PokeAPI has no effect data for it), used by the EV Tower
+MOVE_CACHE["celebrate"] = CELEBRATE     # hand-made move (PokeAPI has no effect data for it)
 
 
 SPECIES_CACHE = OrderedDict()
@@ -207,7 +207,6 @@ def slim_pokemon(data):
         "types": [t["type"]["name"].capitalize() for t in data["types"]],
         "weight": data.get("weight", 100), "base_exp": data.get("base_experience") or 100,
         "stats": {s["stat"]["name"]: s["base_stat"] for s in data["stats"]},
-        "ev_yield": {s["stat"]["name"]: s["effort"] for s in data["stats"] if s.get("effort")},
         "front": pick("front_default"), "back": pick("back_default"),
         "front_shiny": pick("front_shiny"), "back_shiny": pick("back_shiny"),
         "levelup": levelup, "other": sorted(other),
@@ -370,7 +369,7 @@ async def custom_pokemon_base(key):
         base = await get_pokemon_base(recipe["based_on"])
         if not base:
             return None
-    value = {"levelup": {}, "other": [], "hidden_abilities": [], "ev_yield": {}, "front": None, "back": None,
+    value = {"levelup": {}, "other": [], "hidden_abilities": [], "front": None, "back": None,
              "front_shiny": None, "back_shiny": None, "weight": 100, "base_exp": 100, "std_abilities": ["Overgrow"],
              **base, **recipe["data"]}
     value.setdefault("species", recipe["slug"])
@@ -385,7 +384,7 @@ async def get_pokemon_base(key):
         return POKEMON_CACHE[key]
     value = await custom_pokemon_base(key)
     if value is None:
-        hit, value = disk_get(f"pokemon3:{key}")          # "pokemon3": adds ev_yield to the cached data
+        hit, value = disk_get(f"pokemon3:{key}")          # "pokemon3": the cache format of this data
         if not hit:
             data = await fetch_json(f"{API}/pokemon/{key}")
             if data is None:

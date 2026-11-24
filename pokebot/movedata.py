@@ -329,6 +329,6 @@ def spend_pp(p, move):
 
 
 # Celebrate: the "does nothing" move. PokeAPI has no effect data for it, so the engine gets a hand-made entry.
-# It is what the EV Tower dummies know (see pokebot/evtower.py): a turn spent on Celebrate can never hurt the player.
+# A turn spent on Celebrate can never hurt anyone.
 CELEBRATE = make_move(slug="celebrate", name="Celebrate", power=0, accuracy=None, type="Normal",
                       **{"class": "status"}, effect="celebrate", target="user", makes_contact=False)

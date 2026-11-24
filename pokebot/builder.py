@@ -225,7 +225,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         "capture_rate": species.get("capture_rate", 190), "is_legendary": is_legend,
         "base_stage": species.get("base_stage", True),
         "nature": nature, "base_stats": base["stats"], "ivs": ivs, "evs": evs,
-        "ev_yield": dict(base.get("ev_yield") or {}), "weight": base["weight"],
+        "weight": base["weight"],
         "friendship": friendship, "types": list(base["types"]), "base_types": list(base["types"]), "shiny": shiny,
         "ability": ability, "original_ability": ability, "is_hidden_ability": is_hidden_ability, "gender": gender,
         "held_item": held_item, "start_item": held_item, "transform_backup": None,
