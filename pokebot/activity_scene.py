@@ -208,19 +208,47 @@ def percentify(lines, parties, snap, now=None):
     return result
 
 
-def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None):
-    """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe"}], "start": {"me",
-    "foe"}} where "me" / "foe" are the HP bars after that line (my exact HP, the rival's percentage) when they can be worked out. They are found backwards from
-    the HP each Pokemon has now, undoing the damage and healing the lines report, and stop at a switch (another
-    Pokemon)."""
+ENTRY = re.compile(r"(?:^Go, | sent out | was dragged out!)")
+
+
+def _entering(line, side_labels):
+    """The label of the Pokemon a switch line brings in ("Go, Gengar!", "... sent out Gengar!", "Gengar was dragged
+    out!"), or None for a line about one leaving ("Come back, ...")."""
+    if not ENTRY.search(line):
+        return None
+    best = None
+    for label in side_labels:
+        if label and label in line and (best is None or len(label) > len(best)):
+            best = label
+    return best
+
+
+def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, party=None, mon_json=None):
+    """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe", "mon"?}], "start":
+    {"me", "foe"}}. "me" / "foe" are the HP bars after that line (my exact HP, the rival's percentage) when they can be
+    worked out; a switch step that brings a Pokemon in carries it as "mon" (drawn with `mon_json(side, mon)`), so one
+    that comes in and faints in the same turn (hazards, an attack) is shown too.
+
+    Each side's turn is cut into stretches, one per Pokemon that was out. The first one's HP goes forwards from the HP it
+    had when the turn began (`before`); every later one's backwards from the HP it has now, undoing the damage and
+    healing the lines report."""
     before = before or {}
     now = {"me": me, "foe": foe}
-    labels = {side: [m.get("label") or m.get("name")] + ([before[side].get("label")] if before.get(side) else [])
-              for side, m in now.items()}
+    party = party or {"me": [me], "foe": [foe]}
+    by_label = {side: {} for side in now}
+    for side in now:
+        for m in list(party.get(side) or []) + [now[side]] + ([before[side]] if before.get(side) else []):
+            if m and (m.get("label") or m.get("name")):
+                by_label[side].setdefault(m.get("label") or m.get("name"), m)
+    by_label = {side: {lab: (now[side] if lab == (now[side].get("label") or now[side].get("name")) else m)
+                       for lab, m in labs.items()} for side, labs in by_label.items()}
+    labels = {side: list(labs) for side, labs in by_label.items()}
     steps = []
     shown = shown or lines
     for i, line in enumerate(lines):
         who = _subject(line, labels)
+        if who is None and (HP_LOSS.search(line) or HP_GAIN.search(line) or FAINT.search(line)):
+            who = _switch_side(line, labels)      # "Pointed stones dug into Kabutops! (-10 HP)": named, not first
         other = {"me": "foe", "foe": "me"}.get(who)
         step = {"text": _text(shown[i], viewer_side, pvp, lang), "actor": who, "kind": None, "target": None,
                 "delta": {"me": 0, "foe": 0}}
@@ -234,7 +262,11 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None):
         elif BROKE_FREE.match(line):
             step.update(kind="free", target="foe", actor=None)
         elif SWITCH.search(line):
-            step.update(kind="switch", target=_switch_side(line, labels))
+            side = _switch_side(line, labels)
+            step.update(kind="switch", target=side)
+            entering = _entering(line, labels[side]) if side else None
+            if entering:
+                step["enter"] = entering
         elif hit and who:
             step.update(kind="attack", target=other)
             step["delta"][other] -= int(hit.group("dmg"))
@@ -253,30 +285,38 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None):
         elif USED.search(line) and who:
             step["kind"] = "move"
         steps.append(step)
-    # HP after each line. The Pokemon out now: backwards from its HP now, undoing what the lines report, back to the
-    # line it came in on. Before that, the one that was out when the turn began: forwards from its HP then.
+
     start = {}
     for side, mon in now.items():
-        was = before.get(side)
-        swapped = was is not None and was.get("label") != mon.get("label")
         scale = (lambda v, m: v) if side == "me" else (lambda v, m: round(100 * v / max(1, m["max_hp"]), 1))
-        hp, alive, came_in = mon["current_hp"], True, None
-        for k in range(len(steps) - 1, -1, -1):
-            step = steps[k]
-            step[side] = scale(max(0, min(mon["max_hp"], hp)), mon) if alive else None
-            if alive and step["kind"] == "switch" and step["target"] == side:
-                alive, came_in = False, k             # it came in on this line
-            elif alive:
-                hp -= step["delta"][side]
-        start[side] = scale(max(0, min(mon["max_hp"], hp)), mon) if alive else None
-        if swapped and came_in is not None:            # the earlier Pokemon, forwards until it left
-            hp = was["current_hp"]
-            start[side] = scale(max(0, min(was["max_hp"], hp)), was)
-            for step in steps[:came_in]:
-                hp += step["delta"][side]
-                step[side] = scale(max(0, min(was["max_hp"], hp)), was)
+        first = before.get(side) or mon
+        # stretches: (the Pokemon, index of its first step, index after its last)
+        cuts = [k for k, st in enumerate(steps) if st["kind"] == "switch" and st["target"] == side and st.get("enter")]
+        bounds = [0] + cuts + [len(steps)]
+        owners = [first] + [by_label[side].get(steps[k]["enter"], mon) for k in cuts]
+        for n, owner in enumerate(owners):
+            lo, hi = bounds[n], bounds[n + 1]
+            top = max(1, owner["max_hp"])
+            if n == 0 and before.get(side) is not None:          # forwards from the HP it began the turn with
+                hp = owner["current_hp"]
+                start[side] = scale(max(0, min(top, hp)), owner)
+                for st in steps[lo:hi]:
+                    hp += st["delta"][side]
+                    st[side] = scale(max(0, min(top, hp)), owner)
+            else:                                                # backwards from the HP it has now
+                hp = owner["current_hp"]
+                for st in reversed(steps[lo:hi]):
+                    st[side] = scale(max(0, min(top, hp)), owner)
+                    hp -= st["delta"][side]
+                if n == 0:
+                    start[side] = scale(max(0, min(top, hp)), owner)
+                elif steps[lo].get("enter"):                     # on the line it comes in: its HP at that moment
+                    steps[lo][side] = scale(max(0, min(top, hp + steps[lo]["delta"][side])), owner)
+            if n > 0 and mon_json:
+                steps[lo]["mon"] = mon_json(side, owner)
     for step in steps:
         del step["delta"]
+        step.pop("enter", None)
     return {"steps": steps, "start": start}
 
 
@@ -325,7 +365,9 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None):
     _turn, lines, snap = entry
     snap = snap or {}
     before = {"me": snap.get(viewer_side), "foe": snap.get(other_side(viewer_side))}
-    out = animation(lines, me, foe, viewer_side, pvp, lang, before, shown=percentify(lines, parties, snap, now))
+    party = {"me": parties.get(viewer_side) or [me], "foe": parties.get(other_side(viewer_side)) or [foe]}
+    out = animation(lines, me, foe, viewer_side, pvp, lang, before, shown=percentify(lines, parties, snap, now),
+                    party=party, mon_json=lambda side, m: _mon(m, side == "me", lang, pvp))
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)

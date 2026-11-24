@@ -1059,7 +1059,10 @@ function playScene(root, msg) {
   const step = () => {
     if (i >= steps.length) { animTimer = setTimeout(finish, 700); return; }
     const st = steps[i];
-    if (st.kind === "switch" && st.target && cur[st.target] !== s[st.target]) show(st.target, s[st.target], true);
+    if (st.kind === "switch" && st.target) {
+      if (st.mon) show(st.target, st.mon, true);              // whoever this line brings in (even one that faints next)
+      else if (cur[st.target] !== s[st.target]) show(st.target, s[st.target], true);
+    }
     box.innerHTML = fmt(st.text);
     box.classList.remove("hidden");
     if (lines[i]) { lines[i].classList.remove("pending"); if (logEl) logEl.scrollTop = logEl.scrollHeight; }
