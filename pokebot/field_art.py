@@ -170,3 +170,57 @@ def substitute(back=False, size=120):
                 d.line([(W / 2 - W * 0.02, y), (W / 2 + W * 0.02, y)], fill=rim + (200,), width=SS)
         return _down(img.filter(ImageFilter.GaussianBlur(SS * 0.2)), (size, size))
     return _cached(("substitute", back, size), make)
+
+
+def mega_stone(size=96):
+    """A custom Mega Stone with no base stone to borrow a picture from: a glowing orb with the Mega symbol (a twisted
+    double helix), a golden aura and sparks - it should look like the strongest thing in the bag."""
+    def make():
+        n = size * SS
+        img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        c, r = n / 2, n * 0.30
+        aura = Image.new("RGBA", (n, n), (0, 0, 0, 0))                     # the aura: gold into violet, blurred
+        ad = ImageDraw.Draw(aura)
+        for k in range(14, 0, -1):
+            t = k / 14
+            col = _mix((255, 214, 90), (170, 70, 255), t) + (int(120 * (1 - t) + 30),)
+            rr = r * (1 + 0.45 * t)
+            ad.ellipse((c - rr, c - rr, c + rr, c + rr), fill=col)
+        img.alpha_composite(aura.filter(ImageFilter.GaussianBlur(n * 0.04)))
+        d = ImageDraw.Draw(img)
+        for k in range(10):                                                # rays of light
+            a = k * math.pi / 5 + math.pi / 10
+            x1, y1 = c + math.cos(a) * r * 1.05, c + math.sin(a) * r * 1.05
+            x2, y2 = c + math.cos(a) * r * 1.55, c + math.sin(a) * r * 1.55
+            d.line((x1, y1, x2, y2), fill=(255, 240, 170, 200), width=max(2, n // 90))
+        orb = Image.new("RGBA", (n, n), (0, 0, 0, 0))                      # the orb: deep violet with a bright core
+        od = ImageDraw.Draw(orb)
+        for k in range(24, 0, -1):
+            t = k / 24
+            col = _mix((255, 245, 200), (90, 20, 160), t)
+            rr = r * t
+            ox, oy = c - r * 0.18 * (1 - t), c - r * 0.22 * (1 - t)
+            od.ellipse((ox - rr, oy - rr, ox + rr, oy + rr), fill=col + (255,))
+        img.alpha_composite(orb)
+        d = ImageDraw.Draw(img)
+        d.ellipse((c - r, c - r, c + r, c + r), outline=(255, 215, 80, 255), width=max(3, n // 60))
+        # the Mega symbol: two strands twisting around each other, with rungs
+        pts_a, pts_b = [], []
+        for i in range(41):
+            t = i / 40
+            y = c - r * 0.62 + t * r * 1.24
+            x = c + math.sin(t * math.pi * 2.2) * r * 0.32
+            pts_a.append((x, y))
+            pts_b.append((2 * c - x, y))
+        for i in range(4, 40, 6):
+            d.line((pts_a[i], pts_b[i]), fill=(255, 250, 220, 230), width=max(2, n // 110))
+        for pts, col in ((pts_a, (255, 120, 60, 255)), (pts_b, (90, 200, 255, 255))):
+            d.line(pts, fill=col, width=max(3, n // 45), joint="curve")
+        rng = random.Random(7)                                             # sparks around it
+        for _ in range(9):
+            a, dist = rng.random() * 2 * math.pi, r * (1.15 + rng.random() * 0.3)
+            x, y, s = c + math.cos(a) * dist, c + math.sin(a) * dist, n * (0.012 + rng.random() * 0.014)
+            d.polygon([(x, y - s * 2.4), (x + s * 0.6, y), (x, y + s * 2.4), (x - s * 0.6, y)], fill=(255, 250, 210, 255))
+            d.polygon([(x - s * 2.4, y), (x, y - s * 0.6), (x + s * 2.4, y), (x, y + s * 0.6)], fill=(255, 250, 210, 255))
+        return _down(img, (size, size))
+    return _cached(("mega-stone", size), make)

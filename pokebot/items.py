@@ -252,13 +252,20 @@ ITEM_ICON_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprit
 
 
 ICON_NAMES = {"silver-bottle-cap": "bottle-cap"}      # PokeAPI's own name for the picture
-NO_ICON = {"stellar-tera-shard", "zuper-ampharosite"}  # PokeAPI has no picture of these
+NO_ICON = {"stellar-tera-shard"}                        # PokeAPI has no picture of these
+CUSTOM_MEGA_ICON = "/api/play/art/custom-mega-stone.png"  # drawn by the bot (field_art.mega_stone)
 
 
 def item_icon_url(slug):
-    """PokeAPI's small picture of an item (Z-Crystals are stored there as '<name>--held'), or None."""
+    """PokeAPI's small picture of an item (Z-Crystals are stored there as '<name>--held'), or None. A custom Mega Stone
+    shows the stone of the Mega it is based on, or the bot's own drawing (a local path) when there is none."""
     if not slug or slug in NO_ICON:
         return None
+    meta = ITEMS.get(slug) or {}
+    if meta.get("custom_mega"):
+        if not meta.get("icon_of"):
+            return CUSTOM_MEGA_ICON
+        slug = meta["icon_of"]
     slug = ICON_NAMES.get(slug, slug)
     return f"{ITEM_ICON_BASE}{slug}--held.png" if slug.endswith("-z") else f"{ITEM_ICON_BASE}{slug}.png"
 

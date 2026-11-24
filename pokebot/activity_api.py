@@ -103,6 +103,11 @@ def need_user(handler):
     return wrapped
 
 
+def item_icon_src(url):
+    """An item picture the Activity can load: PokeAPI's through /api/sprite, the bot's own drawings as they are."""
+    return url if url and url.startswith("/") else sprite_url(url)
+
+
 def sprite_url(url):
     return f"/api/sprite?u={url}" if url and url.startswith(SPRITE_PREFIX) else None
 
@@ -165,7 +170,7 @@ def pokemon_json(poke, row):
         "types": poke["types"], "gender": poke.get("gender"), "shiny": bool(poke.get("shiny")), "nature": poke["nature"],
         "ability": poke.get("ability"), "hidden_ability": bool(poke.get("is_hidden_ability")),
         "item": item_name(poke["held_item"]) if poke.get("held_item") else None, "tera_type": poke.get("tera_type"),
-        "item_icon": sprite_url(item_icon_url(poke.get("held_item"))),
+        "item_icon": item_icon_src(item_icon_url(poke.get("held_item"))),
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
         "moves": [{"name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
                    "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],
@@ -249,7 +254,7 @@ async def box(request, user_id):
                    "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
                    "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])),
                    "item": item_name(r["held_item"]) if r["held_item"] else None,
-                   "item_icon": sprite_url(item_icon_url(r["held_item"]))} for r in chunk],
+                   "item_icon": item_icon_src(item_icon_url(r["held_item"]))} for r in chunk],
     })
 
 
@@ -314,7 +319,7 @@ def item_json(slug, lang, owned=0):
     meta = ITEMS[slug]
     tier = RARITY.get(slug)
     return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
-            "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": sprite_url(item_icon_url(slug)),
+            "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_src(item_icon_url(slug)),
             "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None, "sellable": tier is not None}
 
 

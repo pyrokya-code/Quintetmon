@@ -104,4 +104,12 @@ print("zuperbia immunity ok")
 # ---- the custom stone can't go on the market ----
 from pokebot import market
 assert not market.sellable("zuper-ampharosite")
+# a custom Mega Stone's icon: the stone of the Mega it is based on, else the bot's own drawing
+from pokebot.items import ITEMS as _IT, item_icon_url as _icon, CUSTOM_MEGA_ICON
+assert _icon("zuper-ampharosite").endswith("/ampharosite.png"), _icon("zuper-ampharosite")
+_saved = _IT["zuper-ampharosite"]["icon_of"]; _IT["zuper-ampharosite"]["icon_of"] = None
+assert _icon("zuper-ampharosite") == CUSTOM_MEGA_ICON
+_IT["zuper-ampharosite"]["icon_of"] = _saved
+from pokebot.activity_scene import art_png
+assert art_png("custom-mega-stone")[:4] == b"\x89PNG"
 print("CUSTOM TESTS PASSED")
