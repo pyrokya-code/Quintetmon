@@ -1066,9 +1066,28 @@ function battleLogHtml(s) {
 // Returns a promise that settles once the turn has played (right away when there is nothing to play), so what comes
 // after it (the catch prompt, the next battle) waits for the animation instead of spoiling it.
 let animSeen = null, animTimer = null, animDone = null, animLater = [];
+// sprites are downloaded BEFORE a turn plays, so a Pokemon coming in (or Mega Evolving) never shows the previous
+// picture while its own is still loading; a slow connection waits at most PRELOAD_MAX, then the turn plays anyway
+const PRELOAD_MAX = 3000;
+const spriteCache = new Map();
+function preloadSprite(url) {
+  if (!url) return Promise.resolve();
+  if (!spriteCache.has(url)) {
+    spriteCache.set(url, new Promise((resolve) => {
+      const img = new Image();
+      img.onload = img.onerror = () => resolve();
+      img.src = url;
+    }));
+    if (spriteCache.size > 300) spriteCache.delete(spriteCache.keys().next().value);
+  }
+  return spriteCache.get(url);
+}
+function preloadTurn(urls) {
+  return Promise.race([Promise.all(urls.map(preloadSprite)), new Promise((r) => setTimeout(r, PRELOAD_MAX))]);
+}
 // how long each kind of line stays on screen (ms): long enough for its animation and sound, no longer
 const LEAVE_MS = 450;                 // a Pokemon still standing leaves (shrinks away) before the next one comes in
-const STEP_WAIT = { miss: 1000, nope: 900, protect: 1000, form: 900, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
+const STEP_WAIT = { miss: 1000, nope: 900, protect: 1000, form: 1150, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
 // every timer a turn's playback starts: all cancelled together when it is skipped, ends or another one starts
 function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
 function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
@@ -1249,7 +1268,10 @@ function playScene(root, msg) {
   };
   sceneEl.onclick = null;                              // no skipping: every turn plays out whole, the same for everyone
   sceneEl.title = "";
-  step();
+  const urls = [s.me.sprite, s.foe.sprite, ...Object.values(before).map((m) => m && m.sprite),
+                ...steps.map((st) => st.mon && st.mon.sprite)].filter(Boolean);
+  const ready = preloadTurn(urls);
+  animTimer = setTimeout(() => ready.then(() => { if (animSeen === key) step(); }), 0);
   return animDone;
 }
 
