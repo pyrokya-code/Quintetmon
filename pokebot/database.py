@@ -160,7 +160,7 @@ OTHER_SCHEMAS = (
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT"},
-    "alerts": {"rematch": "INTEGER DEFAULT 0"},
+    "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0"},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "trainers": {"last_ball": "TEXT"},
 }

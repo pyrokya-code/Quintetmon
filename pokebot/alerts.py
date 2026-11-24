@@ -1,5 +1,5 @@
 """Alerts by DM, each one switched on by the player (all off by default): a new legendary window, a world boss, the
-daily reward ready again, a gym rematch ready again. The Activity's Profile has the switches (and `!alerts`); every DM has a Play button that
+daily reward ready again, a gym rematch ready again, a raid opening. The Activity's Profile has the switches (and `!alerts`); every DM has a Play button that
 opens the Activity.
 
 DMs go out one at a time (DM_PAUSE between them) so a big list never runs into Discord's limits; a player whose DMs
@@ -19,7 +19,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db, disk_get, disk_set
 from pokebot.i18n import use_user
 
-KINDS = ("legendary", "boss", "daily", "rematch")
+KINDS = ("legendary", "boss", "daily", "rematch", "raid")
 DM_PAUSE = 1.0
 PLAY_ID = "quintetmon:play"
 
@@ -181,6 +181,24 @@ async def check_rematches(now=None):
     return len(by_user)
 
 
+async def check_raid_open(now=None):
+    """A raid just opened (it can be started for 50 minutes): one DM to whoever switched the raid alert on, once per
+    window."""
+    from pokebot import raids
+    now = now if now is not None else time.time()
+    if not raids.is_open(now):
+        return 0
+    window = raids.raid_window(now)
+    hit, last = disk_get("alerts:raid_window")
+    if hit and last >= window:
+        return 0
+    disk_set("alerts:raid_window", window)
+    raid = await raids.current_raid(now)
+    stars = "★" * raid["stars"]
+    return await broadcast("raid", f"A {raid['stars']}-star raid is open! {stars}",
+                           f"Find a group in the Activity (Raid tab) - it closes <t:{int(raids.closes_at(now))}:R>.")
+
+
 @tasks.loop(minutes=5)
 async def daily_checker():
     try:
@@ -191,6 +209,10 @@ async def daily_checker():
         await check_rematches()
     except Exception as e:
         LOGGER.error("Rematch alert check failed", exc_info=e)
+    try:
+        await check_raid_open()
+    except Exception as e:
+        LOGGER.error("Raid alert failed", exc_info=e)
     try:
         from pokebot.missions import run_due_draws          # Saturday 20:00 (Argentina): the weekly lottery
         await run_due_draws()
@@ -210,16 +232,16 @@ bot.daily_checker = daily_checker
 @bot.hybrid_command(name="alerts", aliases=["notifications"])
 async def alerts_cmd(ctx, kind: str = None, mode: str = None):
     """DM alerts, each one on or off: `!alerts` shows them, `!alerts legendary on`, `!alerts boss off`,
-    `!alerts daily on`, `!alerts rematch on`, `!alerts all off`."""
+    `!alerts daily on`, `!alerts rematch on`, `!alerts raid on`, `!alerts all off`."""
     current = prefs(ctx.author.id)
     kind = (kind or "").lower()
     if not kind:
         lines = [f"**{k.title()}**: {'on' if current[k] else 'off'}" for k in KINDS]
-        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|rematch|all> <on|off>`.")
+        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|rematch|raid|all> <on|off>`.")
         return
     kinds = KINDS if kind == "all" else (kind,)
     if kind != "all" and kind not in KINDS or (mode or "").lower() not in ("on", "off"):
-        await ctx.send("Usage: `!alerts <legendary|boss|daily|rematch|all> <on|off>`.")
+        await ctx.send("Usage: `!alerts <legendary|boss|daily|rematch|raid|all> <on|off>`.")
         return
     for k in kinds:
         set_pref(ctx.author.id, k, mode.lower() == "on")
