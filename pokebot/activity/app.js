@@ -933,6 +933,9 @@ const sfx = (() => {
     hurt: () => { noise(0.14, 0.18, 0, 900); tone("triangle", 220, 120, 0.12, 0.08); },
     statup: () => { [392, 523, 659, 784].forEach((f, i) => tone("triangle", f, f * 1.08, 0.12, 0.08, i * 0.07)); },
     statdown: () => { [784, 622, 494, 392].forEach((f, i) => tone("triangle", f, f * 0.94, 0.13, 0.08, i * 0.08)); },
+    field: () => { noise(0.25, 0.08, 0, 2500); tone("sine", 300, 500, 0.3, 0.05); },
+    subon: () => { tone("square", 500, 900, 0.12, 0.07); tone("sine", 900, 1200, 0.15, 0.05, 0.1); },
+    suboff: () => { noise(0.2, 0.12, 0, 3000); tone("sine", 700, 250, 0.25, 0.06); },
     status: () => { tone("sawtooth", 300, 260, 0.35, 0.05); tone("sine", 420, 380, 0.35, 0.05, 0.05); },
   };
   return {
@@ -969,11 +972,68 @@ function hudHtml(m, side) {
   </div>`;
 }
 
+// ---- the field's drawings (the same ones the battle picture had): hazards, screens, the Substitute doll ----
+// Positions in % of the scene, from the picture's layout (800 x 450): each side's platform centre and scale.
+const FX_SPOTS = { foe: { cx: 600, cy: 220, k: 1.0 }, me: { cx: 230, cy: 365, k: 1.45 } };
+const FX_SCREENS = { foe: [505, 58, 190, 190], me: [98, 150, 264, 255] };
+const ROCK_SPOTS = [[-112, -52, 1], [104, -34, 2], [-62, 22, 3]];
+const CALTROP_ROW = [[-104, 12], [-62, 19], [-21, 23], [21, 23], [62, 19], [104, 12]];
+const pctBox = (x, y, w, h) => `left:${(x / 8).toFixed(2)}%;top:${(y / 4.5).toFixed(2)}%;width:${(w / 8).toFixed(2)}%;height:${(h / 4.5).toFixed(2)}%`;
+
+function fxItems(fx, side) {
+  // [{key, layer ("under" the Pokemon / "over" them), cls, style, src}] for one side's hazards and screens
+  const { cx, cy, k } = FX_SPOTS[side], out = [];
+  if (!fx) return out;
+  if (fx.web) { const w = 200 * k, h = w * 0.24;
+    out.push({ key: "web", layer: "under", cls: "web", style: pctBox(cx - w / 2, cy - w * 0.12, w, h), src: "web" }); }
+  if (fx.rocks) ROCK_SPOTS.forEach(([dx, dy, n]) => { const sz = 30 * k;
+    out.push({ key: `rock${n}`, layer: "under", cls: "rock", style: pctBox(cx + dx * k - sz / 2, cy + dy * k - sz / 2, sz, sz), src: `rock${n}` }); });
+  const cw = 40 * k, ch = 32 * k;
+  CALTROP_ROW.slice(0, fx.spikes).forEach(([dx, dy], i) =>
+    out.push({ key: `spike${i}`, layer: "over", cls: "caltrop", style: pctBox(cx + dx * k - cw / 2, cy + dy * k - ch / 2, cw, ch), src: "caltrop" }));
+  [...CALTROP_ROW].reverse().slice(0, fx.toxic).forEach(([dx, dy], i) =>
+    out.push({ key: `toxic${i}`, layer: "over", cls: "caltrop", style: pctBox(cx + dx * k - cw / 2, cy + dy * k - ch / 2, cw, ch), src: "toxic" }));
+  const [x, y, w, h] = FX_SCREENS[side];
+  (fx.screens || []).forEach((kind, i) =>
+    out.push({ key: `screen-${kind}`, layer: "over", cls: "screen", style: pctBox(x + 8 * i, y + 6 * i, w, h), src: `screen-${kind}` }));
+  return out;
+}
+
+// draws one side's field effects; with `animate`, new ones arrive and gone ones leave with their animation
+function setFx(sceneEl, side, fx, animate) {
+  if (!sceneEl) return;
+  const want = new Map(fxItems(fx, side).map((it) => [it.key, it]));
+  sceneEl.querySelectorAll(`.fxi[data-side="${side}"]`).forEach((el) => {
+    if (want.has(el.dataset.key) || el.classList.contains("fx-out")) { want.delete(el.dataset.key); return; }
+    if (!animate) { el.remove(); return; }
+    el.classList.add("fx-out"); setTimeout(() => el.remove(), 500);
+  });
+  want.forEach((it) => {
+    const img = document.createElement("img");
+    img.className = `fxi ${it.cls}${animate ? " fx-in" : ""}`;
+    img.dataset.side = side; img.dataset.key = it.key; img.alt = "";
+    img.src = `/api/play/art/${it.src}.png`; img.setAttribute("style", it.style);
+    const layer = sceneEl.querySelector(`.fxl.${it.layer}`);
+    if (layer) layer.appendChild(img);
+  });
+}
+
+// the Substitute doll stands in for the Pokemon while it has one
+function setSub(sceneEl, side, on, animate) {
+  const el = sceneEl && sceneEl.querySelector(`[data-spr="${side}"]`);
+  if (!el || el.classList.contains("subbed") === !!on) return;
+  el.classList.toggle("subbed", !!on);
+  if (animate) { el.classList.remove("sub-pop"); void el.offsetWidth; el.classList.add("sub-pop"); }
+}
+
 function sceneHtml(s) {
   const spr = (m, side) => m.sprite
-    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}" data-spr="${side}"><img src="${m.sprite}" alt=""></div>` : "";
+    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}" data-spr="${side}"><img src="${m.sprite}" alt="">` +
+      `<img class="doll" src="/api/play/art/sub-${side === "me" ? "back" : "front"}.png" alt=""></div>` : "";
   return `<div class="bscene${s.weather ? " w-" + s.weather : ""}" style="background-image:url('${s.background}')">
+    <div class="fxl under"></div>
     ${spr(s.foe, "foe")}${spr(s.me, "me")}
+    <div class="fxl over"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
     ${s.field.length ? `<div class="bfield">${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
     <div class="bmsg hidden"></div>
@@ -995,6 +1055,7 @@ function playScene(root, msg) {
   const s = msg.scene;
   const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  if (sceneEl && s && s.fx) ["me", "foe"].forEach((side) => setFx(sceneEl, side, s.fx[side], false));
   const sndBtn = sceneEl && sceneEl.querySelector("[data-snd]");
   if (sndBtn) sndBtn.onclick = (ev) => { ev.stopPropagation(); sndBtn.textContent = sfx.toggle() ? "🔊" : "🔇"; };
   if (!sceneEl || !s || !s.anim || !s.anim.steps.length) return Promise.resolve();
@@ -1017,10 +1078,15 @@ function playScene(root, msg) {
     cur[side] = m;
     const hud = sceneEl.querySelector(`.hud.${side}`), el = sceneEl.querySelector(`[data-spr="${side}"]`);
     if (hud) hud.outerHTML = hudHtml({ ...m, balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    if (el) setSub(sceneEl, side, !!m.sub, false);
     if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
                           el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
   };
   ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
+  ["me", "foe"].forEach((side) => {                         // hazards / screens / Substitute as the turn began
+    if (s.anim.start_fx) setFx(sceneEl, side, s.anim.start_fx[side], false);
+    if (s.anim.start_sub) setSub(sceneEl, side, s.anim.start_sub[side], false);
+  });
   const lastHp = {};
   const setHp = (side, value, instant) => {
     if (value == null) return;
@@ -1061,6 +1127,7 @@ function playScene(root, msg) {
   const finish = () => {
     clearTimeout(animTimer);
     ["me", "foe"].forEach((side) => { if (cur[side] !== s[side]) show(side, s[side], false); });
+    ["me", "foe"].forEach((side) => { if (s.fx) setFx(sceneEl, side, s.fx[side], false); setSub(sceneEl, side, !!s[side].sub, false); });
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
     box.classList.add("hidden");
@@ -1094,6 +1161,8 @@ function playScene(root, msg) {
                                                                st.kind === "attack" ? 220 : 0);
     if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
     if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => setTags(side, tags));
+    if (st.fx) Object.entries(st.fx).forEach(([side, fx]) => { setFx(sceneEl, side, fx, true); sfx.play("field"); });
+    if (st.sub) Object.entries(st.sub).forEach(([side, on]) => { setSub(sceneEl, side, on, true); sfx.play(on ? "subon" : "suboff"); });
     if (st.kind === "stat" && st.dir) { pulse(tgt, st.dir === "up" ? "statup" : "statdown"); sfx.play(st.dir === "up" ? "statup" : "statdown"); }
     if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }
     if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }

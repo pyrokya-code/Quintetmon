@@ -134,4 +134,20 @@ a = SC.animation(lines, smasher, t3, "player", False, "en", {"me": start, "foe":
                  party={"me": [smasher], "foe": [t3]}, tags_json=lambda side, m, st: sorted(k for k, v in st.items() if v))
 assert a["start_tags"]["me"] == [] and a["steps"][1]["tags"]["me"] == ["atk", "spa", "spe"]
 assert a["steps"][2]["tags"]["me"] == ["atk", "def", "spa", "spd", "spe"], a["steps"]
+
+# hazards / screens / Substitute are drawn, not written: they come on the line that sets them
+fx_end = {"me": SC.field_fx({"reflect": 4}), "foe": SC.field_fx({"stealth-rock": True, "spikes": 2})}
+assert fx_end["foe"] == {"rocks": True, "spikes": 2, "toxic": 0, "web": False, "screens": []}
+assert fx_end["me"]["screens"] == ["reflect"] and SC._side_chips({"reflect": 4, "tailwind": 2}, "en") == ["Tailwind (2)"]
+lines = ["Makuhita used Stealth Rock!", "Stealth Rock was set on the foe's side!", "Gengar used Reflect!",
+         "Reflect took effect on Gengar's side!", "Makuhita used Substitute!", "Makuhita put up a substitute! (-25 HP)"]
+gen = run(build_pokemon("gengar", level=50)); gen["side"] = "opp"; gen["label"] = "Gengar"
+mine["substitute"] = 30
+fx_end = {"me": SC.field_fx({}), "foe": SC.field_fx({"stealth-rock": True, "reflect": 5})}
+a = SC.animation(lines, mine, gen, "player", False, "en", party={"me": [mine], "foe": [gen]}, fx=fx_end,
+                 fx_start={"me": SC.field_fx({}), "foe": SC.field_fx({})})
+assert a["start_fx"]["foe"]["rocks"] is False and a["steps"][1]["fx"] == {"foe": fx_end["foe"]}, a["steps"][1]
+assert a["steps"][3]["fx"] == {"foe": fx_end["foe"]} and a["steps"][5]["sub"] == {"me": True}
+assert a["start_sub"]["me"] is False
+assert SC.art_png("rock1")[:4] == b"\x89PNG" and SC.art_png("nope") is None
 print("ACTIVITY SCENE TESTS PASSED")
