@@ -8,7 +8,7 @@ from pokebot.builder import build_pokemon
 from pokebot.movedata import make_move
 from pokebot.engine.ai import new_field
 from pokebot.engine.execution import use_attack
-from pokebot.engine.turn import field_end_of_turn
+from pokebot.engine.turn import end_turn
 
 def run(c): return asyncio.new_event_loop().run_until_complete(c)
 fs = make_move(slug="future-sight", name="Future Sight", power=120, accuracy=100, type="Psychic", **{"class": "special"})
@@ -18,14 +18,14 @@ log = []
 assert use_attack(me, foe, fs, log, f) and log[-1] == "Pikachu foresaw an attack!"
 hp = foe["current_hp"]
 assert not use_attack(me, foe, fs, log, f) and log[-1].endswith("But it failed!")      # one at a time
-field_end_of_turn(f, log); field_end_of_turn(f, log)
+end_turn(me, foe, log, f); end_turn(me, foe, log, f)
 assert foe["current_hp"] == hp                                                          # not yet
-field_end_of_turn(f, log)
+end_turn(me, foe, log, f)
 assert foe["current_hp"] < hp and "took the Future Sight attack!" in log[-1] and not f["sides"]["opp"]["future"]
 log = []
 assert use_attack(me, foe, fs, log, f)                                                  # can be used again
 dark = run(build_pokemon("hariyama", level=50)); dark.update(side="opp", types=["Dark"], label="Umbreon"); f["active"]["opp"] = dark; hp = dark["current_hp"]
 for _ in range(3):
-    field_end_of_turn(f, log)
+    end_turn(me, dark, log, f)
 assert dark["current_hp"] == hp and log[-1] == "It doesn't affect Umbreon...", log
 print("FUTURE SIGHT TESTS PASSED")

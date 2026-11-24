@@ -25,6 +25,7 @@ from pokebot.engine.ai import (
     trim_log,
 )
 from pokebot.engine.core import (
+    announce_faints,
     FLEE_EVENTS,
     PASS_KEYS,
     STRUGGLE,
@@ -46,7 +47,7 @@ from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.damage import effective_speed
-from pokebot.engine.turn import play_turn, resume_turn
+from pokebot.engine.turn import continue_after_force, play_turn, resume_turn
 from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot import loot
@@ -467,6 +468,7 @@ class BattleView(LocalizedView):
         self.field["active"]["player"] = target
         reset_volatile(target)
         target.update(carried)
+        target["fresh"] = old["current_hp"] > 0   # came in mid-turn (a switch, U-turn, Roar...), not to replace a fainted one
         log.append(f"{target['name']} was dragged out!" if dragged else f"Go, {target['name']}!")
         refresh_gas(self.field)
         apply_hazards(target, self.field, log)
@@ -475,16 +477,27 @@ class BattleView(LocalizedView):
             apply_on_entry_item(target, self.field, log)
 
     def handle_events(self, log):
+        """What the turn's moves left to do: a flight ends the battle (True); a Pokemon dragged out (Roar, Dragon Tail,
+        Red Card, Eject Button) is switched, then the rest of the turn plays (continue_after_force) - and that can drag
+        another one out, so it loops."""
         ev = self.field["events"]
-        if ev & FLEE_EVENTS:
-            log.append("You got away safely!" if "player_fled" in ev else f"The wild {self.opp['label']} fled!")
-            return True
+        for _ in range(6):
+            if ev & FLEE_EVENTS:
+                log.append("You got away safely!" if "player_fled" in ev else f"The wild {self.opp['label']} fled!")
+                return True
+            self.handle_forced(log)
+            if "after_force" not in self.field:
+                break
+            continue_after_force(self.player, self.opp, log, self.field)
+        return False
+
+    def handle_forced(self, log):
+        ev = self.field["events"]
         if "force_player_switch" in ev and self.player["current_hp"] > 0 and self.opp["current_hp"] > 0:
             others = [i for i, x in enumerate(self.party) if i != self.active and x["current_hp"] > 0]
             if others:
                 self.do_switch(random.choice(others), log, dragged=True)
-            ev.discard("force_player_switch")
-        return False
+        ev.discard("force_player_switch")
 
     async def end_without_result(self, interaction, log):
         self.log = log
@@ -496,7 +509,7 @@ class BattleView(LocalizedView):
         if o["current_hp"] <= 0:
             await self.handle_victory(log)
         elif p["current_hp"] <= 0:
-            log.append(f"{p['name']} fainted!")
+            announce_faints(log, p)
             if any(x["current_hp"] > 0 for x in self.party):
                 self.must_switch = True
                 log.append("Choose your next Pokemon!")
@@ -552,7 +565,8 @@ class BattleView(LocalizedView):
     async def handle_victory(self, log):
         o = self.opp
         coins = max(10, o["level"] * 10)
-        log.append(f"{o['label']} fainted! You earned {coins} PokeCoins.")
+        announce_faints(log, o)
+        log.append(f"You earned {coins} PokeCoins.")
         await self.grant_kill_rewards(log)
         with db() as conn:
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))

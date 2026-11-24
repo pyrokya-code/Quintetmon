@@ -5,8 +5,10 @@ from __future__ import annotations
 import random
 
 from pokebot.engine.core import (
+    FLEE_EVENTS,
+    announce_faints,
+    FORCE_EVENT,
     PIVOT_EVENT,
-    STOP_EVENTS,
     ab,
     announce_paradox_boost,
     change_form,
@@ -33,153 +35,301 @@ from pokebot.engine.status_moves import execute_move, note_faints
 from pokebot.gamedata import SIDE_TIMERS, STAGE_KEYS, WEATHER_END
 
 
-def apply_end_of_turn_effects(p, foe, log, field):
-    if p["roost_types"]:
-        p["types"], p["roost_types"] = p["roost_types"], None
-    p["turns_out"] += 1
-    if p["current_hp"] <= 0:
-        return
-    hab, who, w, mg = ab(p), p["label"], wx(field), ab(p) == "magic-guard"
+# ---- the end of the turn ------------------------------------------------------------------------------------
+# The games' order (Gen 9): each step runs for every active Pokemon, fastest first (Trick Room: slowest first; a tie is
+# a coin flip), before the next step starts. A Pokemon that faints along the way takes no part in what's left (nothing
+# heals it back), and Leech Seed only drains while the seeder's side has someone out.
+#   1 weather: it ends first (then no damage that turn), else sandstorm damage and the weather abilities
+#   2 Future Sight / Doom Desire      3 Wish
+#   4 Grassy Terrain, then Hydration / Shed Skin, then Leftovers / Black Sludge
+#   5 Aqua Ring  6 Ingrain  7 Leech Seed  8 poison (Poison Heal)  9 burn  10 Nightmare  11 Curse  12 binding moves
+#   13 Octolock  14 Salt Cure  15 Taunt / Encore / Disable / Magnet Rise / Telekinesis / Heal Block / Embargo end
+#   16 Yawn  17 Perish Song
+#   18 the field: screens & co. on each side, Trick Room, Gravity, the Rooms, the terrain end
+#   19 Speed Boost (not on the turn it came in mid-turn), Bad Dreams, Moody, Hunger Switch
+# Sitrus / Oran Berries are checked after every step (they act as soon as the HP drops).
 
-    def hurt(amount, text):
-        if not mg:
-            lose_hp(p, max(1, amount), log, text)
+def _alive(p):
+    return p["current_hp"] > 0
 
+
+def _hurt(p, amount, log, text):
+    if ab(p) != "magic-guard":
+        lose_hp(p, max(1, amount), log, text)
+
+
+def _eot_weather(p, foe, log, field):
+    hab, who, w = ab(p), p["label"], wx(field)
     if w == "sand" and not any(t in ("Rock", "Ground", "Steel") for t in p["types"]) \
             and hab not in ("overcoat", "sand-veil", "sand-rush", "sand-force") and it(p) != "safety-goggles":
-        hurt(p["max_hp"] // 16, f"{who} is buffeted by the sandstorm!")      # NB: Snow does no chip damage in Gen 9
-    if w == "rain":
-        if hab == "rain-dish":
-            heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Rain Dish restored HP!")
-        elif hab == "dry-skin":
-            heal_hp(p, max(1, p["max_hp"] // 8), log, f"{who}'s Dry Skin restored HP!")
-        if hab == "hydration" and p["status"]:
-            p["status"] = None
-            log.append(f"{who}'s Hydration cured its status!")
+        _hurt(p, p["max_hp"] // 16, log, f"{who} is buffeted by the sandstorm!")      # NB: Snow does no chip damage
+    elif w == "rain" and hab == "rain-dish":
+        heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Rain Dish restored HP!")
+    elif w == "rain" and hab == "dry-skin":
+        heal_hp(p, max(1, p["max_hp"] // 8), log, f"{who}'s Dry Skin restored HP!")
     elif w == "sun" and hab in ("dry-skin", "solar-power"):
-        hurt(p["max_hp"] // 8, f"{who} was hurt by the sunlight!")
+        _hurt(p, p["max_hp"] // 8, log, f"{who} was hurt by the sunlight!")
     elif w == "snow" and hab == "ice-body":
         heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Ice Body restored HP!")
     if hab == "ice-face" and p.get("ice_face_broken") and w == "snow":
         p["ice_face_broken"] = False
         change_form(p, "base")
         log.append(f"{who}'s Ice Face was restored!")
+
+
+def _eot_wish(p, foe, log, field):
+    s = side(field, p)
+    if s["wish"][0] > 0:
+        s["wish"][0] -= 1
+        if s["wish"][0] == 0:
+            heal_hp(p, s["wish"][1], log, f"{p['label']}'s wish came true!")
+
+
+def _eot_grassy(p, foe, log, field):
+    if field.get("terrain") == "grassy" and is_grounded(p):
+        heal_hp(p, max(1, p["max_hp"] // 16), log, f"{p['label']} was healed by Grassy Terrain!")
+
+
+def _eot_cures(p, foe, log, field):
+    hab, who = ab(p), p["label"]
+    if hab == "hydration" and p["status"] and wx(field) == "rain":
+        p["status"] = None
+        log.append(f"{who}'s Hydration cured its status!")
+    elif hab == "shed-skin" and p["status"] and random.random() < 1 / 3:
+        p["status"] = None
+        log.append(f"{who} shed its skin and cured its status!")
+
+
+def _eot_items(p, foe, log, field):
+    who = p["label"]
     if it(p) == "leftovers":
         heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Leftovers restored HP!")
     elif it(p) == "black-sludge":
         if "Poison" in p["types"]:
             heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Black Sludge restored HP!")
         else:
-            hurt(p["max_hp"] // 8, f"{who} is hurt by its Black Sludge!")
-    if field.get("terrain") == "grassy" and is_grounded(p):
-        heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who} was healed by Grassy Terrain!")
+            _hurt(p, p["max_hp"] // 8, log, f"{who} is hurt by its Black Sludge!")
 
-    s = side(field, p)
-    if p["current_hp"] > 0 and s["wish"][0] > 0:
-        s["wish"][0] -= 1
-        if s["wish"][0] == 0:
-            heal_hp(p, s["wish"][1], log, f"{who}'s wish came true!")
-    if p["current_hp"] > 0 and (p["ingrain"] or p["aqua_ring"]):
-        heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who} restored a little HP!")
-    if p["current_hp"] > 0 and p["seeded"] and foe["current_hp"] > 0 and not mg:   # nobody across: nothing to feed
-        amount = min(max(1, p["max_hp"] // 8), p["current_hp"])
-        lose_hp(p, amount, log, f"{who}'s health is sapped by Leech Seed!")
-        if hab == "liquid-ooze":
-            lose_hp(foe, amount, log, f"{foe['label']} sucked up liquid ooze!")
+
+def _eot_aqua_ring(p, foe, log, field):
+    if p["aqua_ring"]:
+        heal_hp(p, max(1, p["max_hp"] // 16), log, f"Aqua Ring restored {p['label']}'s HP!")
+
+
+def _eot_ingrain(p, foe, log, field):
+    if p["ingrain"]:
+        heal_hp(p, max(1, p["max_hp"] // 16), log, f"{p['label']} absorbed nutrients with its roots!")
+
+
+def _eot_leech_seed(p, foe, log, field):
+    if p["seeded"] and _alive(foe) and ab(p) != "magic-guard":       # nobody across: nothing to feed, no damage
+        amount = lose_hp(p, max(1, p["max_hp"] // 8), log, f"{p['label']}'s health is sapped by Leech Seed!")
+        if ab(p) == "liquid-ooze":
+            _hurt(foe, amount, log, f"{foe['label']} sucked up liquid ooze!")
         else:
             heal_hp(foe, amount, log, f"{foe['label']} absorbed the sapped HP!")
-    if p["current_hp"] > 0 and p.get("cursed") and not mg:
-        lose_hp(p, max(1, p["max_hp"] // 4), log, f"{who} is afflicted by the curse!")
-    if p["current_hp"] > 0 and p.get("nightmare"):
+
+
+def _eot_poison(p, foe, log, field):
+    who, st = p["label"], p["status"]
+    if st in ("psn", "tox") and ab(p) == "poison-heal":
+        heal_hp(p, max(1, p["max_hp"] // 8), log, f"{who}'s Poison Heal restored HP!")
+    elif st == "psn":
+        _hurt(p, p["max_hp"] // 8, log, f"{who} was hurt by poison!")
+    elif st == "tox":
+        _hurt(p, p["max_hp"] * p["tox_count"] // 16, log, f"{who} was hurt by toxic poison!")
+    if st == "tox":
+        p["tox_count"] = min(15, p["tox_count"] + 1)
+
+
+def _eot_burn(p, foe, log, field):
+    if p["status"] == "brn":
+        _hurt(p, p["max_hp"] // (32 if ab(p) == "heatproof" else 16), log, f"{p['label']} was hurt by its burn!")
+
+
+def _eot_nightmare(p, foe, log, field):
+    if p.get("nightmare"):
         if p["status"] != "slp":
             p["nightmare"] = False
-        elif not mg:
-            lose_hp(p, max(1, p["max_hp"] // 4), log, f"{who} is locked in a nightmare!")
-    if p["current_hp"] > 0 and p.get("octolock") and foe["current_hp"] > 0:
-        change_stages(foe, p, [{"stat": "def", "change": -1}, {"stat": "spd", "change": -1}], log, field)
-    for key, text in (("magnet_rise", "{}'s electromagnetism wore off!"), ("telekinesis", "{} was freed from the telekinesis!"),
-                      ("heal_block", "{}'s Heal Block wore off!"), ("embargo", "{} can use items again!"),
-                      ("laser_focus", None)):
-        if p.get(key):
-            p[key] -= 1
-            if p[key] == 0 and text and p["current_hp"] > 0:
-                log.append(text.format(who))
+        else:
+            _hurt(p, p["max_hp"] // 4, log, f"{p['label']} is locked in a nightmare!")
+
+
+def _eot_curse(p, foe, log, field):
+    if p.get("cursed"):
+        _hurt(p, p["max_hp"] // 4, log, f"{p['label']} is afflicted by the curse!")
+
+
+def _eot_binding(p, foe, log, field):
     release_stale_traps(p, foe)                      # its trapper switched out or fainted: no more Magma Storm
-    if p["current_hp"] > 0 and p["trapped_turns"] > 0:
+    if p["trapped_turns"] > 0:
         p["trapped_turns"] -= 1
         if p["trapped_turns"] == 0:
-            log.append(f"{who} was freed from {p['trapped_move_name']}!")
+            log.append(f"{p['label']} was freed from {p['trapped_move_name']}!")
         else:
-            hurt(p["max_hp"] // 8, f"{who} is hurt by {p['trapped_move_name']}!")
+            _hurt(p, p["max_hp"] // 8, log, f"{p['label']} is hurt by {p['trapped_move_name']}!")
 
-    st = p["status"]
-    if p["current_hp"] > 0 and st in ("psn", "tox") and hab == "poison-heal":
-        heal_hp(p, max(1, p["max_hp"] // 8), log, f"{who}'s Poison Heal restored HP!")
-    elif p["current_hp"] > 0 and st == "brn":
-        hurt(p["max_hp"] // 16, f"{who} was hurt by its burn!")
-    elif p["current_hp"] > 0 and st == "psn":
-        hurt(p["max_hp"] // 8, f"{who} was hurt by poison!")
-    elif p["current_hp"] > 0 and st == "tox":
-        hurt(p["max_hp"] * p["tox_count"] // 16, f"{who} was hurt by toxic poison!")
-        p["tox_count"] = min(15, p["tox_count"] + 1)
-    if p["current_hp"] > 0 and p.get("salt_cure"):
-        hurt(p["max_hp"] // (4 if any(t in p["types"] for t in ("Water", "Steel")) else 8), f"{who} is hurt by Salt Cure!")
-    if p["current_hp"] > 0 and p["status"] == "slp" and ab(foe) == "bad-dreams" and not mg:
-        lose_hp(p, max(1, p["max_hp"] // 8), log, f"{who} is tormented by bad dreams!")
 
-    if p["current_hp"] > 0:
-        if hab == "speed-boost":
-            change_stages(p, p, [{"stat": "spe", "change": 1}], log, field)
-        elif hab == "shed-skin" and p["status"] and random.random() < 1 / 3:
-            p["status"] = None
-            log.append(f"{who} shed its skin and cured its status!")
-        elif hab == "moody":
-            pool = list(STAGE_KEYS)
-            ups = [s_ for s_ in pool if p["stat_stages"][s_] < 6]
-            if ups:
-                up = random.choice(ups)
-                change_stages(p, p, [{"stat": up, "change": 2}], log, field)
-                downs = [s_ for s_ in pool if s_ != up and p["stat_stages"][s_] > -6]
-                if downs:
-                    change_stages(p, p, [{"stat": random.choice(downs), "change": -1}], log, field)
-        elif hab == "hunger-switch" and "hangry" in (p.get("forms") or {}):
-            nxt = "base" if p.get("form") == "hangry" else "hangry"
-            change_form(p, nxt, log, f"{who} switched to {'Full Belly' if nxt == 'base' else 'Hangry'} Mode!")
+def _eot_octolock(p, foe, log, field):
+    if p.get("octolock") and _alive(foe):
+        change_stages(foe, p, [{"stat": "def", "change": -1}, {"stat": "spd", "change": -1}], log, field)
 
-    if p["yawn"] > 0:
-        p["yawn"] -= 1
-        if p["yawn"] == 0 and p["current_hp"] > 0 and status_block_reason(p, "slp", field, p) is None:
-            inflict_status(p, "slp", log)
-    for key, label in (("taunt", "taunt"), ("disable_turns", "disable"), ("encore_turns", "encore")):
+
+def _eot_salt_cure(p, foe, log, field):
+    if p.get("salt_cure"):
+        _hurt(p, p["max_hp"] // (4 if any(t in p["types"] for t in ("Water", "Steel")) else 8), log,
+              f"{p['label']} is hurt by Salt Cure!")
+
+
+def _eot_timers(p, foe, log, field):
+    who = p["label"]
+    for key, label in (("taunt", "taunt"), ("encore_turns", "encore"), ("disable_turns", "disable")):
         if p[key] > 0:
             p[key] -= 1
             if p[key] == 0:
                 if key == "disable_turns":
                     p["disable_slug"] = None
                 log.append(f"{who}'s {label} wore off.")
-    if p["perish"] > 0 and p["current_hp"] > 0:
+    for key, text in (("magnet_rise", "{}'s electromagnetism wore off!"), ("telekinesis", "{} was freed from the telekinesis!"),
+                      ("heal_block", "{}'s Heal Block wore off!"), ("embargo", "{} can use items again!"),
+                      ("laser_focus", None)):
+        if p.get(key):
+            p[key] -= 1
+            if p[key] == 0 and text:
+                log.append(text.format(who))
+
+
+def _eot_yawn(p, foe, log, field):
+    if p["yawn"] > 0:
+        p["yawn"] -= 1
+        if p["yawn"] == 0 and status_block_reason(p, "slp", field, p) is None:
+            inflict_status(p, "slp", log)
+
+
+def _eot_perish(p, foe, log, field):
+    if p["perish"] > 0:
         p["perish"] -= 1
-        log.append(f"{who}'s perish count fell to {p['perish']}!")
+        log.append(f"{p['label']}'s perish count fell to {p['perish']}!")
         if p["perish"] == 0:
             p["current_hp"] = 0
-    check_berry_trigger(p, log)
 
 
-def field_end_of_turn(field, log):
+def _eot_abilities(p, foe, log, field):
+    hab, who = ab(p), p["label"]
+    if hab == "speed-boost":
+        if not p.get("fresh"):                       # not on the turn it came in (a lead or a replacement does boost)
+            change_stages(p, p, [{"stat": "spe", "change": 1}], log, field)
+    elif hab == "bad-dreams" and _alive(foe) and foe["status"] == "slp" and ab(foe) != "magic-guard":
+        lose_hp(foe, max(1, foe["max_hp"] // 8), log, f"{foe['label']} is tormented by bad dreams!")
+    elif hab == "moody":
+        pool = list(STAGE_KEYS)
+        ups = [s_ for s_ in pool if p["stat_stages"][s_] < 6]
+        up = random.choice(ups) if ups else None
+        if up:
+            change_stages(p, p, [{"stat": up, "change": 2}], log, field)
+        downs = [s_ for s_ in pool if s_ != up and p["stat_stages"][s_] > -6]
+        if downs:
+            change_stages(p, p, [{"stat": random.choice(downs), "change": -1}], log, field)
+    elif hab == "hunger-switch" and "hangry" in (p.get("forms") or {}):
+        nxt = "base" if p.get("form") == "hangry" else "hangry"
+        change_form(p, nxt, log, f"{who} switched to {'Full Belly' if nxt == 'base' else 'Hangry'} Mode!")
+
+
+EOT_BEFORE_FIELD = (_eot_weather, "future", _eot_wish, _eot_grassy, _eot_cures, _eot_items, _eot_aqua_ring,
+                    _eot_ingrain, _eot_leech_seed, _eot_poison, _eot_burn, _eot_nightmare, _eot_curse, _eot_binding,
+                    _eot_octolock, _eot_salt_cure, _eot_timers, _eot_yawn, _eot_perish)
+EOT_AFTER_FIELD = (_eot_abilities,)
+
+
+def residual_order(player, opp, field):
+    """Both active Pokemon, the one that acts first at the end of the turn first."""
+    a, b = effective_speed(player, field), effective_speed(opp, field)
+    if a == b:
+        return random.choice([[player, opp], [opp, player]])
+    return [player, opp] if (a > b) != (field["trick_room"] > 0) else [opp, player]
+
+
+def _run_steps(steps, order, log, field):
+    for step in steps:
+        if step == "future":
+            _future_sight(order, log, field)
+        else:
+            for p in order:
+                foe = order[1] if p is order[0] else order[0]
+                if _alive(p):
+                    step(p, foe, log, field)
+        for p in order:
+            check_berry_trigger(p, log)
+        announce_faints(log, *order)
+
+
+def apply_end_of_turn_effects(p, foe, log, field):
+    """One Pokemon's end-of-turn effects, in order (the battle runs them for both at once, step by step: end_turn)."""
+    if p["roost_types"]:
+        p["types"], p["roost_types"] = p["roost_types"], None
+    _run_single(p, foe, log, field)
+    p["turns_out"] += 1
+
+
+def _run_single(p, foe, log, field):
+    for step in EOT_BEFORE_FIELD + EOT_AFTER_FIELD:
+        if step != "future" and _alive(p):
+            step(p, foe, log, field)
+        check_berry_trigger(p, log)
+    announce_faints(log, p, foe)
+
+
+def _weather_tick(field, log):
+    """Step 1: the weather counts down first; when it ends it does nothing more this turn."""
     if field["weather"] and not field.get("primal"):
         field["weather_turns"] -= 1
         if field["weather_turns"] <= 0:
             log.append(WEATHER_END.get(field["weather"], "The weather cleared."))
             field["weather"] = None
-    if field.get("terrain"):
-        field["terrain_turns"] -= 1
-        if field["terrain_turns"] <= 0:
-            log.append(WEATHER_END.get(field["terrain"], "The terrain faded."))
-            field["terrain"] = None
+
+
+def _future_sight(order, log, field):
+    for p in order:
+        s = field["sides"][side_key(p)]
+        future = s.get("future")
+        if not future:
+            continue
+        future["turns"] -= 1
+        if future["turns"] > 0:
+            continue
+        s["future"] = None
+        target = (field.get("active") or {}).get(side_key(p)) or p
+        if target["current_hp"] <= 0:
+            continue
+        dmg, mult, _ = hit_damage(future["att"], target, future["move"], False, field)
+        if mult == 0 or dmg <= 0:
+            log.append(f"It doesn't affect {target['label']}...")
+        else:
+            lose_hp(target, dmg, log, f"{target['label']} took the {future['move']['name']} attack!")
+
+
+def field_end_of_turn(field, log):
+    """Step 18: the field's timers (screens & co. on each side, Trick Room, Gravity, the Rooms, then the terrain)."""
+    for key, s in field["sides"].items():
+        for k, label in SIDE_TIMERS:
+            if s[k] > 0:
+                s[k] -= 1
+                if s[k] == 0:
+                    who = (field.get("names") or {}).get(key) or ("your" if key == "player" else "the wild")
+                    log.append(f"{label} wore off on {who} side.")
+        if s.get("lucky_chant"):
+            s["lucky_chant"] -= 1
+            if s["lucky_chant"] <= 0:
+                log.append("The Lucky Chant wore off!")
     if field["trick_room"] > 0:
         field["trick_room"] -= 1
         if field["trick_room"] == 0:
             log.append("The twisted dimensions returned to normal!")
+    if field.get("gravity"):
+        field["gravity"] -= 1
+        if field["gravity"] <= 0:
+            set_gravity(field, False)
+            log.append("Gravity returned to normal!")
     for key, text in (("wonder_room", "Wonder Room wore off, and Defense and Sp. Def stats returned to normal!"),
                       ("magic_room", "Magic Room wore off, and held items' effects returned to normal!"),
                       ("mud_sport", "The effects of Mud Sport have faded."),
@@ -194,48 +344,28 @@ def field_end_of_turn(field, log):
                     for party in field.get("parties", {}).values():
                         for mon in party:
                             mon["magic_room" if key == "magic_room" else "fairy_locked"] = False
-    for s in field["sides"].values():
-        if s.get("lucky_chant"):
-            s["lucky_chant"] -= 1
-            if s["lucky_chant"] <= 0:
-                log.append("The Lucky Chant wore off!")
-    if field.get("gravity"):
-        field["gravity"] -= 1
-        if field["gravity"] <= 0:
-            set_gravity(field, False)
-            log.append("Gravity returned to normal!")
-    for key, s in field["sides"].items():
-        for k, label in SIDE_TIMERS:
-            if s[k] > 0:
-                s[k] -= 1
-                if s[k] == 0:
-                    who = (field.get("names") or {}).get(key) or ("your" if key == "player" else "the wild")
-                    log.append(f"{label} wore off on {who} side.")
-    for key, s in field["sides"].items():
-        future = s.get("future")
-        if not future:
-            continue
-        future["turns"] -= 1
-        if future["turns"] > 0:
-            continue
-        s["future"] = None
-        target = (field.get("active") or {}).get(key)
-        if not target or target["current_hp"] <= 0:
-            continue
-        dmg, mult, _ = hit_damage(future["att"], target, future["move"], False, field)
-        if mult == 0 or dmg <= 0:
-            log.append(f"It doesn't affect {target['label']}...")
-        else:
-            lose_hp(target, dmg, log, f"{target['label']} took the {future['move']['name']} attack!")
+    if field.get("terrain"):
+        field["terrain_turns"] -= 1
+        if field["terrain_turns"] <= 0:
+            log.append(WEATHER_END.get(field["terrain"], "The terrain faded."))
+            field["terrain"] = None
     if not field.get("echoed_voice_used"):
         field["echoed_voice_count"] = 0
     field["echoed_voice_used"] = False
 
 
 def end_turn(player, opp, log, field):
-    apply_end_of_turn_effects(player, opp, log, field)
-    apply_end_of_turn_effects(opp, player, log, field)
+    for p in (player, opp):
+        if p["roost_types"]:                         # Roost lasts the turn
+            p["types"], p["roost_types"] = p["roost_types"], None
+    order = residual_order(player, opp, field)
+    _weather_tick(field, log)
+    _run_steps(EOT_BEFORE_FIELD, order, log, field)
     field_end_of_turn(field, log)
+    _run_steps(EOT_AFTER_FIELD, order, log, field)
+    for p in (player, opp):
+        p["turns_out"] += 1
+        p["fresh"] = False
     update_forecast(player, field)
     update_forecast(opp, field)
     run_form_checks(field, log)
@@ -264,11 +394,11 @@ def begin_turn(player, opp, field):
 
 def decide_order(player, opp, p_move, o_move, log, field):
     """True if the player moves first this turn."""
-    p_prio, o_prio = move_priority(player, p_move), move_priority(opp, o_move)
+    p_prio, o_prio = move_priority(player, p_move, field), move_priority(opp, o_move, field)
     if p_prio != o_prio:
         return p_prio > o_prio
-    p_quick = ab(player) == "quick-draw" and random.random() < 0.3
-    o_quick = ab(opp) == "quick-draw" and random.random() < 0.3
+    p_quick = ab(player) == "quick-draw" and p_move["class"] != "status" and random.random() < 0.3
+    o_quick = ab(opp) == "quick-draw" and o_move["class"] != "status" and random.random() < 0.3
     if p_quick != o_quick:
         log.append(f"{(player if p_quick else opp)['label']}'s Quick Draw let it move first!")
         return p_quick
@@ -282,6 +412,19 @@ def decide_order(player, opp, p_move, o_move, log, field):
     return (p_spe > o_spe) != (field["trick_room"] > 0)
 
 
+def _after_move(att, dfn, field, pending=None):
+    """What a move's events leave to do: "flee" (the battle is over), "force" (a Pokemon gets dragged out: the view
+    switches it, then continue_after_force finishes the turn; `pending` is the move still to come, for Red Card),
+    "pivot" (U-turn & co: the view asks for the switch, then resume_turn) or None (the turn goes on)."""
+    ev = field["events"]
+    if ev & FLEE_EVENTS:
+        return "flee"
+    if ev & set(FORCE_EVENT.values()):
+        field["after_force"] = pending or (None, None)
+        return "force"
+    return None
+
+
 def play_turn(player, opp, p_move, o_move, log, field):
     begin_turn(player, opp, field)
     p_move, o_move = locked_move(player, p_move), locked_move(opp, o_move)
@@ -290,9 +433,13 @@ def play_turn(player, opp, p_move, o_move, log, field):
 
     (first_p, first_m, second_p, second_m) = (player, p_move, opp, o_move) if player_first else (opp, o_move, player, p_move)
     execute_move(first_p, second_p, first_m, log, field)
+    announce_faints(log, first_p, second_p)
     ev = field["events"]
-    if ev & STOP_EVENTS:
-        field_end_of_turn(field, log)
+    # Roar / Dragon Tail / Eject Button on the slower one: it is gone, its move with it. Red Card on the faster one
+    # (it hit the card): the faster one is dragged out and the slower one still moves, at whoever comes in.
+    red_card = FORCE_EVENT[side_key(first_p)] in ev and FORCE_EVENT[side_key(second_p)] not in ev \
+        and second_p["current_hp"] > 0
+    if _after_move(first_p, second_p, field, (second_m, side_key(second_p)) if red_card else None):
         return
     if second_p["current_hp"] > 0:
         pivoted = {s for s, e in PIVOT_EVENT.items() if e in ev}
@@ -308,19 +455,48 @@ def play_turn(player, opp, p_move, o_move, log, field):
             log.append(f"{second_p['label']} used {second_m['name']}... but there was no target!")
         else:
             execute_move(second_p, first_p, second_m, log, field)
-    if ev & STOP_EVENTS:
-        field_end_of_turn(field, log)
+            announce_faints(log, second_p, first_p)
+    if _after_move(second_p, first_p, field):
+        return
+    if ev & set(PIVOT_EVENT.values()):        # the slower one U-turned (or the faster one's Emergency Exit): the switch
+        field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None     # comes before the end
         return
     end_turn(player, opp, log, field)
 
 
 def resume_turn(player, opp, log, field):
+    """After a U-turn & co switch: the move still to come (if any), then the end of the turn."""
     field["turn_open"] = False
     pending = field.get("pending_move")
+    field["pending_move"], side_ = None, field.get("pending_side")
+    field["pending_side"] = None
     if pending:
-        att, dfn = (player, opp) if field.get("pending_side") == "player" else (opp, player)
+        att, dfn = (player, opp) if side_ == "player" else (opp, player)
         if att["current_hp"] > 0 and dfn["current_hp"] > 0:     # the replacement may have fainted to hazards
             execute_move(att, dfn, pending, log, field)
-    field["pending_move"], field["pending_side"] = None, None
-    if not field["events"] & STOP_EVENTS:
-        end_turn(player, opp, log, field)
+            announce_faints(log, att, dfn)
+            if _after_move(att, dfn, field):
+                return
+            if PIVOT_EVENT[side_key(att)] in field["events"]:   # it U-turned too: that switch first, then the end
+                field["turn_open"] = True
+                return
+    end_turn(player, opp, log, field)
+
+
+def continue_after_force(player, opp, log, field):
+    """After the views dragged a Pokemon out (Roar, Dragon Tail, Red Card, Eject Button): the move still to come (Red
+    Card), then the end of the turn - the residual effects happen as usual."""
+    move, side_ = field.pop("after_force", None) or (None, None)
+    for key in FORCE_EVENT.values():
+        field["events"].discard(key)
+    if move:
+        att, dfn = (player, opp) if side_ == "player" else (opp, player)
+        if att["current_hp"] > 0 and dfn["current_hp"] > 0:
+            execute_move(att, dfn, move, log, field)
+            announce_faints(log, att, dfn)
+            if _after_move(att, dfn, field):
+                return
+            if PIVOT_EVENT[side_key(att)] in field["events"]:
+                field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None
+                return
+    end_turn(player, opp, log, field)

@@ -248,7 +248,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         am *= 0.5
     if a_hab == "slow-start" and att["turns_out"] < 5 and not special:
         am *= 0.5
-    if a_hab == "stakeout" and dfn["turns_out"] == 0:
+    if a_hab == "stakeout" and dfn.get("fresh"):                     # the target came in this very turn
         am *= 2.0
     atk = max(1, int(atk * am))
 

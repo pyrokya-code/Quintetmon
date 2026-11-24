@@ -164,8 +164,16 @@ def lose_hp(p, amount, log, text=None):
     return amount
 
 
+def announce_faints(log, *mons):
+    """ "X fainted!" right after whatever knocked it out (a hit, the end of the turn, hazards), once per faint."""
+    for p in mons:
+        if p is not None and p["current_hp"] <= 0 and not p.get("faint_logged"):
+            p["faint_logged"] = True
+            log.append(f"{p['label']} fainted!")
+
+
 def heal_hp(p, amount, log, text=None):
-    if p.get("heal_block"):                       # Heal Block: no healing of any kind while it lasts
+    if p.get("heal_block") or p["current_hp"] <= 0:   # Heal Block; and nothing heals a fainted Pokemon back
         return 0
     amount = max(0, min(amount, p["max_hp"] - p["current_hp"]))
     p["current_hp"] += amount
@@ -182,6 +190,7 @@ def fresh_volatile():
             "ingrain": False, "aqua_ring": False, "no_escape": False, "perish": 0,
             "taunt": 0, "torment": False, "disable_slug": None, "disable_turns": 0, "encore_turns": 0,
             "last_move": None, "charging": None, "invulnerable": False, "turns_out": 0,
+            "move_actions": 0, "fresh": False,
             "dmg_taken": {"physical": 0, "special": 0}, "roost_types": None, "moved": False,
             "chosen_move": None, "salt_cure": False, "rampage": None, "glaive_rush": False,
             "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False,
@@ -557,8 +566,10 @@ def move_type_for(att, move, field=None):
     return t
 
 
-def move_priority(p, move):
+def move_priority(p, move, field=None):
     pr, hab = move.get("priority", 0), ab(p)
+    if move.get("slug") == "grassy-glide" and field and field.get("terrain") == "grassy" and is_grounded(p):
+        pr += 1
     if hab == "prankster" and move["class"] == "status":
         pr += 1
     elif hab == "gale-wings" and move["type"] == "Flying" and p["current_hp"] == p["max_hp"]:

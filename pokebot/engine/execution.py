@@ -106,7 +106,7 @@ def _hit_damage(att, dfn, move, is_crit, field):
 
 def priority_blocked(att, dfn, move, field):
     d_hab = def_ab(att, dfn)
-    if move_priority(att, move) > 0:
+    if move_priority(att, move, field) > 0:
         if d_hab in ("dazzling", "queenly-majesty", "armor-tail"):
             return dfn["ability"]
         if field.get("terrain") == "psychic" and is_grounded(dfn):
@@ -150,7 +150,7 @@ def reach_target(att, dfn, move, log, field):
     if slug in SUCKER_MOVES and (dfn["moved"] or not chosen or chosen["class"] == "status"):
         log.append("But it failed!")
         return False
-    if slug == "upper-hand" and (dfn["moved"] or not chosen or move_priority(dfn, chosen) <= 0 or chosen["class"] == "status"):
+    if slug == "upper-hand" and (dfn["moved"] or not chosen or move_priority(dfn, chosen, field) <= 0 or chosen["class"] == "status"):
         log.append("But it failed!")
         return False
     if slug == "dream-eater" and dfn["status"] != "slp":

@@ -19,6 +19,7 @@ from pokebot.bosses import BOSSES
 from pokebot.database import db
 from pokebot.engine.ai import describe_field, trim_log
 from pokebot.engine.core import (
+    announce_faints,
     FORCE_EVENT, PIVOT_EVENT, apply_on_entry_abilities, can_mega, mega_evolve, on_switch_out, refresh_gas, reset_volatile,
 )
 from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
@@ -136,6 +137,7 @@ class BossBattleView(BattleView):
         self.opp = nxt
         self.field["active"]["opp"] = nxt
         reset_volatile(nxt)
+        nxt["fresh"] = old["current_hp"] > 0   # came in mid-turn (a switch, U-turn, Roar...), not to replace a fainted one
         log.append(f"{nxt['label']} was dragged out!" if dragged else f"{self.boss['name']} sent out {nxt['label']}!")
         refresh_gas(self.field)
         apply_hazards(nxt, self.field, log)
@@ -146,11 +148,6 @@ class BossBattleView(BattleView):
     def handle_events(self, log):
         ev = self.field["events"]
         for _ in range(4):                               # a resumed turn can raise new events: handle them in order
-            if FORCE_EVENT["opp"] in ev:                 # Roar / Whirlwind / Dragon Tail on the boss: a random one comes in
-                ev.discard(FORCE_EVENT["opp"])
-                others = [p for p in self.team if p is not self.opp and p["current_hp"] > 0]
-                if others and self.opp["current_hp"] > 0 and self.player["current_hp"] > 0:
-                    self.ai_send(random.choice(others), log, dragged=True)
             if PIVOT_EVENT["opp"] in ev:                 # the boss used U-turn: its pick comes in and the turn goes on
                 ev.discard(PIVOT_EVENT["opp"])
                 nxt = self.best_next()
@@ -162,10 +159,19 @@ class BossBattleView(BattleView):
             break
         return super().handle_events(log)
 
+    def handle_forced(self, log):
+        ev = self.field["events"]
+        if FORCE_EVENT["opp"] in ev:                     # Roar / Whirlwind / Dragon Tail on the boss: a random one comes in
+            ev.discard(FORCE_EVENT["opp"])
+            others = [p for p in self.team if p is not self.opp and p["current_hp"] > 0]
+            if others and self.opp["current_hp"] > 0 and self.player["current_hp"] > 0:
+                self.ai_send(random.choice(others), log, dragged=True)
+        super().handle_forced(log)
+
     # ---- how it ends ---------------------------------------------------------------------------------------
     async def resolve(self, interaction, log):
         while self.opp["current_hp"] <= 0 and not self.over:   # a replacement can faint on entry hazards too
-            log.append(f"{self.opp['label']} fainted!")
+            announce_faints(log, self.opp)
             nxt = self.best_next()
             if nxt is None:
                 self.pay_victory(log)
@@ -176,7 +182,7 @@ class BossBattleView(BattleView):
         if not self.over:
             p = self.player
             if p["current_hp"] <= 0:
-                log.append(f"{p['name']} fainted!")
+                announce_faints(log, p)
                 if any(x["current_hp"] > 0 for x in self.party):
                     self.must_switch = True
                     log.append("Choose your next Pokemon!")

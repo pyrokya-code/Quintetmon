@@ -186,7 +186,7 @@ assert b["current_hp"] == b["max_hp"] - gain and a["current_hp"] == 50 + gain, l
 assert any("absorbed the sapped HP" in l for l in log), log
 b["current_hp"], a["current_hp"], b["ability"], log = b["max_hp"], 0, b["ability"], []
 apply_end_of_turn_effects(b, a, log, f)
-assert b["current_hp"] == b["max_hp"] and not log, log                 # the seeder fainted: no drain at all
+assert b["current_hp"] == b["max_hp"] and not any("Leech" in l for l in log), log   # the seeder fainted: no drain
 a["current_hp"], b["ability"], log = 100, "liquid-ooze", []
 apply_end_of_turn_effects(b, a, log, f)
 assert a["current_hp"] == 100 - gain and any("liquid ooze" in l for l in log), log
