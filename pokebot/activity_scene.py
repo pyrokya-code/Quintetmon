@@ -37,6 +37,10 @@ SHAKES = re.compile(r"^(?:Shake\.\.\. ?)+$")
 INSTANT_FREE = re.compile(r"broke free instantly!")
 CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
 BROKE_FREE = re.compile(r"^Aww! .+ broke free!")
+# a move that doesn't land: missed (the target dodges), failed, didn't affect, or Protect stopped it
+MISSED = re.compile(r"'s .+ missed(?: on hit #\d+)?!$")
+PROTECTED = re.compile(r" protected itself from .+!$")
+NO_EFFECT = re.compile(r"(?:But it failed!|doesn't affect |can't affect |fizzled out)")
 # Mega Evolution / Primal Reversion / Ultra Burst (engine/core._apply_mega_form): the sprite changes on this line
 FORM = re.compile(r" (?:Mega Evolved into|reverted to) (?P<new>.+)!$| regained its true power through Ultra Burst!$")
 
@@ -374,6 +378,17 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         elif hit and who:
             step.update(kind="attack", target=other)
             step["delta"][other] -= int(hit.group("dmg"))
+        elif MISSED.search(line) and who:
+            step.update(kind="miss", target=other)
+        elif PROTECTED.search(line) and who:                # "Gengar protected itself from Tackle!": Gengar's shield
+            step.update(kind="protect", target=who, actor=other)
+        elif NO_EFFECT.search(line):
+            # "X used Counter... But it failed!" (X) / "It doesn't affect Y..." (Y, named later in the line)
+            hit_side = who if " used " in line or "But it failed" in line else _switch_side(line, labels)
+            if " used " in line and "doesn't affect" in line:
+                hit_side = other
+            if hit_side or who:
+                step.update(kind="nope", target=hit_side or who, actor=who if " used " in line else None)
         elif FAINT.search(line) and who:
             step.update(kind="faint", target=who)
         elif HP_LOSS.search(line) and who:

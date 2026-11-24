@@ -130,4 +130,10 @@ b["seeded"], a["current_hp"] = True, 1                                     # Slo
 log = []
 play_turn(a, b, tackle, tackle, log, f)
 assert log.index("Fast fainted!") == 2 and not any("Leech Seed" in l for l in log), log
+# ---- a move that fails before hitting says who used what: "Slow used Counter... But it failed!" ---------------------
+counter = make_move(slug="counter", name="Counter", power=1, type="Fighting", priority=-5, counter="physical")
+special = make_move(slug="swift", name="Swift", power=60, type="Normal", accuracy=None, **{"class": "special"})
+a, b, f = pair(); log = []
+play_turn(a, b, special, counter, log, f)
+assert "Slow used Counter... But it failed!" in log, log
 print("TURN ORDER TESTS PASSED")
