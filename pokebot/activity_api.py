@@ -129,7 +129,13 @@ async def token(request):
     form = {"client_id": client_id(), "client_secret": client_secret(), "grant_type": "authorization_code", "code": code}
     async with session.post(f"{DISCORD_API}/oauth2/token", data=form) as r:
         if r.status != 200:
-            LOGGER.warning("Activity login: Discord refused the code (HTTP %s)", r.status)
+            try:
+                reason = (await r.json()).get("error") or "?"       # Discord's reason (never the secret itself)
+            except Exception:
+                reason = "?"
+            hint = (" - DISCORD_CLIENT_SECRET in .env is wrong or was reset: copy a new one from the Developer Portal "
+                    "(OAuth2 -> Client Secret)" if reason == "invalid_client" else "")
+            LOGGER.warning("Activity login: Discord refused the code (HTTP %s, %s)%s", r.status, reason, hint)
             return web.json_response({"error": "discord"}, status=401)
         access = (await r.json()).get("access_token")
     async with session.get(f"{DISCORD_API}/users/@me", headers={"Authorization": f"Bearer {access}"}) as r:
