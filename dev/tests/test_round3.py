@@ -160,7 +160,6 @@ async def main():
     ctx = Ctx(); await call("lowerevs", ctx, args="special attack 5 2"); assert "no SpA EVs" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("lowerevs", ctx, args="atk all 2"); assert "lost 8 Atk EVs (0 left)" in ctx.text(), ctx.text()
     assert evs("2")["hp"] == 4 and evs("2")["attack"] == 0
-    assert bot.get_command("quitarevs") is bot.get_command("lowerevs")
     print("lowerevs ok")
 
     # ---- evolution stones now live in the evolution menu and still work --------------------------------------------------

@@ -228,12 +228,3 @@ class TowerBattleView(BattleView):
         log.append(f"{TRAINER_NAME} sent out {nxt['label']}!")
         apply_on_entry_abilities(nxt, self.player, log, self.field)
 
-
-def ev_room_note(poke, stat):
-    """Warning shown at the start when the lead can't take any more EVs of the tower's stat."""
-    evs = poke.get("evs") or {}
-    if evs.get(stat, 0) >= MAX_EV_PER_STAT:
-        return f"{poke['name']} already has the maximum {STAT_LABELS[stat]} EVs ({MAX_EV_PER_STAT})."
-    if sum(evs.values()) >= MAX_EV_TOTAL:
-        return f"{poke['name']} already has the maximum total EVs ({MAX_EV_TOTAL})."
-    return None

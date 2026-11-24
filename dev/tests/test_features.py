@@ -144,6 +144,7 @@ async def main():
     me3 = await build_pokemon("pikachu", level=50, moves=["fly", "tackle"], db_id=1)
     buddy = await build_pokemon("gengar", level=50, moves=["tackle"], db_id=2)
     wild3 = await build_pokemon("hariyama", level=70, moves=["tackle"], db_id=None)
+    me3["max_hp"] = me3["current_hp"] = 9999                  # never knocked out (a critical hit) before taking off
     v3 = WB.BattleView(user, [me3, buddy], wild3, route_name="x"); v3.message = None; v3.build_components()
     fly = next(i for i in v3.children if i.label.startswith("Fly"))
     await fly.callback(FakeInteraction(user))

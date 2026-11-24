@@ -1,9 +1,8 @@
-"""The bot's small web server, reachable from the internet through the host's HTTPS address (or Cloudflare Tunnel,
-tunnel.py).
+"""The bot's small web server, reachable from the internet through Tailscale Funnel (it forwards the HTTPS address to
+WEB_HOST:WEB_PORT on this PC).
 
 It serves the Discord Activity (the page at /, its files under /static, its API under /api: activity_api.py), a status
-page (/status) and a health check (/health). It listens on WEB_HOST:WEB_PORT (default 127.0.0.1:8080; on Altare, its
-HTTPS subdomain forwards to the server's port: WEB_HOST=0.0.0.0, WEB_PORT=<that port>).
+page (/status) and a health check (/health). It listens on WEB_HOST:WEB_PORT (default 127.0.0.1:8080).
 """
 
 from __future__ import annotations

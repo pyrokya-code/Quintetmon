@@ -45,11 +45,6 @@ with db() as c:
     add(25, "Pikachu", 1); add(25, "Pikachu", None, shiny=1); add(133, "Eevee", None); add(25, "Pikachu", None); add(297, "Hariyama", None)
 
 async def main():
-    # ---- aliases
-    for a in ("caja", "equipo", "tienda", "comprar", "mochila", "idioma", "torreev", "repartirexp"):
-        assert a in bot.all_commands, a
-    print("spanish command aliases ok:", len([k for k in bot.all_commands]), "names registered")
-
     # ---- !box filters keep real slot numbers
     ctx = Ctx(); await call("box", ctx, args="pikachu"); t = ctx.text(); print(t)
     assert "2 of 4 Pokemon match" in t and "Box Slot #1" in t and "Box Slot #3" in t and "Eevee" not in t and "Box Slot #2" not in t

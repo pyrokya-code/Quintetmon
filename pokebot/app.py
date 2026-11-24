@@ -44,13 +44,9 @@ def load_features():
     for name in FEATURE_MODULES:
         importlib.import_module(name)
     from pokebot.backup import setup_backups
-    from pokebot.locales.aliases_es import apply_command_aliases
-    from pokebot.slash import setup_slash
     setup_backups(bot)                    # daily database backup by DM + !backup
-    apply_command_aliases(bot)            # Spanish command names (!caja, !equipo, !tienda ...)
-    setup_slash(bot)                      # the same commands as /slash commands, also in Spanish
     from pokebot.gateway import prune_slash
-    prune_slash(bot)                      # ...but only /play and the admin ones are left: the game is the Activity
+    prune_slash(bot)                      # only /play is left as a /slash command: the game is the Activity
 
 
 def no_quick_edit():

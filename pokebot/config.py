@@ -37,11 +37,9 @@ DB_NAME = os.getenv("POKEMON_DB", "pokemon_bot.db")
 # top.gg token (top.gg -> your bot -> Edit -> Webhooks -> Token) for !vote. Keep it in .env, never in the code.
 TOPGG_TOKEN = os.getenv("TOPGG_TOKEN", "").strip()
 
-# The bot's web server (web.py) and Cloudflare Tunnel (tunnel.py), for the coming Discord Activity. The tunnel token comes
-# from the Cloudflare dashboard (Zero Trust -> Networks -> Tunnels): keep it in .env, never in the code or in chat.
+# The bot's web server (web.py), which serves the Discord Activity. Tailscale Funnel publishes it on the internet.
 WEB_HOST = os.getenv("WEB_HOST", "127.0.0.1")
 WEB_PORT = int(os.getenv("WEB_PORT", "8080"))
-CLOUDFLARE_TUNNEL_TOKEN = os.getenv("CLOUDFLARE_TUNNEL_TOKEN", "").strip()
 
 
 # Daily database backup sent by DM to the developers (see backup.py): hour in UTC

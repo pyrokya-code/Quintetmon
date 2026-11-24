@@ -1,7 +1,7 @@
 """Updates the bot's code for `!reload`.
 
-With a git copy of the repository (and git installed) it tries `git pull` first. Many hosts (Altare included) hold the
-bot as plain uploaded files, or a git copy that can't pull (no login for a private repository): then it downloads the
+With a git copy of the repository (and git installed) it tries `git pull` first. A copy installed from a zip holds the
+bot as plain files, or a git copy that can't pull (no login for a private repository): then it downloads the
 latest code from GitHub as a zip and writes it over the bot's files. Nothing ever waits for an answer: git is never
 allowed to ask for a username or password, and every step has a time limit. Only the code is written: .env, the database, its backups and anything else not in the repository stay
 untouched. The installed version is remembered in `.version`.

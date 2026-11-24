@@ -67,7 +67,7 @@ y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
 **Lo que ya ayuda:** todo pasa por `db()` en `pokebot/database.py`, así que hay un solo lugar donde cambiar la conexión.
 
 **Lo que habría que hacer:**
-- Elegir dónde alojar PostgreSQL (Altare, si lo ofrece, o un servicio aparte) y guardar la conexión en el `.env`.
+- Elegir dónde alojar PostgreSQL (en la misma PC o un servicio aparte) y guardar la conexión en el `.env`.
 - Adaptar las consultas que son propias de SQLite (`INSERT OR REPLACE`, `INSERT OR IGNORE`, `PRAGMA`...) y los tipos.
 - Un script que copie todos los datos actuales de SQLite a PostgreSQL, probado antes con una copia.
 - Cambiar el backup diario por DM (hoy manda el archivo `.db`) por un volcado de PostgreSQL.

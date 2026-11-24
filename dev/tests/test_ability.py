@@ -50,7 +50,6 @@ class Ctx:
 
 
 cmd = bot.get_command("ability").callback
-assert bot.get_command("habilidad") is bot.get_command("ability")
 ctx = Ctx(); run(cmd(ctx, ability_name="zuperbia blessing"))
 e = ctx.sent[0][1]["embed"]
 assert e.title == "Zuperbia Blessing" and e.description.startswith("Sets Electric Terrain") and e.footer.text == "Custom ability of this bot"
