@@ -155,4 +155,16 @@ a = SC.animation(["Go, Gyarados!", "Gyarados's Intimidate cuts Gengar's Attack!"
                  "player", False, "en", party={"me": [gya], "foe": [gen]})
 assert a["steps"][1]["ability"] == {"side": "me", "who": "Hariyama", "name": "Intimidate"} and "ability" not in a["steps"][2]
 assert SC.art_png("rock1")[:4] == b"\x89PNG" and SC.art_png("nope") is None
+# Mega Evolution: its own step carrying the new form, so one that Mega Evolves and faints the same turn is still seen
+vs = run(build_pokemon("pikachu", level=50)); vs["side"] = "opp"; vs["label"] = "Pikachu"
+mega = dict(vs, label="Mega Pikachu", current_hp=0)
+a = SC.animation(["Pikachu Mega Evolved into Mega Pikachu!", f"Makuhita used Close Combat for {vs['max_hp']} DMG!",
+                  "Mega Pikachu fainted!"], mine, mega, "player", False, "en",
+                 {"me": dict(mine), "foe": dict(vs)}, party={"me": [mine], "foe": [mega]},
+                 mon_json=lambda side, m: {"name": m["label"]})
+st = a["steps"]
+assert st[0]["kind"] == "form" and st[0]["target"] == "foe" and st[0]["mon"] == {"name": "Mega Pikachu"}, st[0]
+assert [x["kind"] for x in st] == ["form", "attack", "faint"] and [x["foe"] for x in st] == [full, 0, 0]
+assert SC.animation(["Pikachu regained its true power through Ultra Burst!"], mine, dict(vs), "player", False, "en",
+                    mon_json=lambda side, m: {"name": m["label"]})["steps"][0]["kind"] == "form"
 print("ACTIVITY SCENE TESTS PASSED")

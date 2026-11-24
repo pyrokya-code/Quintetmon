@@ -270,6 +270,8 @@ main:has(.play .pbody) { max-width: 1240px; }
                             .bmsg { right: 2cqw; bottom: auto; top: 42%; font-size: 3cqw; } }
 .spr.enter { animation: enter .5s ease-out; }
 @keyframes enter { from { opacity: 0; transform: scale(.6) translateY(10%); } }
+.spr.mega img { animation: mega .9s ease-in-out; }
+@keyframes mega { 0%, 100% { filter: none; } 35%, 60% { filter: brightness(3) saturate(0); transform: scale(1.08); } }
 .spr.leave img { animation: leave .45s ease-in forwards; }
 @keyframes leave { 40% { filter: brightness(2.2) sepia(1) hue-rotate(-30deg); } to { opacity: 0; transform: scale(.35) translateY(15%);
                    filter: brightness(2.2) sepia(1) hue-rotate(-30deg); } }
