@@ -587,6 +587,7 @@ ART = {                                       # the field's drawings (field_art.
     "screen-light-screen": lambda fa: fa.screen("light-screen", 240, 240),
     "screen-aurora-veil": lambda fa: fa.screen("aurora-veil", 240, 240),
     "sub-front": lambda fa: fa.substitute(False, 160), "sub-back": lambda fa: fa.substitute(True, 160),
+    "custom-mega-stone": lambda fa: fa.mega_stone(96),       # a custom Mega Stone's icon when it has no base stone
 }
 
 

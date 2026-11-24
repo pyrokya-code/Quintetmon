@@ -116,12 +116,14 @@ def register_mega(stone, *, species, form, name=None, label=None, desc=None, for
     form = slugify(form)
     if form not in CUSTOM_POKEMON:
         raise ValueError(f"Register the form first: register_pokemon({form!r}, ...)")
+    based_on = CUSTOM_POKEMON[form].get("based_on")         # its picture: the stone of the Mega it is based on
+    icon_of = next((s for s, (_, f) in gamedata.MEGA_STONES.items() if f == based_on and s != stone), None)
     gamedata.MEGA_STONES[stone] = (species, form)
     if label:
         MEGA_LABELS[form] = label
     meta = {"name": name or stone.replace("-", " ").title(), "price": price or gamedata.MEGA_STONE_PRICE,
             "desc": desc or f"Lets {species.title()} Mega Evolve once per battle (use the Mega Evolve button).",
-            "slug": stone, "category": "mega", "not_for_sale": not for_sale}
+            "slug": stone, "category": "mega", "not_for_sale": not for_sale, "icon_of": icon_of, "custom_mega": True}
     items.FORM_HELD_ITEMS[stone] = meta
     items.HELD_ITEMS[stone] = meta               # makes it equippable with !hold
     items.ITEMS[stone] = meta                    # makes it show up in the bag / summaries
