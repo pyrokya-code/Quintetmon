@@ -3,7 +3,7 @@ battles and exploring, gyms, the world boss) and from other players (the market,
 
   common -> uncommon -> rare -> epic -> legendary
 
-Poke, Great and Ultra Balls drop as a pack of 5-10 (a Master Ball alone).
+Poke, Great, Ultra and Quick Balls drop as a pack of 5-10 (a Master Ball alone).
 Wild battles and exploring drop an item half the time (an epic one in 50 drops, a legendary one in 100). Each
 source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
@@ -47,7 +47,7 @@ TOP_COMPETITIVE = ("leftovers", "life-orb", "choice-band", "choice-specs", "choi
 POOLS = {
     "common": ("poke-ball", "great-ball", "oran-berry", "sitrus-berry", "lum-berry", *TYPE_RESIST_BERRIES, *TERRAIN_SEEDS,
                "mental-herb", "power-herb", "white-herb", "eject-button", "red-card", "air-balloon"),
-    "uncommon": ("ultra-ball", *TERA_SHARDS, *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON),
+    "uncommon": ("ultra-ball", "quick-ball", *TERA_SHARDS, *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON),
     "rare": ("damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender",
              "black-sludge", "eviolite", "safety-goggles", "expert-belt", "weakness-policy", "booster-energy",
              *TYPE_Z.values(), *EXCLUSIVE_Z, *PLATES, "silver-bottle-cap", *MEGA_RARE),
@@ -81,7 +81,7 @@ SOURCES = {
 }
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type
-BALL_PACKS = {"poke-ball", "great-ball", "ultra-ball"}      # these drop as a pack of 5-10 (the Master Ball alone)
+BALL_PACKS = {"poke-ball", "great-ball", "ultra-ball", "quick-ball"}      # these drop as a pack of 5-10 (the Master Ball alone)
 PACK_SIZE = (5, 10)
 
 

@@ -24,6 +24,8 @@ BALL_ITEMS = {
     "poke-ball":   {"name": "Poke Ball",   "price": 200,   "bonus": 1.0, "desc": "A basic ball. x1 catch rate."},
     "great-ball":  {"name": "Great Ball",  "price": 600,   "bonus": 1.5, "desc": "A good ball. x1.5 catch rate."},
     "ultra-ball":  {"name": "Ultra Ball",  "price": 1200,  "bonus": 2.0, "desc": "A great ball. x2 catch rate."},
+    "quick-ball":  {"name": "Quick Ball",  "price": 1000,  "bonus": 1.0,
+                    "desc": "x5 catch rate on the first turn of a battle, x1 after that."},
     "master-ball": {"name": "Master Ball", "price": 50000, "bonus": 255.0, "desc": "Catches anything, guaranteed."},
 }
 
@@ -249,10 +251,15 @@ def item_name(slug):
 ITEM_ICON_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/"
 
 
+ICON_NAMES = {"silver-bottle-cap": "bottle-cap"}      # PokeAPI's own name for the picture
+NO_ICON = {"stellar-tera-shard", "zuper-ampharosite"}  # PokeAPI has no picture of these
+
+
 def item_icon_url(slug):
-    """PokeAPI's small picture of a held item (Z-Crystals are stored there as '<name>--held')."""
-    if not slug:
+    """PokeAPI's small picture of an item (Z-Crystals are stored there as '<name>--held'), or None."""
+    if not slug or slug in NO_ICON:
         return None
+    slug = ICON_NAMES.get(slug, slug)
     return f"{ITEM_ICON_BASE}{slug}--held.png" if slug.endswith("-z") else f"{ITEM_ICON_BASE}{slug}.png"
 
 
@@ -298,6 +305,30 @@ def ball_choices(user_id):
     """[(slug, quantity)] of the balls the trainer owns, weakest first."""
     inv = get_inventory(user_id)
     return [(s, inv[s]) for s in BALL_ITEMS if inv.get(s, 0) > 0]
+
+
+QUICK_BALL_BONUS = 5.0
+
+
+def ball_bonus(slug, target):
+    """The ball's catch-rate multiplier against this Pokemon: a Quick Ball is x5 on the battle's first turn."""
+    if slug == "quick-ball":
+        return QUICK_BALL_BONUS if not target.get("turns_out") else 1.0
+    return BALL_ITEMS[slug]["bonus"]
+
+
+def last_ball(user_id):
+    """The ball this trainer threw last, while they still own one (the 'last ball' button)."""
+    with db() as conn:
+        row = conn.execute("SELECT last_ball FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    slug = row["last_ball"] if row else None
+    qty = get_inventory(user_id).get(slug, 0) if slug in BALL_ITEMS else 0
+    return (slug, qty) if qty > 0 else None
+
+
+def remember_ball(user_id, slug):
+    with db() as conn:
+        conn.execute("UPDATE trainers SET last_ball = ? WHERE user_id = ?", (slug, user_id))
 
 
 def catch_ball(user_id):

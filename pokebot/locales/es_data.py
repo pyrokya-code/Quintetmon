@@ -1095,6 +1095,8 @@ TEMPLATES = {
     'A basic ball. x1 catch rate.': 'Una bola básica. Ratio de captura x1.',
     'A good ball. x1.5 catch rate.': 'Una bola buena. Ratio de captura x1,5.',
     'A great ball. x2 catch rate.': 'Una bola excelente. Ratio de captura x2.',
+    'x5 catch rate on the first turn of a battle, x1 after that.': 'Ratio de captura x5 en el primer turno del combate, x1 después.',
+    "You don't have that ball any more.": 'Ya no te queda esa bola.',
     'Catches anything, guaranteed.': 'Captura a cualquiera, garantizado.',
     'Heals 20 HP.': 'Cura 20 HP.',
     'Heals 60 HP.': 'Cura 60 HP.',

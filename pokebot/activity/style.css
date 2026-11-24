@@ -313,7 +313,10 @@ main:has(.play .pbody) { max-width: 1240px; }
        border: 1px solid currentColor; text-transform: uppercase; letter-spacing: .3px; }
 .rar.r-common { color: #b8bec9; } .rar.r-uncommon { color: #4fc46a; } .rar.r-rare { color: #4f8ff0; }
 .rar.r-epic { color: #b57cf0; } .rar.r-legendary { color: #f0b429; }
-.ipic { width: 24px; height: 24px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; }
+.ipic { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 8px; vertical-align: middle;
+        border-radius: 8px; background: var(--panel-2); }
+.ipic img { width: 32px; height: 32px; image-rendering: pixelated; }
+.ipic.none::after { content: "🎒"; font-size: 18px; opacity: .6; }
 #mkt-q, #sell-qty, #sell-price { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 8px;
   padding: 7px 10px; font: inherit; min-width: 0; }
 /* mini animations: hurt (hazards, poison, recoil), healing, stat rises / drops, a status condition */
