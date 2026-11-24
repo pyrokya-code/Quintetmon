@@ -1140,7 +1140,7 @@ function playScene(root, msg) {
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
   const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
-  const ANIMS = ["dodge", "nope", "shield", "mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
+  const ANIMS = ["miss-me", "miss-foe", "nope", "shield", "mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
   // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
   const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
   sceneEl.classList.add("playing");
@@ -1216,8 +1216,8 @@ function playScene(root, msg) {
                                                                st.kind === "attack" ? 220 : 0);
     if (st.kind === "heal") { pulse(tgt, "heal"); sfx.play("heal"); }
     // a move that doesn't land: the target sidesteps (missed), shakes it off (failed / no effect), or shields (Protect)
-    if (st.kind === "miss") { pulse(act, st.actor === "me" ? "lunge-me" : "lunge-foe");
-                              later(() => { pulse(tgt, "dodge"); sfx.play("miss"); }, 200); }
+    if (st.kind === "miss") { pulse(act, st.actor === "me" ? "miss-me" : "miss-foe");      // the attack goes wide
+                              later(() => sfx.play("miss"), 180); }
     if (st.kind === "nope") { later(() => { pulse(tgt, "nope"); sfx.play("nope"); }, 60); }
     if (st.kind === "protect") { pulse(tgt, "shield"); sfx.play("protect"); }
     if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => setTags(side, tags));
