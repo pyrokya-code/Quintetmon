@@ -215,6 +215,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
             am *= 0.75
         if it(att) == "choice-band":
             am *= 1.5
+        if it(att) == "thick-club" and att.get("species") in ("cubone", "marowak"):    # Giovanni's Marowak
+            am *= 2
     elif special:
         if a_hab == "solar-power" and weather == "sun":
             am *= 1.5
