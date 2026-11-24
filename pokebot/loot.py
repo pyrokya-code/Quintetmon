@@ -75,7 +75,7 @@ ITEM_TYPES = item_types()
 # where items drop: (chance of a roll, {rarity: weight in %})
 SOURCES = {
     "wild": (0.50, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
-    "gym": (1.0, {"uncommon": 59, "rare": 32, "epic": 8, "legendary": 1}),
+    "gym": (1.0, {"uncommon": 40, "rare": 35, "epic": 18, "legendary": 7}),           # rematches only
     "boss": (1.0, {"rare": 45, "epic": 45, "legendary": 10}),
 }
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
