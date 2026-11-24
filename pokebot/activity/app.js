@@ -34,7 +34,7 @@ const TEXT = {
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
     rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdRules: "Un Pokémon por jugador, curado en cada piso. {turns} turnos por piso; cada golpe baja la vida compartida. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
     rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
-    mons: "Pokémon",
+    mons: "Pokémon", player: "Jugador",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
     msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 3 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
     msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
@@ -115,7 +115,7 @@ const TEXT = {
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
     rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdRules: "One Pokémon each, healed every floor. {turns} turns per floor; every hit comes off the shared HP. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
     rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
-    mons: "Pokémon",
+    mons: "Pokémon", player: "Player",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
     msWeeklyReward: "All of it: a ticket for Saturday's draw and 3 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
     msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
@@ -1687,9 +1687,10 @@ async function showDev() {
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus,
                 dex: showDex, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
-// the tab bar: the most used first; some tabs are a group with a second row (Pokémon: Party · Box · Training)
-const TAB_ORDER = ["profile", "mons", "bag", "fight", "raid", "missions", "shop", "versus", "dex", "dev"];
-const TAB_GROUPS = { profile: ["profile", "badges"], mons: ["party", "box", "training"] };
+// the tab bar: "Player" holds everything of the trainer's own (a second row: Profile · Party · Box · Bag · Training ·
+// Badges); then the things to do
+const TAB_ORDER = ["player", "fight", "raid", "missions", "shop", "versus", "dex", "dev"];
+const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
 
 function renderTabs() {
