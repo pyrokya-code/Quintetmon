@@ -88,6 +88,32 @@ _AI_SCORES = {"volatile": 20, "block": 20, "pain-split": 20, "haze": 20, "wish":
               "terrain": 30, "ingrain": 15, "aqua-ring": 15, "swagger": 35}
 
 
+# engine/extra_moves.py effects: when each is worth a turn (0 = never now)
+EXTRA_SCORES = {
+    "splash": lambda a, d, hp: 0, "celebrate": lambda a, d, hp: 0,
+    "sleep-talk": lambda a, d, hp: 90 if a["status"] == "slp" else 0,
+    "destiny-bond": lambda a, d, hp: 50 if hp < 0.35 and not a.get("destiny_bond_used") else 0,
+    "nightmare": lambda a, d, hp: 40 if d["status"] == "slp" and not d.get("nightmare") else 0,
+    "recycle": lambda a, d, hp: 30 if a.get("consumed_item") and not a.get("held_item") else 0,
+    "refresh": lambda a, d, hp: 50 if a["status"] in ("brn", "par", "psn", "tox") else 0,
+    "purify": lambda a, d, hp: 40 if d["status"] and hp < 0.6 else 0,
+    "heal-cure": lambda a, d, hp: 70 if hp < 0.5 else 0,
+    "take-heart": lambda a, d, hp: 45 if a["stat_stages"]["spa"] < 2 else 0,
+    "fillet-away": lambda a, d, hp: 45 if hp > 0.6 and a["stat_stages"]["atk"] < 2 else 0,
+    "tidy-up": lambda a, d, hp: 40 if a["stat_stages"]["atk"] < 2 else 0,
+    "stockpile": lambda a, d, hp: 30 if a.get("stockpile", 0) < 3 else 0,
+    "psycho-shift": lambda a, d, hp: 40 if a["status"] and not d["status"] else 0,
+    "psych-up": lambda a, d, hp: 40 if sum(d["stat_stages"].values()) > sum(a["stat_stages"].values()) + 1 else 0,
+    "topsy-turvy": lambda a, d, hp: 45 if sum(d["stat_stages"].values()) >= 2 else 0,
+    "heal-block": lambda a, d, hp: 0 if d.get("heal_block") else 15,
+    "magnet-rise": lambda a, d, hp: 0 if a.get("magnet_rise") else 15,
+    "transform": lambda a, d, hp: 0 if a.get("transform_backup") else 35,
+    "shed-tail": lambda a, d, hp: 30 if hp > 0.6 else 0,
+    "revival-blessing": lambda a, d, hp: 60,
+    "spite": lambda a, d, hp: 10 if d.get("last_move") else 0,
+}
+
+
 def ai_score(att, dfn, move, field):
     if not move:
         return 0
@@ -125,6 +151,8 @@ def ai_score(att, dfn, move, field):
             return 40 if att["stat_stages"]["atk"] < 2 else 0
         if kind == "memento":                   # a parting gift when it is about to go down anyway
             return 45 if hp < 0.3 else 0
+        if kind in EXTRA_SCORES:
+            return EXTRA_SCORES[kind](att, dfn, hp)
         if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards", "heal-target"):     # heal-target: it would heal the foe
             return 0
         return _AI_SCORES.get(kind, 10)

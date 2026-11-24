@@ -441,7 +441,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move8", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move9", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):

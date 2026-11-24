@@ -16,7 +16,9 @@ from pokebot.engine.core import (
     is_grounded,
     it,
     lose_hp,
+    move_type_for,
     side,
+    side_key,
     status_block_reason,
     wx,
 )
@@ -76,7 +78,7 @@ def check_berry_trigger(p, log):
     if ab(p) == "ripen":
         amount *= 2
     heal_hp(p, amount, log, f"{p['label']} ate its {item_name(slug)}!")
-    p["held_item"] = None
+    p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
     if ab(p) == "cheek-pouch":
         heal_hp(p, max(1, p["max_hp"] // 3), log, f"{p['label']}'s Cheek Pouch restored HP!")
 
@@ -85,9 +87,14 @@ def hit_check(att, dfn, move, field):
     slug = move.get("slug", "")
     if "no-guard" in (ab(att), ab(dfn)):         # No Guard connects even with a semi-invulnerable (Fly / Dig...) target
         return True
+    if att.get("lock_on"):                     # Lock-On / Mind Reader: the next move can't miss
+        att["lock_on"] = False
+        return True
     inv = dfn.get("invulnerable")
     if inv:
         return slug in SEMI_INV_HITS.get(inv, ())
+    if dfn.get("telekinesis") and move.get("fixed") != "ohko":      # lifted up: everything hits it
+        return True
     acc = move.get("accuracy")
     if not acc:
         return True
@@ -125,9 +132,14 @@ def hit_check(att, dfn, move, field):
     return random.randint(1, 100) <= eff
 
 
-def crit_chance_for(att, dfn, move):
+def crit_chance_for(att, dfn, move, field=None):
     if def_ab(att, dfn) in ("battle-armor", "shell-armor"):
         return 0.0
+    if field and field["sides"][side_key(dfn)].get("lucky_chant"):
+        return 0.0
+    if att.get("laser_focus"):                 # Laser Focus: the next attack is a critical hit
+        att["laser_focus"] = 0
+        return 1.0
     if ab(att) == "merciless" and dfn.get("status") in ("psn", "tox"):
         return 1.0
     stage = move.get("crit_rate", 0) + (2 if att["focus_energy"] else 0) + (1 if ab(att) == "super-luck" else 0)
@@ -195,6 +207,8 @@ def forced_move(p):
         slug = p["charging"]
     elif p.get("rampage"):
         slug = p["rampage"][0]
+    elif p.get("bide"):
+        slug = "bide"
     elif p["encore_turns"] > 0 and p["last_move"]:
         slug = p["last_move"]
     else:
@@ -206,7 +220,7 @@ def is_locked_in(p):
     """True while the Pokemon is in the middle of a move that takes it over for several turns (the second turn of Fly /
     Dig / Solar Beam..., an Outrage rampage). Like in the games, it can't do anything else then: no switching, no items,
     no Poke Balls."""
-    return bool(p.get("charging") or p.get("rampage"))
+    return bool(p.get("charging") or p.get("rampage") or p.get("bide"))
 
 
 LOCKED_TEXT = "**{0}** is in the middle of its move and can't do anything else!"
@@ -261,7 +275,7 @@ def can_act(att, move, log, field):
         if att["status_turns"] > 0:
             att["status_turns"] = max(0, att["status_turns"] - (2 if hab == "early-bird" else 1))
             log.append(f"{who} is fast asleep.")
-            return False
+            return slug in ("sleep-talk", "snore")       # the two moves made for sleeping
         att["status"] = None
         log.append(f"{who} woke up!")
     elif st == "frz":
@@ -285,6 +299,15 @@ def can_act(att, move, log, field):
         att["truant_skip"] = True
     if field.get("gravity") and slug in GRAVITY_BLOCKED:
         log.append(f"{who} can't use {move['name']} because of gravity!")
+        return False
+    foe = next((m for k, m in (field.get("active") or {}).items() if m is not att), None)
+    if foe is not None and foe.get("imprison") and foe["current_hp"] > 0 and any(m["slug"] == slug for m in foe["moves"]):
+        log.append(f"{who} can't use its sealed {move['name']}!")
+        return False
+    if att.get("powder") and move_type_for(att, move, field) == "Fire":
+        att["powder"] = False
+        log.append(f"When the flame touched the powder on {who}, it exploded!")
+        lose_hp(att, max(1, att["max_hp"] // 4), log)
         return False
     reason = move_blocker(att, move)
     if reason:
