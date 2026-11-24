@@ -1208,4 +1208,7 @@ TEMPLATES = {
     '{0} - {1} type. Level {2} team: your Pokemon fight at that level at most. You can try as many times as you like.': '{0} - tipo {1}. Equipo de nivel {2}: tus Pokémon pelean como máximo a ese nivel. Puedes intentarlo todas las veces que quieras.',
     '{0} coins and an item': '{0} monedas y un ítem',
     'The {0}, {1} coins and an item': 'La {0}, {1} monedas y un ítem',
+    '{0} cut its own HP and laid a curse on {1}!': '¡{0} sacrificó sus HP y maldijo a {1}!',
+    '{0} is afflicted by the curse!': '¡{0} sufre la maldición!',
+    '{0} used {1}... but there was no target!': '{0} usó {1}... ¡pero no había objetivo!',
 }

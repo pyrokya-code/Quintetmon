@@ -284,6 +284,8 @@ def parse_move(data):
                 effect, arg = "ailment", code
         if slug in ("swagger", "flatter"):
             effect = "swagger"
+        if effect is None and slug in STATIC_STAT_CHANGES:
+            effect = "stats"                # Shell Smash, Victory Dance: PokeAPI files them as "unique"
         if effect is None or (effect in ("stats", "swagger") and not stat_changes):
             return None
         if effect == "volatile":
@@ -439,7 +441,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move7", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move8", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):

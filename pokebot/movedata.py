@@ -281,11 +281,12 @@ SLUG_EFFECTS = {
     "wish": ("wish", None), "haze": ("haze", None), "pain-split": ("pain-split", None),
     "heal-bell": ("cure-team", None), "aromatherapy": ("cure-team", None),
     "mean-look": ("block", None), "block": ("block", None), "spider-web": ("block", None),
+    "curse": ("curse", None), "memento": ("memento", None),
 }
 
 
 # effects that are aimed at the opposing Pokemon (so Protect / accuracy / Substitute / immunities apply)
-FOE_KINDS = {"ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap", "heal-target"}
+FOE_KINDS = {"memento", "ailment", "force-switch", "block", "pain-split", "swagger", "trick", "strength-sap", "heal-target"}
 
 
 SELF_VOLATILES = {"endure", "focus_energy"}
