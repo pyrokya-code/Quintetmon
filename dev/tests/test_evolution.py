@@ -47,19 +47,20 @@ assert split_evolve_args("lunala") == ("lunala", None)
 assert split_evolve_args("lunala 3") == ("lunala", "3")
 assert split_evolve_args("mr mime 4") == ("mr mime", "4")
 
-# ---- regional forms: normal -> the regional forms the games allow; regional -> its region's form, its own line only
+# ---- regional forms: a Pokemon with no form of a region -> also its evolution's form of it (a choice); regional -> its own
 import asyncio as _aio
 import pokebot.evolution as EV
 from pokebot.evolution import evolution_label, with_regional_forms
-FORMS_THERE = {"goodra-hisui", "sliggoo-hisui", "raichu-alola", "ninetales-alola"}
+FORMS_THERE = {"goodra-hisui", "sliggoo-hisui", "raichu-alola", "ninetales-alola", "vulpix-alola"}
 async def _base(name): return {"name": name} if name in FORMS_THERE else None
 EV.get_pokemon_base = _base
 def _run(c): return _aio.new_event_loop().run_until_complete(c)
-assert _run(with_regional_forms("goomy", "goomy", ["sliggoo"])) == ["sliggoo", "sliggoo-hisui"]
+assert _run(with_regional_forms("goomy", "goomy", ["sliggoo"])) == ["sliggoo", "sliggoo-hisui"]       # a choice
 assert _run(with_regional_forms("sliggoo", "sliggoo-hisui", ["goodra"])) == ["goodra-hisui"]
 assert _run(with_regional_forms("sliggoo", "sliggoo", ["goodra"])) == ["goodra"]
 assert _run(with_regional_forms("pikachu", "pikachu", ["raichu"])) == ["raichu", "raichu-alola"]
-assert _run(with_regional_forms("pikachu", "pikachu", [])) == []                    # not there yet: no regional either
+assert _run(with_regional_forms("vulpix", "vulpix", ["ninetales"])) == ["ninetales"]     # Alolan Vulpix's, not its
+assert _run(with_regional_forms("pikachu", "pikachu", [])) == []                    # not ready: no regional either
 node = {"evolves_to": [{"species": {"name": "weavile"}, "evolution_details": [{"min_level": None}]},
                        {"species": {"name": "sneasler"}, "evolution_details": [{"required_pokemon_form": {"name": "sneasel-hisui"}}]}]}
 assert _run(with_regional_forms("sneasel", "sneasel-hisui", ["weavile", "sneasler"], node)) == ["sneasler"]
