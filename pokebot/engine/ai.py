@@ -104,6 +104,7 @@ _AI_SCORES = {"volatile": 20, "block": 20, "pain-split": 20, "haze": 20, "wish":
 
 # engine/extra_moves.py effects: when each is worth a turn (0 = never now)
 EXTRA_SCORES = {
+    "ally": lambda a, d, hp: 0,                      # an ally move with no ally (1 v 1): never
     "splash": lambda a, d, hp: 0, "celebrate": lambda a, d, hp: 0,
     "sleep-talk": lambda a, d, hp: 90 if a["status"] == "slp" else 0,
     "destiny-bond": lambda a, d, hp: 50 if hp < 0.35 and not a.get("destiny_bond_used") else 0,

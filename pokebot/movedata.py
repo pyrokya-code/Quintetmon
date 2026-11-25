@@ -266,6 +266,9 @@ FIXED_DAMAGE = {"final-gambit": "gambit", "psywave": "psywave", "bide": "bide", 
 
 
 SLUG_EFFECTS = {
+    # moves for an ally: they fail with nobody beside the user; a raid's team plays them (raid_combat.py)
+    "helping-hand": ("ally", None), "coaching": ("ally", None), "decorate": ("ally", None),
+    "aromatic-mist": ("ally", None), "magnetic-flux": ("ally", None), "gear-up": ("ally", None),
     "rain-dance": ("weather", "rain"), "sunny-day": ("weather", "sun"),
     "sandstorm": ("weather", "sand"), "hail": ("weather", "snow"), "snowscape": ("weather", "snow"),
     "chilly-reception": ("weather", "snow"),
@@ -338,6 +341,7 @@ _MOVE_DEFAULTS = {
     "pivot": False, "pass_stats": False, "force_switch": False, "clears_hazards": False,
     "first_turn_only": False, "recoil_max": 0, "is_slicing": False, "is_punching": False,
     "is_biting": False, "is_bullet": False, "is_pulse": False, "makes_contact": True, "pp": 10,
+    "pk_target": "selected-pokemon",     # PokeAPI's target (who a move can aim at with more than two on the field)
 }
 
 

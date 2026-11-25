@@ -77,6 +77,7 @@ def _h_ailment(att, dfn, move, log, field):
         if dfn["seeded"] or "Grass" in dfn["types"]:
             return False
         dfn["seeded"] = True
+        dfn["seeded_by"] = att.get("raid_key")          # a raid: which teammate the sapped HP goes to (raid_combat.py)
         log.append(f"{dfn['label']} was seeded!")
     elif arg == "yawn":
         if dfn["status"] or dfn["yawn"] or status_block_reason(dfn, "slp", field, att):

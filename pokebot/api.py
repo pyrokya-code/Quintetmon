@@ -330,7 +330,7 @@ def parse_move(data):
         first_turn_only=slug in FIRST_TURN_ONLY, recoil_max=HP_RECOIL.get(slug, 0),
         makes_contact=is_contact_move(slug, dmg_class),
         is_slicing=slug in SLICING_MOVES, is_punching=slug in PUNCHING_MOVES, is_biting=slug in BITING_MOVES,
-        is_bullet=slug in BULLET_MOVES, is_pulse=slug in PULSE_MOVES, pp=data.get("pp") or 10)
+        is_bullet=slug in BULLET_MOVES, is_pulse=slug in PULSE_MOVES, pp=data.get("pp") or 10, pk_target=target_name)
 
 
 async def cached_lookup(memory, kind, key, url, slim):
@@ -441,7 +441,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move9", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move10", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):

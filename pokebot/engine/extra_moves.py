@@ -613,7 +613,14 @@ def _h_revival_blessing(att, dfn, move, log, field):
     return True
 
 
+def _h_ally(att, dfn, move, log, field):
+    """A move for an ally, with no ally beside the user: it fails (a raid runs these itself, raid_combat.py)."""
+    log.append(f"{att['label']} used {move['name']}... But it failed!")
+    return False
+
+
 EXTRA_HANDLERS = {
+    "ally": _h_ally,
     "metronome": _h_metronome, "copycat": _h_copycat, "mirror-move": _h_mirror_move, "me-first": _h_me_first,
     "assist": _h_assist, "nature-power": _h_nature_power, "mimic": _h_mimic, "transform": _h_transform,
     "magic-coat": _flag("magic_coat", "{0} shrouded itself with Magic Coat!"),

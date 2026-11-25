@@ -1,0 +1,491 @@
+"""A raid floor as ONE battle (raids.py): the floor's Terastallized Pokemon against the team - up to four trainers'
+Pokemon, bots in the empty seats - on the same field.
+
+A turn: every trainer picks a move (and a target for a move aimed at an ally), Terastallizes when their Tera Orb is
+full, or cheers; bots pick by themselves; a trainer who hasn't picked when the CHOICE_TIME timer runs out gets the
+bots' pick. Then everything plays in order of priority and Speed (Trick Room: slowest first; ties are a coin flip):
+the team's moves and the boss's BOSS_MOVES moves (each at the teammate it chooses; a spread move hits the whole team
+at x0.75). The team shares its side of the field (screens, Tailwind, Safeguard...), ally moves work on teammates
+(Helping Hand, Heal Pulse, Life Dew, Coaching, Decorate...) and allies' abilities help (Friend Guard, Battery, Power
+Spot, Steely Spirit, Plus / Minus, Flower Gift, Healer). Then the end of the turn, for all five.
+
+Gen 9 rules on top (raids.py has the numbers): the boss's HP is its HP x the stars' multiplier; from 4 stars a Tera
+shield at half HP (damage cut by the attacker's Tera, status moves at the boss blocked; broken, the boss loses its
+next turn); the Tera Orb (charged by direct hits, once per raid); cheers; the boss's extra actions at 75% and 35%.
+A teammate that faints is out of the floor; the floor is lost when the whole team is down or after
+raids.TURNS_PER_FLOOR turns.
+"""
+
+from __future__ import annotations
+
+import random
+import time
+
+from pokebot.engine.ai import ai_score, choose_ai_move, new_field
+from pokebot.engine.core import (
+    ab, announce_faints, change_stages, heal_hp, move_priority, terastallize,
+)
+from pokebot.engine.damage import effective_speed
+from pokebot.engine.execution import use_attack
+from pokebot.engine.restrictions import check_berry_trigger, locked_move, usable_moves
+from pokebot.engine.status_moves import execute_move, spend_pp
+from pokebot.engine.turn import (
+    EOT_AFTER_FIELD, EOT_BEFORE_FIELD, _eot_leech_seed, _future_sight, _weather_tick, begin_turn, field_end_of_turn,
+)
+
+CHOICE_TIME = 60
+SPREAD = {"all-opponents", "all-other-pokemon"}
+STAGES = ("atk", "def", "spa", "spd", "spe", "acc", "eva")
+
+# moves aimed at a teammate: who they can target
+ALLY_TARGET = {"helping-hand": "ally", "aromatic-mist": "ally", "decorate": "ally", "heal-pulse": "ally",
+               "floral-healing": "ally", "pollen-puff": "foe_or_ally", "acupressure": "self_or_ally"}
+TEAM_MOVES = {"coaching": "allies", "magnetic-flux": "team", "gear-up": "team", "life-dew": "team",
+              "jungle-healing": "team", "lunar-blessing": "team", "heal-bell": "team", "aromatherapy": "team",
+              "howl": "team"}
+
+
+class Seat:
+    """One place in the team: a trainer's (user_id) or a bot's Pokemon."""
+
+    def __init__(self, key, mon, name, user_id=None):
+        self.key, self.mon, self.name, self.user_id = key, mon, name, user_id
+        self.bot = user_id is None
+        self.left = False
+
+    @property
+    def alive(self):
+        return self.mon["current_hp"] > 0 and not self.left
+
+
+class RaidCombat:
+    def __init__(self, group, boss, seats, now=None):
+        from pokebot import raids as R
+        self.R, self.group, self.boss, self.seats = R, group, boss, seats
+        mons = [s.mon for s in seats]
+        for s in seats:
+            s.mon["side"], s.mon["raid_key"] = "player", s.key
+        boss["side"] = "opp"
+        self.field = new_field(mons, boss)
+        self.field["trainer"] = True
+        self.field["raid_allies"] = mons
+        boss["max_hp"] = boss["current_hp"] = group.pool_max
+        self.turn = 0
+        self.choices = {}                    # seat key -> {"move": dict, "target": seat key | None, "tera": bool} / {"cheer": kind}
+        self.deadline = (now or time.time()) + CHOICE_TIME
+        self.turns = []                      # every turn: [{"lines": [...], "hp": {...}, "actor": key}]
+        self.shield_done = False
+        self.skip_turns = 0
+        self.over = None                     # None / "cleared" / "failed"
+
+    # ---- who's who ----------------------------------------------------------------------------------------------
+    def seat_of(self, user_id):
+        return next((s for s in self.seats if s.user_id == user_id), None)
+
+    def seat(self, key):
+        return next((s for s in self.seats if s.key == key), None)
+
+    def team(self):
+        return [s for s in self.seats if s.alive]
+
+    def waiting_for(self):
+        """Trainers (seats) who still have to pick this turn."""
+        return [s for s in self.seats if not s.bot and s.alive and s.key not in self.choices]
+
+    # ---- the opening ---------------------------------------------------------------------------------------------
+    def open(self):
+        from pokebot.battle_items import apply_on_entry_item
+        from pokebot.engine.core import apply_on_entry_abilities
+        log = []
+        terastallize(self.boss, log, self.field)
+        everyone = [s.mon for s in self.seats] + [self.boss]
+        random.shuffle(everyone)
+        everyone.sort(key=lambda m: effective_speed(m, self.field), reverse=True)
+        for m in everyone:
+            foe = self.boss if m is not self.boss else self.seats[0].mon
+            self.field["active"]["player"] = m if m is not self.boss else self.seats[0].mon
+            apply_on_entry_abilities(m, foe, log, self.field)
+        for m in everyone:
+            apply_on_entry_item(m, self.field, log)
+        self.turns.append({"n": 0, "events": [{"lines": log, "hp": self.hp_snapshot(), "actor": "boss"}]})
+
+    # ---- choices ----------------------------------------------------------------------------------------------------
+    def target_kind(self, move):
+        slug = move.get("slug", "")
+        if slug in ALLY_TARGET:
+            return ALLY_TARGET[slug]
+        return TEAM_MOVES.get(slug)
+
+    def choose(self, user_id, move_slug=None, target=None, tera=False, cheer=None):
+        seat = self.seat_of(user_id)
+        if seat is None or not seat.alive:
+            raise self.R.RaidError("You're not fighting on this floor.")
+        if self.over:
+            raise self.R.RaidError("This floor is over.")
+        if cheer:
+            if cheer not in ("attack", "defense", "heal"):
+                raise self.R.RaidError("Unknown cheer.")
+            if self.group.cheers.get(user_id, self.R.CHEERS) <= 0:
+                raise self.R.RaidError("You have no cheers left.")
+            self.choices[seat.key] = {"cheer": cheer}
+            return
+        options = usable_moves(seat.mon)
+        move = next((m for m in options if m["slug"] == move_slug), None)
+        if move is None:
+            raise self.R.RaidError("That move can't be used now.")
+        kind = self.target_kind(move)
+        if kind in ("ally", "self_or_ally"):
+            t = self.seat(target)
+            if t is None or not t.alive or (kind == "ally" and t is seat):
+                raise self.R.RaidError("Pick a teammate for that move.")
+        elif kind == "foe_or_ally":
+            target = target if self.seat(target) and self.seat(target) is not seat else None
+        else:
+            target = None
+        self.choices[seat.key] = {"move": move, "target": target,
+                                  "tera": bool(tera) and self.group.can_tera(user_id) and not seat.mon.get("terastallized")}
+
+    def ready(self, now=None):
+        """True when the turn can be played: everyone picked, or the timer ran out."""
+        if self.over:
+            return False
+        return not self.waiting_for() or (now or time.time()) >= self.deadline
+
+    # ---- the bots' / AFK picks and the boss's plan -----------------------------------------------------------------
+    def auto_pick(self, seat):
+        move = locked_move(seat.mon, None) or choose_ai_move(seat.mon, self.boss, self.field)
+        tera = not seat.mon.get("terastallized") and self.orb_full(seat)
+        return {"move": move, "target": None, "tera": tera}
+
+    def orb_full(self, seat):
+        key = seat.user_id if seat.user_id is not None else seat.key
+        return self.group.charges.get(key, 0) >= self.R.TERA_CHARGES and key not in self.group.tera_used
+
+    def orb_key(self, seat):
+        return seat.user_id if seat.user_id is not None else seat.key
+
+    def boss_plan(self):
+        """The boss's move and target: its best scoring move against the teammate it hurts most (sometimes another)."""
+        team = self.team()
+        if not team:
+            return None
+        scored = []
+        for s in team:
+            best = max((ai_score(self.boss, s.mon, m, self.field) for m in usable_moves(self.boss)), default=0)
+            scored.append((best, s))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        target = scored[0][1] if random.random() < 0.7 else random.choice(team)
+        self.field["active"]["player"] = target.mon
+        move = locked_move(self.boss, None) or choose_ai_move(self.boss, target.mon, self.field)
+        return {"move": move, "target": target.key}
+
+    # ---- a turn -----------------------------------------------------------------------------------------------------
+    def play_turn(self, now=None):
+        """Plays the turn (everyone's picks, then the boss's moves, in order). Returns the turn's events."""
+        f, boss = self.field, self.boss
+        events, log = [], []
+        self.turn += 1
+        for s in self.team():
+            begin_turn(s.mon, boss, f)
+            s.mon["helping_hand"] = False
+        actions = []                                     # (priority, speed, tie, kind, seat | None, choice)
+        for s in self.team():
+            choice = self.choices.get(s.key) or self.auto_pick(s)
+            if "cheer" in choice:
+                actions.append((7, 0, random.random(), "cheer", s, choice))
+                continue
+            if choice.get("tera") and not s.mon.get("terastallized") and self.orb_full(s):
+                terastallize(s.mon, log, f)              # Terastallizing comes before any move
+                self.group.tera_used.add(self.orb_key(s))
+            s.mon["chosen_move"] = choice["move"]
+            actions.append((move_priority(s.mon, choice["move"], f), effective_speed(s.mon, f), random.random(), "move", s, choice))
+        if log:
+            events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
+        if self.skip_turns > 0:
+            self.skip_turns -= 1
+            events.append({"lines": [f"{boss['label']} is reeling from its broken shield and can't move this turn!"],
+                           "hp": self.hp_snapshot(), "actor": "boss"})
+        else:
+            for _ in range(self.R.BOSS_MOVES):
+                plan = self.boss_plan()
+                if plan:
+                    actions.append((move_priority(boss, plan["move"], f), effective_speed(boss, f), random.random(),
+                                    "boss", None, plan))
+        trick = f.get("trick_room", 0) > 0
+        actions.sort(key=lambda a: (-a[0], a[1] if trick else -a[1], a[2]))
+        for _prio, _spe, _tie, kind, seat, choice in actions:
+            if boss["current_hp"] <= 0 or not self.team():
+                break
+            if kind != "boss" and (seat is None or not seat.alive):
+                continue
+            log = []
+            before = boss["current_hp"]
+            boss["raid_shield"] = self.group.shield
+            if kind == "cheer":
+                self.do_cheer(seat, choice["cheer"], log)
+            elif kind == "move":
+                self.do_move(seat, choice, log)
+            else:
+                self.do_boss(choice, log)
+            self.after_action(seat, kind, choice, before, log)
+            events.append({"lines": log, "hp": self.hp_snapshot(), "actor": seat.key if seat else "boss"})
+        if boss["current_hp"] > 0 and self.team():
+            log = []
+            self.end_of_turn(log)
+            if log:
+                events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
+        self.choices = {}
+        self.deadline = (now or time.time()) + CHOICE_TIME
+        self.check_over()
+        self.turns.append({"n": self.turn, "events": events})
+        return events
+
+    def do_cheer(self, seat, kind, log):
+        uid = seat.user_id
+        self.group.cheers[uid] = self.group.cheers.get(uid, self.R.CHEERS) - 1
+        names = {"attack": "Go all-out!", "defense": "Hang tough!", "heal": "Heal up!"}
+        log.append(f"{seat.name} cheered: {names[kind]}")
+        for s in self.team():
+            m = s.mon
+            if kind == "attack":
+                change_stages(m, m, [{"stat": "atk", "change": 1}, {"stat": "spa", "change": 1}], log, self.field)
+            elif kind == "defense":
+                change_stages(m, m, [{"stat": "def", "change": 1}, {"stat": "spd", "change": 1}], log, self.field)
+            else:
+                m["status"] = None
+                heal_hp(m, m["max_hp"] // 2, log, f"{m['label']} recovered HP!")
+
+    def do_move(self, seat, choice, log):
+        f, mon, move = self.field, seat.mon, choice["move"]
+        f["active"]["player"] = mon
+        slug = move["slug"]
+        kind = self.target_kind(move)
+        target = self.seat(choice.get("target")) if choice.get("target") else None
+        if self.group.shield and move.get("class") == "status" and move.get("target") == "target" and kind is None:
+            spend_pp(mon, move)
+            log.append(f"{mon['label']} used {move['name']}... but the shield blocked it!")
+            return
+        if kind in ("ally", "self_or_ally") or (kind == "foe_or_ally" and target is not None):
+            if target is None or not target.alive:
+                spend_pp(mon, move)
+                log.append(f"{mon['label']} used {move['name']}... But it failed!")
+                return
+            spend_pp(mon, move)
+            mon["moved"] = True
+            log.append(f"{mon['label']} used {move['name']}!")
+            self.ally_effect(mon, slug, [target.mon], log)
+            return
+        if kind in ("team", "allies"):
+            spend_pp(mon, move)
+            mon["moved"] = True
+            log.append(f"{mon['label']} used {move['name']}!")
+            team = [s.mon for s in self.team() if kind == "team" or s is not seat]
+            self.ally_effect(mon, slug, team, log)
+            return
+        execute_move(mon, self.boss, move, log, f)
+        announce_faints(log, self.boss, mon)
+
+    def ally_effect(self, user, slug, targets, log):
+        f = self.field
+        for t in targets:
+            if slug == "helping-hand":
+                if t.get("moved"):
+                    log.append("But it failed!")
+                else:
+                    t["helping_hand"] = True
+                    log.append(f"{user['label']} is ready to help {t['label']}!")
+            elif slug in ("heal-pulse", "pollen-puff"):
+                share = 0.75 if slug == "heal-pulse" and ab(user) == "mega-launcher" else 0.5
+                heal_hp(t, int(t["max_hp"] * share), log, f"{t['label']}'s HP was restored!")
+            elif slug == "floral-healing":
+                heal_hp(t, int(t["max_hp"] * (2 / 3 if f.get("terrain") == "grassy" else 0.5)), log, f"{t['label']}'s HP was restored!")
+            elif slug == "decorate":
+                change_stages(user, t, [{"stat": "atk", "change": 2}, {"stat": "spa", "change": 2}], log, f)
+            elif slug == "aromatic-mist":
+                change_stages(user, t, [{"stat": "spd", "change": 1}], log, f)
+            elif slug == "acupressure":
+                ups = [k for k in STAGES if t["stat_stages"][k] < 6]
+                if ups:
+                    change_stages(user, t, [{"stat": random.choice(ups), "change": 2}], log, f)
+            elif slug == "coaching":
+                change_stages(user, t, [{"stat": "atk", "change": 1}, {"stat": "def", "change": 1}], log, f)
+            elif slug in ("magnetic-flux", "gear-up"):
+                if ab(t) in ("plus", "minus"):
+                    stats = ("def", "spd") if slug == "magnetic-flux" else ("atk", "spa")
+                    change_stages(user, t, [{"stat": s, "change": 1} for s in stats], log, f)
+            elif slug == "life-dew":
+                heal_hp(t, max(1, t["max_hp"] // 4), log, f"{t['label']}'s HP was restored!")
+            elif slug in ("jungle-healing", "lunar-blessing"):
+                heal_hp(t, max(1, t["max_hp"] // 4), log, f"{t['label']}'s HP was restored!")
+                t["status"] = None
+            elif slug in ("heal-bell", "aromatherapy"):
+                if t.get("status"):
+                    t["status"] = None
+                    log.append(f"{t['label']}'s status was cured!")
+            elif slug == "howl":
+                change_stages(user, t, [{"stat": "atk", "change": 1}], log, f)
+
+    def do_boss(self, plan, log):
+        f, boss = self.field, self.boss
+        move = plan["move"]
+        target = self.seat(plan["target"])
+        if target is None or not target.alive:
+            team = self.team()
+            if not team:
+                return
+            target = random.choice(team)
+        f["active"]["player"] = target.mon
+        others = [s for s in self.team() if s is not target]
+        spread = move.get("pk_target") in SPREAD and others and move.get("class") != "status"
+        f["spread"] = bool(spread)
+        try:
+            execute_move(boss, target.mon, move, log, f)
+            if spread and boss["current_hp"] > 0 and boss.get("moved") and boss.get("last_move") == move["slug"]:
+                for s in others:                         # the same move, at the rest of the team
+                    if s.alive:
+                        f["active"]["player"] = s.mon
+                        use_attack(boss, s.mon, move, log, f)
+        finally:
+            f["spread"] = False
+        announce_faints(log, boss, *[s.mon for s in self.seats])
+
+    def after_action(self, seat, kind, choice, before, log):
+        """The shield, the Tera Orb and the boss's extra actions, after every action."""
+        g, boss, R = self.group, self.boss, self.R
+        damage = max(0, before - boss["current_hp"])
+        g.pool = boss["current_hp"]
+        if kind == "move" and damage > 0 and choice["move"].get("class") != "status":
+            key = self.orb_key(seat)
+            g.charges[key] = min(R.TERA_CHARGES, g.charges.get(key, 0) + 1)
+        if g.shield and damage > 0:
+            g.shield_hp -= damage
+            if g.shield_hp <= 0:
+                g.shield = False
+                boss["raid_shield"] = False
+                self.skip_turns = 1
+                log.append(f"{boss['label']}'s shield broke! It is stunned.")
+        stars = g.raid["stars"]
+        if boss["current_hp"] > 0 and stars >= R.SHIELD_STARS and not self.shield_done \
+                and boss["current_hp"] <= boss["max_hp"] * R.SHIELD_AT:
+            self.shield_done = g.shield = True
+            g.shield_hp = int(boss["max_hp"] * R.SHIELD_HP)
+            boss["raid_shield"] = True
+            log.append(f"{boss['label']} put up a Tera shield! Attacks deal much less damage now.")
+        while boss["current_hp"] > 0 and stars >= R.EXTRA_STARS and g.actions_done < len(R.BOSS_ACTIONS) \
+                and boss["current_hp"] <= boss["max_hp"] * R.BOSS_ACTIONS[g.actions_done]:
+            g.actions_done += 1
+            if g.actions_done == 1:
+                log.append(f"{boss['label']} is gathering its power! It cleared its stat drops and status!")
+                boss["stat_stages"] = {k: max(0, v) for k, v in boss["stat_stages"].items()}
+                boss["status"], boss["confused"] = None, 0
+                log.append("It drained some of the Tera Orbs' energy!")
+                for s in self.seats:
+                    k = self.orb_key(s)
+                    g.charges[k] = max(0, g.charges.get(k, 0) - 1)
+            else:
+                log.append(f"{boss['label']} unleashed a wave of energy! The team's stat boosts were wiped out!")
+                for s in self.team():
+                    s.mon["stat_stages"] = {k: min(0, v) for k, v in s.mon["stat_stages"].items()}
+
+    def end_of_turn(self, log):
+        f, boss = self.field, self.boss
+        for m in [s.mon for s in self.seats] + [boss]:
+            if m.get("roost_types"):
+                m["types"], m["roost_types"] = m["roost_types"], None
+        team = self.team()
+        everyone = [s.mon for s in team] + [boss]
+        random.shuffle(everyone)
+        trick = f.get("trick_room", 0) > 0
+        everyone.sort(key=lambda m: effective_speed(m, f), reverse=not trick)
+        _weather_tick(f, log)
+
+        def run(steps):
+            for step in steps:
+                if step == "future":
+                    _future_sight(everyone, log, f)
+                    continue
+                for m in everyone:
+                    if m["current_hp"] <= 0:
+                        continue
+                    foe = boss if m is not boss else next((s.mon for s in self.team()), None)
+                    if m is boss and step is _eot_leech_seed:        # the seeded boss feeds whoever planted it
+                        seeder = self.seat(boss.get("seeded_by"))
+                        foe = seeder.mon if seeder and seeder.alive else foe
+                    if foe is None:
+                        continue
+                    f["active"]["player"] = m if m is not boss else foe
+                    step(m, foe, log, f)
+                for m in everyone:
+                    check_berry_trigger(m, log)
+                announce_faints(log, *everyone)
+        run(EOT_BEFORE_FIELD)
+        field_end_of_turn(f, log)
+        run(EOT_AFTER_FIELD)
+        for s in self.team():                       # Healer: a 30% chance to cure each teammate's status
+            if ab(s.mon) == "healer":
+                for o in self.team():
+                    if o is not s and o.mon.get("status") and random.random() < 0.3:
+                        o.mon["status"] = None
+                        log.append(f"{s.mon['label']}'s Healer cured {o.mon['label']}'s status!")
+        for m in [s.mon for s in self.seats] + [boss]:
+            m["turns_out"] = m.get("turns_out", 0) + 1
+            m["fresh"] = False
+        self.group.pool = boss["current_hp"]
+
+    def check_over(self):
+        g = self.group
+        if self.boss["current_hp"] <= 0:
+            self.over = "cleared"
+            g.pool = 0
+            if g.state == "floor":
+                g.state = "cleared"
+                g.floor_drops()
+        elif not self.team() or self.turn >= self.R.TURNS_PER_FLOOR:
+            self.over = "failed"
+            g.state = "failed"
+
+    # ---- what the screens show --------------------------------------------------------------------------------------
+    def hp_snapshot(self):
+        out = {"boss": [self.boss["current_hp"], self.boss["max_hp"]]}
+        for s in self.seats:
+            out[s.key] = [s.mon["current_hp"], s.mon["max_hp"]]
+        return out
+
+    def state_json(self, viewer, lang=None, since=None):
+        """What the Raid tab's battle screen shows `viewer` (a trainer's user id): the boss, the team, their own moves and
+        Tera Orb, who the turn is waiting for, and the turns played after `since` (all kept ones without it)."""
+        from pokebot.activity_scene import _mon
+        from pokebot.i18n import tr
+        from pokebot.movedata import max_pp, pp_left
+        g, mine = self.group, self.seat_of(viewer)
+        boss = {**_mon(self.boss, False, lang, False), "shield": bool(g.shield), "cur": self.boss["current_hp"], "max": self.boss["max_hp"]}
+        seats = []
+        for s in self.seats:
+            m = _mon(s.mon, True, lang, False)
+            seats.append({"key": s.key, "name": s.name, "bot": s.bot, "me": s is mine, "mon": m, "out": not s.alive,
+                          "picked": s.bot or s.key in self.choices, "tera_ready": (not s.mon.get("terastallized")) and self.orb_full(s)})
+        me = None
+        if mine is not None:
+            usable = {m["slug"] for m in usable_moves(mine.mon)}
+            moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "type": m.get("type"), "class": m.get("class"),
+                      "power": m.get("power"), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
+                      "ok": m["slug"] in usable, "target": self.target_kind(m)} for m in mine.mon["moves"]]
+            if usable == {"struggle"}:
+                moves = [{"slug": "struggle", "name": "Struggle", "type": "Normal", "class": "physical", "power": 50,
+                          "pp": 1, "max_pp": 1, "ok": True, "target": None}]
+            choice = self.choices.get(mine.key)
+            picked = None
+            if choice:
+                picked = {"cheer": choice["cheer"]} if "cheer" in choice else \
+                    {"move": tr(choice["move"]["name"], lang), "target": choice.get("target"), "tera": choice.get("tera")}
+            key = self.orb_key(mine)
+            me = {"key": mine.key, "alive": mine.alive, "moves": moves, "picked": picked,
+                  "charges": g.charges.get(key, 0), "tera_ready": not mine.mon.get("terastallized") and self.orb_full(mine),
+                  "tera_type": mine.mon.get("tera_type"), "tera_used": key in g.tera_used,
+                  "cheers": g.cheers.get(viewer, self.R.CHEERS)}
+        turns = [t for t in self.turns[-4:] if since is None or t["n"] > since]
+        return {"turn": self.turn, "turns_max": self.R.TURNS_PER_FLOOR, "deadline": self.deadline, "now": time.time(),
+                "over": self.over, "boss": boss, "seats": seats, "me": me,
+                "waiting": [s.name for s in self.waiting_for()],
+                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"]}
+                                                    for e in t["events"]]} for t in turns]}

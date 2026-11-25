@@ -1,4 +1,4 @@
-"""Raids (raids.py, views/raid_battle.py): groups (create, invite, join, pick, start with bots in the empty seats, one
+"""Raids (raids.py, raid_combat.py): groups (create, invite, join, pick, start with bots in the empty seats, one
 raid per window), the shared HP pool with Gen 9 multipliers, the bots' share, the turn limit, losing when everyone is
 out, the shield (damage x0.20 / x0.35 / x0.75, blocks status moves, breaks and stuns), the Tera Orb (3 charges), cheers
 and the boss's extra actions, the raid ball (floors 85%, the final boss always), the final boss's perfect IVs."""
@@ -15,7 +15,6 @@ from pokebot.movedata import make_move
 from pokebot.engine.ai import new_field
 from pokebot.engine.damage import calc_damage
 from pokebot.views import wild_battle as WB
-from pokebot.views.raid_battle import RaidBattleView, start_floor_battle
 
 async def render_file(self): return None
 WB.BattleView.render_file = render_file
@@ -73,22 +72,76 @@ except R.RaidError:
     pass
 print("groups ok")
 
-# ---- a floor: the shared pool --------------------------------------------------------------------------------------
-ctx1, ctx2 = Ctx(1, "Ash"), Ctx(2, "Misty")
-assert run(start_floor_battle(ctx1, 1))
-assert g.state == "floor" and g.pool_max == g.base_hp * 12                         # 4 stars: x12
-view = next(kw["view"] for _, kw in ctx1.sent if kw.get("view") is not None)
-assert view.opp["terastallized"] and view.opp["types"] == ["Electric"] and view.opp["current_hp"] == g.pool
-assert not view.mega_available() and not view.z_available() and not view.tera_available()
-labels = [i.label for i in view.children]
-assert any(l.startswith("Cheer: Go all-out") for l in labels) and "Catch" not in labels and "Pokemon" not in labels
-tackle = next(m for m in view.player["moves"] if m["slug"] == "tackle")
+# ---- a floor: ONE battle, the boss against the whole team (raid_combat.py) ---------------------------------------------
+from pokebot.raid_combat import CHOICE_TIME
+R.BOT_MONS = (65, 94)                                                                # the fakes' species
+c = run(g.open_floor(now=1000))
+for s_ in c.seats[:2]:                                                               # (the fakes only know Tackle)
+    s_.mon["moves"].append(make_move(slug="close-combat", name="Close Combat", power=120, type="Fighting"))
+assert g.state == "floor" and g.pool_max == g.base_hp * 12 and c.boss["current_hp"] == g.pool_max   # 4 stars: x12
+assert c.boss["terastallized"] and c.boss["types"] == ["Electric"]
+c.boss["max_hp"] = c.boss["current_hp"] = g.pool = g.pool_max = 60000              # (a sturdier boss for the tests below)
+assert [s.user_id for s in c.seats] == [1, 2, None, None] and all(s.mon["current_hp"] > 0 for s in c.seats)
+assert {s.mon.get("species", s.mon.get("name", "")).lower() for s in c.seats[2:]} <= {"alakazam", "gengar"}, [s.mon.get("species") for s in c.seats]             # the bots bring their own Pokemon
+c.choose(1, "tackle")
+assert not c.ready(now=1001) and [s.user_id for s in c.waiting_for()] == [2]
+for bad in (lambda: c.choose(3, "tackle"), lambda: c.choose(2, "hyper-beam")):
+    try:
+        bad(); raise AssertionError("refused")
+    except R.RaidError:
+        pass
+c.choose(2, "close-combat")
+assert c.ready(now=1002)
 pool0 = g.pool
-run(view.make_move_callback(tackle, view.turn)(FakeInteraction(view.owner)))
-assert g.pool < pool0 and g.turns[1] == 1 and g.charges[1] == 1
-assert any("raid partners attacked" in l for l in view.log), view.log                # the bots' share
-assert view.opp["current_hp"] == g.pool
-print("pool ok")
+random.seed(3)
+events = c.play_turn(now=1002)
+lines = [l for e in events for l in e["lines"]]
+assert g.pool < pool0 and c.boss["current_hp"] == g.pool and c.turn == 1, lines
+boss_name = c.boss["label"]
+assert sum(1 for l in lines if l.startswith(boss_name) and " used " in l) == 2, lines     # the boss moves twice
+assert any(l.startswith(c.seats[2].mon["label"]) for l in lines), lines                   # the bots fight too
+assert (g.charges[1] >= 1 or g.actions_done) and set(events[-1]["hp"]) == {"boss", "a0", "a1", "a2", "a3"}
+# the timer: whoever hasn't picked gets an automatic move
+c.choose(1, "tackle")
+assert not c.ready(now=1003) and c.ready(now=1002 + CHOICE_TIME)
+assert g.tick(now=1002 + CHOICE_TIME) and c.turn == 2
+print("shared battle ok")
+
+# ---- ally moves, spread moves, allies' abilities ----------------------------------------------------------------------
+hh = make_move(slug="helping-hand", name="Helping Hand", **{"class": "status"}, power=None, priority=5, pk_target="ally")
+pulse = make_move(slug="heal-pulse", name="Heal Pulse", **{"class": "status"}, power=None, pk_target="any")
+c.seats[0].mon["moves"].extend([hh, pulse])
+try:
+    c.choose(1, "helping-hand", target="a0"); raise AssertionError("Helping Hand needs a teammate")
+except R.RaidError:
+    pass
+c.seats[1].mon["current_hp"] = c.seats[1].mon["max_hp"] // 4
+c.choose(1, "heal-pulse", target="a1"); c.choose(2, "close-combat")
+low = c.seats[1].mon["current_hp"]
+events = c.play_turn(now=5000)
+lines = [l for e in events for l in e["lines"]]
+assert any("used Heal Pulse!" in l for l in lines) and (c.seats[1].mon["current_hp"] > low or c.seats[1].mon["current_hp"] == 0), lines
+c.choose(1, "helping-hand", target="a1"); c.choose(2, "close-combat")
+events = c.play_turn(now=6000)
+lines = [l for e in events for l in e["lines"]]
+assert any("is ready to help" in l for l in lines), lines
+hh_at = next(i for i, l in enumerate(lines) if "is ready to help" in l)
+assert all("Close Combat" not in l for l in lines[:hh_at]), lines                    # priority +5: before the rest
+# a spread move hits the whole team at x0.75
+eq = make_move(slug="earthquake", name="Earthquake", power=100, type="Ground", pk_target="all-other-pokemon")
+for s in c.seats:
+    s.mon["current_hp"] = s.mon["max_hp"]
+log = []
+c.do_boss({"move": eq, "target": "a0"}, log)
+assert sum(1 for s in c.seats if s.mon["current_hp"] < s.mon["max_hp"]) >= 3, log    # (a Ghost/Psychic doesn't care)
+a = run(build_pokemon("hariyama", level=50)); b = run(build_pokemon("hariyama", level=50)); d = run(build_pokemon("pikachu", level=50))
+f = new_field([a, b], d); f["raid_allies"] = [a, b]
+random.seed(9); single = calc_damage(d, a, eq, False, f)[0]
+f["spread"] = True
+random.seed(9); assert calc_damage(d, a, eq, False, f)[0] == int(single * 0.75) or abs(calc_damage(d, a, eq, False, f)[0] - single * 0.75) <= 2
+b["ability"] = "Friend Guard"
+random.seed(9); assert calc_damage(d, a, eq, False, f)[0] < single * 0.7
+print("ally moves ok")
 
 # ---- the shield: x0.20 without Tera, x0.35 Tera of another type, x0.75 Tera of the move's type -----------------------
 a = run(build_pokemon("hariyama", level=50)); d = run(build_pokemon("pikachu", level=50))
@@ -103,31 +156,74 @@ a.update(tera_type="Water")
 random.seed(5); assert calc_damage(a, d, cc, False, f)[0] < full
 print("shield damage ok")
 
-# the shield goes up at half the pool (4 stars), blocks status moves, breaks and stuns the boss
-g.pool = int(g.pool_max * 0.51)
-bots, happened = g.hit(1, int(g.pool_max * 0.02))
-assert "shield" in happened and g.shield and "action1" in happened, happened         # 75% passed too: extra action
-bots, happened = g.hit(1, g.shield_hp + 1)
-assert "shield_broke" in happened and not g.shield and g.skip == {1, 2}
+# the shield goes up at half HP (4 stars) with the extra action at 75%, blocks status moves, breaks and stuns the boss
+boss = c.boss
+boss["current_hp"] = int(boss["max_hp"] * 0.51)
+log = []
+c.after_action(c.seats[0], "move", {"move": cc}, boss["current_hp"] + int(boss["max_hp"] * 0.02), log)
+boss["current_hp"] -= int(boss["max_hp"] * 0.02); g.pool = boss["current_hp"]
+c.after_action(c.seats[0], "move", {"move": cc}, boss["current_hp"], log)
+assert g.shield and any("shield" in l for l in log) and g.actions_done >= 1, log
+growl = make_move(slug="growl", name="Growl", **{"class": "status"}, power=None, target="target")
+log = []
+c.do_move(c.seats[0], {"move": growl}, log)
+assert "blocked" in log[-1], log
+before = boss["current_hp"]; boss["current_hp"] -= g.shield_hp + 1
+log = []
+c.after_action(c.seats[0], "move", {"move": cc}, before, log)
+assert not g.shield and c.skip_turns == 1 and any("broke" in l for l in log), log
+c.choose(1, "tackle"); c.choose(2, "tackle")
+lines = [l for e in c.play_turn(now=7000) for l in e["lines"]]
+assert any("can't move this turn" in l for l in lines) and not any(l.startswith(boss["label"] + " used") for l in lines), lines
 print("shield ok")
 
 # ---- the Tera Orb, cheers ---------------------------------------------------------------------------------------------
-g.charges[1] = 3
+g.charges[1], g.charges[2] = 3, 0
 assert g.can_tera(1)
-g.cheer(1, "attack")
-assert g.cheers[1] == 2 and "cheer_attack" in g.pending[2]
+for s in c.seats:
+    s.mon["stat_stages"]["atk"] = 0
+c.choose(1, None, cheer="attack"); c.choose(2, "tackle", tera=True)
+assert c.choices["a1"]["tera"] is False                                               # Misty's orb isn't full
+c.play_turn(now=8000)
+assert g.cheers[1] == 2 and all(s.mon["stat_stages"]["atk"] >= 1 for s in c.seats if s.alive)
+c.choose(1, "tackle", tera=True); c.choose(2, "tackle")
+c.play_turn(now=9000)
+assert c.seats[0].mon["terastallized"] and 1 in g.tera_used
 print("orb and cheers ok")
 
-# ---- losing: everyone who fought is out --------------------------------------------------------------------------------
-g2_state = g.state
-g.started = {1}
-assert g.drop_out(1) is True and g.state == "failed"
-g.state = "floor"; g.out = set()
+# Leech Seed on the boss feeds the teammate who planted it
+for s_ in c.seats:
+    s_.mon["current_hp"] = s_.mon["max_hp"] // 2
+    s_.mon["seeded"] = False
+c.field["weather"] = None
+c.boss["seeded"], c.boss["seeded_by"] = True, "a1"
+hp = [s_.mon["current_hp"] for s_ in c.seats]
+log = []
+c.end_of_turn(log)
+assert c.seats[1].mon["current_hp"] > hp[1] and c.seats[0].mon["current_hp"] <= hp[0], log
+c.boss["seeded"] = False
+print("leech seed ok")
+
+# ---- leaving mid-floor: a bot takes the seat; losing: the whole team down ------------------------------------------------
+R.invite  # (Misty leaves and comes back below via the state)
+R.leave(2)
+assert c.seats[1].bot and c.seats[1].user_id is None and g.members == [1] and R.group_of(2) is None
+g.members.append(2); R.MEMBER_OF[2] = g.id; c.seats[1].user_id, c.seats[1].bot = 2, False; g.bots -= 1
+saved = [s.mon["current_hp"] for s in c.seats]
+for s in c.seats:
+    s.mon["current_hp"] = 0
+c.check_over()
+assert c.over == "failed" and g.state == "failed"
+for s, hp in zip(c.seats, saved):
+    s.mon["current_hp"] = max(1, hp)
+c.over, g.state = None, "floor"
 print("failure ok")
 
 # ---- clearing a floor and the raid ball ---------------------------------------------------------------------------
-g.pool = 1; g.state = "floor"; g.hit(2, 5)
-assert g.state == "cleared"
+c.boss["current_hp"] = 1; g.pool = 1
+c.choose(1, "close-combat"); c.choose(2, "close-combat")
+c.play_turn(now=10000)
+assert c.over == "cleared" and g.state == "cleared" and g.pool == 0
 assert len(g.drops[1]) == 1 and len(g.drops[2]) == 1 and "(Common)" in g.drops[1][0], g.drops   # floor 1: a common
 from pokebot import loot as L
 assert L.SOURCES["raid_legendary"][1] == {"epic": 40, "legendary": 60} and L.SOURCES["wild"][0] == 0.33
