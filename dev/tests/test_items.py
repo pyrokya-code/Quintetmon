@@ -140,4 +140,7 @@ p = mon(); p["held_item"] = "leppa-berry"; m = p["moves"][0]; p["pp"][m["slug"]]
 spend_pp(p, m); assert p["pp"][m["slug"]] == 10 and p["held_item"] is None
 print("berries ok")
 
+# Moongeist Beam / Sunsteel Strike / Photon Geyser ignore the target's ability (MOVE_FIXES, also on cached moves)
+from pokebot.api import _with_fixes
+assert _with_fixes("moongeist-beam", {"slug": "moongeist-beam"})["ignores_abilities"]
 print("ITEM TESTS PASSED")
