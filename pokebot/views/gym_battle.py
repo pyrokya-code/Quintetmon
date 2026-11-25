@@ -16,10 +16,10 @@ from pokebot.views.boss_battle import BossBattleView
 @resumable("gym")
 class GymBattleView(BossBattleView):
     FOOTER_LABEL, SIDE_NAME = "Leader", "the leader's"
-    PERSIST = BossBattleView.PERSIST + ("rematch",)
+    PERSIST = BossBattleView.PERSIST + ("rematch", "test")
 
-    def __init__(self, owner, party, team, gym_key, rematch=False, route_name=None):
-        self.rematch = rematch
+    def __init__(self, owner, party, team, gym_key, rematch=False, route_name=None, test=False):
+        self.rematch, self.test = rematch, test         # test: a developer's testgym, no rewards
         super().__init__(owner, party, team, gym_key, None, route_name=route_name)
 
     @property
@@ -28,11 +28,14 @@ class GymBattleView(BossBattleView):
 
     def author_text(self):
         gym = self.boss
-        return f"{'Rematch: ' if self.rematch else ''}Gym Leader {gym['name']} ({gym['type']})"
+        return f"{'Test: ' if getattr(self, 'test', False) else ''}{'Rematch: ' if self.rematch else ''}Gym Leader {gym['name']} ({gym['type']})"
 
     def pay_victory(self, log):
         self.over, self.won = True, True
         gym = self.boss
+        if getattr(self, "test", False):
+            log.append(f"You beat {gym['name']} in a test battle (no rewards).")
+            return
         if self.rematch:
             coins = rematch_rewards(self.boss_key)
             with db() as conn:

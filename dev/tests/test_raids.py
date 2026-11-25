@@ -349,4 +349,35 @@ for bad in (lambda: run(R.create(4, "Gary", now=w0 + 51 * 60)), lambda: R.queue_
 R.QUEUE[4] = {"name": "Gary", "mon": 1, "since": w0, "seen": w0}
 assert run(R.match_queue(w0 + 51 * 60)) == [] and not R.QUEUE                   # closing empties the queue
 print("open window ok")
+
+# ---- developers: a test raid (closed window, already ran: still fine; nothing spent, nothing given) and spawnraid -----
+async def fake_make(window, rng=None, previous=None, stars=None):
+    return {**RAID, "window": window, "stars": stars or 3}
+R.make_raid = fake_make
+R.GROUPS.clear(); R.MEMBER_OF.clear(); R.QUEUE.clear()
+closed = w0 + 51 * 60
+with db() as c:
+    c.execute("DELETE FROM raid_runs WHERE user_id = 5")
+    c.execute("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, 4)", (R.raid_window(closed),))
+tg = run(R.create(4, "Gary", now=closed, test_stars=5))
+assert tg.test and tg.raid["stars"] == 5 and tg.json(4)["test"]
+R.invite(4, 5); R.join(5, "Erika", tg.id)                                        # joining a test raid: any time too
+R.pick(4, 1); R.pick(5, 1); R.start(4, now=closed)
+with db() as c:
+    assert not c.execute("SELECT 1 FROM raid_runs WHERE user_id = 5").fetchone()    # nobody's raid spent
+tg.state = "floor"; tg.floor_drops()
+assert not tg.drops                                                                 # no items
+tg.state, tg.floor, tg.thrown = "cleared", 3, {}
+with db() as c: before = c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 4").fetchone()[0]
+caught, name = run(R.throw(4, rng=Lucky()))
+with db() as c: after = c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 4").fetchone()[0]
+assert caught and "test" in name and after == before                               # no Pokemon given
+R.disband(tg)
+# spawnraid: a new roll for this window, open from now, everyone's run forgotten
+raid = run(R.spawn_raid(2, now=closed))
+assert raid["stars"] == 2 and R.is_open(closed + 60) and R.closes_at(closed) == closed + R.RAID_OPEN
+with db() as c:
+    assert not c.execute("SELECT 1 FROM raid_runs WHERE window = ?", (R.raid_window(closed),)).fetchone()
+R.OPEN_UNTIL[0] = 0
+print("dev raids ok")
 print("RAID TESTS PASSED")

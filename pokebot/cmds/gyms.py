@@ -26,9 +26,9 @@ TYPE_COLORS = {"Rock": 0xB8A038, "Water": 0x6890F0, "Electric": 0xF8D030, "Grass
 class GymView(PreviewFightView):
     FOREIGN = "Use `!gym` to challenge a leader yourself."
 
-    def __init__(self, user_id, key, rematch, slot=None):
+    def __init__(self, user_id, key, rematch, slot=None, test=False):
         super().__init__(user_id, slot)
-        self.key, self.rematch, self.previous = key, rematch, None
+        self.key, self.rematch, self.previous, self.test = key, rematch, None, test
         self.COLOR = discord.Color(TYPE_COLORS.get(GYMS[key]["type"], 0x888888))
 
     @property
@@ -39,9 +39,11 @@ class GymView(PreviewFightView):
         return self.gym["name"]
 
     def title(self):
-        return f"{'Rematch: ' if self.rematch else ''}Gym Leader {self.gym['name']}"
+        return f"{'Test: ' if self.test else ''}{'Rematch: ' if self.rematch else ''}Gym Leader {self.gym['name']}"
 
     def preview_text(self):
+        if self.test:
+            return ("Test battle: choose your lead below. No badge, coins or items, and no rematch is used.")
         if self.rematch:
             return ("Team preview: choose your lead below. The leader has already picked its own (it can't see yours). "
                     "Today's rematch is used once you choose.")
@@ -49,6 +51,8 @@ class GymView(PreviewFightView):
                 f"Win to earn the {self.gym['badge']}.")
 
     def blocked(self):
+        if self.test:
+            return None
         if self.rematch and self.previous is None and rematch_ready_at(self.user_id, self.key) > time.time():
             return f"You already fought today's rematch against {self.gym['name']}."
         return None
@@ -57,7 +61,7 @@ class GymView(PreviewFightView):
         return await build_gym_team(self.key, self.rematch)
 
     def claim(self):
-        if not self.rematch:
+        if not self.rematch or self.test:
             return True
         previous = claim_rematch(self.user_id, self.key)
         if previous is False:
@@ -74,7 +78,7 @@ class GymView(PreviewFightView):
 
     def make_view(self, owner, party, team, route_name=None):
         cap_party(party, gym_level(self.key, self.rematch))        # the challenger fights at the leader's level at most
-        return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name)
+        return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name, test=self.test)
 
 
 def registered(user_id):

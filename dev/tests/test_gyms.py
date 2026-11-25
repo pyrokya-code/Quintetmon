@@ -190,4 +190,21 @@ class WCtx(Ctx):
 run(WB.start_wild_battle(WCtx(), {"name": "x"}))
 assert seen["ceiling"] == 64 and seen["weights"] == G.rarity_weights(1), seen
 WB.ACTIVE_BATTLES.discard(60)
+
+# ---- !testgym (developers): the same battle, no rewards, no rematch used ----
+from pokebot.bot import bot as BOT
+with db() as c: coins_before = c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"]
+ready_before = G.rematch_ready_at(60, "brock")
+ctx = Ctx(); run(BOT.get_command("testgym").callback(ctx, "brock", "rematch"))
+view = ctx.sent[0][1]["view"]
+assert view.test and view.rematch and ctx.sent[0][1]["embed"].title == "Test: Rematch: Gym Leader Brock"
+run(view.fight(Inter())); run(view.choose_lead(Inter(["1"])))
+battle = started[-1]["view"]
+assert battle.test and battle.author_text().startswith("Test: ")
+log = []; battle.pay_victory(log)
+assert log == ["You beat Brock in a test battle (no rewards)."], log
+with db() as c: assert c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == coins_before
+assert G.rematch_ready_at(60, "brock") == ready_before                               # no rematch used
+ctx = Ctx(); run(BOT.get_command("testgym").callback(ctx, "nobody")); assert ctx.sent[0][0].startswith("Usage")
+print("testgym ok")
 print("GYM TESTS PASSED")

@@ -41,6 +41,9 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!devcoins <amount>` - add (or remove) coins
 `!devlevel <party slot> <level>` - set a party Pokemon's level
 `!devbattle <pokemon> [level]` - a wild battle against that Pokemon
+`!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
+`!testraid [stars]` - a raid group of your own without rewards (any time; nobody's raid spent)
+`!spawnraid [stars]` - a new raid for this window right now, open 50 minutes, everyone can do it again
 **Bosses, legendaries, ranked**
 `!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
 `!resetboss` - give back the try against the current boss
@@ -57,7 +60,8 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 
 def split_target(ctx, args):
     """(target member/user, args without mentions): the first @mention, or the author."""
-    target = ctx.message.mentions[0] if getattr(ctx.message, "mentions", None) else ctx.author
+    mentions = getattr(getattr(ctx, "message", None), "mentions", None)
+    target = mentions[0] if mentions else ctx.author
     return target, [a for a in args if not MENTION.match(a)]
 
 
@@ -214,6 +218,58 @@ async def devbattle(ctx, *args):
     level = max(1, min(100, int(args[1]))) if len(args) > 1 and args[1].isdigit() else 50
     await start_wild_battle(ctx, {"name": "Dev Battle"}, None,
                             opp_factory=lambda: build_pokemon(species, level=level))
+
+
+@dev_command("testgym")
+async def testgym(ctx, *args):
+    """`!testgym <leader> [rematch]`: that gym battle as a test - no badge, coins or items, no rematch used."""
+    from pokebot.cmds.gyms import GymView
+    from pokebot.gyms import GYMS, find_gym, gym_level, ready
+    _, args = split_target(ctx, args)
+    key = find_gym(args[0]) if args else None
+    if key is None:
+        await ctx.send("Usage: `!testgym <leader> [rematch]` (leaders: " + ", ".join(g["name"] for g in GYMS.values()) + ").")
+        return
+    rematch = any(normalize_name(a) in ("rematch", "r", "revancha") for a in args[1:])
+    if not ready(key, rematch):
+        await ctx.send(f"{GYMS[key]['name']}'s {'rematch ' if rematch else ''}team isn't ready yet.")
+        return
+    g = GYMS[key]
+    embed = discord.Embed(title=f"Test: {'Rematch: ' if rematch else ''}Gym Leader {g['name']}",
+                          description=f"{g['type']} type, level {gym_level(key, rematch)} team. A test battle: no badge, "
+                                      "coins or items, and no rematch is used.")
+    await ctx.send(embed=embed, view=GymView(ctx.author.id, key, rematch, None, test=True))
+
+
+@dev_command("testraid")
+async def testraid(ctx, *args):
+    """`!testraid [stars]`: a test raid group of your own (a fresh roll, any time; no rewards, your raid not spent)."""
+    from pokebot import raids as R
+    _, args = split_target(ctx, args)
+    stars = int(args[0]) if args and args[0].isdigit() and int(args[0]) in R.HP_MULT else 0
+    try:
+        g = await R.create(ctx.author.id, ctx.author.display_name, test_stars=stars)
+    except R.RaidError as e:
+        await ctx.send(str(e))
+        return
+    await ctx.send(f"Test raid ({g.raid['stars']} stars, {len(g.raid['floors'])} floors) ready: open the Raid tab, pick "
+                   "your Pokemon, invite whoever you like and start. No items or Pokemon are given, and nobody's raid "
+                   "for this window is spent.")
+
+
+@dev_command("spawnraid")
+async def spawnraid(ctx, *args):
+    """`!spawnraid [stars]`: a new raid for this window right now (open for 50 minutes; everyone can do it again)."""
+    from pokebot import raids as R
+    _, args = split_target(ctx, args)
+    stars = int(args[0]) if args and args[0].isdigit() and int(args[0]) in R.HP_MULT else None
+    try:
+        raid = await R.spawn_raid(stars)
+    except R.RaidError as e:
+        await ctx.send(str(e))
+        return
+    await ctx.send(f"A new {raid['stars']}-star raid is up ({len(raid['floors'])} floors), open until "
+                   f"<t:{int(R.OPEN_UNTIL[0])}:t>. Everyone can do it, even if they already did this window's.")
 
 
 # ---------------------------------------------------------------------------------------------- bosses, legendaries, ranked

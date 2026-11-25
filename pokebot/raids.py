@@ -82,13 +82,16 @@ def raid_window(now=None):
 RAID_OPEN = 50 * 60              # a raid can be started only in the first 50 minutes of its window (everyone at once)
 
 
+OPEN_UNTIL = [0]                 # a developer's spawnraid opens the raid until then (in memory: a restart forgets it)
+
+
 def is_open(now=None):
     now = time.time() if now is None else now
-    return now - raid_window(now) * RAID_INTERVAL < RAID_OPEN
+    return now - raid_window(now) * RAID_INTERVAL < RAID_OPEN or now < OPEN_UNTIL[0]
 
 
 def closes_at(now=None):
-    return raid_window(now) * RAID_INTERVAL + RAID_OPEN
+    return max(raid_window(now) * RAID_INTERVAL + RAID_OPEN, OPEN_UNTIL[0])
 
 
 def opens_at(now=None):
@@ -138,10 +141,10 @@ def roll_stars(previous=None, rng=random):
     return rng.choices(list(pool), weights=list(pool.values()))[0]
 
 
-async def make_raid(window, rng=random, previous=None):
+async def make_raid(window, rng=random, previous=None, stars=None):
     """Rolls a window's raid: {"window", "stars", "floors": [{"dex", "tier", "level", "tera"}]}. `previous`: the stars
-    of the raid before it (for the bad-luck protection)."""
-    stars = roll_stars(previous, rng)
+    of the raid before it (for the bad-luck protection); `stars`: these stars instead (developers)."""
+    stars = stars if stars in HP_MULT else roll_stars(previous, rng)
     floors = []
     for i, tier in enumerate(TIERS[:stars]):
         dex = await _species_of_tier(tier, rng)
@@ -203,6 +206,7 @@ class Group:
         self.actions_done = 0                       # BOSS_ACTIONS reached so far on this floor
         self.created = time.time()
         self.lock = asyncio.Lock()
+        self.test = False                           # a developer's test raid (testraid): no rewards, the window not spent
 
     # -- the floor
     @property
@@ -266,6 +270,8 @@ class Group:
         """A cleared floor: an item for every trainer of the group, its rarity by the floor Pokemon's (loot.py,
         "raid_<tier>")."""
         from pokebot import loot
+        if self.test:                                # a test raid: no items
+            return
         floor = self.floor_info
         for uid in self.members:
             drop = loot.roll(uid, f"raid_{floor['tier']}")
@@ -288,7 +294,8 @@ class Group:
                 "caught": self.caught.get(viewer, []), "drops": self.drops.get(viewer, []), "my_pick": self.picks.get(viewer),
                 "thrown": viewer in self.thrown, "invited": [str(u) for u in self.invited],
                 "charges": self.charges.get(viewer, 0), "tera_charges": TERA_CHARGES, "tera_used": viewer in self.tera_used,
-                "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield, "stars": self.raid["stars"]}
+                "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield, "stars": self.raid["stars"],
+                "test": self.test}
 
 
 def group_of(user_id):
@@ -317,17 +324,25 @@ def disband(group):
             MEMBER_OF.pop(uid, None)
 
 
-async def create(user_id, name, now=None):
+async def create(user_id, name, now=None, test_stars=None):
+    """A group led by this trainer. `test_stars` (developers, testraid): a test raid of a fresh roll with those stars
+    (or random) - open any time, the window's raid not spent, no rewards."""
     cleanup(now)
-    _need_open(now)
+    test = test_stars is not None
+    if not test:
+        _need_open(now)
     if group_of(user_id):
         raise RaidError("You're already in a raid group.")
-    raid = await current_raid(now)
+    if test:
+        raid = await make_raid(raid_window(now), stars=test_stars or None)
+    else:
+        raid = await current_raid(now)
     if not raid["floors"]:
         raise RaidError("This raid isn't ready, try again in a moment.")
-    if ran_this_window(user_id, raid["window"]):
+    if not test and ran_this_window(user_id, raid["window"]):
         raise RaidError("You already did this raid. A new one opens every 3 hours.")
     g = Group(user_id, name, raid)
+    g.test = test
     GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
     return g
 
@@ -345,15 +360,16 @@ def invite(leader_id, target_id):
 
 
 def join(user_id, name, group_id):
-    _need_open()
     g = GROUPS.get(group_id)
+    if not (g and g.test):
+        _need_open()
     if not g or user_id not in g.invited or g.state != "lobby":
         raise RaidError("That invitation is gone.")
     if group_of(user_id):
         raise RaidError("You're already in a raid group.")
     if len(g.members) >= GROUP_SIZE:
         raise RaidError("The group is full.")
-    if ran_this_window(user_id, g.window):
+    if not g.test and ran_this_window(user_id, g.window):
         raise RaidError("You already did this raid. A new one opens every 3 hours.")
     g.invited.discard(user_id)
     g.members.append(user_id)
@@ -407,15 +423,17 @@ def start(leader_id, now=None):
     g = group_of(leader_id)
     if not g or g.leader != leader_id or g.state != "lobby":
         raise RaidError("Only the leader can start, from the lobby.")
-    _need_open(now)
+    if not g.test:
+        _need_open(now)
     missing = [g.names[u] for u in g.members if u not in g.picks]
     if missing:
         raise RaidError(f"Waiting for a Pokemon from: {', '.join(missing)}.")
     g.bots = GROUP_SIZE - len(g.members)
     g.invited.clear()
-    with db() as conn:
-        for uid in g.members:
-            conn.execute("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, ?)", (g.window, uid))
+    if not g.test:                                   # a test raid doesn't spend the window's
+        with db() as conn:
+            for uid in g.members:
+                conn.execute("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, ?)", (g.window, uid))
     g.state = "ready"
     return g
 
@@ -496,6 +514,25 @@ async def match_queue(now=None):
 
 
 # ---- building the floor's Pokemon -------------------------------------------------------------------------------
+async def spawn_raid(stars=None, now=None):
+    """Developers: a new raid for this window, right now - rolled again (with `stars` if given), everyone's run of this
+    window forgotten, and open for RAID_OPEN from now. Returns the raid."""
+    now = time.time() if now is None else now
+    window = raid_window(now)
+    raid = await make_raid(window, stars=stars)
+    if not raid["floors"]:
+        raise RaidError("Couldn't roll a raid right now, try again in a moment.")
+    with db() as conn:
+        conn.execute("INSERT INTO raid_windows (window, data) VALUES (?, ?) ON CONFLICT(window) DO UPDATE SET data = excluded.data",
+                     (window, json.dumps(raid)))
+        conn.execute("DELETE FROM raid_runs WHERE window = ?", (window,))
+    OPEN_UNTIL[0] = now + RAID_OPEN
+    for g in list(GROUPS.values()):                  # lobbies of the old roll start over
+        if g.state == "lobby" and not g.test and g.window == window:
+            disband(g)
+    return raid
+
+
 async def build_floor_boss(floor):
     """The floor's Pokemon for one trainer's battle (Terastallized; its HP is replaced by the shared pool)."""
     from pokebot.builder import attach_forms, build_pokemon
@@ -520,6 +557,8 @@ async def throw(user_id, now=None, rng=random):
     name = base.get("species") or base.get("name") or str(floor["dex"])
     caught = rng.random() < (FINAL_CATCH if g.final else FLOOR_CATCH)
     g.thrown[user_id] = caught
+    if caught and g.test:                            # a test raid: the throw shows, nothing is given
+        return caught, species_label(name) + " (test: not kept)"
     if caught:
         ability = None
         hidden = base.get("hidden_abilities") or []
