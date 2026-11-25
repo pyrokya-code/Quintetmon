@@ -209,7 +209,7 @@ ctx = Ctx(); run(BOT.get_command("testgym").callback(ctx, "nobody")); assert ctx
 print("testgym ok")
 # ---- the Elite Four: all 8 badges, then in order; beating the Champion: level 100 and rarer encounters ----
 assert G.ELITE_KEYS == ["lorelei", "bruno", "agatha", "lance", "blue"] and len(G.GYM_KEYS) == 8
-assert all(G.ready(k) and not G.ready(k, rematch=True) for k in G.ELITE_KEYS)
+assert all(G.ready(k) for k in G.ELITE_KEYS) and G.ready("lorelei", rematch=True)
 assert [G.GYMS[k]["type"] for k in G.ELITE_KEYS] == ["Ice", "Fighting", "Ghost", "Dragon", "Mixed"]
 assert G.find_gym("hielo") == "lorelei" and G.find_gym("lance") == "lance" and G.title_of("blue") == "Champion"
 assert G.locked_reason(61, "brock") is None and "8 Kanto badges" in G.locked_reason(61, "lorelei", set())
@@ -225,7 +225,10 @@ with db() as c:
 for k in G.GYM_KEYS + ["lorelei"]:
     G.give_badge(62, k)
 assert G.badge_count(62) == 8 and G.progress(62) == (8, False)
-assert "lorelei" not in G.rematches_of(62)                          # its rematch team isn't pasted yet: no rematch
+saved, G.GYMS["lorelei"]["rematch_team"] = G.GYMS["lorelei"]["rematch_team"], ""
+assert "lorelei" not in G.rematches_of(62)                          # a rematch team not pasted yet: no rematch
+G.GYMS["lorelei"]["rematch_team"] = saved
+assert G.rematches_of(62)["lorelei"] == 0
 for k in G.ELITE_KEYS:
     G.give_badge(62, k)
 assert G.progress(62) == (8, True)
