@@ -39,9 +39,6 @@ FORMS = {
     "zygarde": {"dex": 718, "forms": {"10": _f("zygarde-10", "10%"), "complete": _f("zygarde-complete", "Complete")}},
     "deoxys": {"dex": 386, "forms": {"attack": _f("deoxys-attack", "Attack"), "defense": _f("deoxys-defense", "Defense"),
                                      "speed": _f("deoxys-speed", "Speed")}},
-    "ogerpon": {"dex": 1017, "forms": {"wellspring": _f("ogerpon-wellspring-mask", "Wellspring Mask"),
-                                       "hearthflame": _f("ogerpon-hearthflame-mask", "Hearthflame Mask"),
-                                       "cornerstone": _f("ogerpon-cornerstone-mask", "Cornerstone Mask")}},
     # fusions: the trainer must own the Pokemon it fuses with
     "kyurem": {"dex": 646, "forms": {"black": _f("kyurem-black", "Black", (644, "Zekrom")),
                                      "white": _f("kyurem-white", "White", (643, "Reshiram"))}},
@@ -50,6 +47,11 @@ FORMS = {
     "necrozma": {"dex": 800, "forms": {"dusk": _f("necrozma-dusk", "Dusk Mane", (791, "Solgaleo")),
                                        "dawn": _f("necrozma-dawn", "Dawn Wings", (792, "Lunala"))}},
 }
+
+
+# forms that follow the held item (builder.held_item_form), not `!form`
+HELD_ITEM_FORMS = {"ogerpon": "Ogerpon's form follows the mask it holds: give it a Wellspring, Hearthflame or Cornerstone Mask.",
+                   "arceus": "Arceus' form follows the plate it holds (Multitype)."}
 
 
 def species_forms(species):
@@ -84,6 +86,8 @@ def plan_form_change(species, current, wanted, owned_dex):
     `owned_dex` the set of Pokedex numbers the trainer owns. Returns (ok, message, target) - target None = back to normal."""
     forms = species_forms(species)
     name = species_label(species)
+    if normalize_name(species) in HELD_ITEM_FORMS:
+        return False, HELD_ITEM_FORMS[normalize_name(species)], None
     if not forms:
         return False, f"{name} has no other forms.", None
     key = normalize_name(wanted) if wanted else None

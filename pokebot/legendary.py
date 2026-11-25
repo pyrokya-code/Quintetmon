@@ -61,7 +61,7 @@ def set_legend_status(user_id, window, new, expected):
 
 
 async def build_legend(pokemon_id):
-    return await build_pokemon(pokemon_id, level=LEGENDARY_LEVEL, shiny=random.randint(1, SHINY_ODDS) == 1)
+    return await build_pokemon(pokemon_id, level=LEGENDARY_LEVEL, shiny=random.randint(1, SHINY_ODDS) == 1, wild=True)
 
 
 class LegendaryView(LocalizedView):

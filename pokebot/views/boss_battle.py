@@ -26,7 +26,7 @@ from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
 from pokebot.engine.restrictions import apply_hazards, is_locked_in
 from pokebot.engine.turn import resume_turn
 from pokebot import loot
-from pokebot.views.wild_battle import BattleView
+from pokebot.views.wild_battle import BattleView, mark_rivals
 
 
 @resumable("boss")
@@ -40,6 +40,7 @@ class BossBattleView(BattleView):
         super().__init__(owner, party, team[0], route_name=route_name)
         for p in team:
             p["side"] = "opp"
+        mark_rivals(party, team)
         self.field["parties"]["opp"] = list(team)
         self.field["trainer"] = True                     # the opponent switches like a trainer (no fleeing)
         self.field["names"] = {"player": "your", "opp": self.SIDE_NAME}

@@ -77,6 +77,15 @@ class MenuPanel(LocalizedView):
 NO_DROP_ROUTES = ("Legendary Encounter", "Dev Battle")      # legendaries (and the developer's test battles) drop nothing
 
 
+def mark_rivals(party, rivals):
+    """A rival Pokemon named like one of the trainer's ("Calyrex" vs "Calyrex") is "Calyrex (rival)" in the log, so
+    every line (and the battle screen, which follows the names) tells them apart, as PvP does."""
+    mine = {p.get("label") for p in party}
+    for r in rivals:
+        if r.get("label") in mine and not str(r["label"]).endswith(" (rival)"):
+            r["label"] = f"{r['label']} (rival)"
+
+
 @resumable("wild")
 class BattleView(LocalizedView):
     """Public battle message. The four moves are buttons right on the message (with their PP), next to Pokemon / Catch /
@@ -95,6 +104,7 @@ class BattleView(LocalizedView):
         for p in party:
             p["side"] = "player"
         opp["side"] = "opp"            # previously both sides were "player" and shared hazards/screens
+        mark_rivals(party, [opp])
         self.field = new_field(party, opp)
         self.active = 0
         self.log = []

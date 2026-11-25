@@ -32,12 +32,12 @@ const TEXT = {
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
     rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
-    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. Los 4 pelean juntos contra el jefe, que ataca 2 veces por turno; {turns} turnos por piso. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
+    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. Los 4 pelean juntos contra el jefe, que ataca 2 veces por turno; {turns} turnos por piso. Un Pokémon debilitado vuelve curado al segundo turno, pero cada caída cuesta un turno. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
     rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
     rbTurn: "Turno", rbWaitFor: "Esperando a", rbAllIn: "¡Todos eligieron!", rbYouPicked: "Elegiste", rbChange: "Cambiar",
-    rbTera: "Teracristalizar", rbWho: "¿A quién?", rbFoe: "Al rival", rbFainted: "Tu Pokémon se debilitó: tu equipo sigue peleando.",
+    rbTera: "Teracristalizar", rbWho: "¿A quién?", rbFoe: "Al rival", rbFainted: "Tu Pokémon se debilitó y cuesta un turno: tu equipo sigue peleando,",
     rbAuto: "Si se acaba el tiempo, se elige un movimiento solo.", rbCheerAtk: "¡A por todas!", rbCheerDef: "¡Aguanten!", rbCheerHeal: "¡A curarse!",
-    rbYou: "vos", rbThinking: "eligiendo…", rbReady: "listo",
+    rbYou: "vos", rbThinking: "eligiendo…", rbReady: "listo", rbBackIn: "vuelve en {n} turno(s)", rbMega: "Megaevolucionar", rbTarget: "Objetivo",
     mons: "Pokémon", player: "Jugador",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas, bolas y un ítem. Las dos: otro ítem extra y un día más de racha.", msPerk: "Mientras la misión está activa, esa especie es más fácil de atrapar y tiene más chance de salir shiny.",
     msStreak: "Racha diaria", msStreakDays: "días seguidos", msStreakToday: "¡Hoy ya sumaste!", msStreakTodo: "Completá las dos diarias hoy para sumar.", msStreakHint: "Premios extra en los días 3 (más chance de raro), 5 (un raro seguro) y 7 (un épico seguro). Si te salteás un día, vuelve a empezar.",
@@ -86,7 +86,7 @@ const TEXT = {
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
-    fight: "Combatir", quick: "Combate rápido", quickDesc: "Un salvaje cualquiera del Área Silvestre.",
+    fight: "Combatir",
     training: "Entrenamiento",
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerIv: "Bajar IV", lowerEvs: "Editar EVs",
     lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
@@ -118,12 +118,12 @@ const TEXT = {
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
     rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
-    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. All 4 fight the boss together, and it attacks twice per turn; {turns} turns per floor. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
+    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. All 4 fight the boss together, and it attacks twice per turn; {turns} turns per floor. A fainted Pokémon comes back healed two turns later, but each faint costs a turn. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
     rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
     rbTurn: "Turn", rbWaitFor: "Waiting for", rbAllIn: "Everyone picked!", rbYouPicked: "You picked", rbChange: "Change",
-    rbTera: "Terastallize", rbWho: "Who?", rbFoe: "The foe", rbFainted: "Your Pokémon fainted: your team fights on.",
+    rbTera: "Terastallize", rbWho: "Who?", rbFoe: "The foe", rbFainted: "Your Pokémon fainted, costing a turn: your team fights on,",
     rbAuto: "If time runs out, a move is picked for you.", rbCheerAtk: "Go all-out!", rbCheerDef: "Hang tough!", rbCheerHeal: "Heal up!",
-    rbYou: "you", rbThinking: "choosing…", rbReady: "ready",
+    rbYou: "you", rbThinking: "choosing…", rbReady: "ready", rbBackIn: "back in {n} turn(s)", rbMega: "Mega Evolve", rbTarget: "Target",
     mons: "Pokémon", player: "Player",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins, balls and an item. Both: one more item and one more day of streak.", msPerk: "While the mission is open, that species is easier to catch and likelier to be shiny.",
     msStreak: "Daily streak", msStreakDays: "days in a row", msStreakToday: "Today already counts!", msStreakTodo: "Finish both dailies today to keep it going.", msStreakHint: "Extra rewards on days 3 (better odds of a rare), 5 (a rare for sure) and 7 (an epic for sure). Miss a day and it starts over.",
@@ -172,7 +172,7 @@ const TEXT = {
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
-    fight: "Battle", quick: "Quick battle", quickDesc: "Any wild Pokémon from the Wild Area.",
+    fight: "Battle",
     training: "Training",
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerIv: "Lower IV", lowerEvs: "Edit EVs",
     lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
@@ -437,7 +437,6 @@ function rbTags(m) {
 
 function rbSeatHtml(s) {
   const m = s.mon;
-  const mark = s.out ? "" : s.bot ? "🤖" : s.picked ? `✓ ${t("rbReady")}` : `… ${t("rbThinking")}`;
   return `<div class="rb-seat ${s.me ? "me" : ""} ${s.out ? "out" : ""}" data-seat="${s.key}">
     <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
     ${sprite(m.sprite, "rb-spr")}
@@ -445,7 +444,13 @@ function rbSeatHtml(s) {
     <div data-bar="${s.key}">${rbBar(m.pct)}</div>
     <div class="rb-hpt dim" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
     <div data-tags="${s.key}">${rbTags(m)}</div>
-    <div class="rb-mark dim" data-mark="${s.key}">${mark}</div></div>`;
+    <div class="rb-mark dim" data-mark="${s.key}">${rbMark(s)}</div></div>`;
+}
+
+// under each teammate: picked / choosing / a bot / when a fainted one comes back
+function rbMark(s) {
+  if (s.out) return s.back_in ? `💫 ${t("rbBackIn").replace("{n}", s.back_in)}` : "";
+  return s.bot ? "🤖" : s.picked ? `✓ ${t("rbReady")}` : `… ${t("rbThinking")}`;
 }
 
 function rbBossHtml(b) {
@@ -463,50 +468,67 @@ function rbBossHtml(b) {
 function rbControlsHtml(b, g) {
   const me = b.me;
   if (!me || b.over) return "";
-  if (!me.alive) return `<div class="muted">${t("rbFainted")}</div>`;
+  if (!me.alive) return `<div class="muted">${t("rbFainted")}${me.back_in ? ` ${t("rbBackIn").replace("{n}", me.back_in)}` : ""}</div>`;
   const waiting = b.waiting.length ? `${t("rbWaitFor")}: ${b.waiting.map(esc).join(", ")}` : t("rbAllIn");
   if (me.picked && RB.picking !== "change") {
     const what = me.picked.cheer ? t({ attack: "rbCheerAtk", defense: "rbCheerDef", heal: "rbCheerHeal" }[me.picked.cheer])
-      : `${esc(me.picked.move)}${me.picked.tera ? ` + ${t("rbTera")}` : ""}`;
+      : `${esc(me.picked.move)}${me.picked.z ? " (Z)" : ""}${me.picked.mega ? ` + ${t("rbMega")}` : ""}${me.picked.tera ? ` + ${t("rbTera")}` : ""}${
+        me.picked.target ? ` → ${esc((b.seats.find((x) => x.key === me.picked.target) || { mon: { name: "?" } }).mon.name)}` : ""}`;
     return `<div class="row"><span>✓ ${t("rbYouPicked")}: <b>${what}</b></span><button class="btn" id="rb-change">${t("rbChange")}</button></div>
       <div class="dim" style="font-size:13px;margin-top:6px">${waiting}</div>`;
   }
   if (RB.picking && RB.picking.move) {                // who gets the ally move
     const mv = RB.picking.move;
-    const seats = b.seats.filter((s) => !s.out && (mv.target !== "ally" || !s.me) && (mv.target !== "foe_or_ally" || !s.me));
+    const seats = b.seats.filter((s) => !s.out && (mv.target !== "ally" || !s.me));
     return `<div class="m" style="font-size:15px">${esc(mv.name)} · ${t("rbWho")}</div><div class="row">
-      ${mv.target === "foe_or_ally" ? `<button class="btn" data-rbt="">${t("rbFoe")}</button>` : ""}
       ${seats.map((s) => `<button class="btn" data-rbt="${s.key}">${esc(s.mon.name)} <span class="dim">(${esc(s.name)})</span></button>`).join("")}
       <button class="btn ds-danger" id="rb-cancel">✕</button></div>`;
   }
-  const moves = me.moves.map((m, i) => `<button class="move pick rb-move" data-rbm="${i}" ${m.ok ? "" : "disabled"}
-      style="border-left-color:${TYPE_COLORS[m.type] || "#777"}"><b>${esc(m.name)}</b>
-      <span class="dim" style="font-size:12px">${esc(m.type || "")}${m.power ? ` · ${m.power}` : ""} · PP ${m.pp}/${m.max_pp}${m.target ? " · 🤝" : ""}</span></button>`).join("");
+  const zOn = RB.z && me.z_ready;
+  const moves = me.moves.map((m, i) => `<button class="move pick rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"}
+      style="border-left-color:${TYPE_COLORS[m.type] || "#777"}"><b>${esc(zOn && m.z ? m.z : m.name)}</b>
+      <span class="dim" style="font-size:12px">${esc(m.type || "")}${m.power ? ` · ${m.power}` : ""} · PP ${m.pp}/${m.max_pp}${
+        m.target === "ally" || m.target === "self_or_ally" || m.target === "team" || m.target === "allies" ? " · 🤝" : ""}</span></button>`).join("");
+  // who a move aimed at one Pokemon hits: the boss, or (as in doubles) a teammate
+  const others = b.seats.filter((s) => !s.out && !s.me);
+  if (RB.target && !others.some((s) => s.key === RB.target)) RB.target = null;
+  const target = `<label class="rb-target">🎯 ${t("rbTarget")} <select id="rb-target"><option value="">${esc(b.boss.name)} (${t("rbFoe")})</option>
+      ${others.map((s) => `<option value="${s.key}" ${RB.target === s.key ? "selected" : ""}>${esc(s.mon.name)} (${esc(s.name)})</option>`).join("")}</select></label>`;
+  const mega = me.mega_ready ? `<label class="toggle"><input type="checkbox" id="rb-mega" ${RB.mega ? "checked" : ""}> ${t("rbMega")}</label>` : "";
+  const zt = me.z_ready ? `<label class="toggle"><input type="checkbox" id="rb-z" ${RB.z ? "checked" : ""}> Z-Move</label>` : "";
   const orb = `${t("rdOrb")}: ${"◆".repeat(Math.min(me.charges, g.tera_charges))}${"◇".repeat(Math.max(0, g.tera_charges - me.charges))}${me.tera_used ? " ✓" : ""}`;
   const tera = me.tera_ready ? `<label class="toggle"><input type="checkbox" id="rb-tera" ${RB.tera ? "checked" : ""}> ${t("rbTera")} ${me.tera_type ? chip(me.tera_type) : ""}</label>` : "";
   const cheers = me.cheers > 0 ? `<div class="row" style="margin-top:6px">${[["attack", "rbCheerAtk"], ["defense", "rbCheerDef"], ["heal", "rbCheerHeal"]]
       .map(([k, label]) => `<button class="btn" data-rbc="${k}">📣 ${t(label)}</button>`).join("")}<span class="dim">${t("rdCheers")}: ${me.cheers}</span></div>` : "";
-  return `<div class="rb-moves">${moves}</div><div class="row" style="margin-top:6px"><span>${orb}</span>${tera}</div>${cheers}
+  return `<div class="row" style="margin-bottom:6px">${target}</div><div class="rb-moves">${moves}</div>
+    <div class="row" style="margin-top:6px"><span>${orb}</span>${tera}${mega}${zt}</div>${cheers}
     <div class="dim" style="font-size:12px;margin-top:6px">${waiting} · ${t("rbAuto")}</div>`;
 }
 
 function rbBind(b, g, draw) {
   const me = b.me;
-  const send = async (what, body) => { RB.picking = null; RB.tera = false; await raidAct(what, body); draw(); };
+  const send = async (what, body) => { RB.picking = null; RB.tera = RB.mega = RB.z = false; await raidAct(what, body); draw(); };
+  const extras = () => ({ tera: !!RB.tera, mega: !!RB.mega, z: !!RB.z });
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
   on("#rb-change", () => { RB.picking = "change"; rbControls(b, g, draw); });
   on("#rb-cancel", () => { RB.picking = null; rbControls(b, g, draw); });
   const tera = $("#rb-tera");
   if (tera) tera.onchange = () => { RB.tera = tera.checked; };
+  const mega = $("#rb-mega");
+  if (mega) mega.onchange = () => { RB.mega = mega.checked; };
+  const zb = $("#rb-z");
+  if (zb) zb.onchange = () => { RB.z = zb.checked; rbControls(b, g, draw); };      // the buttons show the Z-Moves
+  const tsel = $("#rb-target");
+  if (tsel) tsel.onchange = () => { RB.target = tsel.value || null; };
   document.querySelectorAll("[data-rbm]").forEach((el) => (el.onclick = () => {
     const mv = me.moves[Number(el.dataset.rbm)];
-    if (mv.target === "ally" || mv.target === "self_or_ally" || mv.target === "foe_or_ally") {
+    if (mv.target === "ally" || mv.target === "self_or_ally") {       // a move only for teammates: who?
       RB.picking = { move: mv }; rbControls(b, g, draw); return;
     }
-    send("move", { move: mv.slug, tera: !!RB.tera });
+    send("move", { move: mv.slug, target: mv.target === "foe_or_ally" ? RB.target : null, ...extras() });
   }));
   document.querySelectorAll("[data-rbt]").forEach((el) => (el.onclick = () =>
-    send("move", { move: RB.picking.move.slug, target: el.dataset.rbt || null, tera: !!RB.tera })));
+    send("move", { move: RB.picking.move.slug, target: el.dataset.rbt || null, ...extras() })));
   document.querySelectorAll("[data-rbc]").forEach((el) => (el.onclick = () => send("cheer", { kind: el.dataset.rbc })));
 }
 
@@ -576,7 +598,7 @@ function rbDraw(d, g, draw) {
   if (fresh) {
     const newFloor = RB.floor !== g.floor;
     RB.floor = g.floor;
-    if (newFloor) { RB.log = []; RB.picking = null; RB.tera = false; RB.queue = []; RB.playing = false; RB.queued = -1; }
+    if (newFloor) { RB.log = []; RB.picking = null; RB.tera = RB.mega = RB.z = false; RB.target = null; RB.queue = []; RB.playing = false; RB.queued = -1; }
     // a fresh screen starts from where the fight is now; only a floor that just opened plays its opening
     const latest = b.turns.length ? b.turns[b.turns.length - 1] : null;
     if (newFloor) {
@@ -586,7 +608,7 @@ function rbDraw(d, g, draw) {
     RB.last = null;
     $("#raid-panel").innerHTML = `<div class="card rb" id="rb">
       <div class="row rb-head"><span class="m">${t("rdFloor")} ${g.floor + 1}/${g.floors} <span style="color:var(--warn)">${"★".repeat(d.stars)}</span></span>
-        <span class="dim">${t("rbTurn")} <b data-rbturn>${b.turn}</b>/${b.turns_max}</span>
+        <span class="dim">${t("rbTurn")} <b data-rbturn>${b.turn}</b>/<span data-rbmax>${b.turns_max}</span></span>
         <span class="rb-clockbox">⏱ <b class="rb-timer" data-until="${b.deadline}">${Math.max(0, Math.ceil(b.deadline - b.now))}</b>s</span></div>
       ${rbBossHtml(b)}
       <div class="rb-team">${b.seats.map(rbSeatHtml).join("")}</div>
@@ -609,7 +631,7 @@ function rbDraw(d, g, draw) {
   if (!RB.playing && !RB.queue.length) {
     b.seats.forEach((s) => {
       const mark = $(`[data-mark="${s.key}"]`);
-      if (mark) mark.textContent = s.out ? "" : s.bot ? "🤖" : s.picked ? `✓ ${t("rbReady")}` : `… ${t("rbThinking")}`;
+      if (mark) mark.textContent = rbMark(s);
       const tags = $(`[data-tags="${s.key}"]`);
       if (tags) tags.innerHTML = rbTags(s.mon);
       rbSetHp(s.key, s.mon.hp, s.mon.max_hp);
@@ -620,7 +642,9 @@ function rbDraw(d, g, draw) {
     if (bt) bt.innerHTML = rbTags(b.boss);
     const sh = $(".rb-shield");
     if (sh) sh.classList.toggle("on", !!b.boss.shield);
-    const before = $("#rb-controls").dataset.sig, sig = JSON.stringify([b.turn, b.me && b.me.picked, b.waiting, RB.picking]);
+    const tmax = $("[data-rbmax]");
+    if (tmax) tmax.textContent = b.turns_max;
+    const before = $("#rb-controls").dataset.sig, sig = JSON.stringify([b.turn, b.me && b.me.picked, b.waiting, RB.picking, b.me && b.me.alive]);
     if (before !== sig) { $("#rb-controls").dataset.sig = sig; rbControls(b, g, draw); }
   }
   if (RB.queue.length) rbPlay(b, g, draw);
@@ -1090,7 +1114,6 @@ async function showFight(menu = false) {
   $("#view").innerHTML = `
     <div class="field" style="margin-bottom:12px"><label>${t("lead")}</label>${leadSel}</div>
     <div class="grid list">
-      ${card("f-quick", t("quick"), t("quickDesc"))}
       ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
         `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
@@ -1110,7 +1133,6 @@ async function showFight(menu = false) {
                                                 body: JSON.stringify({ command, args: { slot: lead(), ...args } }) });
     if (st2.main) renderPlay(st2); else { toast(st2.notes || []); showFight(true); }
   };
-  $("#f-quick").onclick = () => begin("battle");
   $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
   $("#f-legend").onclick = () => begin("legendary");
   $("#f-daily").onclick = () => begin("daily");
@@ -1843,7 +1865,7 @@ function renderPlay(st) {
   const done = !st.in_battle && !st.main.components.length;
   const foot = st.next
     ? `<div class="hunt next"><span>${t("nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
-    : done ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="play-back">${t("back")}</button></div>`
+    : done ? `<div class="row" id="play-back-row" style="margin-top:12px;visibility:hidden"><button class="btn primary" id="play-back">${t("back")}</button></div>`
     : st.hunt ? `<div class="hunt">${t("hunting")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
@@ -1861,7 +1883,10 @@ function renderPlay(st) {
     nextTimer = -1;                                  // set (waiting for the turn to finish playing)
     played.then(startNext);
     $("#play-stop").onclick = async () => { cancelNext(); renderPlay(await api("/api/play/stop", { method: "POST" })); };
-  } else if (done) $("#play-back").onclick = menu;
+  } else if (done) {                                  // only once the turn has played: it would give the ending away
+    $("#play-back").onclick = menu;
+    played.then(() => { if (token === renderToken && $("#play-back-row")) $("#play-back-row").style.visibility = ""; });
+  }
   if (st.panel) {                                     // e.g. keep / release after a catch: once the ball has clicked shut
     const panel = st.panel;
     played.then(() => {

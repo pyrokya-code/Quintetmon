@@ -104,8 +104,13 @@ def pick_rarity(weights, since_rare=0, since_epic=0, rng=random):
     return tier
 
 
+BALL_WEIGHT = 1.5                       # inside its rarity a ball is a little likelier than any other item
+
+
 def pick_item(tier, rng=random):
-    return rng.choice(list(POOLS[tier]))
+    pool = list(POOLS[tier])
+    weights = [BALL_WEIGHT if s in BALL_PACKS or s == "master-ball" else 1 for s in pool]
+    return rng.choices(pool, weights=weights)[0]
 
 
 def boosted(weights, species_tier):

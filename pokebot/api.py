@@ -380,6 +380,9 @@ async def custom_pokemon_base(key):
     return value
 
 
+MOVE_LIST_CACHE = {}
+
+
 async def get_pokemon_base(key):
     key = normalize_name(key)
     if key in POKEMON_CACHE:
@@ -395,9 +398,30 @@ async def get_pokemon_base(key):
             for alias in {key, str(value["id"]), value["name"]}:
                 disk_set(f"pokemon3:{alias}", value)
         value = apply_patch(value)
+    if value.get("species") == "smeargle":              # Sketch: Smeargle can learn (almost) any move
+        sketchable = await sketchable_moves()
+        if sketchable:
+            value = {**value, "other": sorted(set(value["other"]) | (set(sketchable) - set(value["levelup"])))}
     for alias in {key, str(value["id"]), value["name"]}:
         POKEMON_CACHE[alias] = value
     return value
+
+
+# what Sketch can't copy: Z-Moves (and the signature ones), Max Moves and Max Guard, Shadow moves, Struggle, Chatter
+NOT_SKETCHABLE_IDS = {*range(622, 659), *range(695, 704), 719, *range(723, 729), 743, *range(757, 775), 165, 448}
+
+
+async def sketchable_moves():
+    """Every move Smeargle can learn through Sketch (PokeAPI's whole list minus NOT_SKETCHABLE_IDS and the Shadow moves,
+    ids 10001+). Moves the engine doesn't know are left out later, as for any Pokemon. [] if the list can't load."""
+    def slim(data):
+        out = []
+        for r in data.get("results") or []:
+            mid = int(str(r.get("url", "")).rstrip("/").split("/")[-1] or 0)
+            if 0 < mid < 10000 and mid not in NOT_SKETCHABLE_IDS:
+                out.append(r["name"])
+        return out
+    return await cached_lookup(MOVE_LIST_CACHE, "movelist1", "all", f"{API}/move?limit=3000", slim) or []
 
 
 async def get_species(name):

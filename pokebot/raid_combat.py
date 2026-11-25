@@ -12,8 +12,10 @@ Spot, Steely Spirit, Plus / Minus, Flower Gift, Healer). Then the end of the tur
 Gen 9 rules on top (raids.py has the numbers): the boss's HP is its HP x the stars' multiplier; from 4 stars a Tera
 shield at half HP (damage cut by the attacker's Tera, status moves at the boss blocked; broken, the boss loses its
 next turn); the Tera Orb (charged by direct hits, once per raid); cheers; the boss's extra actions at 75% and 35%.
-A teammate that faints is out of the floor; the floor is lost when the whole team is down or after
-raids.TURNS_PER_FLOOR turns.
+Mega Evolution and Z-Moves work as in any battle (one Z-Move per trainer per floor). A move aimed at one Pokemon can
+target the boss or, as in doubles, a teammate. A teammate that faints comes back healed after REVIVE_AFTER turns (as
+in Gen 9) and costs the team FAINT_COST turns: a floor is lost only when its turns (raids.TURNS_PER_FLOOR, minus the
+faints) run out.
 """
 
 from __future__ import annotations
@@ -23,17 +25,20 @@ import time
 
 from pokebot.engine.ai import ai_score, choose_ai_move, new_field
 from pokebot.engine.core import (
-    ab, announce_faints, change_stages, heal_hp, move_priority, terastallize,
+    ab, announce_faints, can_mega, change_stages, heal_hp, mega_evolve, move_priority, reset_volatile, terastallize,
 )
 from pokebot.engine.damage import effective_speed
 from pokebot.engine.execution import use_attack
-from pokebot.engine.restrictions import check_berry_trigger, locked_move, usable_moves
+from pokebot.engine.restrictions import check_berry_trigger, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move, spend_pp
+from pokebot.zmoves import z_move_for, z_options
 from pokebot.engine.turn import (
     EOT_AFTER_FIELD, EOT_BEFORE_FIELD, _eot_leech_seed, _future_sight, _weather_tick, begin_turn, field_end_of_turn,
 )
 
 CHOICE_TIME = 60
+REVIVE_AFTER = 2          # a fainted teammate sits out the next turn and is back, healed, on the one after (as in Gen 9,
+FAINT_COST = 1            # where it comes back after a moment) - and each faint takes FAINT_COST turns off the limit
 SPREAD = {"all-opponents", "all-other-pokemon"}
 STAGES = ("atk", "def", "spa", "spd", "spe", "acc", "eva")
 
@@ -52,6 +57,8 @@ class Seat:
         self.key, self.mon, self.name, self.user_id = key, mon, name, user_id
         self.bot = user_id is None
         self.left = False
+        self.z_used = False                  # one Z-Move per trainer per floor
+        self.back_on = None                  # fainted: the turn it comes back on (REVIVE_AFTER)
 
     @property
     def alive(self):
@@ -76,6 +83,7 @@ class RaidCombat:
         self.turns = []                      # every turn: [{"lines": [...], "hp": {...}, "actor": key}]
         self.shield_done = False
         self.skip_turns = 0
+        self.faints = 0
         self.over = None                     # None / "cleared" / "failed"
 
     # ---- who's who ----------------------------------------------------------------------------------------------
@@ -114,9 +122,13 @@ class RaidCombat:
         slug = move.get("slug", "")
         if slug in ALLY_TARGET:
             return ALLY_TARGET[slug]
-        return TEAM_MOVES.get(slug)
+        if slug in TEAM_MOVES:
+            return TEAM_MOVES[slug]
+        if move.get("pk_target") == "selected-pokemon":       # aimed at one Pokemon: the boss or, as in doubles, a teammate
+            return "foe_or_ally"
+        return None
 
-    def choose(self, user_id, move_slug=None, target=None, tera=False, cheer=None):
+    def choose(self, user_id, move_slug=None, target=None, tera=False, cheer=None, mega=False, z=False):
         seat = self.seat_of(user_id)
         if seat is None or not seat.alive:
             raise self.R.RaidError("You're not fighting on this floor.")
@@ -130,6 +142,8 @@ class RaidCombat:
             self.choices[seat.key] = {"cheer": cheer}
             return
         options = usable_moves(seat.mon)
+        if z and not seat.z_used:                      # a Z-Move gets past Encore / Disable like in any battle
+            options = options + [m for m in z_base_moves(seat.mon) if m not in options]
         move = next((m for m in options if m["slug"] == move_slug), None)
         if move is None:
             raise self.R.RaidError("That move can't be used now.")
@@ -143,7 +157,9 @@ class RaidCombat:
         else:
             target = None
         self.choices[seat.key] = {"move": move, "target": target,
-                                  "tera": bool(tera) and self.group.can_tera(user_id) and not seat.mon.get("terastallized")}
+                                  "tera": bool(tera) and self.group.can_tera(user_id) and not seat.mon.get("terastallized"),
+                                  "mega": bool(mega) and can_mega(seat.mon),
+                                  "z": bool(z) and not seat.z_used and z_move_for(seat.mon, move) is not None}
 
     def ready(self, now=None):
         """True when the turn can be played: everyone picked, or the timer ran out."""
@@ -155,7 +171,8 @@ class RaidCombat:
     def auto_pick(self, seat):
         move = locked_move(seat.mon, None) or choose_ai_move(seat.mon, self.boss, self.field)
         tera = not seat.mon.get("terastallized") and self.orb_full(seat)
-        return {"move": move, "target": None, "tera": tera}
+        return {"move": move, "target": None, "tera": tera, "mega": can_mega(seat.mon),
+                "z": not seat.z_used and z_move_for(seat.mon, move) is not None}
 
     def orb_full(self, seat):
         key = seat.user_id if seat.user_id is not None else seat.key
@@ -185,6 +202,7 @@ class RaidCombat:
         f, boss = self.field, self.boss
         events, log = [], []
         self.turn += 1
+        self.revive(log)
         for s in self.team():
             begin_turn(s.mon, boss, f)
             s.mon["helping_hand"] = False
@@ -194,9 +212,17 @@ class RaidCombat:
             if "cheer" in choice:
                 actions.append((7, 0, random.random(), "cheer", s, choice))
                 continue
+            if choice.get("mega") and can_mega(s.mon):  # Mega Evolution / Terastallizing come before any move
+                f["active"]["player"] = s.mon
+                mega_evolve(s.mon, boss, f, log)
             if choice.get("tera") and not s.mon.get("terastallized") and self.orb_full(s):
-                terastallize(s.mon, log, f)              # Terastallizing comes before any move
+                terastallize(s.mon, log, f)
                 self.group.tera_used.add(self.orb_key(s))
+            if choice.get("z") and not s.z_used:
+                zmove = z_move_for(s.mon, choice["move"])
+                if zmove is not None:                    # the Z-Move replaces the move
+                    s.z_used = True
+                    choice = {**choice, "move": zmove}
             s.mon["chosen_move"] = choice["move"]
             actions.append((move_priority(s.mon, choice["move"], f), effective_speed(s.mon, f), random.random(), "move", s, choice))
         if log:
@@ -229,11 +255,13 @@ class RaidCombat:
                 self.do_boss(choice, log)
             self.after_action(seat, kind, choice, before, log)
             self.receive_abilities(log)
+            self.note_faints()
             events.append({"lines": log, "hp": self.hp_snapshot(), "actor": seat.key if seat else "boss"})
         if boss["current_hp"] > 0 and self.team():
             log = []
             self.end_of_turn(log)
             self.receive_abilities(log)
+            self.note_faints()
             if log:
                 events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
         self.choices = {}
@@ -263,9 +291,19 @@ class RaidCombat:
         slug = move["slug"]
         kind = self.target_kind(move)
         target = self.seat(choice.get("target")) if choice.get("target") else None
-        if self.group.shield and move.get("class") == "status" and move.get("target") == "target" and kind is None:
+        if self.group.shield and move.get("class") == "status" and move.get("target") == "target" \
+                and (kind is None or (kind == "foe_or_ally" and target is None)):
             spend_pp(mon, move)
             log.append(f"{mon['label']} used {move['name']}... but the shield blocked it!")
+            return
+        if kind == "foe_or_ally" and target is not None and slug not in ALLY_TARGET:
+            if not target.alive:                         # a move at a teammate (Beat Up on Justified, a Weakness Policy...)
+                spend_pp(mon, move)
+                log.append(f"{mon['label']} used {move['name']}... But there was no target!")
+                return
+            f["active"]["player"] = mon
+            execute_move(mon, target.mon, move, log, f)
+            announce_faints(log, target.mon, mon)
             return
         if kind in ("ally", "self_or_ally") or (kind == "foe_or_ally" and target is not None):
             if target is None or not target.alive:
@@ -459,9 +497,36 @@ class RaidCombat:
             if g.state == "floor":
                 g.state = "cleared"
                 g.floor_drops()
-        elif not self.team() or self.turn >= self.R.TURNS_PER_FLOOR:
+        elif self.turn >= self.turn_limit():                # only the clock loses a floor (faints cost turns)
             self.over = "failed"
             g.state = "failed"
+
+    def turn_limit(self):
+        return max(self.turn, self.R.TURNS_PER_FLOOR - self.faints * FAINT_COST)
+
+    def note_faints(self):
+        """Teammates that just fainted: out until REVIVE_AFTER turns later, and the limit loses FAINT_COST turns."""
+        for s in self.seats:
+            if s.mon["current_hp"] <= 0 and s.back_on is None and not s.left:
+                s.back_on = self.turn + REVIVE_AFTER
+                self.faints += 1
+
+    def revive(self, log):
+        """Fainted teammates whose time is up come back at full HP, as fresh as a Pokemon sent out (stat changes and
+        status gone; a Mega Evolution or Terastallization stays)."""
+        for s in self.seats:
+            if s.back_on is not None and self.turn >= s.back_on and not s.left:
+                m = s.mon
+                tera_types = list(m["types"]) if m.get("terastallized") else None
+                reset_volatile(m, keep=[k for k in ("terastallized", "mega_done", "stellar_used") if k in m])
+                if tera_types:                          # still Terastallized
+                    m["types"] = tera_types
+                m["stat_stages"] = {k: 0 for k in m["stat_stages"]}
+                m["status"], m["status_turns"] = None, 0
+                m["current_hp"] = m["max_hp"]
+                m["faint_logged"] = m["receiver_done"] = False
+                s.back_on = None
+                log.append(f"{m['label']} is back in the fight!")
 
     # ---- what the screens show --------------------------------------------------------------------------------------
     def hp_snapshot(self):
@@ -482,7 +547,8 @@ class RaidCombat:
         for s in self.seats:
             m = _mon(s.mon, True, lang, False)
             seats.append({"key": s.key, "name": s.name, "bot": s.bot, "me": s is mine, "mon": m, "out": not s.alive,
-                          "picked": s.bot or s.key in self.choices, "tera_ready": (not s.mon.get("terastallized")) and self.orb_full(s)})
+                          "picked": s.bot or s.key in self.choices, "tera_ready": (not s.mon.get("terastallized")) and self.orb_full(s),
+                          "back_in": max(1, s.back_on - self.turn) if s.back_on is not None else None})
         me = None
         if mine is not None:
             usable = {m["slug"] for m in usable_moves(mine.mon)}
@@ -496,14 +562,21 @@ class RaidCombat:
             picked = None
             if choice:
                 picked = {"cheer": choice["cheer"]} if "cheer" in choice else \
-                    {"move": tr(choice["move"]["name"], lang), "target": choice.get("target"), "tera": choice.get("tera")}
+                    {"move": tr(choice["move"]["name"], lang), "target": choice.get("target"), "tera": choice.get("tera"),
+                     "mega": choice.get("mega"), "z": choice.get("z")}
             key = self.orb_key(mine)
-            me = {"key": mine.key, "alive": mine.alive, "moves": moves, "picked": picked,
+            zs = {} if mine.z_used or not mine.alive else z_options(mine.mon, z_base_moves(mine.mon))
+            for m in moves:
+                if m["slug"] in zs:
+                    m["z"] = tr(zs[m["slug"]]["name"], lang)
+            me = {"key": mine.key, "alive": mine.alive, "moves": moves, "picked": picked, "back_in": None if mine.alive
+                  else (max(1, mine.back_on - self.turn) if mine.back_on is not None else None),
+                  "mega_ready": mine.alive and can_mega(mine.mon), "z_ready": bool(zs),
                   "charges": g.charges.get(key, 0), "tera_ready": not mine.mon.get("terastallized") and self.orb_full(mine),
                   "tera_type": mine.mon.get("tera_type"), "tera_used": key in g.tera_used,
                   "cheers": g.cheers.get(viewer, self.R.CHEERS)}
         turns = [t for t in self.turns[-4:] if since is None or t["n"] > since]
-        return {"turn": self.turn, "turns_max": self.R.TURNS_PER_FLOOR, "deadline": self.deadline, "now": time.time(),
+        return {"turn": self.turn, "turns_max": self.turn_limit(), "deadline": self.deadline, "now": time.time(),
                 "over": self.over, "boss": boss, "seats": seats, "me": me,
                 "waiting": [s.name for s in self.waiting_for()],
                 "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"]}

@@ -43,6 +43,13 @@ assert L.pick_rarity({"common": 100}, since_rare=3) == "common"
 gym = [L.roll(2, "gym", rng=rng) for _ in range(300)]
 assert all(gym) and all(t != "common" for _, t, _ in gym)
 assert not hasattr(L, "trail_type") and not hasattr(L, "THEMED_SHARE")
+# balls: a little likelier than the other items of their rarity
+import random as _r
+_g = _r.Random(1)
+picks = [L.pick_item("common", _g) for _ in range(20000)]
+share = picks.count("poke-ball") / len(picks)
+n = len(L.POOLS["common"])
+assert abs(share - L.BALL_WEIGHT / (n + 2 * (L.BALL_WEIGHT - 1))) < 0.006 and share > 1 / n, share
 assert all(t in ("epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng) for _ in range(50)))
 assert L.drop_line(("leftovers", "epic", 1)) == "Item found: **Leftovers** (Epic)!"
 assert L.drop_line(("ultra-ball", "uncommon", 7)) == "Item found: **Ultra Ball x7** (Uncommon)!"
