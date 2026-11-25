@@ -2,22 +2,7 @@
 
 Ideas para más adelante, con notas sobre lo que ya existe y lo que hay que decidir antes de empezar.
 
-## 1. Líderes de gimnasio reales por servidor
-
-Cada servidor tiene un líder por tipo, que es una persona real, solo puede usar equipos monotipo y lo administran los admins de cada servidor.
-
-**Lo nuevo:**
-- Una opción de admin del servidor para nombrar un líder por tipo.
-- Validar el equipo monotipo al empezar cada combate, con cuidado con las formas, la tera (si se añade) y las megas que cambian de tipo.
-- Medallas por servidor, separadas de las regionales.
-- Se apoya en el PvP que ya existe.
-
-**A resolver:** que el líder no esté conectado cuando lo retan. Opciones:
-- Una cola de retos con aviso al líder.
-- Un plazo para aceptar.
-- Si no responde, que el reto lo pelee la IA con el equipo registrado del líder.
-
-## 2. Más jefes mundiales: entrenadores icónicos
+## 1. Más jefes mundiales: entrenadores icónicos
 
 Ya existe el sistema de jefes mundiales (ver "Hecho"); falta sumar jefes. La idea es usar entrenadores icónicos de los
 juegos, cada uno con su equipo característico en versión competitiva y a nivel 100. Por ejemplo:
@@ -37,7 +22,7 @@ Showdown (pokepast.es), su nivel y su nombre. El que aparece cada día se elige 
 - Si se muestra la imagen del entrenador en el aviso y en la vista previa del equipo. Mejor evitar arte oficial,
   igual que con el resto del bot.
 
-## 3. Base de datos más rápida (cuando haga falta)
+## 2. Base de datos más rápida (cuando haga falta)
 
 Hoy el bot usa **SQLite** (un archivo, `pokemon_bot.db`, en modo WAL). Para el tamaño actual alcanza y sobra, es simple
 y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
@@ -57,25 +42,7 @@ y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
 - Cambiar el backup diario por DM (hoy manda el archivo `.db`) por un volcado de PostgreSQL.
 - Correr todos los tests contra PostgreSQL antes de migrar el bot real.
 
-## 4. Tipo destacado del día en la exploración (shiny potenciado)
-
-Cada día hay un tipo destacado que rota solo, por ejemplo hoy el tipo Hada. Explorando ese tipo, la probabilidad de
-shiny es mayor. El resto de tipos queda igual, así la gente prueba rutas distintas cada día.
-
-**Lo que ya sirve:** explorar por tipo (en la Actividad, en bucle), la tirada de shiny al generar el salvaje y el
-multiplicador de shiny que ya usan las misiones (`MISSION_SHINY`, x3), que muestra cómo sumarlo.
-
-**Lo nuevo:**
-- Elegir el tipo del día a partir de la fecha (sin guardar nada: el mismo para todos, cambia a medianoche).
-- Aplicar el multiplicador de shiny solo en ese tipo.
-- Mostrarlo en la Actividad (pestaña Combatir, junto a los tipos) y quizás como aviso por MD a quien lo active.
-
-**A decidir:**
-- ¿Cuánto más? (por ejemplo, x3 o x5).
-- ¿Rota en un orden fijo (los 18 tipos en ciclo) o al azar sin repetir hasta pasar por todos?
-- ¿A qué hora cambia? (medianoche de qué zona horaria).
-
-## 5. Alto Mando y otras regiones
+## 3. Alto Mando y otras regiones
 
 Los gimnasios de Kanto ya están (ver "Hecho"). Falta el Alto Mando de Kanto, que llevaría el nivel máximo de los
 salvajes a 100, y después las otras regiones con sus 8 gimnasios y su Alto Mando.
@@ -85,7 +52,7 @@ planifica y `!testgym` para probar sin recompensas.
 
 **A decidir:** si el Alto Mando se pelea seguido (los 4 y el campeón sin curar entre medio, como en los juegos) y qué da.
 
-## 6. Pendientes chicos
+## 4. Pendientes chicos
 
 - **Captadores de tipo y de nivel al explorar** (efectos fuera de combate que todavía no están): Static / Pararrayos
   (más Eléctricos), Imán (más Acero), Absorbe Fuego, Colector, Cosecha, e Intimidación / Vista Lince / Entusiasmo /
@@ -98,12 +65,10 @@ planifica y `!testgym` para probar sin recompensas.
 
 ## Orden recomendado
 
-1. **Tipo destacado del día:** rápido de hacer y da un motivo para volver cada día.
-2. **Más jefes mundiales:** solo hace falta el equipo de cada uno.
-3. **Alto Mando de Kanto**, y después las otras regiones.
-4. **Pendientes chicos**, cuando haya un rato.
-5. **Al final los líderes de gimnasio reales:** es lo que más depende de las personas y de la moderación de cada servidor.
-6. **PostgreSQL:** solo cuando aparezcan las señales de la sección 3.
+1. **Más jefes mundiales:** solo hace falta el equipo de cada uno.
+2. **Alto Mando de Kanto**, y después las otras regiones.
+3. **Pendientes chicos**, cuando haya un rato.
+4. **PostgreSQL:** solo cuando aparezcan las señales de la sección 2.
 
 ## Hecho
 
