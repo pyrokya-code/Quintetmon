@@ -23,6 +23,7 @@ from pokebot.cmds.boss import active_spawn, next_spawn_time
 from pokebot.config import DB_NAME, LOGGER
 from pokebot.database import db
 from pokebot.engine.stats import exp_for_level
+from pokebot.gamedata import NATURES, STAT_KEYS
 from pokebot.i18n import LocalizedView
 from pokebot.items import ITEMS, add_item, find_item_slug, item_name, remove_item
 from pokebot.legendary import legend_window
@@ -35,7 +36,7 @@ REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 
 DEV_HELP = """**Developer commands** (a @mention targets that player instead of you)
 **Battles**
-`!devmon <pokemon> [level] [item] [shiny] [tera:<type>] [moves...]` - a Pokemon exactly as you want it
+`!devmon <pokemon> [level] [item] [shiny] [nature] [ivs:31] [evs:252/0/0/0/4/252] [ability:<name>] [tera:<type>] [moves...]` - a Pokemon exactly as you want it
 `!devitem <item> [amount]` - give items (a negative amount takes them away)
 `!devcoins <amount>` - add (or remove) coins
 `!devlevel <party slot> <level>` - set a party Pokemon's level
@@ -84,17 +85,34 @@ async def devmon(ctx, *args):
     from pokebot.custom.tools import give_pokemon
     target, args = split_target(ctx, args)
     if not args:
-        await ctx.send("Usage: `!devmon <pokemon> [level] [item] [shiny] [tera:<type>] [moves...]`")
+        await ctx.send("Usage: `!devmon <pokemon> [level] [item] [shiny] [nature] [ivs:31] [evs:252/0/0/0/4/252] [ability:<name>] [tera:<type>] [moves...]`")
         return
     species, level, item, shiny, tera, moves = normalize_name(args[0]), 50, None, False, None, []
+    nature = ability = ivs = evs = None
+    natures = {n.lower(): n for n in NATURES}
     for raw in args[1:]:
         token = normalize_name(raw)
+        value = raw.split(":", 1)[-1].split("=", 1)[-1] if (":" in raw or "=" in raw) else None
         if raw.isdigit():
             level = max(1, min(100, int(raw)))
         elif token == "shiny":
             shiny = True
         elif token.startswith("tera"):
-            tera = raw.split(":", 1)[-1].split("=", 1)[-1] if (":" in raw or "=" in raw) else None
+            tera = value
+        elif token.startswith(("ivs", "evs")) and value:
+            stats = stat_spread(value, 31 if token.startswith("ivs") else 252)
+            if stats is None:
+                await ctx.send(f"Couldn't read `{raw}`: use one number for all six or six of them, "
+                               "HP/Atk/Def/SpA/SpD/Spe (e.g. `ivs:31/0/31/31/31/31`).")
+                return
+            if token.startswith("ivs"):
+                ivs = stats
+            else:
+                evs = stats
+        elif token.startswith("ability") and value:
+            ability = value.replace("-", " ").title()
+        elif token in natures:
+            nature = natures[token]
         elif token in ITEMS:
             item = token
         else:
@@ -105,15 +123,27 @@ async def devmon(ctx, *args):
     async with ctx.typing():
         try:
             poke, slot, box_slot = await give_pokemon(target.id, species, level, moves=moves or None, held_item=item,
-                                                      shiny=shiny, tera_type=tera)
+                                                      shiny=shiny, tera_type=tera, nature=nature, ivs=ivs, evs=evs,
+                                                      ability=ability)
         except ValueError as err:
             await ctx.send(f"Could not create it: {err}")
             return
     place = f"party slot {slot}" if slot else f"box slot {box_slot}"
     extra = f" holding **{item_name(item)}**" if item else ""
+    spread = lambda d: "/".join(str(d.get(k, 0)) for k in STAT_KEYS)
     await ctx.send(f"Gave **{poke['name']}** Lv.{poke['level']}{' (shiny)' if shiny else ''}{extra} to "
-                   f"{target.display_name} ({place}). Ability: **{poke['ability']}**. Tera: {poke.get('tera_type')}. "
-                   f"Moves: {', '.join(m['name'] for m in poke['moves'])}.")
+                   f"{target.display_name} ({place}). Ability: **{poke['ability']}**. Nature: {poke.get('nature')}. "
+                   f"IVs: {spread(poke.get('ivs') or {})}. EVs: {spread(poke.get('evs') or {})}. "
+                   f"Tera: {poke.get('tera_type')}. Moves: {', '.join(m['name'] for m in poke['moves'])}.")
+
+
+def stat_spread(text, cap):
+    """"31" -> all six at 31; "31/0/31/31/31/31" (or with commas) -> HP/Atk/Def/SpA/SpD/Spe. None if unreadable."""
+    parts = [p for p in re.split(r"[/,]", text) if p != ""]
+    if not parts or not all(p.isdigit() for p in parts) or len(parts) not in (1, 6):
+        return None
+    values = [min(cap, int(p)) for p in parts] * (6 if len(parts) == 1 else 1)
+    return dict(zip(STAT_KEYS, values))
 
 
 @dev_command("devitem")

@@ -54,6 +54,16 @@ assert json.loads(row["moves"]) == ["thunderbolt", "tackle"]
 ctx = Ctx(mentions=[ana]); run(cmd("devmon")(ctx, "<@20>", "hariyama"))
 assert "to Ana (party slot 1)" in ctx.last(), ctx.last()
 ctx = Ctx(); run(cmd("devmon")(ctx, "notamon")); assert ctx.last().startswith("Could not create it"), ctx.last()
+# nature, IVs (one number or six), EVs, ability - in any order after the Pokemon
+ctx = Ctx(); run(cmd("devmon")(ctx, "pikachu", "ivs:31/0/31/31/31/31", "Timid", "evs:0/0/0/252/4/252", "ability:lightning-rod", "50"))
+assert "Nature: Timid" in ctx.last() and "IVs: 31/0/31/31/31/31" in ctx.last() and "EVs: 0/0/0/252/4/252" in ctx.last(), ctx.last()
+assert "Ability: **Lightning Rod**" in ctx.last(), ctx.last()
+with db() as c:
+    row = c.execute("SELECT nature, ivs, evs FROM pokedex WHERE user_id = 10 ORDER BY id DESC LIMIT 1").fetchone()
+assert row["nature"] == "Timid" and json.loads(row["ivs"])["attack"] == 0 and json.loads(row["evs"])["speed"] == 252
+ctx = Ctx(); run(cmd("devmon")(ctx, "pikachu", "ivs:31"))
+assert "IVs: 31/31/31/31/31/31" in ctx.last(), ctx.last()
+ctx = Ctx(); run(cmd("devmon")(ctx, "pikachu", "ivs:31/0")); assert ctx.last().startswith("Couldn't read"), ctx.last()
 print("devmon ok")
 
 # ---- !devitem / !devcoins ----
