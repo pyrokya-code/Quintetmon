@@ -36,22 +36,29 @@ with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (201, 'Ana', 0), (202, 'Ben', 0)")
 
 
-async def fake_embed(pokemon_id, header):
-    e = discord.Embed(title=f"legend {pokemon_id}", description=header); return e
-D.legend_embed = fake_embed
 import discord
 
-# ---- !daily: coins + a legendary, once per 24 hours ----
+# ---- !daily: coins, Poke Balls and an epic / legendary item, once per 24 hours (no legendary encounter any more) ----
+from pokebot import loot as L
+from pokebot.items import ITEMS
+assert L.SOURCES["daily_claim"] == (1.0, {"epic": 80, "legendary": 20})
 daily = bot.get_command("daily").callback
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000
-row = D.daily_row(201)
-assert row["legend_id"] in ALL_LEGENDARY_MYTHICAL_SET and row["legend_status"] == "waiting"
-e, view = ctx.sent[0][1]["embed"], ctx.sent[0][1]["view"]
-assert e.description.startswith("Daily reward: **10,000 coins** and **") and view.children[0].label == "Fight!"
-ctx = Ctx(201); run(daily(ctx))                                   # same day, legendary still waiting: shown again
-assert coins(201) == 10_000 and ctx.sent[0][1]["embed"].description.startswith("Your daily legendary is still waiting")
+text = ctx.sent[0][0]
+assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!") and "Item found:" in text, text
+assert "(Epic)" in text or "(Legendary)" in text, text
+assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
+ctx = Ctx(201); run(daily(ctx))
+assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
+with db() as c: c.execute("UPDATE daily_claims SET last_claim = last_claim - ? WHERE user_id = 201", (D.DAILY_COOLDOWN,))
+ctx = Ctx(201); run(daily(ctx))                                   # 24 hours later: paid again
+assert coins(201) == 20_000 and "Item found:" in ctx.sent[0][0]
 ctx = Ctx(999); run(daily(ctx)); assert "not registered" in ctx.sent[0][0]
+from pokebot.activity_actions import claim_daily_reward
+with db() as c: c.execute("UPDATE daily_claims SET last_claim = last_claim - ? WHERE user_id = 201", (D.DAILY_COOLDOWN,))
+status, lines = run(claim_daily_reward(201, "en"))
+assert status == 200 and lines[0].startswith("Daily reward:") and lines[1].startswith("Item found:"), lines
 print("daily ok")
 
 
@@ -61,31 +68,6 @@ class Inter:
         self.response = self; self.said = []
     async def send_message(self, *a, **k): self.said.append(("send", a))
     async def edit_message(self, **k): self.said.append(("edit", k))
-
-
-started = []
-async def fake_start(ctx, route, slot, opp_factory=None, view_factory=None):
-    started.append((ctx.author.id, route["name"], slot)); return started_ok[0]
-D.start_wild_battle = fake_start
-started_ok = [False]
-
-other = Inter(202); run(view.fight(other))
-assert other.said[0][0] == "send" and "belongs to someone else" in other.said[0][1][0] and not started
-run(view.fight(Inter(201)))                                       # the battle could not start: the encounter waits again
-assert started == [(201, "Legendary Encounter", None)] and D.daily_row(201)["legend_status"] == "waiting"
-started_ok[0] = True
-fresh = D.DailyLegendView(201, row["legend_id"], "2")
-run(fresh.fight(Inter(201)))
-assert started[-1] == (201, "Legendary Encounter", "2") and D.daily_row(201)["legend_status"] == "fought"
-again = D.DailyLegendView(201, row["legend_id"])
-inter = Inter(201); run(again.fight(inter))                       # one fight only
-assert inter.said[0][1]["content"] == "This legendary is no longer waiting for you."
-ctx = Ctx(201); run(daily(ctx))
-assert ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
-with db() as c: c.execute("UPDATE daily_claims SET last_claim = last_claim - ? WHERE user_id = 201", (D.DAILY_COOLDOWN,))
-ctx = Ctx(201); run(daily(ctx))                                   # 24 hours later: paid again, a new legendary waits
-assert coins(201) == 20_000 and D.daily_row(201)["legend_status"] == "waiting"
-print("daily legendary ok")
 
 # ---- !vote ----
 vote = bot.get_command("vote").callback
@@ -139,7 +121,7 @@ fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("Thanks f
 fi = FollowInter(201); run(V.VoteView(202).claim(fi)); assert fi.said[0][1][0] == "Use `!vote` to claim your own reward."
 tr = i18n.tr
 assert tr("Thanks for voting! You got **10,000 coins** and a **Adamant Mint**.", "es") == "¡Gracias por votar! Recibiste **10,000 monedas** y una **Adamant Mint**."
-assert tr("Daily reward: **10,000 coins** and **7 Poke Balls**! And a legendary appeared just for you.", "es").startswith("¡Recompensa diaria:")
+assert tr("Daily reward: **10,000 coins** and **20 Poke Balls**!", "es") == "¡Recompensa diaria: **10,000 monedas** y **20 Poké Balls**!"
 assert tr("Claim reward", "es") == "Reclamar recompensa" and tr("Rewards", "es") == "Recompensas"
 # Poke Balls: a pack of 5-10 with every daily, 10 for a new trainer, and once for everyone who was already playing
 from pokebot.items import STARTER_BALLS, grant_starter_balls_once

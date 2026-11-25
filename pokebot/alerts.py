@@ -154,7 +154,7 @@ async def check_daily(now=None):
             conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"], row["user_id"]))
     for row in due:
         await send_alert(row["user_id"], "Your daily reward is ready!",
-                         "Claim your coins and your daily legendary in the Activity (Profile > Daily reward).")
+                         "Claim your coins, Poke Balls and item in the Activity (Profile > Daily reward).")
     return len(due)
 
 

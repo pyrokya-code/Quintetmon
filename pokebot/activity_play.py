@@ -1,5 +1,5 @@
 """Phase 3 of the Activity: battles. The Activity drives the bot's own battle screens (the very views Discord uses: wild
-battles, legendaries, the daily legendary, gym leaders, the world boss), so every rule, the AI, rewards, catching and
+battles, legendaries, gym leaders, the world boss), so every rule, the AI, rewards, catching and
 team preview are exactly the same.
 
 How: a battle starts by running its command (`!explore`, `!gym brock`...) with stand-ins for Discord's channel,
@@ -41,7 +41,7 @@ SCREENS = {}                            # user id -> Screen
 _ids = itertools.count(1)
 
 # what the Activity may start: command -> its arguments, in order
-START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",), "daily": ("slot",),
+START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",),
                   "boss": ("slot",), "gym": ("leader", "slot"), "ranked": ("action",),
                   "devbattle": ("pokemon", "level")}
 DEV_ONLY = ("devbattle",)                # the developer panel's test battle (activity_dev.py)

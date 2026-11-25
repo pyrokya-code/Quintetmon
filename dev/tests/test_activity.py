@@ -173,7 +173,7 @@ print("rules ok")
 
 before = coins()
 status, msgs = do(action="daily")
-assert coins() == before + 10_000 and "or with `!daily` in Discord" in msgs[0], msgs
+assert coins() == before + 10_000 and msgs[0].startswith("Daily reward:") and msgs[1].startswith("Item found:"), msgs
 status, msgs = do(action="daily")
 assert msgs[0].startswith("You already claimed your daily reward") and coins() == before + 10_000
 assert call(A.me, session=ses)[1]["daily_next"] > 0

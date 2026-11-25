@@ -96,7 +96,7 @@ const TEXT = {
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
-    legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.", dailyLeg: "Legendario diario", dailyLegDesc: "El que trae la recompensa diaria.",
+    legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
@@ -182,7 +182,7 @@ const TEXT = {
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
-    legendaryDesc: "A different one every so often, one fight.", dailyLeg: "Daily legendary", dailyLegDesc: "The one the daily reward brings.",
+    legendaryDesc: "A different one every so often, one fight.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
@@ -1117,9 +1117,7 @@ async function showFight(menu = false) {
       ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
         `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
       ${card("f-legend", t("legendary"), t("legendaryDesc"))}
-      ${card("f-daily", t("dailyLeg"), t("dailyLegDesc"))}
       ${card("f-boss", t("boss"), t("bossDesc"))}
-      ${card("f-raid", t("raid"), t("raidDesc"))}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
         ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
         `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""}>${esc(b.leader)}
@@ -1135,10 +1133,8 @@ async function showFight(menu = false) {
   };
   $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
   $("#f-legend").onclick = () => begin("legendary");
-  $("#f-daily").onclick = () => begin("daily");
   $("#f-boss").onclick = () => begin("boss");
   $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
-  $("#f-raid").onclick = () => go("raid");
 }
 
 // ---------------------------------------------------------------------------------------------- phase 4
