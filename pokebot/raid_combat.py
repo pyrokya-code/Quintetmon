@@ -14,7 +14,7 @@ shield at half HP (damage cut by the attacker's Tera - a Mega Evolved Pokemon co
 Z-Crystal holder into the crystal's type -, status moves at the boss blocked; broken, the boss loses its next turn);
 the Tera Orb (charged by direct hits, once per floor); cheers (per floor); the boss's extra actions at 75% and 35%.
 Mega Evolution and Z-Moves work as in any battle (one Z-Move per trainer per floor). A move aimed at one Pokemon can
-target the boss or, as in doubles, a teammate. A teammate that faints comes back healed after REVIVE_AFTER turns (as
+target the boss or, as in doubles, a teammate. A teammate that faints misses one action and comes back healed (as
 in Gen 9) and costs the team FAINT_COST turns: a floor is lost only when its turns (raids.TURNS_PER_FLOOR, minus the
 faints) run out.
 """
@@ -38,8 +38,9 @@ from pokebot.engine.turn import (
 )
 
 CHOICE_TIME = 60
-REVIVE_AFTER = 2          # a fainted teammate sits out the next turn and is back, healed, on the one after (as in Gen 9,
-FAINT_COST = 1            # where it comes back after a moment) - and each faint takes FAINT_COST turns off the limit
+REVIVE_AFTER = 2          # a fainted teammate misses one action, always: fainted before it moved, it's back, healed,
+FAINT_COST = 1            # next turn; after it moved, it sits out the next turn and is back on the one after (REVIVE_AFTER)
+                          # - and each faint takes FAINT_COST turns off the limit
 SPREAD = {"all-opponents", "all-other-pokemon"}
 STAGES = ("atk", "def", "spa", "spd", "spe", "acc", "eva")
 
@@ -88,6 +89,7 @@ class RaidCombat:
         self.skip_turns = 0
         self.faints = 0
         self.over = None                     # None / "cleared" / "failed"
+        self.acted = set()                   # seats that already had their action this turn (a faint costs one action)
 
     # ---- who's who ----------------------------------------------------------------------------------------------
     def seat_of(self, user_id):
@@ -217,6 +219,7 @@ class RaidCombat:
         events, log = [], []
         self.turn += 1
         self.center = None
+        self.acted = set()
         self.revive(log)
         for s in self.team():
             begin_turn(s.mon, boss, f)
@@ -273,12 +276,15 @@ class RaidCombat:
                 self.do_move(seat, choice, log)
             else:
                 self.do_boss(choice, log)
+            if seat is not None:
+                self.acted.add(seat.key)
             self.after_action(seat, kind, choice, before, log)
             self.symbiosis(log)
             self.receive_abilities(log)
             self.note_faints(log)
             self.reorder(queue)
             events.append({"lines": log, "hp": self.hp_snapshot(), "actor": seat.key if seat else "boss"})
+        self.acted = {s.key for s in self.seats}            # the end of the turn: everyone's action is behind them
         if boss["current_hp"] > 0 and self.team():
             log = []
             self.end_of_turn(log)
@@ -641,11 +647,12 @@ class RaidCombat:
         return max(self.turn, self.R.TURNS_PER_FLOOR - self.faints * FAINT_COST)
 
     def note_faints(self, log=None):
-        """Teammates that just fainted: out until REVIVE_AFTER turns later, and the limit loses FAINT_COST turns."""
+        """Teammates that just fainted: they miss exactly one action (this turn's, when they hadn't moved yet; else the
+        next turn's), and the limit loses FAINT_COST turns."""
         self.commander_check(log if log is not None else [])
         for s in self.seats:
             if s.mon["current_hp"] <= 0 and s.back_on is None and not s.left:
-                s.back_on = self.turn + REVIVE_AFTER
+                s.back_on = self.turn + (REVIVE_AFTER if s.key in self.acted else REVIVE_AFTER - 1)
                 self.faints += 1
 
     def revive(self, log):

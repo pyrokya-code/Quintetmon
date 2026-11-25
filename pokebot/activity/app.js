@@ -573,6 +573,7 @@ function rbFlash(key, cls) {
 }
 
 const rbSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const RB_HP_LINE = /\bDMG\b|\(\s*[-+]\s*\d+%? HP\)|fainted!|HP was restored|restored its HP|was hurt|lost some of its HP|recoil/i;
 
 async function rbPlay(b, g, draw) {
   // the turns that came in, one event at a time: the actor steps up, its lines show, the HP bars move
@@ -585,13 +586,25 @@ async function rbPlay(b, g, draw) {
     for (const ev of turn.events) {
       if (state.tab !== "raid" || !$("#rb")) { RB.queue = []; break; }
       if (ev.actor) rbFlash(ev.actor, ev.actor === "boss" ? "go-down" : "go-up");
-      for (const line of ev.lines) { rbLog([line]); await rbSleep(RB_LINE); }
-      Object.entries(ev.hp).forEach(([key, [cur, max]]) => {
-        const prev = RB.last && RB.last[key];
-        if (prev && cur < prev[0]) rbFlash(key, "hit");
-        else if (prev && cur > prev[0]) rbFlash(key, "heal");
-        rbSetHp(key, cur, max);
-      });
+      // the HP bars move with the first line that changes HP (the hit), not after the lines that follow it
+      // (Dragon Ascent's stat drops, a Berry...); an action with no such line moves them at its end
+      let moved = false;
+      const moveHp = () => {
+        if (moved) return;
+        moved = true;
+        Object.entries(ev.hp).forEach(([key, [cur, max]]) => {
+          const prev = RB.last && RB.last[key];
+          if (prev && cur < prev[0]) rbFlash(key, "hit");
+          else if (prev && cur > prev[0]) rbFlash(key, "heal");
+          rbSetHp(key, cur, max);
+        });
+      };
+      for (const line of ev.lines) {
+        rbLog([line]);
+        if (RB_HP_LINE.test(line)) moveHp();
+        await rbSleep(RB_LINE);
+      }
+      moveHp();
       RB.last = ev.hp;
       if (!ev.lines.length) await rbSleep(200);
     }

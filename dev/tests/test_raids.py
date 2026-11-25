@@ -244,6 +244,15 @@ c.turn = c.turn_limit(); c.check_over()
 assert c.over == "failed" and g.state == "failed"
 c.turn, c.over, g.state = turn_was, None, "floor"
 c.faints = 0
+# it always misses one action: fainted before it moved this turn, it's back next turn
+c.acted = {c.seats[0].key}
+c.seats[0].mon["current_hp"] = c.seats[1].mon["current_hp"] = 0
+c.note_faints()
+assert c.seats[0].back_on == c.turn + 2 and c.seats[1].back_on == c.turn + 1
+c.turn += 1; log = []; c.revive(log)
+assert c.seats[1].alive and not c.seats[0].alive and len(log) == 1, log
+c.turn += 1; c.revive([]); assert c.seats[0].alive
+c.faints = 0
 print("faint and revive ok")
 
 # a move aimed at one Pokemon can hit a teammate (as in doubles); the default stays the boss
