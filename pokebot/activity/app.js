@@ -1905,6 +1905,10 @@ async function showDev() {
     <div class="card" style="margin-top:10px"><div class="m">devbattle</div>
       <div class="row"><input id="dev-bmon" placeholder="pokemon"><input id="dev-blvl" placeholder="level" style="width:80px">
       <button class="btn primary" id="dev-battle">${t("devRun")}</button></div></div>
+    <div class="card" style="margin-top:10px"><div class="m">testgym <span class="muted" style="font-size:12px">· no rewards</span></div>
+      <div class="row"><input id="dev-gym" placeholder="leader (brock, misty...)">
+      <label class="toggle" style="margin:0"><input type="checkbox" id="dev-gym-rematch"> rematch</label>
+      <button class="btn primary" id="dev-testgym">${t("devRun")}</button></div></div>
     <div class="grid two" style="margin-top:10px">${commands.map((c) => `<div class="card devcmd">
       <div class="m">${esc(c.key)}${c.player ? ` <span class="muted" style="font-size:12px">· ${t("devPlayer")}</span>` : ""}</div>
       <div class="row">${c.args ? `<input data-args="${esc(c.key)}" placeholder="${esc(c.args)}" style="flex:1">` : ""}
@@ -1927,6 +1931,11 @@ async function showDev() {
       <div class="row"><button class="btn ds-danger" id="dev-yes">${t("devRun")}</button></div>`);
     $("#dev-yes").onclick = () => { closeSheet(); runDev(b); };
   }));
+  $("#dev-testgym").onclick = async () => {
+    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: "testgym", args: { leader: $("#dev-gym").value, mode: $("#dev-gym-rematch").checked ? "rematch" : "" } }) });
+    if (st2.main) { state.tab = "fight"; renderPlay(st2); } else out(st2.notes || []);
+  };
   $("#dev-battle").onclick = async () => {
     const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ command: "devbattle", args: { pokemon: $("#dev-bmon").value, level: $("#dev-blvl").value } }) });

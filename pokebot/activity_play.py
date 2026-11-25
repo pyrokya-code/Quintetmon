@@ -43,8 +43,8 @@ _ids = itertools.count(1)
 # what the Activity may start: command -> its arguments, in order
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",),
                   "boss": ("slot",), "gym": ("leader", "slot"), "ranked": ("action",),
-                  "devbattle": ("pokemon", "level")}
-DEV_ONLY = ("devbattle",)                # the developer panel's test battle (activity_dev.py)
+                  "devbattle": ("pokemon", "level"), "testgym": ("leader", "mode")}
+DEV_ONLY = ("devbattle", "testgym")                # the developer panel's test battle (activity_dev.py)
 
 
 LOOPING = ("explore",)                 # starts again by itself until the player flees

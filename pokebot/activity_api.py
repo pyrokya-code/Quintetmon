@@ -508,6 +508,8 @@ async def raid_view(request, user_id):
     except RD.RaidError:
         pass
     g = RD.group_of(user_id)
+    if g and g.test:                                      # a developer's test raid: its own floors
+        raid = g.raid
 
     async def mon(dex):
         base = await get_pokemon_base(dex) or {}
