@@ -20,7 +20,7 @@ The Gen 9 Tera Raid rules inside each floor:
             status moves aimed at the boss; it breaks after SHIELD_HP of the pool in damage, and then the boss loses
             its next turn
   Tera Orb  Terastallizing needs TERA_CHARGES charges, one per direct-damaging hit; once per floor (it empties the orb)
-  cheers    CHEERS per trainer per raid, for the whole team: "Go all-out" (+1 Atk / Sp. Atk), "Hang tough" (+1 Def /
+  cheers    CHEERS per trainer per floor, for the whole team: "Go all-out" (+1 Atk / Sp. Atk), "Hang tough" (+1 Def /
             Sp. Def), "Heal up" (half the HP back, status cured); a cheer takes the trainer's turn
   extra     from EXTRA_STARS stars the boss acts outside its turns at BOSS_ACTIONS points of the pool: it clears its own
             stat drops and status and steals a Tera charge from each teammate, then later wipes the team's stat boosts
@@ -249,6 +249,7 @@ class Group:
         self.thrown = {}
         self.shield, self.shield_hp, self.actions_done = False, 0, 0
         self.tera_used = set()                      # the Tera Orb: once per floor (its charges carry over until used)
+        self.cheers = {}                            # CHEERS per trainer per floor
         self.combat = RaidCombat(self, boss, [Seat(f"a{i}", mon, name, uid) for i, (uid, name, mon) in enumerate(seats)], now)
         self.combat.open()
         return self.combat

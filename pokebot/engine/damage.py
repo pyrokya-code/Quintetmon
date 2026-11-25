@@ -444,19 +444,24 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     d_team = _team_of(dfn, field)
     if d_team and any(ab(m) == "friend-guard" for m in d_team):
         fm *= 0.75
-    if dfn.get("raid_shield") and not move.get("z_base"):     # a Tera Raid boss's shield (raids.py); Z-Moves ignore it
+    if dfn.get("raid_shield"):           # a Tera Raid boss's shield (raids.py)
         fm *= shield_mult(att, mtype)
     return max(1, int(dmg * fm)), type_mult, stab
 
 
 def shield_mult(att, mtype):
     """The raid shield's cut on `att`'s move of type `mtype`: x0.20 / x0.35 / x0.75 by its Tera (a move of its Tera
-    type gets the most through); a Mega Evolved Pokemon counts as Terastallized into its own types."""
+    type gets the most through). A Mega Evolved Pokemon counts as Terastallized into its own types, a Z-Crystal holder
+    into the crystal's type."""
+    from pokebot.zmoves import crystal_type
     tera = att.get("terastallized") and att.get("tera_type")
     if tera:
         return 0.75 if tera == mtype else 0.35
     if att.get("mega_done") and att.get("form") == "mega":
         return 0.75 if mtype in (att.get("types") or ()) else 0.35
+    crystal = crystal_type(att)
+    if crystal:
+        return 0.75 if crystal == mtype else 0.35
     return 0.20
 
 
