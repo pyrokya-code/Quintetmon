@@ -1,5 +1,5 @@
 """Item drops (loot.py) and the market (market.py): every droppable item has one rarity, the sources' tables, bad-luck
-protection, themed rolls; listing, buying with the tax going to the lottery pool, cancelling, expiring."""
+protection; listing, buying with the tax going to the lottery pool, cancelling, expiring."""
 import json, random
 from fakes import *  # noqa: F401,F403
 from pokebot.database import db, init_db
@@ -22,7 +22,7 @@ for source, (_, weights) in L.SOURCES.items():
 assert "common" not in L.SOURCES["gym"][1] and L.SOURCES["boss"][1] == {"epic": 80, "legendary": 20}
 print("rarities ok")
 
-# ---- rolls: chance, pity, themes ------------------------------------------------------------------------------------
+# ---- rolls: chance, pity -------------------------------------------------------------------------------------------
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 100000)")
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (2, 'Gary', 100000)")
@@ -39,13 +39,11 @@ for slug, tier, _qty in got:
 assert worst < L.PITY_RARE, worst
 assert L.pick_rarity({"common": 100}, since_rare=14) == "rare" and L.pick_rarity({"common": 100}, since_epic=39) == "epic"
 assert L.pick_rarity({"common": 100}, since_rare=3) == "common"
-# a gym always drops, never common; a themed roll favours its type
-gym = [L.roll(2, "gym", theme="Fire", rng=rng) for _ in range(300)]
+# a gym always drops, never common; no item type is favoured anywhere
+gym = [L.roll(2, "gym", rng=rng) for _ in range(300)]
 assert all(gym) and all(t != "common" for _, t, _ in gym)
-fire = sum(1 for s, _, _ in gym if L.ITEM_TYPES.get(s) == "Fire")
-assert fire > 60, fire
+assert not hasattr(L, "trail_type") and not hasattr(L, "THEMED_SHARE")
 assert all(t in ("epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng) for _ in range(50)))
-assert L.trail_type("Fire Trail") == "Fire" and L.trail_type("Wild Area") is None and L.trail_type(None) is None
 assert L.drop_line(("leftovers", "epic", 1)) == "Item found: **Leftovers** (Epic)!"
 assert L.drop_line(("ultra-ball", "uncommon", 7)) == "Item found: **Ultra Ball x7** (Uncommon)!"
 # balls come in packs of 20 (Ultra Balls 10), the Master Ball alone; Poke Balls can be sold

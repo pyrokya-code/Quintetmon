@@ -3,10 +3,10 @@ battles and exploring, gyms, the world boss) and from other players (the market,
 
   common -> uncommon -> rare -> epic -> legendary
 
-Poke, Great, Ultra and Quick Balls drop as a pack of 5-10 (a Master Ball alone).
+Poke, Great and Quick Balls drop as a pack of 20, Ultra Balls as a pack of 10 (a Master Ball alone).
 Wild battles and exploring drop an item a third of the time (33%), slightly better the rarer the beaten Pokemon
 (SPECIES_BOOST) (an epic one in 50 drops, a legendary one in 100). Each
-source rolls a rarity from its own table, then an item of that rarity. Exploring a type's trail and a gym leader favour items of their type (half the time, when that rarity has any). Bad luck is capped: 15 rolls in a row without a
+source rolls a rarity from its own table, then an item of that rarity. Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
 """
 
@@ -64,16 +64,6 @@ def rarity_of(slug):
     return RARITY.get(slug)
 
 
-def item_types():
-    """slug -> the type it belongs to (type boosters, resist berries, Tera Shards, type Z-Crystals, plates)."""
-    out = {**TYPE_BOOST_ITEMS, **TYPE_RESIST_BERRIES, **PLATES}
-    out.update({f"{t.lower()}-tera-shard": t for t in TYPES})
-    out.update({z: t for t, z in TYPE_Z.items()})
-    return out
-
-
-ITEM_TYPES = item_types()
-
 # where items drop: (chance of a roll, {rarity: weight in %})
 SOURCES = {
     "wild": (0.33, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
@@ -94,7 +84,6 @@ SOURCES = {
 # a wild Pokemon's own (hidden) rarity nudges the drop: its rare / epic / legendary weights x this, out of "common"
 SPECIES_BOOST = {"common": 1.0, "uncommon": 1.15, "rare": 1.3, "very_rare": 1.5, "legendary": 2.0}
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
-THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type
 BALL_PACKS = {"poke-ball": 20, "great-ball": 20, "ultra-ball": 10, "quick-ball": 20}   # balls drop as packs (the Master Ball alone)
 
 
@@ -115,12 +104,8 @@ def pick_rarity(weights, since_rare=0, since_epic=0, rng=random):
     return tier
 
 
-def pick_item(tier, theme=None, rng=random):
-    pool = list(POOLS[tier])
-    themed = [s for s in pool if theme and ITEM_TYPES.get(s) == theme]
-    if themed and rng.random() < THEMED_SHARE:
-        return rng.choice(themed)
-    return rng.choice(pool)
+def pick_item(tier, rng=random):
+    return rng.choice(list(POOLS[tier]))
 
 
 def boosted(weights, species_tier):
@@ -139,7 +124,7 @@ def boosted(weights, species_tier):
     return out
 
 
-def roll(user_id, source, theme=None, rng=random, species_tier=None):
+def roll(user_id, source, rng=random, species_tier=None):
     """Maybe drops an item for this trainer from `source` ("wild", "gym", "boss"): adds it to the bag and returns
     (slug, rarity, quantity), or None when there was no roll. Balls come in packs (BALL_PACKS). `species_tier`: the
     beaten wild Pokemon's rarity (better items, slightly: SPECIES_BOOST)."""
@@ -150,7 +135,7 @@ def roll(user_id, source, theme=None, rng=random, species_tier=None):
     with db() as conn:
         since_rare, since_epic = _pity(conn, user_id)
         tier = pick_rarity(weights, since_rare, since_epic, rng)
-        slug = pick_item(tier, theme, rng)
+        slug = pick_item(tier, rng)
         rank = RARITIES.index(tier)
         since_rare = 0 if rank >= RARITIES.index("rare") else since_rare + 1
         since_epic = 0 if rank >= RARITIES.index("epic") else since_epic + 1
@@ -168,11 +153,3 @@ def drop_line(drop):
     if qty > 1:
         return f"Item found: **{item_name(slug)} x{qty}** ({RARITY_NAMES[tier]})!"
     return f"Item found: **{item_name(slug)}** ({RARITY_NAMES[tier]})!"
-
-
-def trail_type(route_name):
-    """"Fire Trail" -> "Fire" (exploring a type's trail favours its items); None elsewhere."""
-    if route_name and route_name.endswith(" Trail"):
-        name = route_name[:-len(" Trail")]
-        return name if name in TYPES else None
-    return None
