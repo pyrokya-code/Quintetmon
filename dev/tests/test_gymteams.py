@@ -24,6 +24,8 @@ def run(coro): return LOOP.run_until_complete(coro)
 # ---- every gym paste: six Pokemon, up to four moves each ----
 for key, g in GYMS.items():
     for kind in ("team", "rematch_team"):
+        if kind == "rematch_team" and not g[kind].strip():          # (an Elite Four rematch still to be pasted)
+            continue
         specs = parse_showdown(g[kind])
         assert len(specs) == 6 and all(1 <= len(s["moves"]) <= 4 for s in specs), (key, kind)
 print("pastes ok")

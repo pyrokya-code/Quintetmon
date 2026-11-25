@@ -84,7 +84,7 @@ const TEXT = {
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
-    leader: "Líder", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
+    leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
     buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
@@ -175,7 +175,7 @@ const TEXT = {
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
-    leader: "Leader", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
+    leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
     buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
@@ -961,12 +961,12 @@ async function showBag(cached) {
 async function showBadges() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const data = await api("/api/badges");
-  $("#view").innerHTML = `<div class="muted" style="margin-bottom:10px">${t("wildCap")} ${data.wild_ceiling}</div>
+  $("#view").innerHTML = `<div class="muted" style="margin-bottom:10px">${t("wildCap")} ${data.wild_ceiling}${data.champion ? ` · 🏆 ${t("champion")}` : ""}</div>
     <div class="grid badges">${data.badges.map((b) => `
-      <div class="card badge ${b.won ? "" : "off"}"><span class="dot" style="background:${b.won ? TYPE_COLORS[b.type] : "transparent"}"></span>
-        <div><div style="font-weight:700">${esc(b.badge)}</div>
-        <div class="muted" style="font-size:13px">${t("leader")}: ${esc(b.leader)} · ${esc(b.city)} · ${t("level")} ${b.level}</div>
-        <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : t("missing")}${rematchNote(b)}</div></div></div>`).join("")}</div>`;
+      <div class="card badge ${b.won ? "" : "off"}"><span class="dot" style="background:${b.won ? TYPE_COLORS[b.type] || "#c9a227" : "transparent"}"></span>
+        <div><div style="font-weight:700">${esc(b.elite ? `${t(b.title === "Champion" ? "champion" : "eliteFour")} ${b.leader}` : b.badge)}</div>
+        <div class="muted" style="font-size:13px">${b.elite ? t(b.title === "Champion" ? "champion" : "eliteFour") : t("leader")}: ${esc(b.leader)} · ${esc(b.city)} · ${t("level")} ${b.level}</div>
+        <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : b.locked ? `🔒 ${esc(b.locked)}` : t("missing")}${rematchNote(b)}</div></div></div>`).join("")}</div>`;
 }
 
 // a won badge's rematch: " · Rematch ready" or " · Rematch in 5 hours"
@@ -1147,7 +1147,7 @@ async function showFight(menu = false) {
   const leadSel = `<select id="lead"><option value="">${t("leadAuto")}</option>${party.map((p) =>
     `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
   const readyGyms = badges.filter((b) => b.won && b.rematch_at === 0);
-  const pickGym = (readyGyms[0] || badges.find((b) => !b.won) || {}).key;      // a rematch that's ready, else the next badge
+  const pickGym = (readyGyms[0] || badges.find((b) => !b.won && !b.locked) || {}).key;   // a rematch that's ready, else the next one
   const card = (id, title, desc, extra = "") => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
     <div class="row">${extra}<button class="btn primary" id="${id}">${t("start")}</button></div></div>`;
   $("#view").innerHTML = `
@@ -1159,8 +1159,9 @@ async function showFight(menu = false) {
       ${card("f-boss", t("boss"), t("bossDesc"))}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
         ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
-        `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""}>${esc(b.leader)}
-          (${esc(b.type)}) · ${t("level")} ${b.level}${!b.won ? "" : b.rematch_at ? ` ✓ · ${t("rematchNext")} ${relTime(b.rematch_at)}`
+        `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""} ${b.locked ? "disabled" : ""}>${
+          b.elite ? `${esc(t(b.title === "Champion" ? "champion" : "eliteFour"))} · ` : ""}${b.locked ? "🔒 " : ""}${esc(b.leader)}
+          (${esc(b.type === "Mixed" ? t("mixedType") : b.type)}) · ${t("level")} ${b.level}${!b.won ? "" : b.rematch_at == null ? " ✓" : b.rematch_at ? ` ✓ · ${t("rematchNext")} ${relTime(b.rematch_at)}`
           : ` ✓ · ⚔ ${t("rematchReady")}`}</option>`).join("")}</select>`)}
     </div>`;
   const lead = () => $("#lead").value || null;

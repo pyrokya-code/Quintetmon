@@ -53,7 +53,7 @@ G.GYMS["misty"]["team"] = G.GYMS["misty"]["rematch_team"] = ""          # a lead
 team = run(G.build_gym_team("brock"))
 assert [p["level"] for p in team] == [30, 30]                              # the badge battle: at the leader's level
 assert [p["level"] for p in run(G.build_gym_team("brock", rematch=True))] == [100, 100]
-assert [G.BADGE_LEVELS[k] for k in G.GYMS] == [30, 36, 42, 48, 54, 60, 66, 72] and G.gym_level("koga", rematch=True) == 100
+assert [G.BADGE_LEVELS[k] for k in G.GYMS] == [30, 36, 42, 48, 54, 60, 66, 72, 76, 80, 84, 88, 92] and G.gym_level("koga", rematch=True) == 100
 assert G.ready("brock") and G.ready("brock", rematch=True) and not G.ready("misty")
 
 with db() as c:
@@ -207,4 +207,27 @@ with db() as c: assert c.execute("SELECT coins FROM trainers WHERE user_id = 60"
 assert G.rematch_ready_at(60, "brock") == ready_before                               # no rematch used
 ctx = Ctx(); run(BOT.get_command("testgym").callback(ctx, "nobody")); assert ctx.sent[0][0].startswith("Usage")
 print("testgym ok")
+# ---- the Elite Four: all 8 badges, then in order; beating the Champion: level 100 and rarer encounters ----
+assert G.ELITE_KEYS == ["lorelei", "bruno", "agatha", "lance", "blue"] and len(G.GYM_KEYS) == 8
+assert all(G.ready(k) and not G.ready(k, rematch=True) for k in G.ELITE_KEYS)
+assert [G.GYMS[k]["type"] for k in G.ELITE_KEYS] == ["Ice", "Fighting", "Ghost", "Dragon", "Mixed"]
+assert G.find_gym("hielo") == "lorelei" and G.find_gym("lance") == "lance" and G.title_of("blue") == "Champion"
+assert G.locked_reason(61, "brock") is None and "8 Kanto badges" in G.locked_reason(61, "lorelei", set())
+eight = set(G.GYM_KEYS)
+assert G.locked_reason(61, "lorelei", eight) is None and G.locked_reason(61, "bruno", eight) == "Beat Elite Four Lorelei first."
+assert G.locked_reason(61, "blue", eight | {"lorelei", "bruno", "agatha", "lance"}) is None
+assert not G.elite_done(eight | {"lorelei"}) and G.elite_done(eight | set(G.ELITE_KEYS))
+assert G.wild_ceiling(8) == 92 and G.wild_ceiling(8, True) == 100
+r8, r_elite = G.rarity_weights(8), G.rarity_weights(8, True)
+assert r_elite["common"] < r8["common"] and r_elite["rare"] > r8["rare"] and r_elite["very_rare"] > r8["very_rare"]
+with db() as c:
+    c.execute("DELETE FROM gym_badges WHERE user_id = 62")
+for k in G.GYM_KEYS + ["lorelei"]:
+    G.give_badge(62, k)
+assert G.badge_count(62) == 8 and G.progress(62) == (8, False)
+assert "lorelei" not in G.rematches_of(62)                          # its rematch team isn't pasted yet: no rematch
+for k in G.ELITE_KEYS:
+    G.give_badge(62, k)
+assert G.progress(62) == (8, True)
+print("elite four ok")
 print("GYM TESTS PASSED")

@@ -44,7 +44,7 @@ from pokebot.engine.core import (
     terastallize,
 )
 from pokebot.engine.planner import best_action
-from pokebot.gyms import badge_count, rarity_weights, wild_ceiling
+from pokebot.gyms import progress, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
 from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
@@ -806,10 +806,10 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 opp = await build_legend(legend)
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
-                badges = badge_count(ctx.author.id)           # gym badges: higher wild levels and rarer finds
+                badges, elite = progress(ctx.author.id)       # gym badges (and the Elite Four): higher levels, rarer finds
                 from pokebot.missions import mark_daily_target, mission_spawn
                 uid = ctx.author.id
-                opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges), weights=rarity_weights(badges),
+                opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges, elite), weights=rarity_weights(badges, elite),
                                           spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
                                           party=party_pokes)                          # Synchronize, Cute Charm
                 await mark_daily_target(uid, opp)          # a mission's line: easier to catch, likelier shiny

@@ -42,15 +42,15 @@ y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
 - Cambiar el backup diario por DM (hoy manda el archivo `.db`) por un volcado de PostgreSQL.
 - Correr todos los tests contra PostgreSQL antes de migrar el bot real.
 
-## 3. Alto Mando y otras regiones
+## 3. Otras regiones
 
-Los gimnasios de Kanto ya están (ver "Hecho"). Falta el Alto Mando de Kanto, que llevaría el nivel máximo de los
-salvajes a 100, y después las otras regiones con sus 8 gimnasios y su Alto Mando.
+Kanto ya está completo, con gimnasios y Alto Mando (ver "Hecho"). Lo siguiente serían las otras regiones, cada una con
+sus 8 gimnasios y su Alto Mando.
 
-**Lo que ya sirve:** el flujo de gimnasio (`gyms.py`, `gym_teams.py`), las revanchas diarias con botín, la IA que
-planifica y `!testgym` para probar sin recompensas.
+**Lo que ya sirve:** el flujo de gimnasio y Alto Mando (`gyms.py`, `gym_teams.py`), las revanchas diarias con botín,
+la IA que planifica y `!testgym` para probar sin recompensas.
 
-**A decidir:** si el Alto Mando se pelea seguido (los 4 y el campeón sin curar entre medio, como en los juegos) y qué da.
+**A decidir:** qué desbloquea cada región, si el nivel máximo ya es 100 con Kanto.
 
 ## 4. Pendientes chicos
 
@@ -84,6 +84,9 @@ planifica y `!testgym` para probar sin recompensas.
   creciente; después, una revancha diaria con equipo legendario que da un objeto (poco común 40 / raro 35 / épico 18 /
   legendario 7). Cada medalla sube el nivel máximo de los salvajes (60 → 92 con las 8) y la probabilidad de raros.
   Aviso por MD cuando la revancha se renueva.
+- **Alto Mando de Kanto:** Lorelei (Hielo), Bruno (Lucha), Agatha (Fantasma), Lance (Dragón) y el campeón Blue (variado),
+  con las 8 medallas y en orden, a niveles 76 a 92. Vencer al campeón sube el nivel máximo de los salvajes a 100 y
+  hace los raros más frecuentes (como 3 medallas más). **Falta:** sus equipos de revancha a nivel 100.
 - **Movimientos Z:** los 18 cristales de tipo y los 17 de especie, Movimientos Z de estado con su bonificación, un uso por
   combate y entrenador; quien lleva un Cristal Z no puede teracristalizar. Los jefes también pueden usar uno.
 - **Teracristalización** fiel a los juegos (incluidos Stellar, Ogerpon y Terapagos): una vez por combate, nunca en un

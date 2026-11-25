@@ -14,7 +14,7 @@ from pokebot.bot import bot
 from pokebot.database import db
 from pokebot.gyms import (
     FIRST_WIN_COINS, GYMS, cap_party, gym_level, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
-    ready, rematch_ready_at, wild_ceiling,
+    ready, rematch_ready_at, wild_ceiling, GYM_KEYS, elite_done, locked_reason, title_of,
 )
 from pokebot.views.gym_battle import GymBattleView
 from pokebot.views.team_preview import PreviewFightView
@@ -39,7 +39,7 @@ class GymView(PreviewFightView):
         return self.gym["name"]
 
     def title(self):
-        return f"{'Test: ' if self.test else ''}{'Rematch: ' if self.rematch else ''}Gym Leader {self.gym['name']}"
+        return f"{'Test: ' if self.test else ''}{'Rematch: ' if self.rematch else ''}{title_of(self.key)} {self.gym['name']}"
 
     def preview_text(self):
         if self.test:
@@ -102,6 +102,8 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
         for key, g in GYMS.items():
             if not ready(key):
                 status = "Coming soon"
+            elif key not in badges and locked_reason(ctx.author.id, key, badges):
+                status = locked_reason(ctx.author.id, key, badges)
             elif key not in badges:
                 status = f"Challenge for the {g['badge']}: `!gym {key}`"
             elif not ready(key, rematch=True):
@@ -111,7 +113,8 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
                 status = (f"{g['badge']} won. Rematch ready: `!gym {key}`" if at <= now
                           else f"{g['badge']} won. Next rematch <t:{int(at)}:R>")
             embed.add_field(name=f"{'✅ ' if key in badges else ''}{g['name']} ({g['type']})", value=status, inline=False)
-        embed.set_footer(text=f"Badges: {len(badges & set(GYMS))}/{len(GYMS)}")
+        embed.set_footer(text=f"Badges: {len(badges & set(GYM_KEYS))}/{len(GYM_KEYS)}"
+                              + (" · Champion" if elite_done(badges) else ""))
         await ctx.send(embed=embed)
         return
     key = find_gym(leader)
@@ -120,6 +123,9 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
         return
     g = GYMS[key]
     rematch = key in badges
+    if not rematch and locked_reason(ctx.author.id, key, badges):
+        await ctx.send(locked_reason(ctx.author.id, key, badges))
+        return
     if not ready(key, rematch):
         await ctx.send(f"{g['name']}'s {'rematch ' if rematch else ''}team isn't ready yet. Coming soon!")
         return
@@ -128,7 +134,7 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
         if at > now:
             await ctx.send(f"You already fought today's rematch against {g['name']}. Next one <t:{int(at)}:R>.")
             return
-    embed = discord.Embed(title=f"{'Rematch: ' if rematch else ''}Gym Leader {g['name']}",
+    embed = discord.Embed(title=f"{'Rematch: ' if rematch else ''}{title_of(key)} {g['name']}",
                           color=discord.Color(TYPE_COLORS.get(g["type"], 0x888888)),
                           description=(f"{g['city']} - {g['type']} type. Level {gym_level(key, rematch)} team"
                                        + ("." if rematch else ": your Pokemon fight at that level at most.")
@@ -142,10 +148,12 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
 @bot.hybrid_command(name="badges")
 async def badges_cmd(ctx):
     """Your gym badges and what they do for wild encounters."""
-    badges = badges_of(ctx.author.id) & set(GYMS)
-    lines = [f"{'✅' if k in badges else '⬜'} {g['badge']} ({g['name']})" for k, g in GYMS.items()]
-    embed = discord.Embed(title=f"{ctx.author.display_name}'s badges: {len(badges)}/{len(GYMS)}",
+    won = badges_of(ctx.author.id)
+    badges = won & set(GYM_KEYS)
+    lines = [f"{'✅' if k in won else '⬜'} {g['badge']} ({g['name']})" for k, g in GYMS.items()]
+    embed = discord.Embed(title=f"{ctx.author.display_name}'s badges: {len(badges)}/{len(GYM_KEYS)}",
                           color=discord.Color.gold(), description="\n".join(lines))
-    embed.add_field(name="Effect", value=(f"Wild Pokemon up to level {wild_ceiling(len(badges))}, and rare Pokemon appear "
-                                          "more often with every badge."), inline=False)
+    embed.add_field(name="Effect", value=(f"Wild Pokemon up to level {wild_ceiling(len(badges), elite_done(won))}, and rare "
+                                          "Pokemon appear more often with every badge (and once you beat the Champion)."),
+                    inline=False)
     await ctx.send(embed=embed)

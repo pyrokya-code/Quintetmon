@@ -85,7 +85,8 @@ assert call(A.pokemon, session=ses, match={"id": "abc"})[0] == 404
 print("pokemon ok")
 
 _, b = call(A.badges, session=ses)
-assert [x["key"] for x in b["badges"] if x["won"]] == ["brock"] and len(b["badges"]) == 8
+assert [x["key"] for x in b["badges"] if x["won"]] == ["brock"] and len(b["badges"]) == 13
+assert next(x for x in b["badges"] if x["key"] == "lorelei")["locked"] and not b["champion"]
 assert run(A.sprite(Req(query={"u": "https://evil.example/x.png"}))).status == 404
 assert run(A.sprite(Req(query={"u": A.SPRITE_PREFIX + "../../x"}))).status == 404
 for sneaky in ("%2e%2e/%2e%2e/x.png", "..%2fx.png", "a\\..\\x.png", "x.png?u=https://evil", "x.png#frag"):

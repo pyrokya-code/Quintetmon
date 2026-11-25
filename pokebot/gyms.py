@@ -5,8 +5,11 @@
                   Winning gives the badge and FIRST_WIN_COINS (no item: only rematches drop one, loot.py).
     rematch       once a badge is won: the leader's legendary team at level 100, one try per REMATCH_COOLDOWN (spent when
                   the battle starts). Winning gives REMATCH_COINS and an item drop.
-    badges        each badge raises the highest level wild Pokemon can have (wild_ceiling: 60 -> 92 with all 8; the
-                  Elite Four will take it to 100) and moves encounter odds from common towards rare (rarity_weights).
+    badges        each badge raises the highest level wild Pokemon can have (wild_ceiling: 60 -> 92 with all 8) and moves
+                  encounter odds from common towards rare (rarity_weights).
+    Elite Four    Lorelei, Bruno, Agatha, Lance and the Champion, Blue: open with all 8 badges, fought in that order (each
+                  one after beating the one before), same rules as a gym (first win, then daily rematches). Beating the
+                  Champion takes the wild level cap to 100 and moves the encounter odds ELITE_RARITY_STEPS badges further.
 
 Teams are pasted in Showdown's format (pokepast.es), like bosses.py. A leader whose team is still empty shows as
 "coming soon" and can't be fought.
@@ -24,11 +27,12 @@ from pokebot.gym_teams import TEAMS
 
 GYM_LEVEL = 100                             # rematches
 BADGE_LEVELS = {"brock": 30, "misty": 36, "lt-surge": 42, "erika": 48, "koga": 54, "sabrina": 60, "blaine": 66,
-                "giovanni": 72}
+                "giovanni": 72, "lorelei": 76, "bruno": 80, "agatha": 84, "lance": 88, "blue": 92}
 FIRST_WIN_COINS = 10_000
 REMATCH_COINS = 20_000
 REMATCH_COOLDOWN = 24 * 3600
-CEILING_PER_BADGE = 4                       # 60 + 8 x 4 = 92; the Elite Four will add the rest up to 100
+CEILING_PER_BADGE = 4                       # 60 + 8 x 4 = 92; beating the Elite Four takes it to 100
+ELITE_RARITY_STEPS = 3                      # the Champion beaten: rarer encounters, like 3 more badges
 
 # per badge, encounter weight moved from common Pokemon to rarer ones (sums to 0)
 RARITY_SHIFT = {"common": -2.0, "uncommon": 0.2, "rare": 1.0, "very_rare": 0.75, "legendary": 0.05}
@@ -48,7 +52,20 @@ GYMS = {
                "rematch_team": ""},
     "giovanni": {"name": "Giovanni", "city": "Viridian City", "type": "Ground", "badge": "Earth Badge", "team": "",
                  "rematch_team": ""},
+    # the Elite Four and the Champion: "badge" is what the win is shown as
+    "lorelei": {"name": "Lorelei", "city": "Indigo Plateau", "type": "Ice", "badge": "Elite Four Lorelei", "title": "Elite Four",
+                "elite": True, "team": "", "rematch_team": ""},
+    "bruno": {"name": "Bruno", "city": "Indigo Plateau", "type": "Fighting", "badge": "Elite Four Bruno", "title": "Elite Four",
+              "elite": True, "team": "", "rematch_team": ""},
+    "agatha": {"name": "Agatha", "city": "Indigo Plateau", "type": "Ghost", "badge": "Elite Four Agatha", "title": "Elite Four",
+               "elite": True, "team": "", "rematch_team": ""},
+    "lance": {"name": "Lance", "city": "Indigo Plateau", "type": "Dragon", "badge": "Elite Four Lance", "title": "Elite Four",
+              "elite": True, "team": "", "rematch_team": ""},
+    "blue": {"name": "Blue", "city": "Indigo Plateau", "type": "Mixed", "badge": "Champion Blue", "title": "Champion",
+             "elite": True, "team": "", "rematch_team": ""},
 }
+GYM_KEYS = [k for k, g in GYMS.items() if not g.get("elite")]          # the 8 gyms (their badges)
+ELITE_KEYS = [k for k, g in GYMS.items() if g.get("elite")]            # in the order they're fought
 for _key, _teams in TEAMS.items():                  # the pasted teams (gym_teams.py)
     GYMS[_key]["team"], GYMS[_key]["rematch_team"] = _teams["team"], _teams["rematch"]
 del _key, _teams
@@ -74,7 +91,33 @@ def find_gym(text):
 
 
 SPANISH_TYPES = {"Rock": "roca", "Water": "agua", "Electric": "electrico", "Grass": "planta", "Poison": "veneno",
-                 "Psychic": "psiquico", "Fire": "fuego", "Ground": "tierra"}
+                 "Psychic": "psiquico", "Fire": "fuego", "Ground": "tierra", "Ice": "hielo", "Fighting": "lucha",
+                 "Ghost": "fantasma", "Dragon": "dragon"}
+
+
+def title_of(key):
+    """"Gym Leader", "Elite Four" or "Champion"."""
+    return GYMS[key].get("title", "Gym Leader")
+
+
+def locked_reason(user_id, key, won=None):
+    """Why this trainer can't challenge it yet (None = they can): the Elite Four needs the 8 badges, and each member the
+    one before."""
+    if not GYMS[key].get("elite"):
+        return None
+    won = badges_of(user_id) if won is None else won
+    if not set(GYM_KEYS) <= won:
+        return "The Elite Four needs all 8 Kanto badges."
+    i = ELITE_KEYS.index(key)
+    if i and ELITE_KEYS[i - 1] not in won:
+        prev = GYMS[ELITE_KEYS[i - 1]]
+        return f"Beat {title_of(ELITE_KEYS[i - 1])} {prev['name']} first."
+    return None
+
+
+def elite_done(won):
+    """The Champion beaten (and so the whole Elite Four)."""
+    return set(ELITE_KEYS) <= set(won)
 
 
 def ready(key, rematch=False):
@@ -109,7 +152,8 @@ def badges_of(user_id):
 
 
 def badge_count(user_id):
-    return len(badges_of(user_id) & set(GYMS))
+    """The 8 gym badges only (the Elite Four wins are counted by elite_done)."""
+    return len(badges_of(user_id) & set(GYM_KEYS))
 
 
 def give_badge(user_id, key):
@@ -129,7 +173,7 @@ def rematch_ready_at(user_id, key):
 
 
 def rematches_of(user_id, now=None):
-    """{gym key: when its rematch is ready again (0 = now)} for every badge this trainer won."""
+    """{gym key: when its rematch is ready again (0 = now)} for every badge this trainer won whose rematch exists."""
     now = int(now if now is not None else time.time())
     won = badges_of(user_id)
     with db() as conn:
@@ -137,7 +181,7 @@ def rematches_of(user_id, now=None):
                 conn.execute("SELECT gym_key, last_at FROM gym_rematches WHERE user_id = ?", (user_id,))}
     out = {}
     for key in GYMS:
-        if key in won:
+        if key in won and ready(key, rematch=True):          # (a rematch team still to be pasted: no rematch yet)
             at = last[key] + REMATCH_COOLDOWN if key in last else 0
             out[key] = at if at > now else 0
     return out
@@ -169,10 +213,18 @@ def rematch_rewards(key):
 
 
 # ---------------------------------------------------------------------------------------------- what badges do
-def wild_ceiling(badges):
-    """The highest level a common wild Pokemon can have for a trainer with this many badges."""
-    return min(100, WILD_MAX_LEVEL + CEILING_PER_BADGE * badges)
+def wild_ceiling(badges, elite=False):
+    """The highest level a common wild Pokemon can have for a trainer with this many badges (100 once the Champion is
+    beaten)."""
+    return 100 if elite else min(100, WILD_MAX_LEVEL + CEILING_PER_BADGE * badges)
 
 
-def rarity_weights(badges):
-    return {tier: max(0.0, w + RARITY_SHIFT.get(tier, 0) * badges) for tier, w in RARITY_WEIGHTS.items()}
+def rarity_weights(badges, elite=False):
+    steps = badges + (ELITE_RARITY_STEPS if elite else 0)
+    return {tier: max(0.0, w + RARITY_SHIFT.get(tier, 0) * steps) for tier, w in RARITY_WEIGHTS.items()}
+
+
+def progress(user_id):
+    """(badges, elite) for the wild encounters: the gym badges and whether the Champion is beaten."""
+    won = badges_of(user_id)
+    return len(won & set(GYM_KEYS)), elite_done(won)

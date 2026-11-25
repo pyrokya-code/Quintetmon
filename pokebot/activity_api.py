@@ -28,7 +28,7 @@ from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, LOGGER
 from pokebot.database import db, exp_share_enabled
-from pokebot.gyms import GYMS, badges_of, gym_level, rematches_of, wild_ceiling
+from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, locked_reason, rematches_of, title_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.i18n import get_pref, tr
@@ -207,7 +207,8 @@ async def me(request, user_id):
         box = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL", (user_id,)).fetchone()[0]
         species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (user_id,)).fetchone()[0]
     rank = get_rating(user_id)
-    badges = badges_of(user_id) & set(GYMS)
+    won_all = badges_of(user_id)
+    badges = won_all & set(GYM_KEYS)
     lang = get_pref(user_id)[0] or "es"
     return web.json_response({
         "registered": True, "name": trainer["name"], "coins": trainer["coins"], "lang": lang,
@@ -215,7 +216,8 @@ async def me(request, user_id):
         "rank": {"rating": rank["rating"], "tier": tier_of(rank["rating"]), "wins": rank["wins"], "losses": rank["losses"],
                  "draws": rank["draws"], "peak": rank["peak"]},
         "counts": {"party": party, "box": box, "species": species},
-        "badges": len(badges), "badges_total": len(GYMS), "wild_ceiling": wild_ceiling(len(badges)),
+        "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
+        "champion": elite_done(won_all),
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]),
@@ -282,10 +284,15 @@ async def pokemon(request, user_id):
 async def badges(request, user_id):
     won = badges_of(user_id)
     rematch = rematches_of(user_id)            # won badges: when the rematch is ready again (0 = now)
+    lang = get_pref(user_id)[0] or "es"
     return web.json_response({"badges": [{"key": k, "leader": g["name"], "type": g["type"], "badge": g["badge"],
                                           "city": g["city"], "won": k in won, "level": gym_level(k, k in won),
-                                          "rematch_at": rematch.get(k)} for k, g in GYMS.items()],
-                              "wild_ceiling": wild_ceiling(len(won & set(GYMS)))})
+                                          "rematch_at": rematch.get(k), "title": title_of(k), "elite": bool(g.get("elite")),
+                                          "locked": None if k in won or not locked_reason(user_id, k, won)
+                                          else tr(locked_reason(user_id, k, won), lang)}
+                                         for k, g in GYMS.items()],
+                              "wild_ceiling": wild_ceiling(len(won & set(GYM_KEYS)), elite_done(won)),
+                              "champion": elite_done(won)})
 
 
 async def sprite(request):
