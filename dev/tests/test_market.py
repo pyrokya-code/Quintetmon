@@ -43,7 +43,7 @@ assert L.pick_rarity({"common": 100}, since_rare=3) == "common"
 gym = [L.roll(2, "gym", rng=rng) for _ in range(300)]
 assert all(gym) and all(t != "common" for _, t, _ in gym)
 assert not hasattr(L, "trail_type") and not hasattr(L, "THEMED_SHARE")
-# the Poke Ball: a little likelier than the other common items (the other balls: like any item)
+# the Poke Ball: much likelier than the other common items (the other balls: like any item)
 import random as _r
 _g = _r.Random(1)
 picks = [L.pick_item("common", _g) for _ in range(20000)]
