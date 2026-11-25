@@ -147,7 +147,7 @@ with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (901, 'Ball', 0)")
 assert D.claim_daily(901, now=10**9)
 got = get_inventory(901)["poke-ball"]
-assert 5 <= got <= 10 and got == D.last_daily_balls(901), got
+assert got == 20 and got == D.last_daily_balls(901), got
 assert grant_starter_balls_once() >= 1 and get_inventory(901)["poke-ball"] == got + STARTER_BALLS
 assert grant_starter_balls_once() == 0 and get_inventory(901)["poke-ball"] == got + STARTER_BALLS      # only once
 print("REWARDS TESTS PASSED")

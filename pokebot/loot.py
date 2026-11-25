@@ -81,6 +81,9 @@ SOURCES = {
     "boss": (1.0, {"epic": 80, "legendary": 20}),
     "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all daily missions done
     "weekly": (1.0, {"epic": 50, "legendary": 50}),                                    # the weekly mission: 3 rolls
+    "streak_3": (1.0, {"uncommon": 30, "rare": 60, "epic": 10}),                       # daily streak, day 3 of 7
+    "streak_5": (1.0, {"rare": 100}),                                                  # day 5: a rare for sure
+    "streak_7": (1.0, {"epic": 100}),                                                  # day 7: an epic for sure
     # raids: one item per cleared floor for every trainer, by the floor Pokemon's rarity
     "raid_common": (1.0, {"common": 100}),
     "raid_uncommon": (1.0, {"common": 60, "uncommon": 40}),
@@ -92,8 +95,7 @@ SOURCES = {
 SPECIES_BOOST = {"common": 1.0, "uncommon": 1.15, "rare": 1.3, "very_rare": 1.5, "legendary": 2.0}
 PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 THEMED_SHARE = 0.5                     # how often a themed roll (a type's trail, a gym) picks an item of that type
-BALL_PACKS = {"poke-ball", "great-ball", "ultra-ball", "quick-ball"}      # these drop as a pack of 5-10 (the Master Ball alone)
-PACK_SIZE = (5, 10)
+BALL_PACKS = {"poke-ball": 20, "great-ball": 20, "ultra-ball": 10, "quick-ball": 20}   # balls drop as packs (the Master Ball alone)
 
 
 def _pity(conn, user_id):
@@ -155,7 +157,7 @@ def roll(user_id, source, theme=None, rng=random, species_tier=None):
         conn.execute("INSERT INTO loot_pity (user_id, since_rare, since_epic) VALUES (?, ?, ?) ON CONFLICT(user_id) "
                      "DO UPDATE SET since_rare = excluded.since_rare, since_epic = excluded.since_epic",
                      (user_id, since_rare, since_epic))
-        qty = rng.randint(*PACK_SIZE) if slug in BALL_PACKS else 1
+        qty = BALL_PACKS.get(slug, 1)
         add_item(conn, user_id, slug, qty)
     return slug, tier, qty
 

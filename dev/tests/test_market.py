@@ -48,11 +48,11 @@ assert all(t in ("epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng)
 assert L.trail_type("Fire Trail") == "Fire" and L.trail_type("Wild Area") is None and L.trail_type(None) is None
 assert L.drop_line(("leftovers", "epic", 1)) == "Item found: **Leftovers** (Epic)!"
 assert L.drop_line(("ultra-ball", "uncommon", 7)) == "Item found: **Ultra Ball x7** (Uncommon)!"
-# balls come in packs of 5-10, the Master Ball alone; Poke Balls can be sold
+# balls come in packs of 20 (Ultra Balls 10), the Master Ball alone; Poke Balls can be sold
 for _ in range(200):
     d = L.roll(2, "wild", rng=rng)
     if d and d[0] in L.BALL_PACKS:
-        assert 5 <= d[2] <= 10, d
+        assert d[2] == (10 if d[0] == "ultra-ball" else 20), d
     elif d:
         assert d[2] == 1, d
 with db() as c: add_item(c, 2, "poke-ball", 5)

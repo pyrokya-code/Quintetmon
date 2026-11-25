@@ -23,7 +23,7 @@ from pokebot.legendary import LEGEND_ROUTE, build_legend
 from pokebot.views.wild_battle import start_wild_battle
 
 DAILY_COINS = 10_000
-DAILY_BALLS = (5, 10)          # a pack of Poke Balls with every daily reward
+DAILY_BALLS = (20, 20)         # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
 
 

@@ -5,8 +5,12 @@ Each trainer gets their own missions:
            one of its types (LEGEND_CHANCE per encounter) until it is caught - plus, for each wild rarity, N Pokemon
            of one specific evolution line of that rarity (WEEKLY_LINES). All of it done: a ticket for that week's
            lottery (one ticket a week) and WEEKLY_ITEMS item rolls, each epic or legendary (loot.py, "weekly").
-  daily    N Pokemon of one specific common line and of one uncommon line (DAILY_LINES). Each goal pays DAILY_COINS
-           and DAILY_BALLS Poke Balls; finishing both gives a bonus item roll (loot.py, source "daily").
+  daily    N Pokemon of one specific common line and of one uncommon line (DAILY_LINES). Each goal pays DAILY_COINS,
+           better balls (DAILY_BALLS: Great Balls for the common one, Ultra Balls for the uncommon one) and an item roll
+           (loot.py, source "daily"); finishing both gives one more (loot.py, source "daily") and keeps the streak going: days in a row with both
+           done, with extra rolls on the streak's days STREAK_REWARDS (a 7 day cycle; missing a day starts it over).
+           While a daily is open, its line's Pokemon are easier to catch (MISSION_CATCH) and likelier shiny
+           (MISSION_SHINY times the odds).
 A line mission names a species: any stage of its evolution line counts. Players never see rarities (they are the
 bot's hidden wild rarity, wild.rarity_of, of the line's first stage): they only pick the line and how many to catch.
 
@@ -30,7 +34,12 @@ LEGEND_CHANCE = 0.03                     # the weekly legendary, per encounter o
 WEEKLY_LINES = {"common": 15, "uncommon": 8, "rare": 4, "very_rare": 2}      # plus the legendary
 DAILY_LINES = {"common": 5, "uncommon": 2}
 MAX_DEX = 1025
-DAILY_COINS, DAILY_BALLS = 1500, 3
+DAILY_COINS = 1500
+DAILY_BALLS = {0: ("great-ball", 3), 1: ("ultra-ball", 2)}          # by daily slot: the common line, the uncommon one
+STREAK_CYCLE = 7
+STREAK_REWARDS = {3: "streak_3", 5: "streak_5", 7: "streak_7"}       # day of the cycle -> loot.py source
+MISSION_CATCH = 1.25                     # an open daily's line: catch rate x this
+MISSION_SHINY = 3                        # and shiny odds x this
 WEEKLY_ITEMS = 3                         # the weekly mission also gives 3 items, each epic or legendary (50 / 50)
 PICK_TRIES = 80
 PREPARE_TIMEOUT = 120
@@ -260,7 +269,7 @@ async def _record_catch(user_id, species_name, dex, now):
 
 def _complete(user_id, row, now):
     from pokebot import loot
-    from pokebot.items import BASIC_BALL, add_item
+    from pokebot.items import add_item
     if row["period"].startswith("w:"):
         if not all(r["done"] for r in _rows(user_id, row["period"])):
             return ["Weekly goal done!", mission_text(row)]
@@ -273,16 +282,93 @@ def _complete(user_id, row, now):
             if drop:
                 lines.append(loot.drop_line(drop))
         return lines
+    from pokebot.items import ITEMS
+    ball, count = DAILY_BALLS.get(row["slot"], DAILY_BALLS[0])
     with db() as conn:
         conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (DAILY_COINS, user_id))
-        add_item(conn, user_id, BASIC_BALL, DAILY_BALLS)
-    lines = [f"Daily mission complete! +{DAILY_COINS:,} coins and {DAILY_BALLS} Poke Balls."]
+        add_item(conn, user_id, ball, count)
+    lines = [f"Daily mission complete! +{DAILY_COINS:,} coins and {count} {ITEMS.get(ball, {}).get('name', ball)}s."]
+    drop = loot.roll(user_id, "daily")                    # every daily: an item roll of its own
+    if drop:
+        lines.append(loot.drop_line(drop))
     if all(r["done"] for r in _rows(user_id, row["period"])):
         drop = loot.roll(user_id, "daily")
         lines.append("All daily missions done!")
         if drop:
             lines.append(loot.drop_line(drop))
+        lines += _streak_up(user_id, now)
     return lines
+
+
+def _streak_up(user_id, now):
+    """Both dailies done today: the streak grows (or starts over after a missed day) and pays on its reward days."""
+    from pokebot import loot
+    today, yesterday = day_key(now), day_key(now - 86400)
+    with db() as conn:
+        r = conn.execute("SELECT daily_streak, daily_streak_day FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+        if r is None or r["daily_streak_day"] == today:
+            return []
+        streak = (r["daily_streak"] or 0) + 1 if r["daily_streak_day"] == yesterday else 1
+        conn.execute("UPDATE trainers SET daily_streak = ?, daily_streak_day = ? WHERE user_id = ?", (streak, today, user_id))
+    lines = [f"Daily streak: {streak} days in a row!" if streak > 1 else "Daily streak started! Come back tomorrow to keep it going."]
+    source = STREAK_REWARDS.get(streak_day(streak))
+    if source:
+        lines.append("Streak bonus!")
+        drop = loot.roll(user_id, source)
+        if drop:
+            lines.append(loot.drop_line(drop))
+    return lines
+
+
+def streak_day(streak):
+    """The day of the 7 day cycle (1-7) a streak is on."""
+    return (streak - 1) % STREAK_CYCLE + 1 if streak > 0 else 0
+
+
+def streak(user_id, now=None):
+    """(days in a row, done today): a streak whose last day was before yesterday is over (0)."""
+    now = int(now if now is not None else time.time())
+    with db() as conn:
+        r = conn.execute("SELECT daily_streak, daily_streak_day FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    if not r or not r["daily_streak_day"]:
+        return 0, False
+    if r["daily_streak_day"] == day_key(now):
+        return r["daily_streak"] or 0, True
+    if r["daily_streak_day"] == day_key(now - 86400):
+        return r["daily_streak"] or 0, False
+    return 0, False
+
+
+# ---- the daily line's perks: easier to catch, likelier shiny ------------------------------------------------------
+async def daily_target(user_id, species_name, now=None):
+    """True when the trainer has an open daily for this species' evolution line."""
+    try:
+        from pokebot.api import get_species
+        daily, _ = current(user_id, now)
+        open_chains = {json.loads(r["params"]).get("chain") for r in daily if not r["done"] and r["kind"] == "catch_line"}
+        if not open_chains:
+            return False
+        sp = await get_species(species_name)
+        return bool(sp) and sp.get("evolution_chain") in open_chains
+    except Exception as e:
+        LOGGER.warning("Daily target check failed: %s", e)
+        return False
+
+
+async def mark_daily_target(user_id, poke, rng=random):
+    """A wild Pokemon of an open daily's line: flagged (MISSION_CATCH at the ball) and given MISSION_SHINY times the
+    shiny odds (the extra rolls). Returns True when it is one."""
+    from pokebot.config import SHINY_ODDS
+    if not poke or not await daily_target(user_id, poke.get("species") or poke.get("name"), None):
+        return False
+    poke["daily_target"] = True
+    if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(MISSION_SHINY - 1)):
+        from pokebot.api import get_pokemon_base
+        base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
+        poke["shiny"] = True
+        poke["front_sprite"] = base.get("front_shiny") or poke.get("front_sprite")
+        poke["back_sprite"] = base.get("back_shiny") or poke.get("back_sprite")
+    return True
 
 
 # ---- the lottery -----------------------------------------------------------------------------------------------

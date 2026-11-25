@@ -470,7 +470,9 @@ async def missions_view(request, user_id):
         if r["kind"] in ("catch_line", "catch_legend"):
             base = await get_pokemon_base(info.get("dex") or info.get("base"))
             sprite = sprite_url((base or {}).get("front"))
+        ball = MS.DAILY_BALLS.get(r["slot"]) if r["period"].startswith("d:") else None
         return {"text": tr(MS.mission_text(r), lang), "progress": min(r["progress"], r["goal"]), "goal": r["goal"],
+                "reward": {"ball": tr(item_name(ball[0]), lang), "count": ball[1], "icon": item_icon_src(item_icon_url(ball[0]))} if ball else None,
                 "done": bool(r["done"]), "kind": r["kind"], "sprite": sprite, "types": info.get("types") or [],
                 "tier": info.get("tier")}
     last = MS.last_draw()
@@ -479,7 +481,8 @@ async def missions_view(request, user_id):
         winner = _trainer_names({last["winner_id"]}).get(last["winner_id"], "?")
     return web.json_response({
         "daily": [await row_json(r) for r in daily], "weekly": [await row_json(r) for r in weekly],
-        "daily_reward": {"coins": MS.DAILY_COINS, "balls": MS.DAILY_BALLS},
+        "daily_reward": {"coins": MS.DAILY_COINS},
+        "streak": dict(zip(("days", "today"), MS.streak(user_id)), cycle=MS.STREAK_CYCLE, rewards=sorted(MS.STREAK_REWARDS)),
         "ticket": MS.has_ticket(user_id, week), "tickets": len(MS.tickets(week)), "pool": market.pool(),
         "draw_at": MS.next_draw(), "day_ends": MS.next_day(),
         "last": {"winner": winner, "amount": last["amount"], "tickets": last["tickets"], "at": last["drawn_at"],
