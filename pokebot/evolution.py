@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pokebot.api import get_evolution_chain, get_species, normalize_name
+from pokebot.api import get_evolution_chain, get_pokemon_base, get_species, normalize_name, species_label
 from pokebot.builder import find_evolution_node
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 
@@ -12,9 +12,56 @@ from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 # level; any other way (stones and items, friendship, trades, moves, places, time of day...) needs nothing, !evolve
 # is enough. The only other rule is gender (Gallade only from a male Kirlia, Froslass from a female Snorunt). When
 # several evolutions are possible (Eevee, Tyrogue, Wurmple, Cosmoem...) the player picks one.
-# Regional forms keep to their own line (Sneasler only from Hisuian Sneasel). Nincada's Shedinja (a bonus Pokemon in
-# the games) isn't offered.
+# Regional forms keep to their own line (Sneasler only from Hisuian Sneasel) and evolve into their region's form when
+# there is one (Hisuian Sliggoo -> Hisuian Goodra). The regional forms the games let a normal Pokemon evolve into
+# (Goomy -> Hisuian Sliggoo, Pikachu -> Alolan Raichu...: REGIONAL_FROM_NORMAL) are offered next to the normal one.
+# Nincada's Shedinja (a bonus Pokemon in the games) isn't offered.
 REGIONS = ("alola", "galar", "hisui", "paldea")
+REGION_ADJ = {"alola": "Alolan", "galar": "Galarian", "hisui": "Hisuian", "paldea": "Paldean"}
+REGIONAL_FROM_NORMAL = {
+    "pikachu": ("raichu-alola",), "exeggcute": ("exeggutor-alola",), "cubone": ("marowak-alola",),
+    "koffing": ("weezing-galar",), "mime-jr": ("mr-mime-galar",), "goomy": ("sliggoo-hisui",),
+    "rufflet": ("braviary-hisui",), "bergmite": ("avalugg-hisui",), "petilil": ("lilligant-hisui",),
+    "quilava": ("typhlosion-hisui",), "dewott": ("samurott-hisui",), "dartrix": ("decidueye-hisui",),
+}
+
+
+def evolution_label(name):
+    """"sliggoo-hisui" -> "Hisuian Sliggoo"; any other name as species_label shows it."""
+    region = regional_variant(name)
+    if region:
+        base = "-".join(p for p in normalize_name(name).split("-") if p != region)
+        return f"{REGION_ADJ[region]} {species_label(base)}"
+    return species_label(name)
+
+
+def _form_of(detail):
+    f = detail.get("required_pokemon_form")
+    return f.get("name") if isinstance(f, dict) else f
+
+
+async def with_regional_forms(species, form, options, node=None):
+    """The evolutions as PokeAPI names: a regional Pokemon's into its region's form when it has one; a normal one's
+    also into the regional forms REGIONAL_FROM_NORMAL allows. A regional Pokemon with an evolution of its own
+    (Hisuian Sneasel's Sneasler, Galarian Meowth's Perrserker) doesn't take the normal line's (Weavile, Persian)."""
+    region = regional_variant(form)
+    own = set()
+    if region:
+        for evo in (node or {}).get("evolves_to", []):
+            if any(regional_variant(_form_of(d)) == region for d in evo.get("evolution_details", [])):
+                own.add(evo["species"]["name"])
+    out = []
+    for target in options:
+        if region and await get_pokemon_base(f"{target}-{region}"):
+            target = f"{target}-{region}"
+        elif own and target not in own:
+            continue                                     # the normal line's evolution
+        out.append(target)
+    if not region:
+        for alt in REGIONAL_FROM_NORMAL.get(normalize_name(species), ()):
+            if alt.rsplit("-", 1)[0] in options and alt not in out:
+                out.append(alt)
+    return out
 
 
 def regional_variant(name):

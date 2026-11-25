@@ -12,7 +12,7 @@ from pokebot.bot import bot
 from pokebot.builder import build_pokemon, safe_json
 from pokebot.checks import not_busy
 from pokebot.database import db
-from pokebot.evolution import evolution_node, evolution_options_from_node
+from pokebot.evolution import evolution_label, evolution_node, evolution_options_from_node, with_regional_forms
 from pokebot.ownership import party_target
 
 
@@ -49,10 +49,12 @@ async def evolve(ctx, *, args: str = None):
         if not node or not node.get("evolves_to"):
             await ctx.send(f"**{species_label(species_name)}** cannot evolve.")
             return
-        options = evolution_options_from_node(node, await evolution_info(row))
+        info = await evolution_info(row)
+        options = await with_regional_forms(species_name, info["form"], evolution_options_from_node(node, info), node)
         if wanted:
             key = normalize_name(wanted)
-            chosen = key if key in options else None
+            by_label = {normalize_name(evolution_label(o)): o for o in options}       # "hisuian sliggoo" works too
+            chosen = key if key in options else by_label.get(key)
             if chosen is None:
                 known = {e["species"]["name"] for e in node["evolves_to"]}
                 if key in known:
@@ -66,8 +68,8 @@ async def evolve(ctx, *, args: str = None):
             await ctx.send(f"**{species_label(species_name)}** can't evolve yet: it needs a higher level (or the other gender).")
             return
         elif len(options) > 1:
-            names = ", ".join(f"**{species_label(o)}**" for o in options)
-            ctx.choices = [{"value": o, "label": species_label(o)} for o in options]
+            names = ", ".join(f"**{evolution_label(o)}**" for o in options)
+            ctx.choices = [{"value": o, "label": evolution_label(o)} for o in options]
             slot_no = row["slot"]
             await ctx.send(f"**{pname}** can evolve into {names}. Choose one: `!evolve <name> {slot_no}` "
                            f"(e.g. `!evolve {options[0]} {slot_no}`).")
@@ -98,7 +100,7 @@ async def evolve(ctx, *, args: str = None):
                      (evolved["id"], evolved["name"], evolved["ability"], int(evolved["is_hidden_ability"]), ctx.author.id, row["id"]))
     embed = discord.Embed(
         title="What? Your Pokemon is evolving!",
-        description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolved['name']}**!",
+        description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolution_label(target)}**!",
         color=discord.Color.purple())
     if evolved["front_sprite"]:
         embed.set_thumbnail(url=evolved["front_sprite"])
