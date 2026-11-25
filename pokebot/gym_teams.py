@@ -1526,6 +1526,67 @@ Modest Nature
 - Ice Beam
 - Dark Pulse
 """,
-        "rematch": "",
+        # the developer's team
+        "rematch": """
+Groudon-Primal @ Red Orb
+Ability: Desolate Land
+Tera Type: Ground
+EVs: 248 HP / 140 Def / 104 SpD / 16 Spe
+Relaxed Nature
+- Stealth Rock
+- Rock Tomb
+- Precipice Blades
+- Overheat
+
+Ho-Oh @ Heavy-Duty Boots
+Ability: Regenerator
+Tera Type: Flying
+EVs: 248 HP / 176 Atk / 16 Def / 56 SpD / 12 Spe
+Adamant Nature
+- Sacred Fire
+- Brave Bird
+- Thunder Wave
+- Defog
+
+Arceus-Dark @ Dread Plate
+Ability: Multitype
+Tera Type: Poison
+EVs: 248 HP / 4 Def / 4 SpA / 104 SpD / 148 Spe
+Timid Nature
+IVs: 0 Atk
+- Taunt
+- Recover
+- Calm Mind
+- Judgment
+
+Zygarde @ Leftovers
+Ability: Power Construct
+Tera Type: Fairy
+EVs: 252 HP / 248 Def / 8 Spe
+Impish Nature
+- Coil
+- Toxic
+- Thousand Arrows
+- Rest
+
+Eternatus @ Choice Specs
+Ability: Pressure
+Tera Type: Dragon
+EVs: 252 SpA / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Dynamax Cannon
+- Sludge Bomb
+- Fire Blast
+- Draco Meteor
+
+Ditto @ Choice Scarf
+Ability: Imposter
+Tera Type: Ghost
+EVs: 248 HP / 8 Atk / 252 Def
+Relaxed Nature
+IVs: 0 Spe
+- Transform
+""",
     },
 }
