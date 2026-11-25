@@ -506,6 +506,22 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
         st.setdefault("tags", {})[side] = tags_json(side, owner, dict(stages))
 
 
+def _dex_mark(view, foe):
+    """A wild battle's box: "caught" when the trainer already has this species in their Pokedex, "new" when not (the
+    Poke Ball icon, coloured or grey). None in any other battle. Worked out once per wild Pokemon."""
+    from pokebot.views.wild_battle import BattleView
+    if type(view) is not BattleView or getattr(view, "owner", None) is None:
+        return None
+    key = foe.get("id")
+    cached = view.__dict__.get("_dex_mark")
+    if cached and cached[0] == key:
+        return cached[1]
+    from pokebot.dex_registry import has_caught
+    mark = "caught" if has_caught(view.owner.id, key) else "new"
+    view.__dict__["_dex_mark"] = (key, mark)
+    return mark
+
+
 def scene_json(msg, viewer_id, lang):
     """The battle on `msg` as the Activity draws it, or None (no battle there, or its team preview)."""
     view = getattr(msg, "battle", None)
@@ -530,10 +546,12 @@ def scene_json(msg, viewer_id, lang):
         except Exception:
             exp = None
     sides = field.get("sides") or {}
+    dex = _dex_mark(view, foe)
     return {
         "me": {**_mon(me, True, lang, pvp), "balls": _balls(my_party), "chips": _side_chips(sides.get("player"), lang),
                "exp": None if exp is None else round(exp * 100, 1)},
-        "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang)},
+        "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang),
+                "dex": dex},
         "field": [tr(t, lang) for t in field_lines(field)],
         "fx": {"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
         "weather": wx(field), "terrain": field.get("terrain"),

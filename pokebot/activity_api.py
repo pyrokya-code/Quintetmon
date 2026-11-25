@@ -775,7 +775,8 @@ async def moves(request, user_id):
 
 @need_user
 async def dex(request, user_id):
-    """!search: one species' types, base stats, EV yield, abilities, capture rate and growth."""
+    """The Pokedex page of one species: everything (types, base stats, abilities, capture rate, growth) once caught;
+    only its name, picture and types when just seen; only its number when never seen."""
     from pokebot.api import get_pokemon_base, get_species
     query = (request.query.get("q") or "").strip()[:40]
     base = await get_pokemon_base(query) if query else None
@@ -785,12 +786,44 @@ async def dex(request, user_id):
     with db() as conn:
         owned = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND pokemon_id = ?",
                              (user_id, base["id"])).fetchone()[0]
+    from pokebot.dex_registry import dex_marks
+    mark, shiny = dex_marks(user_id).get(base["id"], (None, False))
+    if mark is None:                                     # never seen: nothing but its number
+        return web.json_response({"found": True, "id": base["id"], "dex": None, "hidden": True})
+    if not mark:                                         # seen, not caught: its name, picture and types
+        return web.json_response({"found": True, "id": base["id"], "name": species_label(base["name"]),
+                                  "types": base["types"], "sprite": sprite_url(base.get("front")), "dex": "seen"})
     return web.json_response({
         "found": True, "id": base["id"], "name": species_label(base["name"]), "types": base["types"],
         "stats": base["stats"], "total": sum(base["stats"].values()),
         "abilities": list(base.get("std_abilities") or []), "hidden_abilities": list(base.get("hidden_abilities") or []),
         "capture_rate": species.get("capture_rate"), "growth": (species.get("growth") or "").replace("-", " ").title(),
         "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,
+        "dex": "caught" if mark else "seen" if mark is not None else None,
+        "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
+    })
+
+
+@need_user
+async def dex_all(request, user_id):
+    """The Pokedex tab: every species as [id, name (None when never seen), mark (2 caught, 1 seen, 0 not yet), shiny
+    caught (1 / 0)], each type's species, the
+    legendaries and the regions (the filters run in the page)."""
+    from pokebot import dex_registry as D
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_IDS
+    names, types = await asyncio.gather(D.national_dex(), D.type_lists())
+    marks = D.dex_marks(user_id)
+    # never seen: only its number (no name, no picture); its types and legend status aren't sent either
+    entries = [[pid, species_label(name) if pid in marks else None, 2 if marks.get(pid, (0, 0))[0] else 1 if pid in marks else 0,
+                int(marks.get(pid, (0, 0))[1])] for pid, name in names]
+    types = {t: [i for i in ids if i in marks] for t, ids in types.items()}
+    return web.json_response({
+        "entries": entries, "types": types,
+        "legendary": sorted(i for i in ALL_LEGENDARY_MYTHICAL_IDS if i <= 1025 and i in marks),
+        "regions": [{"key": k, "name": n, "from": lo, "to": hi} for k, n, lo, hi in D.REGIONS],
+        "sprite": dex_sprite(0).replace("/0.png", "/{id}.png"),
+        "caught": sum(1 for c, _s in marks.values() if c), "seen": len(marks), "total": len(entries),
+        "shiny": sum(1 for _c, sh in marks.values() if sh),
     })
 
 
@@ -967,6 +1000,7 @@ def add_routes(app):
     app.router.add_get("/api/versus/find", versus_find)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/dex", dex)
+    app.router.add_get("/api/dex/all", dex_all)
     app.router.add_get("/api/ability", ability)
     app.router.add_get("/api/ranking", ranking)
     app.router.add_get("/api/play/state", play_state)

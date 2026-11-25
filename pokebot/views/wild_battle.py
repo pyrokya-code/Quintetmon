@@ -693,6 +693,8 @@ class BattleView(LocalizedView):
             if caught:
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")
+                from pokebot.dex_registry import mark_caught
+                mark_caught(self.owner.id, o.get("id"), o.get("shiny"))              # the Pokedex: caught (kept after a release)
                 from pokebot.missions import record_catch
                 log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
                 await self.grant_kill_rewards(log, friendship=0)      # catching pays EXP, like defeating it
@@ -813,6 +815,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 await mark_daily_target(uid, opp)          # a mission's line: easier to catch, likelier shiny
             if not opp:
                 raise RuntimeError("could not generate opponent")
+            from pokebot.dex_registry import mark_seen
+            mark_seen(ctx.author.id, opp.get("id"))                # the Pokedex: seen
             await asyncio.gather(attach_forms(opp), *(attach_forms(p) for p in party_pokes))
         view = (view_factory or BattleView)(ctx.author, party_pokes, opp, route_name=route["name"])
         if opp.get("mission_target"):
