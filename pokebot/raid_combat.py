@@ -31,6 +31,7 @@ from pokebot.engine.core import (
 )
 from pokebot.engine.damage import effective_speed
 from pokebot.engine.execution import use_attack
+from pokebot.engine.more_items import order_bracket
 from pokebot.engine.restrictions import check_berry_trigger, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move, spend_pp
 from pokebot.zmoves import z_move_for, z_options
@@ -256,7 +257,9 @@ class RaidCombat:
                     s.z_used = True
                     choice = {**choice, "move": zmove}
             s.mon["chosen_move"] = choice["move"]
-            actions.append((move_priority(s.mon, choice["move"], f), effective_speed(s.mon, f), random.random(), "move", s, choice))
+            bracket = order_bracket(s.mon, log) * 0.5           # Quick Claw / Custap first, Lagging Tail last (same priority)
+            actions.append((move_priority(s.mon, choice["move"], f) + bracket, effective_speed(s.mon, f), random.random(),
+                            "move", s, choice))
         if log:
             events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
         if self.skip_turns > 0:

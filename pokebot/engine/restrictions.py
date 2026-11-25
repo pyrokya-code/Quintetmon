@@ -68,8 +68,12 @@ def _hazards(p, field, log):
         change_stages(p, p, [{"stat": "spe", "change": -1}], log, field)
 
 
-def check_berry_trigger(p, log):
-    """Oran/Sitrus Berry: heals once when HP drops to half or below (as in the games since Gen 4), then is consumed."""
+def check_berry_trigger(p, log, field=None):
+    """Oran/Sitrus Berry: heals once when HP drops to half or below (as in the games since Gen 4), then is consumed.
+    The pinch Berries (Salac, Liechi, Figy...: a quarter of HP or less) too (more_items.pinch_berry)."""
+    from pokebot.engine.more_items import pinch_berry
+    if pinch_berry(p, log, field):
+        return
     if p["current_hp"] <= 0 or it(p) not in BERRY_TRIGGER_ITEMS or p.get("unnerved"):
         return
     if hp_frac(p) > 0.5:
@@ -132,10 +136,13 @@ def hit_check(att, dfn, move, field):
         eff *= 0.8
     if d_hab == "tangled-feet" and dfn["confused"] > 0:
         eff *= 0.5
+    from pokebot.engine.more_items import accuracy_mult
+    eff *= accuracy_mult(att, dfn)                 # Wide / Zoom Lens, Micle Berry; Bright Powder / Lax Incense
     return random.randint(1, 100) <= eff
 
 
 def crit_chance_for(att, dfn, move, field=None):
+    from pokebot.engine.more_items import crit_bonus
     if def_ab(att, dfn) in ("battle-armor", "shell-armor"):
         return 0.0
     if field and field["sides"][side_key(dfn)].get("lucky_chant"):
@@ -146,13 +153,15 @@ def crit_chance_for(att, dfn, move, field=None):
     if ab(att) == "merciless" and dfn.get("status") in ("psn", "tox"):
         return 1.0
     stage = move.get("crit_rate", 0) + (2 if att["focus_energy"] else 0) + (1 if ab(att) == "super-luck" else 0) \
-        + (att.get("dragon_cheer") or 0)                     # Dragon Cheer (an ally's, in a raid): +1, +2 for a Dragon
+        + (att.get("dragon_cheer") or 0) \
+        + crit_bonus(att)                                    # Dragon Cheer (an ally's, in a raid): +1, +2 for a Dragon
     return CRIT_CHANCES[min(3, stage)]
 
 
 def contact_protection(att, dfn, move, log, field):
     prot = dfn.get("protected")
-    if not prot or move["class"] == "status" or not move.get("makes_contact") or ab(att) == "long-reach":
+    from pokebot.engine.more_items import makes_contact
+    if not prot or move["class"] == "status" or not makes_contact(att, move) or ab(att) == "long-reach":
         return
     if prot == "baneful-bunker" and status_block_reason(att, "psn", field, dfn) is None:
         inflict_status(att, "psn", log, dfn)

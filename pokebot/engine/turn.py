@@ -112,16 +112,18 @@ def _eot_items(p, foe, log, field):
             heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Black Sludge restored HP!")
         else:
             _hurt(p, p["max_hp"] // 8, log, f"{who} is hurt by its Black Sludge!")
+    from pokebot.engine.more_items import end_of_turn
+    end_of_turn(p, log, field)                       # Flame Orb, Toxic Orb, Sticky Barb
 
 
 def _eot_aqua_ring(p, foe, log, field):
     if p["aqua_ring"]:
-        heal_hp(p, max(1, p["max_hp"] // 16), log, f"Aqua Ring restored {p['label']}'s HP!")
+        heal_hp(p, max(1, int(p["max_hp"] // 16 * (1.3 if it(p) == "big-root" else 1))), log, f"Aqua Ring restored {p['label']}'s HP!")
 
 
 def _eot_ingrain(p, foe, log, field):
     if p["ingrain"]:
-        heal_hp(p, max(1, p["max_hp"] // 16), log, f"{p['label']} absorbed nutrients with its roots!")
+        heal_hp(p, max(1, int(p["max_hp"] // 16 * (1.3 if it(p) == "big-root" else 1))), log, f"{p['label']} absorbed nutrients with its roots!")
 
 
 def _eot_leech_seed(p, foe, log, field):
@@ -130,7 +132,7 @@ def _eot_leech_seed(p, foe, log, field):
         if ab(p) == "liquid-ooze":
             _hurt(foe, amount, log, f"{foe['label']} sucked up liquid ooze!")
         else:
-            heal_hp(foe, amount, log, f"{foe['label']} absorbed the sapped HP!")
+            heal_hp(foe, int(amount * (1.3 if it(foe) == "big-root" else 1)), log, f"{foe['label']} absorbed the sapped HP!")
 
 
 def _eot_poison(p, foe, log, field):
@@ -170,7 +172,8 @@ def _eot_binding(p, foe, log, field):
         if p["trapped_turns"] == 0:
             log.append(f"{p['label']} was freed from {p['trapped_move_name']}!")
         else:
-            _hurt(p, p["max_hp"] // 8, log, f"{p['label']} is hurt by {p['trapped_move_name']}!")
+            band = it(p.get("trapped_by") or {}) == "binding-band"         # Binding Band: 1/6 instead of 1/8
+            _hurt(p, p["max_hp"] // (6 if band else 8), log, f"{p['label']} is hurt by {p['trapped_move_name']}!")
 
 
 def _eot_octolock(p, foe, log, field):
@@ -441,6 +444,10 @@ def decide_order(player, opp, p_move, o_move, log, field):
     p_prio, o_prio = move_priority(player, p_move, field), move_priority(opp, o_move, field)
     if p_prio != o_prio:
         return p_prio > o_prio
+    from pokebot.engine.more_items import order_bracket
+    p_b, o_b = order_bracket(player, log), order_bracket(opp, log)       # Quick Claw, Custap Berry; Lagging Tail
+    if p_b != o_b:
+        return p_b > o_b
     p_quick = ab(player) == "quick-draw" and p_move["class"] != "status" and random.random() < 0.3
     o_quick = ab(opp) == "quick-draw" and o_move["class"] != "status" and random.random() < 0.3
     if p_quick != o_quick:
