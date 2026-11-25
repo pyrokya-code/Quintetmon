@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import re
 
 from pokebot.api import TACKLE, get_evolution_chain, get_move, get_pokemon_base, get_species, normalize_name, species_label
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, MAX_LEVEL
@@ -133,8 +134,15 @@ def safe_json(raw, fallback=None):
         return fallback if fallback is not None else {}
 
 
-async def default_moves(base, level):
-    names = [n for lvl, n in sorted(((l, n) for n, l in base["levelup"].items() if 0 < l <= level), reverse=True)]
+# moves a wild Pokemon never gets: they only stall the trainer (protecting moves, Endure, Fake Out)
+STALL_MOVES = frozenset(("protect", "detect", "endure", "kings-shield", "spiky-shield", "baneful-bunker", "obstruct",
+                         "silk-trap", "burning-bulwark", "quick-guard", "wide-guard", "mat-block", "crafty-shield",
+                         "fake-out"))
+
+
+async def default_moves(base, level, skip=()):
+    names = [n for lvl, n in sorted(((l, n) for n, l in base["levelup"].items() if 0 < l <= level), reverse=True)
+             if n not in skip]
     found = []
     for i in range(0, len(names), 8):
         batch = await asyncio.gather(*(get_move(n) for n in names[i:i + 8]))
@@ -178,10 +186,15 @@ def build_move_entries(poke, fetched):
 
 async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
                         shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
-                        held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL):
+                        held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL, wild=False):
     base = await get_pokemon_base(key)
     if not base:
         return None
+    look = held_item_form(base, held_item, ability)
+    if look:                                          # Ogerpon's mask / Arceus' plate: that form, as in the games
+        base = await get_pokemon_base(look) or base
+        if normalize_name(base["species"]) == "ogerpon":
+            ability, is_hidden_ability = (base.get("std_abilities") or [ability])[0], False
     species = await get_species(base["species"]) or {}
     growth = species.get("growth", "medium")
     level = max(1, min(level_cap, level))        # players stop at MAX_LEVEL; bosses pass a higher cap
@@ -215,7 +228,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
 
     move_list = await load_moves(moves) if moves else []
     if not move_list:
-        move_list = await default_moves(base, level)
+        move_list = await default_moves(base, level, STALL_MOVES if wild else ())
 
     poke = {
         "id": dex_id or base["id"], "db_id": db_id, "name": species_label(base["species"]),
@@ -241,10 +254,33 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
     arceus_type = multitype_type(held_item, poke["ability"]) if normalize_name(poke["ability"] or "") == "multitype" else None
     if arceus_type:                                   # Multitype: a plate or a type Z-Crystal sets Arceus' type
         poke["types"], poke["base_types"] = [arceus_type], [arceus_type]
+        if base["id"] == 493:                         # and its look
+            poke["front_sprite"] = arceus_sprite(poke["front_sprite"], arceus_type)
+            poke["back_sprite"] = arceus_sprite(poke["back_sprite"], arceus_type)
     # Tera Type: kept when given (stored Pokemon), otherwise one of the species' own types, like in the games
     poke["tera_type"] = fixed_tera_type(base.get("name")) or tera_type or random.choice(list(base["types"]) or ["Normal"])
     apply_stats(poke, heal_to_full=True)
     return poke
+
+
+OGERPON_MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
+
+
+def held_item_form(base, held_item, ability=None):
+    """The form a held item puts a Pokemon in (PokeAPI slug), or None: Ogerpon wearing a mask.
+    Without the item it's the Teal Mask form. (Arceus' plate changes only its type and sprite: arceus_sprite.)"""
+    species = normalize_name(base.get("species") or "")
+    item = normalize_name(held_item or "")
+    if species == "ogerpon":
+        return f"ogerpon-{item}" if item in OGERPON_MASK_ITEMS else ("ogerpon" if base.get("name") != "ogerpon" else None)
+    return None
+
+
+def arceus_sprite(url, kind):
+    """Arceus' sprite of a type (PokeAPI keeps them as cosmetic forms: ".../493.gif" -> ".../493-fire.gif")."""
+    if not url or not kind or kind == "Normal":
+        return url
+    return re.sub(r"/493(\.\w+)$", lambda m: f"/493-{kind.lower()}{m.group(1)}", url)
 
 
 async def pokemon_from_row(row):

@@ -209,15 +209,56 @@ R.invite  # (Misty leaves and comes back below via the state)
 R.leave(2)
 assert c.seats[1].bot and c.seats[1].user_id is None and g.members == [1] and R.group_of(2) is None
 g.members.append(2); R.MEMBER_OF[2] = g.id; c.seats[1].user_id, c.seats[1].bot = 2, False; g.bots -= 1
-saved = [s.mon["current_hp"] for s in c.seats]
-for s in c.seats:
-    s.mon["current_hp"] = 0
-c.check_over()
+# fainting: back after REVIVE_AFTER turns at full HP, each faint costs FAINT_COST turns; only the clock loses a floor
+import pokebot.raid_combat as RC
+c.faints = 0
+for s_ in c.seats:
+    s_.back_on = None
+limit0 = c.turn_limit()
+for s_ in c.seats:
+    s_.mon["current_hp"] = 0
+c.note_faints(); c.check_over()
+assert c.over is None and g.state == "floor" and c.faints == 4 and c.turn_limit() == max(c.turn, limit0 - 4)
+assert all(s_.back_on == c.turn + RC.REVIVE_AFTER for s_ in c.seats)
+c.note_faints(); assert c.faints == 4                                                 # counted once
+log = []; c.revive(log); assert not log                                              # not yet
+c.turn += RC.REVIVE_AFTER; log = []; c.revive(log)
+assert all(s_.mon["current_hp"] == s_.mon["max_hp"] and s_.back_on is None for s_ in c.seats) and len(log) == 4, log
+st = c.state_json(1)
+assert st["turns_max"] == c.turn_limit() and all(x["back_in"] is None for x in st["seats"])
+turn_was = c.turn
+c.turn = c.turn_limit(); c.check_over()
 assert c.over == "failed" and g.state == "failed"
-for s, hp in zip(c.seats, saved):
-    s.mon["current_hp"] = max(1, hp)
-c.over, g.state = None, "floor"
-print("failure ok")
+c.turn, c.over, g.state = turn_was, None, "floor"
+c.faints = 0
+print("faint and revive ok")
+
+# a move aimed at one Pokemon can hit a teammate (as in doubles); the default stays the boss
+assert c.target_kind(next(m for m in c.seats[0].mon["moves"] if m["slug"] == "tackle")) == "foe_or_ally"
+c.choose(1, "tackle", target="a1")
+assert c.choices["a0"]["target"] == "a1"
+hp = c.seats[1].mon["current_hp"]; boss_hp = c.boss["current_hp"]; log = []
+c.do_move(c.seats[0], c.choices["a0"], log)
+assert c.seats[1].mon["current_hp"] < hp and c.boss["current_hp"] == boss_hp, log
+c.seats[1].mon["current_hp"] = c.seats[1].mon["max_hp"]
+c.choose(1, "tackle")
+assert c.choices["a0"]["target"] is None
+# Mega Evolution and Z-Moves: chosen like Tera, used before the moves; one Z-Move per trainer per floor
+megas, real = [], (RC.can_mega, RC.mega_evolve, RC.z_move_for)
+RC.can_mega = lambda m: not m.get("mega_done")
+def fake_mega(p, foe, field, log): p["mega_done"] = True; megas.append(p["label"]); log.append(f"{p['label']} Mega Evolved!")
+RC.mega_evolve = fake_mega
+zpow = make_move(slug="all-out-pummeling", name="All-Out Pummeling", power=180, type="Fighting")
+RC.z_move_for = lambda p, m: zpow if m["slug"] == "close-combat" else None
+c.choose(1, "close-combat", mega=True, z=True); c.choose(2, "tackle", z=True)
+assert c.choices["a0"]["mega"] and c.choices["a0"]["z"] and not c.choices["a1"]["z"]
+lines = [l for e in c.play_turn(now=20000) for l in e["lines"]]
+assert megas[0] == c.seats[0].mon["label"] and any("All-Out Pummeling" in l for l in lines) and c.seats[0].z_used, lines
+c.choose(1, "close-combat", z=True)
+assert not c.choices["a0"]["z"]                                                       # spent for this floor
+RC.can_mega, RC.mega_evolve, RC.z_move_for = real
+c.choices = {}
+print("mega, z and ally targets ok")
 
 # ---- clearing a floor and the raid ball ---------------------------------------------------------------------------
 c.boss["current_hp"] = 1; g.pool = 1

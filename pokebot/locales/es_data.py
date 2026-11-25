@@ -476,6 +476,8 @@ TEMPLATES = {
     'Daily mission complete! +{0} coins and {1} {2}s.': '¡Misión diaria completada! +{0} monedas y {1} {2}s.',
     'Daily streak: {0} days in a row!': 'Racha diaria: ¡{0} días seguidos!',
     "{0} took on {1}'s {2}!": '¡{0} adoptó {2} de {1}!',
+    '{0} is back in the fight!': '¡{0} vuelve a la pelea!',
+    '{0} used {1}... But there was no target!': '{0} usó {1}... ¡Pero no había objetivo!',
     'Streak bonus!': '¡Premio de racha!',
     'Daily streak started! Come back tomorrow to keep it going.': '¡Empezó tu racha diaria! Volvé mañana para seguirla.',
     'A critical capture!': '¡Captura crítica!',

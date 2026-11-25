@@ -218,9 +218,10 @@ api.POKEMON_CACHE["ogerpon-cornerstone-mask"]["species"] = "ogerpon"
 api.SPECIES_CACHE["ogerpon"] = dict(api.SPECIES_CACHE["ogerpon-cornerstone-mask"], name="ogerpon")
 api.MOVE_CACHE["ivy-cudgel"] = make_move(slug="ivy-cudgel", name="Ivy Cudgel", power=100, type="Grass", **{"class": "physical"})
 for _ in range(10):
-    assert run(build_pokemon("ogerpon-cornerstone-mask", level=50))["tera_type"] == "Rock"
+    assert run(build_pokemon("ogerpon", level=50, held_item="cornerstone-mask"))["tera_type"] == "Rock"
     assert run(build_pokemon("ogerpon", level=50, tera_type="Fire"))["tera_type"] == "Grass"      # a stored type can't override it
-cs, teal = mon("ogerpon-cornerstone-mask"), mon("ogerpon")
+    assert run(build_pokemon("ogerpon-cornerstone-mask", level=50))["tera_type"] == "Grass"    # no mask: Teal Mask
+cs, teal = mon("ogerpon", held_item="cornerstone-mask"), mon("ogerpon")
 assert move_type_for(cs, api.MOVE_CACHE["ivy-cudgel"]) == "Rock" and move_type_for(teal, api.MOVE_CACHE["ivy-cudgel"]) == "Grass"
 log = []
 assert terastallize(cs, log, new_field([cs], foe)) and cs["types"] == ["Rock"] and cs["ability"] == "Embody Aspect"

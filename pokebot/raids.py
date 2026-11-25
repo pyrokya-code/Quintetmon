@@ -11,7 +11,7 @@ by bots. Everyone brings ONE Pokemon, healed before every floor. A floor is ONE 
 Pokemon against the whole team, bots with their own Pokemon (BOT_MONS, at the floor's level) in the empty seats. Every
 turn the trainers pick (a timer picks for whoever doesn't), then everything plays by priority and Speed, the boss
 moving BOSS_MOVES times; teammates share their side of the field and help each other (ally moves, allies' abilities).
-A floor has TURNS_PER_FLOOR turns; the raid is lost when the whole team is down or the turns run out.
+A floor has TURNS_PER_FLOOR turns (each faint costs one; fainted teammates come back): the raid is lost when they run out.
 
 The Gen 9 Tera Raid rules inside each floor:
   HP        the Pokemon's HP x HP_MULT[stars] (1-2 stars x5, 3 x8, 4 x12, 5 x20)
@@ -241,6 +241,8 @@ class Group:
             seats.append((None, BOT_NAMES[i % len(BOT_NAMES)], mon))
         if not any(uid is not None for uid, _, _ in seats):
             raise RaidError("Your raid Pokemon is gone.")
+        from pokebot.builder import attach_forms
+        await asyncio.gather(*(attach_forms(mon) for _, _, mon in seats))       # battle forms, as in any battle
         self.state = "floor"
         self.base_hp = boss["max_hp"]
         self.pool = self.pool_max = int(boss["max_hp"] * HP_MULT[self.raid["stars"]])

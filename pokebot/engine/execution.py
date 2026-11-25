@@ -278,6 +278,9 @@ SPECIAL_SETUP = {"beat-up": _beat_up, "poltergeist": _poltergeist, "magnitude": 
                  "spit-up": _spit_up, "bide": _bide}
 
 
+HOLD_BACK_MOVES = ("false-swipe", "hold-back")
+
+
 def use_attack(att, dfn, move, log, field):
     """Runs one damaging move. Returns True when it connected (hit the target or its substitute), False when it missed,
     was blocked or failed - Outrage-style locks need to know."""
@@ -367,6 +370,8 @@ def use_attack(att, dfn, move, log, field):
             change_form(dfn, "noice", reactions, f"{foe} changed to Noice Face!")
             landed += 1
             continue
+        if slug in HOLD_BACK_MOVES:                 # False Swipe / Hold Back: always leave it at 1 HP (before Sturdy / Sash)
+            dmg = min(dmg, max(0, dfn["current_hp"] - 1))
         if d_hab == "disguise" and not dfn.get("disguise_broken"):
             dfn["disguise_broken"] = True
             dmg = max(1, dfn["max_hp"] // 8)

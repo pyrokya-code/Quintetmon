@@ -355,11 +355,11 @@ async def daily_target(user_id, species_name, now=None):
         return False
 
 
-async def mark_daily_target(user_id, poke, rng=random):
+async def mark_daily_target(user_id, poke, rng=random, now=None):
     """A wild Pokemon of an open daily's line: flagged (MISSION_CATCH at the ball) and given MISSION_SHINY times the
     shiny odds (the extra rolls). Returns True when it is one."""
     from pokebot.config import SHINY_ODDS
-    if not poke or not await daily_target(user_id, poke.get("species") or poke.get("name"), None):
+    if not poke or not await daily_target(user_id, poke.get("species") or poke.get("name"), now):
         return False
     poke["daily_target"] = True
     if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(MISSION_SHINY - 1)):

@@ -612,7 +612,8 @@ async def raid_act(request, user_id):
                 if what == "cheer":
                     g.combat.choose(user_id, cheer=str(body.get("kind") or ""))
                 else:
-                    g.combat.choose(user_id, str(body.get("move") or ""), body.get("target"), bool(body.get("tera")))
+                    g.combat.choose(user_id, str(body.get("move") or ""), body.get("target"), bool(body.get("tera")),
+                                    mega=bool(body.get("mega")), z=bool(body.get("z")))
                 g.tick()
             return web.json_response({"messages": []})
         elif what == "throw":

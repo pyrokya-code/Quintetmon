@@ -62,14 +62,14 @@ class NoShiny:
 async def base_of(x): return {"front": "f", "front_shiny": "fs", "back": "b", "back_shiny": "bs"}
 API.get_pokemon_base = base_of
 wild = {"name": "pikachu", "species": "pikachu", "id": 25, "shiny": False, "front_sprite": "f"}
-assert run(MS.mark_daily_target(1, wild, NoShiny())) and wild["daily_target"] and not wild["shiny"]
-assert run(MS.mark_daily_target(1, wild, Shiny())) and wild["shiny"] and wild["front_sprite"] == "fs"
-assert not run(MS.mark_daily_target(1, {"name": "rattata", "species": "rattata"}, Shiny()))
+assert run(MS.mark_daily_target(1, wild, NoShiny(), now=tue)) and wild["daily_target"] and not wild["shiny"]
+assert run(MS.mark_daily_target(1, wild, Shiny(), now=tue)) and wild["shiny"] and wild["front_sprite"] == "fs"
+assert not run(MS.mark_daily_target(1, {"name": "rattata", "species": "rattata"}, Shiny(), now=tue))
 assert MS.MISSION_CATCH > 1 and MS.MISSION_SHINY > 1
 for name in ("pikachu", "raichu", "pikachu", "raichu", "pikachu"):            # any stage of the line counts
     lines += run(MS.record_catch(1, name, 25, now=tue))
 assert lines[0] == "Daily mission complete! +1,500 coins and 3 Great Balls." and lines[1].startswith("Item found:"), lines
-assert not run(MS.mark_daily_target(1, {"name": "pikachu", "species": "pikachu", "shiny": False}, Shiny()))   # done: no perk
+assert not run(MS.mark_daily_target(1, {"name": "pikachu", "species": "pikachu", "shiny": False}, Shiny(), now=tue))   # done: no perk
 lines = run(MS.record_catch(1, "gengar", 94, now=tue)) + run(MS.record_catch(1, "gengar", 94, now=tue))
 assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("Item found:") \
     and lines[2].startswith("All daily missions done!"), lines

@@ -169,7 +169,7 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
                 hi = max(1, min(hi, max_level))
                 lo = min(lo, hi)
             level = random.randint(lo, hi)
-        poke = await build_pokemon(species_id, level=level, shiny=shiny)
+        poke = await build_pokemon(species_id, level=level, shiny=shiny, wild=True)
         wanted = {t.lower() for t in route.get("types") or []}
         if poke and wanted and not wanted & {t.lower() for t in poke["types"]}:
             LOGGER.warning("Route %s rolled %s (%s): wrong type, re-rolling", route.get("key"), poke["name"], poke["types"])
