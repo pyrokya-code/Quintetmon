@@ -258,6 +258,13 @@ main:has(.play .pbody) { max-width: 1240px; }
         background: linear-gradient(#de3a3a 50%, #f0f0f0 50%); border: 1px solid rgba(0, 0, 0, .5); }
 .ball.status { background: linear-gradient(#de3a3a 50%, #f0f0f0 50%); box-shadow: inset 0 0 0 .35cqw #d6ae18; }
 .ball.fainted { background: #464c5a; }
+/* the Pokedex mark: a Poke Ball, coloured when the species is caught, grey when not */
+.dexball { display: inline-block; flex: none; width: 1.5cqw; height: 1.5cqw; min-width: 9px; min-height: 9px; border-radius: 50%;
+           align-self: center; border: 1px solid rgba(0, 0, 0, .55); position: relative;
+           background: linear-gradient(#de3a3a 46%, #1a1a1a 46%, #1a1a1a 54%, #f0f0f0 54%); }
+.dexball::after { content: ""; position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%, -50%);
+                  border-radius: 50%; background: #f0f0f0; border: 1px solid #1a1a1a; box-sizing: border-box; }
+.dexball.new { filter: grayscale(1) brightness(.75); opacity: .7; }
 .xp { height: .4cqw; min-height: 2px; background: #2e3440; border-radius: 1cqw; overflow: hidden; margin-top: .3cqw; }
 .xp i { display: block; height: 100%; background: #58a0ff; }
 .hud .hab { color: #b0b8c6; margin-top: .2cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -473,3 +480,28 @@ b.ready { color: var(--good); }
 
 .bag-cats { padding-top: 0; }
 .bag-cats .pill { white-space: nowrap; flex: none; }
+
+/* the Pokedex tab: every species; caught in colour with a Poke Ball, seen / never seen in grey */
+.dex-top { margin-bottom: 10px; }
+.dex-filters { margin-bottom: 12px; }
+.dex-filters select { flex: 1 1 140px; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.dex-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--text); cursor: pointer;
+            font: inherit; min-width: 0; }
+.dex-cell img { width: 72px; height: 72px; image-rendering: pixelated; }
+.dex-cell .n { font-size: 11px; color: var(--dim, #8a93a3); }
+.dex-cell .nm { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dex-cell.seen img { filter: grayscale(1); opacity: .6; }
+.dex-unknown { width: 72px; height: 72px; display: grid; place-items: center; font-size: 30px; font-weight: 700; color: #4a5160; }
+.dex-unknown.big { width: 96px; height: 96px; font-size: 44px; border: 1px dashed #3a4150; border-radius: 12px; }
+.dex-cell.seen .nm, .dex-cell.unseen .nm { color: #8a93a3; }
+.dex-cell.caught { border-color: rgba(222, 58, 58, .45); }
+.dex-cell .dexball { position: absolute; top: 6px; left: 6px; width: 14px; height: 14px; }
+.detail-head .dexball { width: 16px; height: 16px; vertical-align: -2px; }
+.dex-star { color: #ffd73c; text-shadow: 0 0 2px rgba(0, 0, 0, .7); }
+.dex-cell .dex-star { position: absolute; top: 3px; right: 6px; font-size: 14px; }
+.dex-pics { display: flex; gap: 4px; }
+.shiny-pic { position: relative; display: inline-block; }
+.shiny-pic .dex-star { position: absolute; top: 2px; right: 4px; font-size: 16px; }
+img.dex-grey { filter: grayscale(1); opacity: .7; }

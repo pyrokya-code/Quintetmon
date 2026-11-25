@@ -58,6 +58,11 @@ const TEXT = {
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
     dex: "Pokédex", dexHint: "Nombre o número (p. ej. pikachu o 25)", dexSearch: "Buscar", dexNotFound: "No encontré ese Pokémon.",
+    dexCaught: "Ya lo atrapaste", dexNew: "Todavía no lo atrapaste", dexAllRegions: "Todas las regiones", dexAllTypes: "Todos los tipos",
+    dexAll: "Todos", dexOnlyCaught: "Atrapados", dexOnlySeen: "Vistos (sin atrapar)", dexMissing: "Sin atrapar", dexUnseen: "Nunca vistos",
+    dexAnyKind: "Cualquier clase", dexLegends: "Legendarios y singulares", dexNoLegends: "Sin legendarios", dexBack: "Volver a la Pokédex",
+    dexUnseenInfo: "Todavía no lo viste.", dexSeenInfo: "Lo viste, pero no lo atrapaste: atrapalo para ver sus datos.",
+    dexCaughtN: "Atrapados", dexSeenN: "Vistos", dexShown: "mostrando", dexSort: "Orden", dexSortNum: "Número", dexSortName: "Nombre",
     baseStats: "Estadísticas base", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
     growth: "Crecimiento", owned: "Tenés", legendaryTag: "Legendario", customAb: "Habilidad propia del bot",
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
@@ -144,6 +149,11 @@ const TEXT = {
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
     dex: "Pokédex", dexHint: "Name or number (e.g. pikachu or 25)", dexSearch: "Search", dexNotFound: "I couldn't find that Pokémon.",
+    dexCaught: "Already caught", dexNew: "Not caught yet", dexAllRegions: "All regions", dexAllTypes: "All types",
+    dexAll: "All", dexOnlyCaught: "Caught", dexOnlySeen: "Seen (not caught)", dexMissing: "Not caught", dexUnseen: "Never seen",
+    dexAnyKind: "Any kind", dexLegends: "Legendary & Mythical", dexNoLegends: "No legendaries", dexBack: "Back to the Pokédex",
+    dexUnseenInfo: "You haven't seen it yet.", dexSeenInfo: "Seen but not caught: catch it to see its data.",
+    dexCaughtN: "Caught", dexSeenN: "Seen", dexShown: "showing", dexSort: "Sort", dexSortNum: "Number", dexSortName: "Name",
     baseStats: "Base stats", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
     growth: "Growth", owned: "You own", legendaryTag: "Legendary", customAb: "This bot's own ability",
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
@@ -1230,9 +1240,108 @@ async function openMoves(slot, detailId, cls = "", text = "") {
   }));
 }
 
-async function showDex(query = state.dexQuery || "") {
-  $("#view").innerHTML = `<div class="row" style="margin-bottom:12px"><input id="dex-q" class="search" placeholder="${t("dexHint")}" value="${esc(query)}" style="flex:1">
+// The Pokedex: every species, the caught ones in colour with a Poke Ball, the rest in grey; filters by name / number,
+// region, type, caught / seen and legendaries. A species opens its page (showDexDetail).
+async function showDex() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const d = await api("/api/dex/all");                     // fresh each time: a catch shows up at once
+  const f = state.dexFilter || (state.dexFilter = { q: "", region: "", type: "", status: "", kind: "", sort: "num" });
+  const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
+  const legends = new Set(d.legendary);
+  const typeSets = Object.fromEntries(Object.entries(d.types).map(([k, ids]) => [k, new Set(ids)]));
+  $("#view").innerHTML = `
+    <div class="card dex-top"><div class="row"><b>${t("dexCaughtN")} ${d.caught}/${d.total}</b><span class="dim">· ${t("dexSeenN")} ${d.seen}</span><span class="dim">· <span class="dex-star">★</span> ${d.shiny}</span>
+      <span class="dim" id="dex-shown" style="margin-left:auto"></span></div>
+      <div class="bar" style="margin-top:6px"><i style="width:${(100 * d.caught / Math.max(1, d.total)).toFixed(1)}%;background:var(--good)"></i></div></div>
+    <div class="row dex-filters">
+      <input id="dex-q" class="search" placeholder="${t("dexHint")}" value="${esc(f.q)}" style="flex:1;min-width:160px">
+      <select id="dex-region">${opt("", t("dexAllRegions"), f.region)}${d.regions.map((r) => opt(r.key, `${r.name} (${r.from}-${r.to})`, f.region)).join("")}</select>
+      <select id="dex-type">${opt("", t("dexAllTypes"), f.type)}${Object.keys(d.types).map((ty) => opt(ty, ty, f.type)).join("")}</select>
+      <select id="dex-status">${[["", "dexAll"], ["caught", "dexOnlyCaught"], ["seen", "dexOnlySeen"], ["missing", "dexMissing"], ["unseen", "dexUnseen"]].map(([v, k]) => opt(v, t(k), f.status)).join("")}</select>
+      <select id="dex-kind">${[["", "dexAnyKind"], ["legend", "dexLegends"], ["normal", "dexNoLegends"]].map(([v, k]) => opt(v, t(k), f.kind)).join("")}</select>
+      <select id="dex-sort">${[["num", "dexSortNum"], ["name", "dexSortName"]].map(([v, k]) => opt(v, `${t("dexSort")}: ${t(k)}`, f.sort)).join("")}</select>
+    </div><div class="dex-grid" id="dex-grid"></div>`;
+  const draw = () => {
+    const q = f.q.trim().toLowerCase(), region = d.regions.find((r) => r.key === f.region);
+    let list = d.entries.filter(([id, name, mark]) => {
+      if (q && !(String(id) === q.replace(/^#/, "") || (name && name.toLowerCase().includes(q)))) return false;
+      if (region && (id < region.from || id > region.to)) return false;
+      if (f.type && !(typeSets[f.type] && typeSets[f.type].has(id))) return false;
+      if (f.status === "caught" && mark !== 2) return false;
+      if (f.status === "seen" && mark !== 1) return false;
+      if (f.status === "missing" && mark === 2) return false;
+      if (f.status === "unseen" && mark !== 0) return false;
+      if (f.kind === "legend" && !legends.has(id)) return false;
+      if (f.kind === "normal" && legends.has(id)) return false;
+      return true;
+    });
+    if (f.sort === "name") list = [...list].sort((a, b) => (a[1] || "\uffff").localeCompare(b[1] || "\uffff"));
+    $("#dex-shown").textContent = `${t("dexShown")} ${list.length}`;
+    $("#dex-grid").innerHTML = list.map(([id, name, mark, shiny]) => `
+      <button class="dex-cell ${mark === 2 ? "caught" : mark === 1 ? "seen" : "unseen"}" data-id="${id}" title="#${id} ${esc(name || "???")}">
+        ${mark === 2 ? `<i class="dexball caught"></i>` : ""}${shiny ? `<b class="dex-star">★</b>` : ""}${name
+          ? `<img src="${esc(d.sprite.replace("{id}", id))}" alt="" loading="lazy">` : `<span class="dex-unknown">?</span>`}
+        <span class="n">#${id}</span><span class="nm">${esc(name || "???")}</span></button>`).join("");
+    $("#dex-grid").querySelectorAll("[data-id]").forEach((b) => (b.onclick = () => openDexSheet(b.dataset.id)));
+  };
+  $("#dex-q").oninput = (e) => { f.q = e.target.value; draw(); };
+  $("#dex-q").onkeydown = (e) => { if (e.key === "Enter" && f.q.trim()) openDexSheet(f.q.trim().replace(/^#/, "")); };
+  for (const k of ["region", "type", "status", "kind", "sort"]) $(`#dex-${k}`).onchange = (e) => { f[k] = e.target.value; draw(); };
+  draw();
+}
+
+// One species' page (types, base stats, capture rate, growth, abilities); both sprites when the trainer has it shiny.
+function dexCardHtml(d) {
+  if (d.hidden) return `<div class="detail-head"><div class="dex-unknown big">?</div><div><div style="font-size:20px;font-weight:700">#${d.id} ???</div>
+    <div class="muted" style="margin-top:6px">${t("dexUnseenInfo")}</div></div></div>`;
+  if (d.dex === "seen") return `<div class="detail-head">${sprite(d.sprite, "dex-grey")}<div><div style="font-size:20px;font-weight:700">#${d.id} ${esc(d.name)}</div>
+    <div class="row" style="margin-top:6px">${d.types.map(chip).join("")}</div>
+    <div class="muted" style="margin-top:6px">${t("dexSeenInfo")}</div></div></div>`;
+  const names = t("statNames"), keys = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
+  const bars = keys.map((k) => {
+    const v = d.stats[k] || 0, pct = Math.min(100, Math.round((v / 200) * 100));
+    const color = v >= 100 ? "var(--good)" : v >= 70 ? "var(--warn)" : "var(--bad)";
+    return `<span class="muted">${esc(names[k])}</span><b>${v}</b><span class="bar"><i style="width:${pct}%;background:${color}"></i></span><span></span>`;
+  }).join("");
+  const ab = (a, hidden) => `<button class="btn small" data-ab="${esc(a)}">${esc(a)}${hidden ? ` (${t("hiddenAb")})` : ""}</button>`;
+  const pics = d.sprite_shiny ? `<div class="dex-pics">${sprite(d.sprite)}<span class="shiny-pic">${sprite(d.sprite_shiny)}<b class="dex-star">★</b></span></div>`
+    : sprite(d.sprite, d.dex === "caught" ? "" : "dex-grey");
+  return `<div class="detail-head">${pics}<div><div style="font-size:20px;font-weight:700">${d.dex === "caught" ? `<i class="dexball caught" title="${t("dexCaught")}"></i> ` : ""}#${d.id} ${esc(d.name)}${d.shiny ? ' <span class="dex-star">★</span>' : ""}</div>
+      <div class="row" style="margin-top:6px">${d.types.map(chip).join("")}${d.legendary ? `<span class="tag">${t("legendaryTag")}</span>` : ""}</div>
+      ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}</div></div>
+    <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
+    <div class="kv" style="margin-top:12px">
+      <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
+      <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span></div>
+    <h2>${t("abilities")}</h2><div class="row">${d.abilities.map((a) => ab(a, false)).join("")}${d.hidden_abilities.map((a) => ab(a, true)).join("")}</div>`;
+}
+
+// An ability's text in the sheet; `back` (optional) returns to what was there.
+function bindDexAbilities(root, back) {
+  root.querySelectorAll("[data-ab]").forEach((b) => (b.onclick = async () => {
+    openSheet(`<div class="muted">${t("loading")}</div>`);
+    const a = await api(`/api/ability?name=${encodeURIComponent(b.dataset.ab)}`);
+    openSheet(`${back ? `<button class="btn small" id="dex-ab-back">←</button>` : ""}<h2 style="margin-top:${back ? "8px" : "0"}">${esc(a.name || b.dataset.ab)}</h2>${a.custom ? `<div class="tag">${t("customAb")}</div>` : ""}
+      <p>${fmt(a.text || "")}</p>`);
+    if (back) $("#dex-ab-back").onclick = back;
+  }));
+}
+
+// A species from the Pokedex grid, in the sheet over it.
+async function openDexSheet(id) {
+  openSheet(`<div class="muted">${t("loading")}</div>`);
+  const d = await api(`/api/dex?q=${encodeURIComponent(id)}`);
+  if (!d.found) { openSheet(`<div class="muted">${t("dexNotFound")}</div>`); return; }
+  openSheet(dexCardHtml(d));
+  bindDexAbilities($("#sheet-card"), () => openDexSheet(id));
+}
+
+// The search box's page: a species by name or number.
+async function showDexDetail(query) {
+  $("#view").innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn" id="dex-back">← ${t("dexBack")}</button>
+    <input id="dex-q" class="search" placeholder="${t("dexHint")}" value="${esc(query)}" style="flex:1">
     <button class="btn primary" id="dex-go">${t("dexSearch")}</button></div><div id="dex-out"></div>`;
+  $("#dex-back").onclick = () => showDex();
   const run = async () => {
     const q = $("#dex-q").value.trim();
     state.dexQuery = q;
@@ -1240,28 +1349,8 @@ async function showDex(query = state.dexQuery || "") {
     $("#dex-out").innerHTML = `<div class="muted">${t("loading")}</div>`;
     const d = await api(`/api/dex?q=${encodeURIComponent(q)}`);
     if (!d.found) { $("#dex-out").innerHTML = `<div class="muted">${t("dexNotFound")}</div>`; return; }
-    const names = t("statNames"), keys = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
-    const bars = keys.map((k) => {
-      const v = d.stats[k] || 0, pct = Math.min(100, Math.round((v / 200) * 100));
-      const color = v >= 100 ? "var(--good)" : v >= 70 ? "var(--warn)" : "var(--bad)";
-      return `<span class="muted">${esc(names[k])}</span><b>${v}</b><span class="bar"><i style="width:${pct}%;background:${color}"></i></span><span></span>`;
-    }).join("");
-    const ab = (a, hidden) => `<button class="btn small" data-ab="${esc(a)}">${esc(a)}${hidden ? ` (${t("hiddenAb")})` : ""}</button>`;
-    $("#dex-out").innerHTML = `<div class="card">
-      <div class="detail-head">${sprite(d.sprite)}<div><div style="font-size:20px;font-weight:700">#${d.id} ${esc(d.name)}</div>
-        <div class="row" style="margin-top:6px">${d.types.map(chip).join("")}${d.legendary ? `<span class="tag">${t("legendaryTag")}</span>` : ""}</div>
-        ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}</div></div>
-      <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
-      <div class="kv" style="margin-top:12px">
-        <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
-        <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span></div>
-      <h2>${t("abilities")}</h2><div class="row">${d.abilities.map((a) => ab(a, false)).join("")}${d.hidden_abilities.map((a) => ab(a, true)).join("")}</div></div>`;
-    $("#dex-out").querySelectorAll("[data-ab]").forEach((b) => (b.onclick = async () => {
-      openSheet(`<div class="muted">${t("loading")}</div>`);
-      const a = await api(`/api/ability?name=${encodeURIComponent(b.dataset.ab)}`);
-      openSheet(`<h2 style="margin-top:0">${esc(a.name || b.dataset.ab)}</h2>${a.custom ? `<div class="tag">${t("customAb")}</div>` : ""}
-        <p>${fmt(a.text || "")}</p>`);
-    }));
+    $("#dex-out").innerHTML = `<div class="card">${dexCardHtml(d)}</div>`;
+    bindDexAbilities($("#dex-out"));
   };
   $("#dex-go").onclick = run;
   $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") run(); };
@@ -1500,7 +1589,7 @@ function hudHtml(m, side) {
   const tags = m.tags.map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
   const info = [m.ability, m.item].filter(Boolean);                 // the rival's: only once revealed (server side)
   return `<div class="hud ${side}">
-    <div class="hn"><b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
+    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
     <div class="hts">${types}</div>
     <div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
     <div class="hrow"><span class="hpt" data-hpt="${side}">${hpText}</span><span class="balls">${m.balls.map((b) => `<i class="ball ${b}" title="${BALL_TITLE[b]}"></i>`).join("")}</span></div>
