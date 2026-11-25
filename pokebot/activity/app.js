@@ -865,21 +865,25 @@ function sellSheet(i, done) {
   };
 }
 
-async function showBag() {
-  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  const data = await api("/api/bag");
+async function showBag(cached) {
+  if (!cached) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const data = cached || await api("/api/bag");
   if (!data.items.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyBag")}</div>`; return; }
-  const labels = Object.fromEntries(data.categories.map((c) => [c.key, c.label]));
-  let html = "", last = null;
-  for (const i of data.items) {
-    if (i.category !== last) { html += `<h2>${esc(labels[i.category] || i.category)}</h2>`; last = i.category; }
+  // one window per category, like the Player tab's: only the categories with something in them
+  const cats = data.categories.filter((c) => data.items.some((i) => i.category === c.key));
+  if (!cats.some((c) => c.key === state.bagCat)) state.bagCat = cats[0].key;
+  const pills = cats.map((c) => `<button class="pill ${c.key === state.bagCat ? "on" : ""}" data-bagcat="${c.key}">${esc(c.label)}
+      <span class="dim">${data.items.filter((i) => i.category === c.key).reduce((n, i) => n + i.owned, 0)}</span></button>`).join("");
+  let html = "";
+  for (const i of data.items.filter((x) => x.category === state.bagCat)) {
     const button = i.holdable ? `<button class="btn" data-hold="${i.slug}">${t("equip")}</button>`
       : i.category === "training" ? `<button class="btn" data-use="${i.slug}" data-kind="${i.kind}">${t("use")}</button>` : "";
     const sell = i.sellable ? `<button class="btn" data-sell="${i.slug}">${t("mktSell")}</button>` : "";
     html += `<div class="card item"><div class="item-main"><div class="m">${itemPic(i)}${esc(i.name)} <span class="dim">x${i.owned}</span> ${rarityTag(i)}</div>
       <div class="d">${esc(i.desc)}</div></div><div class="item-buy"><div class="row">${button}${sell}</div></div></div>`;
   }
-  $("#view").innerHTML = `<div class="grid list">${html}</div>`;
+  $("#view").innerHTML = `<div class="subtabs bag-cats">${pills}</div><div class="grid list">${html}</div>`;
+  $("#view").querySelectorAll("[data-bagcat]").forEach((b) => (b.onclick = () => { state.bagCat = b.dataset.bagcat; showBag(data); }));
   $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
     await act("hold", { item: b.dataset.hold, slot }); showBag();
   }));

@@ -308,7 +308,7 @@ SLUG_EFFECTS = {
         "splash", "sleep-talk", "destiny-bond", "tidy-up", "shed-tail", "fillet-away", "take-heart", "refresh", "purify",
         "psycho-shift", "psych-up", "guard-swap", "power-swap", "heart-swap", "topsy-turvy", "acupressure",
         "power-trick", "power-shift", "speed-swap", "guard-split", "power-split", "flower-shield", "worry-seed",
-        "simple-beam", "entrainment", "role-play", "skill-swap", "gastro-acid", "soak", "trick-or-treat",
+        "simple-beam", "entrainment", "role-play", "doodle", "skill-swap", "gastro-acid", "soak", "trick-or-treat",
         "forests-curse", "reflect-type", "camouflage", "conversion", "conversion-2", "spite", "magnet-rise",
         "heal-block", "corrosive-gas", "recycle",
         "metronome", "copycat", "mirror-move", "me-first", "assist", "nature-power", "mimic", "transform", "magic-coat",

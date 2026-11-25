@@ -23,16 +23,12 @@ from pokebot.engine.core import (
     inflict_status,
 )
 from pokebot.gamedata import STAGE_KEYS
+from pokebot.engine.ability_flags import aid, cant_suppress, no_entrain, no_role_play, no_skill_swap
 from pokebot.items import item_name
 
 TYPES = ("Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug",
          "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy")
-# abilities no move can take, give or replace (forms, the Multitype family, abilities that hold the Pokemon together)
-FIXED_ABILITIES = {"multitype", "stance-change", "schooling", "comatose", "shields-down", "disguise", "rks-system",
-                   "battle-bond", "power-construct", "ice-face", "gulp-missile", "as-one-glastrier", "as-one-spectrier",
-                   "zen-mode", "zero-to-hero", "commander", "tera-shift", "poison-puppeteer"}
-UNCOPYABLE_ABILITIES = FIXED_ABILITIES | {"trace", "imposter", "receiver", "power-of-alchemy", "wonder-guard",
-                                          "illusion", "flower-gift", "forecast", "neutralizing-gas", "hunger-switch"}
+# which abilities the ability-changing moves can't touch: ability_flags.py (Showdown's per-ability flags)
 NO_SLEEP_TALK = {"sleep-talk", "assist", "copycat", "me-first", "metronome", "mimic", "mirror-move", "nature-power",
                  "sketch", "bide", "focus-punch", "uproar", "belch", "shell-trap", "beak-blast", "chatter",
                  "solar-beam", "solar-blade", "razor-wind", "skull-bash", "sky-attack", "freeze-shock", "ice-burn",
@@ -248,7 +244,8 @@ def _ability_change(target, name):
 def _h_set_foe_ability(name):
     """Worry Seed (Insomnia), Simple Beam (Simple)."""
     def handler(att, dfn, move, log, field):
-        if _norm(dfn.get("ability")) in FIXED_ABILITIES | {_norm(name), "truant"}:
+        theirs = dfn.get("ability")
+        if cant_suppress(theirs) or aid(theirs) in (aid(name), "truant"):
             return False
         _ability_change(dfn, name)
         if name == "Insomnia" and dfn["status"] == "slp":
@@ -260,9 +257,8 @@ def _h_set_foe_ability(name):
 
 
 def _h_entrainment(att, dfn, move, log, field):
-    mine = att.get("ability")
-    if _norm(mine) in UNCOPYABLE_ABILITIES or _norm(dfn.get("ability")) in FIXED_ABILITIES | {"truant"} \
-            or _norm(mine) == _norm(dfn.get("ability")):
+    mine, theirs = att.get("ability"), dfn.get("ability")
+    if no_entrain(mine) or cant_suppress(theirs) or aid(theirs) == "truant" or aid(mine) == aid(theirs):
         return False
     _ability_change(dfn, mine)
     log.append(f"{dfn['label']} acquired {mine}!")
@@ -270,9 +266,19 @@ def _h_entrainment(att, dfn, move, log, field):
 
 
 def _h_role_play(att, dfn, move, log, field):
-    theirs = dfn.get("ability")
-    if _norm(theirs) in UNCOPYABLE_ABILITIES or _norm(att.get("ability")) in FIXED_ABILITIES \
-            or _norm(theirs) == _norm(att.get("ability")):
+    theirs, mine = dfn.get("ability"), att.get("ability")
+    if no_role_play(theirs) or cant_suppress(mine) or aid(theirs) == aid(mine):
+        return False
+    _ability_change(att, theirs)
+    log.append(f"{att['label']} copied {dfn['label']}'s {theirs}!")
+    return True
+
+
+def _h_doodle(att, dfn, move, log, field):
+    """Doodle: the user (and its ally: in a raid, each Pokemon is in its own fight, so only the user) copies the
+    target's ability."""
+    theirs, mine = dfn.get("ability"), att.get("ability")
+    if no_role_play(theirs) or cant_suppress(mine) or aid(theirs) == aid(mine):
         return False
     _ability_change(att, theirs)
     log.append(f"{att['label']} copied {dfn['label']}'s {theirs}!")
@@ -281,7 +287,7 @@ def _h_role_play(att, dfn, move, log, field):
 
 def _h_skill_swap(att, dfn, move, log, field):
     a, b = att.get("ability"), dfn.get("ability")
-    if _norm(a) in UNCOPYABLE_ABILITIES or _norm(b) in UNCOPYABLE_ABILITIES:
+    if no_skill_swap(a) or no_skill_swap(b):
         return False
     _ability_change(att, b)
     _ability_change(dfn, a)
@@ -290,7 +296,7 @@ def _h_skill_swap(att, dfn, move, log, field):
 
 
 def _h_gastro_acid(att, dfn, move, log, field):
-    if dfn.get("gastro_acid") or _norm(dfn.get("ability")) in FIXED_ABILITIES:
+    if dfn.get("gastro_acid") or cant_suppress(dfn.get("ability")):
         return False
     dfn["gastro_acid"] = True
     log.append(f"{dfn['label']}'s Ability was suppressed!")
@@ -661,7 +667,7 @@ EXTRA_HANDLERS = {
     "power-split": _split(("attack", "special-attack"), "power"),
     "flower-shield": _h_flower_shield,
     "worry-seed": _h_set_foe_ability("Insomnia"), "simple-beam": _h_set_foe_ability("Simple"),
-    "entrainment": _h_entrainment, "role-play": _h_role_play, "skill-swap": _h_skill_swap, "gastro-acid": _h_gastro_acid,
+    "entrainment": _h_entrainment, "role-play": _h_role_play, "doodle": _h_doodle, "skill-swap": _h_skill_swap, "gastro-acid": _h_gastro_acid,
     "soak": _h_soak, "trick-or-treat": _add_type("Ghost"), "forests-curse": _add_type("Grass"),
     "reflect-type": _h_reflect_type, "camouflage": _h_camouflage, "conversion": _h_conversion,
     "conversion-2": _h_conversion_2,
