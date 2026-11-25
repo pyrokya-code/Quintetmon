@@ -49,7 +49,7 @@ class GymBattleView(BossBattleView):
 
     def drop_item(self, log):
         """A won rematch drops an item, often of the leader's type (loot.py). The badge battle gives no item."""
-        drop = loot.roll(self.owner.id, "gym", theme=self.boss["type"])
+        drop = loot.roll(self.owner.id, "gym")
         if drop:
             log.append(loot.drop_line(drop))
 

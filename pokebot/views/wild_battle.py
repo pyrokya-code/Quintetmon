@@ -574,8 +574,7 @@ class BattleView(LocalizedView):
             from pokebot.api import get_species
             from pokebot.wild import rarity_of
             sp = await get_species(o.get("species") or o["name"])
-            drop = loot.roll(self.owner.id, "wild", theme=loot.trail_type(self.route_name),
-                             species_tier=rarity_of(o.get("id"), sp) if sp else None)
+            drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None)
             if drop:
                 log.append(loot.drop_line(drop))
         self.over = True

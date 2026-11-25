@@ -260,11 +260,11 @@ class Group:
 
     def floor_drops(self):
         """A cleared floor: an item for every trainer of the group, its rarity by the floor Pokemon's (loot.py,
-        "raid_<tier>"), half the time of its Tera Type when there's one."""
+        "raid_<tier>")."""
         from pokebot import loot
         floor = self.floor_info
         for uid in self.members:
-            drop = loot.roll(uid, f"raid_{floor['tier']}", theme=floor.get("tera"))
+            drop = loot.roll(uid, f"raid_{floor['tier']}")
             if drop:
                 self.drops.setdefault(uid, []).append(loot.drop_line(drop))
 
