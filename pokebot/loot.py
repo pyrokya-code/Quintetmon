@@ -130,7 +130,8 @@ def boosted(weights, species_tier):
     return out
 
 
-PICKUP_CHANCE = 0.5          # a wild drop with a Pickup Pokemon in the party (instead of SOURCES["wild"]'s 33%)
+PICKUP_CHANCE = 0.5          # a wild drop with one of these in the party (instead of SOURCES["wild"]'s 33%), once
+PICKUP_ABILITIES = frozenset(("pickup", "compound-eyes", "super-luck"))
 
 
 def roll(user_id, source, rng=random, species_tier=None, chance=None):

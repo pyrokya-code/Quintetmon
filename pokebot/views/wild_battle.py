@@ -586,7 +586,9 @@ class BattleView(LocalizedView):
             from pokebot.api import get_species
             from pokebot.wild import rarity_of
             sp = await get_species(o.get("species") or o["name"])
-            pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) == "pickup" for m in self.party)      # Pickup in the party: 50% (once, not per Pokemon)
+            # Pickup / Compound Eyes / Super Luck in the party: 50% (once: they don't add up)
+            pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) in loot.PICKUP_ABILITIES
+                         for m in self.party)
             drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None,
                              chance=loot.PICKUP_CHANCE if pickup else None)
             if drop:
