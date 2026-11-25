@@ -491,6 +491,42 @@ def render_team_preview(mine, rival, my_sprites, rival_sprites, theme_idx, my_ti
     return buf
 
 
+def render_hall_of_fame(party, sprites, trainer, when):
+    """The Hall of Fame: the party that beat the Elite Four and the Champion, on gold, with the trainer and the date.
+    Returns a PNG in a BytesIO."""
+    img = Image.new("RGBA", (W, H))
+    draw = ImageDraw.Draw(img, "RGBA")
+    for y in range(H):                                     # a deep blue to gold glow
+        f = y / H
+        draw.line([(0, y), (W, y)], fill=(int(24 + 120 * f), int(22 + 80 * f), int(60 - 30 * f), 255))
+    for i in range(14):                                    # light rays from the top
+        x = 40 + i * 58
+        draw.polygon([(W // 2, -40), (x - 10, H), (x + 10, H)], fill=(255, 225, 120, 18))
+    title, sub = get_font(34), get_font(16)
+    text = "HALL OF FAME"
+    draw.text(((W - draw.textlength(text, font=title)) / 2, 22), text, font=title, fill=(255, 214, 80),
+              stroke_width=3, stroke_fill=(40, 24, 0))
+    line = f"{trainer}  ·  {when}"
+    draw.text(((W - draw.textlength(line, font=sub)) / 2, 70), line, font=sub, fill=(255, 255, 255),
+              stroke_width=2, stroke_fill=(0, 0, 0))
+    party = list(party)[:6]
+    cw, ch, gap = 120, 146, 8
+    rows = [party[:3], party[3:]] if len(party) > 3 else [party]
+    y = 104 if len(rows) == 2 else 180
+    k = 0
+    for row in rows:
+        x0 = (W - (cw * len(row) + gap * (len(row) - 1))) // 2
+        for i, mon in enumerate(row):
+            _preview_card(img, draw, x0 + i * (cw + gap), y, cw, ch, {**mon, "label": mon.get("nickname") or mon["name"]},
+                          sprites[k] if k < len(sprites) else None, False, False)
+            k += 1
+        y += ch + 14
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+
 # where each side's field graphics go: (platform centre, scale)
 SIDE_SPOTS = {"opp": ((600, 220), 1.0), "player": ((230, 365), 1.45)}
 ROCK_SPOTS = ((-112, -52, 1), (104, -34, 2), (-62, 22, 3))         # Stealth Rock: floating around the platform

@@ -1125,6 +1125,28 @@ TEMPLATES = {
     'The Elite Four needs all 8 Kanto badges.': 'El Alto Mando pide las 8 medallas de Kanto.',
     'Beat Elite Four {0} first.': 'Primero vencé a {0} del Alto Mando.',
     'Mixed': 'Variado',
+    'You got {0} coins!': '¡Recibiste {0} monedas!',
+    # the Elite Four run (elite.py)
+    'You defeated Elite Four {0}!': '¡Derrotaste a {0} del Alto Mando!',
+    'You defeated Champion {0}!': '¡Derrotaste al Campeón {0}!',
+    'Next: Elite Four {0}. Your Pokemon stay as they are: no healing in between.':
+        'Sigue: {0} del Alto Mando. Tus Pokémon quedan como están: no se curan entre peleas.',
+    'Next: Champion {0}. Your Pokemon stay as they are: no healing in between.':
+        'Sigue: el Campeón {0}. Tus Pokémon quedan como están: no se curan entre peleas.',
+    'You beat the Elite Four and the Champion again!': '¡Volviste a vencer al Alto Mando y al Campeón!',
+    'Your party changed, so your Elite Four run is over. Start again with Lorelei.':
+        'Tu equipo cambió, así que tu recorrido del Alto Mando terminó. Empezá de nuevo con Lorelei.',
+    'The Elite Four is fought in one go: start with Lorelei.': 'El Alto Mando se pelea de corrido: empezá con Lorelei.',
+    'Your Elite Four run goes on with Elite Four {0}.': 'Tu recorrido del Alto Mando sigue con {0}.',
+    'Your Elite Four run goes on with Champion {0}.': 'Tu recorrido del Alto Mando sigue con el Campeón {0}.',
+    "Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between battles, and losing sends you back to Lorelei.":
+        'Vista previa: elegí tu primer Pokémon abajo. El Alto Mando es de corrido: tus Pokémon no se curan entre peleas y si perdés volvés a Lorelei.',
+    "Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between battles, and losing sends you back to Lorelei. Today's try is used once you choose.":
+        'Vista previa: elegí tu primer Pokémon abajo. El Alto Mando es de corrido: tus Pokémon no se curan entre peleas y si perdés volvés a Lorelei. El intento de hoy se gasta al elegir.',
+    'Hall of Fame': 'Salón de la Fama',
+    'Congratulations! {0} and this team beat the Kanto Elite Four and the Champion.':
+        '¡Felicitaciones! {0} y este equipo vencieron al Alto Mando de Kanto y al Campeón.',
+    '(Rematch at level 100.)': '(Revancha a nivel 100.)',
     '**{0}** came back to your Storage Box.': '**{0}** volvió a tu Caja.',
     '**{0}** stays with it until you unfuse them (`!form normal`).': '**{0}** se queda con él hasta que los separes (`!form normal`).',
     '**{0}** can only fuse with a **{1}** you own.': '**{0}** solo puede fusionarse con un **{1}** que tengas.',

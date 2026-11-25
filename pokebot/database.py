@@ -155,6 +155,8 @@ OTHER_SCHEMAS = (
         pokemon_name TEXT NOT NULL, level INTEGER, shiny INTEGER DEFAULT 0, price INTEGER NOT NULL,
         created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)""",
     # the trainer's Pokedex: every species seen (caught = 0) or caught (1), kept after it is released or traded
+    # the Elite Four run in progress (elite.py): who's next and how the party ended the last battle
+    "CREATE TABLE IF NOT EXISTS elite_runs (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL)",
     """CREATE TABLE IF NOT EXISTS dex_entries (
         user_id INTEGER NOT NULL, pokemon_id INTEGER NOT NULL, caught INTEGER DEFAULT 0, shiny INTEGER DEFAULT 0,
         PRIMARY KEY (user_id, pokemon_id))""",
