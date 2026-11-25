@@ -2,28 +2,12 @@
 
 Ideas para más adelante, con notas sobre lo que ya existe y lo que hay que decidir antes de empezar.
 
-## 1. Medallas por región y Alto Mando contra bots
-
-Gimnasios contra entrenadores controlados por el bot en cada región y, después, el Alto Mando de esa región. Equipos competitivos y buena recompensa en monedas.
-
-**Lo que ya sirve:** el motor de combate, la IA de los salvajes, la recompensa en monedas del PvP y los combates que sobreviven a un reinicio (`battle_store.py`).
-
-**Lo nuevo:**
-- Una IA más lista: que cambie de Pokémon cuando le conviene, use movimientos de estado y aproveche las megas.
-- Equipos competitivos definidos a mano, por ejemplo en un archivo como `custom/content.py`.
-- Una tabla de medallas por jugador.
-
-**A decidir:**
-- ¿Las medallas desbloquean algo (por ejemplo, subir el límite de nivel de los salvajes) o solo dan monedas?
-- ¿Se pueden repetir los combates? Conviene dar la recompensa completa solo la primera vez; si no, la gente repetirá el gimnasio más fácil sin parar.
-- ¿El Alto Mando exige las 8 medallas de la región?
-
-## 2. Líderes de gimnasio reales por servidor
+## 1. Líderes de gimnasio reales por servidor
 
 Cada servidor tiene un líder por tipo, que es una persona real, solo puede usar equipos monotipo y lo administran los admins de cada servidor.
 
 **Lo nuevo:**
-- Comandos de admin del servidor (con el mismo control de permisos que `!legendchannel`) para nombrar un líder por tipo.
+- Una opción de admin del servidor para nombrar un líder por tipo.
 - Validar el equipo monotipo al empezar cada combate, con cuidado con las formas, la tera (si se añade) y las megas que cambian de tipo.
 - Medallas por servidor, separadas de las regionales.
 - Se apoya en el PvP que ya existe.
@@ -33,7 +17,7 @@ Cada servidor tiene un líder por tipo, que es una persona real, solo puede usar
 - Un plazo para aceptar.
 - Si no responde, que el reto lo pelee la IA con el equipo registrado del líder.
 
-## 3. Más jefes mundiales: entrenadores icónicos
+## 2. Más jefes mundiales: entrenadores icónicos
 
 Ya existe el sistema de jefes mundiales (ver "Hecho"); falta sumar jefes. La idea es usar entrenadores icónicos de los
 juegos, cada uno con su equipo característico en versión competitiva y a nivel 100. Por ejemplo:
@@ -43,17 +27,17 @@ juegos, cada uno con su equipo característico en versión competitiva y a nivel
 - Otros candidatos: Blue, Lance, Steven, Leon, N, Giovanni, Geeta.
 
 **Lo que ya sirve:** todo. Cada jefe es una entrada en `BOSSES` (`pokebot/bosses.py`) con su equipo pegado en formato
-Showdown (pokepast.es), su nivel, sus monedas y su nombre. El que aparece cada día se elige al azar entre todos, y
+Showdown (pokepast.es), su nivel y su nombre. El que aparece cada día se elige al azar entre todos, y
 `!spawnboss <clave>` permite probar uno concreto.
 
 **A decidir:**
 - Los equipos: los del juego original, versiones competitivas o una mezcla (por ejemplo, el equipo de Red con sets
   competitivos y teras pensadas).
-- Si algunos jefes son más difíciles que otros, con recompensas distintas (más monedas o un objeto especial propio).
-- Si se muestra la imagen del entrenador en el anuncio y en la vista previa del equipo. Mejor evitar arte oficial,
+- Si algunos jefes son más difíciles que otros, con mejores objetos de recompensa (o uno especial propio).
+- Si se muestra la imagen del entrenador en el aviso y en la vista previa del equipo. Mejor evitar arte oficial,
   igual que con el resto del bot.
 
-## 4. Base de datos más rápida (cuando haga falta)
+## 3. Base de datos más rápida (cuando haga falta)
 
 Hoy el bot usa **SQLite** (un archivo, `pokemon_bot.db`, en modo WAL). Para el tamaño actual alcanza y sobra, es simple
 y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
@@ -73,128 +57,111 @@ y el backup es mandar ese archivo. El cambio lógico a futuro es **PostgreSQL**.
 - Cambiar el backup diario por DM (hoy manda el archivo `.db`) por un volcado de PostgreSQL.
 - Correr todos los tests contra PostgreSQL antes de migrar el bot real.
 
-## 5. Misiones diarias y semanales
+## 4. Tipo destacado del día en la exploración (shiny potenciado)
 
-Objetivos cortos que se renuevan solos: "atrapa 3 Pokémon de tipo Agua", "gana 5 combates con un Pokémon de tipo
-Fuego", "derrota a un líder de gimnasio", "usa un Movimiento Z". Al completarlas dan monedas, mentas, teralitos u otros
-objetos.
-
-**Lo que ya sirve:** `!daily` (la recompensa diaria y su reinicio), el inventario y todos los puntos donde pasan las cosas
-(capturas, victorias en `wild_battle.py`, gimnasios, PvP, ranked), donde solo hay que sumar un contador.
-
-**Lo nuevo:**
-- Una tabla de progreso por jugador y misión, y un generador que elige las misiones del día y de la semana.
-- `!misiones` / `!quests` y una sección en la Actividad (Perfil) con barras de progreso y un botón para cobrar.
-- Avisar en el mensaje del combate cuando se completa una misión.
-
-**A decidir:**
-- ¿Las mismas misiones para todos (más fácil de comentar entre jugadores) o distintas para cada uno?
-- ¿Cuántas por día y por semana, y cuánto dan? Que las semanales sean más difíciles y den algo raro.
-- ¿Se puede cambiar una misión que no gusta (una vez por día)?
-
-## 6. Tipo destacado del día en `!explore` (shiny potenciado)
-
-Cada día hay un tipo destacado que rota solo, por ejemplo hoy `!explore fairy`. Explorando ese tipo, la probabilidad de
+Cada día hay un tipo destacado que rota solo, por ejemplo hoy el tipo Hada. Explorando ese tipo, la probabilidad de
 shiny es mayor. El resto de tipos queda igual, así la gente prueba rutas distintas cada día.
 
-**Lo que ya sirve:** `!explore <tipo>` (también en la Actividad, en bucle) y la tirada de shiny al generar el salvaje.
+**Lo que ya sirve:** explorar por tipo (en la Actividad, en bucle), la tirada de shiny al generar el salvaje y el
+multiplicador de shiny que ya usan las misiones (`MISSION_SHINY`, x3), que muestra cómo sumarlo.
 
 **Lo nuevo:**
 - Elegir el tipo del día a partir de la fecha (sin guardar nada: el mismo para todos, cambia a medianoche).
 - Aplicar el multiplicador de shiny solo en ese tipo.
-- Mostrarlo: en `!explore` sin tipo, en la Actividad (pestaña Combatir, junto a los tipos) y quizás en el anuncio del
-  canal configurado con `!canallegendario`.
+- Mostrarlo en la Actividad (pestaña Combatir, junto a los tipos) y quizás como aviso por MD a quien lo active.
 
 **A decidir:**
 - ¿Cuánto más? (por ejemplo, x3 o x5).
 - ¿Rota en un orden fijo (los 18 tipos en ciclo) o al azar sin repetir hasta pasar por todos?
 - ¿A qué hora cambia? (medianoche de qué zona horaria).
 
-## 7. Incursiones (raids) y combates dobles
+## 5. Alto Mando y otras regiones
 
-Varios jugadores (2 a 4) contra un jefe muy fuerte, a la vez. La Actividad es el lugar ideal: el lobby ya junta a la
-gente que está en la misma llamada o chat.
+Los gimnasios de Kanto ya están (ver "Hecho"). Falta el Alto Mando de Kanto, que llevaría el nivel máximo de los
+salvajes a 100, y después las otras regiones con sus 8 gimnasios y su Alto Mando.
 
-**Antes hace falta el motor de dobles.** Hoy el motor es de combates individuales (1 contra 1). Para las incursiones:
-- **Objetivos:** elegir a qué rival atacar, y movimientos que golpean a varios (Terremoto, Surf, Onda Ígnea...) con el
-  daño reducido como en los juegos (x0.75).
-- **Habilidades de dobles:** Intimidación a los dos rivales, Encuentro (Friend Guard), Telepatía, Pararrayos y Colector
-  que atraen el ataque, Plus/Minus, Poder Solar compartido...
-- **Movimientos de dobles:** Vasta Guardia (Wide Guard), Señuelo y Polvo Ira (Follow Me / Rage Powder), Refuerzo
-  (Helping Hand), Reflejo y Pantalla de Luz cubriendo a los dos, Cambio Banda (Ally Switch).
-- La IA y la pantalla de combate (imagen y botones) para cuatro Pokémon a la vez.
+**Lo que ya sirve:** el flujo de gimnasio (`gyms.py`, `gym_teams.py`), las revanchas diarias con botín, la IA que
+planifica y `!testgym` para probar sin recompensas.
 
-**Lo que ya sirve:** los jefes (`bosses.py`, con equipos en formato Showdown), la IA que planifica, el lobby y las
-invitaciones de la Actividad (fase 5).
+**A decidir:** si el Alto Mando se pelea seguido (los 4 y el campeón sin curar entre medio, como en los juegos) y qué da.
 
-**A decidir:**
-- ¿Raid "a lo Pokémon GO/Escarlata" (un jefe con mucha vida contra 4 jugadores, cada uno con su Pokémon) o dobles
-  clásicos 2 contra 2?
-- Recompensas y cuántos intentos por día; ¿el jefe se puede atrapar al final?
-- ¿Solo en la Actividad o también por Discord?
+## 6. Pendientes chicos
 
-## 8. Animaciones en los combates
-
-Que lo importante se vea en la imagen y no haya que leer todo el registro: el ataque golpeando, la barra de vida bajando,
-"¡Es muy eficaz!", golpe crítico, el cambio de estado (quemado, paralizado), las subidas y bajadas de estadísticas, la
-megaevolución / teracristalización y el debilitamiento.
-
-**Lo que ya sirve:** los combates ya se dibujan como GIF animado (`rendering.py`, los sprites se mueven) y la Actividad
-muestra la misma imagen.
-
-**Lo nuevo:**
-- Generar los cuadros del turno a partir de lo que pasó (el motor ya deja todo en el registro; convendría que también
-  deje "eventos" ordenados: quién atacó, cuánto daño, efectividad, estados).
-- En Discord: un GIF por turno con esos cuadros (cuidando el tamaño y el tiempo de dibujo, que hoy está en ~170 ms).
-- En la Actividad: animarlo en el navegador (más fluido y sin generar GIFs), con textos cortos sobre la imagen.
-
-**A decidir:** ¿mantener el registro completo debajo (para quien quiera el detalle) o resumirlo?
-
-## 9. Recordatorios
-
-Avisos para que la gente vuelva: "tu recompensa diaria está lista", "ya puedes votar otra vez", "tu revancha de
-gimnasio se renovó", "apareció un legendario / un jefe mundial", "terminó tu temporada de ranked".
-
-**Opciones:**
-- **MD del bot** (lo más simple): solo a quien lo active con un comando (`!recordatorios on`), nunca por defecto.
-- **Notificaciones de la Actividad:** Discord no permite notificaciones push propias de una Actividad; se puede mostrar un
-  aviso al abrirla.
-
-**Lo nuevo:** una tabla con las preferencias de cada jugador (qué avisos quiere), y una tarea que revise cada pocos
-minutos qué recordatorios tocan (como el anunciador de legendarios).
-
-**A decidir:** qué avisos existen, y un límite para no molestar (por ejemplo, como mucho uno cada pocas horas). Ojo con
-los MD: Discord limita los mensajes y algunos usuarios los tienen cerrados.
+- **Captadores de tipo y de nivel al explorar** (efectos fuera de combate que todavía no están): Static / Pararrayos
+  (más Eléctricos), Imán (más Acero), Absorbe Fuego, Colector, Cosecha, e Intimidación / Vista Lince / Entusiasmo /
+  Presión (nivel de los salvajes). Ya están Pickup, Ojo Compuesto, Super Suerte, Sincronía y Gran Encanto.
+- **Comprobar en la Actividad** cómo se ven Comandante (Tatsugiri dentro de Dondozo) e Ilusión (Zoroark disfrazado):
+  funcionan y tienen tests, pero no se miraron en el navegador.
+- **Ranked trabado sin puntos:** falta el log de la consola de la vez que pasó para encontrar la causa.
+- **Más pisos y jefes de incursión:** los pisos usan los Pokémon de la ventana; se podrían sumar incursiones especiales
+  (eventos de un legendario concreto, 6 o 7 estrellas).
 
 ## Orden recomendado
 
-1. **Primero las medallas y el Alto Mando:** la IA mejorada y los equipos competitivos se reutilizan en los otros dos.
-2. **Misiones, tipo destacado del día y recordatorios:** rápidos de hacer y dan motivos para volver cada día.
-3. **Después más jefes mundiales:** solo hace falta el equipo de cada uno.
-4. **Animaciones:** mejoran todos los combates de una vez.
-5. **Incursiones:** las más grandes, porque antes hay que hacer el motor de dobles.
-6. **Al final los líderes de gimnasio:** es lo que más depende de las personas y de la moderación de cada servidor.
+1. **Tipo destacado del día:** rápido de hacer y da un motivo para volver cada día.
+2. **Más jefes mundiales:** solo hace falta el equipo de cada uno.
+3. **Alto Mando de Kanto**, y después las otras regiones.
+4. **Pendientes chicos**, cuando haya un rato.
+5. **Al final los líderes de gimnasio reales:** es lo que más depende de las personas y de la moderación de cada servidor.
+6. **PostgreSQL:** solo cuando aparezcan las señales de la sección 3.
 
 ## Hecho
 
 - **Rankeds** con cola global, Elo, rangos y temporadas mensuales.
-- **Jefes mundiales:** uno al día a una hora al azar, durante 2 horas, con un intento por jugador, nivel 100, monedas y un
-  objeto raro de recompensa. Primer jefe: el Primordial Champion.
+- **Jefes mundiales:** uno al día a una hora al azar, durante 2 horas, con un intento por jugador, nivel 100 y un objeto
+  de recompensa (épico 80 % / legendario 20 %). Primer jefe: el Primordial Champion.
 - **IA que planifica:** conoce el movimiento del jugador, usa las tiradas reales de daño y simula sus opciones; los jefes
-  planifican 9 turnos y buscan la victoria más rápida.
+  planifican 9 turnos y buscan la victoria más rápida. Evalúa enfrentamientos, condiciones de victoria y sacrificios.
 - **Vista previa de equipos** y elección del Pokémon inicial en PvP, rankeds y jefes, con Poké Balls del equipo en la pantalla
   de combate.
 - **Rocas de clima y Terrain Extender** (clima y campo de 8 turnos).
-- **Gimnasios de Kanto (base):** `!gimnasio` y `!medallas`. Los 8 líderes, sin orden obligatorio, a nivel 100. La primera
-  victoria da la medalla y 10.000 monedas; después, una revancha diaria con equipo legendario (el intento se gasta al
-  empezar) da 20.000 monedas, el Cristal Z o Teralito del tipo del líder y a veces un objeto raro. Cada medalla sube el
-  nivel máximo de los salvajes (60 → 92 con las 8) y la probabilidad de raros. Los 16 equipos están en
-  `pokebot/gym_teams.py`. **Falta:** el Alto Mando, que llevará el nivel máximo a 100.
-- **Movimientos Z:** los 18 cristales de tipo y los 17 de especie (Catastropika, Light That Burns the Sky...), Movimientos Z
-  de estado con su bonificación, un uso por combate y entrenador; quien lleva un Cristal Z no puede teracristalizar. Los
-  jefes también pueden usar uno.
+- **Gimnasios de Kanto:** los 8 líderes, sin orden obligatorio. La medalla se pelea contra los Pokémon del líder a nivel
+  creciente; después, una revancha diaria con equipo legendario que da un objeto (poco común 40 / raro 35 / épico 18 /
+  legendario 7). Cada medalla sube el nivel máximo de los salvajes (60 → 92 con las 8) y la probabilidad de raros.
+  Aviso por MD cuando la revancha se renueva.
+- **Movimientos Z:** los 18 cristales de tipo y los 17 de especie, Movimientos Z de estado con su bonificación, un uso por
+  combate y entrenador; quien lleva un Cristal Z no puede teracristalizar. Los jefes también pueden usar uno.
 - **Teracristalización** fiel a los juegos (incluidos Stellar, Ogerpon y Terapagos): una vez por combate, nunca en un
   Pokémon con Megapiedra; mega y tera pueden usarse en el mismo combate en Pokémon distintos.
+- **La Actividad de Discord es el juego:** Jugador (perfil, equipo, caja, mochila con categorías, entrenamiento de EVs),
+  Combatir, Incursión, Misiones, Mercado, Versus (desafíos, ranked, intercambios, invitar a cualquiera por MD) y Pokédex.
+  Discord conserva `/play`, el comando de admin y `!reload`. Se abre también en MD y grupos. Panel de desarrollador.
+- **Animaciones en los combates (Actividad):** combate dibujado en vivo estilo Showdown con reproducción del turno: ataques,
+  fallos, barras de vida que siguen al texto, cambios de estadísticas en bloques, estados, cartel de habilidad con sonido,
+  megaevolución, teracristalización, trampas, pantallas y Sustituto dibujados, lanzamiento y sacudidas de la Poké Ball,
+  debilitamiento y efectos de sonido. Registro completo con el daño en % de la vida.
+- **Incursiones estilo Escarlata/Púrpura:** de 1 a 5 estrellas, varios pisos por incursión, una por ventana de 3 horas
+  (abierta 50 minutos), equipos de 4 con bots en los lugares vacíos y cola global. Un solo combate 4 contra 1 por piso:
+  todos eligen y se resuelve el turno, el jefe actúa dos veces, escudo tera (que se rompe con daño), Orbe Tera una vez
+  por piso, ánimos (3 por piso), megas y Movimientos Z, acciones extra del jefe al 75 % y 35 %. Un debilitado pierde
+  una sola acción y vuelve curado; cada debilitamiento resta un turno al límite (15 por piso). Movimientos y habilidades
+  entre compañeros: Señuelo, Polvo Ira, Foco, Refuerzo, Vasta Guardia, Anticipo, Cede Paso, Último Lugar, Instrucción,
+  Ánimo Dragón, Intimidación del jefe a todo el equipo, Telepatía, Comandante, Coestrella, Hospitalidad, Medicina
+  Curiosa, Simbiosis, Velo Flor, Receptor. Pantalla con arena, cada Pokémon en su parche de pasto. Botín por piso según
+  la rareza. `!spawnraid` y `!testraid` para probar.
+- **Misiones diarias y semanales** con líneas evolutivas: las diarias dan un objeto cada una y una racha de 7 días con
+  premios en los días 3, 5 y 7; la semanal da 3 objetos (épico o legendario) y un boleto de la **lotería semanal**, que
+  junta el impuesto del mercado y sortea los sábados. Mientras la misión está abierta, su línea aparece más
+  (15 %), se atrapa más fácil (x1,25) y es más probablemente shiny (x3).
+- **Economía sin tienda:** los objetos caen en combates según su rareza (salvajes 33 %, mejores cuanto más raro el
+  Pokémon vencido; Poké Ball x10 entre los comunes), con piedad para raros y épicos. Los jugadores los venden en el
+  **mercado** (objetos y Pokémon), con impuesto. Las Poké Balls son un objeto más (packs de 20; Ultra de 10), con
+  Quick Ball, captura crítica y botón de "última Poké Ball". Recompensa diaria: monedas, Poké Balls y un objeto.
+- **Recordatorios por MD**, cada uno activado por el jugador: legendario, jefe mundial, recompensa diaria, revancha de
+  gimnasio, incursión abierta. Se mandan de a uno y reintentan si Discord frena.
+- **Pokédex:** registro de vistos, atrapados y shiny (los que ya tenía cada jugador se importaron una vez). La pestaña
+  muestra los 1025: atrapados en color con Poké Ball (y ★ si es shiny), vistos en gris con nombre, foto y tipos, y los
+  nunca vistos solo con el número. Filtros por nombre o número, región, tipo, estado y legendarios. En los combates
+  salvajes, una Poké Ball junto al nombre dice si ya lo tenés.
+- **Motor de combate auditado contra Showdown (Gen 9):** orden de turno y de fin de turno, todos los movimientos de
+  combates individuales y los de dobles que aplican, banderas de movimientos (contacto, sonido, viento...), objetos y
+  habilidades (incluidas las de las megas de Leyendas Z-A), qué revela cada cosa (Cacheo, Desarme...).
+- **Efectos fuera de combate:** Recogida, Ojo Compuesto y Super Suerte (objeto al ganar: 50 % en vez de 33 %, una vez),
+  Sincronía (naturaleza, 100 %) y Gran Encanto (género opuesto, 2/3), desde cualquier lugar del equipo; Recogebolas
+  devuelve la primera Poké Ball fallada.
+- **Más:** evoluciones con formas regionales (como opción cuando el Pokémon no tiene forma de esa región), Smeargle
+  aprende todo, fusiones, los combates sobreviven a reinicios, el bot corre en Windows y en servidor, y backup diario
+  por MD.
 
 ## Antes de la primera temporada oficial de ranked
 
