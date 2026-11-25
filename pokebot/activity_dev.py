@@ -15,7 +15,7 @@ from pokebot.database import db
 
 # key -> (command, takes a player, needs confirming, what the arguments are)
 COMMANDS = {
-    "devmon": ("devmon", True, False, "<pokemon> [level] [item] [shiny] [tera:<type>] [moves...]"),
+    "devmon": ("devmon", True, False, "<pokemon> [level] [item] [shiny] [nature] [ivs:31] [evs:252/0/0/0/4/252] [ability:<name>] [tera:<type>] [moves...]"),
     "devitem": ("devitem", True, False, "<item> [amount]"),
     "devcoins": ("devcoins", True, False, "<amount>"),
     "devlevel": ("devlevel", True, False, "<party slot> <level>"),
