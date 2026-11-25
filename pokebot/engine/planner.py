@@ -21,7 +21,7 @@ import copy
 import random
 
 from pokebot.battle_items import apply_on_entry_item
-from pokebot.engine.ai import ai_score
+from pokebot.engine.ai import ai_score, hazard_cost
 from pokebot.engine.core import (
     FORCE_EVENT, PIVOT_EVENT, STOP_EVENTS, apply_on_entry_abilities, can_tera, is_trapped, on_switch_out, refresh_gas, reset_volatile, side_key,
     terastallize,
@@ -40,7 +40,11 @@ STATUS_PENALTY = {"slp": 0.45, "frz": 0.45, "par": 0.3, "tox": 0.3, "brn": 0.25,
 STAGE_VALUE = {"atk": 0.08, "spa": 0.08, "spe": 0.08, "def": 0.05, "spd": 0.05}
 WIN_VALUE = 5.0          # a won (or lost) battle outweighs any material lead: a sure win beats a risky faster one
 FAST_BONUS = 1.5         # ...and among wins, the sooner the better (a loss is pushed as far away as possible)
-HAZARD_VALUE = {"stealth-rock": 0.2, "spikes": 0.1, "toxic-spikes": 0.1, "sticky-web": 0.1}
+# Hazards are scored by what they will cost each side from now on (ai.hazard_cost): every Pokemon still in the back pays
+# them each time it comes in, so they are worth the most early, while the other side has its whole team. That is what
+# makes the AI set them up first and keep them up (and clear its own side: Defog, Rapid Spin, Court Change) for as long
+# as it pays. A hazard setter with a Focus Sash or Sturdy makes a natural lead: it lives to set them (HAZARD_LEAD).
+HAZARD_LEAD = 0.6         # the lead's bonus for setting hazards (a third more with Focus Sash / Sturdy), per matchup
 # A switch hands the player a free turn, and the Pokemon it saves still has to come back in later against the same
 # threat, which the simple follow-ups of a plan never show. So a switch costs SWITCH_COST, and more after a switch the
 # turn before (field["ai_switch_streak"]): the AI switches when it really pays (an immunity, a clear counter) instead of
@@ -250,8 +254,7 @@ def side_value(field, side_name):
     if active["current_hp"] > 0:
         for stat, weight in STAGE_VALUE.items():
             value += weight * max(-4, min(4, active["stat_stages"].get(stat, 0)))
-    hazards = field["sides"][side_name]
-    value -= sum(weight * (int(hazards.get(h) or 0)) for h, weight in HAZARD_VALUE.items())
+    value -= hazard_cost(field, side_name)            # what its hazards will cost it (more while it has Pokemon in the back)
     return value
 
 
@@ -468,5 +471,15 @@ def best_lead(field, samples=2):
                         break
                     run_turn(sim, {"kind": "move", "move": mine, "tera": False}, player_follow_up(sim, None))
                 total += evaluate(sim)
-        scored.append((total, random.random(), i))
+        scored.append((total + hazard_lead_bonus(party[i], len(theirs)) * len(theirs) * samples, random.random(), i))
     return max(scored)[2]
+
+
+def hazard_lead_bonus(mon, foes):
+    """A suicide lead: a Pokemon with a hazard move (best of all, one sure to live long enough to use it: Focus Sash,
+    Sturdy) opens the battle, while the foe still has every Pokemon to send in over them."""
+    from pokebot.engine.core import ab, it
+    if foes < 3 or not any(m.get("effect") == "hazard" for m in mon["moves"]):
+        return 0.0
+    sure = it(mon) == "focus-sash" or ab(mon) == "sturdy"
+    return HAZARD_LEAD * (4 / 3 if sure else 1)

@@ -8,7 +8,7 @@ import random
 from pokebot.engine.core import STOP_EVENTS, avoids_move, foe_side, hp_frac, side, status_block_reason, wx
 from pokebot.engine.execution import hit_damage
 from pokebot.engine.restrictions import locked_move, usable_moves
-from pokebot.engine.stats import exp_for_level
+from pokebot.engine.stats import exp_for_level, get_type_multiplier
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import begin_turn, end_turn
 from pokebot.gamedata import SIDE_TIMERS, WEATHER_NAMES
@@ -128,6 +128,74 @@ EXTRA_SCORES = {
 }
 
 
+# ---- hazards: what they are worth (the planner's position value and the quick move scores both use this) ----------------
+HAZARD_ENTRIES = 1.5      # how many times, on average, each Pokemon still in the back comes in again
+SPIKES_DAMAGE = {1: 1 / 8, 2: 1 / 6, 3: 1 / 4}
+HAZARD_MOVES = ("stealth-rock", "spikes", "toxic-spikes", "sticky-web")
+
+
+def entry_cost(mon, hazards):
+    """What coming in once over these hazards costs `mon`, as a share of its HP (status and Speed counted as HP)."""
+    from pokebot.engine.core import ab, is_grounded, it
+    if it(mon) == "heavy-duty-boots" or ab(mon) == "magic-guard":
+        return 0.0
+    cost = 0.0
+    if hazards.get("stealth-rock"):
+        cost += get_type_multiplier("Rock", mon["types"]) / 8
+    if is_grounded(mon):
+        cost += SPIKES_DAMAGE.get(int(hazards.get("spikes") or 0), 0.0)
+        if hazards.get("toxic-spikes") and not mon.get("status") \
+                and not {"Poison", "Steel"} & set(mon["types"]):
+            cost += 0.15 if int(hazards["toxic-spikes"]) < 2 else 0.25
+        if hazards.get("sticky-web"):
+            cost += 0.05
+    return cost
+
+
+def hazard_cost(field, side_name):
+    """What the hazards on `side_name`'s field will cost it from now on: every Pokemon it still has in the back pays them
+    each time it comes in (HAZARD_ENTRIES), the active one when it comes back. So hazards are worth the most early, while
+    the other side still has its whole team, and nothing once it's down to its last Pokemon."""
+    hazards = field["sides"][side_name]
+    if not any(hazards.get(h) for h in HAZARD_MOVES):
+        return 0.0
+    active = field["active"].get(side_name)
+    total = 0.0
+    for mon in field["parties"][side_name]:
+        if mon["current_hp"] > 0:
+            total += entry_cost(mon, hazards) * (0.5 if mon is active else HAZARD_ENTRIES)
+    return total
+
+
+def _side_name(p):
+    return "player" if p.get("side", "player") == "player" else "opp"
+
+
+def hazard_move_score(att, move, field):
+    """Setting up a hazard: worth more the more Pokemon the foe has left to send in (so early, as long as it can)."""
+    foe_name = "opp" if _side_name(att) == "player" else "player"
+    hazards = field["sides"][foe_name]
+    arg = move.get("arg")
+    if hazards.get(arg, 0) >= {"spikes": 3, "toxic-spikes": 2}.get(arg, 1):
+        return 0
+    before = hazard_cost(field, foe_name)
+    trial = {**hazards, arg: (hazards.get(arg) or 0) + 1 if arg in ("spikes", "toxic-spikes") else True}
+    field["sides"][foe_name], saved = trial, hazards
+    try:
+        gain = hazard_cost(field, foe_name) - before
+    finally:
+        field["sides"][foe_name] = saved
+    return int(min(95, 120 * gain)) if gain > 0 else 0
+
+
+def clear_score(att, field, both=True):
+    """Defog (both sides' hazards go) / Rapid Spin (only its own side's): worth it when its own side's hazards cost more
+    than the ones it would take off the foe."""
+    mine = _side_name(att)
+    gain = hazard_cost(field, mine) - (hazard_cost(field, "opp" if mine == "player" else "player") if both else 0)
+    return int(min(90, 120 * gain)) if gain > 0.05 else 0
+
+
 def ai_score(att, dfn, move, field):
     if not move:
         return 0
@@ -151,8 +219,13 @@ def ai_score(att, dfn, move, field):
         if kind in ("screen", "field"):
             return 0 if (move.get("arg") == "trick-room" or side(field, att).get(move.get("arg"))) else 30
         if kind == "hazard":
-            maxed = foe_side(field, att).get(move["arg"], 0) >= {"spikes": 3, "toxic-spikes": 2}.get(move["arg"], 1)
-            return 25 if not maxed and any(x["current_hp"] > 0 for x in field["parties"]["player"]) else 0
+            return hazard_move_score(att, move, field)
+        if kind == "clear-hazards":                     # Defog: both sides' hazards go
+            return clear_score(att, field)
+        if kind == "court-change":                      # Court Change: the hazards swap sides
+            mine, theirs = _side_name(att), "opp" if _side_name(att) == "player" else "player"
+            gain = hazard_cost(field, mine) - hazard_cost(field, theirs)
+            return int(min(90, 120 * gain)) if gain > 0.05 else 0
         if kind == "substitute":
             return 40 if hp > 0.5 and not att.get("substitute") else 0
         if kind == "belly-drum":
@@ -170,13 +243,16 @@ def ai_score(att, dfn, move, field):
             return 60 if any(m["current_hp"] <= 0 for m in mine) else 0
         if kind in EXTRA_SCORES:
             return EXTRA_SCORES[kind](att, dfn, hp)
-        if kind in ("teleport", "baton-pass", "force-switch", "clear-hazards", "heal-target"):     # heal-target: it would heal the foe
+        if kind in ("teleport", "baton-pass", "force-switch", "heal-target"):     # heal-target: it would heal the foe
             return 0
         return _AI_SCORES.get(kind, 10)
     dmg, mult, _ = hit_damage(att, dfn, move, False, field)
     if dmg <= 0 or mult == 0 or avoids_move(att, dfn, move, field):
         return 0
-    return max(1, int(dmg * (1.5 if mult >= 2.0 else 1.0)))
+    score = max(1, int(dmg * (1.5 if mult >= 2.0 else 1.0)))
+    if move.get("slug") in ("rapid-spin", "mortal-spin") and field.get("sides"):     # it also clears its own side
+        score += clear_score(att, field, both=False)
+    return score
 
 
 def choose_ai_move(att, dfn, field):
