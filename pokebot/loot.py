@@ -130,11 +130,15 @@ def boosted(weights, species_tier):
     return out
 
 
-def roll(user_id, source, rng=random, species_tier=None):
+PICKUP_CHANCE = 0.5          # a wild drop with a Pickup Pokemon in the party (instead of SOURCES["wild"]'s 33%)
+
+
+def roll(user_id, source, rng=random, species_tier=None, chance=None):
     """Maybe drops an item for this trainer from `source` ("wild", "gym", "boss"): adds it to the bag and returns
     (slug, rarity, quantity), or None when there was no roll. Balls come in packs (BALL_PACKS). `species_tier`: the
-    beaten wild Pokemon's rarity (better items, slightly: SPECIES_BOOST)."""
-    chance, weights = SOURCES[source]
+    beaten wild Pokemon's rarity (better items, slightly: SPECIES_BOOST). `chance`: replaces the source's chance."""
+    base, weights = SOURCES[source]
+    chance = base if chance is None else chance
     weights = boosted(weights, species_tier)
     if rng.random() >= chance:
         return None

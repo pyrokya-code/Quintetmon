@@ -1,6 +1,6 @@
 """What was left after the audit: the double-battle moves (Wide / Quick Guard, Crafty Shield, Mat Block, After You,
 Quash, Instruct, Teatime, Sketch, Follow Me, Rage Powder, Spotlight, Dragon Cheer), the Legends Z-A Mega abilities,
-the raid teammates' abilities (Commander, Costar, Hospitality, Curious Medicine, Symbiosis, Flower Veil), Pickup and
+the raid teammates' abilities (Commander, Costar, Hospitality, Curious Medicine, Symbiosis, Flower Veil), Pickup (the wild drop chance) and
 Illusion."""
 import asyncio, random
 from fakes import *  # noqa: F401,F403
@@ -160,13 +160,18 @@ assert status_block_reason(team[0], "slp", c.field, boss) == "ability"
 assert status_block_reason(team[1], "slp", c.field, boss) is None         # not Grass
 print("flower veil ok")
 
-# ---- Pickup ----
-a, d = mon(), mon("hariyama"); f = new_field([a], d)
-a["ability"], a["held_item"] = "Pickup", None
-T.begin_turn(a, d, f)
-d["consumed_item"], d["held_item"] = "white-herb", None
-log = []; T._eot_abilities(a, d, log, f)
-assert a["held_item"] == "white-herb" and d["consumed_item"] is None, log
+# ---- Pickup: out of battle, a 50% item chance after a wild win (instead of 33%) ----
+from pokebot import loot
+class R:
+    def __init__(self, x): self.x = x
+    def random(self): return self.x
+    def choice(self, seq): return seq[0]
+    def choices(self, seq, weights=None, k=1): return [seq[0]]
+from pokebot.database import db
+with db() as conn:
+    conn.execute("INSERT OR IGNORE INTO trainers (user_id) VALUES (77)")
+assert loot.roll(77, "wild", rng=R(0.4)) is None
+assert loot.roll(77, "wild", rng=R(0.4), chance=loot.PICKUP_CHANCE) is not None
 print("pickup ok")
 
 # ---- Illusion ----
