@@ -13,17 +13,12 @@ from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 # is enough. The only other rule is gender (Gallade only from a male Kirlia, Froslass from a female Snorunt). When
 # several evolutions are possible (Eevee, Tyrogue, Wurmple, Cosmoem...) the player picks one.
 # Regional forms keep to their own line (Sneasler only from Hisuian Sneasel) and evolve into their region's form when
-# there is one (Hisuian Sliggoo -> Hisuian Goodra). The regional forms the games let a normal Pokemon evolve into
-# (Goomy -> Hisuian Sliggoo, Pikachu -> Alolan Raichu...: REGIONAL_FROM_NORMAL) are offered next to the normal one.
+# there is one (Hisuian Sliggoo -> Hisuian Goodra). A Pokemon with no form of a region can also take its evolution's form
+# of that region, as a choice next to the normal one (Goomy -> Sliggoo or Hisuian Sliggoo, Pikachu -> Raichu or Alolan
+# Raichu); one that has its own regional form doesn't (Vulpix -> Ninetales only: Alolan Ninetales is Alolan Vulpix's).
 # Nincada's Shedinja (a bonus Pokemon in the games) isn't offered.
 REGIONS = ("alola", "galar", "hisui", "paldea")
 REGION_ADJ = {"alola": "Alolan", "galar": "Galarian", "hisui": "Hisuian", "paldea": "Paldean"}
-REGIONAL_FROM_NORMAL = {
-    "pikachu": ("raichu-alola",), "exeggcute": ("exeggutor-alola",), "cubone": ("marowak-alola",),
-    "koffing": ("weezing-galar",), "mime-jr": ("mr-mime-galar",), "goomy": ("sliggoo-hisui",),
-    "rufflet": ("braviary-hisui",), "bergmite": ("avalugg-hisui",), "petilil": ("lilligant-hisui",),
-    "quilava": ("typhlosion-hisui",), "dewott": ("samurott-hisui",), "dartrix": ("decidueye-hisui",),
-}
 
 
 def evolution_label(name):
@@ -42,7 +37,7 @@ def _form_of(detail):
 
 async def with_regional_forms(species, form, options, node=None):
     """The evolutions as PokeAPI names: a regional Pokemon's into its region's form when it has one; a normal one's
-    also into the regional forms REGIONAL_FROM_NORMAL allows. A regional Pokemon with an evolution of its own
+    also into its evolutions' regional forms when it has no form of that region itself (extra choices). A regional Pokemon with an evolution of its own
     (Hisuian Sneasel's Sneasler, Galarian Meowth's Perrserker) doesn't take the normal line's (Weavile, Persian)."""
     region = regional_variant(form)
     own = set()
@@ -57,11 +52,25 @@ async def with_regional_forms(species, form, options, node=None):
         elif own and target not in own:
             continue                                     # the normal line's evolution
         out.append(target)
-    if not region:
-        for alt in REGIONAL_FROM_NORMAL.get(normalize_name(species), ()):
-            if alt.rsplit("-", 1)[0] in options and alt not in out:
-                out.append(alt)
+    if not region:            # a normal Pokemon with no form of that region: its evolution's regional form as a choice
+        for target in list(out):
+            for r in REGIONS:
+                if await regional_form_exists(f"{target}-{r}") and not await regional_form_exists(f"{normalize_name(species)}-{r}"):
+                    out.append(f"{target}-{r}")
     return out
+
+
+_NO_FORM = set()
+
+
+async def regional_form_exists(name):
+    """True when PokeAPI has this regional form (the misses are remembered: no lookup twice)."""
+    if name in _NO_FORM:
+        return False
+    if await get_pokemon_base(name):
+        return True
+    _NO_FORM.add(name)
+    return False
 
 
 def regional_variant(name):
