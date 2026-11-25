@@ -603,20 +603,21 @@ class PvPBattleView(LocalizedView):
         acts, self.actions = self.actions, {}
         log, f = [], self.field
         order = self.speed_order()
-        for s in order:                                         # Mega Evolution happens before anything else
-            if acts[s].get("mega"):
+        for s in order:                                         # switches go first, fastest first (as in the games)
+            if acts[s]["kind"] == "switch":
+                self.do_switch(s, acts[s]["idx"], log)
+        order = self.speed_order()                              # (who is out now)
+        for s in order:                                         # then Mega Evolution, for a Pokemon that is attacking
+            if acts[s].get("mega") and acts[s]["kind"] == "move":
                 m = self.mon(s)
                 if not is_ultra_burst(m):
                     self.mega_used[s] = True
                 if mega_evolve(m, self.mon(other_side(s)), f, log):
                     m["label"] = mark_label(s, m["label"])
         for s in order:                                         # then Terastallization, fastest first
-            if acts[s].get("tera"):
+            if acts[s].get("tera") and acts[s]["kind"] == "move":
                 self.tera_used[s] = True
                 terastallize(self.mon(s), log, f)
-        for s in order:                                         # then switches, fastest first
-            if acts[s]["kind"] == "switch":
-                self.do_switch(s, acts[s]["idx"], log)
         p, o = self.mon("player"), self.mon("opp")
         movers = [s for s in SIDES if acts[s]["kind"] == "move"]
         if len(movers) == 2:
