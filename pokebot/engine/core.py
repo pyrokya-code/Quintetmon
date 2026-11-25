@@ -23,6 +23,7 @@ from pokebot.gamedata import (
     WEATHER_END,
 )
 from pokebot.custom.registry import ABILITIES as CUSTOM_ABILITIES, MEGA_LABELS, run_ability_hook
+from pokebot.engine.ability_flags import cant_suppress, no_skill_swap, no_trace
 from pokebot.items import item_name
 from pokebot.movedata import SOUND_MOVES, WIND_MOVES, make_move, max_pp
 
@@ -119,11 +120,12 @@ def wx(field):
 
 
 def refresh_gas(field):
-    """Neutralizing Gas suppresses every other ability while its holder is on the field."""
+    """Neutralizing Gas suppresses every other ability while its holder is on the field (not the ones that can't be
+    suppressed: ability_flags.CANT_SUPPRESS)."""
     mons = list(((field or {}).get("active") or {}).values())
     gas = any(raw_ab(m) == "neutralizing-gas" and m["current_hp"] > 0 for m in mons)
     for m in mons:
-        m["ability_suppressed"] = gas and raw_ab(m) != "neutralizing-gas"
+        m["ability_suppressed"] = gas and raw_ab(m) != "neutralizing-gas" and not cant_suppress(m.get("ability"))
 
 
 def is_grounded(p):
@@ -819,8 +821,7 @@ def apply_on_entry_abilities(att, dfn, log, field):
         stat = "atk" if dfn["defense"] < dfn["special-defense"] else "spa"
         log.append(f"{who}'s Download analysed {dfn['label']}!")
         change_stages(att, att, [{"stat": stat, "change": 1}], log, field)
-    elif hab == "trace" and ab(dfn) not in ("trace", "imposter", "multitype", "neutralizing-gas",
-                                           "as-one-glastrier", "as-one-spectrier", ""):
+    elif hab == "trace" and ab(dfn) and not no_trace(dfn.get("ability")):
         att["ability"] = dfn["ability"]
         log.append(f"{who} traced {dfn['label']}'s {dfn['ability']}!")
         apply_on_entry_abilities(att, dfn, log, field)
@@ -924,10 +925,10 @@ def check_contact_abilities(att, dfn, move, log, field):
     elif hab in ("gooey", "tangling-hair"):
         log.append(f"{foe}'s {dfn['ability']} lowered {who}'s Speed!")
         change_stages(dfn, att, [{"stat": "spe", "change": -1}], log, field)
-    elif hab in ("mummy", "lingering-aroma") and ab(att) not in ("mummy", "lingering-aroma", "multitype"):
+    elif hab in ("mummy", "lingering-aroma") and ab(att) != hab and not cant_suppress(att.get("ability")):
         att["ability"] = dfn["ability"]
         log.append(f"{who}'s ability became {dfn['ability']}!")
-    elif hab == "wandering-spirit" and ab(att) not in ("wandering-spirit", "multitype", "imposter", ""):
+    elif hab == "wandering-spirit" and ab(att) and not no_skill_swap(att.get("ability")):
         att["ability"], dfn["ability"] = dfn["ability"], att["ability"]
         log.append(f"{foe} swapped abilities with {who} through Wandering Spirit!")
     elif hab == "perish-body" and att["perish"] == 0 and dfn["perish"] == 0:

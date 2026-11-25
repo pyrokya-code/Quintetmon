@@ -470,3 +470,6 @@ b.ready { color: var(--good); }
 .sk-day.on { background: var(--warn); color: #1b1b1b; }
 .sk-day.gift { font-size: 16px; }
 .ms-ball { width: 18px; height: 18px; vertical-align: -4px; image-rendering: pixelated; }
+
+.bag-cats { padding-top: 0; }
+.bag-cats .pill { white-space: nowrap; flex: none; }

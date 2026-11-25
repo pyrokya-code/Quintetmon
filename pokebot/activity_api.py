@@ -633,10 +633,17 @@ async def bag(request, user_id):
     lang = lang_of(user_id)
     inv = get_inventory(user_id)
     items = [item_json(slug, lang, qty) for slug, qty in inv.items() if slug in ITEMS and qty > 0]
-    order = {k: i for i, k in enumerate(ITEM_CATEGORIES)}
+    for i in items:                                      # the bag shows the berries apart from the other held items
+        if i["category"] == "held" and i["slug"].endswith("-berry"):
+            i["category"] = "berry"
+    cats = {}
+    for k, label in ITEM_CATEGORIES.items():
+        cats[k] = label
+        if k == "held":
+            cats["berry"] = "Berries"
+    order = {k: i for i, k in enumerate(cats)}
     items.sort(key=lambda i: (order.get(i["category"], 99), i["name"]))
-    return web.json_response({"items": items,
-                              "categories": [{"key": k, "label": tr(label, lang)} for k, label in ITEM_CATEGORIES.items()]})
+    return web.json_response({"items": items, "categories": [{"key": k, "label": tr(label, lang)} for k, label in cats.items()]})
 
 
 @need_user

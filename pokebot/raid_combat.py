@@ -228,10 +228,12 @@ class RaidCombat:
             else:
                 self.do_boss(choice, log)
             self.after_action(seat, kind, choice, before, log)
+            self.receive_abilities(log)
             events.append({"lines": log, "hp": self.hp_snapshot(), "actor": seat.key if seat else "boss"})
         if boss["current_hp"] > 0 and self.team():
             log = []
             self.end_of_turn(log)
+            self.receive_abilities(log)
             if log:
                 events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
         self.choices = {}
@@ -386,6 +388,23 @@ class RaidCombat:
                 log.append(f"{boss['label']} unleashed a wave of energy! The team's stat boosts were wiped out!")
                 for s in self.team():
                     s.mon["stat_stages"] = {k: min(0, v) for k, v in s.mon["stat_stages"].items()}
+
+    def receive_abilities(self, log):
+        """Receiver / Power of Alchemy: a teammate that just fainted passes its ability to an ally that has one of them
+        (not the abilities ability_flags.NO_RECEIVER lists)."""
+        from pokebot.engine.ability_flags import no_receiver
+        for gone in self.seats:
+            m = gone.mon
+            if m["current_hp"] > 0 or m.get("receiver_done"):
+                continue
+            m["receiver_done"] = True
+            if no_receiver(m.get("ability")):
+                continue
+            for s in self.team():
+                if ab(s.mon) in ("receiver", "power-of-alchemy"):
+                    log.append(f"{s.mon['label']} took on {m['label']}'s {m['ability']}!")
+                    s.mon["ability"] = m["ability"]
+                    break
 
     def end_of_turn(self, log):
         f, boss = self.field, self.boss

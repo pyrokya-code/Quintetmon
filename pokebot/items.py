@@ -67,8 +67,8 @@ HELD_ITEMS = {
     "choice-specs": {"name": "Choice Specs", "price": 2500, "desc": "Boosts Sp. Atk by 50%."},
     "choice-scarf": {"name": "Choice Scarf", "price": 2500, "desc": "Boosts Speed by 50%."},
     "focus-sash":   {"name": "Focus Sash", "price": 1500, "desc": "Survives a KO hit from full HP with 1 HP, once."},
-    "oran-berry":   {"name": "Oran Berry", "price": 300, "desc": "Heals 10 HP once, when HP drops to 25% or below."},
-    "sitrus-berry": {"name": "Sitrus Berry", "price": 800, "desc": "Heals 25% max HP once, when HP drops to 25% or below."},
+    "oran-berry":   {"name": "Oran Berry", "price": 300, "desc": "Heals 10 HP once, when HP drops to half or below."},
+    "sitrus-berry": {"name": "Sitrus Berry", "price": 800, "desc": "Heals 25% max HP once, when HP drops to half or below."},
     "lum-berry":    {"name": "Lum Berry", "price": 900, "desc": "Cures any status condition or confusion once, immediately."},
 }
 
