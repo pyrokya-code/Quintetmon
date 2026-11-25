@@ -1,5 +1,6 @@
 """Missions and the weekly lottery (missions.py): Argentina days and Saturday-20:00 weeks; the dailies (5 of a common
-line, 2 of an uncommon line - any stage of the line counts) pay coins + Poke Balls and a bonus item when both are done;
+line, 2 of an uncommon line - any stage of the line counts) pay coins + Great / Ultra Balls, a bonus item and a day of streak when both are done (extra rolls on days 3, 5,
+7), and make their line easier to catch and likelier shiny while open;
 the weekly (a specific legendary found while exploring its type's trail, plus a line per rarity) gives one ticket; the draw gives the whole pool to
 one ticket, once, and carries the pool over when nobody has a ticket."""
 import asyncio, calendar, random
@@ -53,16 +54,54 @@ assert [r["kind"] for r in run(MS.ensure(2, tue))[0]] == ["catch_line", "catch_l
 assert run(MS.record_catch(1, "rattata", 19, now=tue)) == []                                # another line: nothing
 
 lines = []
+# a wild Pokemon of an open daily's line: flagged (easier to catch) and given extra shiny rolls
+class Shiny:
+    def randint(self, a, b): return 1
+class NoShiny:
+    def randint(self, a, b): return 2
+async def base_of(x): return {"front": "f", "front_shiny": "fs", "back": "b", "back_shiny": "bs"}
+API.get_pokemon_base = base_of
+wild = {"name": "pikachu", "species": "pikachu", "id": 25, "shiny": False, "front_sprite": "f"}
+assert run(MS.mark_daily_target(1, wild, NoShiny())) and wild["daily_target"] and not wild["shiny"]
+assert run(MS.mark_daily_target(1, wild, Shiny())) and wild["shiny"] and wild["front_sprite"] == "fs"
+assert not run(MS.mark_daily_target(1, {"name": "rattata", "species": "rattata"}, Shiny()))
+assert MS.MISSION_CATCH > 1 and MS.MISSION_SHINY > 1
 for name in ("pikachu", "raichu", "pikachu", "raichu", "pikachu"):            # any stage of the line counts
     lines += run(MS.record_catch(1, name, 25, now=tue))
-assert lines == ["Daily mission complete! +1,500 coins and 3 Poke Balls."], lines
+assert lines[0] == "Daily mission complete! +1,500 coins and 3 Great Balls." and lines[1].startswith("Item found:"), lines
+assert not run(MS.mark_daily_target(1, {"name": "pikachu", "species": "pikachu", "shiny": False}, Shiny()))   # done: no perk
 lines = run(MS.record_catch(1, "gengar", 94, now=tue)) + run(MS.record_catch(1, "gengar", 94, now=tue))
-assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("All daily missions done!"), lines
+assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("Item found:") \
+    and lines[2].startswith("All daily missions done!"), lines
 with db() as c:
     assert c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()[0] == 3000
-assert get_inventory(1)["poke-ball"] == 6
+inv = get_inventory(1)
+assert inv["great-ball"] >= 3 and inv["ultra-ball"] >= 2, inv                     # (the item rolls may add more)
+assert any(l.startswith("Daily streak started!") for l in lines), lines
+assert MS.streak(1, tue) == (1, True)
 assert run(MS.record_catch(1, "pikachu", 25, now=tue)) == []      # done for today: nothing more
 print("daily ok")
+
+# ---- the streak: days in a row with both dailies done; extra rolls on days 3, 5 and 7; a missed day starts over
+def both_dailies(day):
+    run(MS.ensure(1, day))
+    out = []
+    for name in ("pikachu",) * 5 + ("gengar",) * 2:
+        out += run(MS.record_catch(1, name, 25, now=day))
+    return out
+day2 = tue + 86400
+assert MS.streak(1, day2) == (1, False)                             # yesterday's still counts until today ends
+out = both_dailies(day2)
+assert "Daily streak: 2 days in a row!" in out and "Streak bonus!" not in out, out
+out = both_dailies(day2 + 86400)
+assert "Daily streak: 3 days in a row!" in out and "Streak bonus!" in out, out
+assert MS.streak(1, day2 + 3 * 86400) == (0, False)                 # a day missed: over
+out = both_dailies(day2 + 3 * 86400)
+assert any(l.startswith("Daily streak started!") for l in out), out
+assert [MS.streak_day(n) for n in (1, 3, 7, 8, 14)] == [1, 3, 7, 1, 7]
+from pokebot import loot as LT
+assert LT.SOURCES["streak_5"][1] == {"rare": 100} and LT.SOURCES["streak_7"][1] == {"epic": 100}
+print("streak ok")
 
 # the weekly legendary: only while exploring a trail of its type, rarely
 class Hit:
@@ -95,10 +134,12 @@ week = MS.week_key(tue)
 assert MS.due_draws(tue) == [week - 7 * 86400]                    # last week's draw (nobody had a ticket)
 assert MS.draw(week - 7 * 86400, tue)["winner_id"] is None and MK.pool() == 9000      # the pool carries over
 assert MS.due_draws(week + 60) == [week]
+with db() as c:
+    before = c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()[0]
 r = MS.draw(week, week + 60)
 assert r == {"week": week, "winner_id": 1, "amount": 9000, "tickets": 1} and MK.pool() == 0
 assert MS.draw(week, week + 120) is None                          # once
 with db() as c:
-    assert c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()[0] == 12000
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = 1").fetchone()[0] == before + 9000
 assert MS.last_draw()["winner_id"] == 1
 print("MISSIONS TESTS PASSED")
