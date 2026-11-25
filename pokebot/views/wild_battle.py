@@ -25,6 +25,7 @@ from pokebot.engine.ai import (
     trim_log,
 )
 from pokebot.engine.core import (
+    ab,
     announce_faints,
     FLEE_EVENTS,
     PASS_KEYS,
@@ -51,7 +52,7 @@ from pokebot.engine.turn import continue_after_force, play_turn, resume_turn
 from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot import loot
-from pokebot.items import ball_bonus, ball_choices, ball_info, catch_ball, last_ball, remember_ball, remove_item
+from pokebot.items import ball_bonus, ball_choices, ball_info, catch_ball, last_ball, remember_ball, remove_item, add_item
 from pokebot.ownership import party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
 from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
@@ -695,6 +696,13 @@ class BattleView(LocalizedView):
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")
+                me = self.player
+                if ab(me) == "ball-fetch" and not me.get("held_item") and me["current_hp"] > 0 \
+                        and not getattr(self, "ball_fetched", False):        # Ball Fetch: the first missed ball comes back
+                    self.ball_fetched = True
+                    with db() as conn:
+                        add_item(conn, self.owner.id, ball_slug, 1)
+                    log.append(f"{me['label']} fetched the {info['name']}!")
                 self.play_ai_turn(await self.plan_opponent(None), None, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)

@@ -304,6 +304,8 @@ def _h_gastro_acid(att, dfn, move, log, field):
         return False
     dfn["gastro_acid"] = True
     log.append(f"{dfn['label']}'s Ability was suppressed!")
+    from pokebot.engine.core import illusion_break
+    illusion_break(dfn, log)
     return True
 
 
@@ -623,6 +625,100 @@ def _h_revival_blessing(att, dfn, move, log, field):
     return True
 
 
+# ---------------------------------------------------------------------------------------------- double-battle moves
+GUARD_TEXT = {"wide_guard": "Wide Guard", "quick_guard": "Quick Guard", "crafty_shield": "Crafty Shield",
+              "mat_block": "Mat Block"}
+NO_INSTRUCT = {"instruct", "sketch", "transform", "mimic", "bide", "focus-punch", "beak-blast", "shell-trap",
+               "struggle", "copycat", "metronome", "mirror-move", "me-first", "assist", "sleep-talk", "nature-power",
+               "outrage", "thrash", "petal-dance", "raging-fury", "uproar", "rollout", "ice-ball", "dynamax-cannon"}
+NO_SKETCH = {"sketch", "struggle", "chatter"}
+
+
+def _h_team_guard(att, dfn, move, log, field):
+    """Wide Guard (spread moves), Quick Guard (priority moves), Crafty Shield (status moves), Mat Block (damaging
+    moves, first turn only): the user's whole side this turn."""
+    from pokebot.engine.restrictions import try_protect
+    kind = move["arg"]
+    if kind != "crafty_shield" and not try_protect(att):
+        return False
+    side(field, att)[kind] = True
+    if kind == "mat_block":
+        log.append(f"{att['label']} intends to flip up a mat and block incoming attacks!")
+    else:
+        log.append(f"{GUARD_TEXT[kind]} protected {att['label']}'s team!")
+    return True
+
+
+def _h_after_you(att, dfn, move, log, field):
+    """After You: the target moves right after the user (a raid moves its turn up; alone, it was next anyway)."""
+    if dfn["moved"] or dfn["current_hp"] <= 0:
+        return False
+    field["after_you"] = dfn
+    log.append(f"{dfn['label']} took the kind offer!")
+    return True
+
+
+def _h_quash(att, dfn, move, log, field):
+    """Quash: the target moves last this turn."""
+    if dfn["moved"] or dfn["current_hp"] <= 0:
+        return False
+    field["quash"] = dfn
+    log.append(f"{dfn['label']}'s move was postponed!")
+    return True
+
+
+def _h_instruct(att, dfn, move, log, field):
+    """Instruct: the target uses its last move again, right away (it spends the PP)."""
+    from pokebot.movedata import pp_left, spend_pp
+    last = dfn.get("last_move")
+    m = next((x for x in dfn["moves"] if x["slug"] == last), None)
+    if dfn["current_hp"] <= 0 or m is None or last in NO_INSTRUCT or m.get("two_turn") or m.get("is_recharge") \
+            or pp_left(dfn, m) <= 0 or dfn.get("charging"):
+        return False
+    boss = field.get("raid_boss")
+    foe = boss if boss is not None and dfn is not boss else att     # in a raid, a teammate's foe is the boss
+    log.append(f"{dfn['label']} used the move instructed by {att['label']}!")
+    spend_pp(dfn, m)
+    call_move(dfn, foe, m, log, field)
+    return True
+
+
+def _h_happy_hour(att, dfn, move, log, field):
+    log.append("Everyone is caught up in the happy atmosphere!")
+    return True
+
+
+def _h_teatime(att, dfn, move, log, field):
+    """Teatime: every Pokemon out eats its Berry (a raid: the whole team and the boss)."""
+    from pokebot.engine.core import berry_effect
+    mons = list(field.get("raid_allies") or []) + ([field["raid_boss"]] if field.get("raid_boss") else [])
+    mons = [m for m in (mons or [att, dfn]) if m["current_hp"] > 0]
+    ate = False
+    for m in mons:
+        berry = m.get("held_item")
+        if berry and berry.endswith("-berry"):
+            if not ate:
+                log.append("It's teatime! Everyone dug in to their Berries!")
+            ate = True
+            m["consumed_item"], m["held_item"] = berry, None
+            log.append(f"{m['label']} ate its {item_name(berry)}!")
+            berry_effect(m, berry, log)
+    return ate
+
+
+def _h_sketch(att, dfn, move, log, field):
+    """Sketch: the user learns the target's last move in Sketch's place (for this battle)."""
+    from pokebot.movedata import max_pp
+    last = dfn.get("last_move")
+    m = next((x for x in dfn["moves"] if x["slug"] == last), None)
+    if m is None or last in NO_SKETCH or any(x["slug"] == last for x in att["moves"]):
+        return False
+    att["moves"] = [dict(m) if x["slug"] == "sketch" else x for x in att["moves"]]
+    att.setdefault("pp", {})[last] = max_pp(m)
+    log.append(f"{att['label']} sketched {m['name']}!")
+    return True
+
+
 def _h_ally(att, dfn, move, log, field):
     """A move for an ally, with no ally beside the user: it fails (a raid runs these itself, raid_combat.py)."""
     log.append(f"{att['label']} used {move['name']}... But it failed!")
@@ -671,7 +767,9 @@ EXTRA_HANDLERS = {
     "power-split": _split(("attack", "special-attack"), "power"),
     "flower-shield": _h_flower_shield,
     "worry-seed": _h_set_foe_ability("Insomnia"), "simple-beam": _h_set_foe_ability("Simple"),
-    "entrainment": _h_entrainment, "role-play": _h_role_play, "doodle": _h_doodle, "skill-swap": _h_skill_swap, "gastro-acid": _h_gastro_acid,
+    "entrainment": _h_entrainment, "role-play": _h_role_play, "doodle": _h_doodle,
+    "team-guard": _h_team_guard, "after-you": _h_after_you, "quash": _h_quash, "instruct": _h_instruct,
+    "happy-hour": _h_happy_hour, "teatime": _h_teatime, "sketch": _h_sketch, "skill-swap": _h_skill_swap, "gastro-acid": _h_gastro_acid,
     "soak": _h_soak, "trick-or-treat": _add_type("Ghost"), "forests-curse": _add_type("Grass"),
     "reflect-type": _h_reflect_type, "camouflage": _h_camouflage, "conversion": _h_conversion,
     "conversion-2": _h_conversion_2,

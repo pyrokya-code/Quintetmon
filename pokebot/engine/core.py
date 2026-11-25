@@ -36,7 +36,8 @@ def it(p):
     return normalize_name(p.get("held_item") or "")
 
 
-ATE_ABILITIES = {"pixilate": "Fairy", "aerilate": "Flying", "refrigerate": "Ice", "galvanize": "Electric"}
+ATE_ABILITIES = {"pixilate": "Fairy", "aerilate": "Flying", "refrigerate": "Ice", "galvanize": "Electric",
+                 "dragonize": "Dragon"}
 
 
 MOLD_BREAKERS = {"mold-breaker", "teravolt", "turboblaze"}
@@ -190,11 +191,39 @@ def ate_berry(p, slug):
         p["cud_chew"] = {"berry": slug, "turns": 2}
 
 
+ILLUSION_LOOK = ("name", "species", "front_sprite", "back_sprite", "types", "level", "gender", "shiny")
+
+
+def illusion_enter(p, field):
+    """Illusion (Zoroark): it comes in looking like the last Pokemon in its party that can still fight. Its name in the
+    log is the disguise's until the illusion breaks; the rival's screen shows the disguise (activity_scene._mon)."""
+    illusion_break(p, None)                              # a leftover one (an earlier switch-in) is gone
+    if ab(p) != "illusion" or not field or field.get("raid_allies"):    # (a raid team: everyone sees who's who)
+        return
+    party = (field.get("parties") or {}).get(side_key(p)) or []
+    pick = next((m for m in reversed(party) if m is not p and m["current_hp"] > 0), None)
+    if pick is None:
+        return
+    p["illusion"] = {k: (list(pick[k]) if isinstance(pick.get(k), list) else pick.get(k)) for k in ILLUSION_LOOK}
+    p["real_label"], p["label"] = p["label"], pick["label"]
+
+
+def illusion_break(p, log):
+    """Back to its own name and look (a damaging hit, its ability turned off, fainting, switching out)."""
+    if not p.get("illusion"):
+        return
+    p["illusion"] = None
+    p["label"] = p.pop("real_label", None) or p["label"]
+    if log is not None:
+        log.append(f"{p['label']}'s illusion wore off!")
+
+
 def announce_faints(log, *mons):
     """ "X fainted!" right after whatever knocked it out (a hit, the end of the turn, hazards), once per faint."""
     for p in mons:
         if p is not None and p["current_hp"] <= 0 and not p.get("faint_logged"):
             p["faint_logged"] = True
+            illusion_break(p, log)
             log.append(f"{p['label']} fainted!")
             for q in mons:                             # Soul-Heart: +1 Sp. Atk whenever another Pokemon faints
                 if q is not None and q is not p and q["current_hp"] > 0 and ab(q) == "soul-heart":
@@ -648,6 +677,17 @@ STATUS_TEXT = {"par": "paralyzed! It may be unable to move!", "brn": "burned!", 
                "tox": "badly poisoned!", "slp": "fell asleep!", "frz": "frozen solid!"}
 
 
+def flower_veil(p, field, src=None):
+    """Flower Veil: a Grass-type Pokemon (with it, or with a raid teammate that has it) is safe from the foe's stat drops
+    and status. Returns the Pokemon whose Flower Veil works, or None. Mold Breaker and co. ignore it."""
+    if "Grass" not in p.get("types", ()) or src is None or src is p or src.get("side", "player") == p.get("side", "player"):
+        return None
+    for m in [p] + [a for a in (field or {}).get("raid_allies", ()) if a is not p and a["current_hp"] > 0]:
+        if def_ab(src, m) == "flower-veil":
+            return m
+    return None
+
+
 def status_block_reason(dfn, code, field, src=None):
     """Returns why `code` can't be inflicted on dfn (None = it can). `src` is the Pokemon causing it."""
     foe = src is not None and src is not dfn
@@ -660,6 +700,8 @@ def status_block_reason(dfn, code, field, src=None):
     if src is not dfn and side(field, dfn)["safeguard"] > 0 and not (src and ab(src) == "infiltrator"):
         return "safeguard"
     if code in ABILITY_STATUS_IMMUNITY.get(hab, ()) or (hab == "leaf-guard" and wx(field) == "sun"):
+        return "ability"
+    if code != "conf" and foe and flower_veil(dfn, field, src):
         return "ability"
     corrosion = src is not None and ab(src) == "corrosion" and code in ("psn", "tox")
     if not corrosion and any(t in STATUS_IMMUNE_TYPES.get(code, ()) for t in dfn["types"]):
@@ -733,6 +775,10 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
                 continue
             if side(field, tgt)["mist"] > 0 and ab(src) != "infiltrator":
                 log.append(f"Mist protects {tgt['label']}'s stats!")
+                continue
+            veil = flower_veil(tgt, field, src)
+            if veil:
+                log.append(f"{tgt['label']} surrounded itself with a veil of petals thanks to {veil['label']}'s Flower Veil!")
                 continue
             if t_hab in STAGE_BLOCKERS or (t_hab == "hyper-cutter" and stat == "atk") \
                     or (t_hab in ("keen-eye", "illuminate", "minds-eye") and stat == "acc") \
@@ -844,6 +890,7 @@ def apply_on_entry_abilities(att, dfn, log, field):
     if ab(att) == "tera-shift" and "terastal" in (att.get("forms") or {}) and att.get("form") != "terastal":
         change_form(att, "terastal", log, f"{att['label']} transformed into its Terastal Form!", permanent=True)
         att["ability"] = ((att["forms"]["terastal"].get("std_abilities") or ["Tera Shell"])[0])
+    illusion_enter(att, field)
     sub_hp = side(field, att).pop("shed_tail_sub", 0) if field else 0
     if sub_hp and att["current_hp"] > 0:                   # Shed Tail: the decoy waits for whoever comes in next
         att["substitute"] = sub_hp
@@ -947,6 +994,7 @@ def apply_on_entry_abilities(att, dfn, log, field):
 
 
 def on_switch_out(p):
+    illusion_break(p, None)
     hab = ab(p)
     if hab == "zero-to-hero" and p.get("form", "base") != "hero":
         p["hero_ready"] = True                         # Palafin: Hero Form the next time it comes in
@@ -1012,7 +1060,13 @@ def check_contact_abilities(att, dfn, move, log, field):
 
 def after_hit_abilities(att, dfn, move, is_crit, hp_before, log, field):
     """Reactive abilities of the defender that trigger on damage (stat boosts, weather, hazards...)."""
+    if dfn.get("illusion") and dfn["current_hp"] < hp_before and move.get("class") != "status":
+        illusion_break(dfn, log)                         # a damaging hit breaks Zoroark's illusion
     hab, foe = ab(dfn), dfn["label"]
+    if hab == "spicy-spray" and att["current_hp"] > 0 and not att["status"] \
+            and status_block_reason(att, "brn", field, dfn) is None:          # Spicy Spray (Z-A): burns the attacker
+        log.append(f"{foe}'s Spicy Spray burned {att['label']}!")
+        inflict_status(att, "brn", log, dfn)
     if dfn["current_hp"] <= 0:
         return
     mtype = move_type_for(att, move, field)
@@ -1085,7 +1139,7 @@ def on_ko(att, dfn, log, field):
     elif hab == "battle-bond" and not att.get("battle_bond_used"):     # Gen 9: +1 Atk / Sp. Atk / Speed, once
         att["battle_bond_used"] = True
         change_stages(att, att, [{"stat": s_, "change": 1} for s_ in ("atk", "spa", "spe")], log, field)
-    elif hab == "beast-boost":
+    elif hab in ("beast-boost", "eelevate"):              # Eelevate (Z-A): the same, after a KO
         st = {"atk": att["attack"], "def": att["defense"], "spa": att["special-attack"],
               "spd": att["special-defense"], "spe": att["speed"]}
         change_stages(att, att, [{"stat": max(st, key=st.get), "change": 1}], log, field)

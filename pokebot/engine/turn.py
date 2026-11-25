@@ -11,6 +11,7 @@ from pokebot.engine.core import (
     FORCE_EVENT,
     PIVOT_EVENT,
     ab,
+    illusion_break,
     announce_paradox_boost,
     change_form,
     change_stages,
@@ -255,6 +256,16 @@ def _eot_abilities(p, foe, log, field):
         p["held_item"], p["consumed_item"] = p["consumed_item"], None
         log.append(f"{who} harvested one {item_name(p['held_item'])}!")
         check_berry_trigger(p, log)
+    elif hab == "pickup" and not p.get("held_item"):
+        # Pickup: an item another Pokemon used up this turn (a Berry, a Gem, a White Herb...)
+        others = [foe] + [m for m in field.get("raid_allies", ()) if m is not p and m is not foe]
+        src = next((m for m in others if m is not None and m.get("consumed_item")
+                    and m.get("consumed_item") != m.get("consumed_at_start")), None)
+        if src is not None:
+            p["held_item"], src["consumed_item"] = src["consumed_item"], None
+            src["consumed_at_start"] = None
+            log.append(f"{who} found one {item_name(p['held_item'])}!")
+            check_berry_trigger(p, log)
     elif hab == "cud-chew" and p.get("cud_chew"):
         p["cud_chew"]["turns"] -= 1
         if p["cud_chew"]["turns"] <= 0:
@@ -410,11 +421,15 @@ def begin_turn(player, opp, field):
     field["events"].clear()
     field["turn_open"], field["pending_move"] = False, None
     field["ally_fainted_prev"], field["ally_fainted"] = field["ally_fainted"], {"player": False, "opp": False}
+    for p in (player, opp):
+        if p.get("illusion") and ab(p) != "illusion":       # its ability was turned off (Gastro Acid, Neutralizing Gas...)
+            illusion_break(p, None)
     for p, o in ((player, opp), (opp, player)):
         p["unnerved"] = ab(o) in UNNERVE and o["current_hp"] > 0          # Unnerve / As One: no Berries
         mimicry(p, field)
     for p in (player, opp):
         p["dmg_taken"] = {"physical": 0, "special": 0}
+        p["consumed_at_start"] = p.get("consumed_item")        # Pickup: what was used up before this turn
         if not p["used_protect"]:
             p["protect_count"] = 0
         p["used_protect"] = False
@@ -425,6 +440,11 @@ def begin_turn(player, opp, field):
         p["chosen_move"] = None
         p["magic_coat"] = p["snatch"] = p["electrified"] = p["powder"] = False     # this-turn-only effects
     field["ion_deluge"] = False
+    field.pop("after_you", None)
+    field.pop("quash", None)
+    for s in (field.get("sides") or {}).values():          # Wide / Quick Guard, Crafty Shield, Mat Block: one turn
+        for k in ("wide_guard", "quick_guard", "crafty_shield", "mat_block"):
+            s.pop(k, None)
 
 
 def decide_order(player, opp, p_move, o_move, log, field):

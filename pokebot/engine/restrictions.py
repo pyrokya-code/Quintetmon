@@ -145,7 +145,8 @@ def crit_chance_for(att, dfn, move, field=None):
         return 1.0
     if ab(att) == "merciless" and dfn.get("status") in ("psn", "tox"):
         return 1.0
-    stage = move.get("crit_rate", 0) + (2 if att["focus_energy"] else 0) + (1 if ab(att) == "super-luck" else 0)
+    stage = move.get("crit_rate", 0) + (2 if att["focus_energy"] else 0) + (1 if ab(att) == "super-luck" else 0) \
+        + (att.get("dragon_cheer") or 0)                     # Dragon Cheer (an ally's, in a raid): +1, +2 for a Dragon
     return CRIT_CHANCES[min(3, stage)]
 
 
