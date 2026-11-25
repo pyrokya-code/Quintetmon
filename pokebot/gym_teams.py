@@ -1281,7 +1281,71 @@ Timid Nature
 - Sludge Bomb
 - Destiny Bond
 """,
-        "rematch": "",
+        # the developer's team
+        "rematch": """
+Sableye-Mega @ Sablenite
+Ability: Prankster
+Tera Type: Dark
+EVs: 248 HP / 100 Def / 8 SpA / 152 SpD
+Sassy Nature
+- Knock Off
+- Recover
+- Dazzling Gleam
+- Will-O-Wisp
+
+Mimikyu (F) @ Choice Scarf
+Ability: Disguise
+Shiny: Yes
+Tera Type: Ghost
+EVs: 24 HP / 252 Atk / 232 Spe
+Adamant Nature
+- Play Rough
+- Will-O-Wisp
+- Destiny Bond
+- Trick
+
+Gholdengo @ Air Balloon
+Ability: Good as Gold
+Tera Type: Steel
+EVs: 248 HP / 36 Def / 224 Spe
+Bold Nature
+IVs: 0 Atk
+- Thunderbolt
+- Make It Rain
+- Nasty Plot
+- Recover
+
+Ceruledge @ Ghostium Z
+Ability: Weak Armor
+Tera Type: Fire
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Swords Dance
+- Poltergeist
+- Bitter Blade
+- Shadow Sneak
+
+Brambleghast @ Heavy-Duty Boots
+Ability: Wind Rider
+Tera Type: Grass
+EVs: 160 HP / 252 Def / 96 Spe
+Jolly Nature
+- Power Whip
+- Rapid Spin
+- Poltergeist
+- Strength Sap
+
+Corsola-Galar @ Eviolite
+Ability: Cursed Body
+Tera Type: Ghost
+EVs: 248 HP / 8 Def / 252 SpD
+Calm Nature
+IVs: 0 Atk
+- Stealth Rock
+- Night Shade
+- Whirlpool
+- Strength Sap
+""",
     },
     "lance": {
         "team": """
