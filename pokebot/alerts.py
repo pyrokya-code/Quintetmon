@@ -62,13 +62,13 @@ async def open_activity(interaction):
         return
     try:
         await interaction.response.launch_activity()
-    except (discord.HTTPException, AttributeError):
+    except (discord.HTTPException, discord.InteractionResponded, AttributeError):
         use_user(interaction.user.id)
         from pokebot.i18n import tr
         try:
             await interaction.response.send_message(
                 tr("Open **Quintetmon** from the Activities button (the rocket) in a server or here in DMs.", None))
-        except discord.HTTPException:
+        except (discord.HTTPException, discord.InteractionResponded):
             pass
 
 

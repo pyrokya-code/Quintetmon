@@ -48,8 +48,9 @@ async def play_cmd(ctx):
         try:
             await ctx.interaction.response.launch_activity()
             return
-        except (discord.HTTPException, AttributeError):
-            pass
+        except (discord.HTTPException, discord.InteractionResponded, AttributeError) as e:
+            from pokebot.config import LOGGER
+            LOGGER.warning("/play couldn't open the Activity directly (%s): sending the Play button", e)
     await ctx.send("Press **Play** to open Quintetmon.", view=PlayButton())
 
 
