@@ -22,7 +22,7 @@ assert parse_move(raw("victory-dance"))["effect"] == "stats"
 curse = parse_move(raw("curse", target="specific-move"))
 memento = parse_move(raw("memento", target="selected-pokemon", changes=[("attack", -2), ("special-attack", -2)]))
 assert curse["effect"] == "curse" and memento["effect"] == "memento" and memento["target"] == "target"
-assert parse_move(raw("sketch")) is None                                # still unknown: still left out
+assert parse_move(raw("sketch"))["effect"] == "sketch"                  # Sketch works now (test_doubles.py)
 for m in (smash, curse, memento):
     api.MOVE_CACHE[m["slug"]] = m
 
