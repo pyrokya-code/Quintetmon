@@ -139,7 +139,7 @@ async def pick_species_id(pool, tier):
     return random.choice([i for i in pool if i not in ALL_LEGENDARY_MYTHICAL_SET] or pool)
 
 
-SYNCHRONIZE_CHANCE = 0.5      # Synchronize in the party: the wild Pokemon gets its nature
+SYNCHRONIZE_CHANCE = 1.0      # Synchronize in the party: the wild Pokemon gets its nature (Scarlet / Violet)
 CUTE_CHARM_CHANCE = 2 / 3     # Cute Charm in the party: the wild Pokemon is the other gender (when the species can be)
 
 
