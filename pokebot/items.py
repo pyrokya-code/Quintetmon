@@ -10,7 +10,7 @@ from pokebot.gamedata import (
 
 
 ITEM_CATEGORIES = {
-    "ball": "Poke Balls", "held": "Held Items", "berry": "Berries", "training": "Training Items",
+    "ball": "Poke Balls", "held": "Held Items", "training": "Training Items",
     "mega": "Mega Stones", "z": "Z-Crystals",
 }
 
