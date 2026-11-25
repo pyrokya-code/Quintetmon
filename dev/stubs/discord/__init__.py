@@ -2,6 +2,7 @@
 import enum, copy
 
 class HTTPException(Exception): pass
+class InteractionResponded(Exception): pass
 class Locale(str, enum.Enum):
     american_english = "en-US"
     spain_spanish = "es-ES"

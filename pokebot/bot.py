@@ -62,8 +62,16 @@ async def pick_language(ctx):
     if ctx.interaction is not None:                  # slash command: Discord tells us the player's language...
         remember_locale(ctx.author.id, ctx.interaction.locale)
     use_ctx(ctx)
-    if ctx.interaction is not None and not ctx.interaction.response.is_done():
+    if ctx.interaction is not None and not ctx.interaction.response.is_done() and not no_defer(ctx):
         await ctx.defer()                            # ...and wants an answer within 3 seconds: "Bot is thinking..."
+
+
+NO_DEFER = {"play"}         # /play opens the Activity, which must be the interaction's FIRST answer (no "thinking...")
+
+
+def no_defer(ctx):
+    command = (getattr(ctx.command, "root_parent", None) or ctx.command) if ctx.command else None
+    return command is not None and command.name in NO_DEFER
 
 
 _battles_resumed = False

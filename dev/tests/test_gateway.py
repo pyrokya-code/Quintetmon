@@ -28,6 +28,30 @@ for name in ("box", "battle", "ranked", "bag", "daily"):
 ctx = Ctx("play"); run(G.play_cmd.callback(ctx))
 assert isinstance(ctx.sent[0][1]["view"], G.PlayButton)
 
+# /play from a slash command: the bot never answers "thinking..." first (opening the Activity must be the FIRST answer)
+import discord
+from pokebot import bot as BOT
+class Resp:
+    def __init__(self): self.done, self.launched, self.deferred = False, False, False
+    def is_done(self): return self.done
+    async def launch_activity(self):
+        if self.done: raise discord.InteractionResponded()
+        self.done = self.launched = True
+class Inter:
+    def __init__(self): self.response, self.locale = Resp(), "en-US"
+class SlashCtx(Ctx):
+    def __init__(self, name):
+        super().__init__(name); self.interaction = Inter(); self.author = Obj(id=5)
+    async def defer(self): self.interaction.response.done = self.interaction.response.deferred = True
+ctx = SlashCtx("play")
+run(BOT.pick_language(ctx)); run(G.play_cmd.callback(ctx))
+assert not ctx.interaction.response.deferred and ctx.interaction.response.launched and not ctx.sent
+ctx = SlashCtx("reload"); run(BOT.pick_language(ctx))
+assert ctx.interaction.response.deferred                                          # other commands still get it
+ctx = SlashCtx("play"); ctx.interaction.response.done = True                   # already answered: the Play button
+run(G.play_cmd.callback(ctx))
+assert isinstance(ctx.sent[0][1]["view"], G.PlayButton)
+
 # the Activity runs commands directly: nothing stops it
 from pokebot.activity_actions import run_action
 assert run(run_action(5, "alerts", {"kind": "boss", "on": True}, "en"))[0] == 200
