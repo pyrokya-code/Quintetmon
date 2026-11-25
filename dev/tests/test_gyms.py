@@ -178,7 +178,7 @@ print("badges ok")
 
 # ---- wild battles use the trainer's badges ----
 seen = {}
-async def fake_generate(route, max_level=None, ceiling=None, weights=None):
+async def fake_generate(route, max_level=None, ceiling=None, weights=None, spawn=None):
     seen.update(ceiling=ceiling, weights=weights); return None
 WB.generate_wild = fake_generate
 class WCtx(Ctx):
