@@ -44,9 +44,9 @@ SPREAD = {"all-opponents", "all-other-pokemon"}
 STAGES = ("atk", "def", "spa", "spd", "spe", "acc", "eva")
 
 # moves aimed at a teammate: who they can target
-ALLY_TARGET = {"helping-hand": "ally", "aromatic-mist": "ally", "decorate": "ally", "heal-pulse": "ally",
+ALLY_TARGET = {"spotlight": "ally", "hold-hands": "ally", "helping-hand": "ally", "aromatic-mist": "ally", "decorate": "ally", "heal-pulse": "ally",
                "floral-healing": "ally", "pollen-puff": "foe_or_ally", "acupressure": "self_or_ally"}
-TEAM_MOVES = {"coaching": "allies", "magnetic-flux": "team", "gear-up": "team", "life-dew": "team",
+TEAM_MOVES = {"dragon-cheer": "allies", "coaching": "allies", "magnetic-flux": "team", "gear-up": "team", "life-dew": "team",
               "jungle-healing": "team", "lunar-blessing": "team", "heal-bell": "team", "aromatherapy": "team",
               "howl": "team"}
 
@@ -77,6 +77,8 @@ class RaidCombat:
         self.field = new_field(mons, boss)
         self.field["trainer"] = True
         self.field["raid_allies"] = mons
+        self.field["raid_boss"] = boss
+        self.center = None                   # (seat key, move): Follow Me / Rage Powder / Spotlight this turn
         boss["max_hp"] = boss["current_hp"] = group.pool_max
         self.turn = 0
         self.choices = {}                    # seat key -> {"move": dict, "target": seat key | None, "tera": bool} / {"cheer": kind}
@@ -96,6 +98,10 @@ class RaidCombat:
 
     def team(self):
         return [s for s in self.seats if s.alive]
+
+    def targets(self):
+        """The teammates the boss can hit: not a Tatsugiri inside its Dondozo (Commander)."""
+        return [s for s in self.team() if not s.mon.get("commanding")]
 
     def waiting_for(self):
         """Trainers (seats) who still have to pick this turn."""
@@ -121,6 +127,8 @@ class RaidCombat:
                         change_stages(m, s.mon, [{"stat": "atk", "change": -1}], log, self.field)
         for m in everyone:
             apply_on_entry_item(m, self.field, log)
+        for s in self.seats:
+            self.team_entry(s, log)
         self.turns.append({"n": 0, "events": [{"lines": log, "hp": self.hp_snapshot(), "actor": "boss"}]})
 
     # ---- choices ----------------------------------------------------------------------------------------------------
@@ -189,7 +197,7 @@ class RaidCombat:
 
     def boss_plan(self):
         """The boss's move and target: its best scoring move against the teammate it hurts most (sometimes another)."""
-        team = self.team()
+        team = self.targets()
         if not team:
             return None
         scored = []
@@ -208,12 +216,15 @@ class RaidCombat:
         f, boss = self.field, self.boss
         events, log = [], []
         self.turn += 1
+        self.center = None
         self.revive(log)
         for s in self.team():
             begin_turn(s.mon, boss, f)
             s.mon["helping_hand"] = False
         actions = []                                     # (priority, speed, tie, kind, seat | None, choice)
         for s in self.team():
+            if s.mon.get("commanding"):                  # inside its Dondozo: it gives the orders, it doesn't move
+                continue
             choice = self.choices.get(s.key) or self.auto_pick(s)
             if "cheer" in choice:
                 actions.append((7, 0, random.random(), "cheer", s, choice))
@@ -246,7 +257,9 @@ class RaidCombat:
                                     "boss", None, plan))
         trick = f.get("trick_room", 0) > 0
         actions.sort(key=lambda a: (-a[0], a[1] if trick else -a[1], a[2]))
-        for _prio, _spe, _tie, kind, seat, choice in actions:
+        queue = list(actions)
+        while queue:
+            _prio, _spe, _tie, kind, seat, choice = queue.pop(0)
             if boss["current_hp"] <= 0 or not self.team():
                 break
             if kind != "boss" and (seat is None or not seat.alive):
@@ -261,14 +274,17 @@ class RaidCombat:
             else:
                 self.do_boss(choice, log)
             self.after_action(seat, kind, choice, before, log)
+            self.symbiosis(log)
             self.receive_abilities(log)
-            self.note_faints()
+            self.note_faints(log)
+            self.reorder(queue)
             events.append({"lines": log, "hp": self.hp_snapshot(), "actor": seat.key if seat else "boss"})
         if boss["current_hp"] > 0 and self.team():
             log = []
             self.end_of_turn(log)
+            self.symbiosis(log)
             self.receive_abilities(log)
-            self.note_faints()
+            self.note_faints(log)
             if log:
                 events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
         self.choices = {}
@@ -276,6 +292,18 @@ class RaidCombat:
         self.check_over()
         self.turns.append({"n": self.turn, "events": events})
         return events
+
+    def reorder(self, queue):
+        """After You: the target's action comes next; Quash: the target's actions go last (the boss: both of its)."""
+        f, boss = self.field, self.boss
+        mine = lambda a, who: (a[4] is not None and a[4].mon is who) or (a[3] == "boss" and who is boss)
+        who = f.pop("after_you", None)
+        if who is not None:
+            first = [a for a in queue if mine(a, who)][:1]
+            queue[:] = first + [a for a in queue if a not in first]
+        who = f.pop("quash", None)
+        if who is not None:
+            queue[:] = [a for a in queue if not mine(a, who)] + [a for a in queue if mine(a, who)]
 
     def do_cheer(self, seat, kind, log):
         uid = seat.user_id
@@ -298,6 +326,15 @@ class RaidCombat:
         slug = move["slug"]
         kind = self.target_kind(move)
         target = self.seat(choice.get("target")) if choice.get("target") else None
+        if slug in ("follow-me", "rage-powder", "ally-switch"):
+            spend_pp(mon, move)
+            mon["moved"] = True
+            if slug == "ally-switch":
+                log.append(f"{mon['label']} used {move['name']}! It switched places with its ally!")
+            else:
+                self.center = (seat.key, slug)
+                log.append(f"{mon['label']} used {move['name']}! {mon['label']} became the center of attention!")
+            return
         if self.group.shield and move.get("class") == "status" and move.get("target") == "target" \
                 and (kind is None or (kind == "foe_or_ally" and target is None)):
             spend_pp(mon, move)
@@ -339,6 +376,22 @@ class RaidCombat:
     def ally_effect(self, user, slug, targets, log):
         f = self.field
         for t in targets:
+            if slug == "dragon-cheer":
+                if t.get("dragon_cheer"):
+                    log.append("But it failed!")
+                else:
+                    t["dragon_cheer"] = 2 if "Dragon" in t["types"] else 1
+                    log.append(f"{t['label']} is getting pumped!")
+                continue
+            if slug == "hold-hands":
+                log.append(f"{user['label']} and {t['label']} held hands!")
+                continue
+            if slug == "spotlight":
+                seat_t = next((s for s in self.seats if s.mon is t), None)
+                if seat_t:
+                    self.center = (seat_t.key, "spotlight")
+                    log.append(f"{t['label']} became the center of attention!")
+                continue
             if slug == "helping-hand":
                 if t.get("moved"):
                     log.append("But it failed!")
@@ -380,13 +433,18 @@ class RaidCombat:
         f, boss = self.field, self.boss
         move = plan["move"]
         target = self.seat(plan["target"])
-        if target is None or not target.alive:
-            team = self.team()
+        if self.center and move.get("pk_target") not in SPREAD and move.get("target") == "target":
+            center = self.seat(self.center[0])
+            powder_proof = "Grass" in boss["types"] or ab(boss) == "overcoat" or boss.get("held_item") == "safety-goggles"
+            if center is not None and center.alive and not (self.center[1] == "rage-powder" and powder_proof):
+                target = center
+        if target is None or not target.alive or target.mon.get("commanding"):
+            team = self.targets()
             if not team:
                 return
             target = random.choice(team)
         f["active"]["player"] = target.mon
-        others = [s for s in self.team() if s is not target]
+        others = [s for s in self.targets() if s is not target]
         spread = move.get("pk_target") in SPREAD and others and move.get("class") != "status"
         f["spread"] = bool(spread)
         try:
@@ -445,6 +503,65 @@ class RaidCombat:
                 log.append(f"{boss['label']} unleashed a wave of energy! The team's stat boosts were wiped out!")
                 for s in self.team():
                     s.mon["stat_stages"] = {k: min(0, v) for k, v in s.mon["stat_stages"].items()}
+
+    def team_entry(self, seat, log):
+        """The abilities that work on teammates when a Pokemon comes in (the battle's start, a revive): Commander,
+        Costar, Hospitality, Curious Medicine."""
+        m, f = seat.mon, self.field
+        if not seat.alive:
+            return
+        allies = [s for s in self.team() if s is not seat]
+        hab = ab(m)
+        if hab == "commander" and m["species"].startswith("tatsugiri") and not m.get("commanding"):
+            zozo = next((s for s in allies if s.mon["species"] == "dondozo" and not s.mon.get("commanded")), None)
+            if zozo is not None:
+                m["commanding"], zozo.mon["commanded"] = zozo.key, seat.key
+                log.append(f"{m['label']} went inside {zozo.mon['label']}'s mouth and is giving it orders!")
+                change_stages(zozo.mon, zozo.mon, [{"stat": k, "change": 2} for k in ("atk", "def", "spa", "spd", "spe")], log, f)
+        elif hab == "costar":
+            src = next((s for s in allies if any(s.mon["stat_stages"].values())), None)
+            if src is not None:
+                m["stat_stages"] = dict(src.mon["stat_stages"])
+                if src.mon.get("dragon_cheer"):
+                    m["dragon_cheer"] = src.mon["dragon_cheer"]
+                log.append(f"{m['label']} copied {src.mon['label']}'s stat changes!")
+        elif hab == "hospitality":
+            hurt = [s for s in allies if s.mon["current_hp"] < s.mon["max_hp"]]
+            if hurt:
+                t = min(hurt, key=lambda s: s.mon["current_hp"] / s.mon["max_hp"]).mon
+                heal_hp(t, max(1, t["max_hp"] // 4), log, f"{t['label']} drank down all the matcha that {m['label']} made!")
+        elif hab == "curious-medicine":
+            for s in allies:
+                if any(s.mon["stat_stages"].values()):
+                    s.mon["stat_stages"] = {k: 0 for k in s.mon["stat_stages"]}
+                    log.append(f"{s.mon['label']}'s stat changes were removed!")
+
+    def commander_check(self, log):
+        """A Tatsugiri comes out when its Dondozo faints (or the other way round)."""
+        for s in self.seats:
+            m = s.mon
+            if m.get("commanding"):
+                zozo = self.seat(m["commanding"])
+                if zozo is None or not zozo.alive or not s.alive:
+                    m["commanding"] = None
+                    if zozo is not None:
+                        zozo.mon["commanded"] = None
+                    if s.alive:
+                        log.append(f"{m['label']} came out of {zozo.mon['label'] if zozo else 'its partner'}'s mouth!")
+
+    def symbiosis(self, log):
+        """Symbiosis: a teammate that just used up its item gets the Symbiosis Pokemon's."""
+        from pokebot.items import item_name
+        for s in self.team():
+            m = s.mon
+            if m.get("held_item") or not m.get("consumed_item") or m.get("consumed_item") == m.get("symbiosis_seen"):
+                continue
+            m["symbiosis_seen"] = m["consumed_item"]
+            giver = next((o for o in self.team() if o is not s and ab(o.mon) == "symbiosis" and o.mon.get("held_item")), None)
+            if giver is not None:
+                m["held_item"], giver.mon["held_item"] = giver.mon["held_item"], None
+                m.pop("item_revealed", None)
+                log.append(f"{giver.mon['label']} shared its {item_name(m['held_item'])} with {m['label']}!")
 
     def receive_abilities(self, log):
         """Receiver / Power of Alchemy: a teammate that just fainted passes its ability to an ally that has one of them
@@ -523,8 +640,9 @@ class RaidCombat:
     def turn_limit(self):
         return max(self.turn, self.R.TURNS_PER_FLOOR - self.faints * FAINT_COST)
 
-    def note_faints(self):
+    def note_faints(self, log=None):
         """Teammates that just fainted: out until REVIVE_AFTER turns later, and the limit loses FAINT_COST turns."""
+        self.commander_check(log if log is not None else [])
         for s in self.seats:
             if s.mon["current_hp"] <= 0 and s.back_on is None and not s.left:
                 s.back_on = self.turn + REVIVE_AFTER
@@ -546,6 +664,7 @@ class RaidCombat:
                 m["faint_logged"] = m["receiver_done"] = False
                 s.back_on = None
                 log.append(f"{m['label']} is back in the fight!")
+                self.team_entry(s, log)
 
     # ---- what the screens show --------------------------------------------------------------------------------------
     def hp_snapshot(self):

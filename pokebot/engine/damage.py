@@ -264,6 +264,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         am *= 0.5
     if a_hab == "stakeout" and dfn.get("fresh"):                     # the target came in this very turn
         am *= 2.0
+    if a_hab == "fire-mane" and mtype == "Fire":                     # Fire Mane (Z-A)
+        am *= 1.5
     atk = max(1, int(atk * am))
 
     # ---- defence-stat modifiers
@@ -388,6 +390,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     # ---- base damage
     dmg = ((2 * level // 5 + 2) * power * atk // defn) // 50 + 2
 
+    if a_hab == "mega-sol":                                          # Mega Sol (Z-A): its moves act as in the sun
+        weather = "sun"
     if weather == "rain":
         dmg = int(dmg * (1.5 if mtype == "Water" else 0.5 if mtype == "Fire" else 1))
     elif weather == "sun":
@@ -422,6 +426,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         fm *= 0.5
     if d_hab in ("filter", "solid-rock", "prism-armor") and type_mult > 1:
         fm *= 0.75
+    if d_hab == "aura-guard" and move.get("makes_contact"):        # Aura Guard (Z-A): contact x0.5
+        fm *= 0.5
     if d_hab == "fluffy":
         fm *= (0.5 if move.get("makes_contact") else 1) * (2.0 if mtype == "Fire" else 1)
     if d_hab == "ice-scales" and special:

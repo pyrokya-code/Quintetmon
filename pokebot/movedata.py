@@ -112,7 +112,7 @@ FORCE_SWITCH_DAMAGE = {"dragon-tail", "circle-throw"}
 CLEARS_HAZARDS = {"rapid-spin", "mortal-spin"}
 
 
-FIRST_TURN_ONLY = {"fake-out", "first-impression"}
+FIRST_TURN_ONLY = {"fake-out", "first-impression", "mat-block"}
 
 
 HP_RECOIL = {"steel-beam": 0.5, "mind-blown": 0.5, "chloroblast": 0.5}      # % of MAX hp (not of damage)
@@ -318,6 +318,13 @@ FIXED_DAMAGE = {"final-gambit": "gambit", "psywave": "psywave", "bide": "bide", 
 SLUG_EFFECTS = {
     # moves for an ally: they fail with nobody beside the user; a raid's team plays them (raid_combat.py)
     "helping-hand": ("ally", None), "coaching": ("ally", None), "decorate": ("ally", None),
+    # moves for double battles: with no ally (singles) the ally ones fail; a raid runs them with its team
+    "follow-me": ("ally", None), "rage-powder": ("ally", None), "ally-switch": ("ally", None),
+    "hold-hands": ("ally", None), "dragon-cheer": ("ally", None), "spotlight": ("ally", None),
+    "after-you": ("after-you", None), "quash": ("quash", None), "instruct": ("instruct", None),
+    "wide-guard": ("team-guard", "wide_guard"), "quick-guard": ("team-guard", "quick_guard"),
+    "crafty-shield": ("team-guard", "crafty_shield"), "mat-block": ("team-guard", "mat_block"),
+    "happy-hour": ("happy-hour", None), "teatime": ("teatime", None), "sketch": ("sketch", None),
     "aromatic-mist": ("ally", None), "magnetic-flux": ("ally", None), "gear-up": ("ally", None),
     "rain-dance": ("weather", "rain"), "sunny-day": ("weather", "sun"),
     "sandstorm": ("weather", "sand"), "hail": ("weather", "snow"), "snowscape": ("weather", "snow"),

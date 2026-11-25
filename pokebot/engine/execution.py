@@ -116,6 +116,22 @@ def priority_blocked(att, dfn, move, field):
     return None
 
 
+def team_guard_against(att, dfn, move, field):
+    """The guard on the target's side that stops this move (Wide / Quick Guard, Crafty Shield, Mat Block), or None."""
+    if not field or att.get("side") == dfn.get("side") or move.get("slug") in PROTECT_BREAKERS:
+        return None
+    s = side(field, dfn)
+    if s.get("wide_guard") and move.get("pk_target") in ("all-opponents", "all-other-pokemon"):
+        return "Wide Guard"
+    if s.get("quick_guard") and move_priority(att, move, field) > 0:
+        return "Quick Guard"
+    if s.get("crafty_shield") and move["class"] == "status":
+        return "Crafty Shield"
+    if s.get("mat_block") and move["class"] != "status":
+        return "Mat Block"
+    return None
+
+
 def reach_target(att, dfn, move, log, field):
     """All the checks between 'move was selected' and 'move connects'. When it fails, the log says who used what first
     ("Koraidon used Counter!" then why it failed), as in the games."""
@@ -142,7 +158,12 @@ def _reach_target(att, dfn, move, log, field):
             log.append(f"The {mt}-type attack fizzled out in the "
                        f"{'harsh sunlight' if field['primal'] == 'sun' else 'heavy rain'}!")
             return False
-    if dfn["protected"] and move.get("z_base") and move["class"] != "status":
+    guard = team_guard_against(att, dfn, move, field)
+    if guard:
+        log.append(f"{guard} protected {foe}!")
+        return False
+    if dfn["protected"] and move["class"] != "status" and (move.get("z_base") or (
+            ab(att) == "piercing-drill" and move.get("makes_contact"))):   # Piercing Drill (Z-A): through, at 1/4
         log.append(f"{foe} couldn't fully protect itself and got hurt!")
         att["z_through_protect"] = True
     elif dfn["protected"]:

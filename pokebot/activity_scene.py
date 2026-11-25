@@ -127,6 +127,11 @@ def _mon(p, own, lang, pvp):
     if ability and p.get("is_hidden_ability") and p.get("ability") == p.get("original_ability"):
         ability += " (HA)"
     sprite = (p.get("back_sprite") or p.get("front_sprite")) if own else p.get("front_sprite")
+    look = p.get("illusion") if not own else None       # Illusion: the rival sees the disguise
+    if look:
+        p = {**p, **{k: v for k, v in look.items() if v is not None}, "label": p.get("label")}
+        sprite = p.get("front_sprite")
+        tags = _tags(p, lang)
     return {
         "name": plain_text(p.get("name") or p.get("label") or "?"), "level": p.get("level"),
         "gender": p.get("gender"), "shiny": bool(p.get("shiny")),
