@@ -32,8 +32,12 @@ const TEXT = {
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
     rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
-    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. {turns} turnos por piso; cada golpe baja la vida compartida. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
+    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. Los 4 pelean juntos contra el jefe, que ataca 2 veces por turno; {turns} turnos por piso. Orbe Tera: {tera} cargas para teracristalizar. {cheers} ánimos por raid.",
     rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
+    rbTurn: "Turno", rbWaitFor: "Esperando a", rbAllIn: "¡Todos eligieron!", rbYouPicked: "Elegiste", rbChange: "Cambiar",
+    rbTera: "Teracristalizar", rbWho: "¿A quién?", rbFoe: "Al rival", rbFainted: "Tu Pokémon se debilitó: tu equipo sigue peleando.",
+    rbAuto: "Si se acaba el tiempo, se elige un movimiento solo.", rbCheerAtk: "¡A por todas!", rbCheerDef: "¡Aguanten!", rbCheerHeal: "¡A curarse!",
+    rbYou: "vos", rbThinking: "eligiendo…", rbReady: "listo",
     mons: "Pokémon", player: "Jugador",
     missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas y {balls} Poké Balls. Las dos: un ítem extra.",
     msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 3 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
@@ -113,8 +117,12 @@ const TEXT = {
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
     rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
-    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. {turns} turns per floor; every hit comes off the shared HP. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
+    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. All 4 fight the boss together, and it attacks twice per turn; {turns} turns per floor. Tera Orb: {tera} charges to Terastallize. {cheers} cheers per raid.",
     rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
+    rbTurn: "Turn", rbWaitFor: "Waiting for", rbAllIn: "Everyone picked!", rbYouPicked: "You picked", rbChange: "Change",
+    rbTera: "Terastallize", rbWho: "Who?", rbFoe: "The foe", rbFainted: "Your Pokémon fainted: your team fights on.",
+    rbAuto: "If time runs out, a move is picked for you.", rbCheerAtk: "Go all-out!", rbCheerDef: "Hang tough!", rbCheerHeal: "Heal up!",
+    rbYou: "you", rbThinking: "choosing…", rbReady: "ready",
     mons: "Pokémon", player: "Player",
     missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins and {balls} Poké Balls. Both: an extra item.",
     msWeeklyReward: "All of it: a ticket for Saturday's draw and 3 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
@@ -405,12 +413,226 @@ function clock(until) {
   return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
+
+// ---- the floor's battle: the boss against the whole team (raid_combat.py), every trainer watching the same fight ----
+const RB = { floor: null, seen: -1, queued: -1, queue: [], playing: false, skew: 0, last: null, picking: null, log: [] };
+const RB_LINE = 850;                                // ms per log line while a turn plays
+
+function rbShow(g) {
+  // the battle screen: while the floor is fought, and until its last turn has played for this viewer
+  if (g.state === "floor") return true;
+  return RB.floor === g.floor && (RB.playing || RB.queue.length || g.battle.turns.some((tn) => tn.n > RB.seen));
+}
+
+function rbBar(pct) {
+  return `<div class="hpbar"><i style="width:${pct}%;background:${hpColor(pct)}"></i></div>`;
+}
+
+function rbTags(m) {
+  const tags = (m.tags || []).map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
+  return tags ? `<div class="tags">${tags}</div>` : "";
+}
+
+function rbSeatHtml(s) {
+  const m = s.mon;
+  const mark = s.out ? "" : s.bot ? "🤖" : s.picked ? `✓ ${t("rbReady")}` : `… ${t("rbThinking")}`;
+  return `<div class="rb-seat ${s.me ? "me" : ""} ${s.out ? "out" : ""}" data-seat="${s.key}">
+    <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
+    ${sprite(m.sprite, "rb-spr")}
+    <div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span></div>
+    <div data-bar="${s.key}">${rbBar(m.pct)}</div>
+    <div class="rb-hpt dim" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
+    <div data-tags="${s.key}">${rbTags(m)}</div>
+    <div class="rb-mark dim" data-mark="${s.key}">${mark}</div></div>`;
+}
+
+function rbBossHtml(b) {
+  const m = b.boss;
+  const types = m.types.map((ty) => chip(ty)).join(" ");
+  return `<div class="rb-boss" data-seat="boss">
+    ${sprite(m.sprite, "rb-bspr")}
+    <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> ${types}</div>
+      <div data-bar="boss" class="rb-bbar">${rbBar(m.pct)}</div>
+      <div class="row" style="gap:8px"><span class="dim" data-hpt="boss">${pctText(m.pct)}</span>
+        <span class="rb-shield ${b.boss.shield ? "on" : ""}">🛡️ ${t("rdShield")}</span></div>
+      <div data-tags="boss">${rbTags(m)}</div></div></div>`;
+}
+
+function rbControlsHtml(b, g) {
+  const me = b.me;
+  if (!me || b.over) return "";
+  if (!me.alive) return `<div class="muted">${t("rbFainted")}</div>`;
+  const waiting = b.waiting.length ? `${t("rbWaitFor")}: ${b.waiting.map(esc).join(", ")}` : t("rbAllIn");
+  if (me.picked && RB.picking !== "change") {
+    const what = me.picked.cheer ? t({ attack: "rbCheerAtk", defense: "rbCheerDef", heal: "rbCheerHeal" }[me.picked.cheer])
+      : `${esc(me.picked.move)}${me.picked.tera ? ` + ${t("rbTera")}` : ""}`;
+    return `<div class="row"><span>✓ ${t("rbYouPicked")}: <b>${what}</b></span><button class="btn" id="rb-change">${t("rbChange")}</button></div>
+      <div class="dim" style="font-size:13px;margin-top:6px">${waiting}</div>`;
+  }
+  if (RB.picking && RB.picking.move) {                // who gets the ally move
+    const mv = RB.picking.move;
+    const seats = b.seats.filter((s) => !s.out && (mv.target !== "ally" || !s.me) && (mv.target !== "foe_or_ally" || !s.me));
+    return `<div class="m" style="font-size:15px">${esc(mv.name)} · ${t("rbWho")}</div><div class="row">
+      ${mv.target === "foe_or_ally" ? `<button class="btn" data-rbt="">${t("rbFoe")}</button>` : ""}
+      ${seats.map((s) => `<button class="btn" data-rbt="${s.key}">${esc(s.mon.name)} <span class="dim">(${esc(s.name)})</span></button>`).join("")}
+      <button class="btn ds-danger" id="rb-cancel">✕</button></div>`;
+  }
+  const moves = me.moves.map((m, i) => `<button class="move pick rb-move" data-rbm="${i}" ${m.ok ? "" : "disabled"}
+      style="border-left-color:${TYPE_COLORS[m.type] || "#777"}"><b>${esc(m.name)}</b>
+      <span class="dim" style="font-size:12px">${esc(m.type || "")}${m.power ? ` · ${m.power}` : ""} · PP ${m.pp}/${m.max_pp}${m.target ? " · 🤝" : ""}</span></button>`).join("");
+  const orb = `${t("rdOrb")}: ${"◆".repeat(Math.min(me.charges, g.tera_charges))}${"◇".repeat(Math.max(0, g.tera_charges - me.charges))}${me.tera_used ? " ✓" : ""}`;
+  const tera = me.tera_ready ? `<label class="toggle"><input type="checkbox" id="rb-tera" ${RB.tera ? "checked" : ""}> ${t("rbTera")} ${me.tera_type ? chip(me.tera_type) : ""}</label>` : "";
+  const cheers = me.cheers > 0 ? `<div class="row" style="margin-top:6px">${[["attack", "rbCheerAtk"], ["defense", "rbCheerDef"], ["heal", "rbCheerHeal"]]
+      .map(([k, label]) => `<button class="btn" data-rbc="${k}">📣 ${t(label)}</button>`).join("")}<span class="dim">${t("rdCheers")}: ${me.cheers}</span></div>` : "";
+  return `<div class="rb-moves">${moves}</div><div class="row" style="margin-top:6px"><span>${orb}</span>${tera}</div>${cheers}
+    <div class="dim" style="font-size:12px;margin-top:6px">${waiting} · ${t("rbAuto")}</div>`;
+}
+
+function rbBind(b, g, draw) {
+  const me = b.me;
+  const send = async (what, body) => { RB.picking = null; RB.tera = false; await raidAct(what, body); draw(); };
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#rb-change", () => { RB.picking = "change"; rbControls(b, g, draw); });
+  on("#rb-cancel", () => { RB.picking = null; rbControls(b, g, draw); });
+  const tera = $("#rb-tera");
+  if (tera) tera.onchange = () => { RB.tera = tera.checked; };
+  document.querySelectorAll("[data-rbm]").forEach((el) => (el.onclick = () => {
+    const mv = me.moves[Number(el.dataset.rbm)];
+    if (mv.target === "ally" || mv.target === "self_or_ally" || mv.target === "foe_or_ally") {
+      RB.picking = { move: mv }; rbControls(b, g, draw); return;
+    }
+    send("move", { move: mv.slug, tera: !!RB.tera });
+  }));
+  document.querySelectorAll("[data-rbt]").forEach((el) => (el.onclick = () =>
+    send("move", { move: RB.picking.move.slug, target: el.dataset.rbt || null, tera: !!RB.tera })));
+  document.querySelectorAll("[data-rbc]").forEach((el) => (el.onclick = () => send("cheer", { kind: el.dataset.rbc })));
+}
+
+function rbControls(b, g, draw) {
+  const el = $("#rb-controls");
+  if (!el) return;
+  el.innerHTML = RB.playing ? "" : rbControlsHtml(b, g);
+  rbBind(b, g, draw);
+}
+
+function rbLog(lines) {
+  RB.log = [...RB.log, ...lines].slice(-8);
+  const el = $("#rb-log");
+  if (el) { el.innerHTML = RB.log.map((l) => `<div>${fmt(l)}</div>`).join(""); el.scrollTop = el.scrollHeight; }
+}
+
+function rbSetHp(key, cur, max) {
+  const pct = Math.max(0, Math.min(100, Math.round((1000 * cur) / Math.max(1, max)) / 10));
+  const bar = document.querySelector(`[data-bar="${key}"] i`);
+  if (bar) { bar.style.width = `${pct}%`; bar.style.background = hpColor(pct); }
+  const txt = document.querySelector(`[data-hpt="${key}"]`);
+  if (txt) txt.textContent = key === "boss" ? pctText(pct) : `${cur}/${max}`;
+  const card = document.querySelector(`[data-seat="${key}"]`);
+  if (card) card.classList.toggle("out", cur <= 0);
+}
+
+function rbFlash(key, cls) {
+  const el = document.querySelector(`[data-seat="${key}"]`);
+  if (!el) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 700);
+}
+
+const rbSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function rbPlay(b, g, draw) {
+  // the turns that came in, one event at a time: the actor steps up, its lines show, the HP bars move
+  if (RB.playing) return;
+  RB.playing = true;
+  rbControls(b, g, draw);
+  while (RB.queue.length) {
+    const turn = RB.queue.shift();
+    if (turn.n > 0) rbLog([`— ${t("rbTurn")} ${turn.n} —`]);
+    for (const ev of turn.events) {
+      if (state.tab !== "raid" || !$("#rb")) { RB.queue = []; break; }
+      if (ev.actor) rbFlash(ev.actor, ev.actor === "boss" ? "go-down" : "go-up");
+      for (const line of ev.lines) { rbLog([line]); await rbSleep(RB_LINE); }
+      Object.entries(ev.hp).forEach(([key, [cur, max]]) => {
+        const prev = RB.last && RB.last[key];
+        if (prev && cur < prev[0]) rbFlash(key, "hit");
+        else if (prev && cur > prev[0]) rbFlash(key, "heal");
+        rbSetHp(key, cur, max);
+      });
+      RB.last = ev.hp;
+      if (!ev.lines.length) await rbSleep(200);
+    }
+    RB.seen = Math.max(RB.seen, turn.n);
+  }
+  RB.playing = false;
+  draw();
+}
+
+function rbDraw(d, g, draw) {
+  const b = g.battle;
+  RB.skew = b.now - Date.now() / 1000;
+  const fresh = RB.floor !== g.floor || !$("#rb");
+  if (fresh) {
+    const newFloor = RB.floor !== g.floor;
+    RB.floor = g.floor;
+    if (newFloor) { RB.log = []; RB.picking = null; RB.tera = false; RB.queue = []; RB.playing = false; RB.queued = -1; }
+    // a fresh screen starts from where the fight is now; only a floor that just opened plays its opening
+    const latest = b.turns.length ? b.turns[b.turns.length - 1] : null;
+    if (newFloor) {
+      RB.seen = latest && latest.n === 0 ? -1 : (latest ? latest.n : -1);
+      if (latest && latest.n > 0) RB.log = latest.events.flatMap((e) => e.lines).slice(-8);
+    }
+    RB.last = null;
+    $("#raid-panel").innerHTML = `<div class="card rb" id="rb">
+      <div class="row rb-head"><span class="m">${t("rdFloor")} ${g.floor + 1}/${g.floors} <span style="color:var(--warn)">${"★".repeat(d.stars)}</span></span>
+        <span class="dim">${t("rbTurn")} <b data-rbturn>${b.turn}</b>/${b.turns_max}</span>
+        <span class="rb-clockbox">⏱ <b class="rb-timer" data-until="${b.deadline}">${Math.max(0, Math.ceil(b.deadline - b.now))}</b>s</span></div>
+      ${rbBossHtml(b)}
+      <div class="rb-team">${b.seats.map(rbSeatHtml).join("")}</div>
+      <div class="rb-log log" id="rb-log"></div>
+      <div id="rb-controls"></div></div>`;
+    rbLog([]);
+    if (RB.seen >= 0 || !b.turns.length) {             // the bars as they are now
+      b.seats.forEach((s) => rbSetHp(s.key, s.mon.hp, s.mon.max_hp));
+      RB.last = Object.fromEntries([["boss", [b.boss.cur, b.boss.max]], ...b.seats.map((s) => [s.key, [s.mon.hp, s.mon.max_hp]])]);
+    }
+  }
+  const unseen = b.turns.filter((tn) => tn.n > Math.max(RB.seen, RB.queued));   // never one twice (a poll mid-playback)
+  RB.queue.push(...unseen);
+  if (unseen.length) RB.queued = unseen[unseen.length - 1].n;
+  // what isn't animated: the timer, the turn, who picked, the shield, the controls
+  const tm = $(".rb-timer");
+  if (tm) tm.dataset.until = b.deadline;
+  const tn = $("[data-rbturn]");
+  if (tn) tn.textContent = b.turn;
+  if (!RB.playing && !RB.queue.length) {
+    b.seats.forEach((s) => {
+      const mark = $(`[data-mark="${s.key}"]`);
+      if (mark) mark.textContent = s.out ? "" : s.bot ? "🤖" : s.picked ? `✓ ${t("rbReady")}` : `… ${t("rbThinking")}`;
+      const tags = $(`[data-tags="${s.key}"]`);
+      if (tags) tags.innerHTML = rbTags(s.mon);
+      rbSetHp(s.key, s.mon.hp, s.mon.max_hp);
+    });
+    rbSetHp("boss", b.boss.cur, b.boss.max);
+    RB.last = Object.fromEntries([["boss", [b.boss.cur, b.boss.max]], ...b.seats.map((s) => [s.key, [s.mon.hp, s.mon.max_hp]])]);
+    const bt = $('[data-tags="boss"]');
+    if (bt) bt.innerHTML = rbTags(b.boss);
+    const sh = $(".rb-shield");
+    if (sh) sh.classList.toggle("on", !!b.boss.shield);
+    const before = $("#rb-controls").dataset.sig, sig = JSON.stringify([b.turn, b.me && b.me.picked, b.waiting, RB.picking]);
+    if (before !== sig) { $("#rb-controls").dataset.sig = sig; rbControls(b, g, draw); }
+  }
+  if (RB.queue.length) rbPlay(b, g, draw);
+}
+
 async function showRaid() {
   clearInterval(state.raidPoll);
   const draw = async () => {
     if (state.tab !== "raid" || !$("#raid-panel")) { clearInterval(state.raidPoll); return; }
-    const d = await api("/api/raid");
+    const d = await api(`/api/raid${RB.floor != null ? `?since=${RB.seen}` : ""}`);
     const g = d.group;
+    if (state.tab !== "raid" || !$("#raid-panel")) return;
+    if (g && g.battle && rbShow(g)) { rbDraw(d, g, draw); return; }
+    RB.floor = null;
     const stars = "★".repeat(d.stars);
     const floors = d.floors.map((f, i) => `<div class="rd-floor ${g && g.state !== "lobby" && i < g.floor ? "past" : ""} ${g && i === g.floor && g.state !== "lobby" ? "now" : ""}">
         ${f.sprite ? sprite(f.sprite, "rd-spr") : `<div class="rd-q">?</div>`}<div class="dim" style="font-size:11px">${t("rdFloor")} ${i + 1}</div>
@@ -436,7 +658,7 @@ async function showRaid() {
           <div><div><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""}</div>
           ${m.mon ? `<div style="font-size:13px">${esc(m.mon.name)}${m.mon.shiny ? " ★" : ""} <span class="dim">${t("level")} ${m.mon.level}</span></div>` : ""}
           <span class="dim" style="font-size:12px">${g.state === "lobby" ? (m.picked ? `✓ ${t("rdPicked")}` : t("rdNoPick"))
-            : m.out ? t("rdOut") : g.state === "floor" ? `${m.fighting ? t("rdFighting") : t("rdWaiting")} · ${m.turns_left} ${t("rdTurns")}`
+            : m.out ? t("rdOut")
             : g.state === "cleared" ? (m.threw == null ? "…" : m.threw ? `✓ ${t("rdCaught")}` : `✗ ${t("rdEscaped")}`) : ""}</span></div></div>`).join("")
         + (g.state === "lobby" ? Array.from({ length: d.rules.size - g.members.length }, () => `<div class="rd-mem dim"><div class="rd-mon rd-q">🤖</div>${t("rdBot")}</div>`).join("")
           : g.bots.map((b) => `<div class="rd-mem dim"><div class="rd-mon rd-q">🤖</div>${esc(b)}</div>`).join(""));
@@ -447,12 +669,7 @@ async function showRaid() {
             <button class="btn ds-danger" id="rd-leave">${t("rdLeave")}</button></div>
           ${g.me_leader ? `<h2>${t("rdInvite")}</h2><div class="row"><input id="rd-q" placeholder="${t("rdSearch")}"></div><div id="rd-found" class="row"></div>` : ""}`;
       } else if (g.state === "ready" || g.state === "floor") {
-        const pct = g.state === "floor" ? g.pct : 100;
-        act = `<div class="rd-pool"><i style="width:${pct}%"></i></div><div class="dim" style="font-size:12px">${pct}%${g.shield ? ` · 🛡️ ${t("rdShield")}` : ""}</div>
-          <div class="row" style="margin-top:6px"><span>${t("rdOrb")}: ${"◆".repeat(g.charges)}${"◇".repeat(Math.max(0, g.tera_charges - g.charges))}${g.tera_used ? " ✓" : ""}</span>
-            <span>· ${t("rdCheers")}: ${g.cheers}</span></div>
-          ${!g.out && !g.me_fighting
-            ? `<div class="row" style="margin-top:8px"><button class="btn primary" id="rd-fight">${t("rdFight")} ${g.floor + 1}</button></div>` : ""}`;
+        act = `<div class="row" style="margin-top:8px"><button class="btn primary" id="rd-fight">${t("rdFight")} ${g.floor + 1}</button></div>`;
       } else if (g.state === "cleared") {
         act = `<h2>${t("rdCleared")}</h2>${g.floor_mon ? `<div class="row">${sprite(g.floor_mon.sprite, "rd-spr")}<b>${esc(g.floor_mon.name)}</b></div>` : ""}
           <div class="row">${g.thrown ? "" : `<button class="btn primary" id="rd-throw">${t("rdThrow")}</button>`}
@@ -492,12 +709,7 @@ async function showRaid() {
       const { party } = await api("/api/party");
       pickPartyMon(async (slot) => { const p = party.find((x) => x.slot === slot); if (p) { await raidAct("pick", { id: p.id }); draw(); } });
     });
-    on("#rd-fight", async () => {
-      clearInterval(state.raidPoll);
-      const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
-                                                  body: JSON.stringify({ command: "raidfloor", args: {} }) });
-      if (st2.main) renderPlay(st2); else { toast(st2.notes || []); showRaid(); }
-    });
+    on("#rd-fight", async () => { await raidAct("fight"); draw(); });
     document.querySelectorAll("[data-rjoin]").forEach((b) => (b.onclick = async () => { await raidAct("join", { group: Number(b.dataset.rjoin) }); draw(); }));
     if ($("#rd-q") && !$("#rd-q").dataset.bound) {
       $("#rd-q").dataset.bound = "1";
@@ -514,12 +726,14 @@ async function showRaid() {
   };
   $("#view").innerHTML = `<div id="raid-panel"><div class="muted">${t("loading")}</div></div>`;
   await draw();
-  state.raidPoll = setInterval(draw, 3000);
+  state.raidPoll = setInterval(draw, 2000);
   clearInterval(state.raidClock);                   // the big countdown ticks every second
   state.raidClock = setInterval(() => {
+    if (state.tab !== "raid") { clearInterval(state.raidClock); return; }
     const el = $(".rd-count");
-    if (!el || state.tab !== "raid") { clearInterval(state.raidClock); return; }
-    el.textContent = clock(Number(el.dataset.until));
+    if (el) el.textContent = clock(Number(el.dataset.until));
+    const tm = $(".rb-timer");
+    if (tm) tm.textContent = Math.max(0, Math.ceil(Number(tm.dataset.until) - (Date.now() / 1000 + RB.skew)));
   }, 1000);
 }
 

@@ -32,7 +32,6 @@ FEATURE_MODULES = (
     "pokebot.cmds.vote",
     "pokebot.cmds.boss",
     "pokebot.cmds.gyms",
-    "pokebot.cmds.raid",               # raids: the floor battles (the lobby lives in the Activity, raids.py)
     "pokebot.legendary",
     "pokebot.welcome",                 # the first message in a new server
     "pokebot.alerts",                  # opt-in DM alerts (legendaries, world bosses, the daily reward)

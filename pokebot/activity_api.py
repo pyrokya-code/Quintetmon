@@ -529,6 +529,12 @@ async def raid_view(request, user_id):
                                 "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
     if group and g.state == "cleared":
         group["floor_mon"] = await mon(g.floor_info["dex"])
+    if group and g.combat and g.state in ("floor", "cleared", "failed"):     # the floor's battle, everyone in it
+        async with g.lock:
+            g.tick()
+        since = request.query.get("since")
+        group["battle"] = g.combat.state_json(user_id, lang, int(since) if since and since.lstrip("-").isdigit() else None)
+        group["state"] = g.state
     return web.json_response({
         "stars": raid["stars"], "floors": floors, "ends": RD.window_end(raid["window"]),
         "open": RD.is_open(), "closes": RD.closes_at(), "opens": RD.opens_at(),
@@ -542,7 +548,7 @@ async def raid_view(request, user_id):
 
 @need_user
 async def raid_act(request, user_id):
-    """POST /api/raid/{create,invite,search,join,leave,pick,start,throw,next}."""
+    """POST /api/raid/{create,invite,search,queue,unqueue,join,leave,pick,start,fight,move,cheer,throw,next}."""
     from pokebot import raids as RD
     from pokebot.activity_versus import LOBBY, find
     from pokebot.activity_actions import trainer_name
@@ -587,6 +593,25 @@ async def raid_act(request, user_id):
         elif what == "start":
             RD.start(user_id)
             text = "The raid begins! Fight the first floor."
+        elif what == "fight":                                  # opens the floor's battle for the whole group
+            g = RD.group_of(user_id)
+            if not g:
+                raise RD.RaidError("You're not in a raid group.")
+            async with g.lock:
+                if g.state == "ready":
+                    await g.open_floor()
+            return web.json_response({"messages": []})
+        elif what in ("move", "cheer"):
+            g = RD.group_of(user_id)
+            if not g or g.state != "floor" or not g.combat:
+                raise RD.RaidError("There's no battle right now.")
+            async with g.lock:
+                if what == "cheer":
+                    g.combat.choose(user_id, cheer=str(body.get("kind") or ""))
+                else:
+                    g.combat.choose(user_id, str(body.get("move") or ""), body.get("target"), bool(body.get("tera")))
+                g.tick()
+            return web.json_response({"messages": []})
         elif what == "throw":
             caught, mon_name = await RD.throw(user_id)
             text = f"Gotcha! {mon_name} was caught!" if caught else f"Oh no! {mon_name} broke free from the raid ball."

@@ -112,6 +112,14 @@ def dynamic_power(move, att, dfn, field=None):
     return base
 
 
+def _team_of(p, field):
+    """`p`'s allies on the field (a raid's team, raid_combat.py), still standing; None outside a raid."""
+    team = (field or {}).get("raid_allies")
+    if not team or not any(m is p for m in team):
+        return None
+    return [m for m in team if m is not p and m["current_hp"] > 0]
+
+
 def calc_damage(att, dfn, move, is_crit=False, field=None):
     """Returns (damage, type_multiplier, stab). Follows the Gen 5+ damage formula order."""
     field = field or {}
@@ -244,6 +252,12 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
             am *= 0.75
         if it(att) == "choice-specs":
             am *= 1.5
+    team = _team_of(att, field)                     # a raid's allies (raid_combat.py): their abilities help
+    if team:
+        if not special and weather == "sun" and any(ab(m) == "flower-gift" for m in team):
+            am *= 1.5
+        if special and a_hab in ("plus", "minus") and any(ab(m) in ("plus", "minus") for m in team):
+            am *= 1.5
     if a_hab == "defeatist" and hp_frac(att) <= 0.5:
         am *= 0.5
     if a_hab == "slow-start" and att["turns_out"] < 5 and not special:
@@ -343,6 +357,19 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if (field.get("mud_sport") and mtype == "Electric") or (field.get("water_sport") and mtype == "Fire"):
         pm /= 3
     pm *= ability_mult("power_mult", a_hab, att, dfn, move, mtype, field)      # your own abilities (custom/content.py)
+    if att.get("helping_hand"):                          # an ally's Helping Hand this turn
+        pm *= 1.5
+    if team is not None:
+        if a_hab == "steely-spirit" and mtype == "Steel":
+            pm *= 1.5
+        for m in team:
+            m_hab = ab(m)
+            if m_hab == "battery" and special:
+                pm *= 1.3
+            elif m_hab == "power-spot":
+                pm *= 1.3
+            elif m_hab == "steely-spirit" and mtype == "Steel":
+                pm *= 1.5
     if a_ground:
         if (terrain == "electric" and mtype == "Electric") or (terrain == "grassy" and mtype == "Grass") \
                 or (terrain == "psychic" and mtype == "Psychic"):
@@ -412,6 +439,11 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and type_mult > 1:
         fm *= 0.5
     fm *= ability_mult("incoming_mult", d_hab, att, dfn, move, mtype, type_mult, field)
+    if field and field.get("spread"):                   # a move hitting several targets at once
+        fm *= 0.75
+    d_team = _team_of(dfn, field)
+    if d_team and any(ab(m) == "friend-guard" for m in d_team):
+        fm *= 0.75
     if dfn.get("raid_shield"):           # a Tera Raid boss's shield (raids.py): x0.20 / x0.35 / x0.75 by the attacker's Tera
         tera = att.get("terastallized") and att.get("tera_type")
         fm *= 0.20 if not tera else 0.75 if tera == mtype else 0.35

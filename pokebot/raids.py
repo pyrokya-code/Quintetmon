@@ -7,22 +7,23 @@ to a legendary as the final boss). Each floor's Pokemon is Terastallized. Right 
 is always 4 or 5 stars.
 
 A trainer opens a group and invites friends (up to GROUP_SIZE trainers); when the leader starts, empty seats are taken
-by bots. Everyone brings ONE Pokemon, healed before every floor. On a floor each trainer fights the floor's Pokemon in
-their own battle, all at once, and every hit comes off one shared HP pool; the bots chip in after every trainer's turn.
-A trainer has TURNS_PER_FLOOR turns per floor; the raid is lost when every trainer is out of turns or fainted with the
-pool still up.
+by bots. Everyone brings ONE Pokemon, healed before every floor. A floor is ONE battle (raid_combat.py): the floor's
+Pokemon against the whole team, bots with their own Pokemon (BOT_MONS, at the floor's level) in the empty seats. Every
+turn the trainers pick (a timer picks for whoever doesn't), then everything plays by priority and Speed, the boss
+moving BOSS_MOVES times; teammates share their side of the field and help each other (ally moves, allies' abilities).
+A floor has TURNS_PER_FLOOR turns; the raid is lost when the whole team is down or the turns run out.
 
 The Gen 9 Tera Raid rules inside each floor:
   HP        the Pokemon's HP x HP_MULT[stars] (1-2 stars x5, 3 x8, 4 x12, 5 x20)
   shield    from SHIELD_STARS stars, once, when the pool drops to SHIELD_AT: damage while it's up is x0.20 without Tera,
             x0.35 Terastallized into another type than the move's, x0.75 Terastallized into the move's type; it blocks
             status moves aimed at the boss; it breaks after SHIELD_HP of the pool in damage, and then the boss loses
-            its next move against every trainer
+            its next turn
   Tera Orb  Terastallizing needs TERA_CHARGES charges, one per direct-damaging hit; once per raid
   cheers    CHEERS per trainer per raid, for the whole team: "Go all-out" (+1 Atk / Sp. Atk), "Hang tough" (+1 Def /
             Sp. Def), "Heal up" (half the HP back, status cured); a cheer takes the trainer's turn
   extra     from EXTRA_STARS stars the boss acts outside its turns at BOSS_ACTIONS points of the pool: it clears its own
-            stat drops and status and steals a Tera charge from each trainer, then later wipes the trainers' stat boosts
+            stat drops and status and steals a Tera charge from each teammate, then later wipes the team's stat boosts
 A cleared floor gives every trainer an item (rarity by the floor Pokemon's: loot.py "raid_<tier>") and lets them throw
 one raid ball at their own copy of that Pokemon (FLOOR_CATCH; the final boss
 is always caught). The final boss comes with PERFECT_IVS[stars] IVs at 31; a hidden ability is only possible from
@@ -47,7 +48,7 @@ STAR_WEIGHTS = {1: 25, 2: 25, 3: 22, 4: 18, 5: 10}
 TIERS = ("common", "uncommon", "rare", "very_rare", "legendary")
 HP_MULT = {1: 5, 2: 5, 3: 8, 4: 12, 5: 20}             # Gen 9 Tera Raid HP multipliers by stars
 TURNS_PER_FLOOR = 15
-BOT_HIT = 0.45                   # a bot's hit: this share of the Pokemon's own HP, per round of the trainers
+BOSS_MOVES = 2                   # the boss moves twice per turn
 SHIELD_STARS, SHIELD_AT, SHIELD_HP = 4, 0.5, 0.08
 SHIELD_MULT = {"none": 0.20, "other": 0.35, "same": 0.75}
 TERA_CHARGES = 3
@@ -60,6 +61,7 @@ HA_MIN_STARS = 3
 HA_CHANCE = {"common": 0.05, "uncommon": 0.10, "rare": 0.20, "very_rare": 0.30, "legendary": 0.50}
 LOBBY_TTL = 30 * 60              # a group that never starts
 BOT_NAMES = ("Bot Ace", "Bot Rex", "Bot Nova")
+BOT_MONS = (448, 445, 282, 149, 376, 468, 184, 248, 330, 635, 887, 1000, 983, 908)   # the bots' partners (dex), at the floor's level
 MAX_DEX = 1025
 STAT_KEYS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")
 TIER_LABELS = {"common": "common", "uncommon": "uncommon", "rare": "rare", "very_rare": "very rare",
@@ -190,17 +192,14 @@ class Group:
         self.state = "lobby"                        # lobby -> floor -> cleared -> ... -> done / failed
         self.floor = 0
         self.pool = self.pool_max = 0
-        self.turns = {}                             # user id -> turns used on this floor
-        self.out = set()                            # trainers out of this floor (fainted / out of turns)
+        self.combat = None                          # the floor's battle (raid_combat.RaidCombat)
         self.thrown = {}                            # user id -> True (caught) / False on the cleared floor
         self.caught = {}                            # user id -> [species names caught]
         self.drops = {}                             # user id -> [item lines won]
         self.charges = {}                           # user id -> Tera Orb charges
         self.tera_used = set()
         self.cheers = {}                            # user id -> cheers left
-        self.pending = {}                           # user id -> [events to apply at their next turn]
-        self.shield, self.shield_hp, self.shield_done = False, 0, False
-        self.skip = set()                           # trainers the boss skips next (its shield just broke)
+        self.shield, self.shield_hp = False, 0
         self.actions_done = 0                       # BOSS_ACTIONS reached so far on this floor
         self.created = time.time()
         self.lock = asyncio.Lock()
@@ -214,53 +213,50 @@ class Group:
     def final(self):
         return self.floor == len(self.raid["floors"]) - 1
 
-    def start_floor(self, base_hp):
-        """Opens the current floor; `base_hp` is the floor Pokemon's max HP at its level."""
+    async def open_floor(self, now=None):
+        """Opens the current floor: the floor's Pokemon against the team (everyone's Pokemon healed, bots in the empty
+        seats with their own Pokemon at the floor's level), all in one battle (raid_combat.py)."""
+        from pokebot.builder import OWNED_COLS, build_pokemon, pokemon_from_row
+        from pokebot.raid_combat import RaidCombat, Seat
+        floor = self.floor_info
+        boss = await build_floor_boss(floor)
+        if boss is None:
+            raise RaidError("Couldn't build the raid Pokemon. Try again in a moment.")
+        seats = []
+        with db() as conn:
+            rows = {uid: conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND id = ?",
+                                      (uid, self.picks.get(uid))).fetchone() for uid in self.members}
+        for uid in self.members:
+            mon = await pokemon_from_row(rows[uid]) if rows[uid] else None
+            if mon is not None:
+                seats.append((uid, self.names.get(uid, "?"), mon))
+        species = list(BOT_MONS)
+        random.shuffle(species)
+        for i in range(GROUP_SIZE - len(seats)):
+            mon = None
+            while mon is None and species:
+                mon = await build_pokemon(species.pop(), level=floor["level"])
+            if mon is None:
+                break
+            seats.append((None, BOT_NAMES[i % len(BOT_NAMES)], mon))
+        if not any(uid is not None for uid, _, _ in seats):
+            raise RaidError("Your raid Pokemon is gone.")
         self.state = "floor"
-        self.base_hp = base_hp
-        self.pool = self.pool_max = int(base_hp * HP_MULT[self.raid["stars"]])
-        self.turns = {uid: 0 for uid in self.members}
-        self.out, self.thrown, self.started = set(), {}, set()
-        self.pending = {uid: [] for uid in self.members}
-        self.shield, self.shield_hp, self.shield_done, self.skip, self.actions_done = False, 0, False, set(), 0
+        self.base_hp = boss["max_hp"]
+        self.pool = self.pool_max = int(boss["max_hp"] * HP_MULT[self.raid["stars"]])
+        self.thrown = {}
+        self.shield, self.shield_hp, self.actions_done = False, 0, 0
+        self.combat = RaidCombat(self, boss, [Seat(f"a{i}", mon, name, uid) for i, (uid, name, mon) in enumerate(seats)], now)
+        self.combat.open()
+        return self.combat
 
-    def hit(self, user_id, damage, healed=0):
-        """A trainer's turn: their damage (already cut by the shield) and the Pokemon's own healing on the pool, then
-        the bots' share. Returns (bots' damage, [what happened: "shield", "shield_broke", "action1", "action2"])."""
-        self.turns[user_id] = self.turns.get(user_id, 0) + 1
-        happened = []
-        self.pool = max(0, min(self.pool_max, self.pool - max(0, damage) + max(0, healed)))
-        if self.shield and damage > 0:
-            self.shield_hp -= damage
-            if self.shield_hp <= 0:
-                self.shield = False
-                self.skip = set(self.members)            # the boss loses its next move against everyone
-                happened.append("shield_broke")
-        bots = 0
-        if self.pool > 0 and self.bots:
-            bots = int(self.base_hp * BOT_HIT * self.bots / max(1, len(self.members)))
-            if self.shield:
-                bots = int(bots * SHIELD_MULT["none"])
-            self.pool = max(0, self.pool - bots)
-        stars = self.raid["stars"]
-        if self.pool > 0 and stars >= SHIELD_STARS and not self.shield_done and self.pool <= self.pool_max * SHIELD_AT:
-            self.shield, self.shield_done = True, True
-            self.shield_hp = int(self.pool_max * SHIELD_HP)
-            happened.append("shield")
-        while self.pool > 0 and stars >= EXTRA_STARS and self.actions_done < len(BOSS_ACTIONS) \
-                and self.pool <= self.pool_max * BOSS_ACTIONS[self.actions_done]:
-            self.actions_done += 1
-            kind = f"action{self.actions_done}"
-            happened.append(kind)
-            if kind == "action1":                        # it steals a Tera charge from every trainer
-                for uid in self.members:
-                    self.charges[uid] = max(0, self.charges.get(uid, 0) - 1)
-            for uid in self.members:
-                self.pending.setdefault(uid, []).append(kind)
-        if self.pool <= 0 and self.state == "floor":
-            self.state = "cleared"
-            self.floor_drops()
-        return bots, happened
+    def tick(self, now=None):
+        """Plays the turn when everyone picked or the timer ran out. Returns True when a turn was played."""
+        c = self.combat
+        if self.state == "floor" and c and c.ready(now):
+            c.play_turn(now)
+            return True
+        return False
 
     def floor_drops(self):
         """A cleared floor: an item for every trainer of the group, its rarity by the floor Pokemon's (loot.py,
@@ -272,40 +268,15 @@ class Group:
             if drop:
                 self.drops.setdefault(uid, []).append(loot.drop_line(drop))
 
-    def charge(self, user_id):
-        self.charges[user_id] = min(TERA_CHARGES, self.charges.get(user_id, 0) + 1)
-
     def can_tera(self, user_id):
         return self.charges.get(user_id, 0) >= TERA_CHARGES and user_id not in self.tera_used
 
-    def cheer(self, user_id, kind):
-        """A cheer for the whole team (applied to each trainer's Pokemon at their next turn)."""
-        if kind not in ("attack", "defense", "heal"):
-            raise RaidError("Unknown cheer.")
-        left = self.cheers.get(user_id, CHEERS)
-        if left <= 0:
-            raise RaidError("You have no cheers left.")
-        self.cheers[user_id] = left - 1
-        for uid in self.members:
-            self.pending.setdefault(uid, []).append(f"cheer_{kind}")
-
-    def turns_left(self, user_id):
-        return max(0, TURNS_PER_FLOOR - self.turns.get(user_id, 0))
-
-    def drop_out(self, user_id):
-        """A trainer can't go on this floor (fainted / no turns left). Returns True when that loses the raid: every
-        trainer who started this floor is out (and nobody else is fighting)."""
-        self.out.add(user_id)
-        if self.state == "floor" and self.pool > 0 and all(uid in self.out or uid not in self.started for uid in self.members):
-            self.state = "failed"
-            return True
-        return False
-
     def json(self, viewer):
+        c = self.combat if self.state != "ready" else None
+        seat_of = {sk.user_id: sk for sk in c.seats} if c else {}
         return {"id": self.id, "leader": str(self.leader), "me_leader": viewer == self.leader, "state": self.state,
                 "members": [{"id": str(uid), "name": self.names.get(uid, "?"), "picked": uid in self.picks,
-                             "out": uid in self.out, "turns_left": self.turns_left(uid) if self.state == "floor" else None,
-                             "threw": self.thrown.get(uid), "fighting": uid in getattr(self, "started", ())}
+                             "out": uid in seat_of and not seat_of[uid].alive, "threw": self.thrown.get(uid)}
                             for uid in self.members],
                 "bots": [BOT_NAMES[i] for i in range(self.bots)], "floor": self.floor,
                 "floors": len(self.raid["floors"]), "pool": self.pool, "pool_max": self.pool_max,
@@ -313,9 +284,7 @@ class Group:
                 "caught": self.caught.get(viewer, []), "drops": self.drops.get(viewer, []), "my_pick": self.picks.get(viewer),
                 "thrown": viewer in self.thrown, "invited": [str(u) for u in self.invited],
                 "charges": self.charges.get(viewer, 0), "tera_charges": TERA_CHARGES, "tera_used": viewer in self.tera_used,
-                "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield,
-                "stars": self.raid["stars"], "out": viewer in self.out,
-                "me_fighting": viewer in getattr(self, "started", ())}
+                "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield, "stars": self.raid["stars"]}
 
 
 def group_of(user_id):
@@ -400,14 +369,20 @@ def leave(user_id):
             g.members.remove(user_id)
             g.picks.pop(user_id, None)
             MEMBER_OF.pop(user_id, None)
-    else:                                            # mid-raid: out for good; the others go on
-        g.out.add(user_id)
+    else:                                            # mid-raid: out for good; a bot takes their seat, the others go on
         MEMBER_OF.pop(user_id, None)
+        seat = g.combat.seat_of(user_id) if g.combat else None
+        if seat:
+            seat.user_id, seat.bot = None, True
+            seat.name = BOT_NAMES[g.bots % len(BOT_NAMES)]
+            g.combat.choices.pop(seat.key, None)
         if user_id in g.members:
             g.members.remove(user_id)
-            g.bots = min(GROUP_SIZE - len(g.members), g.bots + 1)     # a bot takes the seat
+            g.bots = min(GROUP_SIZE - len(g.members), g.bots + 1)
         if not g.members:
             disband(g)
+        elif g.leader == user_id:
+            g.leader = g.members[0]
     return g
 
 
