@@ -185,4 +185,15 @@ M.buy_pokemon(2, lf, now=4001)
 with db() as c:
     k = c.execute("SELECT form, fused_with FROM pokedex WHERE user_id = 2 AND pokemon_name = 'kyurem'").fetchone()
 assert k["form"] == "black" and json.loads(k["fused_with"])["pokemon_name"] == "zekrom"
+# the seller's DM names the buyer
+import asyncio as _aio
+import pokebot.alerts as AL
+from pokebot import activity_api as AA
+sent = []
+async def fake_alert(uid, title, text): sent.append((uid, title, text))
+AL.send_alert = fake_alert
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (555, 'Gary', 0)")
+_aio.new_event_loop().run_until_complete(AA._tell_seller({"slug": "leftovers", "quantity": 2, "total": 1000, "tax": 50, "seller_id": 1}, 555))
+assert sent[-1] == (1, "Market sale", "Gary bought 2x Leftovers from you for 950 coins (after the 50 coin tax)."), sent
 print("MARKET TESTS PASSED")

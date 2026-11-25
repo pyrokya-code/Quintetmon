@@ -1280,6 +1280,7 @@ TEMPLATES = {
     'Listing cancelled: {0}x {1} went back to your bag.': 'Publicación retirada: {0}x {1} volvió a tu mochila.',
     'Market sale': 'Venta en el mercado',
     'You sold {0}x {1} for {2} coins (after the {3} coin tax).': 'Vendiste {0}x {1} por {2} monedas (después del impuesto de {3} monedas).',
+    '{0} bought {1} from you for {2} coins (after the {3} coin tax).': '{0} te compró {1} por {2} monedas (después del impuesto de {3} monedas).',
     'You sold {0} for {1} coins (after the {2} coin tax).': 'Vendiste {0} por {1} monedas (después del impuesto de {2} monedas).',
     'Your Pokemon is on the market at {0} coins for {1} hours (its held item went back to your bag).': 'Tu Pokémon está en el mercado a {0} monedas por {1} horas (su objeto volvió a tu mochila).',
     "Bought {0} for {1} coins: it's in your box.": 'Compraste {0} por {1} monedas: está en tu caja.',
