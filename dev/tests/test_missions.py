@@ -62,14 +62,26 @@ class NoShiny:
 async def base_of(x): return {"front": "f", "front_shiny": "fs", "back": "b", "back_shiny": "bs"}
 API.get_pokemon_base = base_of
 wild = {"name": "pikachu", "species": "pikachu", "id": 25, "shiny": False, "front_sprite": "f"}
-assert run(MS.mark_daily_target(1, wild, NoShiny(), now=tue)) and wild["daily_target"] and not wild["shiny"]
+assert run(MS.mark_daily_target(1, wild, NoShiny(), now=tue)) and wild["mission_target"] and not wild["shiny"]
 assert run(MS.mark_daily_target(1, wild, Shiny(), now=tue)) and wild["shiny"] and wild["front_sprite"] == "fs"
 assert not run(MS.mark_daily_target(1, {"name": "rattata", "species": "rattata"}, Shiny(), now=tue))
 assert MS.MISSION_CATCH > 1 and MS.MISSION_SHINY > 1
 for name in ("pikachu", "raichu", "pikachu", "raichu", "pikachu"):            # any stage of the line counts
     lines += run(MS.record_catch(1, name, 25, now=tue))
 assert lines[0] == "Daily mission complete! +1,500 coins and 3 Great Balls." and lines[1].startswith("Item found:"), lines
-assert not run(MS.mark_daily_target(1, {"name": "pikachu", "species": "pikachu", "shiny": False}, Shiny(), now=tue))   # done: no perk
+assert run(MS.mark_daily_target(1, {"name": "pikachu", "species": "pikachu", "shiny": False}, Shiny(), now=tue))   # still a weekly goal
+# a weekly goal's line has the perks too (each goal on its own), and showing up more on routes where it lives
+assert run(MS.mission_target(1, "hariyama", now=tue))                             # the weekly very rare line
+async def ids(chain): return {"c/pika": {172, 25, 26}, "c/gas": {92, 93, 94}, "c/abra": {63, 64, 65}, "c/maku": {296, 297}}.get(chain, set())
+MS.line_ids = ids
+class Always:
+    def random(self): return 0.0
+    def choice(self, seq): return seq[0]
+class Never(Always):
+    def random(self): return 0.99
+assert run(MS.mission_spawn(1, [1, 4, 297], Always(), now=tue)) == 297
+assert run(MS.mission_spawn(1, [1, 4, 297], Never(), now=tue)) is None
+assert run(MS.mission_spawn(1, [1, 4, 7], Always(), now=tue)) is None              # none of them lives here
 lines = run(MS.record_catch(1, "gengar", 94, now=tue)) + run(MS.record_catch(1, "gengar", 94, now=tue))
 assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("Item found:") \
     and lines[2].startswith("All daily missions done!"), lines
@@ -125,6 +137,8 @@ assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lot
 assert all("(Epic)" in l or "(Legendary)" in l for l in lines[1:]), lines
 assert sum(get_inventory(1).values()) == inv_before + 3
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
+assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: no more perks
+assert run(MS.mission_spawn(1, [297], Always(), now=tue)) is None
 print("weekly ok")
 
 # ---- the lottery ----------------------------------------------------------------------------------------------------

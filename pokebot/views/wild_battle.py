@@ -674,7 +674,7 @@ class BattleView(LocalizedView):
                 species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?",
                                        (self.owner.id,)).fetchone()[0]
             shakes, caught, *crit = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"],
-                                                  ball_bonus(ball_slug, o) * (MISSION_CATCH if o.get("daily_target") else 1),
+                                                  ball_bonus(ball_slug, o) * (MISSION_CATCH if o.get("mission_target") or o.get("daily_target") else 1),
                                                   species_caught=species)
             caught_pokemon = None
             log = [f"{self.owner.name} threw a {info['name']}!"]
@@ -792,15 +792,17 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges = badge_count(ctx.author.id)           # gym badges: higher wild levels and rarer finds
-                opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges), weights=rarity_weights(badges))
-                from pokebot.missions import mark_daily_target
-                await mark_daily_target(ctx.author.id, opp)        # a daily mission's line: easier, likelier shiny
+                from pokebot.missions import mark_daily_target, mission_spawn
+                uid = ctx.author.id
+                opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges), weights=rarity_weights(badges),
+                                          spawn=lambda pool: mission_spawn(uid, pool))    # mission lines show up more
+                await mark_daily_target(uid, opp)          # a mission's line: easier to catch, likelier shiny
             if not opp:
                 raise RuntimeError("could not generate opponent")
             await asyncio.gather(attach_forms(opp), *(attach_forms(p) for p in party_pokes))
         view = (view_factory or BattleView)(ctx.author, party_pokes, opp, route_name=route["name"])
-        if opp.get("daily_target"):
-            view.log.append("This Pokemon is on your daily mission! It's easier to catch.")
+        if opp.get("mission_target"):
+            view.log.append("This Pokemon is on your missions! It's easier to catch.")
         # both come out at once: their abilities (then items) act fastest first, a speed tie is a coin flip
         pair = [(view.player, view.opp), (view.opp, view.player)]
         random.shuffle(pair)

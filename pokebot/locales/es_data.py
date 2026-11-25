@@ -473,6 +473,7 @@ TEMPLATES = {
     'You left the queue.': 'Saliste de la cola.',
     'The raid is closed. A new one opens every 3 hours, for 50 minutes.': 'La raid está cerrada. Se abre una nueva cada 3 horas, durante 50 minutos.',
     "This Pokemon is on your daily mission! It's easier to catch.": '¡Este Pokémon es de tu misión diaria! Es más fácil de atrapar.',
+    "This Pokemon is on your missions! It's easier to catch.": '¡Este Pokémon es de tus misiones! Es más fácil de atrapar.',
     'Daily mission complete! +{0} coins and {1} {2}s.': '¡Misión diaria completada! +{0} monedas y {1} {2}s.',
     'Daily streak: {0} days in a row!': 'Racha diaria: ¡{0} días seguidos!',
     "{0} took on {1}'s {2}!": '¡{0} adoptó {2} de {1}!',

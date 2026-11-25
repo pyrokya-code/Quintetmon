@@ -9,8 +9,8 @@ Each trainer gets their own missions:
            better balls (DAILY_BALLS: Great Balls for the common one, Ultra Balls for the uncommon one) and an item roll
            (loot.py, source "daily"); finishing both gives one more (loot.py, source "daily") and keeps the streak going: days in a row with both
            done, with extra rolls on the streak's days STREAK_REWARDS (a 7 day cycle; missing a day starts it over).
-           While a daily is open, its line's Pokemon are easier to catch (MISSION_CATCH) and likelier shiny
-           (MISSION_SHINY times the odds).
+           While a daily or weekly line mission is unfinished, its line's Pokemon are easier to catch (MISSION_CATCH),
+           likelier shiny (MISSION_SHINY times the odds) and show up more on routes where they live (MISSION_SPAWN).
 A line mission names a species: any stage of its evolution line counts. Players never see rarities (they are the
 bot's hidden wild rarity, wild.rarity_of, of the line's first stage): they only pick the line and how many to catch.
 
@@ -38,8 +38,9 @@ DAILY_COINS = 1500
 DAILY_BALLS = {0: ("great-ball", 3), 1: ("ultra-ball", 2)}          # by daily slot: the common line, the uncommon one
 STREAK_CYCLE = 7
 STREAK_REWARDS = {3: "streak_3", 5: "streak_5", 7: "streak_7"}       # day of the cycle -> loot.py source
-MISSION_CATCH = 1.25                     # an open daily's line: catch rate x this
-MISSION_SHINY = 3                        # and shiny odds x this
+MISSION_CATCH = 1.25                     # an unfinished mission's line (daily or weekly): catch rate x this
+MISSION_SHINY = 3                        # shiny odds x this
+MISSION_SPAWN = 0.15                     # and this share of the encounters on a route where it lives is that line
 WEEKLY_ITEMS = 3                         # the weekly mission also gives 3 items, each epic or legendary (50 / 50)
 PICK_TRIES = 80
 PREPARE_TIMEOUT = 120
@@ -339,29 +340,37 @@ def streak(user_id, now=None):
     return 0, False
 
 
-# ---- the daily line's perks: easier to catch, likelier shiny ------------------------------------------------------
-async def daily_target(user_id, species_name, now=None):
-    """True when the trainer has an open daily for this species' evolution line."""
+# ---- the mission lines' perks: easier to catch, likelier shiny, likelier to show up ----------------------------------
+def open_lines(user_id, now=None):
+    """The trainer's unfinished line missions (dailies and weekly lines; not the weekly legendary): their params."""
+    daily, weekly = current(user_id, now)
+    return [json.loads(r["params"]) for r in [*daily, *weekly] if not r["done"] and r["kind"] == "catch_line"]
+
+
+async def mission_target(user_id, species_name, now=None):
+    """True when the trainer has an unfinished daily or weekly mission for this species' evolution line."""
     try:
         from pokebot.api import get_species
-        daily, _ = current(user_id, now)
-        open_chains = {json.loads(r["params"]).get("chain") for r in daily if not r["done"] and r["kind"] == "catch_line"}
-        if not open_chains:
+        chains = {info.get("chain") for info in open_lines(user_id, now)}
+        if not chains:
             return False
         sp = await get_species(species_name)
-        return bool(sp) and sp.get("evolution_chain") in open_chains
+        return bool(sp) and sp.get("evolution_chain") in chains
     except Exception as e:
-        LOGGER.warning("Daily target check failed: %s", e)
+        LOGGER.warning("Mission target check failed: %s", e)
         return False
+
+
+daily_target = mission_target              # (the old name)
 
 
 async def mark_daily_target(user_id, poke, rng=random, now=None):
-    """A wild Pokemon of an open daily's line: flagged (MISSION_CATCH at the ball) and given MISSION_SHINY times the
-    shiny odds (the extra rolls). Returns True when it is one."""
+    """A wild Pokemon of an unfinished mission's line (daily or weekly): flagged (MISSION_CATCH at the ball) and given
+    MISSION_SHINY times the shiny odds (the extra rolls). Returns True when it is one."""
     from pokebot.config import SHINY_ODDS
-    if not poke or not await daily_target(user_id, poke.get("species") or poke.get("name"), now):
+    if not poke or not await mission_target(user_id, poke.get("species") or poke.get("name"), now):
         return False
-    poke["daily_target"] = True
+    poke["mission_target"] = True
     if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(MISSION_SHINY - 1)):
         from pokebot.api import get_pokemon_base
         base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
@@ -369,6 +378,43 @@ async def mark_daily_target(user_id, poke, rng=random, now=None):
         poke["front_sprite"] = base.get("front_shiny") or poke.get("front_sprite")
         poke["back_sprite"] = base.get("back_shiny") or poke.get("back_sprite")
     return True
+
+
+_LINE_IDS = {}
+
+
+async def line_ids(chain_url):
+    """The Pokedex numbers of every species of an evolution line."""
+    if chain_url in _LINE_IDS:
+        return _LINE_IDS[chain_url]
+    from pokebot.api import get_evolution_chain
+    chain, ids, todo = await get_evolution_chain(chain_url), set(), []
+    todo = [chain] if chain else []
+    while todo:
+        node = todo.pop()
+        url = (node.get("species") or {}).get("url") or ""
+        if url.rstrip("/").split("/")[-1].isdigit():
+            ids.add(int(url.rstrip("/").split("/")[-1]))
+        todo.extend(node.get("evolves_to") or [])
+    if ids:
+        _LINE_IDS[chain_url] = ids
+    return ids
+
+
+async def mission_spawn(user_id, pool, rng=random, now=None):
+    """Exploring: MISSION_SPAWN of the time, a species of one of the trainer's unfinished mission lines that lives on
+    this route (`pool`: the route's species) shows up instead of a random one. Returns its Pokedex number or None."""
+    try:
+        if rng.random() >= MISSION_SPAWN:
+            return None
+        pool = set(pool)
+        choices = []
+        for info in open_lines(user_id, now):
+            choices += sorted(await line_ids(info.get("chain")) & pool)
+        return rng.choice(choices) if choices else None
+    except Exception as e:
+        LOGGER.warning("Mission spawn failed: %s", e)
+        return None
 
 
 # ---- the lottery -----------------------------------------------------------------------------------------------

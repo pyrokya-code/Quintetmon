@@ -39,7 +39,7 @@ const TEXT = {
     rbAuto: "Si se acaba el tiempo, se elige un movimiento solo.", rbCheerAtk: "¡A por todas!", rbCheerDef: "¡Aguanten!", rbCheerHeal: "¡A curarse!",
     rbYou: "vos", rbThinking: "eligiendo…", rbReady: "listo", rbBackIn: "vuelve en {n} turno(s)", rbMega: "Megaevolucionar", rbTarget: "Objetivo",
     mons: "Pokémon", player: "Jugador",
-    missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas, bolas y un ítem. Las dos: otro ítem extra y un día más de racha.", msPerk: "Mientras la misión está activa, esa especie es más fácil de atrapar y tiene más chance de salir shiny.",
+    missions: "Misiones", msDaily: "Misiones diarias", msWeekly: "Misión semanal", msDailyReward: "Cada una: {coins} monedas, bolas y un ítem. Las dos: otro ítem extra y un día más de racha.", msPerk: "Mientras una misión diaria o semanal de una especie no está completa, esa especie aparece más, es más fácil de atrapar y tiene más chance de salir shiny.",
     msStreak: "Racha diaria", msStreakDays: "días seguidos", msStreakToday: "¡Hoy ya sumaste!", msStreakTodo: "Completá las dos diarias hoy para sumar.", msStreakHint: "Premios extra en los días 3 (más chance de raro), 5 (un raro seguro) y 7 (un épico seguro). Si te salteás un día, vuelve a empezar.",
     msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 3 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
     msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
@@ -125,7 +125,7 @@ const TEXT = {
     rbAuto: "If time runs out, a move is picked for you.", rbCheerAtk: "Go all-out!", rbCheerDef: "Hang tough!", rbCheerHeal: "Heal up!",
     rbYou: "you", rbThinking: "choosing…", rbReady: "ready", rbBackIn: "back in {n} turn(s)", rbMega: "Mega Evolve", rbTarget: "Target",
     mons: "Pokémon", player: "Player",
-    missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins, balls and an item. Both: one more item and one more day of streak.", msPerk: "While the mission is open, that species is easier to catch and likelier to be shiny.",
+    missions: "Missions", msDaily: "Daily missions", msWeekly: "Weekly mission", msDailyReward: "Each: {coins} coins, balls and an item. Both: one more item and one more day of streak.", msPerk: "While a daily or weekly mission for a species is unfinished, that species shows up more, is easier to catch and is likelier to be shiny.",
     msStreak: "Daily streak", msStreakDays: "days in a row", msStreakToday: "Today already counts!", msStreakTodo: "Finish both dailies today to keep it going.", msStreakHint: "Extra rewards on days 3 (better odds of a rare), 5 (a rare for sure) and 7 (an epic for sure). Miss a day and it starts over.",
     msWeeklyReward: "All of it: a ticket for Saturday's draw and 3 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
     msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
@@ -791,7 +791,7 @@ async function showMissions() {
         <div><div class="k">${t("msHolders")}</div><div class="v">${d.tickets}</div></div></div>
       <div class="${d.ticket ? "good" : "muted"}" style="margin-top:6px">${d.ticket ? t("msTicket") : t("msNoTicket")}</div>
       <div class="dim" style="font-size:12px;margin-top:4px">${t("msLast")}: ${last}</div></div>
-    <h2>${t("msWeekly")}</h2><div class="muted" style="font-size:13px;margin-bottom:8px">${t("msWeeklyReward")} · ${t("msResets")} ${relTime(d.draw_at)}</div>
+    <h2>${t("msWeekly")}</h2><div class="muted" style="font-size:13px;margin-bottom:8px">${t("msWeeklyReward")} · ${t("msResets")} ${relTime(d.draw_at)}<br>✨ ${t("msPerk")}</div>
     <div class="grid list">${d.weekly.map(card).join("")}</div>
     <h2>${t("msDaily")}</h2><div class="muted" style="font-size:13px;margin-bottom:8px">${t("msDailyReward").replace("{coins}", d.daily_reward.coins.toLocaleString())
       } · ${t("msResets")} ${relTime(d.day_ends)}<br>✨ ${t("msPerk")}</div>

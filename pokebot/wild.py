@@ -139,11 +139,12 @@ async def pick_species_id(pool, tier):
     return random.choice([i for i in pool if i not in ALL_LEGENDARY_MYTHICAL_SET] or pool)
 
 
-async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None):
+async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None):
     """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
     `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
     band is above the cap are re-rolled a few times, and if none fits the level is simply clamped. `ceiling` and `weights`
-    come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights)."""
+    come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `spawn(pool)`: an async hook that can
+    pick the species first (the trainer's mission lines, missions.mission_spawn)."""
     weights = weights or RARITY_WEIGHTS
     route = route or find_route(DEFAULT_ROUTE)
     shiny = random.randint(1, SHINY_ODDS) == 1
@@ -151,9 +152,13 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     has_legendary = any(i in ALL_LEGENDARY_MYTHICAL_SET for i in pool)
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
+    forced = await spawn(pool) if spawn else None
     for attempt in range(attempts):
-        tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
-        species_id = await pick_species_id(pool, tier)
+        if forced and attempt == 0:
+            species_id = forced
+        else:
+            tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
+            species_id = await pick_species_id(pool, tier)
         base = await get_pokemon_base(species_id)
         if not base:
             continue
