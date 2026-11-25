@@ -130,11 +130,12 @@ def refresh_gas(field):
     mons = list(((field or {}).get("active") or {}).values())
     gas = any(raw_ab(m) == "neutralizing-gas" and m["current_hp"] > 0 for m in mons)
     for m in mons:
-        m["ability_suppressed"] = gas and raw_ab(m) != "neutralizing-gas" and not cant_suppress(m.get("ability"))
+        m["ability_suppressed"] = gas and raw_ab(m) != "neutralizing-gas" and not cant_suppress(m.get("ability")) \
+            and it(m) != "ability-shield"
 
 
 def is_grounded(p):
-    if p.get("gravity"):                       # Gravity pulls everything down (set on every Pokemon while it lasts)
+    if p.get("gravity") or it(p) == "iron-ball":   # Gravity / an Iron Ball pull it down
         return True
     if p.get("magnet_rise") or p.get("telekinesis"):    # Magnet Rise / Telekinesis: floating for a few turns
         return False
@@ -569,7 +570,7 @@ def release_stale_traps(p, foe):
 
 
 def is_trapped(p, foe=None):
-    if "Ghost" in p["types"]:
+    if "Ghost" in p["types"] or it(p) == "shed-shell":        # Shed Shell: it can always switch out
         return False
     if foe is not None:
         release_stale_traps(p, foe)
@@ -722,6 +723,8 @@ def inflict_status(p, code, log, src=None):
             ate_berry(p, "lum-berry")
             p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
             log.append(f"{p['label']}'s Lum Berry cured the confusion!")
+        from pokebot.engine.more_items import status_berry
+        status_berry(p, log)                               # Persim Berry
         return
     p["status"], p["tox_count"] = code, 1
     p["status_turns"] = random.randint(1, 3) if code == "slp" else 0       # Gen 5+: 1-3 turns of sleep
@@ -731,6 +734,8 @@ def inflict_status(p, code, log, src=None):
         p["status"] = None
         p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
         log.append(f"{p['label']}'s Lum Berry cured the status!")
+    from pokebot.engine.more_items import status_berry
+    status_berry(p, log)                                   # Cheri / Chesto / Pecha / Rawst / Aspear Berry
     if src is not None and src is not p and ab(src) == "poison-puppeteer" and code in ("psn", "tox") \
             and not p.get("confused") and p["current_hp"] > 0:      # Pecharunt: its poison also confuses
         p["confused"] = random.randint(2, 5)
@@ -758,7 +763,9 @@ def try_inflict_status(att, dfn, move, log, field, serene=1):
 
 
 def change_stages(src, tgt, changes, log, field, reflected=False):
+    from pokebot.engine import more_items
     changed = False
+    ups, downs = [], []
     foe_caused = src is not tgt
     t_hab = def_ab(src, tgt) if foe_caused else ab(tgt)
     for sc in changes:
@@ -776,6 +783,8 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
             if side(field, tgt)["mist"] > 0 and ab(src) != "infiltrator":
                 log.append(f"Mist protects {tgt['label']}'s stats!")
                 continue
+            if more_items.clear_amulet(tgt, log):
+                continue
             veil = flower_veil(tgt, field, src)
             if veil:
                 log.append(f"{tgt['label']} surrounded itself with a veil of petals thanks to {veil['label']}'s Flower Veil!")
@@ -792,6 +801,7 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
             continue
         tgt["stat_stages"][stat] = new
         changed = True
+        (ups if new > cur else downs).append({"stat": stat, "change": new - cur})
         amount = abs(chg)
         sharp = "sharply " if amount == 2 else "drastically " if amount >= 3 else ""
         log.append(f"{tgt['label']}'s {label} {sharp}{'rose' if chg > 0 else 'fell'}!")
@@ -810,6 +820,7 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
                     change_stages(m, m, raises, log, field)
                 finally:
                     field["_copying"] = False
+    more_items.after_stat_change(src, tgt, ups, downs, log, field)
     if it(tgt) == "white-herb" and any(v < 0 for v in tgt["stat_stages"].values()):
         for k in tgt["stat_stages"]:
             if tgt["stat_stages"][k] < 0:
@@ -915,6 +926,8 @@ def apply_on_entry_abilities(att, dfn, log, field):
         else:
             log.append(f"{who}'s Intimidate cuts {dfn['label']}'s Attack!")
             change_stages(att, dfn, [{"stat": "atk", "change": -1}], log, field)
+            from pokebot.engine.more_items import adrenaline_orb
+            adrenaline_orb(dfn, log, field)
             if def_ab(att, dfn) == "rattled" and dfn["current_hp"] > 0:
                 change_stages(dfn, dfn, [{"stat": "spe", "change": 1}], log, field)
     elif hab == "download":
@@ -1011,7 +1024,8 @@ def _maybe_status(att, dfn, code, chance, text, log, field):
 
 
 def check_contact_abilities(att, dfn, move, log, field):
-    if not move.get("makes_contact") or move["class"] == "status" or ab(att) == "long-reach":
+    from pokebot.engine.more_items import makes_contact
+    if not makes_contact(att, move) or move["class"] == "status" or ab(att) == "long-reach":
         return
     hab, who, foe = ab(dfn), att["label"], dfn["label"]
     if att["current_hp"] <= 0:

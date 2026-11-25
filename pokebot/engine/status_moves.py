@@ -171,6 +171,8 @@ def _h_field(att, dfn, move, log, field):
     else:
         field["trick_room"] = 5
         log.append(f"{att['label']} twisted the dimensions!")
+        from pokebot.engine.more_items import room_service
+        room_service(field, log)                         # Room Service: -1 Speed
     return True
 
 
@@ -498,6 +500,11 @@ def execute_status_move(att, dfn, move, log, field):
     handler = STATUS_HANDLERS.get(move["effect"])
     if not handler:
         log.append(f"{att['label']} used {move['name']}... But it failed!")
+        return
+    from pokebot.engine.more_items import ABILITY_CHANGERS, ability_shielded
+    if move.get("slug") in ABILITY_CHANGERS and dfn is not att and ability_shielded(dfn):
+        log.append(f"{att['label']} used {move['name']}!")
+        ability_shielded(dfn, log)                     # Ability Shield: its ability can't be changed or suppressed
         return
 
     if def_ab(att, dfn) == "magic-bounce" and is_reflectable(move) and not move.get("_bounced"):

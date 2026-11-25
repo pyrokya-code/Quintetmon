@@ -30,7 +30,7 @@ from pokebot.gamedata import LEGEND_ORBS, PLATES
 
 MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
-from pokebot.movedata import SOUND_MOVES
+from pokebot.movedata import PUNCHING_MOVES, SOUND_MOVES
 
 
 def dynamic_power(move, att, dfn, field=None):
@@ -146,6 +146,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         d_types = [t for t in d_types if t != "Ghost"] or ["Normal"]
     if dfn.get("miracle_eye") and mtype == "Psychic":                  # Miracle Eye
         d_types = [t for t in d_types if t != "Dark"] or ["Normal"]
+    if it(dfn) == "ring-target" or (mtype == "Ground" and it(dfn) == "iron-ball"):
+        ignore_imm = True                                   # Ring Target / Iron Ball: no type immunity
     type_mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
     if mtype == "Stellar":                      # neutral against everything, super effective on Terastallized Pokemon
         type_mult = 2.0 if dfn.get("terastallized") else 1.0
@@ -274,6 +276,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         dm *= 1.5
     if it(dfn) == "assault-vest" and d_key == "special-defense":      # Assault Vest: +50% Sp. Def
         dm *= 1.5
+    from pokebot.engine.more_items import defense_mult
+    dm *= defense_mult(dfn, d_key)                                    # Metal Powder (Ditto)
     if d_key == "defense":
         if d_hab == "marvel-scale" and dfn["status"]:
             dm *= 1.5
@@ -310,7 +314,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         pm *= 1.5
     if a_hab == "mega-launcher" and move.get("is_pulse"):
         pm *= 1.5
-    if a_hab == "tough-claws" and move.get("makes_contact"):
+    if a_hab == "tough-claws" and move.get("makes_contact") and not (it(att) == "punching-glove" and slug in PUNCHING_MOVES):
         pm *= 1.3
     if a_hab == "reckless" and (move.get("drain", 0) < 0 or (move.get("recoil_max") and slug != "struggle")):
         pm *= 1.2
@@ -339,8 +343,10 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         pm *= 2.0
     if TYPE_BOOST_ITEMS.get(it(att)) == mtype or PLATES.get(it(att)) == mtype:
         pm *= 1.2
-    orb = LEGEND_ORBS.get(it(att))
-    if orb and normalize_name(att.get("species") or "") == orb[0] and mtype in orb[1]:     # Adamant / Lustrous / Griseous Orb
+    from pokebot.engine import more_items
+    pm *= more_items.power_mult(att, move, mtype)        # Muscle Band, Wise Glasses, Punching Glove, Soul Dew
+    orb = LEGEND_ORBS.get(more_items.orb_item(att))
+    if orb and normalize_name(att.get("species") or "").split("-")[0] == orb[0] and mtype in orb[1]:     # Adamant / Lustrous / Griseous Orb
         pm *= 1.2
     if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
         pm *= 1.5
@@ -392,6 +398,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
 
     if a_hab == "mega-sol":                                          # Mega Sol (Z-A): its moves act as in the sun
         weather = "sun"
+    if weather in ("rain", "sun") and "utility-umbrella" in (it(att), it(dfn)):
+        weather = None                                               # Utility Umbrella: no sun / rain changes
     if weather == "rain":
         dmg = int(dmg * (1.5 if mtype == "Water" else 0.5 if mtype == "Fire" else 1))
     elif weather == "sun":
@@ -506,6 +514,8 @@ def effective_speed(p, field=None):
         spe = int(spe * 1.5)
     if it(p) == "choice-scarf":
         spe = int(spe * 1.5)
+    from pokebot.engine.more_items import speed_mult
+    spe = int(spe * speed_mult(p))                       # Iron Ball (half), Quick Powder (Ditto: double)
     if hab == "slow-start" and p["turns_out"] < 5:
         spe //= 2
     if p["status"] and hab == "quick-feet":

@@ -196,6 +196,8 @@ def _reach_target(att, dfn, move, log, field):
         return False
     if not hit_check(att, dfn, move, field):
         log.append(f"{who}'s {move['name']} missed!")
+        from pokebot.engine.more_items import blunder_policy
+        blunder_policy(att, move, log, field)
         if slug in CRASH_MOVES and ab(att) != "magic-guard":
             lose_hp(att, att["max_hp"] // 2, log, f"{who} kept going and crashed!")
         return False
@@ -379,6 +381,8 @@ def use_attack(att, dfn, move, log, field):
         n_hits = move["max_hits"]
     else:
         n_hits = roll_hits(move.get("min_hits", 1), move.get("max_hits", 1))
+        from pokebot.engine.more_items import loaded_dice_hits
+        n_hits = loaded_dice_hits(att, move, n_hits)
     plain = move.get("fixed") is None and not move.get("counter")
     parental = (ab(att) == "parental-bond" and n_hits == 1 and not powers and plain
                 and not move.get("self_ko") and move.get("max_hits", 1) == 1)
@@ -395,6 +399,7 @@ def use_attack(att, dfn, move, log, field):
         if dfn["current_hp"] <= 0 or att["current_hp"] <= 0:
             break
         if powers and i > 0 and slug in THREE_HIT_POWER_INCREASE_MOVES and ab(att) != "skill-link" \
+                and it(att) != "loaded-dice" \
                 and not hit_check(att, dfn, move, field):
             reactions.append(f"{who}'s {move['name']} missed on hit #{i + 1}!")
             break
@@ -444,6 +449,9 @@ def use_attack(att, dfn, move, log, field):
             dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None     # Recycle can bring it back
         if dfn["endure"]:
             dmg = min(dmg, max(0, dfn["current_hp"] - 1))
+        else:
+            from pokebot.engine.more_items import focus_band
+            dmg = focus_band(dfn, dmg)                       # Focus Band: 10% to hang on at 1 HP
         dmg = min(dmg, dfn["current_hp"])
         hp_before = dfn["current_hp"]
         dfn["current_hp"] -= dmg
@@ -464,7 +472,9 @@ def use_attack(att, dfn, move, log, field):
         check_weakness_policy(dfn, mult, reactions, field)
         check_resist_berry_consumed(dfn, move_type_for(att, move, field), mult, reactions)
         check_balloon_pop(dfn, reactions)
-        check_berry_trigger(dfn, reactions)
+        from pokebot.engine.more_items import after_hit
+        after_hit(att, dfn, move, reactions, field)          # Kee / Maranga / Jaboca / Rowap Berries, Focus Band
+        check_berry_trigger(dfn, reactions, field)
         gulp_retaliate(att, dfn, reactions, field)
         if dfn["current_hp"] <= 0 and d_hab == "innards-out" and ab(att) != "magic-guard":
             lose_hp(att, hp_before, reactions, f"{who} was hurt by {foe}'s Innards Out!")
@@ -496,7 +506,7 @@ def use_attack(att, dfn, move, log, field):
 
     # ---- rider effects
     if reached and dfn["current_hp"] > 0 and move.get("is_trapping") and dfn["trapped_turns"] == 0:
-        dfn["trapped_turns"] = random.randint(4, 5)
+        dfn["trapped_turns"] = 7 if it(att) == "grip-claw" else random.randint(4, 5)
         dfn["trapped_move_name"] = move["name"]
         dfn["trapped_by"] = att                       # it ends when this one leaves (core.release_stale_traps)
         log.append(f"{foe} was trapped by {move['name']}!")
@@ -507,11 +517,13 @@ def use_attack(att, dfn, move, log, field):
         if def_ab(att, dfn) == "liquid-ooze":
             lose_hp(att, amount, log, f"{who} sucked up liquid ooze!")
         else:
-            heal_hp(att, amount, log, f"{who} drained energy from {foe}!")
+            heal_hp(att, int(amount * (1.3 if it(att) == "big-root" else 1)), log, f"{who} drained energy from {foe}!")
     elif drain < 0 and ab(att) not in ("rock-head", "magic-guard"):
         lose_hp(att, max(1, total * abs(drain) // 100), log, f"{who} is damaged by recoil!")
     if move.get("recoil_max") and ab(att) != "magic-guard":
         lose_hp(att, max(1, int(att["max_hp"] * move["recoil_max"])), log, f"{who} is damaged by recoil!")
+    from pokebot.engine.more_items import after_attack
+    after_attack(att, dfn, move, total if reached else 0, log, field)      # Shell Bell, Throat Spray
     if it(att) == "life-orb" and total > 0 and ab(att) != "magic-guard":
         lose_hp(att, max(1, att["max_hp"] // 10), log, f"{who} is hurt by its Life Orb!")
 
@@ -532,7 +544,7 @@ def use_attack(att, dfn, move, log, field):
     sheer = ab(att) == "sheer-force" and has_secondary(move)
     if not sheer:
         serene = 2 if ab(att) == "serene-grace" else 1
-        shield = def_ab(att, dfn) == "shield-dust"
+        shield = def_ab(att, dfn) == "shield-dust" or it(dfn) == "covert-cloak"     # Covert Cloak: the same
         if att["current_hp"] > 0:
             apply_stat_changes(att, dfn, move, log, field, reached, serene, shield)
         if reached and not shield and dfn["current_hp"] > 0:

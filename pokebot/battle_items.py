@@ -96,7 +96,8 @@ del _slug, _d
 
 
 def check_rocky_helmet(att, dfn, move, log, field):
-    if move.get("makes_contact") and it(dfn) == "rocky-helmet" and ab(att) != "magic-guard" and att["current_hp"] > 0:
+    from pokebot.engine.more_items import makes_contact
+    if makes_contact(att, move) and it(dfn) == "rocky-helmet" and ab(att) != "magic-guard" and att["current_hp"] > 0:
         lose_hp(att, max(1, att["max_hp"] // 6), log, f"{att['label']} was hurt by {dfn['label']}'s Rocky Helmet!")
 
 

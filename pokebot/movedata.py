@@ -425,6 +425,9 @@ def spend_pp(p, move):
     if move.get("slug") == "struggle":
         return
     p["pp"][move["slug"]] = max(0, pp_left(p, move) - 1)
+    if p["pp"][move["slug"]] == 0:
+        from pokebot.engine.more_items import leppa
+        leppa(p, move)                                     # Leppa Berry: 10 PP back
 
 
 # Celebrate: the "does nothing" move. PokeAPI has no effect data for it, so the engine gets a hand-made entry.
