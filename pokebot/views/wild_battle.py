@@ -808,7 +808,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 from pokebot.missions import mark_daily_target, mission_spawn
                 uid = ctx.author.id
                 opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges), weights=rarity_weights(badges),
-                                          spawn=lambda pool: mission_spawn(uid, pool))    # mission lines show up more
+                                          spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
+                                          party=party_pokes)                          # Synchronize, Cute Charm
                 await mark_daily_target(uid, opp)          # a mission's line: easier to catch, likelier shiny
             if not opp:
                 raise RuntimeError("could not generate opponent")

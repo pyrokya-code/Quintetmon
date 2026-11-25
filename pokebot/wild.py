@@ -28,7 +28,7 @@ from pokebot.config import (
     WILD_MAX_LEVEL,
     WILD_MIN_LEVEL,
 )
-from pokebot.gamedata import ALL_TYPE_NAMES
+from pokebot.gamedata import ALL_TYPE_NAMES, GENDER_FEMALE, GENDER_MALE
 
 
 def wild_level_range(chain, species_name, bst, ceiling=WILD_MAX_LEVEL):
@@ -139,12 +139,29 @@ async def pick_species_id(pool, tier):
     return random.choice([i for i in pool if i not in ALL_LEGENDARY_MYTHICAL_SET] or pool)
 
 
-async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None):
+SYNCHRONIZE_CHANCE = 0.5      # Synchronize in the party: the wild Pokemon gets its nature
+CUTE_CHARM_CHANCE = 2 / 3     # Cute Charm in the party: the wild Pokemon is the other gender (when the species can be)
+
+
+def party_ability(party, slug):
+    """The first party Pokemon with this ability (its own, not one changed in a battle), or None."""
+    from pokebot.engine.core import raw_ab
+    return next((m for m in party or () if raw_ab({"ability": m.get("original_ability") or m.get("ability")}) == slug), None)
+
+
+async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None, party=None):
     """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
     `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
     band is above the cap are re-rolled a few times, and if none fits the level is simply clamped. `ceiling` and `weights`
     come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `spawn(pool)`: an async hook that can
-    pick the species first (the trainer's mission lines, missions.mission_spawn)."""
+    pick the species first (the trainer's mission lines, missions.mission_spawn). `party`: the trainer's Pokemon, for
+    the overworld abilities (Synchronize: the nature, SYNCHRONIZE_CHANCE; Cute Charm: the other gender, CUTE_CHARM_CHANCE).
+    Each works once, however many party Pokemon have it."""
+    sync = party_ability(party, "synchronize")
+    nature = sync["nature"] if sync and random.random() < SYNCHRONIZE_CHANCE else None
+    charm = party_ability(party, "cute-charm")
+    charm_gender = {GENDER_MALE: GENDER_FEMALE, GENDER_FEMALE: GENDER_MALE}.get((charm or {}).get("gender"))
+    charm_hit = charm_gender is not None and random.random() < CUTE_CHARM_CHANCE
     weights = weights or RARITY_WEIGHTS
     route = route or find_route(DEFAULT_ROUTE)
     shiny = random.randint(1, SHINY_ODDS) == 1
@@ -174,7 +191,11 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
                 hi = max(1, min(hi, max_level))
                 lo = min(lo, hi)
             level = random.randint(lo, hi)
-        poke = await build_pokemon(species_id, level=level, shiny=shiny, wild=True)
+        gender = None
+        if charm_hit:
+            gr = ((await get_species(base["species"])) or {}).get("gender_rate", -1)
+            gender = charm_gender if 0 < gr < 8 else None          # both genders possible: Cute Charm decides
+        poke = await build_pokemon(species_id, level=level, shiny=shiny, wild=True, nature=nature, gender=gender)
         wanted = {t.lower() for t in route.get("types") or []}
         if poke and wanted and not wanted & {t.lower() for t in poke["types"]}:
             LOGGER.warning("Route %s rolled %s (%s): wrong type, re-rolling", route.get("key"), poke["name"], poke["types"])
