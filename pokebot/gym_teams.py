@@ -1044,7 +1044,67 @@ Timid Nature
 - Moonblast
 - Freeze-Dry
 """,
-        "rematch": "",
+        # the developer's team
+        "rematch": """
+Fox (Ninetales-Alola) @ Light Clay
+Ability: Snow Warning
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Aurora Veil
+- Freeze-Dry
+- Encore
+- Moonblast
+
+Tiger (Chien-Pao) @ Heavy-Duty Boots
+Ability: Sword of Ruin
+Tera Type: Ice
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Swords Dance
+- Ice Spinner
+- Ice Shard
+- Crunch
+
+Dragon (Kyurem-Black) @ Dragonium Z
+Ability: Teravolt
+Shiny: Yes
+Tera Type: Ice
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Dragon Dance
+- Fusion Bolt
+- Icicle Spear
+- Outrage
+
+Kaiju (Baxcalibur) @ Heavy-Duty Boots
+Ability: Thermal Exchange
+Tera Type: Ice
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Dragon Dance
+- Glaive Rush
+- Icicle Crash
+- Earthquake
+
+Glacier (Avalugg) @ Heavy-Duty Boots
+Ability: Sturdy
+EVs: 252 HP / 4 Def / 252 SpD
+Calm Nature
+- Rapid Spin
+- Recover
+- Iron Defense
+- Body Press
+
+Penguin (Iron Bundle) @ Choice Scarf
+Ability: Quark Drive
+EVs: 4 HP / 252 SpA / 252 Spe
+Timid Nature
+- Flip Turn
+- Freeze-Dry
+- Ice Beam
+- Hydro Pump
+""",
     },
     "bruno": {
         "team": """
@@ -1102,7 +1162,68 @@ Impish Nature
 - Heavy Slam
 - Roar
 """,
-        "rematch": "",
+        # the developer's team
+        "rematch": """
+Moolerb (Breloom) @ Focus Sash
+Ability: Technician
+Tera Type: Fighting
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Spore
+- Mach Punch
+- Bullet Seed
+- Gunk Shot
+
+Atnezamaz (Zamazenta-Crowned) @ Rusted Shield
+Ability: Dauntless Shield
+EVs: 252 HP / 4 SpD / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Body Press
+- Iron Defense
+- Rest
+- Sleep Talk
+
+Asomorehp (Pheromosa) @ Expert Belt
+Ability: Beast Boost
+Tera Type: Fighting
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Close Combat
+- U-turn
+- Triple Axel
+- Poison Jab
+
+Nekizalb (Blaziken-Mega) @ Blazikenite
+Ability: Speed Boost
+Tera Type: Fighting
+EVs: 252 Atk / 4 SpD / 252 Spe
+Adamant Nature
+- Swords Dance
+- Protect
+- Close Combat
+- Blaze Kick
+
+Lavauqauq (Quaquaval) @ Choice Scarf
+Ability: Moxie
+Tera Type: Fighting
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Aqua Step
+- Close Combat
+- U-turn
+- Aqua Jet
+
+O-ommok (Kommo-o) @ Kommonium Z
+Ability: Soundproof
+Tera Type: Fighting
+EVs: 4 Atk / 252 SpA / 252 Spe
+Naive Nature
+- Clanging Scales
+- Taunt
+- Flamethrower
+- Drain Punch
+""",
     },
     "agatha": {
         "team": """
