@@ -115,6 +115,16 @@ def holds_z_crystal(poke):
     return held_crystal(poke) is not None
 
 
+def crystal_type(poke):
+    """The type of the Z-Crystal `poke` holds (Firium Z: Fire; a signature crystal: its Z-Move's type), or None."""
+    item = held_crystal(poke)
+    if item in TYPE_CRYSTALS:
+        return TYPE_CRYSTALS[item][0]
+    if item in SIGNATURE_Z:
+        return SIGNATURE_Z[item][3]
+    return None
+
+
 def _species_ok(poke, species):
     forms = poke.get("forms") or {}
     names = {poke.get("species") or "", normalize_name(poke.get("name") or ""),

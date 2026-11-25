@@ -154,6 +154,18 @@ random.seed(5); full = calc_damage(a, d, cc, False, {**f})[0]
 assert full >= int(plain * 0.7)                                                     # x0.75 (and Tera STAB)
 a.update(tera_type="Water")
 random.seed(5); assert calc_damage(a, d, cc, False, f)[0] < full
+# a Mega Evolved Pokemon counts as Terastallized into its own types, a Z-Crystal holder into the crystal's type
+from pokebot.engine.damage import shield_mult
+mega = {"mega_done": True, "form": "mega", "types": ["Fighting", "Steel"]}
+assert shield_mult(mega, "Fighting") == 0.75 and shield_mult(mega, "Steel") == 0.75 and shield_mult(mega, "Fire") == 0.35
+assert shield_mult({"types": ["Fighting"]}, "Fighting") == 0.20
+crystal = {"types": ["Electric"], "held_item": "fightinium-z"}
+assert shield_mult(crystal, "Fighting") == 0.75 and shield_mult(crystal, "Electric") == 0.35
+a.update(terastallized=False, tera_type="Water", held_item="fightinium-z")
+zcc = dict(cc, z_base=cc, name="All-Out Pummeling")
+random.seed(5); z_dmg = calc_damage(a, d, zcc, False, f)[0]
+assert z_dmg < plain * 0.9                                                         # a Z-Move is cut like any move
+a["held_item"] = None
 print("shield damage ok")
 
 # the shield goes up at half HP (4 stars) with the extra action at 75%, blocks status moves, breaks and stuns the boss
@@ -178,6 +190,7 @@ assert any("can't move this turn" in l for l in lines) and not any(l.startswith(
 print("shield ok")
 
 # ---- the Tera Orb, cheers ---------------------------------------------------------------------------------------------
+g.tera_used.discard(1)
 g.charges[1], g.charges[2] = 3, 0
 assert g.can_tera(1)
 for s in c.seats:
@@ -188,7 +201,7 @@ c.play_turn(now=8000)
 assert g.cheers[1] == 2 and all(s.mon["stat_stages"]["atk"] >= 1 for s in c.seats if s.alive)
 c.choose(1, "tackle", tera=True); c.choose(2, "tackle")
 c.play_turn(now=9000)
-assert c.seats[0].mon["terastallized"] and 1 in g.tera_used
+assert c.seats[0].mon["terastallized"] and 1 in g.tera_used and g.charges[1] < 3            # the orb is spent (refilling)
 print("orb and cheers ok")
 
 # Leech Seed on the boss feeds the teammate who planted it
@@ -285,6 +298,9 @@ except R.RaidError:
     pass
 R.advance(1)                                                                         # the leader moves on
 assert g.state == "ready" and g.floor == 1
+assert 1 in g.tera_used
+run(g.open_floor(now=30000))
+assert not g.tera_used and not g.cheers                                                # a new floor: a new orb, new cheers
 # the final floor: always caught, PERFECT_IVS[4] = 3 IVs at 31
 g.floor, g.state, g.thrown = 3, "cleared", {}
 class Unlucky(Lucky):
