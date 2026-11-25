@@ -1590,6 +1590,10 @@ function battleLogHtml(s) {
 // Returns a promise that settles once the turn has played (right away when there is nothing to play), so what comes
 // after it (the catch prompt, the next battle) waits for the animation instead of spoiling it.
 let animSeen = null, animTimer = null, animDone = null, animLater = [];
+// a turn is playing: a new screen state waits for it (redrawing now would show the end of the turn - the next
+// Pokemon's sprite and HP - while the turn's sounds and lines still play); the latest one is drawn when it ends
+let animBusy = false, pendingPlay = null, animStarted = 0;
+const ANIM_HOLD_MAX = 30000;                                // never hold a screen longer than this (a stuck playback)
 // sprites are downloaded BEFORE a turn plays, so a Pokemon coming in (or Mega Evolving) never shows the previous
 // picture while its own is still loading; a slow connection waits at most PRELOAD_MAX, then the turn plays anyway
 const PRELOAD_MAX = 3000;
@@ -1632,7 +1636,12 @@ function playScene(root, msg) {
   clearTimeout(animTimer);
   stopLater();                                           // whatever an earlier playback still had pending
   let resolveDone;
-  animDone = new Promise((r) => (resolveDone = r));
+  animBusy = true; animStarted = Date.now();
+  animDone = new Promise((r) => (resolveDone = () => {
+    animBusy = false;
+    r();
+    if (pendingPlay) { const next = pendingPlay; pendingPlay = null; setTimeout(() => renderPlay(next), 0); }
+  }));
   const steps = s.anim.steps, box = sceneEl.querySelector(".bmsg");
   const withMons = steps.some((st) => st.mon);
   const lastTurn = logEl && logEl.querySelector(`.lturn[data-turn="${s.log.length - 1}"]`);
@@ -1839,6 +1848,8 @@ const NEXT_DELAY = 1000;                     // the pause between battles while 
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
 function renderPlay(st) {
+  if (animBusy && st && Date.now() - animStarted < ANIM_HOLD_MAX) { pendingPlay = st; return; }   // see animBusy
+  animBusy = false; pendingPlay = null;
   cancelNext();
   if (st.notes && st.notes.length) toast(st.notes);
   if (!["training", "versus"].includes(state.tab)) state.tab = "fight";      // battles show in the tab they were started from

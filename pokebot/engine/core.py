@@ -24,6 +24,7 @@ from pokebot.gamedata import (
 )
 from pokebot.custom.registry import ABILITIES as CUSTOM_ABILITIES, MEGA_LABELS, run_ability_hook
 from pokebot.engine.ability_flags import cant_suppress, no_skill_swap, no_trace
+from pokebot.move_flags import FLAG_HEAL
 from pokebot.items import item_name
 from pokebot.movedata import SOUND_MOVES, WIND_MOVES, make_move, max_pp
 
@@ -39,6 +40,9 @@ ATE_ABILITIES = {"pixilate": "Fairy", "aerilate": "Flying", "refrigerate": "Ice"
 
 
 MOLD_BREAKERS = {"mold-breaker", "teravolt", "turboblaze"}
+ANNOUNCED_ON_ENTRY = MOLD_BREAKERS | {"pressure", "dark-aura", "fairy-aura", "aura-break", "frisk", "forewarn",
+                                     "anticipation", "unnerve", "as-one-glastrier", "as-one-spectrier", "cloud-nine",
+                                     "air-lock", "neutralizing-gas", "intimidate", "trace", "download", "comatose"}
 
 
 STAGE_BLOCKERS = {"clear-body", "white-smoke", "full-metal-body"}
@@ -166,12 +170,35 @@ def lose_hp(p, amount, log, text=None):
     return amount
 
 
+UNNERVE = ("unnerve", "as-one-glastrier", "as-one-spectrier")
+
+
+def berry_effect(p, berry, log):
+    """What eating a Berry does (Cud Chew, Bug Bite / Pluck): Sitrus / Oran heal, Lum cures; a resist Berry does
+    nothing outside a hit."""
+    if berry in ("sitrus-berry", "oran-berry"):
+        amount = 10 if berry == "oran-berry" else max(1, p["max_hp"] // 4)
+        heal_hp(p, amount * (2 if ab(p) == "ripen" else 1), log, f"{p['label']} restored HP!")
+    elif berry == "lum-berry" and (p["status"] or p["confused"]):
+        p["status"], p["confused"] = None, 0
+        log.append(f"{p['label']} was cured!")
+
+
+def ate_berry(p, slug):
+    """A Berry was eaten: Cud Chew eats it again at the end of the next turn."""
+    if ab(p) == "cud-chew" and not p.get("cud_chew"):
+        p["cud_chew"] = {"berry": slug, "turns": 2}
+
+
 def announce_faints(log, *mons):
     """ "X fainted!" right after whatever knocked it out (a hit, the end of the turn, hazards), once per faint."""
     for p in mons:
         if p is not None and p["current_hp"] <= 0 and not p.get("faint_logged"):
             p["faint_logged"] = True
             log.append(f"{p['label']} fainted!")
+            for q in mons:                             # Soul-Heart: +1 Sp. Atk whenever another Pokemon faints
+                if q is not None and q is not p and q["current_hp"] > 0 and ab(q) == "soul-heart":
+                    change_stages(q, q, [{"stat": "spa", "change": 1}], log, {})
 
 
 def heal_hp(p, amount, log, text=None):
@@ -197,7 +224,7 @@ def fresh_volatile():
             "chosen_move": None, "salt_cure": False, "rampage": None, "glaive_rush": False,
             "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False,
             "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False,
-            "choice_lock": None, "gastro_acid": False, "magnet_rise": 0, "telekinesis": 0, "heal_block": 0,
+            "choice_lock": None, "gastro_acid": False, "magnet_rise": 0, "telekinesis": 0, "heal_block": 0, "throat_chop": 0,
             "embargo": 0, "destiny_bond": False, "stockpile": 0, "lock_on": False, "laser_focus": 0,
             "nightmare": False, "identified": False, "miracle_eye": False, "imprison": False, "grudge": False,
             "octolock": False, "powder": False, "magic_coat": False, "snatch": False, "electrified": False,
@@ -294,6 +321,11 @@ def check_forms(p, field, log):
     elif hab == "shields-down" and "core" in forms:
         if frac <= 0.5 and cur != "core":
             change_form(p, "core", log, f"{who}'s shields were shattered!")
+    elif hab == "power-construct" and "complete" in forms and frac <= 0.5 and cur != "complete":
+        old_max, hp = p["max_hp"], p["current_hp"]
+        change_form(p, "complete", permanent=True)
+        p["current_hp"] = min(p["max_hp"], hp + max(0, p["max_hp"] - old_max))     # the new HP comes on top
+        log.append(f"You sense the presence of many! {who} transformed into its Complete Forme!")
     elif hab == "forecast":
         key = {"sun": "sunny", "rain": "rainy", "snow": "snowy"}.get(wx(field), "base")
         if key in forms and cur != key:
@@ -532,6 +564,7 @@ def has_secondary(m):
     if m["class"] == "status":
         return False
     return bool((m.get("status_effect") and m.get("effect_chance")) or m.get("flinch_chance")
+                or m.get("slug") in ("psychic-noise", "throat-chop")
                 or (m.get("stat_changes") and (m.get("stat_target") == "target" or m.get("stat_chance", 100) < 100)))
 
 
@@ -576,7 +609,7 @@ def move_priority(p, move, field=None):
         pr += 1
     elif hab == "gale-wings" and move["type"] == "Flying" and p["current_hp"] == p["max_hp"]:
         pr += 1
-    elif hab == "triage" and (move.get("effect") == "heal" or move.get("drain", 0) > 0):
+    elif hab == "triage" and (move.get("slug") in FLAG_HEAL or move.get("effect") == "heal" or move.get("drain", 0) > 0):
         pr += 3
     return pr
 
@@ -642,15 +675,17 @@ def inflict_status(p, code, log, src=None):
     if code == "conf":
         p["confused"] = random.randint(2, 5)
         log.append(f"{p['label']} became confused!")
-        if it(p) == "lum-berry":
+        if it(p) == "lum-berry" and not p.get("unnerved"):
             p["confused"] = 0
+            ate_berry(p, "lum-berry")
             p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
             log.append(f"{p['label']}'s Lum Berry cured the confusion!")
         return
     p["status"], p["tox_count"] = code, 1
     p["status_turns"] = random.randint(1, 3) if code == "slp" else 0       # Gen 5+: 1-3 turns of sleep
     log.append(f"{p['label']} was {STATUS_TEXT[code]}")
-    if it(p) == "lum-berry":
+    if it(p) == "lum-berry" and not p.get("unnerved"):
+        ate_berry(p, "lum-berry")
         p["status"] = None
         p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
         log.append(f"{p['label']}'s Lum Berry cured the status!")
@@ -700,7 +735,8 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
                 log.append(f"Mist protects {tgt['label']}'s stats!")
                 continue
             if t_hab in STAGE_BLOCKERS or (t_hab == "hyper-cutter" and stat == "atk") \
-                    or (t_hab == "keen-eye" and stat == "acc") or (t_hab == "big-pecks" and stat == "def"):
+                    or (t_hab in ("keen-eye", "illuminate", "minds-eye") and stat == "acc") \
+                    or (t_hab == "big-pecks" and stat == "def"):
                 log.append(f"{tgt['label']}'s {tgt['ability']} prevents its {label} from being lowered!")
                 continue
         cur = tgt["stat_stages"][stat]
@@ -718,6 +754,16 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
                 change_stages(tgt, tgt, [{"stat": "atk", "change": 2}], log, field)
             elif ab(tgt) == "competitive":
                 change_stages(tgt, tgt, [{"stat": "spa", "change": 2}], log, field)
+    raises = [sc for sc in changes if sc["change"] > 0]
+    if changed and raises and field and not field.get("_copying"):
+        for m in active_mons(field):                   # Opportunist: the foe copies the stat raises
+            if m is not tgt and m.get("side") != tgt.get("side") and m["current_hp"] > 0 and ab(m) == "opportunist":
+                field["_copying"] = True
+                try:
+                    log.append(f"{m['label']}'s Opportunist copied the stat boosts!")
+                    change_stages(m, m, raises, log, field)
+                finally:
+                    field["_copying"] = False
     if it(tgt) == "white-herb" and any(v < 0 for v in tgt["stat_stages"].values()):
         for k in tgt["stat_stages"]:
             if tgt["stat_stages"][k] < 0:
@@ -803,6 +849,13 @@ def apply_on_entry_abilities(att, dfn, log, field):
         att["substitute"] = sub_hp
         log.append(f"{att['label']} is protected by the decoy!")
     refresh_gas(field)
+    if att.get("hero_ready") and "hero" in (att.get("forms") or {}) and att.get("form") != "hero":
+        att["hero_ready"] = False
+        change_form(att, "hero", log, f"{att['label']} underwent a heroic transformation!", permanent=True)
+    for foe_mon in (dfn,):                             # Unnerve / As One: the foe can't eat Berries while it's out
+        if foe_mon is not None and ab(att) in UNNERVE:
+            foe_mon["unnerved"] = True
+            log.append(f"{foe_mon['label']}'s team is too nervous to eat Berries!")
     hab, who = ab(att), att["label"]
     used = att.setdefault("used_once", set())
     if raw_ab(att) == "neutralizing-gas":
@@ -823,6 +876,7 @@ def apply_on_entry_abilities(att, dfn, log, field):
         change_stages(att, att, [{"stat": stat, "change": 1}], log, field)
     elif hab == "trace" and ab(dfn) and not no_trace(dfn.get("ability")):
         att["ability"] = dfn["ability"]
+        att["ability_revealed"] = dfn["ability_revealed"] = True
         log.append(f"{who} traced {dfn['label']}'s {dfn['ability']}!")
         apply_on_entry_abilities(att, dfn, log, field)
     elif hab == "imposter":
@@ -874,12 +928,15 @@ def apply_on_entry_abilities(att, dfn, log, field):
             log.append(f"{who}'s Forewarn alerted it to {best['name']}!")
     elif hab == "frisk" and it(dfn):
         log.append(f"{who} frisked {dfn['label']} and found its {item_name(it(dfn))}!")
+        dfn["item_revealed"] = dfn.get("held_item")          # Frisk shows the foe's item
     elif hab == "pressure":
         log.append(f"{who} is exerting its Pressure!")
     elif hab in MOLD_BREAKERS:
         log.append(f"{who} breaks the mold!")
     elif hab in ("dark-aura", "fairy-aura", "aura-break"):
         log.append(f"{who}'s {att['ability']} is radiating!")
+    if hab in ANNOUNCED_ON_ENTRY:                         # these show themselves when the Pokemon comes in
+        att["ability_revealed"] = True
     if hab in CUSTOM_ABILITIES:
         run_ability_hook("on_entry", hab, att, dfn, log, field)
     update_forecast(att, field)
@@ -891,6 +948,8 @@ def apply_on_entry_abilities(att, dfn, log, field):
 
 def on_switch_out(p):
     hab = ab(p)
+    if hab == "zero-to-hero" and p.get("form", "base") != "hero":
+        p["hero_ready"] = True                         # Palafin: Hero Form the next time it comes in
     if hab == "natural-cure":
         p["status"] = None
     elif hab == "regenerator" and p["current_hp"] > 0:
@@ -927,9 +986,11 @@ def check_contact_abilities(att, dfn, move, log, field):
         change_stages(dfn, att, [{"stat": "spe", "change": -1}], log, field)
     elif hab in ("mummy", "lingering-aroma") and ab(att) != hab and not cant_suppress(att.get("ability")):
         att["ability"] = dfn["ability"]
+        att["ability_revealed"] = dfn["ability_revealed"] = True
         log.append(f"{who}'s ability became {dfn['ability']}!")
     elif hab == "wandering-spirit" and ab(att) and not no_skill_swap(att.get("ability")):
         att["ability"], dfn["ability"] = dfn["ability"], att["ability"]
+        att["ability_revealed"] = dfn["ability_revealed"] = True
         log.append(f"{foe} swapped abilities with {who} through Wandering Spirit!")
     elif hab == "perish-body" and att["perish"] == 0 and dfn["perish"] == 0:
         att["perish"] = dfn["perish"] = 4
@@ -1021,6 +1082,9 @@ def on_ko(att, dfn, log, field):
         change_stages(att, att, [{"stat": "atk", "change": 1}], log, field)
     elif hab in ("grim-neigh", "as-one-spectrier"):
         change_stages(att, att, [{"stat": "spa", "change": 1}], log, field)
+    elif hab == "battle-bond" and not att.get("battle_bond_used"):     # Gen 9: +1 Atk / Sp. Atk / Speed, once
+        att["battle_bond_used"] = True
+        change_stages(att, att, [{"stat": s_, "change": 1} for s_ in ("atk", "spa", "spe")], log, field)
     elif hab == "beast-boost":
         st = {"atk": att["attack"], "def": att["defense"], "spa": att["special-attack"],
               "spd": att["special-defense"], "spe": att["speed"]}

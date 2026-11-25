@@ -6,6 +6,7 @@ import random
 
 from pokebot.engine.core import (
     FLEE_EVENTS,
+    UNNERVE,
     announce_faints,
     FORCE_EVENT,
     PIVOT_EVENT,
@@ -33,6 +34,7 @@ from pokebot.engine.execution import hit_damage
 from pokebot.engine.restrictions import check_berry_trigger, locked_move
 from pokebot.engine.status_moves import execute_move, note_faints
 from pokebot.gamedata import SIDE_TIMERS, STAGE_KEYS, WEATHER_END
+from pokebot.items import item_name
 
 
 # ---- the end of the turn ------------------------------------------------------------------------------------
@@ -192,6 +194,7 @@ def _eot_timers(p, foe, log, field):
                 log.append(f"{who}'s {label} wore off.")
     for key, text in (("magnet_rise", "{}'s electromagnetism wore off!"), ("telekinesis", "{} was freed from the telekinesis!"),
                       ("heal_block", "{}'s Heal Block wore off!"), ("embargo", "{} can use items again!"),
+                      ("throat_chop", None),
                       ("laser_focus", None)):
         if p.get(key):
             p[key] -= 1
@@ -214,6 +217,23 @@ def _eot_perish(p, foe, log, field):
             p["current_hp"] = 0
 
 
+def reeat_berry(p, berry, log):
+    """Cud Chew: the Berry's effect once more (core.berry_effect)."""
+    from pokebot.engine.core import berry_effect
+    berry_effect(p, berry, log)
+
+
+MIMICRY_TYPES = {"electric": "Electric", "grassy": "Grass", "misty": "Fairy", "psychic": "Psychic"}
+
+
+def mimicry(p, field):
+    """Mimicry: the Pokemon is the terrain's type while there is one (not while Terastallized)."""
+    if ab(p) != "mimicry" or p.get("terastallized") or p["current_hp"] <= 0:
+        return
+    want = MIMICRY_TYPES.get((field or {}).get("terrain"))
+    p["types"] = [want] if want else list(p.get("base_types") or p["types"])
+
+
 def _eot_abilities(p, foe, log, field):
     hab, who = ab(p), p["label"]
     if hab == "speed-boost":
@@ -230,6 +250,18 @@ def _eot_abilities(p, foe, log, field):
         downs = [s_ for s_ in pool if s_ != up and p["stat_stages"][s_] > -6]
         if downs:
             change_stages(p, p, [{"stat": random.choice(downs), "change": -1}], log, field)
+    elif hab == "harvest" and not p.get("held_item") and str(p.get("consumed_item") or "").endswith("-berry") \
+            and (wx(field) == "sun" or random.random() < 0.5):
+        p["held_item"], p["consumed_item"] = p["consumed_item"], None
+        log.append(f"{who} harvested one {item_name(p['held_item'])}!")
+        check_berry_trigger(p, log)
+    elif hab == "cud-chew" and p.get("cud_chew"):
+        p["cud_chew"]["turns"] -= 1
+        if p["cud_chew"]["turns"] <= 0:
+            berry = p.pop("cud_chew")["berry"]
+            log.append(f"{who} chewed its {item_name(berry)} again!")
+            reeat_berry(p, berry, log)
+            p["cud_chew"] = None
     elif hab == "hunger-switch" and "hangry" in (p.get("forms") or {}):
         nxt = "base" if p.get("form") == "hangry" else "hangry"
         change_form(p, nxt, log, f"{who} switched to {'Full Belly' if nxt == 'base' else 'Hangry'} Mode!")
@@ -378,6 +410,9 @@ def begin_turn(player, opp, field):
     field["events"].clear()
     field["turn_open"], field["pending_move"] = False, None
     field["ally_fainted_prev"], field["ally_fainted"] = field["ally_fainted"], {"player": False, "opp": False}
+    for p, o in ((player, opp), (opp, player)):
+        p["unnerved"] = ab(o) in UNNERVE and o["current_hp"] > 0          # Unnerve / As One: no Berries
+        mimicry(p, field)
     for p in (player, opp):
         p["dmg_taken"] = {"physical": 0, "special": 0}
         if not p["used_protect"]:

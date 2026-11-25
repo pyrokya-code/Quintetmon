@@ -1,0 +1,172 @@
+"""The night audit against Pokemon Showdown's Gen 9 data: move flags (contact, sound, wind...) and the moves PokeAPI
+gets wrong (movedata.MOVE_FIXES); Heal Block (no healing moves, Rest included; Psychic Noise's 2 turns), Throat Chop;
+abilities that were missing: Unnerve / As One, Harvest, Cud Chew, Opportunist, Soul-Heart, Battle Bond, Illuminate,
+Mimicry, Power Construct, Zero to Hero; Telepathy between raid teammates."""
+import asyncio, random
+from fakes import *  # noqa: F401,F403
+from pokebot.database import init_db
+init_db()
+from pokebot.api import is_contact_move, parse_move
+from pokebot.builder import build_pokemon
+from pokebot.engine.ai import new_field
+from pokebot.engine.core import announce_faints, change_stages, check_forms, on_ko, on_switch_out, apply_on_entry_abilities
+from pokebot.engine.execution import use_attack
+from pokebot.engine.restrictions import check_berry_trigger, usable_moves, move_blocker
+from pokebot.engine.status_moves import execute_move
+from pokebot.engine import turn as T
+from pokebot.movedata import SOUND_MOVES, WIND_MOVES, PUNCHING_MOVES, BULLET_MOVES, SLICING_MOVES, make_move
+
+def run(c): return asyncio.new_event_loop().run_until_complete(c)
+def mon(name="pikachu", **kw):
+    p = run(build_pokemon(name, level=50, **kw)); return p
+
+# ---- move flags from Showdown; the moves PokeAPI gets wrong ----
+assert "heal-bell" in SOUND_MOVES and "tailwind" in WIND_MOVES and "whirlwind" in WIND_MOVES and "razor-wind" not in WIND_MOVES
+assert "dizzy-punch" in PUNCHING_MOVES and "rock-blast" in BULLET_MOVES and "aerial-ace" in SLICING_MOVES
+assert not is_contact_move("fusion-bolt", "physical") and is_contact_move("triple-dive", "physical")
+assert not is_contact_move("glacial-lance", "physical") and is_contact_move("tackle", "physical")
+def raw(name, cls="physical", power=80):
+    return {"name": name, "damage_class": {"name": cls}, "power": power, "accuracy": 100, "priority": 0, "pp": 10,
+            "type": {"name": "normal"}, "target": {"name": "selected-pokemon"}, "effect_chance": None,
+            "meta": {"category": {"name": "damage"}}, "stat_changes": []}
+assert parse_move(raw("wave-crash"))["drain"] == -33
+assert parse_move(raw("twin-beam", "special"))["max_hits"] == 2 and parse_move(raw("triple-dive"))["max_hits"] == 3
+m = parse_move(raw("triple-arrows"))
+assert m["flinch_chance"] == 30 and m["crit_rate"] == 1 and m["stat_changes"] == [{"stat": "def", "change": -1}]
+assert parse_move(raw("barb-barrage"))["status_effect"] == "psn" and parse_move(raw("bitter-blade"))["drain"] == 50
+print("moves ok")
+
+# ---- Heal Block: no healing moves (Rest too); Psychic Noise 2 turns; Throat Chop: no sound moves ----
+a, d = mon(), mon("hariyama"); f = new_field([a], d)
+recover = make_move(slug="recover", name="Recover", **{"class": "status"}, power=None, effect="heal", arg=0.5, target="user")
+rest = make_move(slug="rest", name="Rest", **{"class": "status"}, power=None, effect="rest", target="user")
+a["moves"] = [recover, rest, make_move(slug="tackle", name="Tackle", power=40)]
+a["heal_block"], a["current_hp"] = 3, 10
+assert [m["slug"] for m in usable_moves(a)] == ["tackle"]
+log = []; execute_move(a, d, rest, log, f)
+assert a["current_hp"] == 10 and a["status"] is None, log
+assert move_blocker(a, recover) == "heal_blocked"
+noise = make_move(slug="psychic-noise", name="Psychic Noise", power=75, type="Psychic", **{"class": "special"})
+a["heal_block"] = 0; d["heal_block"] = 0
+random.seed(1); use_attack(a, d, noise, [], f)
+assert d["heal_block"] == 2
+chop = make_move(slug="throat-chop", name="Throat Chop", power=80, type="Dark")
+random.seed(1); use_attack(a, d, chop, [], f)
+assert d["throat_chop"] == 2 and move_blocker(d, make_move(slug="hyper-voice", name="Hyper Voice", power=90)) == "throat_chopped"
+for _ in range(2): T._eot_timers(d, a, [], f)
+assert d["heal_block"] == 0 and d["throat_chop"] == 0
+print("heal block ok")
+
+# ---- Unnerve: no Berries; Harvest; Cud Chew ----
+a, d = mon(), mon("hariyama"); f = new_field([a], d)
+d["ability"] = "Unnerve"; a["held_item"] = "sitrus-berry"; a["current_hp"] = a["max_hp"] // 3
+T.begin_turn(a, d, f)
+log = []; check_berry_trigger(a, log)
+assert a["held_item"] == "sitrus-berry" and a["unnerved"], log
+d["ability"] = "Guts"; T.begin_turn(a, d, f)
+check_berry_trigger(a, log); assert a["held_item"] is None and a["consumed_item"] == "sitrus-berry"
+a["ability"] = "Harvest"; f["weather"] = "sun"; f["weather_turns"] = 5
+hp = a["current_hp"]; log = []
+T._eot_abilities(a, d, log, f)
+assert any("harvested" in l for l in log), log
+c = mon(); c["ability"] = "Cud Chew"; c["held_item"] = "sitrus-berry"; c["current_hp"] = c["max_hp"] // 3
+check_berry_trigger(c, [])
+hp = c["current_hp"]; log = []
+T._eot_abilities(c, d, log, f); assert c["current_hp"] == hp                # the turn it ate it
+T._eot_abilities(c, d, log, f); assert c["current_hp"] > hp and any("chewed" in l for l in log), log
+print("berries ok")
+
+# ---- Opportunist, Soul-Heart, Battle Bond, Illuminate, Mimicry ----
+a, d = mon(), mon("hariyama"); d["side"] = "opp"; f = new_field([a], d); f["active"] = {"player": a, "opp": d}
+d["ability"] = "Opportunist"; log = []
+change_stages(a, a, [{"stat": "atk", "change": 2}], log, f)
+assert d["stat_stages"]["atk"] == 2 and a["stat_stages"]["atk"] == 2, log
+a2, d2 = mon(), mon("hariyama"); d2["ability"] = "Soul-Heart"; a2["current_hp"] = 0
+announce_faints([], a2, d2); assert d2["stat_stages"]["spa"] == 1
+g = mon(); g["ability"] = "Battle Bond"; foe = mon("hariyama"); foe["current_hp"] = 0
+on_ko(g, foe, [], new_field([g], foe)); on_ko(g, foe, [], new_field([g], foe))
+assert (g["stat_stages"]["atk"], g["stat_stages"]["spa"], g["stat_stages"]["spe"]) == (1, 1, 1)              # once
+i = mon(); i["ability"] = "Illuminate"; src = mon("hariyama"); log = []
+change_stages(src, i, [{"stat": "acc", "change": -1}], log, new_field([i], src))
+assert i["stat_stages"]["acc"] == 0, log
+mm = mon(); mm["ability"] = "Mimicry"; f = new_field([mm], d); f["terrain"] = "psychic"
+T.begin_turn(mm, d, f); assert mm["types"] == ["Psychic"]
+f["terrain"] = None; T.begin_turn(mm, d, f); assert mm["types"] == ["Electric"]
+print("abilities ok")
+
+# ---- Power Construct, Zero to Hero (forms) ----
+z = mon(); z["ability"] = "Power Construct"
+big = dict(z["forms"]["base"]); big["stats"] = dict(big["stats"], hp=big["stats"]["hp"] + 100); big["name"] = "zygarde-complete"
+z["forms"]["complete"] = big
+z["current_hp"] = z["max_hp"] // 2; old_max, old_hp = z["max_hp"], z["current_hp"]; log = []
+check_forms(z, new_field([z], d), log)
+assert z["form"] == "complete" and z["current_hp"] == old_hp + (z["max_hp"] - old_max) and "Complete Forme" in log[-1], log
+pal = mon(); pal["ability"] = "Zero to Hero"; pal["forms"]["hero"] = dict(pal["forms"]["base"], name="palafin-hero")
+log = []; apply_on_entry_abilities(pal, d, log, new_field([pal], d)); assert pal.get("form", "base") == "base"
+on_switch_out(pal)
+log = []; apply_on_entry_abilities(pal, d, log, new_field([pal], d))
+assert pal["form"] == "hero" and any("heroic" in l for l in log), log
+print("forms ok")
+# ---- items: Assault Vest's +50% Sp. Def; Life Orb x1.3 on the final damage ----
+from pokebot.engine.damage import calc_damage
+atk, dfn = mon(), mon("hariyama"); fd = new_field([atk], dfn)
+tb = make_move(slug="thunderbolt", name="Thunderbolt", power=90, type="Electric", **{"class": "special"})
+random.seed(3); base = calc_damage(atk, dfn, tb, False, fd)[0]
+dfn["held_item"] = "assault-vest"
+random.seed(3); av = calc_damage(atk, dfn, tb, False, fd)[0]
+assert av < base * 0.75, (av, base)
+dfn["held_item"] = None; atk["held_item"] = "life-orb"
+random.seed(3); lo = calc_damage(atk, dfn, tb, False, fd)[0]
+assert abs(lo - base * 1.3) <= 2, (lo, base)
+print("items ok")
+# ---- item moves: Knock Off (x1.5, removes), Thief / Covet (steal), Incinerate (Berries), Bug Bite / Pluck (eat) ----
+ko = make_move(slug="knock-off", name="Knock Off", power=65, type="Dark")
+atk, dfn = mon(), mon("hariyama"); fd = new_field([atk], dfn)
+random.seed(4); plain = calc_damage(atk, dfn, ko, False, fd)[0]
+dfn["held_item"] = "leftovers"
+random.seed(4); boosted = calc_damage(atk, dfn, ko, False, fd)[0]
+assert abs(boosted - plain * 1.5) <= 2, (boosted, plain)
+dfn["current_hp"] = dfn["max_hp"] = 999; log = []
+random.seed(4); use_attack(atk, dfn, ko, log, fd)
+assert dfn["held_item"] is None and any("knocked off Hariyama's Leftovers" in l for l in log), log
+dfn["held_item"] = "garchompite"; dfn["ability"] = "Guts"
+random.seed(4); use_attack(atk, dfn, ko, [], fd); assert dfn["held_item"] == "garchompite"        # can't knock a Mega Stone
+dfn["held_item"], dfn["ability"] = "leftovers", "Sticky Hold"
+random.seed(4); use_attack(atk, dfn, ko, [], fd); assert dfn["held_item"] == "leftovers"          # Sticky Hold
+dfn["ability"] = "Guts"
+thief = make_move(slug="thief", name="Thief", power=60, type="Dark")
+random.seed(4); use_attack(atk, dfn, thief, [], fd); assert atk["held_item"] == "leftovers" and dfn["held_item"] is None
+dfn["held_item"] = "sitrus-berry"
+inc = make_move(slug="incinerate", name="Incinerate", power=60, type="Fire", **{"class": "special"})
+random.seed(4); use_attack(atk, dfn, inc, [], fd); assert dfn["held_item"] is None
+dfn["held_item"] = "sitrus-berry"; atk["held_item"] = None; atk["current_hp"] = atk["max_hp"] // 2; before = atk["current_hp"]
+bb = make_move(slug="bug-bite", name="Bug Bite", power=60, type="Bug")
+log = []; random.seed(4); use_attack(atk, dfn, bb, log, fd)
+assert dfn["held_item"] is None and atk["current_hp"] > before and any("stole and ate" in l for l in log), log
+print("item moves ok")
+
+# ---- what shows itself: Frisk shows the item, announced abilities, Skill Swap names both abilities ----
+fr, foe = mon(), mon("hariyama"); fr["ability"] = "Frisk"; foe["held_item"] = "leftovers"
+apply_on_entry_abilities(fr, foe, [], new_field([fr], foe))
+assert foe["item_revealed"] == "leftovers" and fr["ability_revealed"]
+pr = mon(); pr["ability"] = "Pressure"; apply_on_entry_abilities(pr, foe, [], new_field([pr], foe)); assert pr["ability_revealed"]
+from pokebot.engine.extra_moves import EXTRA_HANDLERS as H
+x, y = mon(), mon("hariyama"); x["ability"], y["ability"] = "Static", "Guts"; log = []
+H["skill-swap"](x, y, {"name": "Skill Swap", "slug": "skill-swap"}, log, new_field([x], y))
+assert x["ability_revealed"] and y["ability_revealed"] and "Pikachu acquired Guts!" in log, log
+print("reveals ok")
+# ---- raids: the boss's Growl-like moves and its Intimidate reach the whole team ----
+from pokebot.raid_combat import RaidCombat, Seat
+class G:
+    pool_max, shield, charges, tera_used, cheers, raid = 5000, False, {}, set(), {}, {"stars": 1}
+team = [mon(n) for n in ("hariyama", "pikachu", "alakazam")]
+boss = mon("gengar"); boss["ability"] = "Intimidate"
+c = RaidCombat(G(), boss, [Seat(f"a{i}", m, f"T{i}", i + 1) for i, m in enumerate(team)])
+c.open()
+assert all(m["stat_stages"]["atk"] == -1 for m in team), [m["stat_stages"]["atk"] for m in team]
+growl = make_move(slug="growl", name="Growl", **{"class": "status"}, power=None, pk_target="all-opponents",
+                  effect="stats", stat_changes=[{"stat": "atk", "change": -1}], stat_target="target", target="target")
+log = []; c.do_boss({"move": growl, "target": "a0"}, log)
+assert all(m["stat_stages"]["atk"] == -2 for m in team), ([m["stat_stages"]["atk"] for m in team], log)
+print("raid spread ok")
+print("AUDIT TESTS PASSED")

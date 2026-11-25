@@ -121,6 +121,7 @@ def _h_heal_target(att, dfn, move, log, field):
 
 def _h_rest(att, dfn, move, log, field):
     if att["current_hp"] >= att["max_hp"] or att["status"] == "slp" or ab(att) in ("insomnia", "vital-spirit", "comatose") \
+            or att.get("heal_block") \
             or (is_grounded(att) and field.get("terrain") in ("electric", "misty")):
         return False
     att["current_hp"], att["status"], att["status_turns"], att["tox_count"] = att["max_hp"], "slp", 2, 1

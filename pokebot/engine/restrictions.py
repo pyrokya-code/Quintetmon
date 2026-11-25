@@ -70,7 +70,7 @@ def _hazards(p, field, log):
 
 def check_berry_trigger(p, log):
     """Oran/Sitrus Berry: heals once when HP drops to half or below (as in the games since Gen 4), then is consumed."""
-    if p["current_hp"] <= 0 or it(p) not in BERRY_TRIGGER_ITEMS:
+    if p["current_hp"] <= 0 or it(p) not in BERRY_TRIGGER_ITEMS or p.get("unnerved"):
         return
     if hp_frac(p) > 0.5:
         return
@@ -80,6 +80,8 @@ def check_berry_trigger(p, log):
         amount *= 2
     heal_hp(p, amount, log, f"{p['label']} ate its {item_name(slug)}!")
     p["consumed_item"], p["held_item"] = p.get("held_item"), None     # Recycle can bring it back
+    from pokebot.engine.core import ate_berry
+    ate_berry(p, slug)
     if ab(p) == "cheek-pouch":
         heal_hp(p, max(1, p["max_hp"] // 3), log, f"{p['label']}'s Cheek Pouch restored HP!")
 
@@ -180,6 +182,9 @@ def try_protect(att):
 Z_IGNORES = ("taunted", "disabled", "encored")
 
 
+from pokebot.move_flags import FLAG_HEAL, FLAG_SOUND
+
+
 def move_blocker(p, move):
     reason = _move_blocker(p, move)
     return None if reason in Z_IGNORES and move.get("z_base") else reason
@@ -199,6 +204,10 @@ def _move_blocker(p, move):
         return "encored"
     if slug == "gigaton-hammer" and p.get("last_move") == "gigaton-hammer":
         return "gigaton_hammer"
+    if p.get("heal_block") and slug in FLAG_HEAL:          # Heal Block: no healing moves (drains included)
+        return "heal_blocked"
+    if p.get("throat_chop") and slug in FLAG_SOUND:        # Throat Chop: no sound moves for 2 turns
+        return "throat_chopped"
     return None
 
 
@@ -314,7 +323,9 @@ def can_act(att, move, log, field):
     if reason:
         text = {"taunted": f"can't use {move['name']} after the taunt!", "disabled": f"{move['name']} is disabled!",
                 "tormented": "can't use the same move twice in a row!", "encored": "must repeat its last move!",
-                "gigaton_hammer": "cannot use Gigaton Hammer twice in a row!"}[reason]
+                "gigaton_hammer": "cannot use Gigaton Hammer twice in a row!",
+                "heal_blocked": f"can't use {move['name']} because of Heal Block!",
+                "throat_chopped": f"can't use {move['name']} because of the Throat Chop!"}[reason]
         log.append(f"{who} {text}")
         return False
     if att["confused"] > 0:

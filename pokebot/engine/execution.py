@@ -279,6 +279,43 @@ SPECIAL_SETUP = {"beat-up": _beat_up, "poltergeist": _poltergeist, "magnitude": 
 
 
 HOLD_BACK_MOVES = ("false-swipe", "hold-back")
+ITEM_MOVES = ("knock-off", "thief", "covet", "incinerate", "bug-bite", "pluck")
+
+
+def removable_item(p, by):
+    """The item `by` can take off `p` (Knock Off, Thief...): not a Mega Stone, Z-Crystal, plate, mask... (the same
+    ones Trick can't move), not through Sticky Hold. None if there is none."""
+    from pokebot.engine.status_moves import _locked_item
+    item = p.get("held_item")
+    if not item or _locked_item(p) or def_ab(by, p) == "sticky-hold":
+        return None
+    return item
+
+
+def item_move_effect(att, dfn, slug, log):
+    """After the hit: Knock Off removes the target's item, Thief / Covet steal it (the user holding none), Incinerate
+    burns up a Berry, Bug Bite / Pluck eat the target's Berry (its effect goes to the user)."""
+    who, foe = att["label"], dfn["label"]
+    item = removable_item(dfn, att)
+    if not item:
+        return
+    name = item_name(item)
+    if slug == "knock-off":
+        dfn["held_item"] = None
+        dfn["item_revealed"] = None
+        log.append(f"{who} knocked off {foe}'s {name}!")
+    elif slug in ("thief", "covet") and not att.get("held_item"):
+        att["held_item"], dfn["held_item"] = item, None
+        att["item_revealed"] = item
+        log.append(f"{who} stole {foe}'s {name}!")
+    elif slug == "incinerate" and item.endswith("-berry"):
+        dfn["held_item"] = None
+        log.append(f"{foe}'s {name} was burnt up!")
+    elif slug in ("bug-bite", "pluck") and item.endswith("-berry"):
+        dfn["held_item"] = None
+        log.append(f"{who} stole and ate its target's {name}!")
+        from pokebot.engine.core import berry_effect
+        berry_effect(att, item, log)
 
 
 def use_attack(att, dfn, move, log, field):
@@ -486,6 +523,11 @@ def use_attack(att, dfn, move, log, field):
                 dfn["flinched"] = True
             if slug == "salt-cure":
                 dfn["salt_cure"] = True
+            if slug == "psychic-noise" and not dfn.get("heal_block") and def_ab(att, dfn) != "soundproof":
+                dfn["heal_block"] = 2                            # 2 turns of Heal Block
+                log.append(f"{dfn['label']} was prevented from healing!")
+            if slug == "throat-chop" and not dfn.get("throat_chop"):
+                dfn["throat_chop"] = 2                           # no sound moves for 2 turns
             if ab(att) == "poison-touch" and move.get("makes_contact") and random.randint(1, 100) <= 30 * serene \
                     and status_block_reason(dfn, "psn", field, att) is None:
                 inflict_status(dfn, "psn", log, att)
@@ -500,6 +542,8 @@ def use_attack(att, dfn, move, log, field):
                 elif hz == "stealth-rock" and not s["stealth-rock"]:
                     s["stealth-rock"] = True
                     log.append("Pointed stones float in the air around the foe!")
+    if reached and att["current_hp"] > 0 and slug in ITEM_MOVES:
+        item_move_effect(att, dfn, slug, log)
     if reached and ab(att) == "magician" and att["current_hp"] > 0 and not att["held_item"] \
             and dfn["held_item"] and ab(dfn) != "sticky-hold":
         att["held_item"], dfn["held_item"] = dfn["held_item"], None
