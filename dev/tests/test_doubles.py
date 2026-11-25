@@ -175,6 +175,20 @@ assert loot.roll(77, "wild", rng=R(0.4), chance=loot.PICKUP_CHANCE) is not None
 assert loot.PICKUP_ABILITIES == {"pickup", "compound-eyes", "super-luck"}
 print("pickup ok")
 
+# ---- Synchronize / Cute Charm in the party: the wild Pokemon's nature / gender ----
+from pokebot import wild as W
+async def one_pool(route): return [25]
+W.route_pool = one_pool
+sy = mon("alakazam", nature="Timid"); sy["ability"] = sy["original_ability"] = "Synchronize"
+cc = mon("hariyama"); cc["ability"] = cc["original_ability"] = "Cute Charm"; cc["gender"] = "M"
+W.SYNCHRONIZE_CHANCE = W.CUTE_CHARM_CHANCE = 1.0
+for _ in range(5):
+    w = run(W.generate_wild(party=[mon(), sy, cc]))
+    assert w["nature"] == "Timid" and w["gender"] == "F", (w["nature"], w["gender"])
+W.SYNCHRONIZE_CHANCE = W.CUTE_CHARM_CHANCE = 0.0
+assert len({run(W.generate_wild(party=[sy])) ["nature"] for _ in range(12)}) > 1
+print("synchronize / cute charm ok")
+
 # ---- Illusion ----
 z, other, foe = mon("zoroark"), mon("alakazam"), mon("hariyama")
 f = new_field([z, other], foe); foe["side"] = "opp"
