@@ -22,6 +22,7 @@ faints) run out.
 from __future__ import annotations
 
 import random
+import re
 import time
 
 from pokebot.engine.ai import ai_score, choose_ai_move, new_field
@@ -36,6 +37,16 @@ from pokebot.zmoves import z_move_for, z_options
 from pokebot.engine.turn import (
     EOT_AFTER_FIELD, EOT_BEFORE_FIELD, _eot_leech_seed, _future_sight, _weather_tick, begin_turn, field_end_of_turn,
 )
+
+# the first line of an action that changes HP (the hit, recoil, a heal...): the screen moves the HP bars on it
+HP_LINE = re.compile(r"\bDMG\b|\(\s*[-+]\s*\d+%? HP\)|fainted!|HP was restored|restored its HP|was hurt|lost some of its HP"
+                     r"|recoil|drained|had its energy drained|is hit|was buffeted|was seeded|sapped", re.I)
+
+
+def hp_line(lines):
+    """The index of the first line that changes HP in an action's (English) lines, or None."""
+    return next((i for i, line in enumerate(lines) if HP_LINE.search(line)), None)
+
 
 CHOICE_TIME = 60
 REVIVE_AFTER = 2          # a fainted teammate misses one action, always: fainted before it moved, it's back, healed,
@@ -724,5 +735,21 @@ class RaidCombat:
         return {"turn": self.turn, "turns_max": self.turn_limit(), "deadline": self.deadline, "now": time.time(),
                 "over": self.over, "boss": boss, "seats": seats, "me": me,
                 "waiting": [s.name for s in self.waiting_for()],
-                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"]}
+                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"],
+                                                     "abilities": self.abilities_shown(e["lines"]),
+                                                     "hp_line": hp_line(e["lines"])}
                                                     for e in t["events"]]} for t in turns]}
+
+    def abilities_shown(self, lines):
+        """The ability banners of an event, as in singles: [[line index, seat key or "boss", who, ability]] for each line
+        that shows an ability at work ("Gyarados's Intimidate cuts...", "Gardevoir traced Gengar's Cursed Body!")."""
+        from pokebot.pvp import plain_text
+        mons = [(s.key, s.mon) for s in self.seats] + [("boss", self.boss)]
+        out = []
+        for i, line in enumerate(lines):
+            for key, m in mons:
+                ability, label = m.get("ability"), m.get("label") or ""
+                if label and ability and (f"{label}'s {ability}" in line or line.startswith(f"{label} traced ")):
+                    out.append([i, key, plain_text(m.get("name") or label), ability])
+                    break
+        return out

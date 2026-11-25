@@ -447,14 +447,16 @@ function rbTags(m) {
 
 function rbSeatHtml(s) {
   const m = s.mon;
+  // each teammate on its own patch of grass, its box floating above it
   return `<div class="rb-seat ${s.me ? "me" : ""} ${s.out ? "out" : ""}" data-seat="${s.key}">
-    <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
-    ${sprite(m.sprite, "rb-spr")}
-    <div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span></div>
-    <div data-bar="${s.key}">${rbBar(m.pct)}</div>
-    <div class="rb-hpt dim" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
-    <div data-tags="${s.key}">${rbTags(m)}</div>
-    <div class="rb-mark dim" data-mark="${s.key}">${rbMark(s)}</div></div>`;
+    <div class="rb-hud">
+      <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
+      <div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span></div>
+      <div data-bar="${s.key}">${rbBar(m.pct)}</div>
+      <div class="rb-hpt" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
+      <div data-tags="${s.key}">${rbTags(m)}</div>
+      <div class="rb-mark" data-mark="${s.key}">${rbMark(s)}</div></div>
+    <div class="rb-pad">${sprite(m.sprite, "rb-spr")}</div></div>`;
 }
 
 // under each teammate: picked / choosing / a bot / when a fainted one comes back
@@ -467,7 +469,7 @@ function rbBossHtml(b) {
   const m = b.boss;
   const types = m.types.map((ty) => chip(ty)).join(" ");
   return `<div class="rb-boss" data-seat="boss">
-    ${sprite(m.sprite, "rb-bspr")}
+    <div class="rb-pad big">${sprite(m.sprite, "rb-bspr")}</div>
     <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> ${types}</div>
       <div data-bar="boss" class="rb-bbar">${rbBar(m.pct)}</div>
       <div class="row" style="gap:8px"><span class="dim" data-hpt="boss">${pctText(m.pct)}</span>
@@ -573,7 +575,16 @@ function rbFlash(key, cls) {
 }
 
 const rbSleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const RB_HP_LINE = /\bDMG\b|\(\s*[-+]\s*\d+%? HP\)|fainted!|HP was restored|restored its HP|was hurt|lost some of its HP|recoil/i;
+
+// the games' ability banner: "Gyarados / Intimidate" slides in, the boss's from the right, the team's from the left
+function rbAbility([_i, key, who, name]) {
+  const el = document.querySelector(`.rb-abil.${key === "boss" ? "ab-boss" : "ab-team"}`);
+  if (!el) return;
+  el.innerHTML = `<span class="who">${esc(who)}</span><span class="nm">${esc(name)}</span>`;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  if (typeof sfx !== "undefined") sfx.play("ability");
+  clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove("show"), 1900);
+}
 
 async function rbPlay(b, g, draw) {
   // the turns that came in, one event at a time: the actor steps up, its lines show, the HP bars move
@@ -599,9 +610,12 @@ async function rbPlay(b, g, draw) {
           rbSetHp(key, cur, max);
         });
       };
-      for (const line of ev.lines) {
+      const banners = ev.abilities || [];
+      for (const [li, line] of ev.lines.entries()) {
+        const ab = banners.find((x) => x[0] === li);
+        if (ab) { rbAbility(ab); await rbSleep(500); }            // the banner first, then its effect (as in singles)
         rbLog([line]);
-        if (RB_HP_LINE.test(line)) moveHp();
+        if (li === ev.hp_line) moveHp();                // the server marks it (the lines may be in Spanish)
         await rbSleep(RB_LINE);
       }
       moveHp();
@@ -633,8 +647,10 @@ function rbDraw(d, g, draw) {
       <div class="row rb-head"><span class="m">${t("rdFloor")} ${g.floor + 1}/${g.floors} <span style="color:var(--warn)">${"★".repeat(d.stars)}</span></span>
         <span class="dim">${t("rbTurn")} <b data-rbturn>${b.turn}</b>/<span data-rbmax>${b.turns_max}</span></span>
         <span class="rb-clockbox">⏱ <b class="rb-timer" data-until="${b.deadline}">${Math.max(0, Math.ceil(b.deadline - b.now))}</b>s</span></div>
-      ${rbBossHtml(b)}
-      <div class="rb-team">${b.seats.map(rbSeatHtml).join("")}</div>
+      <div class="rb-arena">
+        ${rbBossHtml(b)}
+        <div class="rb-team">${b.seats.map(rbSeatHtml).join("")}</div>
+        <div class="rb-abil ab-team"></div><div class="rb-abil ab-boss"></div></div>
       <div class="rb-log log" id="rb-log"></div>
       <div id="rb-controls"></div></div>`;
     rbLog([]);
