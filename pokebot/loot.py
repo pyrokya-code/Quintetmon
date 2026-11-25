@@ -105,12 +105,12 @@ def pick_rarity(weights, since_rare=0, since_epic=0, rng=random):
     return tier
 
 
-BALL_WEIGHT = 1.5                       # inside its rarity a ball is a little likelier than any other item
+BALL_WEIGHT = 1.5                       # inside the common items, the Poke Ball is a little likelier than any other
 
 
 def pick_item(tier, rng=random):
     pool = list(POOLS[tier])
-    weights = [BALL_WEIGHT if s in BALL_PACKS or s == "master-ball" else 1 for s in pool]
+    weights = [BALL_WEIGHT if s == "poke-ball" else 1 for s in pool]
     return rng.choices(pool, weights=weights)[0]
 
 
