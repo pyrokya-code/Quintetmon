@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pokebot.battle_store import resumable
 from pokebot.database import db
-from pokebot.gyms import FIRST_WIN_COINS, GYMS, give_badge, rematch_rewards
+from pokebot.gyms import FIRST_WIN_COINS, GYMS, give_badge, rematch_rewards, title_of
 from pokebot import loot
 from pokebot.views.boss_battle import BossBattleView
 
@@ -28,7 +28,7 @@ class GymBattleView(BossBattleView):
 
     def author_text(self):
         gym = self.boss
-        return f"{'Test: ' if getattr(self, 'test', False) else ''}{'Rematch: ' if self.rematch else ''}Gym Leader {gym['name']} ({gym['type']})"
+        return f"{'Test: ' if getattr(self, 'test', False) else ''}{'Rematch: ' if self.rematch else ''}{title_of(self.boss_key)} {gym['name']} ({gym['type']})"
 
     def pay_victory(self, log):
         self.over, self.won = True, True
@@ -44,11 +44,16 @@ class GymBattleView(BossBattleView):
             self.drop_item(log)
             return
         if not give_badge(self.owner.id, self.boss_key):      # already had it (e.g. a battle resumed after a restart)
-            log.append(f"You defeated Gym Leader {gym['name']} again!")
+            log.append(f"You defeated {title_of(self.boss_key)} {gym['name']} again!")
             return
         with db() as conn:                                    # the first win's coins come with the new badge, once
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
-        log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
+        if gym.get("elite"):
+            log.append(f"You defeated {title_of(self.boss_key)} {gym['name']}! You got {FIRST_WIN_COINS:,} coins!")
+            if self.boss_key == "blue":
+                log.append("You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.")
+        else:
+            log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
 
     def drop_item(self, log):
         """A won rematch drops an item, often of the leader's type (loot.py). The badge battle gives no item."""

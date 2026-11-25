@@ -1,4 +1,4 @@
-"""The Kanto gym leaders' teams in Showdown's format (gyms.py loads them).
+"""The Kanto gym leaders', Elite Four's and Champion's teams in Showdown's format (gyms.py loads them).
 "team" is the badge battle: six Pokemon the leader used in the games (no legendaries), full IVs / EVs, at the leader's
 level (gyms.BADGE_LEVELS). "rematch" is the daily rematch at level 100, pasted from pokepast.es (link and author above
 each)."""
@@ -985,5 +985,297 @@ Jolly Nature
 - Scale Shot
 - Fire Fang
 """,
+    },
+    # ---- the Elite Four and the Champion (Indigo Plateau): their own Pokemon from the games, at gyms.BADGE_LEVELS.
+    # "rematch" (level 100) is still to be pasted: until then only the first battle can be fought.
+    "lorelei": {
+        "team": """
+Lapras @ Leftovers
+Ability: Water Absorb
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Freeze-Dry
+- Surf
+- Thunderbolt
+- Ice Shard
+
+Cloyster @ Focus Sash
+Ability: Skill Link
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Shell Smash
+- Icicle Spear
+- Rock Blast
+- Ice Shard
+
+Dewgong @ Leftovers
+Ability: Thick Fat
+EVs: 252 HP / 4 SpA / 252 SpD
+Calm Nature
+- Ice Beam
+- Surf
+- Perish Song
+- Protect
+
+Jynx @ Life Orb
+Ability: Dry Skin
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Blizzard
+- Psychic
+- Lovely Kiss
+- Focus Blast
+
+Slowbro @ Rocky Helmet
+Ability: Regenerator
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Scald
+- Psychic
+- Slack Off
+- Ice Beam
+
+Ninetales-Alola @ Light Clay
+Ability: Snow Warning
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Aurora Veil
+- Blizzard
+- Moonblast
+- Freeze-Dry
+""",
+        "rematch": "",
+    },
+    "bruno": {
+        "team": """
+Machamp @ Leftovers
+Ability: No Guard
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Dynamic Punch
+- Stone Edge
+- Knock Off
+- Bullet Punch
+
+Hitmonlee @ Life Orb
+Ability: Reckless
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- High Jump Kick
+- Knock Off
+- Mach Punch
+- Stone Edge
+
+Hitmonchan @ Assault Vest
+Ability: Iron Fist
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Drain Punch
+- Ice Punch
+- Thunder Punch
+- Mach Punch
+
+Hitmontop @ Leftovers
+Ability: Intimidate
+EVs: 252 HP / 4 Atk / 252 SpD
+Careful Nature
+- Close Combat
+- Rapid Spin
+- Sucker Punch
+- Fake Out
+
+Poliwrath @ Leftovers
+Ability: Water Absorb
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Waterfall
+- Close Combat
+- Bulk Up
+- Ice Punch
+
+Steelix @ Steelixite
+Ability: Sturdy
+EVs: 252 HP / 252 Atk / 4 Def
+Impish Nature
+- Stealth Rock
+- Earthquake
+- Heavy Slam
+- Roar
+""",
+        "rematch": "",
+    },
+    "agatha": {
+        "team": """
+Gengar @ Gengarite
+Ability: Cursed Body
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Shadow Ball
+- Sludge Bomb
+- Focus Blast
+- Destiny Bond
+
+Mismagius @ Life Orb
+Ability: Levitate
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Shadow Ball
+- Dazzling Gleam
+- Thunderbolt
+- Nasty Plot
+
+Crobat @ Black Sludge
+Ability: Inner Focus
+EVs: 252 HP / 4 Atk / 252 Spe
+Jolly Nature
+- Brave Bird
+- Cross Poison
+- U-turn
+- Roost
+
+Arbok @ Black Sludge
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 Spe
+Adamant Nature
+- Gunk Shot
+- Earthquake
+- Sucker Punch
+- Glare
+
+Dusknoir @ Leftovers
+Ability: Frisk
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Poltergeist
+- Shadow Sneak
+- Will-O-Wisp
+- Pain Split
+
+Haunter @ Focus Sash
+Ability: Levitate
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Hypnosis
+- Shadow Ball
+- Sludge Bomb
+- Destiny Bond
+""",
+        "rematch": "",
+    },
+    "lance": {
+        "team": """
+Dragonite @ Heavy-Duty Boots
+Ability: Multiscale
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Dragon Dance
+- Outrage
+- Extreme Speed
+- Earthquake
+
+Gyarados @ Gyaradosite
+Ability: Moxie
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Dragon Dance
+- Waterfall
+- Crunch
+- Earthquake
+
+Aerodactyl @ Life Orb
+Ability: Unnerve
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Stone Edge
+- Earthquake
+- Aerial Ace
+- Stealth Rock
+
+Charizard @ Heavy-Duty Boots
+Ability: Solar Power
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Flamethrower
+- Air Slash
+- Dragon Pulse
+- Focus Blast
+
+Kingdra @ Choice Specs
+Ability: Swift Swim
+EVs: 252 SpA / 4 SpD / 252 Spe
+Modest Nature
+- Draco Meteor
+- Hydro Pump
+- Surf
+- Ice Beam
+
+Salamence @ Choice Scarf
+Ability: Intimidate
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Outrage
+- Earthquake
+- Fire Fang
+- Dragon Claw
+""",
+        "rematch": "",
+    },
+    "blue": {
+        "team": """
+Pidgeot @ Pidgeotite
+Ability: Big Pecks
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Hurricane
+- Heat Wave
+- U-turn
+- Roost
+
+Alakazam @ Focus Sash
+Ability: Magic Guard
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Psychic
+- Shadow Ball
+- Focus Blast
+- Calm Mind
+
+Rhyperior @ Weakness Policy
+Ability: Solid Rock
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Earthquake
+- Stone Edge
+- Megahorn
+- Ice Punch
+
+Exeggutor @ Life Orb
+Ability: Chlorophyll
+EVs: 252 SpA / 4 SpD / 252 Spe
+Modest Nature
+- Leaf Storm
+- Psychic
+- Sleep Powder
+- Giga Drain
+
+Arcanine @ Leftovers
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 Spe
+Adamant Nature
+- Flare Blitz
+- Extreme Speed
+- Wild Charge
+- Morning Sun
+
+Blastoise @ White Herb
+Ability: Torrent
+EVs: 252 SpA / 4 SpD / 252 Spe
+Modest Nature
+- Shell Smash
+- Hydro Pump
+- Ice Beam
+- Dark Pulse
+""",
+        "rematch": "",
     },
 }
