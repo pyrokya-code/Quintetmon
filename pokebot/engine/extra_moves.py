@@ -239,6 +239,7 @@ def _ability_change(target, name):
     backup_stat(target, "ability")
     target["ability"] = name
     target["gastro_acid"] = False
+    target["ability_revealed"] = True                    # the message names it
 
 
 def _h_set_foe_ability(name):
@@ -270,6 +271,7 @@ def _h_role_play(att, dfn, move, log, field):
     if no_role_play(theirs) or cant_suppress(mine) or aid(theirs) == aid(mine):
         return False
     _ability_change(att, theirs)
+    dfn["ability_revealed"] = True
     log.append(f"{att['label']} copied {dfn['label']}'s {theirs}!")
     return True
 
@@ -292,6 +294,8 @@ def _h_skill_swap(att, dfn, move, log, field):
     _ability_change(att, b)
     _ability_change(dfn, a)
     log.append(f"{att['label']} swapped Abilities with its target!")
+    log.append(f"{att['label']} acquired {b}!")
+    log.append(f"{dfn['label']} acquired {a}!")
     return True
 
 

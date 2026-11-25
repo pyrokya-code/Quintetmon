@@ -228,9 +228,21 @@ def slim_species(d):
 
 
 def is_contact_move(slug, dmg_class):
+    from pokebot.move_flags import FLAG_CONTACT, KNOWN_MOVES
+    if slug in KNOWN_MOVES:                       # Showdown's data (move_flags.py)
+        return slug in FLAG_CONTACT
     if dmg_class == "physical":
         return slug not in NON_CONTACT_PHYSICAL
     return slug in SPECIAL_CONTACT
+
+
+def _with_fixes(slug, move):
+    """The parsed move with movedata.MOVE_FIXES on top (what PokeAPI leaves out or has wrong)."""
+    from pokebot.movedata import MOVE_FIXES
+    fix = MOVE_FIXES.get(slug)
+    if fix:
+        move.update({k: (list(v) if isinstance(v, list) else v) for k, v in fix.items()})
+    return move
 
 
 def parse_move(data):
@@ -315,7 +327,7 @@ def parse_move(data):
     if slug in TWO_HIT_MOVES:
         min_hits = max_hits = 2
 
-    return make_move(
+    return _with_fixes(slug, make_move(
         slug=slug, name=slug.replace("-", " ").title(), power=power, accuracy=data.get("accuracy"),
         type=data["type"]["name"].capitalize(), **{"class": dmg_class},
         min_hits=min_hits, max_hits=max_hits, drain=meta.get("drain") or 0,
@@ -330,7 +342,7 @@ def parse_move(data):
         first_turn_only=slug in FIRST_TURN_ONLY, recoil_max=HP_RECOIL.get(slug, 0),
         makes_contact=is_contact_move(slug, dmg_class),
         is_slicing=slug in SLICING_MOVES, is_punching=slug in PUNCHING_MOVES, is_biting=slug in BITING_MOVES,
-        is_bullet=slug in BULLET_MOVES, is_pulse=slug in PULSE_MOVES, pp=data.get("pp") or 10, pk_target=target_name)
+        is_bullet=slug in BULLET_MOVES, is_pulse=slug in PULSE_MOVES, pp=data.get("pp") or 10, pk_target=target_name))
 
 
 async def cached_lookup(memory, kind, key, url, slim):
@@ -465,7 +477,7 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move11", slug, f"{API}/move/{slug}", parse_move)
+    return await cached_lookup(MOVE_CACHE, "move12", slug, f"{API}/move/{slug}", parse_move)
 
 
 async def get_evolution_chain(url):

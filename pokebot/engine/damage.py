@@ -270,6 +270,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     dm = 1.0
     if it(dfn) == "eviolite" and dfn.get("not_fully_evolved"):
         dm *= 1.5
+    if it(dfn) == "assault-vest" and d_key == "special-defense":      # Assault Vest: +50% Sp. Def
+        dm *= 1.5
     if d_key == "defense":
         if d_hab == "marvel-scale" and dfn["status"]:
             dm *= 1.5
@@ -340,8 +342,10 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         pm *= 1.2
     if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
         pm *= 1.5
-    if it(att) == "life-orb":
-        pm *= 1.3
+    if slug == "knock-off" and dfn.get("held_item"):
+        from pokebot.engine.status_moves import _locked_item
+        if not _locked_item(dfn):                             # x1.5 when there's an item it can knock off
+            pm *= 1.5
     if it(att) in MASK_ITEMS and ogerpon_mask(att):          # Ogerpon's Wellspring / Hearthflame / Cornerstone Mask
         pm *= 1.2
     if a_hab == "normalize":
@@ -401,7 +405,9 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     dmg = int(dmg * stab)
     dmg = int(dmg * type_mult)
     if it(att) == "expert-belt" and type_mult > 1:
-        dmg = int(dmg * 1.2)
+        dmg = int(dmg * 4915 / 4096)
+    if it(att) == "life-orb":                         # a final damage modifier (x5324/4096), like the games
+        dmg = int(dmg * 5324 / 4096)
 
     if not special and att.get("status") == "brn" and slug != "facade" and a_hab != "guts":
         dmg //= 2
@@ -436,7 +442,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         fm *= 1.25
     if dfn.get("glaive_rush"):
         fm *= 2.0
-    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and type_mult > 1:
+    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and type_mult > 1 and not dfn.get("unnerved"):
         fm *= 0.5
     fm *= ability_mult("incoming_mult", d_hab, att, dfn, move, mtype, type_mult, field)
     if field and field.get("spread"):                   # a move hitting several targets at once

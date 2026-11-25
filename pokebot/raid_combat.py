@@ -114,6 +114,11 @@ class RaidCombat:
             foe = self.boss if m is not self.boss else self.seats[0].mon
             self.field["active"]["player"] = m if m is not self.boss else self.seats[0].mon
             apply_on_entry_abilities(m, foe, log, self.field)
+            if m is self.boss and ab(m) == "intimidate":   # the boss's Intimidate: the whole team, not just one
+                for s in self.seats[1:]:
+                    if s.alive:
+                        self.field["active"]["player"] = s.mon
+                        change_stages(m, s.mon, [{"stat": "atk", "change": -1}], log, self.field)
         for m in everyone:
             apply_on_entry_item(m, self.field, log)
         self.turns.append({"n": 0, "events": [{"lines": log, "hp": self.hp_snapshot(), "actor": "boss"}]})
@@ -303,6 +308,10 @@ class RaidCombat:
                 spend_pp(mon, move)
                 log.append(f"{mon['label']} used {move['name']}... But there was no target!")
                 return
+            if ab(target.mon) == "telepathy" and move.get("class") != "status":     # Telepathy: allies' attacks miss it
+                spend_pp(mon, move)
+                log.append(f"{mon['label']} used {move['name']}! {target.mon['label']} avoids attacks by its ally Pokemon!")
+                return
             f["active"]["player"] = mon
             execute_move(mon, target.mon, move, log, f)
             announce_faints(log, target.mon, mon)
@@ -381,7 +390,15 @@ class RaidCombat:
         spread = move.get("pk_target") in SPREAD and others and move.get("class") != "status"
         f["spread"] = bool(spread)
         try:
+            before = {s.key: dict(s.mon["stat_stages"]) for s in others}
             execute_move(boss, target.mon, move, log, f)
+            changes = move.get("stat_changes") or []
+            if move.get("class") == "status" and move.get("pk_target") in SPREAD and changes \
+                    and move.get("stat_target") == "target" and boss.get("moved") and boss.get("last_move") == move["slug"]:
+                for s in others:                         # Growl, Leer, String Shot...: the whole team
+                    if s.alive and s.mon["stat_stages"] == before[s.key]:
+                        f["active"]["player"] = s.mon
+                        change_stages(boss, s.mon, changes, log, f)
             if spread and boss["current_hp"] > 0 and boss.get("moved") and boss.get("last_move") == move["slug"]:
                 for s in others:                         # the same move, at the rest of the team
                     if s.alive:

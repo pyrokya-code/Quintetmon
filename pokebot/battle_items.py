@@ -113,9 +113,12 @@ def check_balloon_pop(dfn, log):
 
 
 def check_resist_berry_consumed(dfn, mtype, mult, log):
-    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and mult > 1 and dfn["current_hp"] > 0:
-        log.append(f"{dfn['label']}'s {item_name(it(dfn))} weakened the hit!")
+    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and mult > 1 and dfn["current_hp"] > 0 and not dfn.get("unnerved"):
+        slug = it(dfn)
+        log.append(f"{dfn['label']}'s {item_name(slug)} weakened the hit!")
         dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
+        from pokebot.engine.core import ate_berry
+        ate_berry(dfn, slug)
 
 
 def check_red_card(att, dfn, log, field):

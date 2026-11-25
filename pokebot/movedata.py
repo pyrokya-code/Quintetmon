@@ -210,6 +210,56 @@ SPECIAL_CONTACT = {"draining-kiss", "grass-knot", "infestation", "petal-dance", 
                    "electro-drift", "lick"}
 
 
+# The flags above follow Pokemon Showdown's Gen 9 data for every move it knows (move_flags.py, generated); the lists
+# above only still decide moves it doesn't know (custom moves). Updated in place: modules that imported a set see it.
+from pokebot.move_flags import (FLAG_BITE, FLAG_BULLET, FLAG_PULSE, FLAG_PUNCH, FLAG_SLICING, FLAG_SOUND, FLAG_WIND,
+                                KNOWN_MOVES)
+for _old, _flag in ((SOUND_MOVES, FLAG_SOUND), (WIND_MOVES, FLAG_WIND), (SLICING_MOVES, FLAG_SLICING),
+                    (PUNCHING_MOVES, FLAG_PUNCH), (BITING_MOVES, FLAG_BITE), (BULLET_MOVES, FLAG_BULLET),
+                    (PULSE_MOVES, FLAG_PULSE)):
+    _keep = {m for m in _old if m not in KNOWN_MOVES}
+    _old.clear()
+    _old.update(_flag | _keep)
+
+
+# What PokeAPI leaves out or has wrong for some moves (checked against Showdown's Gen 9 data): applied on top of the
+# parsed move (api.parse_move).
+def _st(target, chance, **ch):
+    return {"stat_changes": [{"stat": k, "change": v} for k, v in ch.items()], "stat_target": target, "stat_chance": chance}
+
+
+MOVE_FIXES = {
+    "barb-barrage": {"status_effect": "psn", "effect_chance": 50},
+    "blazing-torque": {"status_effect": "brn", "effect_chance": 30},
+    "combat-torque": {"status_effect": "par", "effect_chance": 30},
+    "noxious-torque": {"status_effect": "psn", "effect_chance": 30},
+    "wicked-torque": {"status_effect": "slp", "effect_chance": 10},
+    "magical-torque": {"status_effect": "conf", "effect_chance": 30},
+    "infernal-parade": {"status_effect": "brn", "effect_chance": 30},
+    "malignant-chain": {"status_effect": "tox", "effect_chance": 50},
+    "matcha-gotcha": {"status_effect": "brn", "effect_chance": 20, "drain": 50},
+    "mortal-spin": {"status_effect": "psn", "effect_chance": 100},
+    "sandsear-storm": {"status_effect": "brn", "effect_chance": 20},
+    "wildbolt-storm": {"status_effect": "par", "effect_chance": 20},
+    "bleakwind-storm": _st("target", 30, spe=-1),
+    "springtide-storm": _st("target", 30, atk=-1),
+    "bitter-malice": _st("target", 100, atk=-1),
+    "esper-wing": {**_st("user", 100, spe=1), "crit_rate": 1},
+    "mystical-power": _st("user", 100, spa=1),
+    "psyshield-bash": _st("user", 100, **{"def": 1}),
+    "triple-arrows": {**_st("target", 50, **{"def": -1}), "flinch_chance": 30, "crit_rate": 1},
+    "mountain-gale": {"flinch_chance": 30},
+    "upper-hand": {"flinch_chance": 100},
+    "bitter-blade": {"drain": 50},
+    "bouncy-bubble": {"drain": 50},
+    "aqua-cutter": {"crit_rate": 1},
+    "ivy-cudgel": {"crit_rate": 1},
+    "twin-beam": {"min_hits": 2, "max_hits": 2},
+    "triple-dive": {"min_hits": 3, "max_hits": 3},
+    "wave-crash": {"drain": -33},
+}
+
+
 UNSPECIFIED_POWER_MOVES = {
     "grass-knot", "low-kick", "flail", "reversal", "eruption", "water-spout",
     "heavy-slam", "heat-crash", "gyro-ball", "electro-ball", "stored-power",

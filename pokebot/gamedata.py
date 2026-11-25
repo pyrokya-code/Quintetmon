@@ -67,6 +67,8 @@ BATTLE_FORMS = {
     "castform": {"sunny": "castform-sunny", "rainy": "castform-rainy", "snowy": "castform-snowy"},
     "cramorant": {"gulping": "cramorant-gulping", "gorging": "cramorant-gorging"},
     "minior": {},        # the Core form slug depends on the colour, resolved in attach_forms()
+    "palafin": {"hero": "palafin-hero"},                 # Zero to Hero: after it switches out once
+    "zygarde": {"complete": "zygarde-complete"},         # Power Construct: at half HP or less
 }
 
 
