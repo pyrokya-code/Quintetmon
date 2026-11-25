@@ -10,8 +10,9 @@ at x0.75). The team shares its side of the field (screens, Tailwind, Safeguard..
 Spot, Steely Spirit, Plus / Minus, Flower Gift, Healer). Then the end of the turn, for all five.
 
 Gen 9 rules on top (raids.py has the numbers): the boss's HP is its HP x the stars' multiplier; from 4 stars a Tera
-shield at half HP (damage cut by the attacker's Tera, status moves at the boss blocked; broken, the boss loses its
-next turn); the Tera Orb (charged by direct hits, once per raid); cheers; the boss's extra actions at 75% and 35%.
+shield at half HP (damage cut by the attacker's Tera - a Mega Evolved Pokemon counts as Terastallized into its types,
+Z-Moves ignore it -, status moves at the boss blocked; broken, the boss loses its next turn); the Tera Orb (charged
+by direct hits, once per floor); cheers; the boss's extra actions at 75% and 35%.
 Mega Evolution and Z-Moves work as in any battle (one Z-Move per trainer per floor). A move aimed at one Pokemon can
 target the boss or, as in doubles, a teammate. A teammate that faints comes back healed after REVIVE_AFTER turns (as
 in Gen 9) and costs the team FAINT_COST turns: a floor is lost only when its turns (raids.TURNS_PER_FLOOR, minus the
@@ -218,6 +219,7 @@ class RaidCombat:
             if choice.get("tera") and not s.mon.get("terastallized") and self.orb_full(s):
                 terastallize(s.mon, log, f)
                 self.group.tera_used.add(self.orb_key(s))
+                self.group.charges[self.orb_key(s)] = 0        # the orb is spent: it fills again for the next floor
             if choice.get("z") and not s.z_used:
                 zmove = z_move_for(s.mon, choice["move"])
                 if zmove is not None:                    # the Z-Move replaces the move
@@ -291,7 +293,7 @@ class RaidCombat:
         slug = move["slug"]
         kind = self.target_kind(move)
         target = self.seat(choice.get("target")) if choice.get("target") else None
-        if self.group.shield and move.get("class") == "status" and move.get("target") == "target" \
+        if self.group.shield and move.get("class") == "status" and move.get("target") == "target" and not move.get("z_base") \
                 and (kind is None or (kind == "foe_or_ally" and target is None)):
             spend_pp(mon, move)
             log.append(f"{mon['label']} used {move['name']}... but the shield blocked it!")
