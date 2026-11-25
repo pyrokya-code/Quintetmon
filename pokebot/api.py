@@ -477,7 +477,8 @@ def ability_text(info, lang="en"):
 
 async def get_move(name):
     slug = normalize_name(name)
-    return await cached_lookup(MOVE_CACHE, "move12", slug, f"{API}/move/{slug}", parse_move)
+    move = await cached_lookup(MOVE_CACHE, "move12", slug, f"{API}/move/{slug}", parse_move)
+    return _with_fixes(slug, move) if move else move        # (a fix added later reaches moves already on disk too)
 
 
 async def get_evolution_chain(url):

@@ -229,6 +229,10 @@ def _st(target, chance, **ch):
 
 
 MOVE_FIXES = {
+    # Sunsteel Strike, Moongeist Beam, Photon Geyser: they ignore the target's ability (like Mold Breaker)
+    "sunsteel-strike": {"ignores_abilities": True},
+    "moongeist-beam": {"ignores_abilities": True},
+    "photon-geyser": {"ignores_abilities": True},
     "barb-barrage": {"status_effect": "psn", "effect_chance": 50},
     "blazing-torque": {"status_effect": "brn", "effect_chance": 30},
     "combat-torque": {"status_effect": "par", "effect_chance": 30},

@@ -1283,26 +1283,27 @@ Timid Nature
 """,
         # the developer's team
         "rematch": """
-Sableye-Mega @ Sablenite
-Ability: Prankster
-Tera Type: Dark
-EVs: 248 HP / 100 Def / 8 SpA / 152 SpD
-Sassy Nature
-- Knock Off
-- Recover
-- Dazzling Gleam
+Lunala @ Leftovers
+Ability: Shadow Shield
+Tera Type: Fairy
+EVs: 252 HP / 4 SpA / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Moongeist Beam
+- Moonblast
 - Will-O-Wisp
+- Roost
 
-Mimikyu (F) @ Choice Scarf
-Ability: Disguise
+Dragapult @ Choice Scarf
+Ability: Infiltrator
 Shiny: Yes
 Tera Type: Ghost
-EVs: 24 HP / 252 Atk / 232 Spe
-Adamant Nature
-- Play Rough
-- Will-O-Wisp
-- Destiny Bond
-- Trick
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Draco Meteor
+- Shadow Ball
+- Flamethrower
+- U-turn
 
 Gholdengo @ Air Balloon
 Ability: Good as Gold
@@ -1315,25 +1316,25 @@ IVs: 0 Atk
 - Nasty Plot
 - Recover
 
-Ceruledge @ Ghostium Z
-Ability: Weak Armor
-Tera Type: Fire
+Marshadow @ Marshadium Z
+Ability: Technician
+Tera Type: Fighting
 EVs: 252 Atk / 4 SpD / 252 Spe
 Jolly Nature
-- Swords Dance
-- Poltergeist
-- Bitter Blade
+- Bulk Up
+- Spectral Thief
+- Close Combat
 - Shadow Sneak
 
-Brambleghast @ Heavy-Duty Boots
-Ability: Wind Rider
-Tera Type: Grass
-EVs: 160 HP / 252 Def / 96 Spe
-Jolly Nature
-- Power Whip
-- Rapid Spin
+Giratina-Origin @ Griseous Core
+Ability: Levitate
+Tera Type: Ghost
+EVs: 252 HP / 252 Atk / 4 Spe
+Adamant Nature
+- Defog
 - Poltergeist
-- Strength Sap
+- Outrage
+- Shadow Sneak
 
 Corsola-Galar @ Eviolite
 Ability: Cursed Body
@@ -1403,7 +1404,71 @@ Jolly Nature
 - Fire Fang
 - Dragon Claw
 """,
-        "rematch": "",
+        # the developer's team, with Uber dragons in some slots
+        "rematch": """
+Dialga-Origin @ Adamant Crystal
+Ability: Pressure
+Tera Type: Steel
+EVs: 248 HP / 8 SpA / 252 SpD
+Calm Nature
+IVs: 0 Atk
+- Stealth Rock
+- Draco Meteor
+- Flash Cannon
+- Thunder Wave
+
+1999 (Roaring Moon) @ Choice Scarf
+Ability: Protosynthesis
+Tera Type: Dragon
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Crunch
+- U-turn
+- Outrage
+- Earthquake
+
+Soft and Wet (Latias-Mega) (F) @ Latiasite
+Ability: Levitate
+Tera Type: Dragon
+EVs: 248 HP / 228 Def / 32 Spe
+Bold Nature
+IVs: 0 Atk
+- Thunder Wave
+- Thunderbolt
+- Ice Beam
+- Roost
+
+Miraidon @ Choice Scarf
+Ability: Hadron Engine
+Tera Type: Electric
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+IVs: 0 Atk
+- Electro Drift
+- Draco Meteor
+- Volt Switch
+- Overheat
+
+Zygarde @ Leftovers
+Ability: Power Construct
+Tera Type: Steel
+EVs: 248 HP / 40 Def / 220 SpD
+Careful Nature
+- Thousand Arrows
+- Dragon Tail
+- Glare
+- Protect
+
+Raspberry Berret (Kommo-o) @ Kommonium Z
+Ability: Soundproof
+Tera Type: Dragon
+EVs: 4 Atk / 252 SpA / 252 Spe
+Naive Nature
+- Clanging Scales
+- Drain Punch
+- Flamethrower
+- Vacuum Wave
+""",
     },
     "blue": {
         "team": """
