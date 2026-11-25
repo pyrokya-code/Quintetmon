@@ -42,6 +42,10 @@ class GymView(PreviewFightView):
         return f"{'Test: ' if self.test else ''}{'Rematch: ' if self.rematch else ''}{title_of(self.key)} {self.gym['name']}"
 
     def preview_text(self):
+        if self.elite:
+            return ("Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between "
+                    "battles, and losing sends you back to Lorelei."
+                    + (" Today's try is used once you choose." if self.rematch and self.key == "lorelei" else ""))
         if self.test:
             return ("Test battle: choose your lead below. No badge, coins or items, and no rematch is used.")
         if self.rematch:
@@ -50,9 +54,22 @@ class GymView(PreviewFightView):
         return (f"Team preview: choose your lead below. The leader has already picked its own (it can't see yours). "
                 f"Win to earn the {self.gym['badge']}.")
 
+    @property
+    def elite(self):
+        return bool(self.gym.get("elite")) and not self.test
+
     def blocked(self):
         if self.test:
             return None
+        if self.elite:
+            from pokebot import elite
+            run = elite.current(self.user_id)
+            if run and run["party"] != elite.party_ids(self.user_id):      # no swapping in fresh Pokemon halfway
+                elite.end(self.user_id)
+                return "Your party changed, so your Elite Four run is over. Start again with Lorelei."
+            reason = locked_reason(self.user_id, self.key)
+            if reason:
+                return reason
         if self.rematch and self.previous is None and rematch_ready_at(self.user_id, self.key) > time.time():
             return f"You already fought today's rematch against {self.gym['name']}."
         return None
@@ -62,6 +79,8 @@ class GymView(PreviewFightView):
 
     def claim(self):
         if not self.rematch or self.test:
+            return True
+        if self.elite and self.key != "lorelei":           # the Elite Four's daily try is spent once, on Lorelei
             return True
         previous = claim_rematch(self.user_id, self.key)
         if previous is False:
@@ -78,6 +97,10 @@ class GymView(PreviewFightView):
 
     def make_view(self, owner, party, team, route_name=None):
         cap_party(party, gym_level(self.key, self.rematch))        # the challenger fights at the leader's level at most
+        if self.elite:                                  # the Elite Four: one run, the party as the last battle left it
+            from pokebot import elite
+            run = elite.current(self.user_id) or elite.start(self.user_id, self.rematch, party)
+            elite.apply(party, run)
         return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name, test=self.test)
 
 

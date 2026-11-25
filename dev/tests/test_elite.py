@@ -1,0 +1,78 @@
+"""The Elite Four run (elite.py): in one go and in order, the party carrying over without healing (HP share, status, PP,
+items, fainted ones), losing or changing the party ends it, the first clear gives all five wins and their coins with the
+Champion, a rematch run pays each member, and the Hall of Fame picture."""
+import asyncio, json
+from fakes import *  # noqa: F401,F403
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot.builder import build_pokemon
+from pokebot import elite as E, gyms as G
+from pokebot.views.gym_battle import GymBattleView
+
+
+def run(c): return asyncio.new_event_loop().run_until_complete(c)
+def mon(name, db_id):
+    p = run(build_pokemon(name, level=80)); p["db_id"] = db_id; return p
+
+
+UID = 70
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (?, 'Ace', 0)", (UID,))
+for k in G.GYM_KEYS:
+    G.give_badge(UID, k)
+
+# ---- in order, one run ----
+assert E.next_key(UID) == "lorelei" and G.locked_reason(UID, "lorelei") is None
+assert G.locked_reason(UID, "lance") == "The Elite Four is fought in one go: start with Lorelei."
+party = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
+E.start(UID, False, party)
+assert E.current(UID)["party"] == [1, 2, 3]
+
+# ---- no healing: the party carries over (HP share, status, PP, item; a fainted one stays fainted) ----
+party[0]["current_hp"] = 0
+party[1]["current_hp"] = party[1]["max_hp"] // 2
+party[1]["status"], party[1]["held_item"] = "brn", None
+slug = party[2]["moves"][0]["slug"]; party[2]["pp"][slug] = 3
+assert E.won_member(UID, "lorelei", party) == "bruno"
+assert G.locked_reason(UID, "bruno") is None and "goes on with Elite Four Bruno" in G.locked_reason(UID, "lorelei")
+fresh = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
+E.apply(fresh, E.current(UID))
+assert fresh[0]["db_id"] == 2                                   # the fainted lead moved back: the first one standing leads
+by_id = {p["db_id"]: p for p in fresh}
+assert by_id[1]["current_hp"] == 0 and by_id[2]["status"] == "brn" and abs(by_id[2]["current_hp"] / by_id[2]["max_hp"] - 0.5) < 0.02
+assert by_id[3]["pp"][slug] == 3
+print("run carries over ok")
+
+# ---- the first clear: nothing along the way, all five wins and their coins with the Champion ----
+def battle(key, rematch=False, party=None):
+    v = GymBattleView.__new__(GymBattleView)
+    v.owner = type("U", (), {"id": UID, "name": "Ace", "display_name": "Ace"})()
+    v.party, v.boss_key, v.rematch, v.test, v.won, v.over = party or fresh, key, rematch, False, False, False
+    return v
+for key in ("bruno", "agatha", "lance"):
+    log = []; battle(key).pay_victory(log)
+    assert not (G.badges_of(UID) & set(G.ELITE_KEYS)) and any(l.startswith("Next:") for l in log), log
+log = []; battle("blue").pay_victory(log)
+assert set(G.ELITE_KEYS) <= G.badges_of(UID) and E.current(UID) is None, log
+with db() as c:
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = ?", (UID,)).fetchone()[0] == 5 * G.FIRST_WIN_COINS
+assert G.progress(UID) == (8, True) and any("new Champion" in l for l in log)
+print("first clear ok")
+
+# ---- a rematch run pays each member; losing ends it; a changed party ends it ----
+E.start(UID, True, fresh)
+log = []; battle("lorelei", rematch=True).pay_victory(log)
+assert any("coins" in l for l in log) and E.next_key(UID) == "bruno"
+lost = battle("bruno", rematch=True); lost.end_elite_run()
+assert E.current(UID) is None and E.next_key(UID) == "lorelei"
+print("rematch and losing ok")
+
+# ---- the Hall of Fame picture ----
+from pokebot.rendering import render_hall_of_fame
+buf = render_hall_of_fame(fresh, [None] * 3, "Ace", "2026-11-25")
+assert buf.getvalue()[:4] == b"\x89PNG"
+print("hall of fame ok")
+
+print("ELITE TESTS PASSED")

@@ -1,0 +1,130 @@
+"""The Elite Four run: Lorelei, Bruno, Agatha, Lance and the Champion, Blue, in one go and without healing in between.
+
+    a run         starts with Lorelei; each win moves it on to the next member, and the party carries over exactly as it
+                  ended the battle before (HP as a share of max HP, since the level cap rises with each member; status,
+                  PP, held items; a fainted Pokemon stays fainted). It is stored in elite_runs, so it survives a restart.
+    it ends       losing, giving up or a timeout ends it, and so does changing the party in between (the next try starts
+                  over with Lorelei). Beating the Champion completes it.
+    first time    no reward along the way: beating the Champion gives all five wins at once (gyms.ELITE_KEYS in
+                  gym_badges) and FIRST_WIN_COINS for each, and takes the wild level cap to 100.
+    rematch       once the Champion is beaten: the level 100 teams; the day's try is spent when the run starts (Lorelei's
+                  rematch cooldown), and every member pays its rematch reward as it falls.
+    Hall of Fame  the winning party, by DM, as a picture.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+
+from pokebot.config import LOGGER
+from pokebot.database import db
+
+STATE_KEYS = ("status", "status_turns", "tox_count", "pp", "held_item")
+
+
+def current(user_id):
+    with db() as conn:
+        row = conn.execute("SELECT data FROM elite_runs WHERE user_id = ?", (user_id,)).fetchone()
+    return json.loads(row["data"]) if row else None
+
+
+def save(user_id, run):
+    with db() as conn:
+        conn.execute("INSERT INTO elite_runs (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data",
+                     (user_id, json.dumps(run)))
+
+
+def end(user_id):
+    with db() as conn:
+        conn.execute("DELETE FROM elite_runs WHERE user_id = ?", (user_id,))
+
+
+def party_ids(user_id):
+    with db() as conn:
+        return sorted(r["id"] for r in conn.execute("SELECT id FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6",
+                                                    (user_id,)))
+
+
+def next_key(user_id):
+    """The member this trainer's run faces next (Lorelei when there's no run)."""
+    from pokebot.gyms import ELITE_KEYS
+    run = current(user_id)
+    return ELITE_KEYS[run["next"]] if run else ELITE_KEYS[0]
+
+
+def start(user_id, rematch, party):
+    run = {"rematch": bool(rematch), "next": 0, "party": sorted(p["db_id"] for p in party if p.get("db_id")),
+           "state": {}, "started": int(time.time())}
+    save(user_id, run)
+    return run
+
+
+def snapshot(party):
+    """How each Pokemon ended the battle: what the next one starts with."""
+    out = {}
+    for p in party:
+        if p.get("db_id") is None:
+            continue
+        out[str(p["db_id"])] = {"hp": 0.0 if p["current_hp"] <= 0 else p["current_hp"] / max(1, p["max_hp"]),
+                                **{k: p.get(k) for k in STATE_KEYS}}
+    return out
+
+
+def apply(party, run):
+    """The party as it ended the previous battle of the run (no healing). The lead is the first one still standing."""
+    for p in party:
+        st = run["state"].get(str(p.get("db_id")))
+        if not st:
+            continue
+        p["current_hp"] = 0 if st["hp"] <= 0 else max(1, round(st["hp"] * p["max_hp"]))
+        for k in STATE_KEYS:
+            if k in st:
+                p[k] = dict(st[k]) if isinstance(st[k], dict) else st[k]
+    alive = [p for p in party if p["current_hp"] > 0]
+    if alive and party[0]["current_hp"] <= 0:
+        party.remove(alive[0])
+        party.insert(0, alive[0])
+    return party
+
+
+def won_member(user_id, key, party):
+    """A member beaten: the run moves on. Returns the next member's key, or None when the Champion fell (run over)."""
+    from pokebot.gyms import ELITE_KEYS
+    run = current(user_id)
+    if run is None:
+        return None
+    i = ELITE_KEYS.index(key)
+    if i + 1 >= len(ELITE_KEYS):
+        end(user_id)
+        return None
+    run["next"], run["state"] = i + 1, snapshot(party)
+    save(user_id, run)
+    return ELITE_KEYS[i + 1]
+
+
+# ---- the Hall of Fame -------------------------------------------------------------------------------------------------
+async def send_hall_of_fame(user_id, trainer_name, party, rematch=False):
+    """The winning party, as a picture, by DM."""
+    import discord
+    from pokebot.bot import bot
+    from pokebot.i18n import get_pref, tr, use_user
+    from pokebot.rendering import load_sprite, render_hall_of_fame
+    lang = get_pref(user_id)[0] or "en"
+    try:
+        sprites = await asyncio.gather(*(load_sprite(p.get("front_sprite")) for p in party))
+        when = time.strftime("%Y-%m-%d")
+        buf = await asyncio.to_thread(render_hall_of_fame, party, sprites, trainer_name, when)
+        use_user(user_id)
+        user = bot.get_user(user_id) or await bot.fetch_user(user_id)
+        embed = discord.Embed(title=tr("Hall of Fame", lang), color=discord.Color.gold(),
+                              description=tr("Congratulations! {0} and this team beat the Kanto Elite Four and the Champion.",
+                                             lang).format(trainer_name)
+                              + ("" if not rematch else "\n" + tr("(Rematch at level 100.)", lang)))
+        embed.set_image(url="attachment://hall_of_fame.png")
+        await user.send(embed=embed, file=discord.File(buf, "hall_of_fame.png"))
+        return True
+    except Exception as e:                                # DMs closed, Discord down...: the win stays
+        LOGGER.warning("Hall of Fame DM failed for %s: %s", user_id, e)
+        return False

@@ -214,8 +214,8 @@ assert [G.GYMS[k]["type"] for k in G.ELITE_KEYS] == ["Ice", "Fighting", "Ghost",
 assert G.find_gym("hielo") == "lorelei" and G.find_gym("lance") == "lance" and G.title_of("blue") == "Champion"
 assert G.locked_reason(61, "brock") is None and "8 Kanto badges" in G.locked_reason(61, "lorelei", set())
 eight = set(G.GYM_KEYS)
-assert G.locked_reason(61, "lorelei", eight) is None and G.locked_reason(61, "bruno", eight) == "Beat Elite Four Lorelei first."
-assert G.locked_reason(61, "blue", eight | {"lorelei", "bruno", "agatha", "lance"}) is None
+assert G.locked_reason(61, "lorelei", eight) is None
+assert G.locked_reason(61, "bruno", eight) == "The Elite Four is fought in one go: start with Lorelei."   # (test_elite.py)
 assert not G.elite_done(eight | {"lorelei"}) and G.elite_done(eight | set(G.ELITE_KEYS))
 assert G.wild_ceiling(8) == 92 and G.wild_ceiling(8, True) == 100
 r8, r_elite = G.rarity_weights(8), G.rarity_weights(8, True)

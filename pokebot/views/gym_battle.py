@@ -36,6 +36,9 @@ class GymBattleView(BossBattleView):
         if getattr(self, "test", False):
             log.append(f"You beat {gym['name']} in a test battle (no rewards).")
             return
+        if gym.get("elite"):
+            self.elite_win(log)
+            return
         if self.rematch:
             coins = rematch_rewards(self.boss_key)
             with db() as conn:
@@ -48,12 +51,57 @@ class GymBattleView(BossBattleView):
             return
         with db() as conn:                                    # the first win's coins come with the new badge, once
             conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
-        if gym.get("elite"):
-            log.append(f"You defeated {title_of(self.boss_key)} {gym['name']}! You got {FIRST_WIN_COINS:,} coins!")
-            if self.boss_key == "blue":
-                log.append("You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.")
+        log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
+
+    def elite_win(self, log):
+        """An Elite Four member beaten: the run moves on (the party stays as it is). The Champion completes it: the first
+        time, every Elite Four win and its coins at once; a rematch run pays each member as it falls. Then the Hall of Fame
+        DM."""
+        from pokebot import elite
+        from pokebot.gyms import ELITE_KEYS, title_of
+        key, gym = self.boss_key, self.boss
+        log.append(f"You defeated {title_of(key)} {gym['name']}!")
+        if self.rematch:
+            coins = rematch_rewards(key)
+            with db() as conn:
+                conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
+            log.append(f"You got {coins:,} coins!")
+            self.drop_item(log)
+        nxt = elite.won_member(self.owner.id, key, self.party)
+        if nxt is not None:
+            log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon stay as they are: no healing in between.")
+            return
+        if not self.rematch:                              # the first time: all five wins and their coins at once
+            for k in ELITE_KEYS:
+                give_badge(self.owner.id, k)
+            coins = FIRST_WIN_COINS * len(ELITE_KEYS)
+            with db() as conn:
+                conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
+            log.append(f"You got {coins:,} coins!")
+            log.append("You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.")
         else:
-            log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
+            log.append("You beat the Elite Four and the Champion again!")
+        import asyncio
+        try:
+            asyncio.get_running_loop().create_task(
+                elite.send_hall_of_fame(self.owner.id, getattr(self.owner, "display_name", None) or self.owner.name,
+                                        [dict(p) for p in self.party], self.rematch))
+        except RuntimeError:                              # no running loop (a test): no DM
+            pass
+
+    def end_elite_run(self):
+        """An Elite Four battle that ended without a win (lost, given up, timed out): the run is over."""
+        if self.boss.get("elite") and not getattr(self, "test", False) and not self.won:
+            from pokebot import elite
+            elite.end(self.owner.id)
+
+    def finish(self):
+        self.end_elite_run()
+        super().finish()
+
+    async def on_timeout(self):
+        self.end_elite_run()
+        await super().on_timeout()
 
     def drop_item(self, log):
         """A won rematch drops an item, often of the leader's type (loot.py). The badge battle gives no item."""

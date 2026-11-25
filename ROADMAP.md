@@ -85,8 +85,10 @@ la IA que planifica y `!testgym` para probar sin recompensas.
   legendario 7). Cada medalla sube el nivel máximo de los salvajes (60 → 92 con las 8) y la probabilidad de raros.
   Aviso por MD cuando la revancha se renueva.
 - **Alto Mando de Kanto:** Lorelei (Hielo), Bruno (Lucha), Agatha (Fantasma), Lance (Dragón) y el campeón Blue (variado),
-  con las 8 medallas y en orden, a niveles 76 a 92. Vencer al campeón sube el nivel máximo de los salvajes a 100 y
-  hace los raros más frecuentes (como 3 medallas más). **Falta:** sus equipos de revancha a nivel 100.
+  con las 8 medallas, de corrido y sin curarse entre peleas (perder o cambiar el equipo vuelve a Lorelei), a
+  niveles 76 a 92. Vencer al campeón da las cinco victorias juntas, sube el nivel máximo de los salvajes a 100, hace
+  los raros más frecuentes (como 3 medallas más) y manda por MD la foto del Salón de la Fama con el equipo ganador.
+  Después, una revancha diaria de corrido a nivel 100 con los equipos del desarrollador.
 - **Movimientos Z:** los 18 cristales de tipo y los 17 de especie, Movimientos Z de estado con su bonificación, un uso por
   combate y entrenador; quien lleva un Cristal Z no puede teracristalizar. Los jefes también pueden usar uno.
 - **Teracristalización** fiel a los juegos (incluidos Stellar, Ogerpon y Terapagos): una vez por combate, nunca en un
