@@ -172,6 +172,7 @@ with db() as conn:
     conn.execute("INSERT OR IGNORE INTO trainers (user_id) VALUES (77)")
 assert loot.roll(77, "wild", rng=R(0.4)) is None
 assert loot.roll(77, "wild", rng=R(0.4), chance=loot.PICKUP_CHANCE) is not None
+assert loot.PICKUP_ABILITIES == {"pickup", "compound-eyes", "super-luck"}
 print("pickup ok")
 
 # ---- Illusion ----
