@@ -413,7 +413,7 @@ async def market_act(request, user_id):
                 raise market.MarketError("Write a quantity.")
             sale = market.buy(user_id, listing, qty)
             text = f"Bought {qty}x {item_name(sale['slug'])} for {sale['total']:,} coins."
-            asyncio.get_running_loop().create_task(_tell_seller(sale))
+            asyncio.get_running_loop().create_task(_tell_seller(sale, user_id))
         elif what == "cancel":
             listing = _int_field(body, "listing")
             slug, qty = market.cancel_listing(user_id, listing if listing is not None else -1)
@@ -430,7 +430,7 @@ async def market_act(request, user_id):
             sale = market.buy_pokemon(user_id, listing if listing is not None else -1)
             text = f"Bought {species_label(sale['name'])} for {sale['total']:,} coins: it's in your box."
             asyncio.get_running_loop().create_task(_tell_seller(
-                {"quantity": 1, "slug": None, "name": species_label(sale["name"]), **sale}))
+                {"quantity": 1, "slug": None, "name": species_label(sale["name"]), **sale}, user_id))
         elif what == "cancel_pokemon":
             listing = _int_field(body, "listing")
             name = market.cancel_pokemon(user_id, listing if listing is not None else -1)
@@ -442,14 +442,17 @@ async def market_act(request, user_id):
     return web.json_response({"messages": [tr(text, lang)]})
 
 
-async def _tell_seller(sale):
-    """A DM to the seller: what sold and what they got (after the tax)."""
+async def _tell_seller(sale, buyer_id=None):
+    """A DM to the seller: who bought what, and what they got (after the tax)."""
     try:
+        from pokebot.activity_actions import trainer_name
         from pokebot.alerts import send_alert
         got = sale["total"] - sale["tax"]
         what = f"{sale['quantity']}x {item_name(sale['slug'])}" if sale.get("slug") else sale["name"]
-        await send_alert(sale["seller_id"], "Market sale",
-                         f"You sold {what} for {got:,} coins (after the {sale['tax']:,} coin tax).")
+        buyer = trainer_name(buyer_id) if buyer_id is not None else None
+        text = (f"{buyer} bought {what} from you for {got:,} coins (after the {sale['tax']:,} coin tax)." if buyer
+                else f"You sold {what} for {got:,} coins (after the {sale['tax']:,} coin tax).")
+        await send_alert(sale["seller_id"], "Market sale", text)
     except Exception as e:
         LOGGER.warning("Market sale DM failed: %s", e)
 
