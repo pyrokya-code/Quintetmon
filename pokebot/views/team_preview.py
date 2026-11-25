@@ -16,7 +16,6 @@ import discord
 
 from pokebot.builder import OWNED_COLS, apply_battle_level, attach_forms, pokemon_from_row
 from pokebot.checks import ACTIVE_BATTLES, TRADES
-from pokebot.cmds.daily import ChannelCtx
 from pokebot.config import LOGGER
 from pokebot.database import db
 from pokebot.engine.ai import new_field
@@ -25,6 +24,21 @@ from pokebot.i18n import LocalizedView, tr
 from pokebot.rendering import load_sprite, render_team_preview
 from pokebot.views.wild_battle import start_wild_battle
 
+
+
+class ChannelCtx:
+    """What start_wild_battle needs, built from a button press: answers go to the channel, so the button keeps working
+    long after the command (a slash command's own reply token expires after 15 minutes)."""
+
+    def __init__(self, interaction):
+        self.author, self.channel, self.guild = interaction.user, interaction.channel, interaction.guild
+        self.interaction = None
+
+    async def send(self, *args, **kwargs):
+        return await self.channel.send(*args, **kwargs)
+
+    def typing(self):
+        return self.channel.typing()
 
 class PreviewFightView(LocalizedView):
     FOREIGN = "This isn't your battle."         # someone else pressed the button

@@ -69,6 +69,7 @@ SOURCES = {
     "wild": (0.33, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
     "gym": (1.0, {"uncommon": 40, "rare": 35, "epic": 18, "legendary": 7}),           # rematches only
     "boss": (1.0, {"epic": 80, "legendary": 20}),
+    "daily_claim": (1.0, {"epic": 80, "legendary": 20}),                               # the daily reward: like the boss
     "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all daily missions done
     "weekly": (1.0, {"epic": 50, "legendary": 50}),                                    # the weekly mission: 3 rolls
     "streak_3": (1.0, {"uncommon": 30, "rare": 60, "epic": 10}),                       # daily streak, day 3 of 7
