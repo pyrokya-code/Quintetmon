@@ -98,7 +98,7 @@ async def main():
     # ---- the bag's categories and order (most used first); no medicine / battle / EV berries / stones ------------------
     def shop_items(cat):
         return sorted((m for m in ITEMS.values() if m["category"] == cat and not m.get("not_for_sale")), key=shop_sort_key)
-    assert list(ITEM_CATEGORIES) == ["ball", "held", "training", "mega", "z"], list(ITEM_CATEGORIES)
+    assert list(ITEM_CATEGORIES) == ["ball", "held", "berry", "training", "mega", "z"], list(ITEM_CATEGORIES)
     for gone in list(REMOVED_ITEM_PRICES) + ["pomeg-berry"]:
         assert gone not in ITEMS, gone
     assert not any(m["category"] in ("medicine", "battle", "ev", "stone", "evolution") for m in ITEMS.values())
