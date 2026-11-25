@@ -66,4 +66,28 @@ assert {"protect", "fake-out"} <= tame, tame                                    
 B.get_move = real_get
 assert {"protect", "detect", "endure", "fake-out", "spiky-shield", "baneful-bunker", "silk-trap"} <= B.STALL_MOVES
 print("wild moves ok")
+# ---- PvP: a switch goes before Mega Evolution / Terastallization (and a Pokemon that switches doesn't Mega Evolve) ------
+import pokebot.pvp as PV
+order = []
+real = (PV.mega_evolve, PV.terastallize, PV.single_move_turn)
+PV.mega_evolve = lambda m, foe, f, log: order.append(("mega", m["side"])) or True
+PV.terastallize = lambda m, log, f=None: order.append(("tera", m["side"])) or True
+async def no_after(log): order.append(("after",))
+def single(att, dfn, move, log, f): order.append(("move", att["side"]))
+PV.single_move_turn = single
+ua, ub = Obj(id=1, name="A", display_name="A", mention="<@1>"), Obj(id=2, name="B", display_name="B", mention="<@2>")
+pa = [run(build_pokemon("pikachu", level=50)), run(build_pokemon("hariyama", level=50))]
+pb = [run(build_pokemon("gengar", level=50))]
+battle = PV.PvPBattleView(ua, ub, pa, pb)
+battle.preview = False
+battle.after_action = no_after
+battle.cancel_timer = lambda: None
+switches = []
+battle.do_switch = lambda s, idx, log, **k: order.append(("switch", s))
+battle.actions = {"player": {"kind": "switch", "idx": 1, "mega": True, "tera": True},
+                  "opp": {"kind": "move", "move": make_move(slug="tackle", name="Tackle", power=40, type="Normal"), "mega": True, "tera": True}}
+run(battle.run_turn())
+assert order[:3] == [("switch", "player"), ("mega", "opp"), ("tera", "opp")] and ("mega", "player") not in order, order
+PV.mega_evolve, PV.terastallize, PV.single_move_turn = real
+print("pvp order ok")
 print("SESSION BUG TESTS PASSED")
