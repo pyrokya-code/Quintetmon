@@ -431,40 +431,64 @@ b.ready { color: var(--good); }
 .rb-head { justify-content: space-between; }
 .rb-clockbox { font-variant-numeric: tabular-nums; }
 .rb-timer { font-size: 18px; color: var(--warn); }
-.rb-boss { display: flex; gap: 14px; align-items: center; margin: 10px 0; padding: 10px; border-radius: 12px;
-  background: radial-gradient(circle at 20% 50%, rgba(240, 180, 41, .18), transparent 60%), var(--panel-2); }
-.rb-bspr { width: 128px; height: 128px; image-rendering: pixelated; object-fit: contain; flex: none;
+/* the arena: the boss on its big patch of grass at the back, each teammate on its own patch in front */
+.rb-arena { position: relative; overflow: hidden; margin: 10px 0; padding: 10px 8px 14px; border-radius: 12px;
+  background: linear-gradient(180deg, #2b4a6e 0%, #4f7fa8 34%, #7fb36a 34.5%, #5d9a4e 70%, #4c8a40 100%); }
+.rb-pad { position: relative; display: grid; place-items: end center; }
+.rb-pad::before { content: ""; position: absolute; left: 50%; bottom: 2px; width: 92%; height: 26%; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #8fd06a 0%, #5fa548 55%, #3e7a32 100%);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .25), inset 0 2px 0 rgba(255, 255, 255, .18); }
+.rb-pad img { position: relative; z-index: 1; }
+.rb-boss { display: flex; gap: 12px; align-items: center; justify-content: flex-end; flex-direction: row-reverse; margin-bottom: 6px; }
+.rb-pad.big { width: 180px; flex: none; }
+.rb-bspr { width: 150px; height: 150px; image-rendering: pixelated; object-fit: contain; margin-bottom: 14px;
   filter: drop-shadow(0 0 10px rgba(240, 180, 41, .55)); }
-.rb-binfo { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.rb-binfo { flex: 1; min-width: 0; max-width: 320px; display: grid; gap: 5px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(14, 18, 26, .82); color: #fff; }
 .rb-bbar .hpbar { height: 12px; }
 .rb-shield { display: none; color: #7cc7ff; font-weight: 600; }
 .rb-shield.on { display: inline; }
-.rb-team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.rb-seat { background: var(--panel-2); border-radius: 10px; padding: 8px; text-align: center; display: grid; gap: 3px;
-  justify-items: center; align-content: start; min-width: 0; transition: opacity .4s, filter .4s; }
-.rb-seat.me { outline: 2px solid var(--accent); }
-.rb-seat.out { opacity: .4; filter: grayscale(1); }
-.rb-seat .hpbar, .rb-seat > div[data-bar] { width: 100%; }
+.rb-team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.rb-seat { display: grid; gap: 2px; justify-items: center; min-width: 0; transition: opacity .4s, filter .4s; }
+.rb-hud { width: 100%; max-width: 170px; padding: 5px 7px; border-radius: 8px; background: rgba(14, 18, 26, .82); color: #fff;
+  display: grid; gap: 2px; text-align: center; }
+.rb-seat.me .rb-hud { box-shadow: 0 0 0 2px var(--accent); }
+.rb-seat.out .rb-pad img { opacity: .35; filter: grayscale(1); }
+.rb-seat.out .rb-hud { opacity: .6; }
+.rb-seat .hpbar, .rb-hud > div[data-bar] { width: 100%; }
 .rb-seat .hpbar { height: 7px; }
-.rb-who { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.rb-spr { width: 72px; height: 72px; image-rendering: pixelated; object-fit: contain; }
-.rb-mn { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.rb-hpt, .rb-mark { font-size: 11px; }
+.rb-who { font-size: 11px; font-weight: 600; color: #b9c4d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.rb-pad .rb-spr { width: 96px; height: 96px; image-rendering: pixelated; object-fit: contain; margin-bottom: 8px; }
+.rb-seat .rb-pad { width: 100%; max-width: 130px; }
+.rb-mn { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.rb-hpt, .rb-mark { font-size: 11px; color: #b9c4d8; }
+/* the ability banner, as in singles */
+.rb-abil { position: absolute; display: flex; flex-direction: column; gap: 2px; padding: 8px 16px; z-index: 4; pointer-events: none;
+  background: linear-gradient(90deg, rgba(20, 26, 38, .95), rgba(44, 56, 84, .95)); color: #fff; border: 1px solid rgba(255, 255, 255, .3);
+  font-size: 16px; line-height: 1.15; white-space: nowrap; opacity: 0; transition: transform .25s ease-out, opacity .25s ease-out; }
+.rb-abil .who { font-size: 12px; color: #b9c4d8; }
+.rb-abil .nm { font-weight: 800; letter-spacing: .3px; }
+.rb-abil.ab-team { left: 0; bottom: 42%; border-radius: 0 10px 10px 0; transform: translateX(-105%); }
+.rb-abil.ab-boss { right: 0; top: 14px; border-radius: 10px 0 0 10px; transform: translateX(105%); text-align: right; align-items: flex-end; }
+.rb-abil.show { opacity: 1; transform: translateX(0); }
 .rb-log { height: 150px; overflow-y: auto; margin: 10px 0; font-size: 13px; }
 .rb-log div { animation: rb-line .25s ease; }
 .rb-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .rb-move { display: grid; text-align: left; }
-.rb-seat.go-up { animation: rb-up .45s ease; }
+.rb-seat.go-up .rb-spr { animation: rb-up .45s ease; }
 .rb-boss.go-down .rb-bspr { animation: rb-down .45s ease; }
-.rb-seat.hit, .rb-boss.hit .rb-bspr { animation: rb-hit .45s ease; }
-.rb-seat.heal { box-shadow: 0 0 0 2px var(--good) inset; }
+.rb-seat.hit .rb-spr, .rb-boss.hit .rb-bspr { animation: rb-hit .45s ease; }
+.rb-seat.heal .rb-spr { filter: drop-shadow(0 0 8px var(--good)); }
 @keyframes rb-line { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes rb-up { 40% { transform: translateY(-14px); } }
 @keyframes rb-down { 40% { transform: translateY(14px) scale(1.06); } }
 @keyframes rb-hit { 20%, 60% { transform: translateX(-6px); filter: brightness(2) saturate(.3); } 40%, 80% { transform: translateX(6px); } }
 @media (max-width: 560px) {
-  .rb-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rb-bspr { width: 96px; height: 96px; }
+  .rb-team { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
+  .rb-bspr { width: 104px; height: 104px; }
+  .rb-pad.big { width: 128px; }
+  .rb-pad .rb-spr { width: 80px; height: 80px; }
+  .rb-abil { font-size: 14px; padding: 6px 12px; }
   .rb-moves { grid-template-columns: 1fr; }
 }
 

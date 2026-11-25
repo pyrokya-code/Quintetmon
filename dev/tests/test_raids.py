@@ -254,6 +254,15 @@ assert c.seats[1].alive and not c.seats[0].alive and len(log) == 1, log
 c.turn += 1; c.revive([]); assert c.seats[0].alive
 c.faints = 0
 print("faint and revive ok")
+# the screen: the HP bars move on the hit's line; ability banners like in singles
+from pokebot.raid_combat import hp_line
+assert hp_line(["X used Dragon Ascent for 80 DMG!", "X's Defense fell!"]) == 0
+assert hp_line(["X used Swords Dance!", "X's Attack rose sharply!"]) is None
+c.boss["ability"] = "Intimidate"
+lines = ["Something happened.", f"{c.boss['label']}'s Intimidate cuts {c.seats[0].mon['label']}'s Attack!"]
+assert c.abilities_shown(lines) == [[1, "boss", c.boss["name"], "Intimidate"]], c.abilities_shown(lines)
+ev = c.state_json(1)["turns"]
+assert all("hp_line" in e and "abilities" in e for t_ in ev for e in t_["events"])
 
 # a move aimed at one Pokemon can hit a teammate (as in doubles); the default stays the boss
 assert c.target_kind(next(m for m in c.seats[0].mon["moves"] if m["slug"] == "tackle")) == "foe_or_ally"
