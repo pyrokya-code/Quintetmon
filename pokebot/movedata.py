@@ -81,7 +81,7 @@ COUNTER_MOVES = {"counter": "physical", "mirror-coat": "special", "metal-burst":
 
 TWO_TURN_MOVES = {"solar-beam", "solar-blade", "razor-wind", "skull-bash", "sky-attack", "freeze-shock",
                   "ice-burn", "meteor-beam", "electro-shot", "fly", "dig", "dive", "bounce",
-                  "phantom-force", "shadow-force"}
+                  "phantom-force", "shadow-force", "geomancy"}
 
 
 SEMI_INVULNERABLE = {"fly": "fly", "bounce": "bounce", "dig": "dig", "dive": "dive",
@@ -229,6 +229,7 @@ def _st(target, chance, **ch):
 
 
 MOVE_FIXES = {
+    "geomancy": {"two_turn": True},           # it charges first, then the boosts (moves read before the fix included)
     # Sunsteel Strike, Moongeist Beam, Photon Geyser: they ignore the target's ability (like Mold Breaker)
     "sunsteel-strike": {"ignores_abilities": True},
     "moongeist-beam": {"ignores_abilities": True},

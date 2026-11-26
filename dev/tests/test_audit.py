@@ -169,4 +169,7 @@ growl = make_move(slug="growl", name="Growl", **{"class": "status"}, power=None,
 log = []; c.do_boss({"move": growl, "target": "a0"}, log)
 assert all(m["stat_stages"]["atk"] == -2 for m in team), ([m["stat_stages"]["atk"] for m in team], log)
 print("raid spread ok")
+# Geomancy charges a turn first (Power Herb skips it), also for moves read from the cache before the fix
+from pokebot.movedata import TWO_TURN_MOVES, MOVE_FIXES
+assert "geomancy" in TWO_TURN_MOVES and MOVE_FIXES["geomancy"]["two_turn"]
 print("AUDIT TESTS PASSED")

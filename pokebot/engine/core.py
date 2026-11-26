@@ -74,6 +74,7 @@ UNTRANSFORMABLE_ABILITIES = {"imposter", "trace", "neutralizing-gas", "multitype
 
 
 CHARGE_TEXT = {
+    "geomancy": "is absorbing power!",
     "fly": "flew up high!", "bounce": "sprang up!", "dig": "burrowed underground!",
     "dive": "hid underwater!", "phantom-force": "vanished instantly!",
     "shadow-force": "vanished instantly!", "razor-wind": "whipped up a whirlwind!",
