@@ -582,18 +582,24 @@ class BattleView(LocalizedView):
         o = self.opp
         announce_faints(log, o)
         await self.grant_kill_rewards(log)
-        if self.route_name not in NO_DROP_ROUTES:        # wild battles and exploring may drop an item (loot.py)
-            from pokebot.api import get_species
-            from pokebot.wild import rarity_of
-            sp = await get_species(o.get("species") or o["name"])
-            # Pickup / Compound Eyes / Super Luck in the party: 50% (once: they don't add up)
-            pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) in loot.PICKUP_ABILITIES
-                         for m in self.party)
-            drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None,
-                             chance=loot.PICKUP_CHANCE if pickup else None)
-            if drop:
-                log.append(loot.drop_line(drop))
+        await self.wild_drop(log)
         self.over = True
+
+    async def wild_drop(self, log):
+        """Beating or catching a wild Pokemon may drop an item (loot.py; wild battles and exploring only)."""
+        if self.route_name in NO_DROP_ROUTES:
+            return
+        o = self.opp
+        from pokebot.api import get_species
+        from pokebot.wild import rarity_of
+        sp = await get_species(o.get("species") or o["name"])
+        # Pickup / Compound Eyes / Super Luck in the party: 50% (once: they don't add up)
+        pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) in loot.PICKUP_ABILITIES
+                     for m in self.party)
+        drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None,
+                         chance=loot.PICKUP_CHANCE if pickup else None)
+        if drop:
+            log.append(loot.drop_line(drop))
 
     def make_move_callback(self, move, turn):
         async def callback(interaction):
@@ -698,6 +704,7 @@ class BattleView(LocalizedView):
                 from pokebot.missions import record_catch
                 log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
                 await self.grant_kill_rewards(log, friendship=0)      # catching pays EXP, like defeating it
+                await self.wild_drop(log)                             # ...and may drop an item the same way
                 log.append("Choose whether to keep it.")
                 caught_pokemon = o
                 self.over = True
