@@ -254,6 +254,10 @@ assert c.seats[1].alive and not c.seats[0].alive and len(log) == 1, log
 c.turn += 1; c.revive([]); assert c.seats[0].alive
 c.faints = 0
 print("faint and revive ok")
+# the move buttons show the type a move really is (Judgment with a plate: the plate's type)
+from pokebot.engine.core import move_type_for
+_m = {"slug": "judgment", "name": "Judgment", "type": "Normal", "class": "special"}
+assert move_type_for({"held_item": "pixie-plate", "ability": "Multitype"}, _m) == "Fairy"
 # the screen: the HP bars move on the hit's line; ability banners like in singles
 from pokebot.raid_combat import hp_line
 assert hp_line(["X used Dragon Ascent for 80 DMG!", "X's Defense fell!"]) == 0

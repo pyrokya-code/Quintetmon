@@ -711,7 +711,9 @@ class RaidCombat:
         me = None
         if mine is not None:
             usable = {m["slug"] for m in usable_moves(mine.mon)}
-            moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "type": m.get("type"), "class": m.get("class"),
+            from pokebot.engine.core import move_type_for
+            moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "class": m.get("class"),
+                      "type": move_type_for(mine.mon, m, self.field),      # the type it really is (Judgment + a plate...)
                       "power": m.get("power"), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
                       "ok": m["slug"] in usable, "target": self.target_kind(m)} for m in mine.mon["moves"]]
             if usable == {"struggle"}:

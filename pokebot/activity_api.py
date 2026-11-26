@@ -31,6 +31,7 @@ from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, locked_reason, rematches_of, title_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
+from pokebot.engine.core import move_type_for
 from pokebot.i18n import get_pref, tr
 from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_icon_url, item_name
 
@@ -173,8 +174,8 @@ def pokemon_json(poke, row):
         "item": item_name(poke["held_item"]) if poke.get("held_item") else None, "tera_type": poke.get("tera_type"),
         "item_icon": item_icon_src(item_icon_url(poke.get("held_item"))),
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
-        "moves": [{"name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
-                   "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],
+        "moves": [{"name": m["name"], "type": move_type_for(poke, m), "class": m["class"], "power": m.get("power") or None,
+                   "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],     # (Judgment + a plate...)
         "sprite": sprite_url(poke.get("front_sprite")),
         "form": row.get("form"), "forms": forms_of(row["pokemon_id"]),
         "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
