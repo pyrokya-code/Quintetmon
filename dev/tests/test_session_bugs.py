@@ -97,4 +97,7 @@ assert harms_itself(_mk(slug="double-edge", name="Double-Edge", power=120, drain
 assert harms_itself(_mk(slug="explosion", name="Explosion", power=250, self_ko=True))
 assert harms_itself(_mk(slug="high-jump-kick", name="High Jump Kick", power=130))
 assert not harms_itself(_mk(slug="tackle", name="Tackle", power=40))
+from pokebot.builder import heals_itself
+assert heals_itself(_mk(slug="recover", name="Recover", effect="heal", arg=0.5)) and heals_itself(_mk(slug="leech-seed", name="Leech Seed"))
+assert not heals_itself(_mk(slug="giga-drain", name="Giga Drain", power=75, drain=50))
 print("SESSION BUG TESTS PASSED")
