@@ -90,4 +90,11 @@ run(battle.run_turn())
 assert order[:3] == [("switch", "player"), ("mega", "opp"), ("tera", "opp")] and ("mega", "player") not in order, order
 PV.mega_evolve, PV.terastallize, PV.single_move_turn = real
 print("pvp order ok")
+# wild Pokemon (and legendaries) never get moves that knock themselves out: recoil, self-KO, crash
+from pokebot.builder import harms_itself
+from pokebot.movedata import make_move as _mk
+assert harms_itself(_mk(slug="double-edge", name="Double-Edge", power=120, drain=-33))
+assert harms_itself(_mk(slug="explosion", name="Explosion", power=250, self_ko=True))
+assert harms_itself(_mk(slug="high-jump-kick", name="High Jump Kick", power=130))
+assert not harms_itself(_mk(slug="tackle", name="Tackle", power=40))
 print("SESSION BUG TESTS PASSED")
