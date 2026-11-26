@@ -138,15 +138,24 @@ def safe_json(raw, fallback=None):
 STALL_MOVES = frozenset(("protect", "detect", "endure", "kings-shield", "spiky-shield", "baneful-bunker", "obstruct",
                          "silk-trap", "burning-bulwark", "quick-guard", "wide-guard", "mat-block", "crafty-shield",
                          "fake-out"))
+# ...nor the ones that make it faint by itself while the trainer tries to catch it (wild Pokemon, legendaries): every
+# recoil move (drain < 0: Double-Edge, Brave Bird...), Mind Blown / Steel Beam, the self-KO ones, and the kicks that crash
+SELF_HARM_MOVES = frozenset(("explosion", "self-destruct", "misty-explosion", "memento", "final-gambit", "healing-wish",
+                             "lunar-dance", "jump-kick", "high-jump-kick", "axe-kick", "supercell-slam", "mind-blown",
+                             "steel-beam", "chloroblast", "shadow-end"))
 
 
-async def default_moves(base, level, skip=()):
+def harms_itself(move):
+    return move["slug"] in SELF_HARM_MOVES or (move.get("drain") or 0) < 0 or move.get("recoil_max") or move.get("self_ko")
+
+
+async def default_moves(base, level, skip=(), wild=False):
     names = [n for lvl, n in sorted(((l, n) for n, l in base["levelup"].items() if 0 < l <= level), reverse=True)
              if n not in skip]
     found = []
     for i in range(0, len(names), 8):
         batch = await asyncio.gather(*(get_move(n) for n in names[i:i + 8]))
-        found += [m for m in batch if m]
+        found += [m for m in batch if m and not (wild and harms_itself(m))]      # a wild one doesn't knock itself out
         if len(found) >= 4:
             break
     found = found[:4]
@@ -228,7 +237,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
 
     move_list = await load_moves(moves) if moves else []
     if not move_list:
-        move_list = await default_moves(base, level, STALL_MOVES if wild else ())
+        move_list = await default_moves(base, level, STALL_MOVES if wild else (), wild=wild)
 
     poke = {
         "id": dex_id or base["id"], "db_id": db_id, "name": species_label(base["species"]),
