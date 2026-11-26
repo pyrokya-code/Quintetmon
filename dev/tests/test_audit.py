@@ -172,4 +172,10 @@ print("raid spread ok")
 # Geomancy charges a turn first (Power Herb skips it), also for moves read from the cache before the fix
 from pokebot.movedata import TWO_TURN_MOVES, MOVE_FIXES
 assert "geomancy" in TWO_TURN_MOVES and MOVE_FIXES["geomancy"]["two_turn"]
+# Last Resort: it fails until every other move has been used since it came in
+_lr = make_move(slug="last-resort", name="Last Resort", power=140, type="Normal")
+_tk = make_move(slug="tackle", name="Tackle", power=40, type="Normal")
+x, y = mon(), mon("hariyama"); x["moves"], x["pp"] = [_tk, _lr], {"tackle": 30, "last-resort": 5}; fx = new_field([x], y)
+log = []; execute_move(x, y, _lr, log, fx); assert "But it failed!" in log[0], log
+execute_move(x, y, _tk, [], fx); log = []; execute_move(x, y, _lr, log, fx); assert "for" in log[0] and "DMG" in log[0], log
 print("AUDIT TESTS PASSED")
