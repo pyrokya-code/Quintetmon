@@ -196,4 +196,12 @@ rolls = [attempt_catch(1, 100, 255, None, 1.0, species_caught=700) for _ in rang
 crits = [r for r in rolls if r[2]]
 assert 650 < len(crits) < 1000, len(crits)                          # ~106/256 of the throws
 assert all(r[0] == 1 and r[1] for r in crits)                         # one shake, and a sure catch stays sure
+# ---- a mirror match: "Pikachu" is inside "Pikachu (rival)", and a line about the rival's must never move yours ----
+from pokebot.activity_scene import _switch_side
+_L = {"me": ["Pikachu", "Gengar"], "foe": ["Pikachu (rival)", "Onix"]}
+assert _switch_side("Brock sent out Pikachu (rival)!", _L) == "foe"
+assert _switch_side("Pointed stones dug into Pikachu (rival)! (-12 HP)", _L) == "foe"
+assert _switch_side("It doesn't affect Pikachu (rival)...", _L) == "foe"
+assert _switch_side("Go, Pikachu!", _L) == "me" and _switch_side("Pointed stones dug into Pikachu! (-12 HP)", _L) == "me"
+print("mirror names ok")
 print("ACTIVITY SCENE TESTS PASSED")

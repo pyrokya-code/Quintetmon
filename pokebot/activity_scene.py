@@ -213,11 +213,21 @@ def _subject(line, labels):
 
 
 def _switch_side(line, labels):
-    """The side a switch line is about: the one whose Pokemon is named in it."""
+    """The side a line is about when the Pokemon isn't its first word ("Go, Gengar!", "Pointed stones dug into Gengar!",
+    "It doesn't affect Gengar..."): the side whose Pokemon is named in it. A name inside a longer one doesn't count: in a
+    mirror match "Pikachu" is inside "Pikachu (rival)", and a line about the rival's must not move your bar."""
+    spans = []
     for who, names_ in labels.items():
-        if any(label and label in line for label in names_):
-            return who
-    return None
+        for label in names_:
+            if not label:
+                continue
+            start = line.find(label)
+            while start != -1:
+                spans.append((start, start + len(label), who))
+                start = line.find(label, start + 1)
+    kept = [s_ for s_ in spans if not any(o[0] <= s_[0] and s_[1] <= o[1] and (o[1] - o[0]) > (s_[1] - s_[0])
+                                          for o in spans)]
+    return min(kept)[2] if kept else None
 
 
 def _parties(view):
