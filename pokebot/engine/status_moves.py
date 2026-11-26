@@ -653,6 +653,13 @@ def execute_move(att, dfn, move, log, field):
     if move.get("first_turn_only") and att["move_actions"] > 1:      # Fake Out: its first move since it came in
         log.append(f"{who} used {move['name']}... But it failed!")
         return
+    if slug == "last-resort":       # only once every other move it knows has been used since it came in
+        others = {m["slug"] for m in att["moves"] if m["slug"] != "last-resort"}
+        if not others or not others <= set(att.get("moves_used") or ()):
+            log.append(f"{who} used {move['name']}... But it failed!")
+            return
+    if slug not in (att.get("moves_used") or []):
+        att.setdefault("moves_used", []).append(slug)
     if slug == "focus-punch" and sum(att["dmg_taken"].values()) > 0:
         log.append(f"{who} lost its focus and couldn't move!")
         return

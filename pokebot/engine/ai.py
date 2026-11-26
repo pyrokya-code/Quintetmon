@@ -246,6 +246,10 @@ def ai_score(att, dfn, move, field):
         if kind in ("teleport", "baton-pass", "force-switch", "heal-target"):     # heal-target: it would heal the foe
             return 0
         return _AI_SCORES.get(kind, 10)
+    if move.get("slug") == "last-resort":            # it fails until every other move has been used
+        others = {m["slug"] for m in att.get("moves", []) if m["slug"] != "last-resort"}
+        if not others or not others <= set(att.get("moves_used") or ()):
+            return 0
     dmg, mult, _ = hit_damage(att, dfn, move, False, field)
     if dmg <= 0 or mult == 0 or avoids_move(att, dfn, move, field):
         return 0

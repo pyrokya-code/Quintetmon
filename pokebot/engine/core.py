@@ -243,7 +243,7 @@ def heal_hp(p, amount, log, text=None):
 
 
 def fresh_volatile():
-    return {"stat_stages": {k: 0 for k in STAGE_KEYS}, "flinched": False, "recharge": False,
+    return {"stat_stages": {k: 0 for k in STAGE_KEYS}, "flinched": False, "recharge": False, "moves_used": [],
             "trapped_turns": 0, "trapped_move_name": "", "trapped_by": None, "no_escape_by": None, "tox_count": 1,
             "confused": 0, "infatuated": False, "seeded": False, "cursed": False, "yawn": 0, "substitute": 0, "protected": None,
             "protect_count": 0, "used_protect": False, "endure": False, "focus_energy": False,
