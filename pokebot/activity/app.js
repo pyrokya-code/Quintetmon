@@ -1585,6 +1585,7 @@ const sfx = (() => {
     hurt: () => { noise(0.14, 0.18, 0, 900); tone("triangle", 220, 120, 0.12, 0.08); },
     statup: () => { [392, 523, 659, 784].forEach((f, i) => tone("triangle", f, f * 1.08, 0.12, 0.08, i * 0.07)); },
     statdown: () => { [784, 622, 494, 392].forEach((f, i) => tone("triangle", f, f * 0.94, 0.13, 0.08, i * 0.08)); },
+    shiny: () => { [1568, 2093, 2637, 3136, 2637, 3136].forEach((f, i) => tone("sine", f, f * 1.02, 0.09, 0.06, i * 0.07)); },
     ability: () => { tone("square", 660, 660, 0.07, 0.08); tone("square", 880, 880, 0.07, 0.08, 0.08); tone("square", 1175, 1175, 0.12, 0.08, 0.16); },
     field: () => { noise(0.25, 0.08, 0, 2500); tone("sine", 300, 500, 0.3, 0.05); },
     subon: () => { tone("square", 500, 900, 0.12, 0.07); tone("sine", 900, 1200, 0.15, 0.05, 0.1); },
@@ -1739,9 +1740,32 @@ const STEP_WAIT = { miss: 1000, nope: 900, protect: 1000, form: 1150, attack: 11
 function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
 function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
 
+// A shiny's sparkles (like the games) when it comes out: once per Pokemon per battle, not on every redraw
+const SHINY_SEEN = new Set();
+function shinySparkle(sceneEl, side, msgId, name, force) {
+  const key = `${msgId}:${side}:${name}`;
+  if (!force && SHINY_SEEN.has(key)) return;
+  SHINY_SEEN.add(key);
+  const el = sceneEl && sceneEl.querySelector(`[data-spr="${side}"]`);
+  if (!el || !el.parentNode) return;
+  const fx = document.createElement("div");
+  fx.className = `shinyfx ${side}`;
+  fx.innerHTML = Array.from({ length: 9 }, (_, i) => {
+    const a = (i / 9) * Math.PI * 2, r = 30 + (i % 3) * 9;
+    return `<i style="left:${50 + Math.cos(a) * r}%;top:${55 + Math.sin(a) * r}%;animation-delay:${(i % 3) * 120}ms">✦</i>`;
+  }).join("");
+  el.parentNode.appendChild(fx);
+  if (typeof sfx !== "undefined") sfx.play("shiny");
+  setTimeout(() => fx.remove(), 1500);
+}
+
 function playScene(root, msg) {
   const s = msg.scene;
   const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
+  if (sceneEl && s) ["me", "foe"].forEach((side) => {            // a shiny already out (a wild one at the start)
+    if (s[side] && s[side].shiny && !(s.anim && s.anim.steps && s.anim.steps.some((st) => st.target === side && st.kind === "switch")))
+      setTimeout(() => shinySparkle(sceneEl, side, msg.id, s[side].name), 350);
+  });
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
   if (sceneEl && s && s.fx) ["me", "foe"].forEach((side) => setFx(sceneEl, side, s.fx[side], false));
   const sndBtn = sceneEl && sceneEl.querySelector("[data-snd]");
@@ -1775,6 +1799,7 @@ function playScene(root, msg) {
     if (el) setSub(sceneEl, side, !!m.sub, false);
     if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
                           el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
+    if (entering && m.shiny) later(() => shinySparkle(sceneEl, side, msg.id, m.name, true), 300);   // sent in: sparkles
   };
   ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
   ["me", "foe"].forEach((side) => {                         // hazards / screens / Substitute as the turn began
