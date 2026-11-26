@@ -145,8 +145,18 @@ SELF_HARM_MOVES = frozenset(("explosion", "self-destruct", "misty-explosion", "m
                              "steel-beam", "chloroblast", "shadow-end"))
 
 
+# ...nor healing moves: a Pokemon the trainer is wearing down to catch shouldn't keep healing back up (Recover, Roost,
+# Rest, Wish, Strength Sap, Leech Seed...). Attacks that drain HP (Giga Drain) are attacks first: they stay.
+HEAL_EFFECTS = frozenset(("heal", "rest", "wish", "aqua-ring", "ingrain", "strength-sap", "heal-cure", "pain-split"))
+HEAL_MOVES = frozenset(("swallow", "leech-seed", "floral-healing", "heal-pulse", "purify"))
+
+
 def harms_itself(move):
     return move["slug"] in SELF_HARM_MOVES or (move.get("drain") or 0) < 0 or move.get("recoil_max") or move.get("self_ko")
+
+
+def heals_itself(move):
+    return move.get("effect") in HEAL_EFFECTS or move["slug"] in HEAL_MOVES
 
 
 async def default_moves(base, level, skip=(), wild=False):
@@ -155,7 +165,7 @@ async def default_moves(base, level, skip=(), wild=False):
     found = []
     for i in range(0, len(names), 8):
         batch = await asyncio.gather(*(get_move(n) for n in names[i:i + 8]))
-        found += [m for m in batch if m and not (wild and harms_itself(m))]      # a wild one doesn't knock itself out
+        found += [m for m in batch if m and not (wild and (harms_itself(m) or heals_itself(m)))]   # (wild: see above)
         if len(found) >= 4:
             break
     found = found[:4]
