@@ -67,7 +67,8 @@ PIVOT_EVENT = {"player": "pivot", "opp": "pivot_opp"}                        # U
 STOP_EVENTS = FLEE_EVENTS | set(FORCE_EVENT.values())
 
 
-TRANSFORM_KEYS = ("attack", "defense", "special-attack", "special-defense", "speed", "weight", "ability")
+TRANSFORM_KEYS = ("attack", "defense", "special-attack", "special-defense", "speed", "weight", "ability",
+                  "front_sprite", "back_sprite")
 
 
 UNTRANSFORMABLE_ABILITIES = {"imposter", "trace", "neutralizing-gas", "multitype", "disguise", "ice-face"}
@@ -278,12 +279,15 @@ def transform_into(att, dfn, log):
     """Imposter / Transform: copy stats, types, moves, ability and stat stages of the target."""
     if att.get("transform_backup") or dfn["substitute"] > 0 or raw_ab(dfn) in UNTRANSFORMABLE_ABILITIES:
         return False
-    att["transform_backup"] = {k: att[k] for k in TRANSFORM_KEYS}
+    att["transform_backup"] = {k: att.get(k) for k in TRANSFORM_KEYS}
     att["transform_backup"]["types"] = list(att["types"])
     att["transform_backup"]["moves"] = [dict(m) for m in att["moves"]]
     att["transform_backup"]["pp"] = dict(att.get("pp") or {})
     for k in ("attack", "defense", "special-attack", "special-defense", "speed", "weight", "ability"):
         att[k] = dfn[k]
+    for k in ("front_sprite", "back_sprite"):          # it looks like the target too
+        if dfn.get(k):
+            att[k] = dfn[k]
     if not att.get("terastallized") or att["tera_type"] == STELLAR:     # a Terastallized Pokemon keeps its Tera Type
         att["types"] = list(dfn["types"])
     att["moves"] = [dict(m) for m in dfn["moves"]]
