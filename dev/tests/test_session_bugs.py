@@ -127,4 +127,8 @@ assert held_item_form({"species": "palkia", "name": "palkia"}, "lustrous-globe")
 assert not any(k in _FORMS for k in ("zacian", "zamazenta", "giratina", "dialga", "palkia", "meloetta"))
 from pokebot.loot import POOLS
 assert {"adamant-crystal", "lustrous-globe", "griseous-core"} <= set(POOLS["legendary"])
+# EVs: 508 in total (252 + 252 + 4); an old 510 spread loses the extra 2 from its smallest stat
+from pokebot.evs import clean_evs
+_e = clean_evs({"attack": 252, "speed": 252, "hp": 6})
+assert _e["attack"] == 252 and _e["speed"] == 252 and _e["hp"] == 4 and sum(_e.values()) == 508
 print("SESSION BUG TESTS PASSED")

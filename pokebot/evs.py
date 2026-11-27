@@ -6,7 +6,8 @@ from pokebot.gamedata import MAX_EV_PER_STAT, MAX_EV_TOTAL, STAT_KEYS
 
 
 def clean_evs(raw):
-    """Normalizes a stored EV spread: all six stats present, 0-252 each, 510 total at most."""
+    """Normalizes a stored EV spread: all six stats present, 0-252 each, MAX_EV_TOTAL (508) total at most. A spread over it loses the extra from its smallest stats
+    first (an old 252 / 252 / 6 becomes 252 / 252 / 4)."""
     evs = {k: 0 for k in STAT_KEYS}
     if isinstance(raw, dict):
         for k in STAT_KEYS:
@@ -15,7 +16,7 @@ def clean_evs(raw):
             except (TypeError, ValueError):
                 pass
     over = sum(evs.values()) - MAX_EV_TOTAL
-    for k in reversed(STAT_KEYS):
+    for k in sorted(STAT_KEYS, key=lambda s: (evs[s] == 0, evs[s])):      # the smallest invested stats first
         if over <= 0:
             break
         cut = min(over, evs[k])
@@ -25,7 +26,7 @@ def clean_evs(raw):
 
 
 def add_evs(evs, gains):
-    """Adds EV gains respecting the 252 per stat / 510 total caps. Returns {stat: points actually gained}."""
+    """Adds EV gains respecting the 252 per stat / MAX_EV_TOTAL total caps. Returns {stat: points actually gained}."""
     applied = {}
     for stat, amount in gains.items():
         if stat not in evs or amount <= 0:
