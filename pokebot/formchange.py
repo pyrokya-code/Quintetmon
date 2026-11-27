@@ -26,15 +26,9 @@ FORMS = {
     "thundurus": {"dex": 642, "forms": {"therian": _f("thundurus-therian", "Therian")}},
     "landorus": {"dex": 645, "forms": {"therian": _f("landorus-therian", "Therian")}},
     "enamorus": {"dex": 905, "forms": {"therian": _f("enamorus-therian", "Therian")}},
-    "giratina": {"dex": 487, "forms": {"origin": _f("giratina-origin", "Origin")}},
-    "dialga": {"dex": 483, "forms": {"origin": _f("dialga-origin", "Origin")}},
-    "palkia": {"dex": 484, "forms": {"origin": _f("palkia-origin", "Origin")}},
     "shaymin": {"dex": 492, "forms": {"sky": _f("shaymin-sky", "Sky")}},
     "hoopa": {"dex": 720, "forms": {"unbound": _f("hoopa-unbound", "Unbound")}},
-    "meloetta": {"dex": 648, "forms": {"pirouette": _f("meloetta-pirouette", "Pirouette")}},
     "keldeo": {"dex": 647, "forms": {"resolute": _f("keldeo-resolute", "Resolute")}},
-    "zacian": {"dex": 888, "forms": {"crowned": _f("zacian-crowned", "Crowned")}},
-    "zamazenta": {"dex": 889, "forms": {"crowned": _f("zamazenta-crowned", "Crowned")}},
     "urshifu": {"dex": 892, "forms": {"rapid-strike": _f("urshifu-rapid-strike", "Rapid Strike")}},
     # (Complete Forme isn't a form to choose: Power Construct turns it Complete in battle, at half HP or less)
     "zygarde": {"dex": 718, "forms": {"10": _f("zygarde-10", "10%")}},
@@ -52,7 +46,13 @@ FORMS = {
 
 # forms that follow the held item (builder.held_item_form), not `!form`
 HELD_ITEM_FORMS = {"ogerpon": "Ogerpon's form follows the mask it holds: give it a Wellspring, Hearthflame or Cornerstone Mask.",
-                   "arceus": "Arceus' form follows the plate it holds (Multitype)."}
+                   "arceus": "Arceus' form follows the plate it holds (Multitype).",
+                   "zacian": "Zacian is Crowned while it holds the Rusted Sword.",
+                   "zamazenta": "Zamazenta is Crowned while it holds the Rusted Shield.",
+                   "giratina": "Giratina takes its Origin Forme while it holds the Griseous Core (or Orb).",
+                   "dialga": "Dialga takes its Origin Forme while it holds the Adamant Crystal.",
+                   "palkia": "Palkia takes its Origin Forme while it holds the Lustrous Globe.",
+                   "meloetta": "Meloetta changes to its Pirouette Forme in battle, with Relic Song."}
 
 
 def species_forms(species):

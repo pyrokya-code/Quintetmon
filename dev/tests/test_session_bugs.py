@@ -116,4 +116,15 @@ restore_transform(_a); assert _a["front_sprite"] == "d.png"
 # Zygarde's Complete Forme isn't a form to choose (Power Construct turns it Complete in battle); stored ones go back
 from pokebot.formchange import FORMS as _FORMS
 assert "complete" not in _FORMS["zygarde"]["forms"] and "10" in _FORMS["zygarde"]["forms"]
+# forms that follow the held item (no form button): Crowned with the Rusted Sword / Shield, Origin with the Griseous Core
+# (or Orb) / Adamant Crystal / Lustrous Globe; their usual form without it. Meloetta: Pirouette only with Relic Song.
+from pokebot.builder import held_item_form
+assert held_item_form({"species": "zacian", "name": "zacian"}, "rusted-sword") == "zacian-crowned"
+assert held_item_form({"species": "zacian", "name": "zacian-crowned"}, None) == "zacian"
+assert held_item_form({"species": "giratina", "name": "giratina-altered"}, "griseous-core") == "giratina-origin"
+assert held_item_form({"species": "dialga", "name": "dialga"}, "adamant-orb") is None
+assert held_item_form({"species": "palkia", "name": "palkia"}, "lustrous-globe") == "palkia-origin"
+assert not any(k in _FORMS for k in ("zacian", "zamazenta", "giratina", "dialga", "palkia", "meloetta"))
+from pokebot.loot import POOLS
+assert {"adamant-crystal", "lustrous-globe", "griseous-core"} <= set(POOLS["legendary"])
 print("SESSION BUG TESTS PASSED")

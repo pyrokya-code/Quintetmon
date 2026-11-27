@@ -210,10 +210,17 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
     if not base:
         return None
     look = held_item_form(base, held_item, ability)
+    if not look and normalize_name(base.get("species") or "") in ITEM_FORMS and ability \
+            and normalize_name(ability) not in {normalize_name(a) for a in
+                                                (base.get("std_abilities") or []) + (base.get("hidden_abilities") or [])}:
+        ability, is_hidden_ability = (base.get("std_abilities") or [ability])[0], False     # Giratina back to Pressure
     if look:                                          # Ogerpon's mask / Arceus' plate: that form, as in the games
         base = await get_pokemon_base(look) or base
         if normalize_name(base["species"]) == "ogerpon":
             ability, is_hidden_ability = (base.get("std_abilities") or [ability])[0], False
+        elif ability and normalize_name(ability) not in {normalize_name(a) for a in
+                                                         (base.get("std_abilities") or []) + (base.get("hidden_abilities") or [])}:
+            ability, is_hidden_ability = (base.get("std_abilities") or [ability])[0], False   # Giratina: Pressure / Levitate
     species = await get_species(base["species"]) or {}
     growth = species.get("growth", "medium")
     level = max(1, min(level_cap, level))        # players stop at MAX_LEVEL; bosses pass a higher cap
@@ -285,13 +292,30 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
 OGERPON_MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
 
 
+# species -> (the items that give the form, that form's PokeAPI slug, the form without them), as in the games (Gen 9)
+ITEM_FORMS = {
+    "zacian": ({"rusted-sword"}, "zacian-crowned", "zacian"),
+    "zamazenta": ({"rusted-shield"}, "zamazenta-crowned", "zamazenta"),
+    "giratina": ({"griseous-core", "griseous-orb"}, "giratina-origin", "giratina-altered"),
+    "dialga": ({"adamant-crystal"}, "dialga-origin", "dialga"),
+    "palkia": ({"lustrous-globe"}, "palkia-origin", "palkia"),
+}
+
+
 def held_item_form(base, held_item, ability=None):
-    """The form a held item puts a Pokemon in (PokeAPI slug), or None: Ogerpon wearing a mask.
-    Without the item it's the Teal Mask form. (Arceus' plate changes only its type and sprite: arceus_sprite.)"""
+    """The form a held item puts a Pokemon in (PokeAPI slug), or None to keep it: Ogerpon wearing a mask (Teal Mask
+    without one), Zacian / Zamazenta Crowned with the Rusted Sword / Shield, Giratina / Dialga / Palkia Origin with the
+    Griseous Core / Adamant Crystal / Lustrous Globe (their usual form without it). (Arceus' plate changes only its type
+    and sprite: arceus_sprite.)"""
     species = normalize_name(base.get("species") or "")
     item = normalize_name(held_item or "")
+    name = normalize_name(base.get("name") or "")
     if species == "ogerpon":
         return f"ogerpon-{item}" if item in OGERPON_MASK_ITEMS else ("ogerpon" if base.get("name") != "ogerpon" else None)
+    if species in ITEM_FORMS:
+        items, form, plain = ITEM_FORMS[species]
+        want = form if item in items else plain
+        return want if want != name else None
     return None
 
 

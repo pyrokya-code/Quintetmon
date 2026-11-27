@@ -69,6 +69,7 @@ BATTLE_FORMS = {
     "minior": {},        # the Core form slug depends on the colour, resolved in attach_forms()
     "palafin": {"hero": "palafin-hero"},                 # Zero to Hero: after it switches out once
     "zygarde": {"complete": "zygarde-complete"},         # Power Construct: at half HP or less
+    "meloetta": {"pirouette": "meloetta-pirouette"},     # Relic Song: Aria <-> Pirouette
 }
 
 

@@ -160,6 +160,15 @@ for _slug, (_species, _types) in LEGEND_ORBS.items():
     ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
 del _species, _types
 
+# The Origin Forme items (Gen 9): held, they turn Dialga / Palkia / Giratina into their Origin Forme and boost them like
+# the orbs (builder.held_item_form, engine/more_items.ORB_ALIASES)
+for _slug, _name, _who in (("adamant-crystal", "Adamant Crystal", "Dialga"), ("lustrous-globe", "Lustrous Globe", "Palkia"),
+                           ("griseous-core", "Griseous Core", "Giratina")):
+    HELD_ITEMS[_slug] = {"name": _name, "price": LEGEND_ORB_PRICE,
+                         "desc": f"Held by {_who}: it takes its Origin Forme, and its signature types' moves are x1.2."}
+    ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
+del _slug, _name, _who
+
 
 # Signature held items that are not sold (bosses carry them; a player who gets one can !hold it)
 for _slug, _type in PLATES.items():

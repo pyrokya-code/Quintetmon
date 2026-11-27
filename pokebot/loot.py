@@ -55,7 +55,8 @@ POOLS = {
     "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
              "ability-capsule"),
     "legendary": ("master-ball", "ability-patch", "gold-bottle-cap", "red-orb", "blue-orb", "adamant-orb",
-                  "lustrous-orb", "griseous-orb", "rusted-sword", *MEGA_LEGENDARY),
+                  "lustrous-orb", "griseous-orb", "rusted-sword", "adamant-crystal", "lustrous-globe", "griseous-core",
+                  *MEGA_LEGENDARY),
 }
 RARITY = {slug: tier for tier, slugs in POOLS.items() for slug in slugs}
 
