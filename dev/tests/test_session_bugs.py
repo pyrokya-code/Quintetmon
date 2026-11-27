@@ -113,4 +113,7 @@ _a = {"attack": 1, "defense": 1, "special-attack": 1, "special-defense": 1, "spe
 _d = {**_a, "ability": "Levitate", "types": ["Ghost"], "label": "Gengar", "substitute": 0, "front_sprite": "g.png", "back_sprite": "gb.png"}
 assert transform_into(_a, _d, []) and _a["front_sprite"] == "g.png" and _a["back_sprite"] == "gb.png"
 restore_transform(_a); assert _a["front_sprite"] == "d.png"
+# Zygarde's Complete Forme isn't a form to choose (Power Construct turns it Complete in battle); stored ones go back
+from pokebot.formchange import FORMS as _FORMS
+assert "complete" not in _FORMS["zygarde"]["forms"] and "10" in _FORMS["zygarde"]["forms"]
 print("SESSION BUG TESTS PASSED")

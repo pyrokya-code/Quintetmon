@@ -185,6 +185,8 @@ def init_db():
             for column, definition in columns.items():
                 if column not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+        # Zygarde's Complete Forme was once a form to choose: it only comes from Power Construct in battle
+        conn.execute("UPDATE pokedex SET form = NULL WHERE pokemon_id = 718 AND form = 'complete'")
         if conn.execute("SELECT 1 FROM dex_entries LIMIT 1").fetchone() is None:
             # the Pokedex's first start: every species each trainer owns (party and box) goes in as caught, once
             conn.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) "

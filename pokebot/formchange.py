@@ -36,7 +36,8 @@ FORMS = {
     "zacian": {"dex": 888, "forms": {"crowned": _f("zacian-crowned", "Crowned")}},
     "zamazenta": {"dex": 889, "forms": {"crowned": _f("zamazenta-crowned", "Crowned")}},
     "urshifu": {"dex": 892, "forms": {"rapid-strike": _f("urshifu-rapid-strike", "Rapid Strike")}},
-    "zygarde": {"dex": 718, "forms": {"10": _f("zygarde-10", "10%"), "complete": _f("zygarde-complete", "Complete")}},
+    # (Complete Forme isn't a form to choose: Power Construct turns it Complete in battle, at half HP or less)
+    "zygarde": {"dex": 718, "forms": {"10": _f("zygarde-10", "10%")}},
     "deoxys": {"dex": 386, "forms": {"attack": _f("deoxys-attack", "Attack"), "defense": _f("deoxys-defense", "Defense"),
                                      "speed": _f("deoxys-speed", "Speed")}},
     # fusions: the trainer must own the Pokemon it fuses with
