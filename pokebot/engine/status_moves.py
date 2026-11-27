@@ -684,6 +684,10 @@ def execute_move(att, dfn, move, log, field):
         att["mm_active"] = False
     else:
         connected = use_attack(att, dfn, move, log, field)
+        if connected and slug == "relic-song" and att["current_hp"] > 0 and "pirouette" in (att.get("forms") or {}):
+            pir = att.get("form") != "pirouette"             # Meloetta: Aria <-> Pirouette (for this battle)
+            change_form(att, "pirouette" if pir else "base", log,
+                        f"{att['label']} transformed into its {'Pirouette' if pir else 'Aria'} Forme!")
         if slug == "surf":
             gulp_prey(att, log)
         if att.get("charged") and move_type_for(att, move, field) == "Electric":
