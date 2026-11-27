@@ -43,7 +43,8 @@ MISSED = re.compile(r"'s .+ missed(?: on hit #\d+)?!$")
 PROTECTED = re.compile(r" protected itself from .+!$")
 NO_EFFECT = re.compile(r"(?:But it failed!|doesn't affect |can't affect |fizzled out)")
 # Mega Evolution / Primal Reversion / Ultra Burst (engine/core._apply_mega_form): the sprite changes on this line
-FORM = re.compile(r" (?:Mega Evolved into|reverted to) (?P<new>.+)!$| regained its true power through Ultra Burst!$")
+FORM = re.compile(r" (?:Mega Evolved into|reverted to) (?P<new>.+)!$| regained its true power through Ultra Burst!$"
+                  r"| transformed into .+!$")             # Transform / Imposter: redrawn as the copy
 
 
 STAT_KEYS_BY_LABEL = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe", "Acc": "acc", "Eva": "eva"}

@@ -106,4 +106,11 @@ from pokebot.engine.core import mega_label_for
 assert mega_label_for({"label": "Groudon (rival)"}, {"label": "Primal Groudon"}) == "Primal Groudon (rival)"
 assert mega_label_for({"label": "Groudon"}, {"label": "Primal Groudon"}) == "Primal Groudon"
 assert mega_label_for({"label": "Rocky", "nickname": "Rocky"}, {"label": "Mega Tyranitar"}) == "Rocky"
+# Transform / Imposter: it looks like the target (its sprites), and like itself again once it's over
+from pokebot.engine.core import transform_into, restore_transform
+_a = {"attack": 1, "defense": 1, "special-attack": 1, "special-defense": 1, "speed": 1, "weight": 1, "ability": "Imposter",
+      "types": ["Normal"], "moves": [], "pp": {}, "stat_stages": {}, "label": "Ditto", "front_sprite": "d.png", "back_sprite": "db.png"}
+_d = {**_a, "ability": "Levitate", "types": ["Ghost"], "label": "Gengar", "substitute": 0, "front_sprite": "g.png", "back_sprite": "gb.png"}
+assert transform_into(_a, _d, []) and _a["front_sprite"] == "g.png" and _a["back_sprite"] == "gb.png"
+restore_transform(_a); assert _a["front_sprite"] == "d.png"
 print("SESSION BUG TESTS PASSED")
