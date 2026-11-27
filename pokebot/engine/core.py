@@ -437,6 +437,15 @@ def is_ultra_burst(poke):
     return (poke.get("mega_info") or {}).get("kind") == "ultra"
 
 
+def mega_label_for(p, info):
+    """The name after Mega Evolving / Primal Reversion / Ultra Burst: "Primal Groudon" - keeping the rival's tag
+    ("Primal Groudon (rival)": the trainer may have a Groudon of their own, and two Pokemon with one name mix up the
+    battle screen) and a nickname (a nicknamed Pokemon keeps its name, as in the games)."""
+    if p.get("nickname") and p.get("label") == p.get("nickname"):
+        return p["label"]
+    return info["label"] + (" (rival)" if str(p.get("label") or "").endswith(" (rival)") else "")
+
+
 def _apply_mega_form(p, log):
     """Swaps in the Mega / Primal form (permanent for the rest of the battle). Entry abilities are NOT run here."""
     info, old, data = p["mega_info"], p["label"], p["forms"]["mega"]
@@ -444,7 +453,7 @@ def _apply_mega_form(p, log):
         log.append(f"Bright light is about to burst out of {old}!")
         change_form(p, "mega", permanent=True)
         p["ability"] = (data.get("std_abilities") or [p["ability"]])[0]
-        p["label"], p["mega_done"] = info["label"], True
+        p["label"], p["mega_done"] = mega_label_for(p, info), True
         log.append(f"{old} regained its true power through Ultra Burst!")
         return
     if info["stone"]:
@@ -453,7 +462,7 @@ def _apply_mega_form(p, log):
         log.append(f"{old} is surging with Mega power!")
     change_form(p, "mega", permanent=True)
     p["ability"] = (data.get("std_abilities") or [p["ability"]])[0]
-    p["label"], p["mega_done"] = info["label"], True
+    p["label"], p["mega_done"] = mega_label_for(p, info), True
     log.append(f"{old} {'reverted to' if info['kind'] == 'primal' else 'Mega Evolved into'} {info['label']}!")
 
 

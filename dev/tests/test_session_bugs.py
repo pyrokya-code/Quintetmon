@@ -100,4 +100,10 @@ assert not harms_itself(_mk(slug="tackle", name="Tackle", power=40))
 from pokebot.builder import heals_itself
 assert heals_itself(_mk(slug="recover", name="Recover", effect="heal", arg=0.5)) and heals_itself(_mk(slug="leech-seed", name="Leech Seed"))
 assert not heals_itself(_mk(slug="giga-drain", name="Giga Drain", power=75, drain=50))
+# a rival's Mega Evolution / Primal Reversion keeps its "(rival)" tag (the trainer may have the same Pokemon), and a
+# nicknamed Pokemon keeps its nickname
+from pokebot.engine.core import mega_label_for
+assert mega_label_for({"label": "Groudon (rival)"}, {"label": "Primal Groudon"}) == "Primal Groudon (rival)"
+assert mega_label_for({"label": "Groudon"}, {"label": "Primal Groudon"}) == "Primal Groudon"
+assert mega_label_for({"label": "Rocky", "nickname": "Rocky"}, {"label": "Mega Tyranitar"}) == "Rocky"
 print("SESSION BUG TESTS PASSED")
