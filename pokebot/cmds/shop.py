@@ -309,7 +309,7 @@ async def lowerevs(ctx, *, args: str = ""):
 @bot.hybrid_command(name="setevs")
 @not_busy()
 async def setevs(ctx, *, args: str = ""):
-    """Sets a stat's EVs, for free: `!setevs speed 252 [party slot]`. 0-252 per stat and 510 in total; battles give no
+    """Sets a stat's EVs, for free: `!setevs speed 252 [party slot]`. 0-252 per stat and 508 in total; battles give no
     EVs, this is the way to train them (Training in the Activity)."""
     usage = "Usage: `!setevs <stat> <0-252> [party slot]`, e.g. `!setevs speed 252 2`."
     stat, remaining = split_stat_arg(args)

@@ -97,7 +97,7 @@ const TEXT = {
     lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
-    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 510 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
+    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
@@ -188,7 +188,7 @@ const TEXT = {
     lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
-    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 510 in total at most); battles give no EVs. IVs can only go down.",
+    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 508 in total at most); battles give no EVs. IVs can only go down.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
@@ -1511,7 +1511,7 @@ async function showTraining(menu = false) {
         ${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
         <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th><th class="num">${t("ev")}</th><th></th></tr></thead>
           <tbody>${rows}</tbody></table>
-        <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted">${t("evTotal")}: <b>${total}</b> / 510</span>
+        <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
           <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div></div>
     </div>`;
   $("#train-mon").onchange = () => { state.trainSlot = Number($("#train-mon").value); showTraining(true); };

@@ -146,7 +146,7 @@ STAT_KEYS = ["hp", "attack", "defense", "special-attack", "special-defense", "sp
 MAX_EV_PER_STAT = 252
 
 
-MAX_EV_TOTAL = 510
+MAX_EV_TOTAL = 508          # (the games say 510; 508 = 252 + 252 + 4 leaves no wasted points)
 
 
 # Battle stat stages use the SHORT keys below.
