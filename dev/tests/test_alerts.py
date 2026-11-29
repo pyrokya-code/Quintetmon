@@ -77,7 +77,7 @@ w = 700 * RD.RAID_INTERVAL
 sent.clear()
 assert run(AL.check_raid_open(w + 60)) == 1 and sent == [(6, "A 4-star raid is open! ★★★★")], sent
 assert run(AL.check_raid_open(w + 600)) == 0                                    # once per window
-assert run(AL.check_raid_open(w + RD.RAID_INTERVAL + 51 * 60)) == 0             # closed: nothing
+assert run(AL.check_raid_open(w + RD.RAID_INTERVAL + 171 * 60)) == 0             # closed: nothing
 assert run(AL.check_raid_open(w + 2 * RD.RAID_INTERVAL + 5)) == 1
 
 # two alerts at once: Discord says "too fast" -> the DM waits and goes out anyway (one queue for every alert DM)

@@ -43,7 +43,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!devbattle <pokemon> [level]` - a wild battle against that Pokemon
 `!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
 `!testraid [stars]` - a raid group of your own without rewards (any time; nobody's raid spent)
-`!spawnraid [stars]` - a new raid for this window right now, open 50 minutes, everyone can do it again
+`!spawnraid [stars]` - a new raid for this window right now, open 2 h 50 min, everyone can do it again
 **Bosses, legendaries, ranked**
 `!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
 `!resetboss` - give back the try against the current boss
@@ -259,7 +259,7 @@ async def testraid(ctx, *args):
 
 @dev_command("spawnraid")
 async def spawnraid(ctx, *args):
-    """`!spawnraid [stars]`: a new raid for this window right now (open for 50 minutes; everyone can do it again)."""
+    """`!spawnraid [stars]`: a new raid for this window right now (open for 2 h 50 min; everyone can do it again)."""
     from pokebot import raids as R
     _, args = split_target(ctx, args)
     stars = int(args[0]) if args and args[0].isdigit() and int(args[0]) in R.HP_MULT else None

@@ -1,7 +1,7 @@
 """Raids: a dungeon of floors that up to four trainers clear together, Gen 9 Tera Raid style.
 
 Every RAID_INTERVAL (3 hours, the same windows as the legendaries) a new raid opens, the same for everyone: 1-5 stars,
-It can be started only in the first RAID_OPEN (50) minutes of its window, so everyone looks for a group at once;
+It can be started until RAID_OPEN (2 h 50 min) into its window, i.e. up to 10 minutes before the next one opens;
 groups already fighting finish it. One floor per star with rarity going up (1 star: a common; 2 stars: a common, then an uncommon boss; ... 5 stars: up
 to a legendary as the final boss). Each floor's Pokemon is Terastallized. Right after a 1 or 2 star raid, the next one
 is always 4 or 5 stars.
@@ -79,7 +79,7 @@ def raid_window(now=None):
     return int((time.time() if now is None else now) // RAID_INTERVAL)
 
 
-RAID_OPEN = 50 * 60              # a raid can be started only in the first 50 minutes of its window (everyone at once)
+RAID_OPEN = 170 * 60             # a raid can be started until 10 minutes before the next one opens
 
 
 OPEN_UNTIL = [0]                 # a developer's spawnraid opens the raid until then (in memory: a restart forgets it)
@@ -101,7 +101,7 @@ def opens_at(now=None):
 
 def _need_open(now=None):
     if not is_open(now):
-        raise RaidError("The raid is closed. A new one opens every 3 hours, for 50 minutes.")
+        raise RaidError("The raid is closed. A new one opens every 3 hours (it can be started until 10 minutes before the next).")
 
 
 def window_end(window):

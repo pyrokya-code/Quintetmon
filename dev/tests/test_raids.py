@@ -360,16 +360,16 @@ print("queue ok")
 # ---- open only for the first 50 minutes of each window ----------------------------------------------------------------
 R.RAID_OPEN = OPEN_FOR
 w0 = 500 * R.RAID_INTERVAL
-assert R.is_open(w0 + 60) and R.is_open(w0 + 49 * 60) and not R.is_open(w0 + 51 * 60)
-assert R.closes_at(w0 + 60) == w0 + 50 * 60 and R.opens_at(w0 + 51 * 60) == w0 + R.RAID_INTERVAL
+assert R.is_open(w0 + 60) and R.is_open(w0 + 169 * 60) and not R.is_open(w0 + 171 * 60)
+assert R.closes_at(w0 + 60) == w0 + 170 * 60 and R.opens_at(w0 + 171 * 60) == w0 + R.RAID_INTERVAL
 R.GROUPS.clear(); R.MEMBER_OF.clear(); R.QUEUE.clear()
-for bad in (lambda: run(R.create(4, "Gary", now=w0 + 51 * 60)), lambda: R.queue_join(4, "Gary", 1, now=w0 + 51 * 60)):
+for bad in (lambda: run(R.create(4, "Gary", now=w0 + 171 * 60)), lambda: R.queue_join(4, "Gary", 1, now=w0 + 171 * 60)):
     try:
         bad(); raise AssertionError("closed")
     except R.RaidError:
         pass
 R.QUEUE[4] = {"name": "Gary", "mon": 1, "since": w0, "seen": w0}
-assert run(R.match_queue(w0 + 51 * 60)) == [] and not R.QUEUE                   # closing empties the queue
+assert run(R.match_queue(w0 + 171 * 60)) == [] and not R.QUEUE                   # closing empties the queue
 print("open window ok")
 
 # ---- developers: a test raid (closed window, already ran: still fine; nothing spent, nothing given) and spawnraid -----
@@ -377,7 +377,7 @@ async def fake_make(window, rng=None, previous=None, stars=None):
     return {**RAID, "window": window, "stars": stars or 3}
 R.make_raid = fake_make
 R.GROUPS.clear(); R.MEMBER_OF.clear(); R.QUEUE.clear()
-closed = w0 + 51 * 60
+closed = w0 + 171 * 60
 with db() as c:
     c.execute("DELETE FROM raid_runs WHERE user_id = 5")
     c.execute("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, 4)", (R.raid_window(closed),))
