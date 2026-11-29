@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -1020,16 +1020,23 @@ async function showBag(cached) {
   if (!cats.some((c) => c.key === state.bagCat)) state.bagCat = cats[0].key;
   const pills = cats.map((c) => `<button class="pill ${c.key === state.bagCat ? "on" : ""}" data-bagcat="${c.key}">${esc(c.label)}
       <span class="dim">${data.items.filter((i) => i.category === c.key).reduce((n, i) => n + i.owned, 0)}</span></button>`).join("");
+  // the second row: training items by what they change, held items by use (only the groups you have)
+  const inCat = data.items.filter((x) => x.category === state.bagCat);
+  const groups = ["iv", "mint", "tera", "ability", "battle", "type", "field", "legend", "other"].filter((g) => inCat.some((i) => i.group === g));
+  if (state.bagGroup && !groups.includes(state.bagGroup)) state.bagGroup = "";
+  const gpills = groups.length > 1 ? `<div class="row" style="flex-wrap:wrap;margin:-4px 0 10px"><button class="pill ${state.bagGroup ? "" : "on"}" data-baggrp="">${t("mktAll")}</button>
+      ${groups.map((g) => `<button class="pill ${state.bagGroup === g ? "on" : ""}" data-baggrp="${g}">${t("bg_" + g)}</button>`).join("")}</div>` : "";
   let html = "";
-  for (const i of data.items.filter((x) => x.category === state.bagCat)) {
+  for (const i of inCat.filter((x) => !state.bagGroup || x.group === state.bagGroup)) {
     const button = i.holdable ? `<button class="btn" data-hold="${i.slug}">${t("equip")}</button>`
       : i.category === "training" ? `<button class="btn" data-use="${i.slug}" data-kind="${i.kind}">${t("use")}</button>` : "";
     const sell = i.sellable ? `<button class="btn" data-sell="${i.slug}">${t("mktSell")}</button>` : "";
     html += `<div class="card item"><div class="item-main"><div class="m">${itemPic(i)}${esc(i.name)} <span class="dim">x${i.owned}</span> ${rarityTag(i)}</div>
       <div class="d">${esc(i.desc)}</div></div><div class="item-buy"><div class="row">${button}${sell}</div></div></div>`;
   }
-  $("#view").innerHTML = `<div class="subtabs bag-cats">${pills}</div><div class="grid list">${html}</div>`;
-  $("#view").querySelectorAll("[data-bagcat]").forEach((b) => (b.onclick = () => { state.bagCat = b.dataset.bagcat; showBag(data); }));
+  $("#view").innerHTML = `<div class="subtabs bag-cats">${pills}</div>${gpills}<div class="grid list">${html}</div>`;
+  $("#view").querySelectorAll("[data-bagcat]").forEach((b) => (b.onclick = () => { state.bagCat = b.dataset.bagcat; state.bagGroup = ""; showBag(data); }));
+  $("#view").querySelectorAll("[data-baggrp]").forEach((b) => (b.onclick = () => { state.bagGroup = b.dataset.baggrp; showBag(data); }));
   $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
     await act("hold", { item: b.dataset.hold, ...where }); showBag();
   }));

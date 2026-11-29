@@ -656,21 +656,47 @@ async def raid_act(request, user_id):
     return web.json_response({"messages": [tr(text, lang)]})
 
 
+TRAINING_GROUPS = {"mint": "mint", "tera-shard": "tera", "silver-cap": "iv", "gold-cap": "iv", "capsule": "ability",
+                   "patch": "ability"}
+FIELD_ITEMS = {"damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender", "room-service"}
+LEGEND_ITEMS = {"adamant-orb", "lustrous-orb", "griseous-orb", "adamant-crystal", "lustrous-globe", "griseous-core",
+                "rusted-sword", "rusted-shield", "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "red-orb", "blue-orb"}
+
+
+def bag_group(slug, meta):
+    """The Bag's second row of filters inside a category: training items by what they change, held items by use."""
+    from pokebot.battle_items import TERRAIN_SEEDS, TYPE_BOOST_ITEMS
+    if meta["category"] == "training":
+        return TRAINING_GROUPS.get(meta.get("kind"), "other")
+    if meta["category"] != "held":
+        return None
+    if slug.endswith("-plate") or slug in TYPE_BOOST_ITEMS or slug.endswith("-gem"):
+        return "type"
+    if slug in FIELD_ITEMS or slug in TERRAIN_SEEDS:
+        return "field"
+    if slug in LEGEND_ITEMS:
+        return "legend"
+    return "battle"
+
+
 @need_user
 async def bag(request, user_id):
+    from pokebot.loot import RARITIES
     lang = lang_of(user_id)
     inv = get_inventory(user_id)
     items = [item_json(slug, lang, qty) for slug, qty in inv.items() if slug in ITEMS and qty > 0]
     for i in items:                                      # the bag shows the berries apart from the other held items
+        i["group"] = bag_group(i["slug"], ITEMS[i["slug"]])
         if i["category"] == "held" and i["slug"].endswith("-berry"):
-            i["category"] = "berry"
+            i["category"], i["group"] = "berry", None
     cats = {}
     for k, label in ITEM_CATEGORIES.items():
         cats[k] = label
         if k == "held":
             cats["berry"] = "Berries"
     order = {k: i for i, k in enumerate(cats)}
-    items.sort(key=lambda i: (order.get(i["category"], 99), i["name"]))
+    rank = {r: n for n, r in enumerate(RARITIES)}             # rarest first, then by name
+    items.sort(key=lambda i: (order.get(i["category"], 99), -rank.get(i["rarity"], -1), i["name"]))
     return web.json_response({"items": items, "categories": [{"key": k, "label": tr(label, lang)} for k, label in cats.items()]})
 
 
