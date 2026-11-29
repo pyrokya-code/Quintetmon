@@ -31,13 +31,22 @@ TYPE_Z = {t: f"{z}-z" for t, z in zip(TYPES, (
 
 # Mega Stones by the Smogon tier (Gen 7) of the Mega Evolution: Ubers legendary, OU epic, UU / UUBL rare, below uncommon
 MEGA_UNCOMMON = ("blastoisinite", "slowbronite", "ampharosite", "sceptilite", "houndoominite", "cameruptite",
-                 "banettite", "absolite", "glalitite", "abomasite", "audinite")
+                 "banettite", "absolite", "glalitite", "abomasite", "audinite",
+                 # Z-A / Mega Dimension, by Pokemon Champions singles (Smogon, Oct 2026): Ubers legendary, OU epic,
+                 # UU (4.52%+ there) rare, below uncommon
+                 "victreebelite", "meganiumite", "skarmorite", "emboarite", "scolipite", "scraftinite", "eelektrossite",
+                 "chandelurite", "chesnaughtite", "pyroarite", "floettite", "malamarite", "hawluchanite", "drampanite",
+                 "falinksite", "chimechite", "golurkite", "crabominite", "scovillainite", "meowsticite", "raichunite-x")
 MEGA_RARE = ("venusaurite", "beedrillite", "pidgeotite", "steelixite", "pinsirite", "aerodactylite", "heracronite",
-             "gardevoirite", "galladite", "aggronite", "manectite", "sharpedonite", "altarianite", "latiosite")
+             "gardevoirite", "galladite", "aggronite", "manectite", "sharpedonite", "altarianite", "latiosite",
+             "feraligite", "delphoxite", "greninjite", "dragalgite", "staraptite")
 MEGA_EPIC = ("charizardite-x", "charizardite-y", "alakazite", "scizorite", "gyaradosite", "tyranitarite", "swampertite",
-             "sablenite", "mawilite", "medichamite", "latiasite", "lopunnite", "garchompite", "diancite")
+             "sablenite", "mawilite", "medichamite", "latiasite", "lopunnite", "garchompite", "diancite",
+             "clefablite", "dragoninite", "froslassite", "excadrite", "barbaracite", "golisopite", "glimmoranite",
+             "raichunite-y", "absolite-z", "garchompite-z")
 MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", "blazikenite", "salamencite",
-                  "metagrossite", "lucarionite")
+                  "metagrossite", "lucarionite",
+                  "starminite", "baxcalibrite", "lucarionite-z", "heatranite")
 
 MINTS = tuple(s for s, m in ITEMS.items() if s.endswith("-mint") and m["category"] == "training")
 TERA_SHARDS = tuple(s for s, m in ITEMS.items() if s.endswith("-tera-shard"))

@@ -176,4 +176,15 @@ assert _s["revealed"] == ["sleep-talk", "tackle"] and _ppl(_s, _tk) == _mx(_tk),
 _k = _scene_mon(_s, False, "en", False)["known"]
 assert [k["name"] for k in _k] == ["Sleep Talk", "Tackle"] and _k[1]["pp"] == _k[1]["max"], _k
 assert _scene_mon(_s, True, "en", False)["known"] == []
+# Legends Z-A / Mega Dimension stones: Meowstic's one stone gives each gender its Mega; Mega Heatran has Water Compaction
+from pokebot.engine.core import mega_info as _mi
+from pokebot.gamedata import MEGA_STONES as _MS
+from pokebot.loot import RARITY as _RAR
+assert _mi({"species": "meowstic", "held_item": "meowsticite", "gender": "F", "moves": []})["form"] == "meowstic-female-mega"
+assert _mi({"species": "meowstic", "held_item": "meowsticite", "gender": "M", "moves": []})["label"] == "Mega Meowstic"
+assert _mi({"species": "absol", "held_item": "absolite-z", "moves": []})["label"] == "Mega Absol Z"
+assert ABILITY_FIXES["heatran-mega"] == ("Water Compaction",)
+assert all(s in _RAR for s in _MS), [s for s in _MS if s not in _RAR]          # every stone drops somewhere
+assert _RAR["baxcalibrite"] == _RAR["lucarionite-z"] == "legendary" and _RAR["golisopite"] == "epic"
+assert not {"darkranite", "magearnite", "zeraorite", "tatsugirinite", "zygardite"} & set(_MS)   # waiting for M-D
 print("SESSION BUG TESTS PASSED")
