@@ -1030,14 +1030,14 @@ async function showBag(cached) {
   }
   $("#view").innerHTML = `<div class="subtabs bag-cats">${pills}</div><div class="grid list">${html}</div>`;
   $("#view").querySelectorAll("[data-bagcat]").forEach((b) => (b.onclick = () => { state.bagCat = b.dataset.bagcat; showBag(data); }));
-  $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
-    await act("hold", { item: b.dataset.hold, slot }); showBag();
+  $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
+    await act("hold", { item: b.dataset.hold, ...where }); showBag();
   }));
   $("#view").querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => sellSheet(data.items.find((x) => x.slug === b.dataset.sell), showBag)));
-  $("#view").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickPartyMon(async (slot) => {
+  $("#view").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
     if (b.dataset.kind === "silver-cap") {
-      pickStat(async (stat) => { await act("use", { item: b.dataset.use, slot, stat }); showBag(); });
-    } else { await act("use", { item: b.dataset.use, slot }); showBag(); }
+      pickStat(async (stat) => { await act("use", { item: b.dataset.use, ...where, stat }); showBag(); });
+    } else { await act("use", { item: b.dataset.use, ...where }); showBag(); }
   }));
 }
 
@@ -1064,6 +1064,31 @@ function openSheet(html) {
   $("#sheet-card").innerHTML = `<button class="close" aria-label="close">×</button>${html}`;
   $("#sheet").classList.remove("hidden");
   $("#sheet-card .close").onclick = closeSheet;
+}
+
+async function pickAnyMon(onPick) {
+  // a party Pokemon, or one from the box (searchable with the box filters): onPick({slot}) / onPick({box_slot})
+  const { party } = await api("/api/party");
+  const card = (p, box) => `<button class="card mon" ${box ? `data-bslot="${p.box_slot}"` : `data-slot="${p.slot}"`}>${sprite(p.sprite)}<div class="info">
+      <div class="name">${esc(p.name)}${p.shiny ? " ★" : ""}</div>
+      <div class="muted" style="font-size:13px">${t("level")} ${p.level}${p.item ? ` · ${esc(p.item)}` : ""}${box ? ` · #${p.box_slot}` : ""}</div></div></button>`;
+  openSheet(`<h2 style="margin-top:0">${t("pickMon")}</h2>
+    <div class="dim" style="font-size:13px">${t("party")}</div><div class="grid">${party.map((p) => card(p, false)).join("")}</div>
+    <div class="dim" style="font-size:13px;margin-top:10px">${t("box")}</div>
+    <div class="toolbar" style="margin:6px 0"><input id="pick-q" placeholder="${t("search")}" style="flex:1"></div>
+    <div class="grid" id="pick-box"></div>`);
+  const bind = () => {
+    $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => (b.onclick = () => { closeSheet(); onPick({ slot: Number(b.dataset.slot) }); }));
+    $("#sheet-card").querySelectorAll("[data-bslot]").forEach((b) => (b.onclick = () => { closeSheet(); onPick({ box_slot: Number(b.dataset.bslot) }); }));
+  };
+  const loadBoxPick = async () => {
+    const q = $("#pick-q") ? $("#pick-q").value.trim() : "";
+    const r = await api(`/api/box?per=24&q=${encodeURIComponent(q)}`);
+    if ($("#pick-box")) { $("#pick-box").innerHTML = r.items.map((p) => card(p, true)).join("") || `<div class="muted">${t("noMatch")}</div>`; bind(); }
+  };
+  bind();
+  loadBoxPick();
+  $("#pick-q").oninput = () => { clearTimeout(state.pickT); state.pickT = setTimeout(loadBoxPick, 300); };
 }
 
 async function pickPartyMon(onPick) {

@@ -201,4 +201,20 @@ from pokebot import activity_api as _AA
 _inv2 = _O(**{**_inv.__dict__, "channel": _O(id=55)})
 _AA.OPEN_CHANNELS[55] = _time.time(); assert still_open(_inv2, True) and not still_open(_inv2, False)
 _AA.OPEN_CHANNELS[55] = _time.time() - 600; assert not still_open(_inv2, True)
+# items on box Pokemon: the Activity's use / hold send "box N", and party_target finds that box slot
+from pokebot.activity_actions import ACTIONS as _ACT
+assert _ACT["use"][2]({"item": "adamant-mint", "box_slot": 3})[1] == {"options": "box 3"}
+assert _ACT["use"][2]({"item": "silver-bottle-cap", "box_slot": 3, "stat": "speed"})[1] == {"options": "speed box 3"}
+assert _ACT["hold"][2]({"item": "leftovers", "slot": 2})[1] == {"slot": "2"}
+from pokebot.ownership import party_target as _pt
+from pokebot.database import db as _db
+class _Ctx:
+    def __init__(self): self.author = type("A", (), {"id": 601})(); self.sent = []
+    async def send(self, text=None, **kw): self.sent.append(text)
+with _db() as c:
+    c.execute("DELETE FROM pokedex WHERE user_id = 601")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, ivs, evs, moves) "
+              "VALUES (601, 1, 25, 'pikachu', 5, 4, '{}', '{}', '[]')")
+_c = _Ctx()
+assert run(_pt(_c, "box 4"))["pokemon_name"] == "pikachu" and run(_pt(_c, "box 9")) is None and "Box Slot #9" in _c.sent[-1]
 print("SESSION BUG TESTS PASSED")

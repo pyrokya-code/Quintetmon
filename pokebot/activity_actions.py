@@ -109,7 +109,7 @@ def _slug(value):
 
 # action -> (command name, needs to be free of battles / trades, function turning the request into the call's args)
 ACTIONS = {
-    "hold": ("hold", True, lambda d: ((_slug(d.get("item")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
+    "hold": ("hold", True, lambda d: ((_slug(d.get("item")),), {"slot": _target(d)})),
     "unhold": ("unhold", True, lambda d: ((), {"slot": f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot")
                                                      else "box all" if d.get("box_all") else str(_int(d.get("slot"), 1, 6))})),
     "use": ("use", True, lambda d: ((_slug(d.get("item")),), {"options": _use_options(d)})),
@@ -161,8 +161,13 @@ def _lower_evs_args(d):
     return f"{_stat(d.get('stat'))} {_int(amount, 1, 252) if amount not in (None, '') else 'all'} {slot}"
 
 
+def _target(d):
+    """A party slot ("3") or a box slot ("box 12")."""
+    return f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot") else str(_int(d.get("slot"), 1, 6))
+
+
 def _use_options(d):
-    slot = str(_int(d.get("slot"), 1, 6))
+    slot = _target(d)
     stat = d.get("stat")
     if stat:
         if stat not in STAT_WORDS:

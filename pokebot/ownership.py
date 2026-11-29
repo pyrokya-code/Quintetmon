@@ -135,7 +135,14 @@ def find_owned(user_id, target=None):
 
 
 async def party_target(ctx, target=None):
-    """find_owned for commands: when there is no Pokemon to use it tells the player why and returns None."""
+    """find_owned for commands: when there is no Pokemon to use it tells the player why and returns None. `box 5`
+    (`caja 5`) picks Box Slot 5 instead of a party slot."""
+    words = str(target or "").split()
+    if len(words) == 2 and words[0].lower() in ("box", "caja") and words[1].isdigit():
+        row = get_box_pokemon(ctx.author.id, int(words[1]))
+        if not row:
+            await ctx.send(f"You don't have a Pokemon in Box Slot #{words[1]}.")
+        return row
     slot = party_slot(target)
     if slot is None:
         await ctx.send(f"**{target}** isn't a party slot: use a number from 1 to 6 (slot 1 is your lead). Check `!party`.")
