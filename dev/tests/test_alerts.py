@@ -15,11 +15,11 @@ sent = []
 async def fake_send(uid, title, text): sent.append((uid, title)); return True
 AL.send_alert, AL.DM_PAUSE = fake_send, 0
 
-assert AL.prefs(1) == {"legendary": False, "boss": False, "daily": False, "rematch": False, "raid": False}          # off by default
+assert AL.prefs(1) == {"legendary": False, "boss": False, "daily": False, "rematch": False, "raid": False, "friends": False}          # off by default
 ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "legendary", "on"))
 assert AL.prefs(1)["legendary"] and "now **on**" in ctx.replies[0]
 assert run(run_action(2, "alerts", {"kind": "boss", "on": True}, "en"))[0] == 200   # the Activity's toggle
-assert AL.prefs(2) == {"legendary": False, "boss": True, "daily": False, "rematch": False, "raid": False}
+assert AL.prefs(2) == {"legendary": False, "boss": True, "daily": False, "rematch": False, "raid": False, "friends": False}
 ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "nonsense", "on")); assert "Usage" in ctx.replies[0]
 
 # legendary: once per window, only to who asked
@@ -43,7 +43,7 @@ assert run(AL.check_daily(now)) == 0                                           #
 assert run(AL.check_daily(now + 23 * 3600)) == 1 and sent == [(3, "Your daily reward is ready!")]
 assert run(AL.check_daily(now + 24 * 3600)) == 0                               # once per claim
 ctx = CapturedCtx(3, "C"); run(AL.alerts_cmd.callback(ctx, "all", "off"))
-assert AL.prefs(3) == {"legendary": False, "boss": False, "daily": False, "rematch": False, "raid": False}
+assert AL.prefs(3) == {"legendary": False, "boss": False, "daily": False, "rematch": False, "raid": False, "friends": False}
 
 # rematch: one DM per player listing the leaders ready again, once per rematch fought; ones already waiting when it
 # was switched on aren't announced; giving a rematch back (the fight never started) doesn't announce it again
