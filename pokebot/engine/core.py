@@ -407,6 +407,7 @@ def run_form_checks(field, log):
 
 def mega_label(form_slug):
     species, _, suffix = form_slug.partition("-mega")
+    species = species.removesuffix("-male").removesuffix("-female")          # Meowstic
     suffix = suffix.strip("-")
     return f"Mega {species_label(species)}" + (f" {suffix.upper()}" if suffix else "")
 
@@ -417,6 +418,8 @@ def mega_info(poke):
     held = normalize_name(poke.get("held_item") or "")      # Klutz does not stop a Mega Stone from working
     entry = MEGA_STONES.get(held)
     if entry and entry[0] == species:
+        if entry[1] == "meowstic-male-mega" and poke.get("gender") in ("F", "♀"):
+            entry = (species, "meowstic-female-mega")           # one stone, a Mega for each
         return {"kind": "mega", "form": entry[1], "label": MEGA_LABELS.get(entry[1]) or mega_label(entry[1]), "stone": held}
     orb = PRIMAL_ORBS.get(held)
     if orb and orb[0] == species:
