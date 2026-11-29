@@ -77,3 +77,45 @@ def prune_slash(bot_):
     for command in list(tree.get_commands()):
         if command.name not in DISCORD_COMMANDS:
             tree.remove_command(command.name)
+
+
+# ---- the "Game invitation" messages ----------------------------------------------------------------------------------
+# Every launch (the Activity's Launch command, /play) leaves an invitation from the app in the channel. Only the newest
+# one per channel is kept: the older ones are deleted (they're the bot's own messages, no permission needed).
+LAUNCH_COMMANDS = {"launch", "play", "jugar"}
+LAST_INVITE = {}                       # channel id -> the newest invitation's message id
+
+
+def is_invite(message, me_id):
+    """An Activity invitation from this app: its own message, from a launch, with no text or embeds of its own."""
+    if getattr(message.author, "id", None) != me_id or message.content or message.embeds or message.attachments:
+        return False
+    meta = getattr(message, "interaction", None)          # (the older field, with the command's name)
+    if meta is not None:
+        return str(getattr(meta, "name", "")).lower() in LAUNCH_COMMANDS
+    return getattr(message, "interaction_metadata", None) is not None and not message.components
+
+
+@bot.listen("on_message")
+async def keep_one_invite(message):
+    me = getattr(bot, "user", None)
+    if me is None or not is_invite(message, me.id):
+        return
+    channel = message.channel
+    old = LAST_INVITE.get(channel.id)
+    LAST_INVITE[channel.id] = message.id
+    stale = []
+    if old is not None:
+        stale.append(old)
+    else:                                                       # (after a restart: look back a little)
+        try:
+            async for m in channel.history(limit=50, before=message):
+                if is_invite(m, me.id):
+                    stale.append(m.id)
+        except (discord.HTTPException, AttributeError):
+            pass
+    for mid in stale:
+        try:
+            await channel.get_partial_message(mid).delete()
+        except (discord.HTTPException, AttributeError):
+            pass
