@@ -154,4 +154,24 @@ _v2 = _V(); _v2.over = True; _v2._drops = [["poke-ball", "common", 20]]; _scr.ma
 _l = loot_json(_scr, "en")
 assert [(x["tier"], x["qty"]) for x in _l] == [("epic", 1), ("common", 40)], _l
 assert _scr.hunt["battled"] == 2 and _scr.hunt.get("legends", 0) == 0, _scr.hunt
+# revealed moves and PP: Pressure costs one more, Sleep Talk's pick costs nothing (but is revealed), a charge move once
+from pokebot.engine.status_moves import execute_move as _ex
+from pokebot.engine.ai import new_field as _nf
+from pokebot.movedata import make_move as _mk, pp_left as _ppl, max_pp as _mx
+from pokebot.activity_scene import _mon as _scene_mon
+def _fresh(name, side):
+    m = asyncio.new_event_loop().run_until_complete(build_pokemon(name, level=50)); m["side"] = side; return m
+_a, _d = _fresh("pikachu", "player"), _fresh("hariyama", "opp")
+_tk = _mk(slug="tackle", name="Tackle", power=40, type="Normal", **{"class": "physical"}, pp=35)
+_a["moves"] = [_tk]; _a["pp"] = {}; _d["ability"] = "Pressure"; _f = _nf([_a], _d)
+_ex(_a, _d, _tk, [], _f); assert _ppl(_a, _tk) == _mx(_tk) - 2 and _a["revealed"] == ["tackle"]
+_d["ability"] = "Inner Focus"; _ex(_a, _d, _tk, [], _f); assert _ppl(_a, _tk) == _mx(_tk) - 3
+_st = _mk(slug="sleep-talk", name="Sleep Talk", type="Normal", **{"class": "status"}, effect="sleep-talk", target="user", pp=10)
+_s, _o = _fresh("gengar", "opp"), _fresh("pikachu", "player")
+_s["moves"] = [_st, _tk]; _s["pp"] = {}; _s["status"], _s["status_turns"] = "slp", 3; _f = _nf([_o], _s)
+_ex(_s, _o, _st, [], _f)
+assert _s["revealed"] == ["sleep-talk", "tackle"] and _ppl(_s, _tk) == _mx(_tk), (_s.get("revealed"), _s["pp"])
+_k = _scene_mon(_s, False, "en", False)["known"]
+assert [k["name"] for k in _k] == ["Sleep Talk", "Tackle"] and _k[1]["pp"] == _k[1]["max"], _k
+assert _scene_mon(_s, True, "en", False)["known"] == []
 print("SESSION BUG TESTS PASSED")

@@ -128,6 +128,9 @@ def _mon(p, own, lang, pvp):
     if ability and p.get("is_hidden_ability") and p.get("ability") == p.get("original_ability"):
         ability += " (HA)"
     sprite = (p.get("back_sprite") or p.get("front_sprite")) if own else p.get("front_sprite")
+    from pokebot.movedata import max_pp, pp_left
+    known = [] if own else [{"name": tr(m["name"], lang), "pp": pp_left(p, m), "max": max_pp(m)}
+                            for slug in p.get("revealed") or [] for m in p.get("moves") or [] if m["slug"] == slug]
     look = p.get("illusion") if not own else None       # Illusion: the rival sees the disguise
     if look:
         p = {**p, **{k: v for k, v in look.items() if v is not None}, "label": p.get("label")}
@@ -142,6 +145,7 @@ def _mon(p, own, lang, pvp):
         "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
         "sprite": sprite_url(sprite), "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
         "sub": p.get("substitute", 0) > 0 and p["current_hp"] > 0,              # the Substitute doll stands in
+        "known": known,                                  # the rival's moves seen so far, with the PP they have left
     }
 
 

@@ -426,9 +426,27 @@ def pp_left(p, move):
     return p.setdefault("pp", {}).setdefault(move["slug"], max_pp(move))
 
 
-def spend_pp(p, move):
+def reveal(p, slug):
+    """A move of its own the Pokemon was seen using: the other side's HUD lists it with its PP (p["revealed"])."""
+    if slug and any(m.get("slug") == slug for m in p.get("moves") or []):
+        seen = p.setdefault("revealed", [])
+        if slug not in seen:
+            seen.append(slug)
+
+
+def presses(att, dfn, move):
+    """Pressure: a move aimed at a foe with Pressure (its side too: Stealth Rock, Spikes...) costs one PP more."""
+    from pokebot.engine.core import ab
+    return dfn is not None and dfn is not att and dfn.get("side") != att.get("side") and dfn.get("current_hp", 0) > 0 \
+        and ab(dfn) == "pressure" and (move.get("target") != "user" or move.get("effect") == "hazard")
+
+
+def spend_pp(p, move, foe=None):
     if move.get("slug") == "struggle":
         return
+    reveal(p, move.get("slug"))
+    if presses(p, foe, move) and pp_left(p, move) > 1:
+        p["pp"][move["slug"]] -= 1                         # Pressure's extra PP (the last one is spent below)
     p["pp"][move["slug"]] = max(0, pp_left(p, move) - 1)
     if p["pp"][move["slug"]] == 0:
         from pokebot.engine.more_items import leppa

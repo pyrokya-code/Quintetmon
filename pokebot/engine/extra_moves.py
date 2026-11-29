@@ -63,7 +63,10 @@ def _h_sleep_talk(att, dfn, move, log, field):
     options = [m for m in att["moves"] if m["slug"] not in NO_SLEEP_TALK and not m.get("two_turn")]
     if not options:
         return False
-    call_move(att, dfn, random.choice(options), log, field)
+    pick = random.choice(options)
+    from pokebot.movedata import reveal
+    reveal(att, pick["slug"])                                # no PP from the called move, but now it's known
+    call_move(att, dfn, pick, log, field)
     return True
 
 
