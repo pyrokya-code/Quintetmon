@@ -13,7 +13,7 @@ from pokebot.items import ITEMS, add_item, get_inventory
 all_slugs = [s for pool in L.POOLS.values() for s in pool]
 assert len(all_slugs) == len(set(all_slugs)) == 231, (len(all_slugs), len(set(all_slugs)))
 assert set(all_slugs) == set(ITEMS) - {"zuper-ampharosite"}, set(ITEMS) ^ set(all_slugs)
-assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 33, "uncommon": 71, "rare": 79, "epic": 28, "legendary": 20}
+assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 33, "uncommon": 71, "rare": 79, "epic": 31, "legendary": 17}
 assert L.RARITY["leftovers"] == "epic" and L.RARITY["gengarite"] == "legendary" and L.RARITY["audinite"] == "uncommon"
 assert L.RARITY["jolly-mint"] == "uncommon" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["gold-bottle-cap"] == "legendary"
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"

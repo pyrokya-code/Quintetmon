@@ -53,9 +53,9 @@ POOLS = {
              "black-sludge", "eviolite", "safety-goggles", "expert-belt", "weakness-policy", "booster-energy",
              *TYPE_Z.values(), *EXCLUSIVE_Z, *PLATES, "silver-bottle-cap", *MEGA_RARE),
     "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
-             "ability-capsule"),
-    "legendary": ("master-ball", "ability-patch", "gold-bottle-cap", "red-orb", "blue-orb", "adamant-orb",
-                  "lustrous-orb", "griseous-orb", "rusted-sword", "adamant-crystal", "lustrous-globe", "griseous-core",
+             "ability-capsule", "adamant-orb", "lustrous-orb", "griseous-orb"),
+    "legendary": ("master-ball", "ability-patch", "gold-bottle-cap", "red-orb", "blue-orb",
+                  "rusted-sword", "adamant-crystal", "lustrous-globe", "griseous-core",
                   *MEGA_LEGENDARY),
 }
 RARITY = {slug: tier for tier, slugs in POOLS.items() for slug in slugs}
