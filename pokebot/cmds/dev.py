@@ -55,7 +55,8 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!battles` / `!battles cancel <n>` - battles in progress / end a stuck one
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now
-`!appcheck` - where Discord lets the Activity and /play be used (servers, DMs) and for which installs"""
+`!appcheck` - where Discord lets the Activity and /play be used (servers, DMs) and for which installs
+`!clearinvites [n]` - delete the last n Activity invitations in this channel (all of them in the last 500 messages without n)"""
 
 
 def split_target(ctx, args):
@@ -431,6 +432,32 @@ def cancel_battle(key, user_ids_json):
     users = json.loads(user_ids_json or "[]")
     ACTIVE_BATTLES.difference_update(users)
     return users
+
+
+@dev_command("clearinvites")
+async def clearinvites(ctx, amount: int = 0):
+    """`!clearinvites 10`: the last 10 "Game invitation" messages of this channel, newest first."""
+    from pokebot.gateway import LAST_INVITE, is_invite
+    me = bot.user.id
+    found = []
+    async for m in ctx.channel.history(limit=500):
+        if is_invite(m, me):
+            found.append(m)
+            if amount > 0 and len(found) >= amount:
+                break
+    gone = 0
+    for m in found:
+        try:
+            await m.delete()
+            gone += 1
+        except discord.HTTPException:
+            pass
+    LAST_INVITE.pop(ctx.channel.id, None)
+    try:
+        await ctx.message.delete()                        # (the command itself too, where the bot can)
+    except (discord.HTTPException, AttributeError):
+        pass
+    await ctx.send(f"Deleted {gone} Activity invitation(s).", delete_after=8)
 
 
 @dev_command("appcheck")
