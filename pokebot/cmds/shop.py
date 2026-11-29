@@ -80,11 +80,8 @@ async def hold(ctx, item: str, *, slot: str = None):
     if not slug or slug not in HELD_ITEMS:
         await ctx.send(f"**{item}** isn't a held item. Check `!shop held`.")
         return
-    row = await party_target(ctx, slot)
+    row = await party_target(ctx, slot)                  # (a party slot, or `box 5`)
     if not row:
-        return
-    if not row["slot"]:
-        await ctx.send("Only party Pokemon can hold items. Use `!withdraw` first.")
         return
     with db() as conn:
         if not remove_item(conn, ctx.author.id, slug, 1):
