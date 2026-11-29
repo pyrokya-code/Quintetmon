@@ -164,6 +164,8 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS friends (
         user_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, status TEXT NOT NULL, since INTEGER NOT NULL,
         PRIMARY KEY (user_id, friend_id))""",
+    # the Discord servers each trainer opened the Activity in (friends.py: suggestions of people you share a server with)
+    "CREATE TABLE IF NOT EXISTS player_guilds (user_id INTEGER NOT NULL, guild_id INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (user_id, guild_id))",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.

@@ -52,8 +52,8 @@ const TEXT = {
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
-    versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
-    fr: "Amigos", frEmpty: "Todavía no tenés amigos. Agregalos desde la búsqueda de abajo o desde quienes están en esta Actividad.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
+    versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
+    fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
@@ -143,8 +143,8 @@ const TEXT = {
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
-    versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
-    fr: "Friends", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
+    versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
+    fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
@@ -325,7 +325,6 @@ async function showProfile() {
         <div class="m" style="margin-top:14px">${t("alerts")}</div><div class="muted" style="font-size:13px">${t("alertsDesc")}</div>
         ${["legendary", "boss", "daily", "rematch", "raid"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
-      <div class="card" id="ranking"><div class="muted">${t("loading")}</div></div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
   document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => act("alerts", { kind: box.dataset.alert, on: box.checked })));
@@ -335,7 +334,6 @@ async function showProfile() {
     document.documentElement.lang = state.lang;
     renderTabs(); showProfile();
   };
-  api("/api/ranking").then(renderRanking);
   $("#daily").onclick = async () => { await act("daily"); showProfile(); };
 }
 
@@ -1447,11 +1445,11 @@ async function pollPlay() {
 async function lobbyPing() {
   if (!state.session || !state.me || !state.me.registered) return;
   const r = await api("/api/lobby", { method: "POST", headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({ instance: state.instance || "", channel: (state.sdk && state.sdk.channelId) || "" }) }).catch(() => null);
+                                      body: JSON.stringify({ instance: state.instance || "", channel: (state.sdk && state.sdk.channelId) || "", guild: (state.sdk && state.sdk.guildId) || "" }) }).catch(() => null);
   if (!r) return;
   state.lobby = r.players;
-  if (state.tab === "versus" && !state.playing && $("#vs-players")) renderPlayers();
-  if (state.tab === "versus" && !state.playing && $("#vs-friends") && (state.frTick = (state.frTick || 0) + 1) % 3 === 0) loadFriends().then(renderFriends);
+  if (state.tab === "friends" && $("#vs-players")) renderPlayers();
+  if (state.tab === "friends" && $("#vs-friends") && (state.frTick = (state.frTick || 0) + 1) % 2 === 0) loadFriends().then(renderFriends);
   let note = null;
   if (r.invite) note = `<b>${esc(r.invite.from)}</b> ${t(r.invite.kind === "trade" ? "vsInviteTrade" : "vsInviteChallenge")}`;
   else if (r.pvp && !state.playing) note = t("vsBattleOn");          // a trainer / ranked battle started elsewhere
@@ -1467,20 +1465,15 @@ async function lobbyPing() {
 }
 
 function renderPlayers() {
+  // who else is in this Activity: add them as friends (battles and trades go through the friends list)
   const el = $("#vs-players");
+  if (!el) return;
   const players = state.lobby || [];
-  el.innerHTML = players.length ? players.map((p) => `<div class="vs-player"><span><b>${esc(p.name)}</b>${p.busy ? ` <span class="muted">· ${t("vsBusy")}</span>` : ""}</span>
-      <span class="row"><button class="btn small" data-ch="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsChallenge")}</button>
-      <button class="btn small" data-tr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button>
-      ${friendIds().has(p.id) ? "" : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</span></div>`).join("")
+  const ids = friendIds();
+  el.innerHTML = players.length ? players.map((p) => `<div class="vs-player"><b>${esc(p.name)}</b>
+      ${ids.has(p.id) ? `<span class="muted">✓</span>` : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</div>`).join("")
     : `<div class="muted">${t("vsHereEmpty")}</div>`;
   bindFriendAdd(el);
-  const send = async (path, target) => {
-    const st = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
-    if (st.main) { state.tab = "versus"; renderPlay(st); } else toast(st.notes || []);
-  };
-  el.querySelectorAll("[data-ch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.ch)));
-  el.querySelectorAll("[data-tr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.tr)));
 }
 
 // ---- friends: the list (who's playing now first), requests, and quick challenge / trade / raid invites ----
@@ -1493,7 +1486,7 @@ async function loadFriends() {
 
 async function friendAct(what, id) {
   const r = await api(`/api/friends/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-  if (r.friends) state.friends = { friends: r.friends, incoming: r.incoming, outgoing: r.outgoing };
+  if (r.friends) state.friends = { friends: r.friends, incoming: r.incoming, outgoing: r.outgoing, suggested: r.suggested };
   toast(r.messages || []);
   renderFriends();
   if ($("#vs-players")) renderPlayers();
@@ -1510,7 +1503,17 @@ function friendStatus(f) {
     : `<span class="fr-dot"></span><span class="muted" style="font-size:12px">${t("frOffline")}${f.seen ? ` · ${t("frSeen")} ${relTime(f.seen)}` : ""}</span>`;
 }
 
+function renderSuggested() {
+  const el = $("#fr-sug"), card = $("#fr-sug-card");
+  if (!el || !state.friends) return;
+  const sug = (state.friends.suggested || []).filter((p) => !friendIds().has(p.id));
+  card.style.display = sug.length ? "" : "none";
+  el.innerHTML = sug.map((p) => `<div class="vs-player"><b>${esc(p.name)}</b><button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button></div>`).join("");
+  bindFriendAdd(el);
+}
+
 function renderFriends() {
+  renderSuggested();
   const el = $("#vs-friends");
   if (!el || !state.friends) return;
   const { friends, incoming, outgoing } = state.friends;
@@ -1523,6 +1526,7 @@ function renderFriends() {
     ${friends.length ? friends.map((f) => `<div class="vs-player"><span><b>${esc(f.name)}</b> ${friendStatus(f)}</span>
         <span class="row"><button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
         <button class="btn small" data-ftr="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsTrade")}</button>
+        <button class="btn small" data-fgift="${f.id}" data-fname="${esc(f.name)}">🎁 ${t("frGift")}</button>
         <button class="btn small ds-danger" data-frem="${f.id}" data-fname="${esc(f.name)}" title="${t("frRemove")}">✕</button></span></div>`).join("")
       : `<div class="muted" style="font-size:13px">${t("frEmpty")}</div>`}
     ${outgoing.length ? `<div class="dim" style="font-size:13px;margin-top:6px">${t("frOutgoing")}</div>${outgoing.map((f) => `<div class="vs-player"><span class="muted">${esc(f.name)}</span>
@@ -1533,9 +1537,62 @@ function renderFriends() {
   el.querySelectorAll("[data-frem]").forEach((b) => (b.onclick = () => { if (confirm(`${t("frRemoveAsk")} ${b.dataset.fname}?`)) friendAct("remove", b.dataset.frem); }));
   el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
   el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
+  el.querySelectorAll("[data-fgift]").forEach((b) => (b.onclick = () => giftPicker(b.dataset.fgift, b.dataset.fname)));
+}
+
+async function giftPicker(friendId, friendName) {
+  // one of your Pokemon, from the party or the box (searchable), to this friend
+  const { party } = await api("/api/party");
+  const card = (p) => `<button class="card mon" data-gid="${p.id}" data-gname="${esc(p.name)}">${sprite(p.sprite)}<div class="info"><div class="name">${esc(p.name)}${p.shiny ? " ★" : ""}</div>
+      <div class="muted" style="font-size:13px">${t("level")} ${p.level}</div></div></button>`;
+  openSheet(`<h2 style="margin-top:0">🎁 ${t("frGiftTo")} ${esc(friendName)}</h2>
+    <div class="dim" style="font-size:13px">${t("party")}</div><div class="grid">${party.map(card).join("")}</div>
+    <div class="dim" style="font-size:13px;margin-top:10px">${t("box")}</div>
+    <div class="toolbar" style="margin:6px 0"><input id="gift-q" placeholder="${t("frGiftSearch")}" style="flex:1"></div>
+    <div class="grid" id="gift-box"></div><div class="muted" style="font-size:12px;margin-top:8px">${t("frGiftNote")}</div>`);
+  const bind = () => $("#sheet-card").querySelectorAll("[data-gid]").forEach((b) => (b.onclick = async () => {
+    if (!confirm(`${t("frGiftAsk")} ${b.dataset.gname} → ${friendName}?`)) return;
+    const r = await api("/api/friends/gift", { method: "POST", headers: { "Content-Type": "application/json" },
+                                               body: JSON.stringify({ id: friendId, pokemon: Number(b.dataset.gid) }) });
+    toast(r.messages || []);
+    if (r.friends && !r.failed) closeSheet();
+  }));
+  const loadBox = async () => {
+    const q = $("#gift-q") ? $("#gift-q").value.trim() : "";
+    const r = await api(`/api/box?per=24&q=${encodeURIComponent(q)}`);
+    if ($("#gift-box")) { $("#gift-box").innerHTML = r.items.map(card).join("") || `<div class="muted">${t("frGiftNone")}</div>`; bind(); }
+  };
+  bind();
+  loadBox();
+  $("#gift-q").oninput = () => { clearTimeout(state.giftT); state.giftT = setTimeout(loadBox, 300); };
+}
+
+async function showFriends() {
+  $("#view").innerHTML = `<div class="grid list">
+    <div class="card"><div class="m">${t("fr")}</div><div id="vs-friends" style="margin-top:8px"><div class="muted">${t("loading")}</div></div></div>
+    <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
+    <div class="card" id="fr-sug-card" style="display:none"><div class="m">${t("frSuggested")}</div><div class="d muted" style="font-size:13px">${t("frSuggestedDesc")}</div><div id="fr-sug" style="margin-top:8px"></div></div>
+    <div class="card"><div class="m">${t("frAddTitle")}</div>
+      <div class="toolbar" style="margin:8px 0 0"><input id="fr-q" placeholder="${t("vsFarHint")}" style="flex:1"><button class="btn" id="fr-find">${t("vsFind")}</button></div>
+      <div id="fr-found" style="margin-top:8px"></div></div></div>`;
+  await loadFriends();
+  renderFriends();
+  renderPlayers();
+  lobbyPing();
+  const find = async () => {
+    const r = await api(`/api/versus/find?q=${encodeURIComponent($("#fr-q").value)}`);
+    const ids = friendIds();
+    $("#fr-found").innerHTML = r.players.length ? r.players.map((p) => `<div class="vs-player"><b>${esc(p.name)}</b>
+        ${ids.has(p.id) ? `<span class="muted">✓</span>` : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</div>`).join("")
+      : `<div class="muted">${t("vsNone")}</div>`;
+    bindFriendAdd($("#fr-found"));
+  };
+  $("#fr-find").onclick = find;
+  $("#fr-q").onkeydown = (e) => { if (e.key === "Enter") find(); };
 }
 
 async function showVersus(menu = false) {
+  // Ranked and the PvP ranking; battles and trades with someone in particular are in the Friends tab
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
@@ -1544,31 +1601,8 @@ async function showVersus(menu = false) {
     <div class="card fight"><div><div class="m">${t("vsRanked")} · <b>${r.me.rating}</b> <span class="muted">${esc(r.me.tier)}</span></div>
       <div class="d">${t("vsRankedDesc")}</div></div>
       <div class="row"><button class="btn primary" id="vs-ranked">${t("vsSearch")}</button></div></div>
-    <div class="card"><div class="m">${t("fr")}</div><div id="vs-friends" style="margin-top:8px"></div></div>
-    <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
-    <div class="card"><div class="m">${t("vsFar")}</div><div class="d muted" style="font-size:13px">${t("vsFarDesc")}</div>
-      <div class="toolbar" style="margin:8px 0 0"><input id="vs-q" placeholder="${t("vsFarHint")}" style="flex:1"><button class="btn" id="vs-find">${t("vsFind")}</button></div>
-      <div id="vs-found" style="margin-top:8px"></div></div></div>`;
-  renderPlayers();
-  loadFriends().then(renderFriends);
-  const findPlayers = async () => {
-    const r2 = await api(`/api/versus/find?q=${encodeURIComponent($("#vs-q").value)}`);
-    const el = $("#vs-found");
-    el.innerHTML = r2.players.length ? r2.players.map((p) => `<div class="vs-player"><span><b>${esc(p.name)}</b>${p.busy ? ` <span class="muted">· ${t("vsBusy")}</span>` : ""}</span>
-        <span class="row"><button class="btn small" data-fch="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsChallenge")}</button>
-        <button class="btn small" data-ftr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button>
-        ${friendIds().has(p.id) ? "" : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</span></div>`).join("")
-      : `<div class="muted">${t("vsNone")}</div>`;
-    bindFriendAdd(el);
-    const send = async (path, target) => {
-      const st2 = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target, remote: true }) });
-      if (st2.main) { state.tab = "versus"; toast([t("vsSent")]); renderPlay(st2); } else toast(st2.notes || []);
-    };
-    el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
-    el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
-  };
-  $("#vs-find").onclick = findPlayers;
-  $("#vs-q").onkeydown = (e) => { if (e.key === "Enter") findPlayers(); };
+    <div class="card" id="ranking"></div></div>`;
+  renderRanking(r);
   lobbyPing();
   $("#vs-ranked").onclick = async () => {
     $("#vs-ranked").disabled = true;
@@ -2210,12 +2244,12 @@ async function showDev() {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus,
+const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the tab bar: "Player" holds everything of the trainer's own (a second row: Profile · Party · Box · Bag · Training ·
 // Badges); then the things to do
-const TAB_ORDER = ["player", "fight", "raid", "missions", "shop", "versus", "dex", "dev"];
+const TAB_ORDER = ["player", "fight", "raid", "missions", "shop", "versus", "friends", "dex", "dev"];
 const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
 
