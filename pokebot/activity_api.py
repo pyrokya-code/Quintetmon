@@ -713,6 +713,9 @@ async def lobby(request, user_id):
     players = versus.ping(user_id, actions.trainer_name(user_id), body.get("instance"))
     if str(body.get("channel") or "").isdigit():               # the chat / call this Activity runs in
         OPEN_CHANNELS[int(body["channel"])] = time.time()
+    if str(body.get("guild") or "").isdigit():                 # its server: friend suggestions (people you share one with)
+        from pokebot.friends import saw_in_guild
+        saw_in_guild(user_id, int(body["guild"]))
     screen = play.SCREENS.get(user_id)
     main = screen.main if screen is not None else None
     return web.json_response({
@@ -729,6 +732,9 @@ async def _versus(request, user_id, starter):
         target = int(body.get("target"))
     except (TypeError, ValueError):
         return web.json_response({"notes": ["Bad request."]}, status=400)
+    from pokebot.friends import is_friend
+    if not is_friend(user_id, target):                 # battles and trades with someone: from the Friends tab
+        return web.json_response({"notes": [tr("Add them as a friend first (Friends tab).", lang_of(user_id))]}, status=403)
     status, data = await starter(user_id, actions.trainer_name(user_id), target, lang_of(user_id),
                                  remote=bool(body.get("remote")))
     return web.json_response(data, status=status)
@@ -775,10 +781,10 @@ async def friends_act(request, user_id):
             name = actions.trainer_name(user_id)
             from pokebot.alerts import _spawn, send_alert
             if result == "sent":
-                _spawn(send_alert(target, f"{name} wants to be your friend!", "Open the Activity (Versus > Friends) to answer."))
+                _spawn(send_alert(target, f"{name} wants to be your friend!", "Open the Activity (Friends tab) to answer."))
                 text = "Friend request sent."
             else:
-                _spawn(send_alert(target, f"You and {name} are friends now!", "See them in the Activity (Versus > Friends)."))
+                _spawn(send_alert(target, f"You and {name} are friends now!", "See them in the Activity (Friends tab)."))
                 text = "You're friends now!"
         elif what == "accept":
             F.accept(user_id, target)
@@ -792,10 +798,19 @@ async def friends_act(request, user_id):
         elif what == "remove":
             F.remove(user_id, target)
             text = "Friend removed."
+        elif what == "gift":
+            mon = _int_field(body, "pokemon")
+            if mon is None:
+                raise F.FriendError("Pick a Pokemon.")
+            given, where = F.gift(user_id, target, mon)
+            from pokebot.alerts import _spawn, send_alert
+            _spawn(send_alert(target, f"{actions.trainer_name(user_id)} gave you {species_label(given)}!",
+                              "It's in your party." if where == "party" else "It's in your box."))
+            text = f"You gave {species_label(given)} to {actions.trainer_name(target)}!"
         else:
             return web.json_response({"error": "unknown"}, status=404)
     except F.FriendError as e:
-        return web.json_response({"messages": [tr(str(e), lang)], **F.overview(user_id)}, status=400)
+        return web.json_response({"messages": [tr(str(e), lang)], "failed": True, **F.overview(user_id)}, status=400)
     return web.json_response({"messages": [tr(text, lang)], **F.overview(user_id)})
 
 

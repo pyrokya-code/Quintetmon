@@ -3,8 +3,12 @@
     request   a asks b; if b had already asked a, they're friends at once. b gets a DM.
     accept    b accepts a's request: (a, b) and (b, a) become "friends". decline drops it; cancel takes one's own back.
     remove    either side ends the friendship.
-    overview  the friends (playing now first: in a raid, in a battle or trade, online; then by when they were last seen),
+    suggest   trainers who opened the Activity in a server you opened it in too, that aren't friends or asked yet.
+overview  the friends (playing now first: in a raid, in a battle or trade, online; then by when they were last seen),
               the requests received and the ones sent.
+
+gift      a Pokemon to a friend, right away: it goes to their party (or box), its held item back to the giver's bag.
+          Not the giver's last party Pokemon, not a fused one, not while either is in a battle or trade.
 
 Online = their Activity pinged the lobby in the last few seconds (activity_versus.LOBBY), whatever chat or call it runs in.
 """
@@ -138,4 +142,67 @@ def overview(user_id, now=None):
     friends.sort(key=lambda f: (ORDER[f["doing"]], -(f["seen"] or 0), f["name"].lower()))
     return {"friends": friends,
             "incoming": [{"id": str(r["id"]), "name": r["name"]} for r in incoming],
-            "outgoing": [{"id": str(r["id"]), "name": r["name"]} for r in rows if r["status"] == "pending"]}
+            "outgoing": [{"id": str(r["id"]), "name": r["name"]} for r in rows if r["status"] == "pending"],
+            "suggested": suggest(user_id)}
+
+
+GUILD_SAVE_EVERY = 600                 # seconds between saves of the same (player, server)
+_GUILD_SAVED = {}
+
+
+def saw_in_guild(user_id, guild_id, now=None):
+    now = int(now or time.time())
+    if now - _GUILD_SAVED.get((user_id, guild_id), 0) < GUILD_SAVE_EVERY:
+        return
+    _GUILD_SAVED[(user_id, guild_id)] = now
+    with db() as conn:
+        conn.execute("INSERT INTO player_guilds (user_id, guild_id, seen) VALUES (?, ?, ?) "
+                     "ON CONFLICT(user_id, guild_id) DO UPDATE SET seen = excluded.seen", (user_id, guild_id, now))
+
+
+def suggest(user_id, limit=10):
+    """People who play in a server you play in too (most recently seen first), not yet friends or asked either way."""
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT o.user_id AS id, t.name AS name, MAX(o.seen) AS seen FROM player_guilds m "
+            "JOIN player_guilds o ON o.guild_id = m.guild_id AND o.user_id != m.user_id "
+            "JOIN trainers t ON t.user_id = o.user_id "
+            "WHERE m.user_id = ? AND o.user_id NOT IN "
+            "(SELECT friend_id FROM friends WHERE user_id = ? UNION SELECT user_id FROM friends WHERE friend_id = ?) "
+            "GROUP BY o.user_id ORDER BY seen DESC LIMIT ?", (user_id, user_id, user_id, limit)).fetchall()
+    return [{"id": str(r["id"]), "name": r["name"]} for r in rows]
+
+
+def gift(giver, friend, poke_id):
+    """Gives Pokemon `poke_id` of `giver` to `friend`. Returns (name, "party" | "box")."""
+    from pokebot.activity_versus import busy
+    from pokebot.dex_registry import mark_caught
+    from pokebot.items import add_item
+    from pokebot.ownership import allocate_id, close_party_gaps, first_free_box_slot, first_free_slot
+    if not is_friend(giver, friend):
+        raise FriendError("You can only give Pokemon to your friends.")
+    if busy(giver) or busy(friend):
+        raise FriendError("Not during a battle or trade.")
+    with db() as conn:
+        row = conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (giver, poke_id)).fetchone()
+        if not row:
+            raise FriendError("That Pokemon isn't yours.")
+        if row["fused_with"]:
+            raise FriendError("Unfuse it first.")
+        if row["slot"] is not None:
+            party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (giver,)).fetchone()[0]
+            if party <= 1:
+                raise FriendError("You can't give away your last party Pokemon.")
+        cols = dict(row)
+        if cols.get("held_item"):                       # the held item stays with its trainer
+            add_item(conn, giver, cols["held_item"], 1)
+            cols["held_item"] = None
+        conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (giver, poke_id))
+        slot = first_free_slot(conn, friend)
+        cols.update(user_id=friend, id=allocate_id(conn, friend), slot=slot,
+                    box_slot=None if slot else first_free_box_slot(conn, friend))
+        conn.execute(f"INSERT INTO pokedex ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", list(cols.values()))
+        if row["slot"] is not None:
+            close_party_gaps(conn, giver)
+    mark_caught(friend, row["pokemon_id"], bool(row["shiny"]))
+    return (row["nickname"] or row["pokemon_name"]), ("party" if slot else "box")
