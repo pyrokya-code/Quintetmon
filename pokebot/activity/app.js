@@ -99,7 +99,7 @@ const TEXT = {
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
-    huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
+    msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
@@ -107,7 +107,7 @@ const TEXT = {
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
-    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)",
+    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
   },
   en: {
@@ -190,7 +190,7 @@ const TEXT = {
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 508 in total at most); battles give no EVs. IVs can only go down.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
-    huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
+    msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every so often, one fight.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
@@ -198,7 +198,7 @@ const TEXT = {
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
-    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)",
+    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
   },
 };
@@ -311,7 +311,7 @@ async function showProfile() {
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
           <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div>
         <div class="m" style="margin-top:14px">${t("alerts")}</div><div class="muted" style="font-size:13px">${t("alertsDesc")}</div>
-        ${["legendary", "boss", "daily", "rematch", "raid"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
+        ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
@@ -2287,6 +2287,8 @@ function renderPlay(st) {
   const hc = st.hunt_count || {};
   const lootList = st.hunt && (hc.battled || (st.loot && st.loot.length)) ? `<div class="hunt-loot"><div class="m" style="font-size:14px">${t("huntLoot")}</div>
       <div class="row" style="gap:12px">${t("huntBattled")}: <b>${hc.battled || 0}</b> · ${t("huntLegends")}: <b>${hc.legends || 0}</b></div>
+      ${(st.hunt_missions || []).map((m) => `<div class="row" style="gap:6px;font-size:13px">🎯 ${m.legend ? "⭐ " : ""}<b>${esc(m.name)}</b>
+        <span class="dim">${m.progress}/${m.goal} · ${t(m.weekly ? "msWeeklyShort" : "msDailyShort")}</span></div>`).join("")}
       ${(st.loot || []).map((i) => `<div class="row" style="gap:6px"><span class="rar r-${i.tier}">${esc(i.tier_label)}</span>
         <span>${esc(i.name)}${i.qty > 1 ? ` <b>x${i.qty}</b>` : ""}</span></div>`).join("")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";

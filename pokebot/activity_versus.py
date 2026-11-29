@@ -40,7 +40,14 @@ def busy(user_id):
 def ping(user_id, name, instance):
     """Marks the player present and returns the other players in the same Activity instance."""
     now = time.time()
+    was = LOBBY.get(user_id)
     LOBBY[user_id] = {"name": name, "instance": str(instance or "")[:80], "seen": now}
+    if was is None or now - was["seen"] > LOBBY_TTL:          # just came online: friends who asked get a DM
+        try:
+            from pokebot.alerts import friend_online
+            friend_online(user_id, name, now)
+        except Exception:
+            pass
     for uid, entry in list(LOBBY.items()):
         if now - entry["seen"] > LOBBY_TTL:
             LOBBY.pop(uid, None)

@@ -483,6 +483,7 @@ TEMPLATES = {
     'Request declined.': 'Solicitud rechazada.',
     'Request cancelled.': 'Solicitud cancelada.',
     'Friend removed.': 'Amigo quitado.',
+    'Open the Activity to play together (Friends tab).': 'Abrí la Actividad para jugar juntos (pestaña Amigos).',
     'Give the team a name.': 'Ponele un nombre al equipo.',
     'Your party is empty.': 'Tu equipo está vacío.',
     'You can save up to 6 teams: delete one first.': 'Podés guardar hasta 6 equipos: borrá uno primero.',
