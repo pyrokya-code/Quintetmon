@@ -697,10 +697,16 @@ class RaidCombat:
         """How each one looks right after an event (a Mega Evolution, Transform, a form change...): {key: [sprite, name]}."""
         from pokebot.activity_api import sprite_url
         from pokebot.pvp import plain_text
-        out = {"boss": [sprite_url(self.boss.get("front_sprite")), plain_text(self.boss.get("name") or self.boss.get("label") or "?")]}
+        from pokebot.activity_scene import _hex
+        from pokebot.rendering import battle_tags
+        def tags(m):                                       # stat changes, status, Tera...: as they are after the event
+            return [[text, _hex(color)] for text, color in battle_tags(m)]
+        out = {"boss": [sprite_url(self.boss.get("front_sprite")), plain_text(self.boss.get("name") or self.boss.get("label") or "?"),
+                        tags(self.boss)]}
         for s in self.seats:
             m = s.mon
-            out[s.key] = [sprite_url(m.get("back_sprite") or m.get("front_sprite")), plain_text(m.get("name") or m.get("label") or "?")]
+            out[s.key] = [sprite_url(m.get("back_sprite") or m.get("front_sprite")), plain_text(m.get("name") or m.get("label") or "?"),
+                          tags(m)]
         return out
 
     def hp_snapshot(self):
@@ -755,7 +761,9 @@ class RaidCombat:
         return {"turn": self.turn, "turns_max": self.turn_limit(), "deadline": self.deadline, "now": time.time(),
                 "over": self.over, "boss": boss, "seats": seats, "me": me,
                 "waiting": [s.name for s in self.waiting_for()],
-                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"], "looks": e.get("looks"),
+                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"],
+                                                     "looks": {k: [v[0], v[1], [{"text": tr(x, lang), "color": c} for x, c in (v[2] if len(v) > 2 else [])]]
+                                                               for k, v in (e.get("looks") or {}).items()},
                                                      "abilities": self.abilities_shown(e["lines"]),
                                                      "hp_line": hp_line(e["lines"])}
                                                     for e in t["events"]]} for t in turns]}

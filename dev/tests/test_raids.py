@@ -266,6 +266,8 @@ if c.over is None:
 c.over, g.state = None, "floor"; c.faints = 0
 for s_ in c.seats:
     s_.mon["current_hp"], s_.back_on = s_.mon["max_hp"], None
+    s_.mon["status"], s_.mon["status_turns"], s_.mon["confused"] = None, 0, False
+    s_.mon["stat_stages"] = {k: 0 for k in s_.mon["stat_stages"]}
 print("faint and revive ok")
 # the move buttons show the type a move really is (Judgment with a plate: the plate's type)
 from pokebot.engine.core import move_type_for

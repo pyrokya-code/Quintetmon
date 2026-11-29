@@ -588,9 +588,11 @@ function rbAbility([_i, key, who, name]) {
 
 function rbLooks(looks) {
   // a Mega Evolution, Transform, a form change...: the sprite and the name follow
-  Object.entries(looks || {}).forEach(([key, [src, name]]) => {
+  Object.entries(looks || {}).forEach(([key, [src, name, tags]]) => {
     const el = $(`[data-seat="${key}"]`);
     if (!el) return;
+    const tg = $(`[data-tags="${key}"]`);
+    if (tg && tags) { const html = rbTags({ tags }); if (tg.innerHTML !== html) tg.innerHTML = html; }
     const img = el.querySelector(".rb-spr, .rb-bspr");
     if (img && src && img.getAttribute("src") !== src) img.setAttribute("src", src);
     const nm = el.querySelector(".rb-mn b");
@@ -609,7 +611,6 @@ async function rbPlay(b, g, draw) {
     for (const ev of turn.events) {
       if (state.tab !== "raid" || !$("#rb")) { RB.queue = []; break; }
       if (ev.actor) rbFlash(ev.actor, ev.actor === "boss" ? "go-down" : "go-up");
-      rbLooks(ev.looks);
       // the HP bars move with the first line that changes HP (the hit), not after the lines that follow it
       // (Dragon Ascent's stat drops, a Berry...); an action with no such line moves them at its end
       let moved = false;
@@ -632,6 +633,7 @@ async function rbPlay(b, g, draw) {
         await rbSleep(RB_LINE);
       }
       moveHp();
+      rbLooks(ev.looks);                                  // sprites, names, stat changes and status as this action left them
       RB.last = ev.hp;
       if (!ev.lines.length) await rbSleep(200);
     }
@@ -681,7 +683,7 @@ function rbDraw(d, g, draw) {
   const tn = $("[data-rbturn]");
   if (tn) tn.textContent = b.turn;
   if (!RB.playing && !RB.queue.length) {
-    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name]])]));
+    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name, b.boss.tags]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name, s.mon.tags]])]));
     b.seats.forEach((s) => {
       const mark = $(`[data-mark="${s.key}"]`);
       if (mark) mark.textContent = rbMark(s);
