@@ -149,8 +149,9 @@ class _M: pass
 class _S: pass
 _scr = _S(); _scr.hunt = {"command": "explore"}; _scr.main = _M(); _v = _V(); _v.over = True
 _v._drops = [["poke-ball", "common", 20], ["life-orb", "epic", 1]]; _scr.main.battle = _v
-collect_loot(_scr); collect_loot(_scr)                       # (twice: still counted once)
-_v2 = _V(); _v2.over = True; _v2._drops = [["poke-ball", "common", 20]]; _scr.main.battle = _v2; collect_loot(_scr)
+collect_loot(_scr); assert not _scr.hunt.get("loot")          # (no spoilers: only when the next one starts)
+collect_loot(_scr, True); collect_loot(_scr, True)           # (twice: still counted once)
+_v2 = _V(); _v2.over = True; _v2._drops = [["poke-ball", "common", 20]]; _scr.main.battle = _v2; collect_loot(_scr, True)
 _l = loot_json(_scr, "en")
 assert [(x["tier"], x["qty"]) for x in _l] == [("epic", 1), ("common", 40)], _l
 assert _scr.hunt["battled"] == 2 and _scr.hunt.get("legends", 0) == 0, _scr.hunt

@@ -341,8 +341,9 @@ def _scene(msg, viewer_id, lang):
         return None
 
 
-def collect_loot(screen):
-    """Exploring: the items the battle that just ended dropped join the session's list (once per battle)."""
+def collect_loot(screen, drops=False):
+    """Exploring: the battle on screen counts as met; its drops join the session's list only once the next battle starts
+    (drops=True), so the list never gives away a catch before its animation has played out."""
     view = getattr(screen.main, "battle", None)
     if screen.hunt is None or view is None or view.__dict__.get("_drops_counted"):
         return
@@ -351,7 +352,7 @@ def collect_loot(screen):
         screen.hunt["battled"] = screen.hunt.get("battled", 0) + 1
         if (getattr(view, "opp", None) or {}).get("is_legendary"):
             screen.hunt["legends"] = screen.hunt.get("legends", 0) + 1
-    if not getattr(view, "over", False):
+    if not drops or not getattr(view, "over", False):
         return
     view._drops_counted = True
     bag = screen.hunt.setdefault("loot", {})
@@ -437,7 +438,7 @@ async def next_battle(user_id, name, lang):
         panel = screen.panel
         if panel is not None and not panel.deleted and panel.content:      # e.g. "Pikachu joined your Party!"
             screen.notes.append(panel.content)
-        collect_loot(screen)
+        collect_loot(screen, drops=True)
         screen.touch()
         await _run(screen, screen.hunt["command"], screen.hunt["params"])
         return 200, state_json(screen, lang)
