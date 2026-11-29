@@ -96,11 +96,20 @@ def session_user(request):
     return user_id
 
 
+LAST_SEEN = {}                       # user id -> the last request from their Activity (it polls while open)
+OPEN_FOR = 3 * 60                    # seen this recently: their Activity is still open
+
+
+def is_open(user_id, now=None):
+    return (now or time.time()) - LAST_SEEN.get(user_id, 0) < OPEN_FOR
+
+
 def need_user(handler):
     async def wrapped(request):
         user_id = session_user(request)
         if user_id is None:
             return web.json_response({"error": "login"}, status=401)
+        LAST_SEEN[user_id] = time.time()
         return await handler(request, user_id)
     return wrapped
 

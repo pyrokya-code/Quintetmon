@@ -56,7 +56,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now
 `!appcheck` - where Discord lets the Activity and /play be used (servers, DMs) and for which installs
-`!clearinvites [n|all]` - delete the last n Activity invitations in this channel (`all`, or nothing: every one)"""
+`!clearinvites [n|all]` - delete the last n Activity invitations in this channel (`all`, or nothing: every one), except open ones"""
 
 
 def split_target(ctx, args):
@@ -439,11 +439,11 @@ async def clearinvites(ctx, amount: str = "all"):
     """`!clearinvites 10`: the last 10 "Game invitation" messages of this channel, newest first; `!clearinvites` /
     `!clearinvites all`: every one in the channel's whole history."""
     amount = int(amount) if amount.isdigit() else 0
-    from pokebot.gateway import LAST_INVITE, is_invite
+    from pokebot.gateway import LAST_INVITE, is_invite, still_open
     me = bot.user.id
     found = []
     async for m in ctx.channel.history(limit=None):
-        if is_invite(m, me):
+        if is_invite(m, me) and not still_open(m):           # someone's Activity still open: it stays
             found.append(m)
             if amount > 0 and len(found) >= amount:
                 break
