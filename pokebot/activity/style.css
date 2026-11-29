@@ -557,3 +557,14 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 /* friends: online dot */
 .fr-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6b7280; margin: 0 4px 0 6px; vertical-align: middle; }
 .fr-dot.on { background: #3ba55d; box-shadow: 0 0 6px #3ba55d; }
+
+/* move buttons: the type badge and the effectiveness tag */
+.btn.mvb { display: inline-flex; align-items: center; gap: 6px; }
+.btn.mvb .mty { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #fff; padding: 1px 5px; border-radius: 4px; text-shadow: 0 1px 1px rgba(0,0,0,.4); }
+.btn.mvb .mvl { flex: 1; text-align: left; }
+.btn.mvb .eff { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+.btn.mvb .eup { background: #2f9e44; color: #fff; } .btn.mvb .edown { background: #6b7280; color: #fff; } .btn.mvb .e0 { background: #c92a2a; color: #fff; }
+.rb-types { display: flex; gap: 3px; flex-wrap: wrap; margin: 2px 0; } .rb-types .chip { font-size: 10px; padding: 0 5px; }
+.fav { color: #ff6b8a; } .fav-btn { font-size: 16px; line-height: 1; padding: 2px 8px; vertical-align: middle; } .fav-btn.on { color: #ff6b8a; border-color: #ff6b8a; }
+.tm-mons { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; } .tm-spr { width: 32px; height: 32px; image-rendering: pixelated; }
+.tm-gone { color: #ff6b6b; font-size: 12px; padding: 0 4px; }

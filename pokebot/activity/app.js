@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -99,7 +99,7 @@ const TEXT = {
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
-    huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
+    msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
@@ -107,7 +107,7 @@ const TEXT = {
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
-    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)",
+    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
   },
   en: {
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -190,7 +190,7 @@ const TEXT = {
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 508 in total at most); battles give no EVs. IVs can only go down.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
-    huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
+    msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every so often, one fight.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
@@ -198,7 +198,7 @@ const TEXT = {
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
-    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)",
+    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
   },
 };
@@ -288,7 +288,7 @@ const sprite = (url, cls = "") => url ? `<img class="${cls}" src="${esc(url)}" a
 function monCard(p) {
   const lvl = p.battle_level ? `${t("level")} ${p.level} · <span class="muted">${t("battleAt")} ${p.battle_level}</span>` : `${t("level")} ${p.level}`;
   return `<button class="card mon" data-id="${p.id}">${sprite(p.sprite)}
-    <div class="info"><div class="name">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
+    <div class="info"><div class="name">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}${p.fav ? ' <span class="fav">♥</span>' : ""}</div>
     <div class="muted" style="font-size:13px">${lvl}</div>
     <div class="row" style="margin-top:4px">${p.types.map(chip).join("")}${p.item ? `<span class="tag item-tag">${p.item_icon ? `<img src="${esc(p.item_icon)}" alt="">` : ""}${esc(p.item)}</span>` : ""}</div></div></button>`;
 }
@@ -311,7 +311,7 @@ async function showProfile() {
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
           <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div>
         <div class="m" style="margin-top:14px">${t("alerts")}</div><div class="muted" style="font-size:13px">${t("alertsDesc")}</div>
-        ${["legendary", "boss", "daily", "rematch", "raid"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
+        ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
@@ -324,6 +324,32 @@ async function showProfile() {
   };
 }
 
+// saved teams: the party as it is now, under a name; loading one puts those Pokemon back in the party, in order
+async function renderTeams() {
+  const el = $("#teams");
+  if (!el) return;
+  const d = await api("/api/teams").catch(() => null);
+  if (!d || !$("#teams")) return;
+  el.innerHTML = `<div class="m">${t("tmTitle")}</div>
+    ${d.teams.length ? d.teams.map((tm) => `<div class="vs-player"><span><b>${esc(tm.name)}</b>
+        <span class="tm-mons">${tm.members.map((m) => m.here ? sprite(m.sprite, "tm-spr") : `<span class="tm-gone" title="${t("tmGone")}">✕</span>`).join("")}</span></span>
+        <span class="row"><button class="btn small primary" data-tload="${esc(tm.name)}">${t("tmLoad")}</button>
+        <button class="btn small ds-danger" data-tdel="${esc(tm.name)}">✕</button></span></div>`).join("")
+      : `<div class="muted" style="font-size:13px">${t("tmEmpty")}</div>`}
+    <div class="toolbar" style="margin:8px 0 0"><input id="tm-name" maxlength="20" placeholder="${t("tmName")}" style="flex:1">
+      <button class="btn" id="tm-save">${t("tmSave")}</button></div>
+    <div class="dim" style="font-size:12px;margin-top:4px">${t("tmHint").replace("{n}", d.max)}</div>`;
+  const post = async (what, name) => {
+    const r = await api(`/api/teams/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    toast(r.messages || []);
+    if (what === "load") { state.me = await api("/api/me"); showParty(); } else renderTeams();
+  };
+  el.querySelectorAll("[data-tload]").forEach((b) => (b.onclick = () => post("load", b.dataset.tload)));
+  el.querySelectorAll("[data-tdel]").forEach((b) => (b.onclick = () => { if (confirm(`${t("tmDelAsk")} ${b.dataset.tdel}?`)) post("delete", b.dataset.tdel); }));
+  $("#tm-save").onclick = () => { const n = $("#tm-name").value.trim(); if (n) post("save", n); };
+  $("#tm-name").onkeydown = (e) => { if (e.key === "Enter") $("#tm-save").click(); };
+}
+
 async function showParty() {
   if (!$("#view .party-row")) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const { party } = await api("/api/party");
@@ -332,8 +358,10 @@ async function showParty() {
   $("#view").innerHTML = `<div class="grid party">${party.map((p, i) => `<div class="party-row">${monCard(p)}
     <div class="order"><button class="btn small" data-up="${p.slot}" title="${esc(t("moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
       <button class="btn small" data-down="${p.slot}" title="${esc(t("moveDown"))}" ${i === party.length - 1 ? "disabled" : ""}>▼</button></div></div>`).join("")}</div>
-    ${state.me.busy ? `<div class="muted" style="margin-top:8px">${t("busy")}</div>` : ""}`;
+    ${state.me.busy ? `<div class="muted" style="margin-top:8px">${t("busy")}</div>` : ""}
+    <div class="card" id="teams" style="margin-top:12px"></div>`;
   bindMons($("#view"));
+  renderTeams();
   const move = async (a, b) => {
     $("#view").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
     const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -394,6 +422,7 @@ function boxFilters(apply) {
     <div class="field"><label>${t("bfLevel")}</label><div class="row"><input id="bf-lmin" type="number" min="1" max="100" placeholder="min" style="width:80px">
       <input id="bf-lmax" type="number" min="1" max="100" placeholder="max" style="width:80px"></div></div>
     <div class="row" style="flex-wrap:wrap">
+      <label class="toggle"><input type="checkbox" id="bf-fav"><span>${t("bfFav")}</span></label>
       <label class="toggle"><input type="checkbox" id="bf-shiny"><span>Shiny</span></label>
       <label class="toggle"><input type="checkbox" id="bf-legend"><span>${t("bfLegend")}</span></label>
       <label class="toggle"><input type="checkbox" id="bf-item"><span>${t("bfItem")}</span></label></div>
@@ -413,6 +442,7 @@ function boxFilters(apply) {
     BOX_STATS.forEach(([k]) => { if (v(`bf-${k}`)) parts.push(`${k}:${v(`bf-${k}`)}`); });
     if (v("bf-lmin")) parts.push(`lv>=${v("bf-lmin")}`);
     if (v("bf-lmax")) parts.push(`lv<=${v("bf-lmax")}`);
+    if ($("#bf-fav").checked) parts.push("fav");
     if ($("#bf-shiny").checked) parts.push("shiny");
     if ($("#bf-legend").checked) parts.push("legendary");
     if ($("#bf-item").checked) parts.push("item");
@@ -438,7 +468,7 @@ async function loadBox() {
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
       <button class="card cell" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
-        <div class="n">${esc(m.name)} ${m.shiny ? "★" : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
+        <div class="n">${esc(m.name)} ${m.shiny ? "★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
       <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;
@@ -487,6 +517,7 @@ function rbSeatHtml(s) {
     <div class="rb-hud">
       <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
       <div class="rb-mn"><b>${esc(m.name)}</b>${m.gender === "M" ? ' <span class="g m">♂</span>' : m.gender === "F" ? ' <span class="g f">♀</span>' : ""} <span class="dim">${t("level")} ${m.level}</span></div>
+      <div class="rb-types" data-types="${s.key}">${(m.types || []).map((ty) => chip(ty)).join(" ")}</div>
       <div data-bar="${s.key}">${rbBar(m.pct)}</div>
       <div class="rb-hpt" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
       <div data-tags="${s.key}">${rbTags(m)}</div>
@@ -505,7 +536,7 @@ function rbBossHtml(b) {
   const types = m.types.map((ty) => chip(ty)).join(" ");
   return `<div class="rb-boss" data-seat="boss">
     <div class="rb-pad big">${sprite(m.sprite, "rb-bspr")}</div>
-    <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> ${types}</div>
+    <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> <span data-types="boss">${types}</span></div>
       <div data-bar="boss" class="rb-bbar">${rbBar(m.pct)}</div>
       <div class="row" style="gap:8px"><span class="dim" data-hpt="boss">${pctText(m.pct)}</span>
         <span class="rb-shield ${b.boss.shield ? "on" : ""}">🛡️ ${t("rdShield")}</span></div>
@@ -535,6 +566,8 @@ function rbControlsHtml(b, g) {
   const moves = me.moves.map((m, i) => `<button class="move pick rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"}
       style="border-left-color:${TYPE_COLORS[m.type] || "#777"}"><b>${esc(zOn && m.z ? m.z : m.name)}</b>
       <span class="dim" style="font-size:12px">${esc(m.type || "")}${m.power ? ` · ${m.power}` : ""} · PP ${m.pp}/${m.max_pp}${
+        m.immune ? ` · <b style="color:#ff6b6b">🚫 ${esc(m.immune === "type" ? "x0" : m.immune)}</b>` : m.mult != null && m.mult !== 1
+          ? ` · <b style="color:${m.mult > 1 ? "#51cf66" : "#adb5bd"}">${MULT_TEXT[m.mult] || `x${m.mult}`}</b>` : ""}${
         m.target === "ally" || m.target === "self_or_ally" || m.target === "team" || m.target === "allies" ? " · 🤝" : ""}</span></button>`).join("");
   // who a move aimed at one Pokemon hits: the boss, or (as in doubles) a teammate
   const others = b.seats.filter((s) => !s.out && !s.me);
@@ -623,9 +656,11 @@ function rbAbility([_i, key, who, name]) {
 
 function rbLooks(looks) {
   // a Mega Evolution, Transform, a form change...: the sprite and the name follow
-  Object.entries(looks || {}).forEach(([key, [src, name, tags]]) => {
+  Object.entries(looks || {}).forEach(([key, [src, name, tags, types]]) => {
     const el = $(`[data-seat="${key}"]`);
     if (!el) return;
+    const ty = $(`[data-types="${key}"]`);
+    if (ty && types) { const html = types.map((x) => chip(x)).join(" "); if (ty.innerHTML !== html) ty.innerHTML = html; }
     const tg = $(`[data-tags="${key}"]`);
     if (tg && tags) { const html = rbTags({ tags }); if (tg.innerHTML !== html) tg.innerHTML = html; }
     const img = el.querySelector(".rb-spr, .rb-bspr");
@@ -718,7 +753,7 @@ function rbDraw(d, g, draw) {
   const tn = $("[data-rbturn]");
   if (tn) tn.textContent = b.turn;
   if (!RB.playing && !RB.queue.length) {
-    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name, b.boss.tags]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name, s.mon.tags]])]));
+    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name, b.boss.tags, b.boss.types]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name, s.mon.tags, s.mon.types]])]));
     b.seats.forEach((s) => {
       const mark = $(`[data-mark="${s.key}"]`);
       if (mark) mark.textContent = rbMark(s);
@@ -1195,7 +1230,8 @@ async function openPokemon(id) {
         ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}</div>`;
   openSheet(`
     <div class="detail-head">${sprite(p.sprite)}<div>
-      <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
+      <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}
+        <button class="btn small fav-btn ${p.fav ? "on" : ""}" id="a-fav" title="${t(p.fav ? "favOff" : "favOn")}">${p.fav ? "♥" : "♡"}</button></div>
       <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}${p.battle_level ? ` (${t("battleAt")} ${p.battle_level})` : ""}</div>
       <div class="row" style="margin-top:6px">${p.types.map(chip).join("")}</div></div></div>
     <div class="kv">
@@ -1242,6 +1278,11 @@ async function openPokemon(id) {
   on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
   on("#a-moves", () => openMoves(p.slot, id));
   on("#a-sell", () => sellMonSheet(p, refreshView));
+  on("#a-fav", async () => {
+    await api("/api/favorite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, on: !p.fav }) });
+    toast([t(p.fav ? "favRemoved" : "favAdded")]);
+    refresh();
+  });
   on("#a-release", () => {
     const rare = p.shiny || p.legendary;
     openSheet(`<h2 style="margin-top:0">${t("releaseConfirm")} ${esc(p.name)}?</h2>
@@ -2169,13 +2210,23 @@ function playScene(root, msg) {
   return animDone;
 }
 
+// a move button: its type as a badge, then the name, then how well it does against the foe on the field
+const MULT_TEXT = { 0: "x0", 0.25: "x¼", 0.5: "x½", 2: "x2", 4: "x4" };
+function moveHintHtml(c) {
+  const m = c.move, color = TYPE_COLORS[m.type] || "#666";
+  let eff = "";
+  if (m.immune) eff = `<span class="eff e0" title="${esc(m.immune === "type" ? t("effNone") : `${t("effBlocked")} ${m.immune}`)}">${m.immune === "type" ? "x0" : `🚫 ${esc(m.immune)}`}</span>`;
+  else if (m.mult != null && m.mult !== 1) eff = `<span class="eff ${m.mult > 1 ? "eup" : "edown"}" title="${t(m.mult > 1 ? "effSuper" : "effWeak")}">${MULT_TEXT[m.mult] || `x${m.mult}`}</span>`;
+  return `<span class="mty" style="background:${color}">${esc(m.type)}</span><span class="mvl">${esc(c.label)}</span>${eff}`;
+}
+
 function messageHtml(msg) {
   const e = msg.embed || {};
   const fields = (e.fields || []).map((f) => `<div class="efield"><div class="ename">${fmt(f.name)}</div>${fieldValue(f.value)}</div>`).join("");
   const rows = {};
   for (const c of msg.components) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
   const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
-      ? `<button class="btn ds-${c.style}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${esc(c.label)}</button>`
+      ? `<button class="btn ds-${c.style}${c.move ? " mvb" : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
       : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
           `<option value="${esc(o.value)}">${esc(o.label)}${o.description ? ` — ${esc(o.description)}` : ""}</option>`).join("")}</select>`).join("")}</div>`).join("");
   return `${msg.content ? `<div class="content">${fmt(msg.content)}</div>` : ""}
@@ -2236,6 +2287,8 @@ function renderPlay(st) {
   const hc = st.hunt_count || {};
   const lootList = st.hunt && (hc.battled || (st.loot && st.loot.length)) ? `<div class="hunt-loot"><div class="m" style="font-size:14px">${t("huntLoot")}</div>
       <div class="row" style="gap:12px">${t("huntBattled")}: <b>${hc.battled || 0}</b> · ${t("huntLegends")}: <b>${hc.legends || 0}</b></div>
+      ${(st.hunt_missions || []).map((m) => `<div class="row" style="gap:6px;font-size:13px">🎯 ${m.legend ? "⭐ " : ""}<b>${esc(m.name)}</b>
+        <span class="dim">${m.progress}/${m.goal} · ${t(m.weekly ? "msWeeklyShort" : "msDailyShort")}</span></div>`).join("")}
       ${(st.loot || []).map((i) => `<div class="row" style="gap:6px"><span class="rar r-${i.tier}">${esc(i.tier_label)}</span>
         <span>${esc(i.name)}${i.qty > 1 ? ` <b>x${i.qty}</b>` : ""}</span></div>`).join("")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";

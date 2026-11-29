@@ -196,7 +196,8 @@ class BattleView(LocalizedView):
                                     i // 2, disabled=z is None)
                     continue
                 self.add_button(move_label(move, p, self.opp, self.field)[:80], style,
-                                self.make_move_callback(move, turn), i // 2, disabled=move["slug"] not in allowed)
+                                self.make_move_callback(move, turn), i // 2, disabled=move["slug"] not in allowed,
+                                hint=(p, self.opp, move, self.field))
         if self.mega_available():
             name = "Ultra Burst" if is_ultra_burst(p) else "Mega Evolve"
             self.add_button(f"{name}: ON" if self.mega_armed else name,
@@ -212,9 +213,10 @@ class BattleView(LocalizedView):
                             discord.ButtonStyle.primary if self.z_armed else discord.ButtonStyle.secondary,
                             self.make_z_callback(turn), 2)
 
-    def add_button(self, label, style, callback, row, disabled=False):
+    def add_button(self, label, style, callback, row, disabled=False, hint=None):
         btn = discord.ui.Button(label=label, style=style, row=row, disabled=disabled)
         btn.callback = callback
+        btn.hint = hint                     # (attacker, foe, move, field): the Activity shows its type and effectiveness
         self.add_item(btn)
 
     def revive_pending(self):

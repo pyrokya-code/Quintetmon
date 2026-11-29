@@ -161,9 +161,10 @@ class SidePanel(LocalizedView):
         super().__init__(timeout=None)
         self.battle, self.side = battle, side_name
 
-    def button(self, label, style, callback, row, disabled=False):
+    def button(self, label, style, callback, row, disabled=False, hint=None):
         btn = discord.ui.Button(label=label[:80], style=style, row=row, disabled=disabled)
         btn.callback = callback
+        btn.hint = hint                     # (attacker, foe, move, field): the Activity shows its type and effectiveness
         self.add_item(btn)
 
     def rebuild(self):
@@ -215,7 +216,7 @@ class SidePanel(LocalizedView):
                                     i // 2, disabled=z is None)
                         continue
                     self.button(move_label(move, p, foe, b.field), style, b.make_move_callback(s, move, turn), i // 2,
-                                disabled=move["slug"] not in allowed)
+                                disabled=move["slug"] not in allowed, hint=(p, foe, move, b.field))
             if b.mega_available(s):
                 name = "Ultra Burst" if is_ultra_burst(p) else "Mega Evolve"
                 self.button(f"{name}: ON" if b.mega_armed[s] else name,

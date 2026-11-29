@@ -305,6 +305,13 @@ def _components_json(view, lang):
         if isinstance(item, discord.ui.Button):
             out.append({"id": item.custom_id, "type": "button", "label": tr(item.label or "", lang),
                         "style": item.style.name, "disabled": item.disabled, "row": item.row})
+            hint = getattr(item, "hint", None)
+            if hint:                                  # a move: its type now, its effectiveness, a known immunity
+                try:
+                    from pokebot.engine.hints import move_hint
+                    out[-1]["move"] = move_hint(*hint)
+                except Exception as e:                # a hint never breaks the screen
+                    LOGGER.warning("Activity: move hint failed (%s)", e)
         elif isinstance(item, discord.ui.Select):
             out.append({"id": item.custom_id, "type": "select", "placeholder": tr(item.placeholder or "", lang),
                         "disabled": item.disabled, "row": item.row,
@@ -372,6 +379,33 @@ def loot_json(screen, lang):
              "tier_label": tr(RARITY_NAMES.get(e["tier"], e["tier"]), lang)} for e in rows]
 
 
+def hunt_missions(screen, lang):
+    """Exploring a type: the unfinished missions whose line (or legendary) is of that type, with their progress."""
+    if not screen.hunt:
+        return []
+    try:
+        import json as _json
+        from pokebot.api import species_label
+        from pokebot.missions import current
+        from pokebot.wild import find_route
+        route = find_route((screen.hunt.get("params") or {}).get("route_name") or "") or {}
+        types = set(route.get("types") or [])
+        if not types:
+            return []
+        daily, weekly = current(screen.user.id)
+        out = []
+        for r in [*weekly, *daily]:
+            info = _json.loads(r["params"])
+            if r["done"] or not types & set(info.get("types") or []):
+                continue
+            out.append({"name": tr(species_label(info.get("base") or "?"), lang), "progress": r["progress"], "goal": r["goal"],
+                        "legend": r["kind"] == "catch_legend", "weekly": r["period"].startswith("w:")})
+        return out
+    except Exception as e:                          # never breaks the screen
+        LOGGER.warning("Activity: hunt missions failed (%s)", e)
+        return []
+
+
 def state_json(screen, lang):
     notes, screen.notes = screen.notes, []
     uid = screen.user.id
@@ -380,7 +414,8 @@ def state_json(screen, lang):
             "notes": [names(tr(n, lang)) for n in notes], "in_battle": in_battle(screen),
             "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen),
             "loot": loot_json(screen, lang),
-            "hunt_count": {"battled": (screen.hunt or {}).get("battled", 0), "legends": (screen.hunt or {}).get("legends", 0)}}
+            "hunt_count": {"battled": (screen.hunt or {}).get("battled", 0), "legends": (screen.hunt or {}).get("legends", 0)},
+            "hunt_missions": hunt_missions(screen, lang)}
 
 
 # ---------------------------------------------------------------------------------------------- actions

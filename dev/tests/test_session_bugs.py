@@ -217,4 +217,16 @@ with _db() as c:
               "VALUES (601, 1, 25, 'pikachu', 5, 4, '{}', '{}', '[]')")
 _c = _Ctx()
 assert run(_pt(_c, "box 4"))["pokemon_name"] == "pikachu" and run(_pt(_c, "box 9")) is None and "Box Slot #9" in _c.sent[-1]
+# move hints (the Activity's move buttons): type, effectiveness, and an immunity from a REVEALED ability only
+from pokebot.engine.hints import move_hint
+_g = asyncio.new_event_loop().run_until_complete(build_pokemon("gengar", level=50))
+_h = asyncio.new_event_loop().run_until_complete(build_pokemon("hariyama", level=50))
+_quake = make_move(slug="earthquake", name="Earthquake", power=100, type="Ground", **{"class": "physical"})
+_punch = make_move(slug="close-combat", name="Close Combat", power=120, type="Fighting", **{"class": "physical"})
+_g["ability"], _g["ability_revealed"] = "Levitate", False
+assert move_hint(_h, _g, _quake, {})["mult"] == 2 and move_hint(_h, _g, _quake, {})["immune"] is None   # not known yet
+_g["ability_revealed"] = True
+_x = move_hint(_h, _g, _quake, {}); assert _x["immune"] == "Levitate" and _x["mult"] == 0, _x
+_x = move_hint(_h, _g, _punch, {}); assert _x["immune"] == "type" and _x["mult"] == 0, _x
+_h["ability"] = "Scrappy"; assert move_hint(_h, _g, _punch, {})["mult"] == 0.5
 print("SESSION BUG TESTS PASSED")

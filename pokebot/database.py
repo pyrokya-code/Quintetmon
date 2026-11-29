@@ -55,6 +55,7 @@ POKEDEX_SCHEMA = """
         shiny INTEGER DEFAULT 0,
         ability TEXT,
         is_hidden_ability INTEGER DEFAULT 0,
+        favorite INTEGER DEFAULT 0,
         gender TEXT DEFAULT '-',
         held_item TEXT,
         capture_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -164,6 +165,8 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS friends (
         user_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, status TEXT NOT NULL, since INTEGER NOT NULL,
         PRIMARY KEY (user_id, friend_id))""",
+    # saved parties (teams.py): a name and the Pokemon ids in party order
+    "CREATE TABLE IF NOT EXISTS saved_teams (user_id INTEGER NOT NULL, name TEXT NOT NULL, ids TEXT NOT NULL, PRIMARY KEY (user_id, name))",
     # the Discord servers each trainer opened the Activity in (friends.py: suggestions of people you share a server with)
     "CREATE TABLE IF NOT EXISTS player_guilds (user_id INTEGER NOT NULL, guild_id INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (user_id, guild_id))",
 )
@@ -171,8 +174,8 @@ OTHER_SCHEMAS = (
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
-    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT"},
-    "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0"},
+    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0"},
+    "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0"},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT"},
 }

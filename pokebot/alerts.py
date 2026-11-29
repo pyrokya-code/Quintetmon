@@ -19,7 +19,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db, disk_get, disk_set
 from pokebot.i18n import use_user
 
-KINDS = ("legendary", "boss", "daily", "rematch", "raid")
+KINDS = ("legendary", "boss", "daily", "rematch", "raid", "friends")
 DM_PAUSE = 1.0
 PLAY_ID = "quintetmon:play"
 
@@ -232,18 +232,42 @@ bot.daily_checker = daily_checker
 @bot.hybrid_command(name="alerts", aliases=["notifications"])
 async def alerts_cmd(ctx, kind: str = None, mode: str = None):
     """DM alerts, each one on or off: `!alerts` shows them, `!alerts legendary on`, `!alerts boss off`,
-    `!alerts daily on`, `!alerts rematch on`, `!alerts raid on`, `!alerts all off`."""
+    `!alerts daily on`, `!alerts rematch on`, `!alerts raid on`, `!alerts friends on`, `!alerts all off`."""
     current = prefs(ctx.author.id)
     kind = (kind or "").lower()
     if not kind:
         lines = [f"**{k.title()}**: {'on' if current[k] else 'off'}" for k in KINDS]
-        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|rematch|raid|all> <on|off>`.")
+        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|rematch|raid|friends|all> <on|off>`.")
         return
     kinds = KINDS if kind == "all" else (kind,)
     if kind != "all" and kind not in KINDS or (mode or "").lower() not in ("on", "off"):
-        await ctx.send("Usage: `!alerts <legendary|boss|daily|rematch|raid|all> <on|off>`.")
+        await ctx.send("Usage: `!alerts <legendary|boss|daily|rematch|raid|friends|all> <on|off>`.")
         return
     for k in kinds:
         set_pref(ctx.author.id, k, mode.lower() == "on")
     await ctx.send(f"DM alerts for **{kind}** are now **{mode.lower()}**.")
 
+
+
+# ---- a friend opened the Activity -------------------------------------------------------------------------------
+FRIEND_ALERT_GAP = 3 * 3600           # the same friend announced to the same player at most this often
+_FRIEND_SENT = {}                      # (to, friend) -> when
+
+
+def friend_online(user_id, name, now=None):
+    """`user_id` just opened the Activity: a DM to each friend who switched the friends alert on and isn't playing."""
+    import time as _t
+    from pokebot.activity_versus import LOBBY, LOBBY_TTL
+    now = now or _t.time()
+    with db() as conn:
+        rows = conn.execute("SELECT f.friend_id AS id FROM friends f JOIN alerts a ON a.user_id = f.friend_id "
+                            "WHERE f.user_id = ? AND f.status = 'friends' AND a.friends = 1", (user_id,)).fetchall()
+    for r in rows:
+        to = r["id"]
+        here = LOBBY.get(to)
+        if here and now - here["seen"] <= LOBBY_TTL:          # playing already: they see it in the Friends tab
+            continue
+        if now - _FRIEND_SENT.get((to, user_id), 0) < FRIEND_ALERT_GAP:
+            continue
+        _FRIEND_SENT[(to, user_id)] = now
+        _spawn(send_alert(to, f"{name} is playing Quintetmon!", "Open the Activity to play together (Friends tab)."))
