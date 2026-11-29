@@ -198,6 +198,7 @@ class Group:
         self.combat = None                          # the floor's battle (raid_combat.RaidCombat)
         self.thrown = {}                            # user id -> True (caught) / False on the cleared floor
         self.caught = {}                            # user id -> [species names caught]
+        self.last_caught = {}                       # user id -> the Pokemon (pokedex id) just caught
         self.drops = {}                             # user id -> [item lines won]
         self.charges = {}                           # user id -> Tera Orb charges
         self.tera_used = set()
@@ -574,6 +575,7 @@ async def throw(user_id, now=None, rng=random):
                 conn.execute("UPDATE pokedex SET is_hidden_ability = 1 WHERE user_id = ? AND id = "
                              "(SELECT MAX(id) FROM pokedex WHERE user_id = ?)", (user_id, user_id))
         g.caught.setdefault(user_id, []).append(species_label(name))
+        g.last_caught[user_id] = poke.get("db_id")         # the Activity shows its summary
     return caught, species_label(name)
 
 

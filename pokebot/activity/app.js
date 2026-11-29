@@ -99,7 +99,7 @@ const TEXT = {
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
-    explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
+    huntLoot: "Objetos de esta exploración", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
@@ -190,7 +190,7 @@ const TEXT = {
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 508 in total at most); battles give no EVs. IVs can only go down.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
-    explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
+    huntLoot: "Items found while exploring", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every so often, one fight.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
@@ -451,7 +451,7 @@ function rbSeatHtml(s) {
   return `<div class="rb-seat ${s.me ? "me" : ""} ${s.out ? "out" : ""}" data-seat="${s.key}">
     <div class="rb-hud">
       <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
-      <div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span></div>
+      <div class="rb-mn"><b>${esc(m.name)}</b>${m.gender === "M" ? ' <span class="g m">♂</span>' : m.gender === "F" ? ' <span class="g f">♀</span>' : ""} <span class="dim">${t("level")} ${m.level}</span></div>
       <div data-bar="${s.key}">${rbBar(m.pct)}</div>
       <div class="rb-hpt" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
       <div data-tags="${s.key}">${rbTags(m)}</div>
@@ -750,15 +750,28 @@ async function showRaid() {
     const keepQ = $("#rd-q") ? $("#rd-q").value : "";
     const focused = document.activeElement && document.activeElement.id === "rd-q";
     const until = d.open ? d.closes : d.opens;
-    $("#raid-panel").innerHTML = `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
-        <div class="rd-count" data-until="${until}">${clock(until)}</div>
+    // the panel is only rebuilt when something in it changed (the countdown ticks by itself): rebuilding it every poll
+    // emptied the invite search for a moment and threw phones back to the top of the page
+    const html = `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
+        <div class="rd-count" data-until="${until}"></div>
         <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
         <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>
       <div class="rd-floors">${floors}</div>
       <div class="muted" style="font-size:12px;margin-top:6px">${t("rdRules").replace("{turns}", d.rules.turns).replace("{tera}", d.rules.tera).replace("{cheers}", d.rules.cheers)}</div></div>
       <div class="card" style="margin-top:10px">${body}</div>`;
-    if ($("#rd-q")) { $("#rd-q").value = keepQ; if (focused) $("#rd-q").focus(); }
+    if (html === state.rdHtml && $("#raid-panel .rd-count")) return;
+    state.rdHtml = html;
+    const scrollY = window.scrollY, found = $("#rd-found") ? $("#rd-found").innerHTML : "";
+    $("#raid-panel").innerHTML = html;
+    const cnt = $("#raid-panel .rd-count");
+    if (cnt) cnt.textContent = clock(until);
+    if ($("#rd-found") && found) {
+      $("#rd-found").innerHTML = found;
+      document.querySelectorAll("[data-rinv]").forEach((b) => (b.onclick = async () => { await raidAct("invite", { id: b.dataset.rinv }); }));
+    }
+    window.scrollTo(0, scrollY);
+    if ($("#rd-q")) { $("#rd-q").value = keepQ; if (focused) $("#rd-q").focus({ preventScroll: true }); }
     const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
     on("#rd-create", async () => { await raidAct("create"); draw(); });
     on("#rd-unqueue", async () => { await raidAct("unqueue"); draw(); });
@@ -768,7 +781,7 @@ async function showRaid() {
     });
     on("#rd-leave", async () => { await raidAct("leave"); draw(); });
     on("#rd-start", async () => { await raidAct("start"); draw(); });
-    on("#rd-throw", async () => { await raidAct("throw"); draw(); });
+    on("#rd-throw", async () => { const res = await raidAct("throw"); draw(); if (res && res.pokemon_id) openPokemon(res.pokemon_id); });
     on("#rd-next", async () => { await raidAct("next"); draw(); });
     on("#rd-pick", async () => {
       const { party } = await api("/api/party");
@@ -790,6 +803,7 @@ async function showRaid() {
     }
   };
   $("#view").innerHTML = `<div id="raid-panel"><div class="muted">${t("loading")}</div></div>`;
+  state.rdHtml = null;
   await draw();
   state.raidPoll = setInterval(draw, 2000);
   clearInterval(state.raidClock);                   // the big countdown ticks every second
@@ -1614,7 +1628,8 @@ const BALL_TITLE = { ok: "", status: "status", fainted: "fainted" };
 
 function hudHtml(m, side) {
   const own = side === "me";
-  const gender = m.gender === "♂" || m.gender === "♀" ? `<span class="g ${m.gender === "♂" ? "m" : "f"}">${m.gender}</span>` : "";
+  const sex = m.gender === "M" || m.gender === "♂" ? "♂" : m.gender === "F" || m.gender === "♀" ? "♀" : "";   // ("M"/"F" from the server)
+  const gender = sex ? `<span class="g ${sex === "♂" ? "m" : "f"}">${sex}</span>` : "";
   const hpText = own && m.max_hp ? `${m.hp}/${m.max_hp}` : pctText(m.pct);
   const types = m.types.map((ty) => `<span class="ty" style="background:${TYPE_COLORS[ty] || "#555"}">${esc(ty)}</span>`).join("");
   const tags = m.tags.map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
@@ -2018,8 +2033,12 @@ function renderPlay(st) {
     ? `<div class="hunt next"><span>${t("nextOne")}</span><button class="btn" id="play-stop">${t("stop")}</button></div>`
     : done ? `<div class="row" id="play-back-row" style="margin-top:12px;visibility:hidden"><button class="btn primary" id="play-back">${t("back")}</button></div>`
     : st.hunt ? `<div class="hunt">${t("hunting")}</div>` : "";
+  // exploring: everything found so far this session, rarest first
+  const lootList = st.hunt && st.loot && st.loot.length ? `<div class="hunt-loot"><div class="m" style="font-size:14px">${t("huntLoot")}</div>
+      ${st.loot.map((i) => `<div class="row" style="gap:6px"><span class="rar r-${i.tier}">${esc(i.tier_label)}</span>
+        <span>${esc(i.name)}${i.qty > 1 ? ` <b>x${i.qty}</b>` : ""}</span></div>`).join("")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
-  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}</div>`;
+  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}${lootList}</div>`;
   bindPlay($("#view"), st.main);
   const token = ++renderToken;
   const played = playScene($("#view"), st.main);

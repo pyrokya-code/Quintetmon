@@ -600,6 +600,7 @@ class BattleView(LocalizedView):
                          chance=loot.PICKUP_CHANCE if pickup else None)
         if drop:
             log.append(loot.drop_line(drop))
+            self.__dict__.setdefault("_drops", []).append(list(drop))      # the Activity's explore session list
 
     def make_move_callback(self, move, turn):
         async def callback(interaction):
