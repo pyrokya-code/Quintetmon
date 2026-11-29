@@ -194,4 +194,11 @@ class _O:
 _inv = _O(author=_O(id=1), content="", embeds=[], attachments=[], components=[], interaction=_O(name="Launch"), interaction_metadata=None)
 assert is_invite(_inv, 1) and not is_invite(_inv, 2)
 assert not is_invite(_O(**{**_inv.__dict__, "content": "hi"}), 1) and not is_invite(_O(**{**_inv.__dict__, "interaction": _O(name="raid")}), 1)
+# the newest invitation stays while someone is inside that channel's Activity (it pings with the channel id)
+import time as _time
+from pokebot.gateway import still_open
+from pokebot import activity_api as _AA
+_inv2 = _O(**{**_inv.__dict__, "channel": _O(id=55)})
+_AA.OPEN_CHANNELS[55] = _time.time(); assert still_open(_inv2, True) and not still_open(_inv2, False)
+_AA.OPEN_CHANNELS[55] = _time.time() - 600; assert not still_open(_inv2, True)
 print("SESSION BUG TESTS PASSED")

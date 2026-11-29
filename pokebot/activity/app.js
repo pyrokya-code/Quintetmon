@@ -1433,7 +1433,7 @@ async function pollPlay() {
 async function lobbyPing() {
   if (!state.session || !state.me || !state.me.registered) return;
   const r = await api("/api/lobby", { method: "POST", headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({ instance: state.instance || "" }) }).catch(() => null);
+                                      body: JSON.stringify({ instance: state.instance || "", channel: (state.sdk && state.sdk.channelId) || "" }) }).catch(() => null);
   if (!r) return;
   state.lobby = r.players;
   if (state.tab === "versus" && !state.playing && $("#vs-players")) renderPlayers();

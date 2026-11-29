@@ -96,11 +96,21 @@ def session_user(request):
     return user_id
 
 
+LAST_SEEN = {}                       # user id -> the last request from their Activity (it polls while open)
+OPEN_CHANNELS = {}                   # channel id -> the last ping from an Activity running there (every 6 s)
+OPEN_FOR = 90                        # pinged this recently: someone is still inside
+
+
+def channel_open(channel_id, now=None):
+    return (now or time.time()) - OPEN_CHANNELS.get(int(channel_id or 0), 0) < OPEN_FOR
+
+
 def need_user(handler):
     async def wrapped(request):
         user_id = session_user(request)
         if user_id is None:
             return web.json_response({"error": "login"}, status=401)
+        LAST_SEEN[user_id] = time.time()
         return await handler(request, user_id)
     return wrapped
 
@@ -701,6 +711,8 @@ async def lobby(request, user_id):
     body = await _body(request)
     await versus.expire()
     players = versus.ping(user_id, actions.trainer_name(user_id), body.get("instance"))
+    if str(body.get("channel") or "").isdigit():               # the chat / call this Activity runs in
+        OPEN_CHANNELS[int(body["channel"])] = time.time()
     screen = play.SCREENS.get(user_id)
     main = screen.main if screen is not None else None
     return web.json_response({
