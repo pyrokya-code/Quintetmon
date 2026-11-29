@@ -296,7 +296,7 @@ OGERPON_MASK_ITEMS = ("wellspring-mask", "hearthflame-mask", "cornerstone-mask")
 ITEM_FORMS = {
     "zacian": ({"rusted-sword"}, "zacian-crowned", "zacian"),
     "zamazenta": ({"rusted-shield"}, "zamazenta-crowned", "zamazenta"),
-    "giratina": ({"griseous-core", "griseous-orb"}, "giratina-origin", "giratina-altered"),
+    "giratina": ({"griseous-core"}, "giratina-origin", "giratina-altered"),
     "dialga": ({"adamant-crystal"}, "dialga-origin", "dialga"),
     "palkia": ({"lustrous-globe"}, "palkia-origin", "palkia"),
 }

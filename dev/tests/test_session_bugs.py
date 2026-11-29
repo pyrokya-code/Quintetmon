@@ -122,6 +122,7 @@ from pokebot.builder import held_item_form
 assert held_item_form({"species": "zacian", "name": "zacian"}, "rusted-sword") == "zacian-crowned"
 assert held_item_form({"species": "zacian", "name": "zacian-crowned"}, None) == "zacian"
 assert held_item_form({"species": "giratina", "name": "giratina-altered"}, "griseous-core") == "giratina-origin"
+assert held_item_form({"species": "giratina", "name": "giratina-altered"}, "griseous-orb") in (None, "giratina-altered")   # the Orb: only the STAB boost
 assert held_item_form({"species": "dialga", "name": "dialga"}, "adamant-orb") is None
 assert held_item_form({"species": "palkia", "name": "palkia"}, "lustrous-globe") == "palkia-origin"
 assert not any(k in _FORMS for k in ("zacian", "zamazenta", "giratina", "dialga", "palkia", "meloetta"))

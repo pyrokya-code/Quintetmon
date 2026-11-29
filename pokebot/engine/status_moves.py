@@ -405,7 +405,7 @@ def _locked_item(p):
     item = it(p) or normalize_name(p.get("held_item") or "")
     masks = {f"{n.split('-')[1]}-mask" for n in OGERPON_MASKS if "-" in n}
     return item in MEGA_STONES or item in PRIMAL_ORBS or item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES \
-        or item in masks or item in ("rusted-sword", "rusted-shield", "griseous-orb")
+        or item in masks or item in ("rusted-sword", "rusted-shield", "griseous-core")
 
 
 def _h_trick(att, dfn, move, log, field):
