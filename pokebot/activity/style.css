@@ -564,3 +564,4 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 .btn.mvb .mvl { flex: 1; text-align: left; }
 .btn.mvb .eff { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
 .btn.mvb .eup { background: #2f9e44; color: #fff; } .btn.mvb .edown { background: #6b7280; color: #fff; } .btn.mvb .e0 { background: #c92a2a; color: #fff; }
+.rb-types { display: flex; gap: 3px; flex-wrap: wrap; margin: 2px 0; } .rb-types .chip { font-size: 10px; padding: 0 5px; }

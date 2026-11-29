@@ -487,6 +487,7 @@ function rbSeatHtml(s) {
     <div class="rb-hud">
       <div class="rb-who">${esc(s.name)}${s.me ? ` <span class="dim">(${t("rbYou")})</span>` : ""}</div>
       <div class="rb-mn"><b>${esc(m.name)}</b>${m.gender === "M" ? ' <span class="g m">♂</span>' : m.gender === "F" ? ' <span class="g f">♀</span>' : ""} <span class="dim">${t("level")} ${m.level}</span></div>
+      <div class="rb-types" data-types="${s.key}">${(m.types || []).map((ty) => chip(ty)).join(" ")}</div>
       <div data-bar="${s.key}">${rbBar(m.pct)}</div>
       <div class="rb-hpt" data-hpt="${s.key}">${m.hp}/${m.max_hp}</div>
       <div data-tags="${s.key}">${rbTags(m)}</div>
@@ -505,7 +506,7 @@ function rbBossHtml(b) {
   const types = m.types.map((ty) => chip(ty)).join(" ");
   return `<div class="rb-boss" data-seat="boss">
     <div class="rb-pad big">${sprite(m.sprite, "rb-bspr")}</div>
-    <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> ${types}</div>
+    <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> <span data-types="boss">${types}</span></div>
       <div data-bar="boss" class="rb-bbar">${rbBar(m.pct)}</div>
       <div class="row" style="gap:8px"><span class="dim" data-hpt="boss">${pctText(m.pct)}</span>
         <span class="rb-shield ${b.boss.shield ? "on" : ""}">🛡️ ${t("rdShield")}</span></div>
@@ -625,9 +626,11 @@ function rbAbility([_i, key, who, name]) {
 
 function rbLooks(looks) {
   // a Mega Evolution, Transform, a form change...: the sprite and the name follow
-  Object.entries(looks || {}).forEach(([key, [src, name, tags]]) => {
+  Object.entries(looks || {}).forEach(([key, [src, name, tags, types]]) => {
     const el = $(`[data-seat="${key}"]`);
     if (!el) return;
+    const ty = $(`[data-types="${key}"]`);
+    if (ty && types) { const html = types.map((x) => chip(x)).join(" "); if (ty.innerHTML !== html) ty.innerHTML = html; }
     const tg = $(`[data-tags="${key}"]`);
     if (tg && tags) { const html = rbTags({ tags }); if (tg.innerHTML !== html) tg.innerHTML = html; }
     const img = el.querySelector(".rb-spr, .rb-bspr");
@@ -720,7 +723,7 @@ function rbDraw(d, g, draw) {
   const tn = $("[data-rbturn]");
   if (tn) tn.textContent = b.turn;
   if (!RB.playing && !RB.queue.length) {
-    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name, b.boss.tags]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name, s.mon.tags]])]));
+    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name, b.boss.tags, b.boss.types]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name, s.mon.tags, s.mon.types]])]));
     b.seats.forEach((s) => {
       const mark = $(`[data-mark="${s.key}"]`);
       if (mark) mark.textContent = rbMark(s);

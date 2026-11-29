@@ -702,11 +702,11 @@ class RaidCombat:
         def tags(m):                                       # stat changes, status, Tera...: as they are after the event
             return [[text, _hex(color)] for text, color in battle_tags(m)]
         out = {"boss": [sprite_url(self.boss.get("front_sprite")), plain_text(self.boss.get("name") or self.boss.get("label") or "?"),
-                        tags(self.boss)]}
+                        tags(self.boss), list(self.boss.get("types") or [])]}
         for s in self.seats:
             m = s.mon
             out[s.key] = [sprite_url(m.get("back_sprite") or m.get("front_sprite")), plain_text(m.get("name") or m.get("label") or "?"),
-                          tags(m)]
+                          tags(m), list(m.get("types") or [])]     # (Protean, Libero, Soak, Tera...: the types now)
         return out
 
     def hp_snapshot(self):
@@ -770,7 +770,8 @@ class RaidCombat:
                 "over": self.over, "boss": boss, "seats": seats, "me": me,
                 "waiting": [s.name for s in self.waiting_for()],
                 "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"],
-                                                     "looks": {k: [v[0], v[1], [{"text": tr(x, lang), "color": c} for x, c in (v[2] if len(v) > 2 else [])]]
+                                                     "looks": {k: [v[0], v[1], [{"text": tr(x, lang), "color": c} for x, c in (v[2] if len(v) > 2 else [])],
+                                                                   v[3] if len(v) > 3 else None]
                                                                for k, v in (e.get("looks") or {}).items()},
                                                      "abilities": self.abilities_shown(e["lines"]),
                                                      "hp_line": hp_line(e["lines"])}
