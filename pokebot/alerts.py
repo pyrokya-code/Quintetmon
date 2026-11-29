@@ -182,7 +182,7 @@ async def check_rematches(now=None):
 
 
 async def check_raid_open(now=None):
-    """A raid just opened (it can be started for 50 minutes): one DM to whoever switched the raid alert on, once per
+    """A raid just opened (it can be started until 10 minutes before the next one): one DM to whoever switched the raid alert on, once per
     window."""
     from pokebot import raids
     now = now if now is not None else time.time()
