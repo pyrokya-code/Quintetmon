@@ -99,7 +99,7 @@ const TEXT = {
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
-    huntLoot: "Objetos de esta exploración", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
+    huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
@@ -190,7 +190,7 @@ const TEXT = {
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 508 in total at most); battles give no EVs. IVs can only go down.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
-    huntLoot: "Items found while exploring", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
+    huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every so often, one fight.",
     boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
@@ -2034,8 +2034,10 @@ function renderPlay(st) {
     : done ? `<div class="row" id="play-back-row" style="margin-top:12px;visibility:hidden"><button class="btn primary" id="play-back">${t("back")}</button></div>`
     : st.hunt ? `<div class="hunt">${t("hunting")}</div>` : "";
   // exploring: everything found so far this session, rarest first
-  const lootList = st.hunt && st.loot && st.loot.length ? `<div class="hunt-loot"><div class="m" style="font-size:14px">${t("huntLoot")}</div>
-      ${st.loot.map((i) => `<div class="row" style="gap:6px"><span class="rar r-${i.tier}">${esc(i.tier_label)}</span>
+  const hc = st.hunt_count || {};
+  const lootList = st.hunt && (hc.battled || (st.loot && st.loot.length)) ? `<div class="hunt-loot"><div class="m" style="font-size:14px">${t("huntLoot")}</div>
+      <div class="row" style="gap:12px">${t("huntBattled")}: <b>${hc.battled || 0}</b> · ${t("huntLegends")}: <b>${hc.legends || 0}</b></div>
+      ${(st.loot || []).map((i) => `<div class="row" style="gap:6px"><span class="rar r-${i.tier}">${esc(i.tier_label)}</span>
         <span>${esc(i.name)}${i.qty > 1 ? ` <b>x${i.qty}</b>` : ""}</span></div>`).join("")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}${lootList}</div>`;

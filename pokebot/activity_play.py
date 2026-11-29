@@ -346,6 +346,11 @@ def collect_loot(screen):
     view = getattr(screen.main, "battle", None)
     if screen.hunt is None or view is None or view.__dict__.get("_drops_counted"):
         return
+    if not view.__dict__.get("_battle_counted"):               # each wild Pokemon met this session (and legendaries)
+        view._battle_counted = True
+        screen.hunt["battled"] = screen.hunt.get("battled", 0) + 1
+        if (getattr(view, "opp", None) or {}).get("is_legendary"):
+            screen.hunt["legends"] = screen.hunt.get("legends", 0) + 1
     if not getattr(view, "over", False):
         return
     view._drops_counted = True
@@ -373,7 +378,8 @@ def state_json(screen, lang):
     return {"main": _message_json(screen.main, lang, uid), "panel": _message_json(screen.panel, lang, uid),
             "notes": [names(tr(n, lang)) for n in notes], "in_battle": in_battle(screen),
             "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen),
-            "loot": loot_json(screen, lang)}
+            "loot": loot_json(screen, lang),
+            "hunt_count": {"battled": (screen.hunt or {}).get("battled", 0), "legends": (screen.hunt or {}).get("legends", 0)}}
 
 
 # ---------------------------------------------------------------------------------------------- actions

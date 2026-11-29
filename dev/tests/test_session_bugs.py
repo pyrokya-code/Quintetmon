@@ -153,4 +153,5 @@ collect_loot(_scr); collect_loot(_scr)                       # (twice: still cou
 _v2 = _V(); _v2.over = True; _v2._drops = [["poke-ball", "common", 20]]; _scr.main.battle = _v2; collect_loot(_scr)
 _l = loot_json(_scr, "en")
 assert [(x["tier"], x["qty"]) for x in _l] == [("epic", 1), ("common", 40)], _l
+assert _scr.hunt["battled"] == 2 and _scr.hunt.get("legends", 0) == 0, _scr.hunt
 print("SESSION BUG TESTS PASSED")
