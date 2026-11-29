@@ -620,7 +620,7 @@ def execute_move(att, dfn, move, log, field):
         if move["class"] != "status":
             log.append(f"{who} unleashed its full-force Z-Move!")
         if not (att["charging"] == base["slug"] or (att.get("rampage") and att["rampage"][0] == base["slug"])):
-            spend_pp(att, base)
+            spend_pp(att, base, dfn)
         cancel_charge(att)
         att["last_move"], att["last_move_z"] = base["slug"], True
         if it(att) in CHOICE_ITEMS and not att.get("choice_lock"):
@@ -645,7 +645,7 @@ def execute_move(att, dfn, move, log, field):
     # PP is spent once per use, after the "can it move?" checks (sleep, paralysis, flinch... cost nothing). The second
     # turn of a charge move and the follow-up turns of Outrage & co. are the same use, so they cost nothing either.
     if not (att["charging"] == slug or (att.get("rampage") and att["rampage"][0] == slug)):
-        spend_pp(att, move)
+        spend_pp(att, move, dfn)
 
     if move.get("two_turn") and att["charging"] != slug:
         instant = (slug in ("solar-beam", "solar-blade") and wx(field) == "sun") or \

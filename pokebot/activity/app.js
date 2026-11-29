@@ -1641,6 +1641,7 @@ function hudHtml(m, side) {
     <div class="hrow"><span class="hpt" data-hpt="${side}">${hpText}</span><span class="balls">${m.balls.map((b) => `<i class="ball ${b}" title="${BALL_TITLE[b]}"></i>`).join("")}</span></div>
     ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}
     ${info.length ? `<div class="hab">${info.map(esc).join(" · ")}</div>` : ""}
+    ${!own && m.known && m.known.length ? `<div class="hmv">${m.known.map((k) => `<span class="${k.pp ? "" : "out"}">${esc(k.name)} <b>${k.pp}/${k.max}</b></span>`).join("")}</div>` : ""}
     ${tags || m.chips.length ? `<div class="tags">${tags}${m.chips.map((c) => `<span class="tg side">${esc(c)}</span>`).join("")}</div>` : ""}
   </div>`;
 }

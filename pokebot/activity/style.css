@@ -267,6 +267,8 @@ main:has(.play .pbody) { max-width: 1240px; }
 .dexball.new { filter: grayscale(1) brightness(.75); opacity: .7; }
 .xp { height: .4cqw; min-height: 2px; background: #2e3440; border-radius: 1cqw; overflow: hidden; margin-top: .3cqw; }
 .xp i { display: block; height: 100%; background: #58a0ff; }
+.hud .hmv { display: flex; flex-wrap: wrap; gap: .2cqw .8cqw; margin-top: .2cqw; font-size: 1.3cqw; color: #d6dbe4; }
+.hud .hmv b { color: #b0b8c6; font-weight: 600; font-variant-numeric: tabular-nums; } .hud .hmv .out { color: #ff7b7b; }
 .hud .hab { color: #b0b8c6; margin-top: .2cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud .tags { display: flex; flex-wrap: wrap; gap: .4cqw; margin-top: .4cqw; }
 .hud .tg.side { background: #3a4458; }
