@@ -395,6 +395,11 @@ async def custom_pokemon_base(key):
 MOVE_LIST_CACHE = {}
 
 
+# abilities PokeAPI leaves out: Zygarde 50% / 10% also have Power Construct (it turns Complete in battle)
+ABILITY_FIXES = {"zygarde-50": ("Aura Break", "Power Construct"), "zygarde-10": ("Aura Break", "Power Construct"),
+                 "zygarde": ("Aura Break", "Power Construct")}
+
+
 async def get_pokemon_base(key):
     key = normalize_name(key)
     if key in POKEMON_CACHE:
@@ -410,6 +415,8 @@ async def get_pokemon_base(key):
             for alias in {key, str(value["id"]), value["name"]}:
                 disk_set(f"pokemon3:{alias}", value)
         value = apply_patch(value)
+    if value.get("name") in ABILITY_FIXES:              # abilities PokeAPI leaves out
+        value = {**value, "std_abilities": list(ABILITY_FIXES[value["name"]])}
     if value.get("species") == "smeargle":              # Sketch: Smeargle can learn (almost) any move
         sketchable = await sketchable_moves()
         if sketchable:

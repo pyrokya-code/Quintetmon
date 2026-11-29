@@ -632,6 +632,10 @@ async def raid_act(request, user_id):
         elif what == "throw":
             caught, mon_name = await RD.throw(user_id)
             text = f"Gotcha! {mon_name} was caught!" if caught else f"Oh no! {mon_name} broke free from the raid ball."
+            g = RD.group_of(user_id)
+            new_id = g.last_caught.pop(user_id, None) if caught and g else None
+            if new_id:                                 # the summary of what was caught (nature, ability, IVs...)
+                return web.json_response({"messages": [tr(text, lang)], "pokemon_id": new_id})
         elif what == "next":
             g = RD.advance(user_id)
             text = "Raid complete! Well done." if g.state == "done" else "On to the next floor!"

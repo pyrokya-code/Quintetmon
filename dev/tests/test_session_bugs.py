@@ -131,4 +131,27 @@ assert {"adamant-crystal", "lustrous-globe", "griseous-core"} <= set(POOLS["lege
 from pokebot.evs import clean_evs
 _e = clean_evs({"attack": 252, "speed": 252, "hp": 6})
 assert _e["attack"] == 252 and _e["speed"] == 252 and _e["hp"] == 4 and sum(_e.values()) == 508
+# Zygarde 50% / 10%: Aura Break or Power Construct (PokeAPI only lists the first)
+from pokebot.api import ABILITY_FIXES
+assert "Power Construct" in ABILITY_FIXES["zygarde-50"] and "Power Construct" in ABILITY_FIXES["zygarde-10"]
+# a bounced move (Magic Bounce / Magic Coat) meets its new target's immunities: no bounced Thunder Wave on a Ground type
+from pokebot.engine.status_moves import bounce_reaches
+from pokebot.movedata import make_move as _mm
+_tw = _mm(slug="thunder-wave", name="Thunder Wave", power=None, type="Electric", **{"class": "status"})
+_g = {"label": "Groudon", "types": ["Ground"], "ability": "Drought", "held_item": None}
+_u = {"label": "Diancie", "types": ["Rock", "Fairy"], "ability": "Magic Bounce", "held_item": None}
+_l = []; assert not bounce_reaches(_u, _g, _tw, _l, {}) and "doesn't affect" in _l[0], _l
+assert bounce_reaches(_u, {**_g, "types": ["Fire"]}, _tw, [], {})
+# exploring: the items each battle dropped add up in the session's list, rarest first, each battle counted once
+from pokebot.activity_play import collect_loot, loot_json
+class _V: pass
+class _M: pass
+class _S: pass
+_scr = _S(); _scr.hunt = {"command": "explore"}; _scr.main = _M(); _v = _V(); _v.over = True
+_v._drops = [["poke-ball", "common", 20], ["life-orb", "epic", 1]]; _scr.main.battle = _v
+collect_loot(_scr); collect_loot(_scr)                       # (twice: still counted once)
+_v2 = _V(); _v2.over = True; _v2._drops = [["poke-ball", "common", 20]]; _scr.main.battle = _v2; collect_loot(_scr)
+_l = loot_json(_scr, "en")
+assert [(x["tier"], x["qty"]) for x in _l] == [("epic", 1), ("common", 40)], _l
+assert _scr.hunt["battled"] == 2 and _scr.hunt.get("legends", 0) == 0, _scr.hunt
 print("SESSION BUG TESTS PASSED")

@@ -341,12 +341,45 @@ def _scene(msg, viewer_id, lang):
         return None
 
 
+def collect_loot(screen):
+    """Exploring: the items the battle that just ended dropped join the session's list (once per battle)."""
+    view = getattr(screen.main, "battle", None)
+    if screen.hunt is None or view is None or view.__dict__.get("_drops_counted"):
+        return
+    if not view.__dict__.get("_battle_counted"):               # each wild Pokemon met this session (and legendaries)
+        view._battle_counted = True
+        screen.hunt["battled"] = screen.hunt.get("battled", 0) + 1
+        if (getattr(view, "opp", None) or {}).get("is_legendary"):
+            screen.hunt["legends"] = screen.hunt.get("legends", 0) + 1
+    if not getattr(view, "over", False):
+        return
+    view._drops_counted = True
+    bag = screen.hunt.setdefault("loot", {})
+    for slug, tier, *qty in view.__dict__.get("_drops", []):
+        entry = bag.setdefault(slug, {"slug": slug, "tier": tier, "qty": 0})
+        entry["qty"] += (qty[0] if qty else 1)
+
+
+def loot_json(screen, lang):
+    """The explore session's items, rarest first: [{"name", "tier", "tier_label", "qty"}]."""
+    from pokebot.items import item_name
+    from pokebot.loot import RARITIES, RARITY_NAMES
+    bag = (screen.hunt or {}).get("loot") or {}
+    rows = sorted(bag.values(), key=lambda e: (-RARITIES.index(e["tier"]) if e["tier"] in RARITIES else 0,
+                                               item_name(e["slug"])))
+    return [{"name": tr(item_name(e["slug"]), lang), "tier": e["tier"], "qty": e["qty"],
+             "tier_label": tr(RARITY_NAMES.get(e["tier"], e["tier"]), lang)} for e in rows]
+
+
 def state_json(screen, lang):
     notes, screen.notes = screen.notes, []
     uid = screen.user.id
+    collect_loot(screen)
     return {"main": _message_json(screen.main, lang, uid), "panel": _message_json(screen.panel, lang, uid),
             "notes": [names(tr(n, lang)) for n in notes], "in_battle": in_battle(screen),
-            "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen)}
+            "hunt": screen.hunt["command"] if screen.hunt else None, "next": hunt_ready(screen),
+            "loot": loot_json(screen, lang),
+            "hunt_count": {"battled": (screen.hunt or {}).get("battled", 0), "legends": (screen.hunt or {}).get("legends", 0)}}
 
 
 # ---------------------------------------------------------------------------------------------- actions
@@ -404,6 +437,7 @@ async def next_battle(user_id, name, lang):
         panel = screen.panel
         if panel is not None and not panel.deleted and panel.content:      # e.g. "Pikachu joined your Party!"
             screen.notes.append(panel.content)
+        collect_loot(screen)
         screen.touch()
         await _run(screen, screen.hunt["command"], screen.hunt["params"])
         return 200, state_json(screen, lang)

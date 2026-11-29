@@ -494,6 +494,26 @@ def is_reflectable(move):
     return eff == "volatile" and move.get("arg") in ("taunt", "torment", "disable", "encore", "attract")
 
 
+def bounce_reaches(user, target, move, log, field):
+    """A move bounced back (Magic Bounce / Magic Coat) still meets its new target's immunities: a Ground type is immune
+    to a bounced Thunder Wave, a Grass type to a bounced powder, Good as Gold to any status move..."""
+    from pokebot.engine.core import absorb_effect, avoids_move
+    from pokebot.engine.stats import get_type_multiplier
+    from pokebot.movedata import POWDER_MOVES
+    slug, who = move.get("slug"), target["label"]
+    if slug == "thunder-wave" and get_type_multiplier("Electric", target["types"]) == 0:
+        log.append(f"It doesn't affect {who}...")
+        return False
+    if slug in POWDER_MOVES and ("Grass" in target["types"] or ab(target) == "overcoat" or it(target) == "safety-goggles"):
+        log.append(f"It doesn't affect {who}...")
+        return False
+    reason = avoids_move(user, target, move, field)
+    if reason:
+        absorb_effect(user, target, reason, move, log, field)
+        return False
+    return True
+
+
 def execute_status_move(att, dfn, move, log, field):
     if move.get("target") == "target" and not reach_target(att, dfn, move, log, field):
         return
@@ -509,11 +529,13 @@ def execute_status_move(att, dfn, move, log, field):
 
     if def_ab(att, dfn) == "magic-bounce" and is_reflectable(move) and not move.get("_bounced"):
         log.append(f"{att['label']}'s {move['name']} was bounced back by {dfn['label']}'s Magic Bounce!")
-        handler(dfn, att, {**move, "_bounced": True}, log, field)
+        if bounce_reaches(dfn, att, move, log, field):
+            handler(dfn, att, {**move, "_bounced": True}, log, field)
         return
     if dfn.get("magic_coat") and is_reflectable(move) and not move.get("_bounced"):
         log.append(f"{att['label']}'s {move['name']} was bounced back by Magic Coat!")
-        handler(dfn, att, {**move, "_bounced": True}, log, field)
+        if bounce_reaches(dfn, att, move, log, field):
+            handler(dfn, att, {**move, "_bounced": True}, log, field)
         return
     if dfn.get("snatch") and move.get("target") == "user" and move["effect"] in SNATCHABLE and dfn["current_hp"] > 0:
         dfn["snatch"] = False

@@ -549,3 +549,5 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
   #rb > .rb-log { grid-column: 2; grid-row: 2 / span 2; align-self: stretch; height: 0; min-height: 100%; margin: 10px 0 0;
                   padding: 8px 10px; border-radius: 10px; background: var(--panel-2); }
 }
+.rb-mn .g.m { color: #6ea5ff; } .rb-mn .g.f { color: #ff82b4; }
+.hunt-loot { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); display: grid; gap: 6px; font-size: 13px; }

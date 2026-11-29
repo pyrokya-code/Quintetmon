@@ -190,8 +190,11 @@ async def build_showdown_team(text, level):
         slug = species_slug(spec["species"])
         if slug in GENDERED_FORMS:
             slug = f"{slug}-{'female' if spec['gender'] == 'F' else 'male'}"
+        ability = spec["ability"]
+        if "-mega" in normalize_name(spec["species"]):      # "Diancie-Mega / Magic Bounce": that's the Mega's ability;
+            ability = None                               # before it Mega Evolves it has its own (Clear Body)
         poke = await build_pokemon(slug, level=level, ivs=spec["ivs"], evs=spec["evs"],
-                                   nature=spec["nature"], moves=spec["moves"][:4], ability=spec["ability"],
+                                   nature=spec["nature"], moves=spec["moves"][:4], ability=ability,
                                    held_item=normalize_name(spec["item"]) if spec["item"] else None,
                                    shiny=spec["shiny"], gender=spec["gender"], tera_type=spec["tera_type"],
                                    level_cap=level)
