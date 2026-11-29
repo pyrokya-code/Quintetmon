@@ -305,6 +305,13 @@ def _components_json(view, lang):
         if isinstance(item, discord.ui.Button):
             out.append({"id": item.custom_id, "type": "button", "label": tr(item.label or "", lang),
                         "style": item.style.name, "disabled": item.disabled, "row": item.row})
+            hint = getattr(item, "hint", None)
+            if hint:                                  # a move: its type now, its effectiveness, a known immunity
+                try:
+                    from pokebot.engine.hints import move_hint
+                    out[-1]["move"] = move_hint(*hint)
+                except Exception as e:                # a hint never breaks the screen
+                    LOGGER.warning("Activity: move hint failed (%s)", e)
         elif isinstance(item, discord.ui.Select):
             out.append({"id": item.custom_id, "type": "select", "placeholder": tr(item.placeholder or "", lang),
                         "disabled": item.disabled, "row": item.row,

@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -535,6 +535,8 @@ function rbControlsHtml(b, g) {
   const moves = me.moves.map((m, i) => `<button class="move pick rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"}
       style="border-left-color:${TYPE_COLORS[m.type] || "#777"}"><b>${esc(zOn && m.z ? m.z : m.name)}</b>
       <span class="dim" style="font-size:12px">${esc(m.type || "")}${m.power ? ` · ${m.power}` : ""} · PP ${m.pp}/${m.max_pp}${
+        m.immune ? ` · <b style="color:#ff6b6b">🚫 ${esc(m.immune === "type" ? "x0" : m.immune)}</b>` : m.mult != null && m.mult !== 1
+          ? ` · <b style="color:${m.mult > 1 ? "#51cf66" : "#adb5bd"}">${MULT_TEXT[m.mult] || `x${m.mult}`}</b>` : ""}${
         m.target === "ally" || m.target === "self_or_ally" || m.target === "team" || m.target === "allies" ? " · 🤝" : ""}</span></button>`).join("");
   // who a move aimed at one Pokemon hits: the boss, or (as in doubles) a teammate
   const others = b.seats.filter((s) => !s.out && !s.me);
@@ -2169,13 +2171,23 @@ function playScene(root, msg) {
   return animDone;
 }
 
+// a move button: its type as a badge, then the name, then how well it does against the foe on the field
+const MULT_TEXT = { 0: "x0", 0.25: "x¼", 0.5: "x½", 2: "x2", 4: "x4" };
+function moveHintHtml(c) {
+  const m = c.move, color = TYPE_COLORS[m.type] || "#666";
+  let eff = "";
+  if (m.immune) eff = `<span class="eff e0" title="${esc(m.immune === "type" ? t("effNone") : `${t("effBlocked")} ${m.immune}`)}">${m.immune === "type" ? "x0" : `🚫 ${esc(m.immune)}`}</span>`;
+  else if (m.mult != null && m.mult !== 1) eff = `<span class="eff ${m.mult > 1 ? "eup" : "edown"}" title="${t(m.mult > 1 ? "effSuper" : "effWeak")}">${MULT_TEXT[m.mult] || `x${m.mult}`}</span>`;
+  return `<span class="mty" style="background:${color}">${esc(m.type)}</span><span class="mvl">${esc(c.label)}</span>${eff}`;
+}
+
 function messageHtml(msg) {
   const e = msg.embed || {};
   const fields = (e.fields || []).map((f) => `<div class="efield"><div class="ename">${fmt(f.name)}</div>${fieldValue(f.value)}</div>`).join("");
   const rows = {};
   for (const c of msg.components) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
   const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
-      ? `<button class="btn ds-${c.style}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${esc(c.label)}</button>`
+      ? `<button class="btn ds-${c.style}${c.move ? " mvb" : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
       : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
           `<option value="${esc(o.value)}">${esc(o.label)}${o.description ? ` — ${esc(o.description)}` : ""}</option>`).join("")}</select>`).join("")}</div>`).join("");
   return `${msg.content ? `<div class="content">${fmt(msg.content)}</div>` : ""}

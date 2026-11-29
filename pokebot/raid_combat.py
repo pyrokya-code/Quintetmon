@@ -716,6 +716,13 @@ class RaidCombat:
         return out
 
     def state_json(self, viewer, lang=None, since=None):
+        def hint_vs(att, boss, move, field):          # effectiveness against the boss, as far as it's known
+            from pokebot.engine.hints import move_hint
+            try:
+                h = move_hint(att, boss, move, field)
+                return {"mult": h["mult"], "immune": h["immune"]}
+            except Exception:
+                return {}
         """What the Raid tab's battle screen shows `viewer` (a trainer's user id): the boss, the team, their own moves and
         Tera Orb, who the turn is waiting for, and the turns played after `since` (all kept ones without it)."""
         from pokebot.activity_scene import _mon
@@ -736,7 +743,8 @@ class RaidCombat:
             moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "class": m.get("class"),
                       "type": move_type_for(mine.mon, m, self.field),      # the type it really is (Judgment + a plate...)
                       "power": m.get("power"), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
-                      "ok": m["slug"] in usable, "target": self.target_kind(m)} for m in mine.mon["moves"]]
+                      "ok": m["slug"] in usable, "target": self.target_kind(m),
+                      **hint_vs(mine.mon, self.boss, m, self.field)} for m in mine.mon["moves"]]
             if usable == {"struggle"}:
                 moves = [{"slug": "struggle", "name": "Struggle", "type": "Normal", "class": "physical", "power": 50,
                           "pp": 1, "max_pp": 1, "ok": True, "target": None}]
