@@ -86,7 +86,7 @@ def prune_slash(bot_):
 # Every launch (the Activity's Launch command, /play) leaves an invitation from the app in the channel. Only the newest
 # one per channel is kept: the older ones are deleted (they're the bot's own messages, no permission needed).
 LAUNCH_COMMANDS = {"launch", "play", "jugar"}
-LAST_INVITE = {}                       # channel id -> the invitations still up (the newest, and open ones)
+LAST_INVITE = {}                       # channel id -> the invitation still up (the newest)
 
 
 def is_invite(message, me_id):
@@ -99,20 +99,15 @@ def is_invite(message, me_id):
     return getattr(message, "interaction_metadata", None) is not None and not message.components
 
 
-def launcher_of(message):
-    meta = getattr(message, "interaction_metadata", None) or getattr(message, "interaction", None)
-    return getattr(getattr(meta, "user", None), "id", None)
-
-
-def still_open(message):
-    """The invitation of someone whose Activity is open right now: it stays."""
-    from pokebot.activity_api import is_open
-    who = launcher_of(message)
-    return who is not None and is_open(who)
+def still_open(message, newest):
+    """The channel's newest invitation while someone is inside that Activity (it pings from the channel): it stays."""
+    from pokebot.activity_api import channel_open
+    return newest and channel_open(getattr(message.channel, "id", 0))
 
 
 @bot.listen("on_message")
 async def keep_one_invite(message):
+    """A new invitation: the channel's older ones go (the new one is the live Activity's)."""
     me = getattr(bot, "user", None)
     if me is None or not is_invite(message, me.id):
         return
@@ -126,17 +121,9 @@ async def keep_one_invite(message):
                     earlier.append(m.id)
         except (discord.HTTPException, AttributeError):
             pass
-    kept = [message.id]
-    for mid in earlier:                    # the older ones go, unless that player's Activity is still open
+    for mid in earlier:
         try:
-            m = await channel.fetch_message(mid)
+            await channel.get_partial_message(mid).delete()
         except (discord.HTTPException, AttributeError):
-            continue
-        if still_open(m):
-            kept.append(mid)
-            continue
-        try:
-            await m.delete()
-        except discord.HTTPException:
             pass
-    LAST_INVITE[channel.id] = kept
+    LAST_INVITE[channel.id] = [message.id]

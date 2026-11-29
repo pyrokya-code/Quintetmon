@@ -441,12 +441,17 @@ async def clearinvites(ctx, amount: str = "all"):
     amount = int(amount) if amount.isdigit() else 0
     from pokebot.gateway import LAST_INVITE, is_invite, still_open
     me = bot.user.id
-    found = []
-    async for m in ctx.channel.history(limit=None):
-        if is_invite(m, me) and not still_open(m):           # someone's Activity still open: it stays
-            found.append(m)
-            if amount > 0 and len(found) >= amount:
-                break
+    found, newest = [], True
+    async for m in ctx.channel.history(limit=None):         # (newest first)
+        if not is_invite(m, me):
+            continue
+        if still_open(m, newest):                            # people still inside that Activity: it stays
+            newest = False
+            continue
+        newest = False
+        found.append(m)
+        if amount > 0 and len(found) >= amount:
+            break
     gone = 0
     for m in found:
         try:
