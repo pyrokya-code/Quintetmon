@@ -10,6 +10,13 @@
     !box legendary            only legendary / mythical / paradox / Ultra Beast Pokemon
     !box item                 only Pokemon holding an item (`noitem`: holding nothing); Spanish `objeto` / `sinobjeto`
     !box item:leftovers       holding that item (partial names work: `item:orb`); Spanish `objeto:leftovers`
+    !box ability:levitate     that ability (partial names work); Spanish `habilidad:`; `ha` / `oculta`: hidden ability only
+    !box nature:adamant       that nature; Spanish `naturaleza:`
+    !box male / female        by gender; Spanish `macho` / `hembra`
+    !box 6iv                  at least 6 (5, 4...) IVs at 31
+    !box iv>=150              IV total compared (>=, <=, >, <, =)
+    !box atk:0  spe>=30       one stat's IV (hp atk def spa spd spe)
+    !box lv>=50               level compared (lv, nivel)
     !box sort:level           sorted (see SORTS): level, dex, name, nature, ability, iv, ev, shiny, item, recent
     !box sort:level:asc       ... in the other direction (asc / desc); Spanish: `orden:nivel`, `orden:nivel:asc`
 
@@ -85,6 +92,24 @@ LEGENDARY_WORDS = {"legendary", "legendaries", "legend", "legendario", "legendar
 HELD_WORDS = {"item", "items", "held", "objeto", "objetos", "equipado", "equipados"}
 NO_HELD_WORDS = {"noitem", "no-item", "sinobjeto", "sin-objeto", "unheld"}
 ITEM_PREFIXES = ("item:", "objeto:", "held:")
+ABILITY_PREFIXES = ("ability:", "habilidad:", "hab:")
+NATURE_PREFIXES = ("nature:", "naturaleza:", "nat:")
+HIDDEN_WORDS = {"ha", "hidden", "oculta", "hiddenability"}
+MALE_WORDS, FEMALE_WORDS = {"male", "macho", "♂"}, {"female", "hembra", "♀"}
+IV_STATS = {"hp": "hp", "ps": "hp", "atk": "attack", "attack": "attack", "def": "defense", "defense": "defense",
+            "spa": "special-attack", "spatk": "special-attack", "spd": "special-defense", "spdef": "special-defense",
+            "spe": "speed", "speed": "speed", "vel": "speed"}
+COMPARE = re.compile(r"^(iv|ivs|lv|lvl|level|nivel|nv|" + "|".join(sorted(IV_STATS, key=len, reverse=True)) + r")(>=|<=|>|<|=|:)(\d+)$")
+PERFECT = re.compile(r"^([1-6])ivs?$")
+OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, "<": lambda a, b: a < b,
+       "=": lambda a, b: a == b, ":": lambda a, b: a == b}
+
+
+def _ivs(row):
+    try:
+        return json.loads(row.get("ivs") or "{}") or {}
+    except (TypeError, ValueError, AttributeError):
+        return {}
 
 
 @dataclass
@@ -97,6 +122,12 @@ class BoxFilter:
     legendary: bool = False
     held: bool = None                                 # True: holding something, False: holding nothing, None: either
     item: str = None                                  # part of a held item's name ("leftovers", "orb")
+    ability: str = None                               # part of the ability's name
+    hidden: bool = False                              # hidden ability only
+    nature: str = None
+    gender: str = None                                # "M" / "F"
+    perfect: int = 0                                  # at least this many IVs at 31
+    checks: list = field(default_factory=list)        # [(what, op, n)]: "iv" (total), "level", or a stat's IV
     sort: str = None                                  # key of SORTS, or None for the Box Slot order
     descending: bool = None                           # None = that sort's natural direction
     bad_sort: str = None                              # the text of an unknown sort, to tell the player
@@ -104,7 +135,8 @@ class BoxFilter:
     @property
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
-                    or self.held is not None or self.item)
+                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.gender
+                    or self.perfect or self.checks)
 
     def describe(self):
         parts = []
@@ -120,6 +152,18 @@ class BoxFilter:
             parts.append(f"holding {self.item}")
         elif self.held is not None:
             parts.append("holding an item" if self.held else "no item")
+        if self.ability:
+            parts.append(f"ability {self.ability}")
+        if self.hidden:
+            parts.append("hidden ability")
+        if self.nature:
+            parts.append(f"{self.nature} nature")
+        if self.gender:
+            parts.append("male" if self.gender == "M" else "female")
+        if self.perfect:
+            parts.append(f"{self.perfect}+ perfect IVs")
+        for what, op, n in self.checks:
+            parts.append(f"{what}{'=' if op == ':' else op}{n}")
         return " | ".join(parts)
 
     @property
@@ -157,6 +201,28 @@ def parse_box_args(text):
                     flt.item = wanted
                 else:
                     flt.held = True
+                continue
+            if low.startswith(ABILITY_PREFIXES):
+                flt.ability = normalize_name(low.split(":", 1)[1]) or None
+                continue
+            if low.startswith(NATURE_PREFIXES):
+                flt.nature = normalize_name(low.split(":", 1)[1]) or None
+                continue
+            if low in HIDDEN_WORDS:
+                flt.hidden = True
+                continue
+            if low in MALE_WORDS or low in FEMALE_WORDS:
+                flt.gender = "M" if low in MALE_WORDS else "F"
+                continue
+            m = PERFECT.match(low)
+            if m:
+                flt.perfect = int(m.group(1))
+                continue
+            m = COMPARE.match(low)
+            if m:
+                key, op, n = m.group(1), m.group(2), int(m.group(3))
+                what = "iv" if key in ("iv", "ivs") else "level" if key in ("lv", "lvl", "level", "nivel", "nv") else IV_STATS[key]
+                flt.checks.append((what, op, n))
                 continue
             if low in HELD_WORDS:
                 flt.held = True
@@ -205,6 +271,22 @@ def matches(row, flt):
         return False
     if flt.item and not (held and (flt.item in held or flt.item in normalize_name(held_name(row)))):
         return False
+    if flt.ability and flt.ability not in normalize_name(row.get("ability") or ""):
+        return False
+    if flt.hidden and not row.get("is_hidden_ability"):
+        return False
+    if flt.nature and flt.nature not in normalize_name(row.get("nature") or ""):
+        return False
+    if flt.gender and (row.get("gender") or "") not in ((flt.gender, "♂") if flt.gender == "M" else (flt.gender, "♀")):
+        return False
+    if flt.perfect or flt.checks:
+        ivs = _ivs(row)
+        if flt.perfect and sum(1 for v in ivs.values() if v == 31) < flt.perfect:
+            return False
+        for what, op, n in flt.checks:
+            value = sum(ivs.values()) if what == "iv" else (row.get("level") or 0) if what == "level" else ivs.get(what, 0)
+            if not OPS[op](value, n):
+                return False
     if any(term in name for term in flt.exclude):
         return False
     if flt.include or flt.numbers:

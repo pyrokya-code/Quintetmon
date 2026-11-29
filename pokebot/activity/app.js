@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, legendario, objeto, objeto:leftovers, orden:nivel…",
+    bfTitle: "Filtros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, legendary, item, item:leftovers, sort:level…",
+    bfTitle: "Filters", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -348,6 +348,7 @@ async function showParty() {
 async function showBox() {
   $("#view").innerHTML = `
     <div class="toolbar"><input id="q" placeholder="${esc(t("search"))}" value="${esc(state.boxQuery)}">
+      <button class="btn" id="box-filters">⚙ ${t("bfTitle")}</button>
       <button class="btn" id="box-unhold-all" title="${esc(t("unholdAllHint"))}">${t("unholdAll")}</button></div>
     <div id="box-body" class="muted">${t("loading")}</div>`;
   const input = $("#q");
@@ -356,6 +357,7 @@ async function showBox() {
     clearTimeout(timer);
     timer = setTimeout(() => { state.boxQuery = input.value; state.boxPage = 1; loadBox(); }, 300);
   });
+  $("#box-filters").onclick = () => boxFilters((q) => { input.value = q; state.boxQuery = q; state.boxPage = 1; loadBox(); });
   $("#box-unhold-all").onclick = () => {
     openSheet(`<h2 style="margin-top:0">${t("unholdAllConfirm")}</h2><p class="muted">${t("unholdAllHint")}</p>
       <div class="row"><button class="btn primary" id="ua-yes">${t("unholdAll")}</button></div>`);
@@ -371,6 +373,54 @@ function boxPerPage() {
   const width = (body && body.clientWidth) || 300;
   const cols = Math.max(1, Math.floor((width + 10) / (96 + 10)));
   return Math.min(60, cols * Math.max(1, Math.ceil(30 / cols)));
+}
+
+// the filter panel: builds the same text the search box takes (it can be edited there afterwards)
+const BOX_NATURES = ["Adamant", "Bashful", "Bold", "Brave", "Calm", "Careful", "Docile", "Gentle", "Hardy", "Hasty", "Impish", "Jolly",
+  "Lax", "Lonely", "Mild", "Modest", "Naive", "Naughty", "Quiet", "Quirky", "Rash", "Relaxed", "Sassy", "Serious", "Timid"];
+const BOX_STATS = [["hp", "HP"], ["atk", "Atk"], ["def", "Def"], ["spa", "SpA"], ["spd", "SpD"], ["spe", "Spe"]];
+function boxFilters(apply) {
+  const sel = (id, opts) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>`;
+  openSheet(`<h2 style="margin-top:0">⚙ ${t("bfTitle")}</h2>
+    <div class="field"><label>${t("bfName")}</label><input id="bf-name" placeholder="pikachu, eevee"></div>
+    <div class="field"><label>${t("bfAbility")}</label><input id="bf-ability" placeholder="levitate"></div>
+    <label class="toggle"><input type="checkbox" id="bf-ha"><span>${t("bfHidden")}</span></label>
+    <div class="field"><label>${t("bfNature")}</label>${sel("bf-nature", [["", t("bfAny")], ...BOX_NATURES.map((n) => [n.toLowerCase(), n])])}</div>
+    <div class="field"><label>${t("bfGender")}</label>${sel("bf-gender", [["", t("bfAny")], ["male", "♂"], ["female", "♀"]])}</div>
+    <div class="field"><label>${t("bfPerfect")}</label>${sel("bf-perfect", [["", t("bfAny")], ...[6, 5, 4, 3, 2, 1].map((n) => [n, `${n}+`])])}</div>
+    <div class="field"><label>${t("bfIvTotal")}</label><input id="bf-ivt" type="number" min="0" max="186" placeholder="150"></div>
+    <div class="field"><label>${t("bfStatIv")}</label><div class="row" style="flex-wrap:wrap">${BOX_STATS.map(([k, l]) => `<label style="font-size:12px">${l}
+      ${sel(`bf-${k}`, [["", "—"], ["31", "31"], ["0", "0"]])}</label>`).join("")}</div></div>
+    <div class="field"><label>${t("bfLevel")}</label><div class="row"><input id="bf-lmin" type="number" min="1" max="100" placeholder="min" style="width:80px">
+      <input id="bf-lmax" type="number" min="1" max="100" placeholder="max" style="width:80px"></div></div>
+    <div class="row" style="flex-wrap:wrap">
+      <label class="toggle"><input type="checkbox" id="bf-shiny"><span>Shiny</span></label>
+      <label class="toggle"><input type="checkbox" id="bf-legend"><span>${t("bfLegend")}</span></label>
+      <label class="toggle"><input type="checkbox" id="bf-item"><span>${t("bfItem")}</span></label></div>
+    <div class="field"><label>${t("bfSort")}</label>${sel("bf-sort", [["", t("bfSlot")], ["sort:level", t("bfSortLevel")], ["sort:iv", t("bfSortIv")],
+      ["sort:dex", "Pokédex"], ["sort:name", t("bfSortName")], ["sort:recent", t("bfSortRecent")]])}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="bf-apply">${t("bfApply")}</button><button class="btn" id="bf-clear">${t("bfClear")}</button></div>`);
+  const v = (id) => ($(`#${id}`).value || "").trim();
+  $("#bf-clear").onclick = () => { closeSheet(); apply(""); };
+  $("#bf-apply").onclick = () => {
+    const parts = [];
+    if (v("bf-ability")) parts.push(`ability:${v("bf-ability").replace(/\s+/g, "-")}`);
+    if ($("#bf-ha").checked) parts.push("ha");
+    if (v("bf-nature")) parts.push(`nature:${v("bf-nature")}`);
+    if (v("bf-gender")) parts.push(v("bf-gender"));
+    if (v("bf-perfect")) parts.push(`${v("bf-perfect")}iv`);
+    if (v("bf-ivt")) parts.push(`iv>=${v("bf-ivt")}`);
+    BOX_STATS.forEach(([k]) => { if (v(`bf-${k}`)) parts.push(`${k}:${v(`bf-${k}`)}`); });
+    if (v("bf-lmin")) parts.push(`lv>=${v("bf-lmin")}`);
+    if (v("bf-lmax")) parts.push(`lv<=${v("bf-lmax")}`);
+    if ($("#bf-shiny").checked) parts.push("shiny");
+    if ($("#bf-legend").checked) parts.push("legendary");
+    if ($("#bf-item").checked) parts.push("item");
+    if (v("bf-sort")) parts.push(v("bf-sort"));
+    const names = v("bf-name");
+    closeSheet();
+    apply([parts.join(" "), names].filter(Boolean).join(" "));
+  };
 }
 
 async function loadBox() {

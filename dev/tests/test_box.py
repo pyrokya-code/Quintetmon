@@ -112,4 +112,22 @@ lines = BoxView(61, "boxer", sort_rows(rows, parse_box_args(""))).make_embed().d
 lines += " ".join(f.value for f in BoxView(61, "boxer", sort_rows(rows, parse_box_args(""))).make_embed().fields)
 assert "🎒 Leftovers" in lines and "🎒 Life Orb" in lines, lines
 print("held items ok")
+# ability, hidden ability, nature, gender, IVs (total, perfect, per stat) and level
+import json as _json
+from pokebot.boxfilter import parse_box_args as _pb, matches as _m
+_iv = lambda **kw: _json.dumps({**{k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")}, **kw})
+_rows = [
+    {"pokemon_id": 92, "pokemon_name": "gastly", "shiny": 0, "ability": "Levitate", "is_hidden_ability": 0, "nature": "Timid",
+     "gender": "M", "level": 30, "ivs": _iv(attack=0), "held_item": None},
+    {"pokemon_id": 94, "pokemon_name": "gengar", "shiny": 0, "ability": "Cursed Body", "is_hidden_ability": 1, "nature": "Modest",
+     "gender": "F", "level": 70, "ivs": _iv(), "held_item": None},
+    {"pokemon_id": 25, "pokemon_name": "pikachu", "shiny": 0, "ability": "Static", "is_hidden_ability": 0, "nature": "Jolly",
+     "gender": "M", "level": 10, "ivs": _iv(hp=0, attack=5, speed=10), "held_item": None}]
+_f = lambda q: [r["pokemon_name"] for r in _rows if _m(r, _pb(q))]
+assert _f("ability:levitate") == ["gastly"] and _f("habilidad:cursed-body") == ["gengar"] and _f("ha") == ["gengar"]
+assert _f("nature:timid") == ["gastly"] and _f("hembra") == ["gengar"] and _f("male") == ["gastly", "pikachu"]
+assert _f("6iv") == ["gengar"] and _f("5iv") == ["gastly", "gengar"] and _f("iv>=180") == ["gengar"]
+assert _f("atk:0") == ["gastly"] and _f("spe<=10") == ["pikachu"] and _f("lv>=30") == ["gastly", "gengar"] and _f("nv<20") == ["pikachu"]
+assert _f("ha 6iv lv>=50 gengar") == ["gengar"] and _pb("atk:0").active
+print("box filters ok")
 print("BOX TESTS PASSED")
