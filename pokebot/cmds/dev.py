@@ -56,7 +56,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now
 `!appcheck` - where Discord lets the Activity and /play be used (servers, DMs) and for which installs
-`!clearinvites [n]` - delete the last n Activity invitations in this channel (all of them in the last 500 messages without n)"""
+`!clearinvites [n|all]` - delete the last n Activity invitations in this channel (`all`, or nothing: every one)"""
 
 
 def split_target(ctx, args):
@@ -435,12 +435,14 @@ def cancel_battle(key, user_ids_json):
 
 
 @dev_command("clearinvites")
-async def clearinvites(ctx, amount: int = 0):
-    """`!clearinvites 10`: the last 10 "Game invitation" messages of this channel, newest first."""
+async def clearinvites(ctx, amount: str = "all"):
+    """`!clearinvites 10`: the last 10 "Game invitation" messages of this channel, newest first; `!clearinvites` /
+    `!clearinvites all`: every one in the channel's whole history."""
+    amount = int(amount) if amount.isdigit() else 0
     from pokebot.gateway import LAST_INVITE, is_invite
     me = bot.user.id
     found = []
-    async for m in ctx.channel.history(limit=500):
+    async for m in ctx.channel.history(limit=None):
         if is_invite(m, me):
             found.append(m)
             if amount > 0 and len(found) >= amount:
