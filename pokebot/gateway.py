@@ -33,6 +33,9 @@ async def only_activity(ctx):
     command = (getattr(ctx.command, "root_parent", None) or ctx.command) if ctx.command else None
     if command is None or command.name in DISCORD_COMMANDS:
         return True
+    from pokebot.config import DEV_IDS
+    if command.hidden and ctx.author.id in DEV_IDS:       # the developer commands (!devhelp) stay in Discord
+        return True
     await tell_moved(ctx)
     raise MovedToActivity()
 
