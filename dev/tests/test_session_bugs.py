@@ -187,4 +187,11 @@ assert ABILITY_FIXES["heatran-mega"] == ("Water Compaction",)
 assert all(s in _RAR for s in _MS), [s for s in _MS if s not in _RAR]          # every stone drops somewhere
 assert _RAR["baxcalibrite"] == _RAR["lucarionite-z"] == "legendary" and _RAR["golisopite"] == "epic"
 assert not {"darkranite", "magearnite", "zeraorite", "tatsugirinite", "zygardite"} & set(_MS)   # waiting for M-D
+# the Activity's invitations: only the app's own launch messages count (the newest one per channel is kept)
+from pokebot.gateway import is_invite
+class _O:
+    def __init__(self, **kw): self.__dict__.update(kw)
+_inv = _O(author=_O(id=1), content="", embeds=[], attachments=[], components=[], interaction=_O(name="Launch"), interaction_metadata=None)
+assert is_invite(_inv, 1) and not is_invite(_inv, 2)
+assert not is_invite(_O(**{**_inv.__dict__, "content": "hi"}), 1) and not is_invite(_O(**{**_inv.__dict__, "interaction": _O(name="raid")}), 1)
 print("SESSION BUG TESTS PASSED")
