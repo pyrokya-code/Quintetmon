@@ -53,7 +53,7 @@ const TEXT = {
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
-    fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
+    fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frRecord: "Desafíos", dailyClaim: "Reclamar", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
@@ -144,7 +144,7 @@ const TEXT = {
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
-    fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
+    fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frRecord: "Challenges", dailyClaim: "Claim", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
@@ -300,21 +300,9 @@ function bindMons(root) {
 // ---------------------------------------------------------------------------------------------- views
 async function showProfile() {
   const me = state.me;
-  const now = Date.now() / 1000;
-  const dailyReady = !me.daily_next || me.daily_next <= now;
   $("#view").innerHTML = `
-    <div class="card"><div style="font-size:20px;font-weight:700">${esc(me.name)}</div>
-      <div class="muted">${me.counts.party} ${t("party_short")} · ${me.counts.box} ${t("box_short")}</div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${t("daily")}${dailyReady ? "" : ` · ${t("dailyNext")} ${relTime(me.daily_next)}`}</button></div></div>
-    <div class="grid stats4" style="margin-top:10px">
-      <div class="card stat"><div class="k">${t("coins")}</div><div class="v">${me.coins.toLocaleString()}</div></div>
-      <div class="card stat"><div class="k">${t("rank")}</div><div class="v">${me.rank.rating}</div><div class="muted">${esc(me.rank.tier)}</div></div>
-      <div class="card stat"><div class="k">${t("record")}</div><div class="v">${me.rank.wins}-${me.rank.losses}</div><div class="muted">PvP ${me.pvp.wins}-${me.pvp.losses}</div></div>
-      <div class="card stat"><div class="k">${t("badges")}</div><div class="v">${me.badges}/${me.badges_total}</div><div class="muted">${t("wildCap")} ${me.wild_ceiling}</div></div>
-      <div class="card stat"><div class="k">${t("species")}</div><div class="v">${me.counts.species}</div></div>
-    </div>
-    <div class="grid two" style="margin-top:16px">
+    <div class="card"><div style="font-size:20px;font-weight:700">${esc(me.name)}</div></div>
+    <div class="grid two" style="margin-top:10px">
       <div class="card"><div class="m">${t("settings")}</div>
         <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
           <span><b>${t("expShare")}</b><br><span class="muted" style="font-size:13px">${t("expShareDesc")}</span></span></label>
@@ -334,7 +322,6 @@ async function showProfile() {
     document.documentElement.lang = state.lang;
     renderTabs(); showProfile();
   };
-  $("#daily").onclick = async () => { await act("daily"); showProfile(); };
 }
 
 async function showParty() {
@@ -864,7 +851,10 @@ async function showMissions() {
       <div class="dim" style="font-size:12px;margin-top:4px">${t("msStreakHint")}</div></div>`;
   const last = d.last ? (d.last.winner ? `${esc(d.last.winner)} ${t("msWon")} <b>${d.last.amount.toLocaleString()}</b>${d.last.me ? ` — ${t("msYouWon")}` : ""}`
     : t("msNobody")) : "-";
+  const me = state.me, dailyReady = !me.daily_next || me.daily_next <= Date.now() / 1000;
   $("#view").innerHTML = `
+    <div class="card row" style="justify-content:space-between;margin-bottom:10px"><div class="m">🎁 ${t("daily")}</div>
+      <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${dailyReady ? t("dailyClaim") : `${t("dailyNext")} ${relTime(me.daily_next)}`}</button></div>
     <div class="card lottery">
       <div class="m">🎟️ ${t("msLottery")}</div>
       <div class="lot-row"><div><div class="k">${t("msPool")}</div><div class="v">${d.pool.toLocaleString()}</div></div>
@@ -878,6 +868,7 @@ async function showMissions() {
       } · ${t("msResets")} ${relTime(d.day_ends)}<br>✨ ${t("msPerk")}</div>
     ${streakCard}
     <div class="grid list" style="margin-top:8px">${d.daily.map(card).join("")}</div>`;
+  $("#daily").onclick = async () => { $("#daily").disabled = true; await act("daily"); showMissions(); };
 }
 
 // ---------------------------------------------------------------------------------------------- the market
@@ -1003,7 +994,7 @@ async function showBag(cached) {
 async function showBadges() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const data = await api("/api/badges");
-  $("#view").innerHTML = `<div class="muted" style="margin-bottom:10px">${t("wildCap")} ${data.wild_ceiling}${data.champion ? ` · 🏆 ${t("champion")}` : ""}</div>
+  $("#view").innerHTML = `<div class="muted" style="margin-bottom:10px"><b style="color:var(--text)">${data.badges.filter((b) => b.won && !b.elite).length}/${data.badges.filter((b) => !b.elite).length}</b> ${t("badges")} · ${t("wildCap")} ${data.wild_ceiling}${data.champion ? ` · 🏆 ${t("champion")}` : ""}</div>
     <div class="grid badges">${data.badges.map((b) => `
       <div class="card badge ${b.won ? "" : "off"}"><span class="dot" style="background:${b.won ? TYPE_COLORS[b.type] || "#c9a227" : "transparent"}"></span>
         <div><div style="font-weight:700">${esc(b.elite ? `${t(b.title === "Champion" ? "champion" : "eliteFour")} ${b.leader}` : b.badge)}</div>
@@ -1569,7 +1560,9 @@ async function giftPicker(friendId, friendName) {
 
 async function showFriends() {
   $("#view").innerHTML = `<div class="grid list">
-    <div class="card"><div class="m">${t("fr")}</div><div id="vs-friends" style="margin-top:8px"><div class="muted">${t("loading")}</div></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><div class="m">${t("fr")}</div>
+      <span class="muted" style="font-size:13px">${t("frRecord")}: <b style="color:var(--text)">${state.me.pvp.wins}-${state.me.pvp.losses}</b></span></div>
+      <div id="vs-friends" style="margin-top:8px"><div class="muted">${t("loading")}</div></div></div>
     <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
     <div class="card" id="fr-sug-card" style="display:none"><div class="m">${t("frSuggested")}</div><div class="d muted" style="font-size:13px">${t("frSuggestedDesc")}</div><div id="fr-sug" style="margin-top:8px"></div></div>
     <div class="card"><div class="m">${t("frAddTitle")}</div>
@@ -1598,7 +1591,7 @@ async function showVersus(menu = false) {
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
   const r = await api("/api/ranking");
   $("#view").innerHTML = `<div class="grid list">
-    <div class="card fight"><div><div class="m">${t("vsRanked")} · <b>${r.me.rating}</b> <span class="muted">${esc(r.me.tier)}</span></div>
+    <div class="card fight"><div><div class="m">${t("vsRanked")}</div>
       <div class="d">${t("vsRankedDesc")}</div></div>
       <div class="row"><button class="btn primary" id="vs-ranked">${t("vsSearch")}</button></div></div>
     <div class="card" id="ranking"></div></div>`;
