@@ -95,6 +95,7 @@ ITEM_PREFIXES = ("item:", "objeto:", "held:")
 ABILITY_PREFIXES = ("ability:", "habilidad:", "hab:")
 NATURE_PREFIXES = ("nature:", "naturaleza:", "nat:")
 HIDDEN_WORDS = {"ha", "hidden", "oculta", "hiddenability"}
+FAV_WORDS = {"fav", "favs", "favorite", "favorites", "favorito", "favoritos", "♥"}
 MALE_WORDS, FEMALE_WORDS = {"male", "macho", "♂"}, {"female", "hembra", "♀"}
 IV_STATS = {"hp": "hp", "ps": "hp", "atk": "attack", "attack": "attack", "def": "defense", "defense": "defense",
             "spa": "special-attack", "spatk": "special-attack", "spd": "special-defense", "spdef": "special-defense",
@@ -124,6 +125,7 @@ class BoxFilter:
     item: str = None                                  # part of a held item's name ("leftovers", "orb")
     ability: str = None                               # part of the ability's name
     hidden: bool = False                              # hidden ability only
+    favorite: bool = False                            # ♥ favorites only
     nature: str = None
     gender: str = None                                # "M" / "F"
     perfect: int = 0                                  # at least this many IVs at 31
@@ -136,7 +138,7 @@ class BoxFilter:
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
                     or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.gender
-                    or self.perfect or self.checks)
+                    or self.perfect or self.checks or self.favorite)
 
     def describe(self):
         parts = []
@@ -211,6 +213,9 @@ def parse_box_args(text):
             if low in HIDDEN_WORDS:
                 flt.hidden = True
                 continue
+            if low in FAV_WORDS:
+                flt.favorite = True
+                continue
             if low in MALE_WORDS or low in FEMALE_WORDS:
                 flt.gender = "M" if low in MALE_WORDS else "F"
                 continue
@@ -274,6 +279,8 @@ def matches(row, flt):
     if flt.ability and flt.ability not in normalize_name(row.get("ability") or ""):
         return False
     if flt.hidden and not row.get("is_hidden_ability"):
+        return False
+    if flt.favorite and not row.get("favorite"):
         return False
     if flt.nature and flt.nature not in normalize_name(row.get("nature") or ""):
         return False

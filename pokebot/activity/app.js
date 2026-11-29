@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -288,7 +288,7 @@ const sprite = (url, cls = "") => url ? `<img class="${cls}" src="${esc(url)}" a
 function monCard(p) {
   const lvl = p.battle_level ? `${t("level")} ${p.level} · <span class="muted">${t("battleAt")} ${p.battle_level}</span>` : `${t("level")} ${p.level}`;
   return `<button class="card mon" data-id="${p.id}">${sprite(p.sprite)}
-    <div class="info"><div class="name">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
+    <div class="info"><div class="name">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}${p.fav ? ' <span class="fav">♥</span>' : ""}</div>
     <div class="muted" style="font-size:13px">${lvl}</div>
     <div class="row" style="margin-top:4px">${p.types.map(chip).join("")}${p.item ? `<span class="tag item-tag">${p.item_icon ? `<img src="${esc(p.item_icon)}" alt="">` : ""}${esc(p.item)}</span>` : ""}</div></div></button>`;
 }
@@ -324,6 +324,32 @@ async function showProfile() {
   };
 }
 
+// saved teams: the party as it is now, under a name; loading one puts those Pokemon back in the party, in order
+async function renderTeams() {
+  const el = $("#teams");
+  if (!el) return;
+  const d = await api("/api/teams").catch(() => null);
+  if (!d || !$("#teams")) return;
+  el.innerHTML = `<div class="m">${t("tmTitle")}</div>
+    ${d.teams.length ? d.teams.map((tm) => `<div class="vs-player"><span><b>${esc(tm.name)}</b>
+        <span class="tm-mons">${tm.members.map((m) => m.here ? sprite(m.sprite, "tm-spr") : `<span class="tm-gone" title="${t("tmGone")}">✕</span>`).join("")}</span></span>
+        <span class="row"><button class="btn small primary" data-tload="${esc(tm.name)}">${t("tmLoad")}</button>
+        <button class="btn small ds-danger" data-tdel="${esc(tm.name)}">✕</button></span></div>`).join("")
+      : `<div class="muted" style="font-size:13px">${t("tmEmpty")}</div>`}
+    <div class="toolbar" style="margin:8px 0 0"><input id="tm-name" maxlength="20" placeholder="${t("tmName")}" style="flex:1">
+      <button class="btn" id="tm-save">${t("tmSave")}</button></div>
+    <div class="dim" style="font-size:12px;margin-top:4px">${t("tmHint").replace("{n}", d.max)}</div>`;
+  const post = async (what, name) => {
+    const r = await api(`/api/teams/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    toast(r.messages || []);
+    if (what === "load") { state.me = await api("/api/me"); showParty(); } else renderTeams();
+  };
+  el.querySelectorAll("[data-tload]").forEach((b) => (b.onclick = () => post("load", b.dataset.tload)));
+  el.querySelectorAll("[data-tdel]").forEach((b) => (b.onclick = () => { if (confirm(`${t("tmDelAsk")} ${b.dataset.tdel}?`)) post("delete", b.dataset.tdel); }));
+  $("#tm-save").onclick = () => { const n = $("#tm-name").value.trim(); if (n) post("save", n); };
+  $("#tm-name").onkeydown = (e) => { if (e.key === "Enter") $("#tm-save").click(); };
+}
+
 async function showParty() {
   if (!$("#view .party-row")) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const { party } = await api("/api/party");
@@ -332,8 +358,10 @@ async function showParty() {
   $("#view").innerHTML = `<div class="grid party">${party.map((p, i) => `<div class="party-row">${monCard(p)}
     <div class="order"><button class="btn small" data-up="${p.slot}" title="${esc(t("moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
       <button class="btn small" data-down="${p.slot}" title="${esc(t("moveDown"))}" ${i === party.length - 1 ? "disabled" : ""}>▼</button></div></div>`).join("")}</div>
-    ${state.me.busy ? `<div class="muted" style="margin-top:8px">${t("busy")}</div>` : ""}`;
+    ${state.me.busy ? `<div class="muted" style="margin-top:8px">${t("busy")}</div>` : ""}
+    <div class="card" id="teams" style="margin-top:12px"></div>`;
   bindMons($("#view"));
+  renderTeams();
   const move = async (a, b) => {
     $("#view").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
     const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -394,6 +422,7 @@ function boxFilters(apply) {
     <div class="field"><label>${t("bfLevel")}</label><div class="row"><input id="bf-lmin" type="number" min="1" max="100" placeholder="min" style="width:80px">
       <input id="bf-lmax" type="number" min="1" max="100" placeholder="max" style="width:80px"></div></div>
     <div class="row" style="flex-wrap:wrap">
+      <label class="toggle"><input type="checkbox" id="bf-fav"><span>${t("bfFav")}</span></label>
       <label class="toggle"><input type="checkbox" id="bf-shiny"><span>Shiny</span></label>
       <label class="toggle"><input type="checkbox" id="bf-legend"><span>${t("bfLegend")}</span></label>
       <label class="toggle"><input type="checkbox" id="bf-item"><span>${t("bfItem")}</span></label></div>
@@ -413,6 +442,7 @@ function boxFilters(apply) {
     BOX_STATS.forEach(([k]) => { if (v(`bf-${k}`)) parts.push(`${k}:${v(`bf-${k}`)}`); });
     if (v("bf-lmin")) parts.push(`lv>=${v("bf-lmin")}`);
     if (v("bf-lmax")) parts.push(`lv<=${v("bf-lmax")}`);
+    if ($("#bf-fav").checked) parts.push("fav");
     if ($("#bf-shiny").checked) parts.push("shiny");
     if ($("#bf-legend").checked) parts.push("legendary");
     if ($("#bf-item").checked) parts.push("item");
@@ -438,7 +468,7 @@ async function loadBox() {
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
       <button class="card cell" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
-        <div class="n">${esc(m.name)} ${m.shiny ? "★" : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
+        <div class="n">${esc(m.name)} ${m.shiny ? "★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
       <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;
@@ -1200,7 +1230,8 @@ async function openPokemon(id) {
         ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}</div>`;
   openSheet(`
     <div class="detail-head">${sprite(p.sprite)}<div>
-      <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
+      <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}
+        <button class="btn small fav-btn ${p.fav ? "on" : ""}" id="a-fav" title="${t(p.fav ? "favOff" : "favOn")}">${p.fav ? "♥" : "♡"}</button></div>
       <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}${p.battle_level ? ` (${t("battleAt")} ${p.battle_level})` : ""}</div>
       <div class="row" style="margin-top:6px">${p.types.map(chip).join("")}</div></div></div>
     <div class="kv">
@@ -1247,6 +1278,11 @@ async function openPokemon(id) {
   on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
   on("#a-moves", () => openMoves(p.slot, id));
   on("#a-sell", () => sellMonSheet(p, refreshView));
+  on("#a-fav", async () => {
+    await api("/api/favorite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, on: !p.fav }) });
+    toast([t(p.fav ? "favRemoved" : "favAdded")]);
+    refresh();
+  });
   on("#a-release", () => {
     const rare = p.shiny || p.legendary;
     openSheet(`<h2 style="margin-top:0">${t("releaseConfirm")} ${esc(p.name)}?</h2>

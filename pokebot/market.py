@@ -196,6 +196,8 @@ def list_pokemon(seller_id, mon_id, price, now=None):
             raise MarketError("That Pokemon isn't yours.")
         if _is_custom(row):
             raise MarketError("Custom Pokemon can't be sold on the market.")
+        if row["favorite"]:
+            raise MarketError("Favorites can't be sold (unmark the ♥ first).")
         if row["slot"] is not None and conn.execute(
                 "SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (seller_id,)).fetchone()[0] <= 1:
             raise MarketError("You can't sell the last Pokemon in your party.")

@@ -189,11 +189,14 @@ def gift(giver, friend, poke_id):
             raise FriendError("That Pokemon isn't yours.")
         if row["fused_with"]:
             raise FriendError("Unfuse it first.")
+        if row["favorite"]:
+            raise FriendError("Favorites can't be given away (unmark the ♥ first).")
         if row["slot"] is not None:
             party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (giver,)).fetchone()[0]
             if party <= 1:
                 raise FriendError("You can't give away your last party Pokemon.")
         cols = dict(row)
+        cols["favorite"] = 0                            # their own favorites are theirs to pick
         if cols.get("held_item"):                       # the held item stays with its trainer
             add_item(conn, giver, cols["held_item"], 1)
             cols["held_item"] = None

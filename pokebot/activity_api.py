@@ -189,6 +189,7 @@ def pokemon_json(poke, row):
         "sprite": sprite_url(poke.get("front_sprite")),
         "form": row.get("form"), "forms": forms_of(row["pokemon_id"]),
         "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
+        "fav": bool(row.get("favorite")),
     }
 
 
@@ -258,7 +259,7 @@ async def box(request, user_id):
     per = min(BOX_PAGE_MAX, max(BOX_PAGE_MIN, int(per))) if per.isdigit() else BOX_PAGE     # whole rows on the screen
     with db() as conn:
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
-                            "is_hidden_ability, gender, ivs, evs, held_item FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
+                            "is_hidden_ability, gender, ivs, evs, held_item, favorite FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
     total = len(rows)
     if flt.active:
@@ -271,7 +272,7 @@ async def box(request, user_id):
         "total": total, "matching": len(rows), "page": page, "pages": pages,
         "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
                    "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
-                   "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])),
+                   "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])), "fav": bool(r["favorite"]),
                    "item": item_name(r["held_item"]) if r["held_item"] else None,
                    "item_icon": item_icon_src(item_icon_url(r["held_item"]))} for r in chunk],
     })
@@ -785,6 +786,46 @@ async def versus_trade(request, user_id):
     return await _versus(request, user_id, trade)
 
 
+@need_user
+async def teams_view(request, user_id):
+    from pokebot import teams as T
+    return web.json_response({"teams": [{**t, "members": [{**m, "id": str(m["id"]),
+                                         "sprite": dex_sprite(m["pokemon_id"], m["shiny"]) if m["pokemon_id"] else None}
+                                        for m in t["members"]]} for t in T.teams(user_id)], "max": T.MAX_TEAMS})
+
+
+@need_user
+async def teams_act(request, user_id):
+    """POST /api/teams/{save,load,delete} {"name"}."""
+    from pokebot import teams as T
+    what, lang = request.match_info["what"], lang_of(user_id)
+    body = await _body(request)
+    try:
+        if what == "save":
+            text = tr("Team saved: {0}.", lang).format(T.save(user_id, body.get("name")))
+        elif what == "load":
+            came, gone = T.load(user_id, str(body.get("name") or ""))
+            text = tr("Team loaded.", lang) + (" " + tr("{0} of its Pokemon aren't yours anymore.", lang).format(gone) if gone else "")
+        elif what == "delete":
+            T.delete(user_id, str(body.get("name") or ""))
+            text = tr("Team deleted.", lang)
+        else:
+            return web.json_response({"error": "unknown"}, status=404)
+    except T.TeamError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({"messages": [text]})
+
+
+@need_user
+async def favorite(request, user_id):
+    """POST /api/favorite {"id", "on"}: marks (or unmarks) a Pokemon as a ★ favorite: it can't be released, sold or given."""
+    body = await _body(request)
+    mon = _int_field(body, "id")
+    with db() as conn:
+        cur = conn.execute("UPDATE pokedex SET favorite = ? WHERE user_id = ? AND id = ?", (1 if body.get("on") else 0, user_id, mon))
+    return web.json_response({"ok": bool(cur.rowcount)})
+
+
 # ---------------------------------------------------------------------------------------------- friends
 @need_user
 async def friends_view(request, user_id):
@@ -1110,6 +1151,9 @@ def add_routes(app):
     app.router.add_post("/api/versus/trade", versus_trade)
     app.router.add_get("/api/versus/find", versus_find)
     app.router.add_get("/api/friends", friends_view)
+    app.router.add_post("/api/favorite", favorite)
+    app.router.add_get("/api/teams", teams_view)
+    app.router.add_post("/api/teams/{what}", teams_act)
     app.router.add_post("/api/friends/{what}", friends_act)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/dex", dex)

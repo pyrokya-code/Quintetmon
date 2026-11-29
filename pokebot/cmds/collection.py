@@ -251,8 +251,13 @@ class ReleaseConfirmView(LocalizedView):
         ids = [r["id"] for r in self.rows]
         with db() as conn:
             marks = ",".join("?" * len(ids))
-            current = conn.execute(f"SELECT id, held_item, slot FROM pokedex WHERE user_id = ? AND id IN ({marks})",
+            current = conn.execute(f"SELECT id, held_item, slot, favorite, pokemon_name FROM pokedex WHERE user_id = ? AND id IN ({marks})",
                                    (uid, *ids)).fetchall()
+            favs = [r["pokemon_name"] for r in current if r["favorite"]]
+            if favs:                                             # ★ favorites are never released by mistake
+                await interaction.response.edit_message(content="Favorites can't be released (unmark the ♥ first) - release cancelled.",
+                                                        view=None)
+                return
             if len(current) != len(ids):
                 await interaction.response.edit_message(content="Something changed in your party/box - release cancelled. "
                                                                 "Check the slots and try again.", view=None)
