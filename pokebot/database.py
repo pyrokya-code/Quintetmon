@@ -160,6 +160,10 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS dex_entries (
         user_id INTEGER NOT NULL, pokemon_id INTEGER NOT NULL, caught INTEGER DEFAULT 0, shiny INTEGER DEFAULT 0,
         PRIMARY KEY (user_id, pokemon_id))""",
+    # friends (friends.py): (a, b, "pending") is a's request to b; accepted, both (a, b) and (b, a) are "friends"
+    """CREATE TABLE IF NOT EXISTS friends (
+        user_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, status TEXT NOT NULL, since INTEGER NOT NULL,
+        PRIMARY KEY (user_id, friend_id))""",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.

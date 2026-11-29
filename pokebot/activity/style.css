@@ -553,3 +553,7 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 }
 .rb-mn .g.m { color: #6ea5ff; } .rb-mn .g.f { color: #ff82b4; }
 .hunt-loot { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); display: grid; gap: 6px; font-size: 13px; }
+
+/* friends: online dot */
+.fr-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6b7280; margin: 0 4px 0 6px; vertical-align: middle; }
+.fr-dot.on { background: #3ba55d; box-shadow: 0 0 6px #3ba55d; }

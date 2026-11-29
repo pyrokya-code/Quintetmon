@@ -753,6 +753,52 @@ async def versus_trade(request, user_id):
     return await _versus(request, user_id, trade)
 
 
+# ---------------------------------------------------------------------------------------------- friends
+@need_user
+async def friends_view(request, user_id):
+    from pokebot import friends as F
+    return web.json_response(F.overview(user_id))
+
+
+@need_user
+async def friends_act(request, user_id):
+    """POST /api/friends/{add,accept,decline,cancel,remove} {"id"}."""
+    from pokebot import friends as F
+    what, lang = request.match_info["what"], lang_of(user_id)
+    body = await _body(request)
+    target = _int_field(body, "id")
+    try:
+        if target is None:
+            raise F.FriendError("Pick a trainer.")
+        if what == "add":
+            result = F.request(user_id, target)
+            name = actions.trainer_name(user_id)
+            from pokebot.alerts import _spawn, send_alert
+            if result == "sent":
+                _spawn(send_alert(target, f"{name} wants to be your friend!", "Open the Activity (Versus > Friends) to answer."))
+                text = "Friend request sent."
+            else:
+                _spawn(send_alert(target, f"You and {name} are friends now!", "See them in the Activity (Versus > Friends)."))
+                text = "You're friends now!"
+        elif what == "accept":
+            F.accept(user_id, target)
+            text = "You're friends now!"
+        elif what == "decline":
+            F.decline(user_id, target)
+            text = "Request declined."
+        elif what == "cancel":
+            F.cancel(user_id, target)
+            text = "Request cancelled."
+        elif what == "remove":
+            F.remove(user_id, target)
+            text = "Friend removed."
+        else:
+            return web.json_response({"error": "unknown"}, status=404)
+    except F.FriendError as e:
+        return web.json_response({"messages": [tr(str(e), lang)], **F.overview(user_id)}, status=400)
+    return web.json_response({"messages": [tr(text, lang)], **F.overview(user_id)})
+
+
 # ---------------------------------------------------------------------------------------------- phase 4: lookups
 @need_user
 async def starters(request, user_id):
@@ -1022,6 +1068,8 @@ def add_routes(app):
     app.router.add_post("/api/versus/challenge", versus_challenge)
     app.router.add_post("/api/versus/trade", versus_trade)
     app.router.add_get("/api/versus/find", versus_find)
+    app.router.add_get("/api/friends", friends_view)
+    app.router.add_post("/api/friends/{what}", friends_act)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/dex", dex)
     app.router.add_get("/api/dex/all", dex_all)

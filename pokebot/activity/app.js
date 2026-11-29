@@ -53,7 +53,7 @@ const TEXT = {
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
-    vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
+    fr: "Amigos", frEmpty: "Todavía no tenés amigos. Agregalos desde la búsqueda de abajo o desde quienes están en esta Actividad.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
@@ -144,7 +144,7 @@ const TEXT = {
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     versus: "Versus", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
-    vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
+    fr: "Friends", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
@@ -705,11 +705,23 @@ function rbDraw(d, g, draw) {
   if (RB.queue.length) rbPlay(b, g, draw);
 }
 
+function raidFriendsHtml(g) {
+  // the leader's friends, playing now first: one tap to invite
+  const fr = ((state.friends && state.friends.friends) || []).filter((f) => !g.members.some((m) => m.id === f.id));
+  if (!fr.length) return "";
+  const invited = new Set(g.invited || []);
+  return `<div class="dim" style="font-size:13px">${t("frFriendsInvite")}</div><div class="row" style="flex-wrap:wrap">${fr.map((f) => `<button class="btn small" data-rinv="${f.id}" ${invited.has(f.id) ? "disabled" : ""}>
+      ${f.doing === "offline" ? "○" : "●"} ${esc(f.name)}${invited.has(f.id) ? " ✓" : ""}</button>`).join("")}</div>`;
+}
+
 async function showRaid() {
   clearInterval(state.raidPoll);
+  await loadFriends();                                         // the leader's quick invites
+  state.rdFriendT = 0;
   const draw = async () => {
     if (state.tab !== "raid" || !$("#raid-panel")) { clearInterval(state.raidPoll); return; }
     const d = await api(`/api/raid${RB.floor != null ? `?since=${RB.seen}` : ""}`);
+    if (++state.rdFriendT % 8 === 0 && d.group && d.group.state === "lobby") loadFriends();     // who's online, now and then
     const g = d.group;
     if (state.tab !== "raid" || !$("#raid-panel")) return;
     if (g && g.battle && rbShow(g)) { rbDraw(d, g, draw); return; }
@@ -751,7 +763,7 @@ async function showRaid() {
         act = `<div class="row"><button class="btn" id="rd-pick">${t("rdPick")}</button>
             ${g.me_leader ? `<button class="btn primary" id="rd-start">${t("rdStart")}</button>` : `<span class="muted">${t("rdWaitLeader")}</span>`}
             <button class="btn ds-danger" id="rd-leave">${t("rdLeave")}</button></div>
-          ${g.me_leader ? `<h2>${t("rdInvite")}</h2><div class="row"><input id="rd-q" placeholder="${t("rdSearch")}"></div><div id="rd-found" class="row"></div>` : ""}`;
+          ${g.me_leader ? `<h2>${t("rdInvite")}</h2>${raidFriendsHtml(g)}<div class="row"><input id="rd-q" placeholder="${t("rdSearch")}"></div><div id="rd-found" class="row"></div>` : ""}`;
       } else if (g.state === "ready" || g.state === "floor") {
         act = `<div class="row" style="margin-top:8px"><button class="btn primary" id="rd-fight">${t("rdFight")} ${g.floor + 1}</button></div>`;
       } else if (g.state === "cleared") {
@@ -786,10 +798,8 @@ async function showRaid() {
     $("#raid-panel").innerHTML = html;
     const cnt = $("#raid-panel .rd-count");
     if (cnt) cnt.textContent = clock(until);
-    if ($("#rd-found") && found) {
-      $("#rd-found").innerHTML = found;
-      document.querySelectorAll("[data-rinv]").forEach((b) => (b.onclick = async () => { await raidAct("invite", { id: b.dataset.rinv }); }));
-    }
+    if ($("#rd-found") && found) $("#rd-found").innerHTML = found;
+    document.querySelectorAll("[data-rinv]").forEach((b) => (b.onclick = async () => { b.disabled = true; await raidAct("invite", { id: b.dataset.rinv }); draw(); }));
     window.scrollTo(0, scrollY);
     if ($("#rd-q")) { $("#rd-q").value = keepQ; if (focused) $("#rd-q").focus({ preventScroll: true }); }
     const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
@@ -1441,6 +1451,7 @@ async function lobbyPing() {
   if (!r) return;
   state.lobby = r.players;
   if (state.tab === "versus" && !state.playing && $("#vs-players")) renderPlayers();
+  if (state.tab === "versus" && !state.playing && $("#vs-friends") && (state.frTick = (state.frTick || 0) + 1) % 3 === 0) loadFriends().then(renderFriends);
   let note = null;
   if (r.invite) note = `<b>${esc(r.invite.from)}</b> ${t(r.invite.kind === "trade" ? "vsInviteTrade" : "vsInviteChallenge")}`;
   else if (r.pvp && !state.playing) note = t("vsBattleOn");          // a trainer / ranked battle started elsewhere
@@ -1460,14 +1471,68 @@ function renderPlayers() {
   const players = state.lobby || [];
   el.innerHTML = players.length ? players.map((p) => `<div class="vs-player"><span><b>${esc(p.name)}</b>${p.busy ? ` <span class="muted">· ${t("vsBusy")}</span>` : ""}</span>
       <span class="row"><button class="btn small" data-ch="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsChallenge")}</button>
-      <button class="btn small" data-tr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button></span></div>`).join("")
+      <button class="btn small" data-tr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button>
+      ${friendIds().has(p.id) ? "" : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</span></div>`).join("")
     : `<div class="muted">${t("vsHereEmpty")}</div>`;
+  bindFriendAdd(el);
   const send = async (path, target) => {
     const st = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
     if (st.main) { state.tab = "versus"; renderPlay(st); } else toast(st.notes || []);
   };
   el.querySelectorAll("[data-ch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.ch)));
   el.querySelectorAll("[data-tr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.tr)));
+}
+
+// ---- friends: the list (who's playing now first), requests, and quick challenge / trade / raid invites ----
+function friendIds() { return new Set(((state.friends && state.friends.friends) || []).concat((state.friends && state.friends.outgoing) || []).map((f) => f.id)); }
+
+async function loadFriends() {
+  state.friends = await api("/api/friends").catch(() => state.friends || { friends: [], incoming: [], outgoing: [] });
+  return state.friends;
+}
+
+async function friendAct(what, id) {
+  const r = await api(`/api/friends/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  if (r.friends) state.friends = { friends: r.friends, incoming: r.incoming, outgoing: r.outgoing };
+  toast(r.messages || []);
+  renderFriends();
+  if ($("#vs-players")) renderPlayers();
+  return r;
+}
+
+function bindFriendAdd(el) {
+  el.querySelectorAll("[data-fadd]").forEach((b) => (b.onclick = async () => { b.disabled = true; await friendAct("add", b.dataset.fadd); }));
+}
+
+function friendStatus(f) {
+  const label = { online: t("frOnline"), raid: t("frRaid"), busy: t("frBusy") }[f.doing];
+  return label ? `<span class="fr-dot on"></span><span class="muted" style="font-size:12px">${label}</span>`
+    : `<span class="fr-dot"></span><span class="muted" style="font-size:12px">${t("frOffline")}${f.seen ? ` · ${t("frSeen")} ${relTime(f.seen)}` : ""}</span>`;
+}
+
+function renderFriends() {
+  const el = $("#vs-friends");
+  if (!el || !state.friends) return;
+  const { friends, incoming, outgoing } = state.friends;
+  const send = async (path, target) => {
+    const st = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target, remote: true }) });
+    if (st.main) { state.tab = "versus"; toast([t("vsSent")]); renderPlay(st); } else toast(st.notes || []);
+  };
+  el.innerHTML = `${incoming.length ? `<div class="dim" style="font-size:13px">${t("frIncoming")}</div>${incoming.map((f) => `<div class="vs-player"><b>${esc(f.name)}</b>
+        <span class="row"><button class="btn small primary" data-facc="${f.id}">${t("frAccept")}</button><button class="btn small" data-fdec="${f.id}">${t("frDecline")}</button></span></div>`).join("")}` : ""}
+    ${friends.length ? friends.map((f) => `<div class="vs-player"><span><b>${esc(f.name)}</b> ${friendStatus(f)}</span>
+        <span class="row"><button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
+        <button class="btn small" data-ftr="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsTrade")}</button>
+        <button class="btn small ds-danger" data-frem="${f.id}" data-fname="${esc(f.name)}" title="${t("frRemove")}">✕</button></span></div>`).join("")
+      : `<div class="muted" style="font-size:13px">${t("frEmpty")}</div>`}
+    ${outgoing.length ? `<div class="dim" style="font-size:13px;margin-top:6px">${t("frOutgoing")}</div>${outgoing.map((f) => `<div class="vs-player"><span class="muted">${esc(f.name)}</span>
+        <button class="btn small" data-fcan="${f.id}">${t("frCancel")}</button></div>`).join("")}` : ""}`;
+  el.querySelectorAll("[data-facc]").forEach((b) => (b.onclick = () => friendAct("accept", b.dataset.facc)));
+  el.querySelectorAll("[data-fdec]").forEach((b) => (b.onclick = () => friendAct("decline", b.dataset.fdec)));
+  el.querySelectorAll("[data-fcan]").forEach((b) => (b.onclick = () => friendAct("cancel", b.dataset.fcan)));
+  el.querySelectorAll("[data-frem]").forEach((b) => (b.onclick = () => { if (confirm(`${t("frRemoveAsk")} ${b.dataset.fname}?`)) friendAct("remove", b.dataset.frem); }));
+  el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
+  el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
 }
 
 async function showVersus(menu = false) {
@@ -1479,18 +1544,22 @@ async function showVersus(menu = false) {
     <div class="card fight"><div><div class="m">${t("vsRanked")} · <b>${r.me.rating}</b> <span class="muted">${esc(r.me.tier)}</span></div>
       <div class="d">${t("vsRankedDesc")}</div></div>
       <div class="row"><button class="btn primary" id="vs-ranked">${t("vsSearch")}</button></div></div>
+    <div class="card"><div class="m">${t("fr")}</div><div id="vs-friends" style="margin-top:8px"></div></div>
     <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
     <div class="card"><div class="m">${t("vsFar")}</div><div class="d muted" style="font-size:13px">${t("vsFarDesc")}</div>
       <div class="toolbar" style="margin:8px 0 0"><input id="vs-q" placeholder="${t("vsFarHint")}" style="flex:1"><button class="btn" id="vs-find">${t("vsFind")}</button></div>
       <div id="vs-found" style="margin-top:8px"></div></div></div>`;
   renderPlayers();
+  loadFriends().then(renderFriends);
   const findPlayers = async () => {
     const r2 = await api(`/api/versus/find?q=${encodeURIComponent($("#vs-q").value)}`);
     const el = $("#vs-found");
     el.innerHTML = r2.players.length ? r2.players.map((p) => `<div class="vs-player"><span><b>${esc(p.name)}</b>${p.busy ? ` <span class="muted">· ${t("vsBusy")}</span>` : ""}</span>
         <span class="row"><button class="btn small" data-fch="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsChallenge")}</button>
-        <button class="btn small" data-ftr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button></span></div>`).join("")
+        <button class="btn small" data-ftr="${p.id}" ${p.busy ? "disabled" : ""}>${t("vsTrade")}</button>
+        ${friendIds().has(p.id) ? "" : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</span></div>`).join("")
       : `<div class="muted">${t("vsNone")}</div>`;
+    bindFriendAdd(el);
     const send = async (path, target) => {
       const st2 = await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target, remote: true }) });
       if (st2.main) { state.tab = "versus"; toast([t("vsSent")]); renderPlay(st2); } else toast(st2.notes || []);
