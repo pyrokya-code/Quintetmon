@@ -586,6 +586,18 @@ function rbAbility([_i, key, who, name]) {
   clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove("show"), 1900);
 }
 
+function rbLooks(looks) {
+  // a Mega Evolution, Transform, a form change...: the sprite and the name follow
+  Object.entries(looks || {}).forEach(([key, [src, name]]) => {
+    const el = $(`[data-seat="${key}"]`);
+    if (!el) return;
+    const img = el.querySelector(".rb-spr, .rb-bspr");
+    if (img && src && img.getAttribute("src") !== src) img.setAttribute("src", src);
+    const nm = el.querySelector(".rb-mn b");
+    if (nm && name && nm.textContent !== name) nm.textContent = name;
+  });
+}
+
 async function rbPlay(b, g, draw) {
   // the turns that came in, one event at a time: the actor steps up, its lines show, the HP bars move
   if (RB.playing) return;
@@ -597,6 +609,7 @@ async function rbPlay(b, g, draw) {
     for (const ev of turn.events) {
       if (state.tab !== "raid" || !$("#rb")) { RB.queue = []; break; }
       if (ev.actor) rbFlash(ev.actor, ev.actor === "boss" ? "go-down" : "go-up");
+      rbLooks(ev.looks);
       // the HP bars move with the first line that changes HP (the hit), not after the lines that follow it
       // (Dragon Ascent's stat drops, a Berry...); an action with no such line moves them at its end
       let moved = false;
@@ -668,6 +681,7 @@ function rbDraw(d, g, draw) {
   const tn = $("[data-rbturn]");
   if (tn) tn.textContent = b.turn;
   if (!RB.playing && !RB.queue.length) {
+    rbLooks(Object.fromEntries([["boss", [b.boss.sprite, b.boss.name]], ...b.seats.map((s) => [s.key, [s.mon.sprite, s.mon.name]])]));
     b.seats.forEach((s) => {
       const mark = $(`[data-mark="${s.key}"]`);
       if (mark) mark.textContent = rbMark(s);

@@ -253,6 +253,19 @@ c.turn += 1; log = []; c.revive(log)
 assert c.seats[1].alive and not c.seats[0].alive and len(log) == 1, log
 c.turn += 1; c.revive([]); assert c.seats[0].alive
 c.faints = 0
+# back for the next turn when this one ends, so its trainer picks its move (no automatic one); events carry the looks
+c.acted = set(); c.seats[0].mon["current_hp"] = 0; c.note_faints()
+assert c.seats[0].back_on == c.turn + 1
+c.choices = {}; _faints_before = c.faints
+c.deadline = 0; evs = c.play_turn()
+if c.over is None:
+    assert c.seats[0].alive or c.seats[0].back_on is not None, c.seats[0].back_on
+    assert c.seats[0].alive and c.seats[0].back_on is None or c.seats[0].back_on > c.turn
+    _st = c.state_json(c.seats[0].user_id or 1)
+    assert all("boss" in e["looks"] for e in _st["turns"][-1]["events"])
+c.over, g.state = None, "floor"; c.faints = 0
+for s_ in c.seats:
+    s_.mon["current_hp"], s_.back_on = s_.mon["max_hp"], None
 print("faint and revive ok")
 # the move buttons show the type a move really is (Judgment with a plate: the plate's type)
 from pokebot.engine.core import move_type_for

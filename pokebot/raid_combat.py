@@ -143,7 +143,7 @@ class RaidCombat:
             apply_on_entry_item(m, self.field, log)
         for s in self.seats:
             self.team_entry(s, log)
-        self.turns.append({"n": 0, "events": [{"lines": log, "hp": self.hp_snapshot(), "actor": "boss"}]})
+        self.turns.append({"n": 0, "events": [{"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": "boss"}]})
 
     # ---- choices ----------------------------------------------------------------------------------------------------
     def target_kind(self, move):
@@ -261,11 +261,11 @@ class RaidCombat:
             actions.append((move_priority(s.mon, choice["move"], f) + bracket, effective_speed(s.mon, f), random.random(),
                             "move", s, choice))
         if log:
-            events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
+            events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None})
         if self.skip_turns > 0:
             self.skip_turns -= 1
             events.append({"lines": [f"{boss['label']} is reeling from its broken shield and can't move this turn!"],
-                           "hp": self.hp_snapshot(), "actor": "boss"})
+                           "hp": self.hp_snapshot(), "looks": self.looks(), "actor": "boss"})
         else:
             for _ in range(self.R.BOSS_MOVES):
                 plan = self.boss_plan()
@@ -297,7 +297,7 @@ class RaidCombat:
             self.receive_abilities(log)
             self.note_faints(log)
             self.reorder(queue)
-            events.append({"lines": log, "hp": self.hp_snapshot(), "actor": seat.key if seat else "boss"})
+            events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": seat.key if seat else "boss"})
         self.acted = {s.key for s in self.seats}            # the end of the turn: everyone's action is behind them
         if boss["current_hp"] > 0 and self.team():
             log = []
@@ -306,7 +306,12 @@ class RaidCombat:
             self.receive_abilities(log)
             self.note_faints(log)
             if log:
-                events.append({"lines": log, "hp": self.hp_snapshot(), "actor": None})
+                events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None})
+        if boss["current_hp"] > 0:                          # back for the next turn now, so its trainer picks its move
+            log = []
+            self.revive(log, upcoming=True)
+            if log:
+                events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None})
         self.choices = {}
         self.deadline = (now or time.time()) + CHOICE_TIME
         self.check_over()
@@ -669,11 +674,11 @@ class RaidCombat:
                 s.back_on = self.turn + (REVIVE_AFTER if s.key in self.acted else REVIVE_AFTER - 1)
                 self.faints += 1
 
-    def revive(self, log):
+    def revive(self, log, upcoming=False):
         """Fainted teammates whose time is up come back at full HP, as fresh as a Pokemon sent out (stat changes and
         status gone; a Mega Evolution or Terastallization stays)."""
         for s in self.seats:
-            if s.back_on is not None and self.turn >= s.back_on and not s.left:
+            if s.back_on is not None and self.turn + (1 if upcoming else 0) >= s.back_on and not s.left:
                 m = s.mon
                 tera_types = list(m["types"]) if m.get("terastallized") else None
                 reset_volatile(m, keep=[k for k in ("terastallized", "mega_done", "stellar_used") if k in m])
@@ -688,6 +693,16 @@ class RaidCombat:
                 self.team_entry(s, log)
 
     # ---- what the screens show --------------------------------------------------------------------------------------
+    def looks(self):
+        """How each one looks right after an event (a Mega Evolution, Transform, a form change...): {key: [sprite, name]}."""
+        from pokebot.activity_api import sprite_url
+        from pokebot.pvp import plain_text
+        out = {"boss": [sprite_url(self.boss.get("front_sprite")), plain_text(self.boss.get("name") or self.boss.get("label") or "?")]}
+        for s in self.seats:
+            m = s.mon
+            out[s.key] = [sprite_url(m.get("back_sprite") or m.get("front_sprite")), plain_text(m.get("name") or m.get("label") or "?")]
+        return out
+
     def hp_snapshot(self):
         out = {"boss": [self.boss["current_hp"], self.boss["max_hp"]]}
         for s in self.seats:
@@ -740,7 +755,7 @@ class RaidCombat:
         return {"turn": self.turn, "turns_max": self.turn_limit(), "deadline": self.deadline, "now": time.time(),
                 "over": self.over, "boss": boss, "seats": seats, "me": me,
                 "waiting": [s.name for s in self.waiting_for()],
-                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"],
+                "turns": [{"n": t["n"], "events": [{"lines": [tr(l, lang) for l in e["lines"]], "hp": e["hp"], "actor": e["actor"], "looks": e.get("looks"),
                                                      "abilities": self.abilities_shown(e["lines"]),
                                                      "hp_line": hp_line(e["lines"])}
                                                     for e in t["events"]]} for t in turns]}
