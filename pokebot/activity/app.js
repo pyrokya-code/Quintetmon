@@ -31,7 +31,7 @@ const TEXT = {
     rdNoPick: "falta elegir", rdInvite: "Invitar", rdSearch: "Buscar entrenador…", rdOnline: "En la Actividad", rdStart: "Empezar raid",
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
     rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
-    rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…",
+    rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…", rdHelper: "Ya hiciste esta raid: venís a ayudar (sin atrapar ni objetos).",
     rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. Los 4 pelean juntos contra el jefe, que ataca 2 veces por turno; {turns} turnos por piso. Un Pokémon debilitado vuelve curado al segundo turno, pero cada caída cuesta un turno. Orbe Tera: {tera} cargas para teracristalizar, una vez por piso. Contra el escudo, megaevolucionar o llevar un cristal Z cuenta como teracristalizar. {cheers} ánimos por piso.",
     rdWaitLeader: "Esperando que el líder empiece…", rdFighting: "peleando", rdWaiting: "esperando",
     rbTurn: "Turno", rbWaitFor: "Esperando a", rbAllIn: "¡Todos eligieron!", rbYouPicked: "Elegiste", rbChange: "Cambiar",
@@ -122,7 +122,7 @@ const TEXT = {
     rdNoPick: "not picked yet", rdInvite: "Invite", rdSearch: "Search trainer…", rdOnline: "In the Activity", rdStart: "Start raid",
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
     rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
-    rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…",
+    rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…", rdHelper: "You already did this raid: you're here to help (no catches or items).",
     rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. All 4 fight the boss together, and it attacks twice per turn; {turns} turns per floor. A fainted Pokémon comes back healed two turns later, but each faint costs a turn. Tera Orb: {tera} charges to Terastallize, once per floor. Against the shield, Mega Evolving or holding a Z-Crystal counts as Terastallizing. {cheers} cheers per floor.",
     rdWaitLeader: "Waiting for the leader to start…", rdFighting: "fighting", rdWaiting: "waiting",
     rbTurn: "Turn", rbWaitFor: "Waiting for", rbAllIn: "Everyone picked!", rbYouPicked: "You picked", rbChange: "Change",
@@ -723,7 +723,10 @@ async function showRaid() {
     if (!g) {
       const q = d.queue;
       body = !d.open ? `<div class="muted">${t("rdClosed")}</div>`
-        : d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>`
+        : d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>
+           ${d.invites.length ? `<h2>${t("rdInvites")}</h2><div class="muted" style="font-size:13px">${t("rdHelper")}</div>
+             ${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
+              <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : ""}`
         : `${d.invites.length ? `<h2>${t("rdInvites")}</h2>${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
               <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : ""}
            <h2>${t("rdQueue")}</h2>
@@ -753,9 +756,10 @@ async function showRaid() {
         act = `<div class="row" style="margin-top:8px"><button class="btn primary" id="rd-fight">${t("rdFight")} ${g.floor + 1}</button></div>`;
       } else if (g.state === "cleared") {
         act = `<h2>${t("rdCleared")}</h2>${g.floor_mon ? `<div class="row">${sprite(g.floor_mon.sprite, "rd-spr")}<b>${esc(g.floor_mon.name)}</b></div>` : ""}
-          <div class="row">${g.thrown ? "" : `<button class="btn primary" id="rd-throw">${t("rdThrow")}</button>`}
+          <div class="row">${g.thrown || g.helper ? "" : `<button class="btn primary" id="rd-throw">${t("rdThrow")}</button>`}
             <button class="btn" id="rd-next">${t("rdNextFloor")}</button></div>
-          ${g.members.some((m) => m.threw == null) ? `<div class="muted" style="font-size:13px">${t("rdWaitThrows")}</div>` : ""}`;
+          ${g.helper ? `<div class="muted" style="font-size:13px">${t("rdHelper")}</div>` : ""}
+          ${g.members.some((m) => m.threw == null && !m.helper) ? `<div class="muted" style="font-size:13px">${t("rdWaitThrows")}</div>` : ""}`;
       } else {
         act = `<h2>${g.state === "done" ? t("rdWon") : t("rdLost")}</h2><button class="btn" id="rd-leave">${t("rdLeave")}</button>`;
       }

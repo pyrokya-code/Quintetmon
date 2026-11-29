@@ -417,4 +417,30 @@ with db() as c:
     assert not c.execute("SELECT 1 FROM raid_runs WHERE window = ?", (R.raid_window(closed),)).fetchone()
 R.OPEN_UNTIL[0] = 0
 print("dev raids ok")
+# a trainer who already did this window's raid can still be invited: they help, with no catches and no items
+import time as _t
+R.OPEN_UNTIL[0] = _t.time() + 600
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (88, 'Lance', 0, 2)")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) VALUES "
+              "(88, 1, 297, 'hariyama', 100, 1, '{}', '{}', '[\"tackle\"]')")
+for uid in (1, 88):
+    R.MEMBER_OF.pop(uid, None)
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, 1)", (R.raid_window(),))
+assert R.ran_this_window(1, R.raid_window())
+hg = run(R.create(88, "Lance"))
+R.invite(88, 1); R.join(1, "Ash", hg.id)
+assert 1 in hg.helpers and 88 not in hg.helpers and hg.json(1)["helper"]
+hg.state, hg.floor = "cleared", 0
+hg.floor_drops()
+assert 1 not in hg.drops
+try:
+    run(R.throw(1)); raise AssertionError("a helper can't throw")
+except R.RaidError:
+    pass
+run(R.throw(88))
+R.advance(1)                                            # nobody waits for the helper's ball
+R.disband(hg); R.OPEN_UNTIL[0] = 0
+print("helpers ok")
 print("RAID TESTS PASSED")

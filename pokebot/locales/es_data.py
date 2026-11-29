@@ -471,6 +471,7 @@ TEMPLATES = {
     "{0}'s shield broke! It is stunned.": '¡El escudo de {0} se rompió! Quedó aturdido.',
     'Looking for a raid group...': 'Buscando un grupo de raid...',
     'You left the queue.': 'Saliste de la cola.',
+    "You already did this raid: you're here to help (no catches or items).": 'Ya hiciste esta raid: venís a ayudar (sin atrapar ni objetos).',
     'The raid is closed. A new one opens every 3 hours (it can be started until 10 minutes before the next).': 'La raid está cerrada. Se abre una nueva cada 3 horas (se puede empezar hasta 10 minutos antes de la siguiente).',
     "This Pokemon is on your daily mission! It's easier to catch.": '¡Este Pokémon es de tu misión diaria! Es más fácil de atrapar.',
     "This Pokemon is on your missions! It's easier to catch.": '¡Este Pokémon es de tus misiones! Es más fácil de atrapar.',
