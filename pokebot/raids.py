@@ -208,6 +208,7 @@ class Group:
         self.created = time.time()
         self.lock = asyncio.Lock()
         self.test = False                           # a developer's test raid (testraid): no rewards, the window not spent
+        self.helpers = set()                        # members who already did this window's raid: they help, no catches or items
 
     # -- the floor
     @property
@@ -275,6 +276,8 @@ class Group:
             return
         floor = self.floor_info
         for uid in self.members:
+            if uid in self.helpers:                  # already did this raid: helping, no items
+                continue
             drop = loot.roll(uid, f"raid_{floor['tier']}")
             if drop:
                 self.drops.setdefault(uid, []).append(loot.drop_line(drop))
@@ -287,7 +290,8 @@ class Group:
         seat_of = {sk.user_id: sk for sk in c.seats} if c else {}
         return {"id": self.id, "leader": str(self.leader), "me_leader": viewer == self.leader, "state": self.state,
                 "members": [{"id": str(uid), "name": self.names.get(uid, "?"), "picked": uid in self.picks,
-                             "out": uid in seat_of and not seat_of[uid].alive, "threw": self.thrown.get(uid)}
+                             "out": uid in seat_of and not seat_of[uid].alive, "threw": self.thrown.get(uid),
+                             "helper": uid in self.helpers}
                             for uid in self.members],
                 "bots": [BOT_NAMES[i] for i in range(self.bots)], "floor": self.floor,
                 "floors": len(self.raid["floors"]), "pool": self.pool, "pool_max": self.pool_max,
@@ -296,7 +300,7 @@ class Group:
                 "thrown": viewer in self.thrown, "invited": [str(u) for u in self.invited],
                 "charges": self.charges.get(viewer, 0), "tera_charges": TERA_CHARGES, "tera_used": viewer in self.tera_used,
                 "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield, "stars": self.raid["stars"],
-                "test": self.test}
+                "test": self.test, "helper": viewer in self.helpers}
 
 
 def group_of(user_id):
@@ -371,7 +375,7 @@ def join(user_id, name, group_id):
     if len(g.members) >= GROUP_SIZE:
         raise RaidError("The group is full.")
     if not g.test and ran_this_window(user_id, g.window):
-        raise RaidError("You already did this raid. A new one opens every 3 hours.")
+        g.helpers.add(user_id)                       # already did it: invited, they can still help (no catches or items)
     g.invited.discard(user_id)
     g.members.append(user_id)
     g.names[user_id] = name
@@ -551,6 +555,8 @@ async def throw(user_id, now=None, rng=random):
     g = group_of(user_id)
     if not g or g.state != "cleared":
         raise RaidError("There's nothing to catch right now.")
+    if user_id in g.helpers:
+        raise RaidError("You already did this raid: you're here to help (no catches or items).")
     if user_id in g.thrown:
         raise RaidError("You already threw your raid ball on this floor.")
     floor = g.floor_info
@@ -584,7 +590,7 @@ def advance(user_id):
     g = group_of(user_id)
     if not g or g.state != "cleared":
         raise RaidError("The floor isn't cleared yet.")
-    if user_id != g.leader and not all(uid in g.thrown for uid in g.members):
+    if user_id != g.leader and not all(uid in g.thrown or uid in g.helpers for uid in g.members):
         raise RaidError("Waiting for everyone to throw their raid ball (or the leader to go on).")
     if g.final:
         g.state = "done"
