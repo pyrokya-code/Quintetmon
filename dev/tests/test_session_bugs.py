@@ -229,4 +229,15 @@ _g["ability_revealed"] = True
 _x = move_hint(_h, _g, _quake, {}); assert _x["immune"] == "Levitate" and _x["mult"] == 0, _x
 _x = move_hint(_h, _g, _punch, {}); assert _x["immune"] == "type" and _x["mult"] == 0, _x
 _h["ability"] = "Scrappy"; assert move_hint(_h, _g, _punch, {})["mult"] == 0.5
+# the move buttons show the real power: Tough Claws x1.3 on contact moves, Technician on weak ones
+from pokebot.builder import move_label as _ml
+from pokebot.engine.damage import shown_power as _sp
+_tk2 = make_move(slug="tackle", name="Tackle", power=40, type="Normal", **{"class": "physical"}, makes_contact=True)
+_h["ability"] = "Tough Claws"; assert _sp(_h, _g, _tk2, {}) == 52 and "(52 PWR*)" in _ml(_tk2, _h, _g, {})
+_h["ability"] = "Technician"; assert _sp(_h, _g, _tk2, {}) == 60
+_h["ability"] = "Guts"; assert "(40 PWR)" in _ml(_tk2, _h, _g, {})
+# Battle Bond (Gen 7): Greninja's second ability; Ash-Greninja after a KO
+from pokebot.api import ABILITY_FIXES as _AF
+from pokebot.gamedata import BATTLE_FORMS as _BF
+assert _AF["greninja"] == ("Torrent", "Battle Bond") and _BF["greninja"] == {"ash": "greninja-ash"}
 print("SESSION BUG TESTS PASSED")

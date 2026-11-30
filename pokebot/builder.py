@@ -116,6 +116,15 @@ def move_label(move, att=None, dfn=None, field=None):
     if move["class"] == "status":
         return f"{move['name']} (Status){pp}"
     slug = move.get("slug", "")
+    if att and dfn and (move.get("power") or slug in VARIABLE_POWER_MOVES):
+        from pokebot.engine.damage import shown_power      # the real power: abilities (Tough Claws...), items, terrain
+        try:
+            real = shown_power(att, dfn, move, field)
+        except Exception:
+            real = None
+        if real:
+            star = "*" if slug in VARIABLE_POWER_MOVES or real != move.get("power") else ""
+            return f"{move['name']} ({real} PWR{star}){pp}"
     if slug in VARIABLE_POWER_MOVES:
         if att and dfn:
             return f"{move['name']} ({dynamic_power(move, att, dfn, field)} PWR*){pp}"

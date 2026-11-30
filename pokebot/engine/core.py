@@ -1167,9 +1167,15 @@ def on_ko(att, dfn, log, field):
         change_stages(att, att, [{"stat": "atk", "change": 1}], log, field)
     elif hab in ("grim-neigh", "as-one-spectrier"):
         change_stages(att, att, [{"stat": "spa", "change": 1}], log, field)
-    elif hab == "battle-bond" and not att.get("battle_bond_used"):     # Gen 9: +1 Atk / Sp. Atk / Speed, once
+    elif hab == "battle-bond" and not att.get("battle_bond_used"):
         att["battle_bond_used"] = True
-        change_stages(att, att, [{"stat": s_, "change": 1} for s_ in ("atk", "spa", "spe")], log, field)
+        who = att["label"]
+        if "ash" in (att.get("forms") or {}) and att.get("form", "base") != "ash":      # Gen 7: Ash-Greninja, for good
+            log.append(f"{who} became fully charged due to its bond with its Trainer!")
+            change_form(att, "ash", permanent=True)
+            log.append(f"{who} became Ash-Greninja!")
+        else:                                            # (anything else with Battle Bond: Gen 9's +1 Atk / Sp. Atk / Speed)
+            change_stages(att, att, [{"stat": s_, "change": 1} for s_ in ("atk", "spa", "spe")], log, field)
     elif hab in ("beast-boost", "eelevate"):              # Eelevate (Z-A): the same, after a KO
         st = {"atk": att["attack"], "def": att["defense"], "spa": att["special-attack"],
               "spd": att["special-defense"], "spe": att["speed"]}

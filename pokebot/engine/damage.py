@@ -41,6 +41,8 @@ def dynamic_power(move, att, dfn, field=None):
 
     if slug == "echoed-voice":
         return 40 * min(5, field.get("echoed_voice_count", 0) + 1)
+    if slug == "water-shuriken" and att is not None and att.get("form") == "ash":
+        return 20                                    # Ash-Greninja's Water Shuriken: 20 power (and always 3 hits)
     if slug in ("magnitude", "present", "fling", "natural-gift", "spit-up") and move.get("_power"):
         return move["_power"]                     # rolled / worked out once when the move was used (execution.py)
     if slug == "trump-card":
@@ -303,94 +305,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     defn = max(1, int(defn * dm))
 
     # ---- base power modifiers
-    pm = 1.0
-    if a_hab == "technician" and power <= 60:
-        pm *= 1.5
-    if a_hab == "sharpness" and move.get("is_slicing"):
-        pm *= 1.5
-    if a_hab == "iron-fist" and move.get("is_punching"):
-        pm *= 1.2
-    if a_hab == "strong-jaw" and move.get("is_biting"):
-        pm *= 1.5
-    if a_hab == "mega-launcher" and move.get("is_pulse"):
-        pm *= 1.5
-    if a_hab == "tough-claws" and move.get("makes_contact") and not (it(att) == "punching-glove" and slug in PUNCHING_MOVES):
-        pm *= 1.3
-    if a_hab == "reckless" and (move.get("drain", 0) < 0 or (move.get("recoil_max") and slug != "struggle")):
-        pm *= 1.2
-    if a_hab == "sheer-force" and has_secondary(move):
-        pm *= 1.3
-    if a_hab == "punk-rock" and slug in SOUND_MOVES:
-        pm *= 1.3
-    if a_hab == "analytic" and dfn.get("moved"):
-        pm *= 1.3
-    if a_hab == "rocky-payload" and mtype == "Rock":
-        pm *= 1.5
-    if a_hab == "steelworker" and mtype == "Steel":
-        pm *= 1.5
-    if a_hab == "transistor" and mtype == "Electric":
-        pm *= 1.3
-    if a_hab == "dragons-maw" and mtype == "Dragon":
-        pm *= 1.5
-    if a_hab == "water-bubble" and mtype == "Water":
-        pm *= 2.0
-    if a_hab == "sand-force" and weather == "sand" and mtype in ("Rock", "Ground", "Steel"):
-        pm *= 1.3
-    if a_hab == "rivalry" and att.get("gender") in (GENDER_MALE, GENDER_FEMALE) \
-            and dfn.get("gender") in (GENDER_MALE, GENDER_FEMALE):
-        pm *= 1.25 if att["gender"] == dfn["gender"] else 0.75
-    if att.get("charged") and mtype == "Electric":
-        pm *= 2.0
-    if TYPE_BOOST_ITEMS.get(it(att)) == mtype or PLATES.get(it(att)) == mtype:
-        pm *= 1.2
-    from pokebot.engine import more_items
-    pm *= more_items.power_mult(att, move, mtype)        # Muscle Band, Wise Glasses, Punching Glove, Soul Dew
-    orb = LEGEND_ORBS.get(more_items.orb_item(att))
-    if orb and normalize_name(att.get("species") or "").split("-")[0] == orb[0] and mtype in orb[1]:     # Adamant / Lustrous / Griseous Orb
-        pm *= 1.2
-    if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
-        pm *= 1.5
-    if slug == "knock-off" and dfn.get("held_item"):
-        from pokebot.engine.status_moves import _locked_item
-        if not _locked_item(dfn):                             # x1.5 when there's an item it can knock off
-            pm *= 1.5
-    if it(att) in MASK_ITEMS and ogerpon_mask(att):          # Ogerpon's Wellspring / Hearthflame / Cornerstone Mask
-        pm *= 1.2
-    if a_hab == "normalize":
-        pm *= 1.2
-    elif a_hab in ATE_ABILITIES and mtype != move.get("type") and slug != "weather-ball":
-        pm *= 1.2
-    if hp_frac(att) <= 1 / 3 and ((a_hab == "blaze" and mtype == "Fire") or (a_hab == "torrent" and mtype == "Water")
-                                  or (a_hab == "overgrow" and mtype == "Grass") or (a_hab == "swarm" and mtype == "Bug")):
-        pm *= 1.5
-    if a_hab == "supreme-overlord":
-        pm *= 1 + 0.1 * min(5, sum(1 for x in field.get("parties", {}).get(side_key(att), []) if x["current_hp"] <= 0))
-    pm *= aura_mult(field, mtype)
-    if (field.get("mud_sport") and mtype == "Electric") or (field.get("water_sport") and mtype == "Fire"):
-        pm /= 3
-    pm *= ability_mult("power_mult", a_hab, att, dfn, move, mtype, field)      # your own abilities (custom/content.py)
-    if att.get("helping_hand"):                          # an ally's Helping Hand this turn
-        pm *= 1.5
-    if team is not None:
-        if a_hab == "steely-spirit" and mtype == "Steel":
-            pm *= 1.5
-        for m in team:
-            m_hab = ab(m)
-            if m_hab == "battery" and special:
-                pm *= 1.3
-            elif m_hab == "power-spot":
-                pm *= 1.3
-            elif m_hab == "steely-spirit" and mtype == "Steel":
-                pm *= 1.5
-    if a_ground:
-        if (terrain == "electric" and mtype == "Electric") or (terrain == "grassy" and mtype == "Grass") \
-                or (terrain == "psychic" and mtype == "Psychic"):
-            pm *= 1.3
-    if d_ground:
-        if terrain == "misty" and mtype == "Dragon":
-            pm *= 0.5
-        if terrain == "grassy" and slug in ("earthquake", "bulldoze", "magnitude"):
-            pm *= 0.5
+    pm = power_mods(att, dfn, move, field, power, mtype, special, team)
     power = max(1, int(power * pm))
 
     # ---- base damage
@@ -525,3 +440,114 @@ def effective_speed(p, field=None):
     if field and side(field, p)["tailwind"] > 0:
         spe *= 2
     return max(1, spe)
+
+def power_mods(att, dfn, move, field, power, mtype, special, team):
+    """The base power multiplier (abilities, items, terrain, auras...): calc_damage's, and the move buttons' "real power"."""
+    slug, a_hab = move.get("slug", ""), ab(att)
+    weather, terrain = wx(field), field.get("terrain")
+    a_ground, d_ground = is_grounded(att), is_grounded(dfn)
+    pm = 1.0
+    if a_hab == "technician" and power <= 60:
+        pm *= 1.5
+    if a_hab == "sharpness" and move.get("is_slicing"):
+        pm *= 1.5
+    if a_hab == "iron-fist" and move.get("is_punching"):
+        pm *= 1.2
+    if a_hab == "strong-jaw" and move.get("is_biting"):
+        pm *= 1.5
+    if a_hab == "mega-launcher" and move.get("is_pulse"):
+        pm *= 1.5
+    if a_hab == "tough-claws" and move.get("makes_contact") and not (it(att) == "punching-glove" and slug in PUNCHING_MOVES):
+        pm *= 1.3
+    if a_hab == "reckless" and (move.get("drain", 0) < 0 or (move.get("recoil_max") and slug != "struggle")):
+        pm *= 1.2
+    if a_hab == "sheer-force" and has_secondary(move):
+        pm *= 1.3
+    if a_hab == "punk-rock" and slug in SOUND_MOVES:
+        pm *= 1.3
+    if a_hab == "analytic" and dfn.get("moved"):
+        pm *= 1.3
+    if a_hab == "rocky-payload" and mtype == "Rock":
+        pm *= 1.5
+    if a_hab == "steelworker" and mtype == "Steel":
+        pm *= 1.5
+    if a_hab == "transistor" and mtype == "Electric":
+        pm *= 1.3
+    if a_hab == "dragons-maw" and mtype == "Dragon":
+        pm *= 1.5
+    if a_hab == "water-bubble" and mtype == "Water":
+        pm *= 2.0
+    if a_hab == "sand-force" and weather == "sand" and mtype in ("Rock", "Ground", "Steel"):
+        pm *= 1.3
+    if a_hab == "rivalry" and att.get("gender") in (GENDER_MALE, GENDER_FEMALE) \
+            and dfn.get("gender") in (GENDER_MALE, GENDER_FEMALE):
+        pm *= 1.25 if att["gender"] == dfn["gender"] else 0.75
+    if att.get("charged") and mtype == "Electric":
+        pm *= 2.0
+    if TYPE_BOOST_ITEMS.get(it(att)) == mtype or PLATES.get(it(att)) == mtype:
+        pm *= 1.2
+    from pokebot.engine import more_items
+    pm *= more_items.power_mult(att, move, mtype)        # Muscle Band, Wise Glasses, Punching Glove, Soul Dew
+    orb = LEGEND_ORBS.get(more_items.orb_item(att))
+    if orb and normalize_name(att.get("species") or "").split("-")[0] == orb[0] and mtype in orb[1]:     # Adamant / Lustrous / Griseous Orb
+        pm *= 1.2
+    if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
+        pm *= 1.5
+    if slug == "knock-off" and dfn.get("held_item"):
+        from pokebot.engine.status_moves import _locked_item
+        if not _locked_item(dfn):                             # x1.5 when there's an item it can knock off
+            pm *= 1.5
+    if it(att) in MASK_ITEMS and ogerpon_mask(att):          # Ogerpon's Wellspring / Hearthflame / Cornerstone Mask
+        pm *= 1.2
+    if a_hab == "normalize":
+        pm *= 1.2
+    elif a_hab in ATE_ABILITIES and mtype != move.get("type") and slug != "weather-ball":
+        pm *= 1.2
+    if hp_frac(att) <= 1 / 3 and ((a_hab == "blaze" and mtype == "Fire") or (a_hab == "torrent" and mtype == "Water")
+                                  or (a_hab == "overgrow" and mtype == "Grass") or (a_hab == "swarm" and mtype == "Bug")):
+        pm *= 1.5
+    if a_hab == "supreme-overlord":
+        pm *= 1 + 0.1 * min(5, sum(1 for x in field.get("parties", {}).get(side_key(att), []) if x["current_hp"] <= 0))
+    pm *= aura_mult(field, mtype)
+    if (field.get("mud_sport") and mtype == "Electric") or (field.get("water_sport") and mtype == "Fire"):
+        pm /= 3
+    pm *= ability_mult("power_mult", a_hab, att, dfn, move, mtype, field)      # your own abilities (custom/content.py)
+    if att.get("helping_hand"):                          # an ally's Helping Hand this turn
+        pm *= 1.5
+    if team is not None:
+        if a_hab == "steely-spirit" and mtype == "Steel":
+            pm *= 1.5
+        for m in team:
+            m_hab = ab(m)
+            if m_hab == "battery" and special:
+                pm *= 1.3
+            elif m_hab == "power-spot":
+                pm *= 1.3
+            elif m_hab == "steely-spirit" and mtype == "Steel":
+                pm *= 1.5
+    if a_ground:
+        if (terrain == "electric" and mtype == "Electric") or (terrain == "grassy" and mtype == "Grass") \
+                or (terrain == "psychic" and mtype == "Psychic"):
+            pm *= 1.3
+    if d_ground:
+        if terrain == "misty" and mtype == "Dragon":
+            pm *= 0.5
+        if terrain == "grassy" and slug in ("earthquake", "bulldoze", "magnitude"):
+            pm *= 0.5
+    return pm
+
+
+def shown_power(att, dfn, move, field=None):
+    """The power a move would hit with right now, as the move buttons show it (no crits, no random roll), or None."""
+    field = field or {}
+    if move.get("class") == "status":
+        return None
+    power = dynamic_power(move, att, dfn, field)
+    if not power:
+        return None
+    mtype = move_type_for(att, move, field)
+    special = move.get("class") == "special"
+    if att.get("terastallized") and att.get("tera_type") == mtype and 0 < power < 60 \
+            and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
+        power = 60
+    return max(1, int(power * power_mods(att, dfn, move, field, power, mtype, special, _team_of(att, field))))

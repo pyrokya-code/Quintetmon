@@ -398,7 +398,8 @@ MOVE_LIST_CACHE = {}
 # abilities PokeAPI leaves out: Zygarde 50% / 10% also have Power Construct (it turns Complete in battle)
 ABILITY_FIXES = {"zygarde-50": ("Aura Break", "Power Construct"), "zygarde-10": ("Aura Break", "Power Construct"),
                  "zygarde": ("Aura Break", "Power Construct"),
-                 "heatran-mega": ("Water Compaction",)}           # (Pokemon Champions; PokeAPI has none yet)
+                 "heatran-mega": ("Water Compaction",),
+                 "greninja": ("Torrent", "Battle Bond")}         # Battle Bond Greninja (PokeAPI keeps it a separate variety)           # (Pokemon Champions; PokeAPI has none yet)
 
 
 async def get_pokemon_base(key):

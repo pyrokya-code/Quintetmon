@@ -112,6 +112,7 @@ BATTLE_FORMS = {
     "palafin": {"hero": "palafin-hero"},                 # Zero to Hero: after it switches out once
     "zygarde": {"complete": "zygarde-complete"},         # Power Construct: at half HP or less
     "meloetta": {"pirouette": "meloetta-pirouette"},     # Relic Song: Aria <-> Pirouette
+    "greninja": {"ash": "greninja-ash"},                 # Battle Bond (Gen 7): Ash-Greninja after it knocks one out
 }
 
 
