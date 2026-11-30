@@ -172,6 +172,29 @@ assert view2.over and view2.won, log
 assert sum(1 for l in log if l.endswith("fainted!")) == 3, log
 print("hazard faint ok")
 
+# a boss's first-win prize (Ash: his Greninja): given the first time this trainer beats that boss, never again
+B.BOSSES["test-boss"]["first_win"] = {"species": 25, "level": 5, "name": "Pikachu (gift)"}
+user3 = Obj(id=403, name="Ash", display_name="Ash", mention="<@403>")
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (403, 'Ash', 0)")
+    for sid in (5001, 5002):
+        c.execute("INSERT INTO boss_spawns (id, boss_key, started_at, ends_at) VALUES (?, 'test-boss', 0, 0)", (sid,))
+        c.execute("INSERT INTO boss_attempts (spawn_id, user_id, status) VALUES (?, 403, 'fought')", (sid,))
+    before = c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 403").fetchone()[0]
+for sid, gets in ((5001, True), (5002, False)):
+    t3 = run(B.build_boss_team("test-boss"))
+    v3 = BossBattleView(user3, [me], t3, "test-boss", sid, route_name="x"); v3.message = None
+    for p in t3:
+        p["current_hp"] = 0
+    log = []; run(v3.resolve(Inter(), log))
+    assert v3.won and any("Pikachu (gift) joined you" in l for l in log) == gets, (sid, log)
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 403").fetchone()[0] == before + 1
+del B.BOSSES["test-boss"]["first_win"]
+assert B.BOSSES["ash"]["first_win"]["ability"] == "Battle Bond" and "Greninja-Bond" in B.BOSSES["ash"]["team"]
+assert sum(B.BOSSES["ash"]["base_stats"]["pikachu"].values()) == 650
+print("first-win prize ok")
+
 # the turn the AI Mega Evolves it can't also switch out (like a player); the next turn it may again
 import pokebot.views.boss_battle as BB
 seen = []

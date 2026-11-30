@@ -26,6 +26,7 @@ from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
 from pokebot.engine.restrictions import apply_hazards, is_locked_in
 from pokebot.engine.turn import resume_turn
 from pokebot import loot
+from pokebot.config import LOGGER
 from pokebot.views.wild_battle import BattleView, mark_rivals
 
 
@@ -176,6 +177,7 @@ class BossBattleView(BattleView):
             nxt = self.best_next()
             if nxt is None:
                 self.pay_victory(log)
+                await self.give_first_win(log)
             elif self.player["current_hp"] > 0 or any(x["current_hp"] > 0 for x in self.party):
                 self.ai_send(nxt, log)
             else:
@@ -207,6 +209,29 @@ class BossBattleView(BattleView):
         drop = loot.roll(self.owner.id, "boss")           # always an item: rare, epic or legendary (loot.py)
         if drop:
             log.append(loot.drop_line(drop))
+        gift = self.boss.get("first_win")
+        if gift and not self.won_before():                # a boss's own prize, the first time it's beaten (Ash: his Greninja)
+            self.first_win_gift = gift
+
+    async def give_first_win(self, log):
+        gift = self.__dict__.pop("first_win_gift", None)
+        if not gift:
+            return
+        from pokebot.custom.tools import give_pokemon
+        try:
+            _, slot, box = await give_pokemon(self.owner.id, gift["species"], level=gift.get("level", 50),
+                                              ability=gift.get("ability"))
+            where = "your party" if slot else f"your box (slot {box})"
+            log.append(f"First victory against {self.boss['name']}! {gift['name']} joined you! It's in {where}.")
+        except Exception as e:                            # the win stays; the gift is logged to be given by hand
+            LOGGER.error("Boss first-win gift failed for %s (%s): %s", self.owner.id, self.boss_key, e)
+
+    def won_before(self):
+        """True when this trainer had already beaten this boss (an earlier spawn of it)."""
+        with db() as conn:
+            return conn.execute("SELECT 1 FROM boss_attempts a JOIN boss_spawns s ON s.id = a.spawn_id WHERE a.user_id = ? "
+                                "AND a.status = 'won' AND s.boss_key = ? AND a.spawn_id != ? LIMIT 1",
+                                (self.owner.id, self.boss_key, self.spawn_id)).fetchone() is not None
 
     async def flee_callback(self, interaction):
         """Giving up ends the battle; the try is spent."""

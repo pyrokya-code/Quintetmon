@@ -34,6 +34,8 @@ SPECIES_ALIASES = {
     "basculin": "basculin-red-striped", "palafin": "palafin-zero", "tatsugiri": "tatsugiri-curly",
     "maushold": "maushold-family-of-four", "dudunsparce": "dudunsparce-two-segment",
     "squawkabilly": "squawkabilly-green-plumage",
+    "greninja-bond": "greninja", "pikachu-kalos": "pikachu-kalos-cap",
+    "necrozma-dusk-mane": "necrozma-dusk", "necrozma-dawn-wings": "necrozma-dawn",
 }
 GENDERED_FORMS = {"indeedee", "meowstic", "basculegion", "oinkologne"}       # PokeAPI: indeedee-male / indeedee-female
 
@@ -104,6 +106,74 @@ IVs: 0 Atk
 - Rest
 - Scald
 - Ice Beam
+""",
+    },
+    # Ash: a National Dex AG hyper offense team (Geysers' "Misc. HO", Smogon's NatDex AG Team Bazaar) with his partners
+    # in two slots that do the same job: Battle Bond Greninja for the Focus Sash hazard lead (Aerodactyl) and Pikachu
+    # (Kalos cap, 650 base stats, Life Orb) for the fast physical cleaner with priority (Marshadow).
+    "ash": {
+        "name": "Ash",
+        "level": BOSS_LEVEL,
+        "coins": 50_000,
+        "first_win": {"species": 658, "ability": "Battle Bond", "level": 50, "name": "Greninja (Battle Bond)"},
+        # his Pikachu is no ordinary one: base stats totalling 650 (a physical cleaner, fast)
+        "base_stats": {"pikachu": {"hp": 80, "attack": 140, "defense": 80, "special-attack": 110,
+                                   "special-defense": 90, "speed": 150}},
+        "team": """
+Greninja-Bond @ Focus Sash
+Ability: Battle Bond
+EVs: 4 Atk / 252 SpA / 252 Spe
+Timid Nature
+- Spikes
+- Taunt
+- Water Shuriken
+- Dark Pulse
+
+Rayquaza-Mega @ Life Orb
+Ability: Delta Stream
+EVs: 252 Atk / 4 SpD / 252 Spe
+Adamant Nature
+- Extreme Speed
+- Dragon Dance
+- Dragon Ascent
+- V-create
+
+Necrozma-Dusk-Mane @ Ultranecrozium Z
+Ability: Prism Armor
+EVs: 4 HP / 252 Atk / 28 Def / 224 Spe
+Jolly Nature
+- Swords Dance
+- Photon Geyser
+- Rock Blast
+- Earthquake
+
+Arceus @ Life Orb
+Ability: Multitype
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Swords Dance
+- Extreme Speed
+- Earthquake
+- Shadow Claw
+
+Pikachu-Kalos (M) @ Life Orb
+Ability: Static
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Volt Tackle
+- Extreme Speed
+- Iron Tail
+- Knock Off
+
+Xerneas @ Power Herb
+Ability: Fairy Aura
+EVs: 188 HP / 252 SpA / 68 Spe
+Modest Nature
+IVs: 0 Atk
+- Geomancy
+- Moonblast
+- Focus Blast
+- Psyshock
 """,
     },
 }
@@ -179,7 +249,14 @@ def parse_showdown(text):
 async def build_boss_team(key):
     """The boss's team as battle-ready Pokemon at its level (forms such as Primal Reversion prepared). None if it fails."""
     boss = BOSSES[key]
-    return await build_showdown_team(boss["team"], boss["level"])
+    team = await build_showdown_team(boss["team"], boss["level"])
+    from pokebot.engine.stats import apply_stats
+    for poke in team or []:                           # a boss's own Pokemon with stats of their own (Ash's Pikachu)
+        stats = boss.get("base_stats", {}).get(normalize_name(poke["species"]).split("-")[0])
+        if stats:
+            poke["base_stats"] = dict(stats)
+            apply_stats(poke, heal_to_full=True)
+    return team
 
 
 async def build_showdown_team(text, level):
