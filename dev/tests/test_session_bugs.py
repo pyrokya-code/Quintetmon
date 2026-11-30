@@ -245,4 +245,8 @@ from pokebot.training import use_ability_capsule as _cap, use_ability_patch as _
 _base = {"std_abilities": ["Torrent", "Battle Bond"], "hidden_abilities": ["Protean"]}
 assert not _cap(_base, "Battle Bond", False, "Greninja")[0] and not _pat(_base, "Battle Bond", False, "Greninja")[0]
 assert not _cap(_base, "Torrent", False, "Greninja")[0]           # (Torrent has no regular partner left)
+# Battle Bond Greninja never Mega Evolves (a Greninjite does nothing on it)
+from pokebot.engine.core import mega_info as _mi2
+assert _mi2({"species": "greninja", "held_item": "greninjite", "ability": "Battle Bond", "moves": []}) is None
+assert _mi2({"species": "greninja", "held_item": "greninjite", "ability": "Protean", "moves": []})["form"] == "greninja-mega"
 print("SESSION BUG TESTS PASSED")

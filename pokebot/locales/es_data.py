@@ -483,6 +483,7 @@ TEMPLATES = {
     'Request declined.': 'Solicitud rechazada.',
     'Request cancelled.': 'Solicitud cancelada.',
     'Friend removed.': 'Amigo quitado.',
+    "**{0}** with Battle Bond can't hold a Mega Stone: it becomes Ash-Greninja instead.": '**{0}** con Battle Bond no puede llevar una megapiedra: se convierte en Ash-Greninja.',
     'Open the Activity to play together (Friends tab).': 'Abrí la Actividad para jugar juntos (pestaña Amigos).',
     'Give the team a name.': 'Ponele un nombre al equipo.',
     'Your party is empty.': 'Tu equipo está vacío.',
