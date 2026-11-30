@@ -26,6 +26,7 @@ from pokebot.engine.planner import BOSS_TURNS, best_switch_in, one_sided_turn
 from pokebot.engine.restrictions import apply_hazards, is_locked_in
 from pokebot.engine.turn import resume_turn
 from pokebot import loot
+from pokebot.api import normalize_name
 from pokebot.config import LOGGER
 from pokebot.views.wild_battle import BattleView, mark_rivals
 
@@ -85,7 +86,7 @@ class BossBattleView(BattleView):
     def ai_options(self):
         """A boss is a trainer: it may switch, Terastallize and use a Z-Move once per battle each, and it plans BOSS_TURNS
         turns ahead."""
-        return {"allow_switch": not self.__dict__.get("_mega_this_turn"), "allow_tera": not self.ai_tera_used,
+        return {"allow_switch": not self.__dict__.get("_mega_this_turn"), "allow_tera": not self.ai_tera_used and self.tera_here(),
                 "turns": BOSS_TURNS, "allow_z": not self.__dict__.get("ai_z_used", False)}
 
     async def plan_opponent(self, player_move):
@@ -103,6 +104,11 @@ class BossBattleView(BattleView):
         finally:
             self._mega_this_turn = False
 
+    def tera_here(self):
+        """A boss that keeps its Tera for one Pokemon (Ash: Pikachu) only Terastallizes with that one out."""
+        only = self.boss.get("tera_on")
+        return not only or normalize_name(self.opp.get("species") or "").split("-")[0] == only
+
     def play_ai_turn(self, action, player_move, log):
         log.extend(self.__dict__.pop("_ai_log", []))      # the Mega Evolution happens at the start of the turn
         # consecutive voluntary switches make the next one cost more (planner.SWITCH_COST)
@@ -112,6 +118,8 @@ class BossBattleView(BattleView):
             if player_move is not None:
                 one_sided_turn(self.player, self.opp, player_move, log, self.field)
             return
+        if self.boss.get("tera_on") and action["kind"] == "move" and not self.ai_tera_used and self.tera_here():
+            action = {**action, "tera": True}           # its Tera Pokemon always Terastallizes as it attacks
         if action.get("tera"):
             self.ai_tera_used = True
         if action.get("z"):
