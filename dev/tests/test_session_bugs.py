@@ -269,6 +269,9 @@ _w = asyncio.new_event_loop().run_until_complete(build_pokemon("hariyama", level
 _w["max_hp"] = _w["current_hp"] = 99999
 _fr = new_field([_q], _w); _lg = []
 _entry(_q, _w, _lg, _fr); assert _fr["primal"] == "royal", _lg
+assert _lg[0].startswith("All kneel!") and not any("breaks the mold" in l for l in _lg), _lg
+from pokebot.i18n import tr as _tr
+assert _tr(_lg[0], "es").startswith("¡Todos de rodillas! Pikachu asciende al trono"), _tr(_lg[0], "es")
 _twin = make_move(slug="twin-magnum", name="Twin Magnum", power=100, type="Water", **{"class": "special"}, min_hits=2, max_hits=2,
                   crit_drop=[{"stat": "spd", "change": -2}])
 assert _ccf(_q, _w, _twin, _fr) == 1.0
