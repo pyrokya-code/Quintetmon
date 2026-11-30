@@ -417,6 +417,8 @@ def mega_info(poke):
     species = poke.get("species")
     held = normalize_name(poke.get("held_item") or "")      # Klutz does not stop a Mega Stone from working
     entry = MEGA_STONES.get(held)
+    if entry and normalize_name(poke.get("ability") or "") == "battle-bond":
+        entry = None                                     # Battle Bond Greninja becomes Ash-Greninja, never Mega
     if entry and entry[0] == species:
         if entry[1] == "meowstic-male-mega" and poke.get("gender") in ("F", "♀"):
             entry = (species, "meowstic-female-mega")           # one stone, a Mega for each

@@ -6,13 +6,13 @@ import json
 
 import discord
 
-from pokebot.api import get_pokemon_base
+from pokebot.api import get_pokemon_base, normalize_name
 from pokebot.bot import bot
 from pokebot.builder import safe_json
 from pokebot.checks import not_busy
 from pokebot.database import db
 from pokebot.evs import clean_evs, remove_evs
-from pokebot.gamedata import MAX_EV_PER_STAT, MAX_EV_TOTAL, STAT_KEYS, STAT_LABELS
+from pokebot.gamedata import MAX_EV_PER_STAT, MAX_EV_TOTAL, MEGA_STONES, STAT_KEYS, STAT_LABELS
 from pokebot.items import (
     HELD_ITEMS,
     ITEMS,
@@ -82,6 +82,9 @@ async def hold(ctx, item: str, *, slot: str = None):
         return
     row = await party_target(ctx, slot)                  # (a party slot, or `box 5`)
     if not row:
+        return
+    if slug in MEGA_STONES and normalize_name(row["ability"] or "") == "battle-bond":
+        await ctx.send(f"**{row['pokemon_name']}** with Battle Bond can't hold a Mega Stone: it becomes Ash-Greninja instead.")
         return
     with db() as conn:
         if not remove_item(conn, ctx.author.id, slug, 1):
