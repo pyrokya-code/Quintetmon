@@ -379,6 +379,8 @@ def use_attack(att, dfn, move, log, field):
         n_hits = len(powers)
     elif ab(att) == "skill-link" and move.get("max_hits", 1) > 1:
         n_hits = move["max_hits"]
+    elif slug == "water-shuriken" and att.get("form") == "ash":        # Ash-Greninja: always 3 hits
+        n_hits = 3
     else:
         n_hits = roll_hits(move.get("min_hits", 1), move.get("max_hits", 1))
         from pokebot.engine.more_items import loaded_dice_hits

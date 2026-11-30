@@ -716,6 +716,13 @@ class RaidCombat:
         return out
 
     def state_json(self, viewer, lang=None, since=None):
+        def real_power(att, boss, move, field):       # with its abilities and items (Tough Claws, Choice items...)
+            from pokebot.engine.damage import shown_power
+            try:
+                return shown_power(att, boss, move, field) or move.get("power")
+            except Exception:
+                return move.get("power")
+
         def hint_vs(att, boss, move, field):          # effectiveness against the boss, as far as it's known
             from pokebot.engine.hints import move_hint
             try:
@@ -742,7 +749,7 @@ class RaidCombat:
             from pokebot.engine.core import move_type_for
             moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "class": m.get("class"),
                       "type": move_type_for(mine.mon, m, self.field),      # the type it really is (Judgment + a plate...)
-                      "power": m.get("power"), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
+                      "power": real_power(mine.mon, self.boss, m, self.field), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
                       "ok": m["slug"] in usable, "target": self.target_kind(m),
                       **hint_vs(mine.mon, self.boss, m, self.field)} for m in mine.mon["moves"]]
             if usable == {"struggle"}:
