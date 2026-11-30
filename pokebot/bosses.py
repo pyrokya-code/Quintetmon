@@ -109,7 +109,7 @@ IVs: 0 Atk
 """,
     },
     # Ash: a National Dex AG hyper offense team (Geysers' "Misc. HO", Smogon's NatDex AG Team Bazaar) with his partners
-    # in two slots that do the same job: Battle Bond Greninja for the Focus Sash hazard lead (Aerodactyl) and Pikachu
+    # in two slots that do the same job: Battle Bond Greninja (Choice Specs) for Aerodactyl's slot and Pikachu
     # (Kalos cap, 650 base stats, Life Orb) for the fast physical cleaner with priority (Marshadow).
     "ash": {
         "name": "Ash",
@@ -120,14 +120,14 @@ IVs: 0 Atk
         "base_stats": {"pikachu": {"hp": 80, "attack": 140, "defense": 80, "special-attack": 110,
                                    "special-defense": 90, "speed": 150}},
         "team": """
-Greninja-Bond @ Focus Sash
+Greninja-Bond @ Choice Specs
 Ability: Battle Bond
 EVs: 4 Atk / 252 SpA / 252 Spe
 Timid Nature
-- Spikes
-- Taunt
-- Water Shuriken
+- Hydro Pump
 - Dark Pulse
+- Ice Beam
+- Water Shuriken
 
 Rayquaza-Mega @ Life Orb
 Ability: Delta Stream
