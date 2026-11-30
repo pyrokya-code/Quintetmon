@@ -249,4 +249,12 @@ assert not _cap(_base, "Torrent", False, "Greninja")[0]           # (Torrent has
 from pokebot.engine.core import mega_info as _mi2
 assert _mi2({"species": "greninja", "held_item": "greninjite", "ability": "Battle Bond", "moves": []}) is None
 assert _mi2({"species": "greninja", "held_item": "greninjite", "ability": "Protean", "moves": []})["form"] == "greninja-mega"
+# Light Ball: Pikachu's Attack and Sp. Atk doubled (nobody else's)
+from pokebot.engine.damage import calc_damage as _cd
+_pk = asyncio.new_event_loop().run_until_complete(build_pokemon("pikachu", level=50))
+_tgt = asyncio.new_event_loop().run_until_complete(build_pokemon("hariyama", level=50)); _tgt["side"] = "opp"
+random.seed(4); _plain = _cd(_pk, _tgt, _tk2, False, {})[0]
+_pk["held_item"] = "light-ball"; random.seed(4); assert _cd(_pk, _tgt, _tk2, False, {})[0] > 1.8 * _plain, _plain
+_h["held_item"] = "light-ball"; _h["ability"] = "Guts"; random.seed(4); _x1 = _cd(_h, _tgt, _tk2, False, {})[0]
+_h["held_item"] = None; random.seed(4); assert _cd(_h, _tgt, _tk2, False, {})[0] == _x1
 print("SESSION BUG TESTS PASSED")

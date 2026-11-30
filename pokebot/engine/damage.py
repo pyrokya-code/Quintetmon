@@ -256,6 +256,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
             am *= 0.75
         if it(att) == "choice-specs":
             am *= 1.5
+    if it(att) == "light-ball" and normalize_name(att.get("species") or "").startswith("pikachu"):
+        am *= 2.0                                     # Light Ball: Pikachu's Attack and Sp. Atk doubled
     team = _team_of(att, field)                     # a raid's allies (raid_combat.py): their abilities help
     if team:
         if not special and weather == "sun" and any(ab(m) == "flower-gift" for m in team):
