@@ -110,13 +110,14 @@ IVs: 0 Atk
     },
     # Ash: a National Dex AG hyper offense team (Geysers' "Misc. HO", Smogon's NatDex AG Team Bazaar) with his partners
     # in two slots that do the same job: Battle Bond Greninja (Choice Specs) for Aerodactyl's slot and Pikachu
-    # (Kalos cap, 650 base stats, Life Orb) for the fast physical cleaner with priority (Marshadow).
+    # (Kalos cap, 650 base stats, Light Ball, Tera Normal) for the fast physical cleaner with priority (Marshadow).
     "ash": {
         "name": "Ash",
         "level": BOSS_LEVEL,
         "coins": 50_000,
         "first_win": {"species": 658, "ability": "Battle Bond", "level": 50, "name": "Greninja (Battle Bond)"},
         # his Pikachu is no ordinary one: base stats totalling 650 (a physical cleaner, fast)
+        "tera_on": "pikachu",                         # his Tera goes to Pikachu, always (Tera Normal)
         "base_stats": {"pikachu": {"hp": 80, "attack": 140, "defense": 80, "special-attack": 110,
                                    "special-defense": 90, "speed": 150}},
         "team": """
@@ -156,13 +157,14 @@ Jolly Nature
 - Earthquake
 - Shadow Claw
 
-Pikachu-Kalos (M) @ Life Orb
+Pikachu-Kalos (M) @ Light Ball
 Ability: Static
+Tera Type: Normal
 EVs: 252 Atk / 4 SpD / 252 Spe
 Jolly Nature
 - Volt Tackle
 - Extreme Speed
-- Iron Tail
+- Fake Out
 - Knock Off
 
 Xerneas @ Power Herb

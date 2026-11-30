@@ -193,6 +193,17 @@ with db() as c:
 del B.BOSSES["test-boss"]["first_win"]
 assert B.BOSSES["ash"]["first_win"]["ability"] == "Battle Bond" and "Greninja-Bond" in B.BOSSES["ash"]["team"]
 assert sum(B.BOSSES["ash"]["base_stats"]["pikachu"].values()) == 650
+# a boss that keeps its Tera for one Pokemon (Ash: Pikachu, Tera Normal) only Terastallizes with it, and always does
+assert B.BOSSES["ash"]["tera_on"] == "pikachu" and "Tera Type: Normal" in B.BOSSES["ash"]["team"] and "Light Ball" in B.BOSSES["ash"]["team"]
+B.BOSSES["test-boss"]["tera_on"] = "hariyama"
+t4 = run(B.build_boss_team("test-boss"))
+v4 = BossBattleView(user3, [me], t4, "test-boss", 5002, route_name="x"); v4.message = None
+assert v4.ai_options()["allow_tera"] is False                       # Gengar is out
+v4.opp = t4[2]; v4.opp["tera_type"] = "Normal"
+assert v4.ai_options()["allow_tera"] is True
+log = []; v4.play_ai_turn({"kind": "move", "move": api.MOVE_CACHE["tackle"], "tera": False}, None, log)
+assert v4.ai_tera_used and v4.opp["terastallized"], log
+del B.BOSSES["test-boss"]["tera_on"]
 print("first-win prize ok")
 
 # the turn the AI Mega Evolves it can't also switch out (like a player); the next turn it may again
