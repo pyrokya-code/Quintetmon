@@ -85,7 +85,9 @@ async def evolve(ctx, *, args: str = None):
         elif row["is_hidden_ability"] and hidden:
             ability, was_ha = hidden[0], True
         else:
-            ability, was_ha = (random.choice(std) if std else None), False
+            from pokebot.gamedata import EVENT_ABILITIES
+            pool = [a for a in std if normalize_name(a) not in EVENT_ABILITIES] or std      # (never an event ability)
+            ability, was_ha = (random.choice(pool) if pool else None), False
         friendship = row["friendship"] if row["friendship"] is not None else 70
         evolved = await build_pokemon(target, level=row["level"], ivs=safe_json(row["ivs"]), friendship=friendship,
                                       exp=row["exp"] or 0, nature=row["nature"], shiny=bool(row["shiny"]),

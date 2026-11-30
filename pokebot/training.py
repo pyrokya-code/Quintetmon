@@ -64,7 +64,10 @@ def use_ability_capsule(base, current_ability, is_hidden, name):
     """`base` is the cached PokeAPI data of the species. Swaps to the other regular ability."""
     if is_hidden:
         return False, f"{name} has a Hidden Ability, which an Ability Capsule can't change.", {}
-    regular = list(dict.fromkeys((base or {}).get("std_abilities") or []))
+    from pokebot.gamedata import EVENT_ABILITIES
+    if _fold(current_ability) in {_fold(a) for a in EVENT_ABILITIES}:
+        return False, f"{name}'s {current_ability} is an event ability: it can't be changed.", {}
+    regular = [a for a in dict.fromkeys((base or {}).get("std_abilities") or []) if _fold(a) not in {_fold(e) for e in EVENT_ABILITIES}]
     if len(regular) < 2:
         return False, f"{name} only has one regular ability, so the Ability Capsule would do nothing.", {}
     others = [a for a in regular if _fold(a) != _fold(current_ability)]
@@ -77,6 +80,9 @@ def use_ability_capsule(base, current_ability, is_hidden, name):
 def use_ability_patch(base, current_ability, is_hidden, name):
     """`base` is the cached PokeAPI data of the species. Turns the ability into the Hidden Ability (one way: a Capsule can't undo it)."""
     hidden = list(dict.fromkeys((base or {}).get("hidden_abilities") or []))
+    from pokebot.gamedata import EVENT_ABILITIES
+    if _fold(current_ability) in {_fold(a) for a in EVENT_ABILITIES}:
+        return False, f"{name}'s {current_ability} is an event ability: it can't be changed.", {}
     if not hidden:
         return False, f"{name} has no Hidden Ability, so the Ability Patch would do nothing.", {}
     if is_hidden and _fold(current_ability) in {_fold(a) for a in hidden}:
