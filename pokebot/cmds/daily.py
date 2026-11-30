@@ -1,5 +1,5 @@
 """!daily: once every 24 hours, DAILY_COINS coins, a pack of Poke Balls and an item roll like the world boss's (loot.py,
-source "daily_claim": epic or legendary). The Activity's Profile tab claims it too (activity_actions.claim_daily_reward).
+source "daily_claim": epic or legendary). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward).
 """
 
 from __future__ import annotations

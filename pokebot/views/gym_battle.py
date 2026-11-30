@@ -69,7 +69,8 @@ class GymBattleView(BossBattleView):
             self.drop_item(log)
         nxt = elite.won_member(self.owner.id, key, self.party)
         if nxt is not None:
-            log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon stay as they are: no healing in between.")
+            log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored and half "
+                       f"their HP back (fainted ones revived).")
             return
         if not self.rematch:                              # the first time: all five wins and their coins at once
             for k in ELITE_KEYS:

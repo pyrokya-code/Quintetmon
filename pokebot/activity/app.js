@@ -101,13 +101,13 @@ const TEXT = {
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
-    legendaryDesc: "Uno distinto cada cierto tiempo, una sola pelea.",
-    boss: "Jefe mundial", bossDesc: "Aparece cada cierto tiempo, un solo intento.", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
+    legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.",
+    boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
-    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece un jefe mundial", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
+    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
   },
   en: {
@@ -192,13 +192,13 @@ const TEXT = {
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
-    legendaryDesc: "A different one every so often, one fight.",
-    boss: "World boss", bossDesc: "Shows up every so often, a single try.", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
+    legendaryDesc: "A different one every 3 hours, one fight.",
+    boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
-    alert_legendary: "When your legendary appears", alert_boss: "When a world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
+    alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
   },
 };
@@ -1299,20 +1299,23 @@ async function showFight(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
-  const [{ party }, { types }, { badges }] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges")]);
+  const [{ party }, { types }, { badges }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
+    api("/api/fight-status").catch(() => ({}))]);
+  // on cooldown: a live countdown instead of the Start button
+  const wait = (until) => until ? `<span class="tag cd">⏳ <span data-cd="${until}">${clock(until)}</span></span>` : "";
   const leadSel = `<select id="lead"><option value="">${t("leadAuto")}</option>${party.map((p) =>
     `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
   const readyGyms = badges.filter((b) => b.won && b.rematch_at === 0);
   const pickGym = (readyGyms[0] || badges.find((b) => !b.won && !b.locked) || {}).key;   // a rematch that's ready, else the next one
-  const card = (id, title, desc, extra = "") => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
-    <div class="row">${extra}<button class="btn primary" id="${id}">${t("start")}</button></div></div>`;
+  const card = (id, title, desc, extra = "", until = null) => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
+    <div class="row">${extra}${until ? wait(until) : `<button class="btn primary" id="${id}">${t("start")}</button>`}</div></div>`;
   $("#view").innerHTML = `
     <div class="field" style="margin-bottom:12px"><label>${t("lead")}</label>${leadSel}</div>
     <div class="grid list">
       ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
         `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
-      ${card("f-legend", t("legendary"), t("legendaryDesc"))}
-      ${card("f-boss", t("boss"), t("bossDesc"))}
+      ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary)}
+      ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss)}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
         ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
         `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""} ${b.locked ? "disabled" : ""}>${
@@ -1328,8 +1331,14 @@ async function showFight(menu = false) {
     if (st2.main) renderPlay(st2); else { toast(st2.notes || []); showFight(true); }
   };
   $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
-  $("#f-legend").onclick = () => begin("legendary");
-  $("#f-boss").onclick = () => begin("boss");
+  if ($("#f-legend")) $("#f-legend").onclick = () => begin("legendary");
+  if ($("#f-boss")) $("#f-boss").onclick = () => begin("boss");
+  clearInterval(state.cdTimer);                               // the countdowns tick while the tab is open
+  state.cdTimer = setInterval(() => {
+    const els = document.querySelectorAll("[data-cd]");
+    if (!els.length || state.tab !== "fight") { clearInterval(state.cdTimer); return; }
+    els.forEach((el) => { const u = Number(el.dataset.cd); el.textContent = clock(u); if (u <= Date.now() / 1000) { clearInterval(state.cdTimer); showFight(true); } });
+  }, 1000);
   $("#f-gym").onclick = () => begin("gym", { leader: $("#leader").value });
 }
 

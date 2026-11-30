@@ -440,7 +440,7 @@ TEMPLATES = {
     'Raid group created! Invite your friends, pick your Pokemon and start (empty seats get bots).': '¡Grupo de raid creado! Invita a tus amigos, elige tu Pokémon y empieza (los lugares vacíos los ocupan bots).',
     'Pick someone to invite.': 'Elige a quién invitar.',
     '{0} invited you to a raid!': '¡{0} te invitó a una raid!',
-    'Open the Activity (Battle > Raid) to join their group.': 'Abre la Actividad (Combatir > Raid) para unirte a su grupo.',
+    'Open the Activity (Raid tab) to join their group.': 'Abre la Actividad (pestaña Raid) para unirte a su grupo.',
     'Invitation sent to {0}.': 'Invitación enviada a {0}.',
     'You joined the raid group! Pick your Pokemon.': '¡Te uniste al grupo de raid! Elige tu Pokémon.',
     'You left the raid group.': 'Saliste del grupo de raid.',
@@ -1166,10 +1166,10 @@ TEMPLATES = {
     # the Elite Four run (elite.py)
     'You defeated Elite Four {0}!': '¡Derrotaste a {0} del Alto Mando!',
     'You defeated Champion {0}!': '¡Derrotaste al Campeón {0}!',
-    'Next: Elite Four {0}. Your Pokemon stay as they are: no healing in between.':
-        'Sigue: {0} del Alto Mando. Tus Pokémon quedan como están: no se curan entre peleas.',
-    'Next: Champion {0}. Your Pokemon stay as they are: no healing in between.':
-        'Sigue: el Campeón {0}. Tus Pokémon quedan como están: no se curan entre peleas.',
+    'Next: Elite Four {0}. Your Pokemon rest: status cured, PP restored and half their HP back (fainted ones revived).':
+        'Sigue: {0} del Alto Mando. Tus Pokémon descansan: se curan los estados, recuperan los PP y la mitad de sus PS (los debilitados reviven).',
+    'Next: Champion {0}. Your Pokemon rest: status cured, PP restored and half their HP back (fainted ones revived).':
+        'Sigue: el Campeón {0}. Tus Pokémon descansan: se curan los estados, recuperan los PP y la mitad de sus PS (los debilitados reviven).',
     'You beat the Elite Four and the Champion again!': '¡Volviste a vencer al Alto Mando y al Campeón!',
     'Your party changed, so your Elite Four run is over. Start again with Lorelei.':
         'Tu equipo cambió, así que tu recorrido del Alto Mando terminó. Empezá de nuevo con Lorelei.',
