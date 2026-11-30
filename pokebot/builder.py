@@ -241,15 +241,19 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
     if nature not in NATURES:
         nature = random.choice(list(NATURES))
 
+    from pokebot.gamedata import EVENT_ABILITIES
     std_abs = base.get("std_abilities") or ["Overgrow"]
     ha_abs = base.get("hidden_abilities") or []
     if ability is None:
+        rollable = [a for a in std_abs if normalize_name(a) not in EVENT_ABILITIES] or std_abs
         if ha_abs and random.randint(1, 100) == 1:
             ability, is_hidden_ability = random.choice(ha_abs), True
         else:
-            ability, is_hidden_ability = random.choice(std_abs), False
+            ability, is_hidden_ability = random.choice(rollable), False
     else:
         is_hidden_ability = bool(is_hidden_ability)
+    if normalize_name(ability) in EVENT_ABILITIES:      # the event Pokemon: always male, never shiny
+        gender, shiny = GENDER_MALE, False
 
     gr = species.get("gender_rate", 4)
     if gender not in (GENDER_MALE, GENDER_FEMALE, GENDER_NONE):

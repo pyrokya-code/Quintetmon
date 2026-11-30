@@ -114,6 +114,9 @@ BATTLE_FORMS = {
     "meloetta": {"pirouette": "meloetta-pirouette"},     # Relic Song: Aria <-> Pirouette
     "greninja": {"ash": "greninja-ash"},                 # Battle Bond (Gen 7): Ash-Greninja after it knocks one out
 }
+# Abilities of event Pokemon only (Battle Bond Greninja): never rolled for a wild / generated Pokemon, never reached or left
+# with an Ability Capsule / Patch; always male and never shiny, as the event one.
+EVENT_ABILITIES = {"battle-bond"}
 
 
 # ---- Terastallization specials ---------------------------------------------------------------------------

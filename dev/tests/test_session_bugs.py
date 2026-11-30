@@ -240,4 +240,9 @@ _h["ability"] = "Guts"; assert "(40 PWR)" in _ml(_tk2, _h, _g, {})
 from pokebot.api import ABILITY_FIXES as _AF
 from pokebot.gamedata import BATTLE_FORMS as _BF
 assert _AF["greninja"] == ("Torrent", "Battle Bond") and _BF["greninja"] == {"ash": "greninja-ash"}
+# Battle Bond is the event Greninja's: never rolled, always male and not shiny, no Capsule / Patch into or out of it
+from pokebot.training import use_ability_capsule as _cap, use_ability_patch as _pat
+_base = {"std_abilities": ["Torrent", "Battle Bond"], "hidden_abilities": ["Protean"]}
+assert not _cap(_base, "Battle Bond", False, "Greninja")[0] and not _pat(_base, "Battle Bond", False, "Greninja")[0]
+assert not _cap(_base, "Torrent", False, "Greninja")[0]           # (Torrent has no regular partner left)
 print("SESSION BUG TESTS PASSED")
