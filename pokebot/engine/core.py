@@ -1010,6 +1010,8 @@ def apply_on_entry_abilities(att, dfn, log, field):
         dfn["item_revealed"] = dfn.get("held_item")          # Frisk shows the foe's item
     elif hab == "pressure":
         log.append(f"{who} is exerting its Pressure!")
+    elif hab == "born-to-rule":                         # (custom) its own entrance
+        log.append(f"All kneel! {who} takes the throne, and no ability stands before the crown!")
     elif hab in MOLD_BREAKERS:
         log.append(f"{who} breaks the mold!")
     elif hab in ("dark-aura", "fairy-aura", "aura-break"):
