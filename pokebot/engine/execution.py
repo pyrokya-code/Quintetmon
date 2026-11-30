@@ -107,7 +107,7 @@ def _hit_damage(att, dfn, move, is_crit, field):
 def priority_blocked(att, dfn, move, field):
     d_hab = def_ab(att, dfn)
     if move_priority(att, move, field) > 0:
-        if d_hab in ("dazzling", "queenly-majesty", "armor-tail"):
+        if d_hab in ("dazzling", "queenly-majesty", "armor-tail", "born-to-rule"):
             return dfn["ability"]
         if field.get("terrain") == "psychic" and is_grounded(dfn):
             return "Psychic Terrain"
@@ -468,6 +468,8 @@ def use_attack(att, dfn, move, log, field):
         landed += 1
         reached = True
         any_crit = any_crit or is_crit
+        if is_crit and move.get("crit_drop") and dfn["current_hp"] > 0:     # (Twin Magnum: each critical hit lowers a stat)
+            change_stages(att, dfn, move["crit_drop"], reactions, field)
         check_contact_abilities(att, dfn, move, reactions, field)
         check_rocky_helmet(att, dfn, move, reactions, field)
         after_hit_abilities(att, dfn, move, is_crit, hp_before, reactions, field)

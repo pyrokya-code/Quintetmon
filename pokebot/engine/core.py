@@ -40,7 +40,7 @@ ATE_ABILITIES = {"pixilate": "Fairy", "aerilate": "Flying", "refrigerate": "Ice"
                  "dragonize": "Dragon"}
 
 
-MOLD_BREAKERS = {"mold-breaker", "teravolt", "turboblaze"}
+MOLD_BREAKERS = {"mold-breaker", "teravolt", "turboblaze", "born-to-rule"}
 ANNOUNCED_ON_ENTRY = MOLD_BREAKERS | {"pressure", "dark-aura", "fairy-aura", "aura-break", "frisk", "forewarn",
                                      "anticipation", "unnerve", "as-one-glastrier", "as-one-spectrier", "cloud-nine",
                                      "air-lock", "neutralizing-gas", "intimidate", "trace", "download", "comatose"}
@@ -1197,7 +1197,7 @@ def avoids_move(att, dfn, move, field):
 
     if hab in CUSTOM_ABILITIES and run_ability_hook("immune", hab, att, dfn, move, mtype, field):
         return hab
-    if hab == "good-as-gold" and status:
+    if hab in ("good-as-gold", "born-to-rule") and status:
         return hab
     if hab == "soundproof" and slug in SOUND_MOVES:
         return hab

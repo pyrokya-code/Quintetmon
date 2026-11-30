@@ -404,6 +404,7 @@ _MOVE_DEFAULTS = {
     "first_turn_only": False, "recoil_max": 0, "is_slicing": False, "is_punching": False,
     "is_biting": False, "is_bullet": False, "is_pulse": False, "makes_contact": True, "pp": 10,
     "pk_target": "selected-pokemon",     # PokeAPI's target (who a move can aim at with more than two on the field)
+    "crit_drop": None,                   # (custom moves) stat changes on the target after each critical hit
 }
 
 

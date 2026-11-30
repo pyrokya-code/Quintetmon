@@ -23,7 +23,7 @@ from __future__ import annotations
 from pokebot.custom.tools import (
     define_ability, patch_pokemon, register_mega, register_move, register_pokemon,
 )
-from pokebot.engine.core import ab, change_stages, lose_hp, set_terrain
+from pokebot.engine.core import ab, change_stages, lose_hp, set_terrain, set_weather
 
 
 # =================================================================================================================
@@ -153,6 +153,41 @@ register_pokemon(
 
 
 # =================================================================================================================
+# 5b) ROYAL PIPLUP (the developer's own): Born to Rule + Twin Magnum, base stats 110/85/130/255/130/201, can't evolve
+# =================================================================================================================
+# Born to Rule is several abilities in one. Most of it lives in the engine (it checks for "born-to-rule"):
+#   Mold Breaker (MOLD_BREAKERS) · every hit a critical hit (restrictions.crit_chance_for) doing Sniper's x2.25 (damage)
+#   · Queenly Majesty: foes' priority moves fail (execution.priority_blocked) · Good as Gold: status moves fail (avoids_move)
+#   · Royal Winds on entry: a primal weather like Delta Stream, but Water-type weaknesses are neutralised; it ends when no
+#     Pokemon with Born to Rule is on the field (gamedata.PRIMAL_ABILITIES).
+def _royal_entry(att, dfn, log, field):
+    set_weather(field, "royal", log, f"{att['label']}'s Born to Rule summoned the royal winds!", turns=999, primal="royal")
+
+define_ability(
+    "Born to Rule",
+    "Mold Breaker, Queenly Majesty and Good as Gold in one: it ignores the foe's abilities, the foe's priority moves and "
+    "status moves don't work on it. Every hit it lands is a critical hit, and its critical hits do x2.25 (like Sniper). "
+    "On entry it summons Royal Winds: like Delta Stream, but Water-type weaknesses are neutralised; they last while it "
+    "is on the field.",
+    desc_es="Mold Breaker, Queenly Majesty y Good as Gold juntas: ignora las habilidades del rival, y los movimientos con "
+            "prioridad y de estado del rival no le afectan. Cada golpe que da es crítico, y sus críticos hacen x2.25 (como "
+            "Sniper). Al entrar invoca Royal Winds: como Delta Stream, pero neutraliza las debilidades del tipo Water; "
+            "duran mientras esté en el campo.",
+    on_entry=_royal_entry,
+)
+
+TWIN_MAGNUM = register_move(
+    "Twin Magnum", "Water", 100, category="special", accuracy=100, pp=8, min_hits=2, max_hits=2, makes_contact=False,
+    crit_drop=[{"stat": "spd", "change": -2}],      # each critical hit: the target's Sp. Def -2
+)
+
+ROYAL_PIPLUP = register_pokemon(
+    "Royal Piplup", id=90200, based_on="piplup", types=["Water"],
+    stats=[110, 85, 130, 255, 130, 201], abilities=["Born to Rule"], hidden_abilities=[],
+)                                                   # a species of its own: no evolution chain, so it can't evolve
+
+
+# =================================================================================================================
 # 6) GIFT PRESETS:  !give @player zuper-ampharos
 # =================================================================================================================
 # Every key of give_pokemon() works here: species, level, moves (max 4, slugs), ability, held_item, nature, ivs, evs,
@@ -160,6 +195,11 @@ register_pokemon(
 PERFECT_IVS = {"hp": 31, "attack": 31, "defense": 31, "special-attack": 31, "special-defense": 31, "speed": 31}
 
 GIFTS = {
+    "royal-piplup": dict(
+        species="Royal Piplup", level=100, moves=[TWIN_MAGNUM, "ice-beam", "flash-cannon", "grass-knot"],
+        ability="Born to Rule", nature="Timid", ivs=PERFECT_IVS, gender="F",
+        evs={"hp": 4, "special-attack": 252, "speed": 252},
+    ),
     "zuper-ampharos": dict(
         species="Zuper Ampharos", level=60, nickname="Zuper",
         moves=[STATIC_LANCE, DRACO_PLANET,SUCKER_BOLT],
