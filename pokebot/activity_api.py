@@ -599,7 +599,7 @@ async def raid_act(request, user_id):
             RD.invite(user_id, target)
             from pokebot.alerts import _spawn, send_alert
             _spawn(send_alert(target, f"{name} invited you to a raid!",
-                              "Open the Activity (Battle > Raid) to join their group."))
+                              "Open the Activity (Raid tab) to join their group."))
             text = f"Invitation sent to {trainer_name(target)}."
         elif what == "queue":
             RD.queue_join(user_id, name, _int_field(body, "id") or -1)
@@ -784,6 +784,23 @@ async def versus_challenge(request, user_id):
 async def versus_trade(request, user_id):
     from pokebot.activity_versus import trade
     return await _versus(request, user_id, trade)
+
+
+@need_user
+async def fight_status(request, user_id):
+    """The Fight tab's cooldowns: when this trainer's legendary and world boss can be fought again (None: now)."""
+    from pokebot.cmds.boss import active_spawn, attempt_status, next_spawn_time
+    from pokebot.bosses import BOSSES
+    from pokebot.legendary import legend_window, legend_window_end
+    now = time.time()
+    window = legend_window(now)
+    with db() as conn:
+        row = conn.execute("SELECT status FROM legend_spawns WHERE window = ? AND user_id = ?", (window, user_id)).fetchone()
+    legend_next = legend_window_end(window) if row and row["status"] != "assigned" else None
+    spawn = active_spawn(now)
+    boss_next = (spawn["ends_at"] if attempt_status(spawn["id"], user_id) else None) if spawn else next_spawn_time(now)
+    boss_name = BOSSES[spawn["boss_key"]]["name"] if spawn and spawn["boss_key"] in BOSSES else None
+    return web.json_response({"legendary": legend_next, "boss": boss_next, "boss_name": boss_name, "now": now})
 
 
 @need_user
@@ -1153,6 +1170,7 @@ def add_routes(app):
     app.router.add_get("/api/friends", friends_view)
     app.router.add_post("/api/favorite", favorite)
     app.router.add_get("/api/teams", teams_view)
+    app.router.add_get("/api/fight-status", fight_status)
     app.router.add_post("/api/teams/{what}", teams_act)
     app.router.add_post("/api/friends/{what}", friends_act)
     app.router.add_get("/api/moves/{slot}", moves)

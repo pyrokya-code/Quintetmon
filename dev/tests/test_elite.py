@@ -1,5 +1,5 @@
-"""The Elite Four run (elite.py): in one go and in order, the party carrying over without healing (HP share, status, PP,
-items, fainted ones), losing or changing the party ends it, the first clear gives all five wins and their coins with the
+"""The Elite Four run (elite.py): in one go and in order, the party carrying over with a rest in between (status cured, PP
+back, half the HP back, fainted ones revived), losing or changing the party ends it, the first clear gives all five wins and their coins with the
 Champion, a rematch run pays each member, and the Hall of Fame picture."""
 import asyncio, json
 from fakes import *  # noqa: F401,F403
@@ -30,19 +30,20 @@ party = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
 E.start(UID, False, party)
 assert E.current(UID)["party"] == [1, 2, 3]
 
-# ---- no healing: the party carries over (HP share, status, PP, item; a fainted one stays fainted) ----
+# ---- a rest between members: status cured, PP back, half the HP back (fainted ones revived with half); items carry over ----
 party[0]["current_hp"] = 0
-party[1]["current_hp"] = party[1]["max_hp"] // 2
+party[1]["current_hp"] = party[1]["max_hp"] // 4
 party[1]["status"], party[1]["held_item"] = "brn", None
+party[2]["held_item"] = "leftovers"
 slug = party[2]["moves"][0]["slug"]; party[2]["pp"][slug] = 3
 assert E.won_member(UID, "lorelei", party) == "bruno"
 assert G.locked_reason(UID, "bruno") is None and "goes on with Elite Four Bruno" in G.locked_reason(UID, "lorelei")
 fresh = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
 E.apply(fresh, E.current(UID))
-assert fresh[0]["db_id"] == 2                                   # the fainted lead moved back: the first one standing leads
 by_id = {p["db_id"]: p for p in fresh}
-assert by_id[1]["current_hp"] == 0 and by_id[2]["status"] == "brn" and abs(by_id[2]["current_hp"] / by_id[2]["max_hp"] - 0.5) < 0.02
-assert by_id[3]["pp"][slug] == 3
+assert abs(by_id[1]["current_hp"] / by_id[1]["max_hp"] - 0.5) < 0.02                         # revived with half
+assert by_id[2]["status"] is None and abs(by_id[2]["current_hp"] / by_id[2]["max_hp"] - 0.75) < 0.02 and by_id[2]["held_item"] is None
+assert slug not in by_id[3]["pp"] and by_id[3]["held_item"] == "leftovers"                  # PP full again
 print("run carries over ok")
 
 # ---- the first clear: nothing along the way, all five wins and their coins with the Champion ----

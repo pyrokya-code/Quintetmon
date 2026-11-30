@@ -224,13 +224,12 @@ print("mega no switch ok")
 # ---- spawns, one try, !boss ----
 from pokebot.cmds import boss as C
 day = 86400
-t = C.next_spawn_time(now=1_000_000)
-assert 1_000_000 < t <= 1_000_000 - 1_000_000 % day + 2 * day and C.next_spawn_time(now=1_000_000) == t     # planned once
-assert C.active_spawn(now=t - 1) is None
+t = 1_000_000
+assert C.active_spawn(now=t) is None and C.next_spawn_time(now=t) == t        # none up: one appears at once
 spawn = C.spawn_boss(now=t, key="test-boss")
-assert C.active_spawn(now=t + 60)["id"] == spawn["id"] and C.active_spawn(now=t + C.BOSS_DURATION) is None
-with db() as c: nxt = int(c.execute("SELECT value FROM boss_meta WHERE key = 'next_spawn'").fetchone()["value"])
-assert t - t % day + day <= nxt < t - t % day + 2 * day                      # tomorrow, at a random time
+midnight = t - t % day + day                                                  # it stays the rest of the UTC day
+assert C.active_spawn(now=t + 60)["id"] == spawn["id"] and C.active_spawn(now=midnight - 1)["id"] == spawn["id"]
+assert C.active_spawn(now=midnight) is None and C.next_spawn_time(now=t + 60) == midnight
 assert C.claim_attempt(spawn["id"], 401) and not C.claim_attempt(spawn["id"], 401)
 C.give_attempt_back(spawn["id"], 401); assert C.claim_attempt(spawn["id"], 401)
 C.give_attempt_back(spawn["id"], 401)

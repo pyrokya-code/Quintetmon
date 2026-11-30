@@ -1,6 +1,6 @@
-"""World bosses: once a day, at a random time, a boss appears for BOSS_DURATION. It is announced in every server's legendary
-alert by DM to whoever switched it on (alerts.py) and every trainer gets ONE try at it with `!boss` (Spanish `!jefe`). `!spawnboss` (developers)
-makes one appear right away, for testing or events.
+"""World bosses: there is always one up. Each UTC day a boss (picked at random) stays from the moment it appears until the
+day ends, and every trainer gets ONE try at it per day (the Activity's Fight tab; `!boss`). It is announced by DM to whoever
+switched the boss alert on (alerts.py). `!spawnboss` (developers) swaps in a fresh one right away, for testing or events.
 The teams are in bosses.py, the battle in views/boss_battle.py.
 """
 
@@ -20,8 +20,8 @@ from pokebot.database import db
 from pokebot.views.boss_battle import BossBattleView
 from pokebot.views.team_preview import PreviewFightView
 
-BOSS_DURATION = 2 * 3600            # how long a boss stays
 DAY = 24 * 3600
+BOSS_DURATION = DAY                 # (the longest a boss stays: one appearing mid-day leaves when that day ends)
 
 
 # ---------------------------------------------------------------------------------------------- spawns
@@ -36,18 +36,9 @@ def random_time_in_day(day_start):
 
 
 def next_spawn_time(now=None):
-    """When the next boss appears (planned once, stored in boss_meta)."""
+    """When the next boss appears: at once when none is up, else when today's leaves (the next UTC midnight)."""
     now = int(now if now is not None else time.time())
-    with db() as conn:
-        planned = _meta(conn, "next_spawn")
-        if planned is not None:
-            return int(planned)
-        today = now - now % DAY
-        when = random_time_in_day(today)
-        if when <= now:
-            when = random_time_in_day(today + DAY)
-        conn.execute("INSERT OR REPLACE INTO boss_meta (key, value) VALUES ('next_spawn', ?)", (str(when),))
-    return when
+    return now if active_spawn(now) is None else now - now % DAY + DAY
 
 
 def active_spawn(now=None):
@@ -59,16 +50,14 @@ def active_spawn(now=None):
 
 
 def spawn_boss(now=None, key=None):
-    """Makes a boss appear now and plans the next one for a random time of the next day. Returns the spawn row."""
+    """Makes a boss appear now, until the end of this UTC day (any boss still up leaves). Returns the spawn row."""
     now = int(now if now is not None else time.time())
     key = key or random.choice(sorted(BOSSES))
     with db() as conn:
+        conn.execute("UPDATE boss_spawns SET ends_at = ? WHERE started_at <= ? AND ends_at > ?", (now, now, now))
         cur = conn.execute("INSERT INTO boss_spawns (boss_key, started_at, ends_at, announced) VALUES (?, ?, ?, 0)",
-                           (key, now, now + BOSS_DURATION))
+                           (key, now, now - now % DAY + DAY))
         spawn_id = cur.lastrowid
-        tomorrow = now - now % DAY + DAY
-        conn.execute("INSERT OR REPLACE INTO boss_meta (key, value) VALUES ('next_spawn', ?)",
-                     (str(random_time_in_day(tomorrow)),))
         return conn.execute("SELECT * FROM boss_spawns WHERE id = ?", (spawn_id,)).fetchone()
 
 
@@ -102,7 +91,7 @@ async def announce(spawn):
 @tasks.loop(seconds=60)
 async def boss_spawner():
     now = time.time()
-    if active_spawn(now) is None and now >= next_spawn_time(now):
+    if active_spawn(now) is None:                         # always one up: a new one each UTC day
         spawn = spawn_boss(now)
         LOGGER.info("World boss %s appeared until %s", spawn["boss_key"], spawn["ends_at"])
         await announce(spawn)

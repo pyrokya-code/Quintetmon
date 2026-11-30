@@ -568,3 +568,4 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 .fav { color: #ff6b8a; } .fav-btn { font-size: 16px; line-height: 1; padding: 2px 8px; vertical-align: middle; } .fav-btn.on { color: #ff6b8a; border-color: #ff6b8a; }
 .tm-mons { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; } .tm-spr { width: 32px; height: 32px; image-rendering: pixelated; }
 .tm-gone { color: #ff6b6b; font-size: 12px; padding: 0 4px; }
+.tag.cd { background: #374151; color: #e5e7eb; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 8px; font-size: 13px; }

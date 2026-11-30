@@ -8,7 +8,7 @@
     badges        each badge raises the highest level wild Pokemon can have (wild_ceiling: 60 -> 92 with all 8) and moves
                   encounter odds from common towards rare (rarity_weights).
     Elite Four    Lorelei, Bruno, Agatha, Lance and the Champion, Blue: open with all 8 badges and are fought in one run, in
-                  that order, without healing in between (elite.py). Beating the Champion takes the wild level cap to 100
+                  that order, with a short rest in between (elite.py: status, PP, half the HP). Beating the Champion takes the wild level cap to 100
                   and moves the encounter odds ELITE_RARITY_STEPS badges further; after that the run is a daily rematch.
 
 Teams are pasted in Showdown's format (pokepast.es), like bosses.py. A leader whose team is still empty shows as

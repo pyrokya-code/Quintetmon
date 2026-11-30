@@ -1,8 +1,9 @@
-"""The Elite Four run: Lorelei, Bruno, Agatha, Lance and the Champion, Blue, in one go and without healing in between.
+"""The Elite Four run: Lorelei, Bruno, Agatha, Lance and the Champion, Blue, in one go, with a short rest in between.
 
-    a run         starts with Lorelei; each win moves it on to the next member, and the party carries over exactly as it
-                  ended the battle before (HP as a share of max HP, since the level cap rises with each member; status,
-                  PP, held items; a fainted Pokemon stays fainted). It is stored in elite_runs, so it survives a restart.
+    a run         starts with Lorelei; each win moves it on to the next member, and the party carries over as it ended the
+                  battle before, after a rest (REST_HP): status cured, PP restored, half the max HP back, and a fainted
+                  Pokemon revived with half its HP; held items stay as they were (a Berry eaten is gone). HP is kept as a
+                  share of max HP, since the level cap rises with each member. Stored in elite_runs: it survives a restart.
     it ends       losing, giving up or a timeout ends it, and so does changing the party in between (the next try starts
                   over with Lorelei). Beating the Champion completes it.
     first time    no reward along the way: beating the Champion gives all five wins at once (gyms.ELITE_KEYS in
@@ -22,6 +23,15 @@ from pokebot.config import LOGGER
 from pokebot.database import db
 
 STATE_KEYS = ("status", "status_turns", "tox_count", "pp", "held_item")
+REST_HP = 0.5                       # between members: this share of the max HP back (a fainted one comes back with it)
+
+
+def rest(state):
+    """The rest between two members: status cured, PP restored, REST_HP of the HP back (fainted ones revived)."""
+    for st in state.values():
+        st["hp"] = min(1.0, (st.get("hp") or 0.0) + REST_HP)
+        st["status"], st["status_turns"], st["tox_count"], st["pp"] = None, 0, 0, {}
+    return state
 
 
 def current(user_id):
@@ -73,7 +83,7 @@ def snapshot(party):
 
 
 def apply(party, run):
-    """The party as it ended the previous battle of the run (no healing). The lead is the first one still standing."""
+    """The party as the rest after the previous battle of the run left it. The lead is the first one still standing."""
     for p in party:
         st = run["state"].get(str(p.get("db_id")))
         if not st:
@@ -99,7 +109,7 @@ def won_member(user_id, key, party):
     if i + 1 >= len(ELITE_KEYS):
         end(user_id)
         return None
-    run["next"], run["state"] = i + 1, snapshot(party)
+    run["next"], run["state"] = i + 1, rest(snapshot(party))
     save(user_id, run)
     return ELITE_KEYS[i + 1]
 
