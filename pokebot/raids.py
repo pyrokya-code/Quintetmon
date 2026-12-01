@@ -129,13 +129,17 @@ def floor_level(stars, index):
     return min(100, 15 + 15 * stars + 5 * index)
 
 
+# legendaries that still evolve never show up as a raid's legendary: Type: Null, Cosmog, Cosmoem, Poipole, Meltan, Kubfu
+RAID_NO_BABIES = frozenset((772, 789, 790, 803, 808, 891))
+
+
 async def _species_of_tier(tier, rng):
     from pokebot.api import get_pokemon_base, get_species
     from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
     from pokebot.wild import rarity_of
     if tier == "legendary":
         for _ in range(30):
-            dex = rng.choice(sorted(ALL_LEGENDARY_MYTHICAL_SET))
+            dex = rng.choice(sorted(ALL_LEGENDARY_MYTHICAL_SET - RAID_NO_BABIES))
             base = await get_pokemon_base(dex)
             if base:
                 return dex
