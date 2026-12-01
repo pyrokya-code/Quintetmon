@@ -317,7 +317,7 @@ c.play_turn(now=10000)
 assert c.over == "cleared" and g.state == "cleared" and g.pool == 0
 assert len(g.drops[1]) == 1 and len(g.drops[2]) == 1 and "(Common)" in g.drops[1][0], g.drops   # floor 1: a common
 from pokebot import loot as L
-assert L.SOURCES["raid_legendary"][1] == {"epic": 40, "legendary": 60} and L.SOURCES["wild"][0] == 0.33
+assert L.SOURCES["raid_legendary"][1] == {"epic": 75, "legendary": 25} and L.SOURCES["wild"][0] == 0.25
 class Lucky:
     def random(self): return 0.0
     def sample(self, pop, k): return list(pop)[:k]

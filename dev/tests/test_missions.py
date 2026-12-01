@@ -112,7 +112,7 @@ out = both_dailies(day2 + 3 * 86400)
 assert any(l.startswith("Daily streak started!") for l in out), out
 assert [MS.streak_day(n) for n in (1, 3, 7, 8, 14)] == [1, 3, 7, 1, 7]
 from pokebot import loot as LT
-assert LT.SOURCES["streak_5"][1] == {"rare": 100} and LT.SOURCES["streak_7"][1] == {"epic": 100}
+assert LT.SOURCES["streak_5"][1] == {"rare": 100} and LT.SOURCES["streak_7"][1] == {"epic": 85, "legendary": 15}
 print("streak ok")
 
 # the weekly legendary: only while exploring a trail of its type, rarely
@@ -133,9 +133,9 @@ lines = run(MS.record_catch(1, "hariyama", 297, now=tue))
 assert lines == ["Weekly goal done!", "Catch 2 Pokemon of the Makuhita line (any stage counts)"], lines
 inv_before = sum(get_inventory(1).values())
 lines = run(MS.record_catch(1, "mewtwo", 150, now=tue))
-assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lottery." and len(lines) == 4, lines
+assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lottery." and len(lines) == 3, lines
 assert all("(Epic)" in l or "(Legendary)" in l for l in lines[1:]), lines
-assert sum(get_inventory(1).values()) == inv_before + 3
+assert sum(get_inventory(1).values()) == inv_before + 2
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
 assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: no more perks
 assert run(MS.mission_spawn(1, [297], Always(), now=tue)) is None

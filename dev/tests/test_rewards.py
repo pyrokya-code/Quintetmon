@@ -53,7 +53,7 @@ picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
 picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
 share = lambda x: picks.count(x) / len(picks)
 assert {L.RARITY.get(x) for x in picks} == {"uncommon", "rare", "epic", "legendary"}
-assert 0.14 < share("silver-bottle-cap") < 0.22 and 0.03 < share("ability-capsule") < 0.06 and share("ability-patch") < 0.02
+assert 0.13 < share("silver-bottle-cap") < 0.21 and 0.01 < share("ability-capsule") < 0.04 and share("ability-patch") < 0.01
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
@@ -72,7 +72,7 @@ with db() as c:
     c.execute("DELETE FROM daily_claims WHERE user_id = 208")
 T0 = 2_000_000_000
 gots = [D.claim_daily(208, T0 + d * (D.DAILY_COOLDOWN + 3600)) for d in range(7)]
-assert [g["streak"] for g in gots] == [1, 2, 3, 4, 5, 6, 7] and [len(g["pack"]) for g in gots] == [0, 0, 2, 0, 0, 2, 3]
+assert [g["streak"] for g in gots] == [1, 2, 3, 4, 5, 6, 7] and [len(g["pack"]) for g in gots] == [0, 0, 1, 0, 0, 1, 2]
 assert all(x in dict(_V.ROULETTE) for g in gots for x in g["pack"])
 late = D.claim_daily(208, T0 + 6 * (D.DAILY_COOLDOWN + 3600) + D.DAILY_STREAK_WINDOW + 10)   # more than 48 h later
 assert late["streak"] == 1 and D.daily_streak_of(208, T0 + 10**6)["streak"] == 0
@@ -133,12 +133,12 @@ with db() as c:
 DAY = 86400; t0 = 1_000_000 * DAY + 3600
 got = [V.grant_reward(209, t0 + d * DAY, rng=_r.Random(d)) for d in range(14)]
 assert [g["streak"] for g in got] == list(range(1, 15)), [g["streak"] for g in got]
-assert [len(g["pack"]) for g in got] == [0, 0, 2, 0, 0, 2, 3, 0, 2, 0, 0, 2, 0, 3], [g["pack"] for g in got]
+assert [len(g["pack"]) for g in got] == [0, 0, 1, 0, 0, 1, 2, 0, 1, 0, 0, 1, 0, 2], [g["pack"] for g in got]
 assert all(ITEMS[x]["category"] == "training" for g in got for x in [g["spin"], *g["pack"]])
 spins = [V.spin(_r.Random(i)) for i in range(2000)]
 share = lambda pred: sum(map(pred, spins)) / len(spins)
 assert set(spins) == {"ability-capsule", "gold-bottle-cap", "ability-patch"}
-assert 0.70 < share(lambda x: x == "ability-capsule") < 0.80 and 0.09 < share(lambda x: x == "ability-patch") < 0.16
+assert 0.80 < share(lambda x: x == "ability-capsule") < 0.90 and 0.02 < share(lambda x: x == "ability-patch") < 0.08
 second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no pack
 assert second["streak"] == 14 and second["pack"] == []
 assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...

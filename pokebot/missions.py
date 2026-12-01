@@ -41,7 +41,7 @@ STREAK_REWARDS = {3: "streak_3", 5: "streak_5", 7: "streak_7"}       # day of th
 MISSION_CATCH = 1.25                     # an unfinished mission's line (daily or weekly): catch rate x this
 MISSION_SHINY = 3                        # shiny odds x this
 MISSION_SPAWN = 0.15                     # and this share of the encounters on a route where it lives is that line
-WEEKLY_ITEMS = 3                         # the weekly mission also gives 3 items, each epic or legendary (50 / 50)
+WEEKLY_ITEMS = 2                         # the weekly mission also gives 2 items, each epic (85%) or legendary (15%)
 PICK_TRIES = 80
 PREPARE_TIMEOUT = 120
 

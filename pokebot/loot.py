@@ -80,25 +80,24 @@ def rarity_of(slug):
 
 # where items drop: (chance of a roll, {rarity: weight in %})
 SOURCES = {
-    "wild": (0.33, {"common": 72, "uncommon": 22, "rare": 3, "epic": 2, "legendary": 1}),
-    "gym": (1.0, {"uncommon": 40, "rare": 35, "epic": 18, "legendary": 7}),           # rematches only
-    "boss": (1.0, {"epic": 80, "legendary": 20}),
-    "daily_claim": (1.0, {"epic": 80, "legendary": 20}),                               # the daily reward: like the boss
+    "wild": (0.25, {"common": 75, "uncommon": 22, "rare": 2.3, "epic": 0.6, "legendary": 0.1}),
+    "gym": (1.0, {"uncommon": 55, "rare": 38, "epic": 6.5, "legendary": 0.5}),        # rematches only
+    "boss": (1.0, {"rare": 50, "epic": 45, "legendary": 5}),
     "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all daily missions done
-    "weekly": (1.0, {"epic": 50, "legendary": 50}),                                    # the weekly mission: 3 rolls
+    "weekly": (1.0, {"epic": 85, "legendary": 15}),                                    # the weekly mission: 2 rolls
     "streak_3": (1.0, {"uncommon": 30, "rare": 60, "epic": 10}),                       # daily streak, day 3 of 7
     "streak_5": (1.0, {"rare": 100}),                                                  # day 5: a rare for sure
-    "streak_7": (1.0, {"epic": 100}),                                                  # day 7: an epic for sure
+    "streak_7": (1.0, {"epic": 85, "legendary": 15}),                                  # day 7: an epic (or better) for sure
     # raids: one item per cleared floor for every trainer, by the floor Pokemon's rarity
     "raid_common": (1.0, {"common": 100}),
     "raid_uncommon": (1.0, {"common": 60, "uncommon": 40}),
     "raid_rare": (1.0, {"uncommon": 50, "rare": 50}),
-    "raid_very_rare": (1.0, {"rare": 45, "epic": 55}),
-    "raid_legendary": (1.0, {"epic": 40, "legendary": 60}),
+    "raid_very_rare": (1.0, {"rare": 70, "epic": 30}),
+    "raid_legendary": (1.0, {"epic": 75, "legendary": 25}),
 }
 # a wild Pokemon's own (hidden) rarity nudges the drop: its rare / epic / legendary weights x this, out of "common"
 SPECIES_BOOST = {"common": 1.0, "uncommon": 1.15, "rare": 1.3, "very_rare": 1.5, "legendary": 2.0}
-PITY_RARE, PITY_EPIC = 15, 40          # rolls in a row without a rare+ / an epic+ before one is guaranteed
+PITY_RARE, PITY_EPIC = 20, 60          # rolls in a row without a rare+ / an epic+ before one is guaranteed
 BALL_PACKS = {"poke-ball": 20, "great-ball": 20, "ultra-ball": 10, "quick-ball": 20}   # balls drop as packs (the Master Ball alone)
 
 
@@ -144,7 +143,7 @@ def boosted(weights, species_tier):
     return out
 
 
-PICKUP_CHANCE = 0.5          # a wild drop with one of these in the party (instead of SOURCES["wild"]'s 33%), once
+PICKUP_CHANCE = 0.35          # a wild drop with one of these in the party (instead of SOURCES["wild"]'s 33%), once
 PICKUP_ABILITIES = frozenset(("pickup", "compound-eyes", "super-luck"))
 
 

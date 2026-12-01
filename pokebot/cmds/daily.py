@@ -16,8 +16,8 @@ DAILY_COINS = 10_000
 DAILY_BALLS = (20, 20)         # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
 # (what to get, weight): a Mint / a Tera Shard is a random one of them
-DAILY_ROULETTE = (("mint", 43), ("tera-shard", 33), ("silver-bottle-cap", 18),          # uncommon / rare
-                  ("ability-capsule", 4.5), ("gold-bottle-cap", 0.75), ("ability-patch", 0.75))   # epic / legendary: rare
+DAILY_ROULETTE = (("mint", 45), ("tera-shard", 35), ("silver-bottle-cap", 17),          # uncommon / rare
+                  ("ability-capsule", 2.5), ("gold-bottle-cap", 0.3), ("ability-patch", 0.2))     # epic / legendary: rare
 
 
 def daily_spin(rng=random):
@@ -39,7 +39,7 @@ def daily_reel():
 # VOTE's roulette (epic / legendary), so a daily player gets closer to what voting gives
 DAILY_STREAK_WINDOW = 48 * 3600
 DAILY_SMALL_EVERY, DAILY_BIG_EVERY = 3, 7
-DAILY_SMALL_PACK, DAILY_BIG_PACK = 2, 3
+DAILY_SMALL_PACK, DAILY_BIG_PACK = 1, 2
 
 
 def daily_pack_size(day):
