@@ -101,7 +101,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   market's 5% sales tax.
 
 ## Battle pass
-- Season **Testeo**: from Monday 7 December to Monday 21 December 2026 (00:00 Argentina time). One free track for
+- Season **Argentina**: from Monday 7 December to Monday 21 December 2026 (00:00 Argentina time). One free track for
   everyone.
 - Pass missions: 3 daily (100 XP each) and 5 weekly (400 XP each), done by playing: catching Pokémon (sometimes of a
   given type), defeating wild Pokémon, clearing raids, beating the world boss, winning gym / Elite Four battles,
