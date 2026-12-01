@@ -257,17 +257,30 @@ async def testgym(ctx, *args):
 
 @dev_command("testraid")
 async def testraid(ctx, *args):
-    """`!testraid [stars]`: a test raid group of your own (a fresh roll, any time; no rewards, your raid not spent)."""
+    """`!testraid [stars]`: a test raid of your own, straight into floor 1 with your lead Pokemon (party slot 1) and bots
+    in the other seats (a fresh roll, any time; no rewards, your raid not spent)."""
     from pokebot import raids as R
     _, args = split_target(ctx, args)
     stars = int(args[0]) if args and args[0].isdigit() and int(args[0]) in R.HP_MULT else 0
+    with db() as conn:
+        lead = conn.execute("SELECT id FROM pokedex WHERE user_id = ? AND slot = 1", (ctx.author.id,)).fetchone()
+    if not lead:
+        await ctx.send("You need a Pokemon in party slot 1 (your lead) for a test raid.")
+        return
     try:
+        old = R.group_of(ctx.author.id)
+        if old is not None and old.test:             # another test raid: it starts over
+            R.leave(ctx.author.id)
         g = await R.create(ctx.author.id, ctx.author.display_name, test_stars=stars)
+        R.pick(ctx.author.id, lead["id"])
+        R.start(ctx.author.id)
+        async with g.lock:
+            await g.open_floor()
     except R.RaidError as e:
         await ctx.send(str(e))
         return
-    await ctx.send(f"Test raid ({g.raid['stars']} stars, {len(g.raid['floors'])} floors) ready: open the Raid tab, pick "
-                   "your Pokemon, invite whoever you like and start. No items or Pokemon are given, and nobody's raid "
+    await ctx.send(f"Test raid ({g.raid['stars']} stars, {len(g.raid['floors'])} floors) started with your lead and "
+                   f"{g.bots} bot(s): open the Raid tab, floor 1 is on. No items or Pokemon are given, and nobody's raid "
                    "for this window is spent.")
 
 

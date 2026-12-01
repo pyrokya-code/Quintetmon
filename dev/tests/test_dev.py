@@ -192,4 +192,22 @@ disk_set(D.RELOAD_KEY, {"channel_id": None, "user_id": 10, "version": "ccc", "at
 said.clear(); assert run(D.announce_back(FakeBot())) and said[0][0] == "user 10"
 disk_set(D.RELOAD_KEY, {"channel_id": 5, "user_id": 10, "version": "ccc", "at": _t.time() - D.RELOAD_NOTICE_MAX_AGE - 5})
 said.clear(); assert not run(D.announce_back(FakeBot())) and not said     # a stale one is dropped
+
+# ---- !testraid: straight into floor 1 with the lead (party slot 1), bots in the other seats ----
+from pokebot import raids as RDX
+async def _fake_make(window, rng=None, previous=None, stars=None):
+    return {"window": window, "stars": stars or 3, "floors": [{"dex": 25, "tier": "common", "level": 30, "tera": "Fire", "stars": 1}]}
+opened = []
+async def _fake_open(self, now=None):
+    opened.append(self.picks.copy()); self.state = "floor"
+RDX.make_raid, RDX.Group.open_floor = _fake_make, _fake_open
+with db() as c:
+    lead_id = c.execute("SELECT id FROM pokedex WHERE user_id = 10 AND slot = 1").fetchone()["id"]
+ctx = Ctx(); run(cmd("testraid")(ctx, "5"))
+g = RDX.group_of(10)
+assert g and g.test and g.picks == {10: lead_id} and g.bots == RDX.GROUP_SIZE - 1 and opened, ctx.last()
+assert "started with your lead" in ctx.last() and "5 stars" in ctx.last(), ctx.last()
+ctx = Ctx(); run(cmd("testraid")(ctx)); assert RDX.group_of(10) is not g and len(opened) == 2    # again: a fresh one
+ctx = Ctx(uid=20); run(cmd("testraid")(ctx)); assert "party slot 1" in ctx.last() or "started" in ctx.last()
+
 print("DEV TESTS PASSED")
