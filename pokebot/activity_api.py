@@ -216,6 +216,33 @@ async def set_music(request, user_id):
     return web.json_response({"ok": True})
 
 
+CRY_NAME = re.compile(r"^[a-z0-9-]{1,60}$")
+
+
+async def cry_mp3(request):
+    """GET /api/cry/{name}.mp3: a Pokemon's cry from Showdown (its ids: pikachu, charizard-megax...), cached."""
+    name = request.match_info["name"]
+    if not CRY_NAME.match(name):
+        return web.Response(status=404)
+    key = "cry:" + name
+    data = SPRITE_CACHE.get(key)
+    if data is None:
+        session = await get_session()
+        try:
+            async with session.get(f"https://play.pokemonshowdown.com/audio/cries/{name}.mp3") as r:
+                data = await r.read() if r.status == 200 else b""
+        except Exception:
+            data = b""
+        data = data if len(data) <= SPRITE_MAX_BYTES * 4 else b""
+        SPRITE_CACHE[key] = data
+        while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
+            SPRITE_CACHE.popitem(last=False)
+    if not data:
+        return web.Response(status=404)
+    return web.Response(body=data, content_type="audio/mpeg",
+                        headers={"Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff"})
+
+
 async def trainers_list(request):
     return web.json_response({"trainers": list(TRAINER_SPRITES)}, headers={"Cache-Control": "public, max-age=86400"})
 
@@ -1365,6 +1392,7 @@ def add_routes(app):
     app.router.add_get("/api/trainer/{name}.png", trainer_png)
     app.router.add_get("/api/trainers", trainers_list)
     app.router.add_get("/api/music/{name}.mp3", music_mp3)
+    app.router.add_get("/api/cry/{name}.mp3", cry_mp3)
     app.router.add_post("/api/settings/music", set_music)
     app.router.add_get("/api/teams", teams_view)
     app.router.add_get("/api/fight-status", fight_status)

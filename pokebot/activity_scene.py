@@ -126,6 +126,19 @@ def ball_sprite(ball):
     return sprite_url(f"{SPRITE_PREFIX}master/sprites/items/{slug}.png")
 
 
+def _cries(p):
+    """Showdown's cry of this Pokemon (its form's: Mega Charizard X, Dusk Mane...) and of its species, as a fallback."""
+    try:
+        from pokebot.activity_api import showdown_id
+        import re as _re
+        species = p.get("species") or ""
+        form = ((p.get("forms") or {}).get(p.get("form") or "base") or {}).get("name") or species
+        base = _re.sub(r"[^a-z0-9]", "", species.lower())
+        return {"cry": f"/api/cry/{showdown_id(species, form)}.mp3", "cry_base": f"/api/cry/{base}.mp3"} if base else {}
+    except Exception:
+        return {}
+
+
 def _mon(p, own, lang, pvp):
     from pokebot.pvp import plain_text
     from pokebot.activity_api import sprite_url
@@ -154,6 +167,7 @@ def _mon(p, own, lang, pvp):
         "sprite": sprite_url(sprite), "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
         "sub": p.get("substitute", 0) > 0 and p["current_hp"] > 0,              # the Substitute doll stands in
         "ball": ball_sprite(p.get("ball") or "poke-ball"),                      # the ball it comes out of
+        **_cries(p),                                                            # its cry (and its species' one, if missing)
         "known": known,                                  # the rival's moves seen so far, with the PP they have left
     }
 

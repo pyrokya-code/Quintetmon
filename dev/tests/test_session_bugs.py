@@ -313,4 +313,9 @@ _bv = _BossBattleView(); _bv.boss_key = "ash"; assert _MU.track_for(_bv, 1) == "
 class _Wild: pass
 _wv = _Wild(); _wv.opp = {"id": 393}; assert _MU.track_for(_wv, 999123) == "dpp-trainer"          # Piplup: gen 4
 _wv.opp = {"id": 25}; assert _MU.music_url(_wv, 999123) == "/api/music/hgss-kanto-trainer.mp3"
+# cries (Showdown's): the form's own, and the species' as a fallback
+from pokebot.activity_scene import _cries
+assert _cries({"species": "charizard", "form": "mega", "forms": {"mega": {"name": "charizard-mega-x"}}}) == \
+    {"cry": "/api/cry/charizard-megax.mp3", "cry_base": "/api/cry/charizard.mp3"}
+assert _cries({"species": "mr-mime", "forms": {"base": {"name": "mr-mime"}}})["cry"] == "/api/cry/mrmime.mp3"
 print("SESSION BUG TESTS PASSED")
