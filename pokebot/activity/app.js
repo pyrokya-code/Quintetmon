@@ -66,7 +66,7 @@ const TEXT = {
     infoGroups: { battle: "Combate", type: "Potenciadores de tipo", berry: "Bayas", field: "Clima y campo", legend: "De legendarios", mega: "Megapiedras", z: "Cristales Z" }, infoSearch: "Buscar nombre o efecto…",
     infoAllTypes: "Todos los tipos", infoAllCats: "Todas las clases", infoAnyFlag: "Cualquier rasgo", infoAllOrigins: "Oficiales y custom",
     infoCustom: "Solo custom", infoOfficial: "Solo oficiales", infoSort: "Ordenar", infoName: "Nombre", infoPower: "Potencia",
-    infoAcc: "Precisión", infoPP: "PP", infoPrio: "Prioridad", infoShown: "Mostrando", infoMore: "Ver más",
+    infoAcc: "Precisión", infoPP: "PP", infoPrio: "Prioridad", infoShown: "Mostrando", infoMax: "máx.", infoMore: "Ver más",
     infoNoZ: "Sin movimientos Z", infoNoPast: "Sin retirados", infoPastTag: "retirado", infoZTag: "Z", infoCustomTag: "custom",
     infoFlags: { contact: "Contacto", sound: "Sonido", punch: "Puño", bite: "Mordida", slicing: "Corte", bullet: "Bala", pulse: "Pulso",
                  wind: "Viento", powder: "Polvo", dance: "Danza", heal: "Curación" },
@@ -166,7 +166,7 @@ const TEXT = {
     infoGroups: { battle: "Battle", type: "Type boosters", berry: "Berries", field: "Weather & field", legend: "Legendary", mega: "Mega Stones", z: "Z-Crystals" }, infoSearch: "Search name or effect…",
     infoAllTypes: "All types", infoAllCats: "All categories", infoAnyFlag: "Any trait", infoAllOrigins: "Official & custom",
     infoCustom: "Custom only", infoOfficial: "Official only", infoSort: "Sort", infoName: "Name", infoPower: "Power",
-    infoAcc: "Accuracy", infoPP: "PP", infoPrio: "Priority", infoShown: "Showing", infoMore: "Show more",
+    infoAcc: "Accuracy", infoPP: "PP", infoPrio: "Priority", infoShown: "Showing", infoMax: "max", infoMore: "Show more",
     infoNoZ: "No Z-Moves", infoNoPast: "No removed moves", infoPastTag: "removed", infoZTag: "Z", infoCustomTag: "custom",
     infoFlags: { contact: "Contact", sound: "Sound", punch: "Punch", bite: "Bite", slicing: "Slicing", bullet: "Bullet", pulse: "Pulse",
                  wind: "Wind", powder: "Powder", dance: "Dance", heal: "Healing" },
@@ -1639,6 +1639,13 @@ async function showDexDetail(query) {
 
 // ---------------------------------------------------------------------------------------------- info: moves & abilities
 // Every move and ability (Showdown's data + the bot's custom ones), searchable by name or effect, with filters.
+// a multi-hit move's power: "25 ×2–5 (máx. 125)"; Triple Axel's rising hits show their total
+function infoPower(x) {
+  const [lo, hi] = x.hits || [1, 1];
+  if (hi <= 1) return `${x.power}`;
+  return `${x.power} ×${lo === hi ? hi : `${lo}–${hi}`} (${t("infoMax")} ${x.max_power})`;
+}
+
 async function showInfo() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const d = state.infoData || (state.infoData = await api("/api/info"));
@@ -1679,7 +1686,7 @@ async function showInfo() {
       if (f.flag && !(x.flags || []).includes(f.flag)) return false;
       return true;
     });
-    const by = { power: (x) => -x.power, acc: (x) => -(x.acc == null ? 101 : x.acc), pp: (x) => -(x.pp || 0), prio: (x) => -x.prio }[f.sort];
+    const by = { power: (x) => -(x.max_power ?? x.power), acc: (x) => -(x.acc == null ? 101 : x.acc), pp: (x) => -(x.pp || 0), prio: (x) => -x.prio }[f.sort];
     list = [...list].sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0) || (moves && by ? by(a) - by(b) : 0) || a.name.localeCompare(b.name));
     $("#info-shown").textContent = `${t("infoShown")} ${Math.min(list.length, f.limit)}/${list.length}`;
     $("#info-list").innerHTML = list.slice(0, f.limit).map((x) => items ? `
@@ -1689,7 +1696,7 @@ async function showInfo() {
         <div class="muted info-desc">${esc(x.desc || "—")}</div></div>` : moves ? `
       <div class="card info-row${x.custom ? " is-custom" : ""}"><div class="row" style="gap:6px;flex-wrap:wrap">
         <b>${esc(x.name)}</b>${chip(x.type)}<span class="info-cat ${x.cat}">${t(x.cat)}</span>${tag(x)}
-        <span class="dim info-nums">${x.power ? `${t("infoPower")} ${x.power}` : ""}${x.power ? " · " : ""}${t("infoAcc")} ${x.acc == null ? "—" : `${x.acc}%`} · PP ${x.pp ?? "—"}${x.prio ? ` · ${t("infoPrio")} ${x.prio > 0 ? "+" : ""}${x.prio}` : ""}</span></div>
+        <span class="dim info-nums">${x.power ? `${t("infoPower")} ${infoPower(x)}` : ""}${x.power ? " · " : ""}${t("infoAcc")} ${x.acc == null ? "—" : `${x.acc}%`} · PP ${x.pp ?? "—"}${x.prio ? ` · ${t("infoPrio")} ${x.prio > 0 ? "+" : ""}${x.prio}` : ""}</span></div>
         <div class="muted info-desc">${esc(x.desc || "—")}</div>
         ${(x.flags || []).length ? `<div class="row info-flags">${x.flags.map((k) => `<span class="info-tag dim">${esc(flagNames[k] || k)}</span>`).join("")}</div>` : ""}</div>` : `
       <div class="card info-row${x.custom ? " is-custom" : ""}"><div class="row" style="gap:6px"><b>${esc(x.name)}</b>${tag(x)}</div>

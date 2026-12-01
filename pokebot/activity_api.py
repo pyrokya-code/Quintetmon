@@ -1286,6 +1286,8 @@ async def info_lists(request, user_id):
         moves.append({"id": slug, "name": meta["name"], "type": m.get("type", "Normal"), "cat": m.get("class", "physical"),
                       "power": m.get("power") or 0, "acc": m.get("accuracy"), "pp": m.get("pp"),
                       "prio": m.get("priority") or 0, "desc": text, "custom": True,
+                      "hits": [m.get("min_hits") or 1, m.get("max_hits") or 1],
+                      "max_power": (m.get("power") or 0) * (m.get("max_hits") or 1),
                       "flags": [f for k, f in flag_keys.items() if m.get(k)], "z": False, "past": False})
     customs = {m["name"].lower() for m in moves}
     moves += [m for m in d["moves"] if m["name"].lower() not in customs]
