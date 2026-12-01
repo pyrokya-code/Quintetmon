@@ -56,3 +56,12 @@ del raid["floors"][0]["stars"]
 g.floor = 0
 assert g.floor_stars == 1                                   # a raid stored before floors had stars
 print("FLOOR STARS OK")
+
+# ---- no baby legendaries (Type: Null, Cosmog, Cosmoem, Poipole, Meltan, Kubfu) as a raid's legendary ----
+import random as _random
+async def any_base(dex): return {"id": dex}
+import pokebot.api as A
+A.get_pokemon_base = any_base
+picked = {run(R._species_of_tier("legendary", _random.Random(i))) for i in range(600)}
+assert picked and not picked & R.RAID_NO_BABIES and 150 in picked
+print("NO BABIES OK")

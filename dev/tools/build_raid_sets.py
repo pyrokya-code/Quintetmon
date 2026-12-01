@@ -35,8 +35,8 @@ def legendary_pool():
     block = text[text.index("ALL_LEGENDARY_MYTHICAL_IDS = ["):]
     block = block[:block.index("]")]
     return {int(n) for n in re.findall(r"\b\d+\b", re.sub(r"#.*", "", block))}
-MAX_DEX = 1025
 SPREAD_KEEP = 0.75
+NO_BABIES = {772, 789, 790, 803, 808, 891}      # raids.RAID_NO_BABIES: Type: Null, Cosmog, Cosmoem, Poipole, Meltan, Kubfu
 
 FORMATS = ("vgc2025", "vgc2024", "vgc2023", "doublesou", "nationaldexdoubles",
            "ubers", "ou", "uu", "ru", "nu", "pu", "zu", "nationaldexubers", "nationaldex", "nationaldexuu",
@@ -299,8 +299,8 @@ def main(sets_path, moves_path, learnsets_path, dex_path):
     out, pool = {}, legendary_pool()
     for key, entry in data.dex.items():
         num = entry.get("num", 0)
-        if num not in pool or entry.get("forme") or entry.get("baseSpecies") or str(num) in out:
-            continue
+        if num not in pool or num in NO_BABIES or entry.get("evos") or entry.get("forme") or entry.get("baseSpecies") or str(num) in out:
+            continue                      # (evos: no baby legendaries in raids, raids.RAID_NO_BABIES)
         known = data.learns(key)
         s = from_smogon(data, key, known, by_name.get(key, {})) if key in by_name else None
         s = s or generated(data, key, known)
