@@ -2339,6 +2339,10 @@ function setSub(sceneEl, side, on, animate) {
 
 // battle pass auras: particles drawn by CSS around the Pokemon (Argentina pass: yerba mate, sky-blue and white confetti)
 const AURAS = ["yerba", "papeles"];
+// [left %, delay s (negative: already falling), fall time s, sideways drift px] per particle
+const AURA_SCATTER = [[37, -0.4, 3.9, 9], [82, -2.7, 3.1, -7], [12, -1.3, 4.6, 5], [64, -3.6, 3.5, -10], [5, -0.9, 3.3, 8],
+  [51, -2.1, 4.2, -4], [90, -1.7, 3.7, 6], [27, -3.1, 3.0, -8], [73, -0.2, 4.8, 3], [44, -4.2, 3.4, 10],
+  [18, -2.4, 4.0, -6], [58, -1.0, 3.2, 7], [96, -3.9, 4.4, -3], [31, -2.9, 3.6, 4], [68, -1.5, 4.1, -9], [9, -4.4, 3.8, -2]];
 
 // a trainer's title: a colored badge next to the name ({name, icon, style} or null)
 function titleHtml(tl) {
@@ -2348,7 +2352,9 @@ function titleHtml(tl) {
 }
 function auraHtml(aura) {
   if (!AURAS.includes(aura)) return "";
-  return `<div class="aura a-${aura}">${Array.from({ length: 12 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`;
+  // each particle its own spot, start, speed and drift (a fixed scatter, so it rains unevenly, never in a line)
+  return `<div class="aura a-${aura}">${AURA_SCATTER.map(([x, d, t, w], i) =>
+    `<i style="--i:${i};--x:${x}%;--d:${d}s;--t:${t}s;--w:${w}px"></i>`).join("")}</div>`;
 }
 
 function sceneHtml(s) {
