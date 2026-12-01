@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 
 from pokebot.engine.core import (
+    pct_hp,
     GRAVITY_BLOCKED,
     STRUGGLE,
     ab,
@@ -49,12 +50,12 @@ def _hazards(p, field, log):
         return
     s, mg = side(field, p), ab(p) == "magic-guard"
     if s["stealth-rock"] and not mg:
-        lose_hp(p, max(1, int(p["max_hp"] * get_type_multiplier("Rock", p["types"]) / 8)), log,
+        lose_hp(p, max(1, int(pct_hp(p) * get_type_multiplier("Rock", p["types"]) / 8)), log,
                 f"Pointed stones dug into {p['label']}!")
     if not is_grounded(p):
         return
     if s["spikes"] and not mg:
-        lose_hp(p, max(1, p["max_hp"] // {1: 8, 2: 6, 3: 4}[s["spikes"]]), log, f"{p['label']} was hurt by spikes!")
+        lose_hp(p, max(1, pct_hp(p) // {1: 8, 2: 6, 3: 4}[s["spikes"]]), log, f"{p['label']} was hurt by spikes!")
     if s["toxic-spikes"]:
         if "Poison" in p["types"]:
             s["toxic-spikes"] = 0
@@ -170,7 +171,7 @@ def contact_protection(att, dfn, move, log, field):
     elif prot == "burning-bulwark" and status_block_reason(att, "brn", field, dfn) is None:
         inflict_status(att, "brn", log, dfn)
     elif prot == "spiky-shield" and ab(att) != "magic-guard":
-        lose_hp(att, max(1, att["max_hp"] // 8), log, f"{att['label']} was hurt by Spiky Shield!")
+        lose_hp(att, max(1, pct_hp(att) // 8), log, f"{att['label']} was hurt by Spiky Shield!")
     elif prot == "obstruct":
         change_stages(dfn, att, [{"stat": "def", "change": -2}], log, field)
     elif prot == "silk-trap":
@@ -329,7 +330,7 @@ def can_act(att, move, log, field):
     if att.get("powder") and move_type_for(att, move, field) == "Fire":
         att["powder"] = False
         log.append(f"When the flame touched the powder on {who}, it exploded!")
-        lose_hp(att, max(1, att["max_hp"] // 4), log)
+        lose_hp(att, max(1, pct_hp(att) // 4), log)
         return False
     reason = move_blocker(att, move)
     if reason:

@@ -142,7 +142,7 @@ def end_of_turn(p, log, field):
     from pokebot.engine.core import ab, inflict_status, lose_hp, status_block_reason
     item, who = _it(p), p["label"]
     if item == "sticky-barb" and ab(p) != "magic-guard":
-        lose_hp(p, max(1, p["max_hp"] // 8), log, f"{who} was hurt by its Sticky Barb!")
+        lose_hp(p, max(1, (p.get("raid_base_hp") or p["max_hp"]) // 8), log, f"{who} was hurt by its Sticky Barb!")
     elif item in ("flame-orb", "toxic-orb") and not p["status"] and p["current_hp"] > 0:
         code = "brn" if item == "flame-orb" else "tox"
         if status_block_reason(p, code, field) is None:
@@ -244,7 +244,7 @@ def after_hit(att, dfn, move, log, field):
         _consume(dfn)
         ate_berry(dfn, item)
         if ab(att) != "magic-guard":
-            lose_hp(att, max(1, att["max_hp"] // (4 if ab(dfn) == "ripen" else 8)), log,
+            lose_hp(att, max(1, (att.get("raid_base_hp") or att["max_hp"]) // (4 if ab(dfn) == "ripen" else 8)), log,
                     f"{att['label']} was hurt by {dfn['label']}'s {item_name(item)}!")
 
 
