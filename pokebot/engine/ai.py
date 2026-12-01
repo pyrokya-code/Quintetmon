@@ -49,7 +49,7 @@ def describe_field(field):
         suppressed = " (suppressed)" if wx(field) is None else ""
         parts.append(f"{WEATHER_NAMES.get(field['weather'], field['weather'])} ({'primal' if field.get('primal') else field['weather_turns']}){suppressed}")
     if field.get("terrain"):
-        parts.append(f"{WEATHER_NAMES.get(field['terrain'], field['terrain'])} ({field['terrain_turns']})")
+        parts.append(f"{WEATHER_NAMES.get(field['terrain'], field['terrain'])} ({'permanent' if field.get('terrain_locked') else field['terrain_turns']})")
     if field.get("trick_room"):
         parts.append(f"Trick Room ({field['trick_room']})")
     if field.get("gravity"):
