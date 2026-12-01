@@ -22,7 +22,7 @@ from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_
 
 OWNED_COLS = ("id, user_id, pokemon_id, pokemon_name, level, moves, ivs, evs, friendship, exp, nature, shiny, "
               "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form, tera_type, battle_level, "
-              "fused_with, favorite, ball")
+              "fused_with, favorite, ball, extra_moves, skin, aura")
 
 
 NON_LEVEL_EVOLUTION_LEVEL = 30     # a Pokemon whose line has NO level-up evolution to leave by is treated as "leaves at 30"
@@ -351,6 +351,14 @@ async def pokemon_from_row(row):
         held_item=row.get("held_item"), evs=safe_json(row.get("evs")), tera_type=row.get("tera_type"))
     if poke:
         poke["ball"] = row.get("ball") or "poke-ball"     # the ball it was caught in (the Activity's send-out animation)
+        extra = safe_json(row.get("extra_moves"), []) or []   # battle pass Pokemon: moves it can always (re)learn
+        if extra:
+            poke["extra_moves"] = extra
+            poke["other_moves"] = list(poke.get("other_moves") or []) + [m for m in extra if m not in (poke.get("other_moves") or [])]
+        if row.get("skin"):                               # a cosmetic picture (battle pass), e.g. "messi"
+            poke["skin"] = row["skin"]
+        if row.get("aura"):                               # cosmetic particles around it in battle, e.g. "petals"
+            poke["aura"] = row["aura"]
 
     if poke and not row.get("tera_type") and row.get("user_id"):     # caught before Tera existed: keep the rolled type
         with db() as conn:

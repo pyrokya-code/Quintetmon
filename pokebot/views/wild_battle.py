@@ -585,6 +585,8 @@ class BattleView(LocalizedView):
         announce_faints(log, o)
         await self.grant_kill_rewards(log)
         await self.wild_drop(log)
+        from pokebot import battlepass
+        log.extend(battlepass.event(self.owner.id, "wild_win"))
         self.over = True
 
     async def wild_drop(self, log):
@@ -706,6 +708,8 @@ class BattleView(LocalizedView):
                 mark_caught(self.owner.id, o.get("id"), o.get("shiny"))              # the Pokedex: caught (kept after a release)
                 from pokebot.missions import record_catch
                 log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
+                from pokebot import battlepass
+                log.extend(battlepass.event(self.owner.id, "catch", types=o.get("base_types") or o.get("types") or ()))
                 await self.grant_kill_rewards(log, friendship=0)      # catching pays EXP, like defeating it
                 await self.wild_drop(log)                             # ...and may drop an item the same way
                 log.append("Choose whether to keep it.")

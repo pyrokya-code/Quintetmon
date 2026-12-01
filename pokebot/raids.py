@@ -582,6 +582,8 @@ async def throw(user_id, now=None, rng=random):
                              "(SELECT MAX(id) FROM pokedex WHERE user_id = ?)", (user_id, user_id))
         g.caught.setdefault(user_id, []).append(species_label(name))
         g.last_caught[user_id] = poke.get("db_id")         # the Activity shows its summary
+        from pokebot import battlepass
+        battlepass.event(user_id, "catch", types=poke.get("types") or ())
     return caught, species_label(name)
 
 
@@ -594,6 +596,11 @@ def advance(user_id):
         raise RaidError("Waiting for everyone to throw their raid ball (or the leader to go on).")
     if g.final:
         g.state = "done"
+        if not g.test:                                     # the battle pass: a raid cleared (helpers get nothing)
+            from pokebot import battlepass
+            for uid in g.members:
+                if uid not in g.helpers:
+                    battlepass.event(uid, "raid")
     else:
         g.floor += 1
         g.state = "ready"

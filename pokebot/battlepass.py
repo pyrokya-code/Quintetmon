@@ -1,0 +1,291 @@
+"""The battle pass: one free track for everyone, filled by the pass's own missions.
+
+A season runs between two dates (SEASONS). Each trainer gets PASS_DAILY missions a day and PASS_WEEKLY a week (days and
+weeks are Argentina's, like missions.py), picked from DAILY_POOL / WEEKLY_POOL. A finished daily mission gives DAILY_XP,
+a weekly one WEEKLY_XP; every LEVEL_XP of XP is a level (LEVELS of them). Each level has a reward (REWARDS) the trainer
+claims in the Activity's Pass tab. When the season ends whatever was not claimed is lost (the claims are per season).
+
+Progress comes from the game itself: battlepass.event(user_id, kind, ...) is called where things happen (a catch, a
+wild win, a raid cleared, the world boss beaten, a gym or Elite Four win, the daily reward claimed).
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+
+from pokebot.config import LOGGER
+from pokebot.database import db
+
+ARG = -3 * 3600                    # Argentina: UTC-3 all year
+
+# key, name, start and end (unix time; each starts and ends at 00:00 Argentina time)
+SEASONS = (
+    {"key": "testeo", "name": "Testeo", "start": 1796612400, "end": 1797822000},    # 2026-12-07 .. 2026-12-21
+)
+
+LEVELS = 30
+LEVEL_XP = 250
+DAILY_XP, WEEKLY_XP = 100, 400
+PASS_DAILY, PASS_WEEKLY = 3, 5
+
+TYPES = ("Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Ground", "Flying", "Psychic",
+         "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy")
+
+# kind -> goal. catch_type also picks a type.
+DAILY_POOL = {"catch": 8, "catch_type": 3, "wild_win": 10, "raid": 1, "boss": 1, "daily": 1}
+WEEKLY_POOL = {"catch": 40, "catch_type": 15, "wild_win": 60, "raid": 5, "boss": 3, "trainer_win": 2}
+
+MISSION_TEXT = {
+    "catch": "Catch {goal} Pokemon",
+    "catch_type": "Catch {goal} {arg}-type Pokemon",
+    "wild_win": "Defeat {goal} wild Pokemon",
+    "raid": "Clear {goal} raid(s)",
+    "boss": "Beat the world boss {goal} time(s)",
+    "daily": "Claim the daily reward",
+    "trainer_win": "Win {goal} battle(s) against Gym Leaders or the Elite Four",
+}
+
+# Level -> reward. kinds: spin (the daily roulette), vote_spin (the vote's), tera (random Tera Shards),
+# item (slug), aura (particles), pokemon (PASS_POKEMON key)
+REWARDS = {
+    1: ("spin", 1), 2: ("tera", 1), 3: ("spin", 1), 4: ("tera", 1), 5: ("aura", "petals"),
+    6: ("spin", 1), 7: ("tera", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
+    11: ("tera", 1), 12: ("item", "ability-capsule"), 13: ("spin", 1), 14: ("tera", 1), 15: ("aura", "sparks"),
+    16: ("spin", 1), 17: ("item", "silver-bottle-cap"), 18: ("item", "ability-capsule"), 19: ("spin", 1),
+    20: ("pokemon", "cinderace-messi"), 21: ("tera", 1), 22: ("item", "gold-bottle-cap"), 23: ("spin", 1),
+    24: ("item", "ability-capsule"), 25: ("aura", "dark"), 26: ("item", "silver-bottle-cap"), 27: ("spin", 2),
+    28: ("item", "ability-patch"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
+}
+
+AURAS = {"petals": "Petal aura", "sparks": "Spark aura", "dark": "Dark aura"}
+
+# The season's Pokemon: real species with an extra move they keep for good (extra_moves) and/or a skin
+PASS_POKEMON = {
+    "primarina": dict(species="primarina", level=50, ability="Liquid Voice",
+                      moves=["boomburst", "moonblast", "ice-beam", "calm-mind"], extra_moves=["boomburst"],
+                      label="Primarina (Liquid Voice + Boomburst)"),
+    "cinderace-messi": dict(species="cinderace", level=50, ability="Libero",
+                            moves=["pyro-ball", "high-jump-kick", "u-turn", "sucker-punch"], skin="messi",
+                            label="Cinderace Messi"),
+    "corviknight-gaucho": dict(species="corviknight", level=50, ability="Mirror Armor",
+                               moves=["brave-bird", "body-press", "roost", "parting-shot"], extra_moves=["parting-shot"],
+                               skin="gaucho", label="Corviknight Gaucho (Parting Shot)"),
+}
+
+
+# ---- the season -------------------------------------------------------------------------------------------------------
+def season_at(now=None):
+    """The season running now, or None."""
+    now = time.time() if now is None else now
+    return next((s for s in SEASONS if s["start"] <= now < s["end"]), None)
+
+
+def next_season(now=None):
+    now = time.time() if now is None else now
+    return min((s for s in SEASONS if s["start"] > now), key=lambda s: s["start"], default=None)
+
+
+def level_of(xp):
+    return min(LEVELS, xp // LEVEL_XP)
+
+
+def progress(user_id, season_key):
+    with db() as conn:
+        row = conn.execute("SELECT xp, claimed FROM pass_progress WHERE user_id = ? AND season = ?",
+                           (user_id, season_key)).fetchone()
+    return (row["xp"], set(json.loads(row["claimed"] or "[]"))) if row else (0, set())
+
+
+def add_xp(user_id, season_key, xp):
+    with db() as conn:
+        conn.execute("INSERT INTO pass_progress (user_id, season, xp) VALUES (?, ?, ?) "
+                     "ON CONFLICT(user_id, season) DO UPDATE SET xp = xp + excluded.xp", (user_id, season_key, xp))
+
+
+# ---- missions -------------------------------------------------------------------------------------------------------
+def _periods(now):
+    from pokebot.missions import day_key, week_key
+    return f"pd:{day_key(now)}", f"pw:{week_key(now)}"
+
+
+def _pick(user_id, period, pool, count, rng):
+    kinds = rng.sample(sorted(pool), count)
+    with db() as conn:
+        for slot, kind in enumerate(kinds):
+            arg = rng.choice(TYPES) if kind == "catch_type" else None
+            conn.execute("INSERT OR IGNORE INTO pass_missions (user_id, period, slot, kind, arg, goal) VALUES (?, ?, ?, ?, ?, ?)",
+                         (user_id, period, slot, kind, arg, pool[kind]))
+
+
+def missions(user_id, now=None, rng=random):
+    """(daily rows, weekly rows) of the trainer's pass missions, picked the first time they are asked for. Empty while
+    no season is running."""
+    now = time.time() if now is None else now
+    if not season_at(now):
+        return [], []
+    day, week = _periods(now)
+    out = []
+    for period, pool, count in ((day, DAILY_POOL, PASS_DAILY), (week, WEEKLY_POOL, PASS_WEEKLY)):
+        with db() as conn:
+            rows = conn.execute("SELECT * FROM pass_missions WHERE user_id = ? AND period = ? ORDER BY slot",
+                                (user_id, period)).fetchall()
+        if not rows:
+            _pick(user_id, period, pool, count, rng)
+            with db() as conn:
+                rows = conn.execute("SELECT * FROM pass_missions WHERE user_id = ? AND period = ? ORDER BY slot",
+                                    (user_id, period)).fetchall()
+        out.append([dict(r) for r in rows])
+    return out[0], out[1]
+
+
+def mission_text(row):
+    return MISSION_TEXT[row["kind"]].format(goal=row["goal"], arg=row["arg"] or "")
+
+
+def event(user_id, kind, amount=1, types=(), now=None):
+    """Something happened in the game: moves the matching pass missions on. Returns the lines to show (a finished
+    mission and the XP it gave). Never raises: a pass problem must not break a battle."""
+    try:
+        return _event(user_id, kind, amount, tuple(types or ()), now)
+    except Exception as e:
+        LOGGER.warning("battle pass event %s for %s: %s", kind, user_id, e)
+        return []
+
+
+def _event(user_id, kind, amount, types, now):
+    now = time.time() if now is None else now
+    season = season_at(now)
+    if not season:
+        return []
+    daily, weekly = missions(user_id, now)
+    lines = []
+    for row, xp in [(r, DAILY_XP) for r in daily] + [(r, WEEKLY_XP) for r in weekly]:
+        if row["done"]:
+            continue
+        hit = row["kind"] == kind or (row["kind"] == "catch_type" and kind == "catch" and row["arg"] in types)
+        if not hit:
+            continue
+        new = min(row["goal"], row["progress"] + amount)
+        done = int(new >= row["goal"])
+        with db() as conn:
+            changed = conn.execute("UPDATE pass_missions SET progress = ?, done = ? WHERE user_id = ? AND period = ? "
+                                   "AND slot = ? AND done = 0", (new, done, user_id, row["period"], row["slot"])).rowcount
+        if changed and done:
+            add_xp(user_id, season["key"], xp)
+            lines.append(f"Battle pass mission done: {mission_text(row)} (+{xp} XP)")
+    return lines
+
+
+# ---- rewards --------------------------------------------------------------------------------------------------------
+def reward_text(level):
+    kind, arg = REWARDS[level]
+    from pokebot.items import item_name
+    return {"spin": lambda: f"{arg} spin(s) of the daily roulette", "vote_spin": lambda: f"{arg} spin(s) of the vote roulette",
+            "tera": lambda: f"{arg} random Tera Shard(s)", "item": lambda: item_name(arg),
+            "aura": lambda: AURAS[arg], "pokemon": lambda: PASS_POKEMON[arg]["label"]}[kind]()
+
+
+async def claim(user_id, level, now=None, rng=random):
+    """Claims a reached level's reward. Returns (ok, lines, item slugs won - for the roulette)."""
+    now = time.time() if now is None else now
+    season = season_at(now)
+    if not season:
+        return False, ["No battle pass season is running."], []
+    if level not in REWARDS:
+        return False, ["That level doesn't exist."], []
+    xp, claimed = progress(user_id, season["key"])
+    if level_of(xp) < level:
+        return False, ["You haven't reached that level yet."], []
+    if level in claimed:
+        return False, ["You already claimed that reward."], []
+    with db() as conn:                       # mark it first: a double click can't claim it twice
+        row = conn.execute("SELECT claimed FROM pass_progress WHERE user_id = ? AND season = ?", (user_id, season["key"])).fetchone()
+        now_claimed = set(json.loads(row["claimed"] or "[]"))
+        if level in now_claimed:
+            return False, ["You already claimed that reward."], []
+        conn.execute("UPDATE pass_progress SET claimed = ? WHERE user_id = ? AND season = ?",
+                     (json.dumps(sorted(now_claimed | {level})), user_id, season["key"]))
+    try:
+        lines, won = await _give(user_id, level, rng)
+    except Exception:
+        with db() as conn:                   # it failed: the level can be claimed again
+            conn.execute("UPDATE pass_progress SET claimed = ? WHERE user_id = ? AND season = ?",
+                         (json.dumps(sorted(now_claimed)), user_id, season["key"]))
+        raise
+    return True, lines, won
+
+
+async def _give(user_id, level, rng):
+    from pokebot.items import ITEMS, add_item, item_name
+    kind, arg = REWARDS[level]
+    won = []
+    if kind in ("spin", "vote_spin", "tera", "item"):
+        if kind == "spin":
+            from pokebot.cmds.daily import daily_spin
+            won = [daily_spin(rng) for _ in range(arg)]
+        elif kind == "vote_spin":
+            from pokebot.cmds.vote import spin
+            won = [spin(rng) for _ in range(arg)]
+        elif kind == "tera":
+            shards = sorted(s for s, m in ITEMS.items() if m.get("kind") == "tera-shard")
+            won = [rng.choice(shards) for _ in range(arg)]
+        else:
+            won = [arg]
+        with db() as conn:
+            for slug in won:
+                add_item(conn, user_id, slug, 1)
+        return [f"Level {level}: " + ", ".join(f"**{item_name(s)}**" for s in won) + "!"], won
+    if kind == "aura":
+        with db() as conn:
+            conn.execute("INSERT OR IGNORE INTO cosmetics (user_id, key) VALUES (?, ?)", (user_id, f"aura:{arg}"))
+        return [f"Level {level}: **{AURAS[arg]}**! Put it on a Pokemon from its page."], []
+    spec = PASS_POKEMON[arg]
+    from pokebot.custom.tools import give_pokemon
+    poke, slot, box = await give_pokemon(user_id, spec["species"], level=spec["level"], moves=spec["moves"],
+                                         ability=spec["ability"])
+    with db() as conn:
+        conn.execute("UPDATE pokedex SET extra_moves = ?, skin = ? WHERE user_id = ? AND id = ?",
+                     (json.dumps(spec.get("extra_moves") or []) if spec.get("extra_moves") else None, spec.get("skin"),
+                      user_id, poke["db_id"]))
+        if spec.get("skin"):
+            conn.execute("INSERT OR IGNORE INTO cosmetics (user_id, key) VALUES (?, ?)", (user_id, f"skin:{spec['skin']}"))
+    where = "your party" if slot else "your box"
+    return [f"Level {level}: **{spec['label']}** joined {where}!"], []
+
+
+# ---- cosmetics ------------------------------------------------------------------------------------------------------
+def owned_cosmetics(user_id):
+    with db() as conn:
+        return {r["key"] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ?", (user_id,))}
+
+
+def set_aura(user_id, pokemon_id, aura):
+    """Puts an owned aura on one of the trainer's Pokemon (None takes it off). Returns an error text or None."""
+    if aura is not None and f"aura:{aura}" not in owned_cosmetics(user_id):
+        return "You don't have that aura."
+    with db() as conn:
+        n = conn.execute("UPDATE pokedex SET aura = ? WHERE user_id = ? AND id = ?", (aura, user_id, pokemon_id)).rowcount
+    return None if n else "That Pokemon isn't yours."
+
+
+# ---- what the Pass tab shows ----------------------------------------------------------------------------------------
+def status(user_id, now=None):
+    now = time.time() if now is None else now
+    season = season_at(now)
+    if not season:
+        nxt = next_season(now)
+        return {"active": False, "next": {"name": nxt["name"], "start": nxt["start"]} if nxt else None}
+    from pokebot.missions import next_day, next_draw
+    xp, claimed = progress(user_id, season["key"])
+    daily, weekly = missions(user_id, now)
+    mission = lambda r, x: {"text": mission_text(r), "kind": r["kind"], "arg": r["arg"], "goal": r["goal"],
+                            "progress": r["progress"], "done": bool(r["done"]), "xp": x}
+    return {"active": True, "season": {"key": season["key"], "name": season["name"], "end": season["end"]},
+            "xp": xp, "level": level_of(xp), "level_xp": LEVEL_XP, "levels": LEVELS,
+            "daily": [mission(r, DAILY_XP) for r in daily], "weekly": [mission(r, WEEKLY_XP) for r in weekly],
+            "daily_ends": next_day(now), "weekly_ends": next_draw(now),
+            "rewards": [{"level": lv, "kind": REWARDS[lv][0], "arg": REWARDS[lv][1], "text": reward_text(lv),
+                         "claimed": lv in claimed, "ready": level_of(xp) >= lv and lv not in claimed}
+                        for lv in range(1, LEVELS + 1)]}

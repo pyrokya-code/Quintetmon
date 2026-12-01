@@ -57,6 +57,9 @@ POKEDEX_SCHEMA = """
         is_hidden_ability INTEGER DEFAULT 0,
         favorite INTEGER DEFAULT 0,
         ball TEXT,
+        extra_moves TEXT,
+        skin TEXT,
+        aura TEXT,
         gender TEXT DEFAULT '-',
         held_item TEXT,
         capture_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -172,12 +175,20 @@ OTHER_SCHEMAS = (
     "CREATE TABLE IF NOT EXISTS saved_teams (user_id INTEGER NOT NULL, name TEXT NOT NULL, ids TEXT NOT NULL, PRIMARY KEY (user_id, name))",
     # the Discord servers each trainer opened the Activity in (friends.py: suggestions of people you share a server with)
     "CREATE TABLE IF NOT EXISTS player_guilds (user_id INTEGER NOT NULL, guild_id INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (user_id, guild_id))",
+    # the battle pass (battlepass.py): each season's XP and claimed levels, its missions, and the cosmetics earned
+    """CREATE TABLE IF NOT EXISTS pass_progress (user_id INTEGER NOT NULL, season TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
+        claimed TEXT NOT NULL DEFAULT '[]', PRIMARY KEY (user_id, season))""",
+    """CREATE TABLE IF NOT EXISTS pass_missions (user_id INTEGER NOT NULL, period TEXT NOT NULL, slot INTEGER NOT NULL,
+        kind TEXT NOT NULL, arg TEXT, goal INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, period, slot))""",
+    "CREATE TABLE IF NOT EXISTS cosmetics (user_id INTEGER NOT NULL, key TEXT NOT NULL, PRIMARY KEY (user_id, key))",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
-    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT"},
+    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT",
+                "extra_moves": "TEXT", "skin": "TEXT", "aura": "TEXT"},
     "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0"},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "daily_claims": {"streak": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
