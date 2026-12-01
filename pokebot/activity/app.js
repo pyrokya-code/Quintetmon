@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", spriteStyle: "Sprites", spritesDefault: "Animados (por defecto)", spritesGen5: "Gen 5 de Showdown", spritesSaved: "Sprites cambiados.", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", spriteStyle: "Sprites", spritesDefault: "Animados (por defecto)", spritesGen5: "Gen 5 de Showdown", spritesSaved: "Sprites cambiados.", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", spriteStyle: "Sprites", spritesDefault: "Animated (default)", spritesGen5: "Showdown's Gen 5", spritesSaved: "Sprites changed.", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", spriteStyle: "Sprites", spritesDefault: "Animated (default)", spritesGen5: "Showdown's Gen 5", spritesSaved: "Sprites changed.", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -305,7 +305,9 @@ function bindMons(root) {
 async function showProfile() {
   const me = state.me;
   $("#view").innerHTML = `
-    <div class="card"><div style="font-size:20px;font-weight:700">${esc(me.name)}</div></div>
+    <div class="card row" style="gap:12px;align-items:center">
+      <button class="avatar-btn" id="pick-avatar" title="${t("avatarPick")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span>👤</span>`}</button>
+      <div><div style="font-size:20px;font-weight:700">${esc(me.name)}</div><div class="muted" style="font-size:12px">${t("avatarHint")}</div></div></div>
     <div class="grid two" style="margin-top:10px">
       <div class="card"><div class="m">${t("settings")}</div>
         <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
@@ -323,6 +325,34 @@ async function showProfile() {
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
   document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => act("alerts", { kind: box.dataset.alert, on: box.checked })));
+  $("#pick-avatar").onclick = async () => {
+    if (!state.trainers) state.trainers = (await api("/api/trainers")).trainers;
+    // ~1500 of Showdown's trainers: the well-known ones first, a search box, and more as you go
+    openSheet(`<h2 style="margin-top:0">${t("avatarPick")}</h2>
+      <div class="toolbar" style="margin:0 0 8px"><input id="av-q" placeholder="${t("avatarSearch")}" style="flex:1"></div>
+      <div class="muted" style="font-size:12px;margin-bottom:6px" id="av-n"></div>
+      <div class="avatar-grid" id="av-grid"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn" id="av-more">${t("avatarMore")}</button></div>`);
+    let shown = 0, list = state.trainers;
+    const draw = (reset) => {
+      if (reset) { shown = 0; $("#av-grid").innerHTML = `<button class="avatar-opt" data-av=""><span>✕</span></button>`; }
+      const next = list.slice(shown, shown + 60);
+      $("#av-grid").insertAdjacentHTML("beforeend", next.map((a) => `<button class="avatar-opt ${a === me.avatar ? "on" : ""}" data-av="${a}" title="${a}">
+        <img src="/api/trainer/${a}.png" alt="" loading="lazy"></button>`).join(""));
+      shown += next.length;
+      $("#av-n").textContent = `${list.length} ${t("avatarCount")}`;
+      $("#av-more").style.display = shown < list.length ? "" : "none";
+      $("#sheet-card").querySelectorAll("[data-av]").forEach((b) => (b.onclick = async () => {
+        await api("/api/settings/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: b.dataset.av }) });
+        state.me = await api("/api/me"); closeSheet(); showProfile();
+      }));
+    };
+    draw(true);
+    $("#av-more").onclick = () => draw(false);
+    $("#av-q").oninput = () => { clearTimeout(state.avT); state.avT = setTimeout(() => {
+      const q = $("#av-q").value.trim().toLowerCase().replace(/\s+/g, "-");
+      list = q ? state.trainers.filter((a) => a.includes(q)) : state.trainers; draw(true); }, 200); };
+  };
   $("#set-sprites").onchange = async () => {
     await api("/api/settings/sprites", { method: "POST", headers: { "Content-Type": "application/json" },
                                          body: JSON.stringify({ style: $("#set-sprites").value }) });
@@ -1659,7 +1689,7 @@ function renderFriends() {
   };
   el.innerHTML = `${incoming.length ? `<div class="dim" style="font-size:13px">${t("frIncoming")}</div>${incoming.map((f) => `<div class="vs-player"><b>${esc(f.name)}</b>
         <span class="row"><button class="btn small primary" data-facc="${f.id}">${t("frAccept")}</button><button class="btn small" data-fdec="${f.id}">${t("frDecline")}</button></span></div>`).join("")}` : ""}
-    ${friends.length ? friends.map((f) => `<div class="vs-player"><span><b>${esc(f.name)}</b> ${friendStatus(f)}</span>
+    ${friends.length ? friends.map((f) => `<div class="vs-player"><span>${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b> ${friendStatus(f)}</span>
         <span class="row"><button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
         <button class="btn small" data-ftr="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsTrade")}</button>
         <button class="btn small" data-fgift="${f.id}" data-fname="${esc(f.name)}">🎁 ${t("frGift")}</button>
@@ -1967,6 +1997,7 @@ function sceneHtml(s) {
       `<img class="doll" src="/api/play/art/sub-${side === "me" ? "back" : "front"}.png" alt=""></div>` : "";
   return `<div class="bscene${s.weather ? " w-" + s.weather : ""}" style="background-image:url('${s.background}')">
     <div class="fxl under"></div>
+    ${(s.trainers || {}).foe ? `<img class="btrainer foe" src="${s.trainers.foe}" alt="">` : ""}${(s.trainers || {}).me ? `<img class="btrainer me" src="${s.trainers.me}" alt="">` : ""}
     ${spr(s.foe, "foe")}${spr(s.me, "me")}
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
@@ -2112,7 +2143,20 @@ function playScene(root, msg) {
   // the ball thrown this turn, if any: caught (stays shut, the Pokemon inside) or not (gone, the Pokemon back out)
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");
   let ball = null;
-  const ballEl = () => { if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); } return ball; };
+  const ballEl = (src) => {
+    if (!ball) { ball = document.createElement("div"); ball.className = "pball"; sceneEl.appendChild(ball); }
+    if (src) { ball.style.backgroundImage = `url("${src}")`; ball.dataset.img = "1"; }   // that ball's own picture
+    return ball;
+  };
+  const klass = (b) => `pball${b.dataset.img ? " img" : ""}`;
+  // a Pokemon sent out: its own ball (the one it was caught in) pops open where it stands
+  const popBall = (side, src) => {
+    if (!src) return;
+    const b = document.createElement("div");
+    b.className = `pball img pop ${side}`; b.style.backgroundImage = `url("${src}")`;
+    sceneEl.appendChild(b);
+    later(() => b.remove(), 650);
+  };
   const ANIMS = ["crit", "miss-me", "miss-foe", "nope", "shield", "mega", "leave", "hit", "hurt", "heal", "statup", "statdown", "statusfx", "buff", "lunge-me", "lunge-foe", "wobble", "burst", "throw"];
   // one mini animation at a time on a sprite: the previous one's class goes first (a rise after a drop stays blue)
   const restart = (el, cls) => { if (!el) return; el.classList.remove(...ANIMS); void el.offsetWidth; el.classList.add(cls); };
@@ -2167,7 +2211,8 @@ function playScene(root, msg) {
         if (el && !el.classList.contains("faint") && !el.classList.contains("absorbed")) {
           restart(el, "leave"); sfx.play("click"); swap = LEAVE_MS;   // still standing (Roar, Dragon Tail, U-turn...)
         }
-        later(() => { if (el) el.classList.remove("leave"); show(side, incoming, true); sfx.play("open"); }, swap);
+        later(() => popBall(side, incoming.ball), swap);
+        later(() => { if (el) el.classList.remove("leave"); show(side, incoming, true); sfx.play("open"); }, swap + 250);
       }
     }
     if (st.kind === "form" && st.target && st.mon) {       // Mega Evolution: a flash of light, then the new form
@@ -2200,7 +2245,7 @@ function playScene(root, msg) {
     if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }
     if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }
     if (st.kind === "throw") {                         // the ball flies in, opens, and the Pokemon is drawn inside
-      const b = ballEl(); b.className = "pball"; restart(b, "throw"); sfx.play("throw");
+      const b = ballEl(st.ball); b.className = klass(b); restart(b, "throw"); sfx.play("throw");
       later(() => { sfx.play("open"); const f = spr("foe"); if (f) f.classList.add("absorbed"); }, 620);
       wait = 1300;
     }
@@ -2212,7 +2257,7 @@ function playScene(root, msg) {
     if (st.kind === "critical") {                    // a critical capture: the ball flares gold before its single shake
       const b = ballEl(); restart(b, "crit"); sfx.play("critical"); wait = 1300;
     }
-    if (st.kind === "caught") { if (ball) ball.className = "pball locked"; sfx.play("click"); sfx.play("caught"); wait = 1800; }
+    if (st.kind === "caught") { if (ball) ball.className = `${klass(ball)} locked`; sfx.play("click"); sfx.play("caught"); wait = 1800; }
     if (st.kind === "free") {                          // the ball bursts open and the Pokemon is back
       if (ball) restart(ball, "burst"); sfx.play("burst");
       const f = spr("foe"); if (f) { f.classList.remove("absorbed"); restart(f, "enter"); }

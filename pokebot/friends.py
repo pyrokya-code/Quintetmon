@@ -138,7 +138,9 @@ def overview(user_id, now=None):
         if r["status"] != "friends":
             continue
         d = doing(r["id"], now)
-        friends.append({"id": str(r["id"]), "name": r["name"], "doing": d, "seen": LAST_SEEN.get(r["id"])})
+        from pokebot.activity_api import avatar_of
+        friends.append({"id": str(r["id"]), "name": r["name"], "doing": d, "seen": LAST_SEEN.get(r["id"]),
+                        "avatar": avatar_of(r["id"])})
     friends.sort(key=lambda f: (ORDER[f["doing"]], -(f["seen"] or 0), f["name"].lower()))
     return {"friends": friends,
             "incoming": [{"id": str(r["id"]), "name": r["name"]} for r in incoming],

@@ -49,11 +49,12 @@ def add_pokemon(conn, user_id, poke, original_ability=None):
     box_slot = None if slot else first_free_box_slot(conn, user_id)
     conn.execute(
         "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
          json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
          poke["nature"], 70, slot, box_slot, int(poke["shiny"]),
-         original_ability or poke["ability"], int(poke["is_hidden_ability"]), poke["gender"], poke.get("tera_type")))
+         original_ability or poke["ability"], int(poke["is_hidden_ability"]), poke["gender"], poke.get("tera_type"),
+         poke.get("caught_ball")))                       # the ball it was caught in (its send-out animation)
     return new_id, slot, box_slot
 
 

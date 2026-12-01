@@ -22,7 +22,7 @@ from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_
 
 OWNED_COLS = ("id, user_id, pokemon_id, pokemon_name, level, moves, ivs, evs, friendship, exp, nature, shiny, "
               "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form, tera_type, battle_level, "
-              "fused_with, favorite")
+              "fused_with, favorite, ball")
 
 
 NON_LEVEL_EVOLUTION_LEVEL = 30     # a Pokemon whose line has NO level-up evolution to leave by is treated as "leaves at 30"
@@ -349,6 +349,8 @@ async def pokemon_from_row(row):
         moves=safe_json(row["moves"], []), db_id=row["id"],
         ability=row["ability"] or None, is_hidden_ability=row["is_hidden_ability"], gender=row["gender"] or None,
         held_item=row.get("held_item"), evs=safe_json(row.get("evs")), tera_type=row.get("tera_type"))
+    if poke:
+        poke["ball"] = row.get("ball") or "poke-ball"     # the ball it was caught in (the Activity's send-out animation)
 
     if poke and not row.get("tera_type") and row.get("user_id"):     # caught before Tera existed: keep the rolled type
         with db() as conn:

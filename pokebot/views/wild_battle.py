@@ -710,6 +710,7 @@ class BattleView(LocalizedView):
                 await self.wild_drop(log)                             # ...and may drop an item the same way
                 log.append("Choose whether to keep it.")
                 caught_pokemon = o
+                o["caught_ball"] = ball_slug             # remembered: it comes out of this ball from now on
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")

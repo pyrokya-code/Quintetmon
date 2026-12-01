@@ -288,4 +288,17 @@ assert [_sid(a, b) for a, b in (("mr-mime", "mr-mime"), ("charizard", "charizard
         ("ogerpon", "ogerpon-wellspring-mask"), ("greninja", "greninja-ash"))] == \
     ["mrmime", "charizard-megax", "necrozma-duskmane", "landorus", "meowstic-f", "pikachu-kalos", "ogerpon-wellspring", "greninja-ash"]
 assert _SP.search("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/back/shiny/25.gif").groups() == ("back/", "shiny/", "25")
+# balls: a throw line carries that ball's picture; a caught Pokemon remembers its ball (its send-out animation)
+from pokebot.activity_scene import THROW as _TH, ball_sprite as _bs
+assert _TH.search("Ash threw a Great Ball!").group("ball") == "Great Ball"
+assert _bs("Great Ball").endswith("/sprites/items/great-ball.png") and _bs("Poke Ball").endswith("/items/poke-ball.png")
+from pokebot.ownership import add_pokemon as _addp
+from pokebot.builder import pokemon_from_row as _pfr, OWNED_COLS as _OC
+_bp = asyncio.new_event_loop().run_until_complete(build_pokemon("pikachu", level=5)); _bp["caught_ball"] = "quick-ball"
+with _db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins, next_poke_id) VALUES (611, 'Brock', 0, 1)")
+    c.execute("DELETE FROM pokedex WHERE user_id = 611")
+    _nid, _, _ = _addp(c, 611, _bp)
+    _row = c.execute(f"SELECT {_OC} FROM pokedex WHERE user_id = 611 AND id = ?", (_nid,)).fetchone()
+assert _row["ball"] == "quick-ball" and asyncio.new_event_loop().run_until_complete(_pfr(_row))["ball"] == "quick-ball"
 print("SESSION BUG TESTS PASSED")
