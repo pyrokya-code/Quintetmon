@@ -2065,6 +2065,20 @@ function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
 
 // A shiny's sparkles (like the games) when it comes out: once per Pokemon per battle, not on every redraw
 const SHINY_SEEN = new Set();
+// ---- cries (Showdown's): when a Pokemon appears or is sent out, and lower and slower when it faints, as in the games ----
+const CRY_SEEN = new Set();
+function playCry(m, faint = false) {
+  if (!m || !m.cry || !sfx.on) return;
+  const go = (src, fallback) => {
+    const a = new Audio(src);
+    a.volume = 0.55;
+    if (faint) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = 0.75; }
+    a.onerror = () => { if (fallback) go(fallback, null); };           // a form Showdown has no cry for: its species' one
+    a.play().catch(() => {});
+  };
+  go(m.cry, m.cry_base && m.cry_base !== m.cry ? m.cry_base : null);
+}
+
 function shinySparkle(sceneEl, side, msgId, name, force) {
   const key = `${msgId}:${side}:${name}`;
   if (!force && SHINY_SEEN.has(key)) return;
@@ -2085,6 +2099,12 @@ function shinySparkle(sceneEl, side, msgId, name, force) {
 function playScene(root, msg) {
   const s = msg.scene;
   const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
+  if (sceneEl && s) ["foe", "me"].forEach((side, k) => {          // already out when the battle shows up (a wild one appearing): its cry, once
+    const m = s[side], key = `${msg.id}:${side}:${m && m.name}`;
+    if (!m || m.fainted || CRY_SEEN.has(key) || (s.anim && s.anim.steps && s.anim.steps.some((st) => st.target === side && st.kind === "switch"))) return;
+    CRY_SEEN.add(key);
+    setTimeout(() => playCry(m), 250 + k * 700);
+  });
   if (sceneEl && s) ["me", "foe"].forEach((side) => {            // a shiny already out (a wild one at the start)
     if (s[side] && s[side].shiny && !(s.anim && s.anim.steps && s.anim.steps.some((st) => st.target === side && st.kind === "switch")))
       setTimeout(() => shinySparkle(sceneEl, side, msg.id, s[side].name), 350);
@@ -2126,6 +2146,7 @@ function playScene(root, msg) {
     if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
                           el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
     if (entering && m.shiny) later(() => shinySparkle(sceneEl, side, msg.id, m.name, true), 300);   // sent in: sparkles
+    if (entering) { CRY_SEEN.add(`${msg.id}:${side}:${m.name}`); later(() => playCry(m), 150); }      // and its cry
   };
   ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
   ["me", "foe"].forEach((side) => {                         // hazards / screens / Substitute as the turn began
@@ -2262,7 +2283,7 @@ function playScene(root, msg) {
     if (st.sub) Object.entries(st.sub).forEach(([side, on]) => { setSub(sceneEl, side, on, true); sfx.play(on ? "subon" : "suboff"); });
     if (st.kind === "stat" && st.dir) { pulse(tgt, st.dir === "up" ? "statup" : "statdown"); sfx.play(st.dir === "up" ? "statup" : "statdown"); }
     if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }
-    if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); }
+    if (st.kind === "faint" && tgt) { tgt.classList.add("faint"); sfx.play("faint"); playCry(cur[st.target], true); }   // its cry, low
     if (st.kind === "throw") {                         // the ball flies in, opens, and the Pokemon is drawn inside
       const b = ballEl(st.ball); b.className = klass(b); restart(b, "throw"); sfx.play("throw");
       later(() => { sfx.play("open"); const f = spr("foe"); if (f) f.classList.add("absorbed"); }, 620);
