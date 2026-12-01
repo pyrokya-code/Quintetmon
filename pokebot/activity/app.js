@@ -21,7 +21,7 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 const TEXT = {
   es: {
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
-    raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada 3 horas.",
+    raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada {h} horas.",
     rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdClosesIn: "¡Raid abierta! Cierra en",
     rdClosed: "La raid está cerrada. Cada raid se puede empezar hasta 10 minutos antes de la siguiente: volvé cuando el contador llegue a cero (los grupos que ya empezaron pueden terminarla).", rdNow: "Raid actual", rdLooking: "jugadores buscando raid ahora",
     rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
@@ -64,6 +64,7 @@ const TEXT = {
     assistant: "Ayuda", asHello: "¡Hola! Soy el asistente de Quintetmon. Preguntame cómo funciona cualquier cosa del bot: capturas, raids, el pase, objetos, movimientos…",
     asPlaceholder: "Escribí tu pregunta…", asSend: "Enviar", asReset: "Nueva charla", asLeft: "preguntas hoy", asThinking: "Pensando…",
     asOff: "El asistente no está disponible por ahora.", asNote: "Es una IA: puede equivocarse. Solo conoce el juego y tus propios datos.",
+    resetIn: "Punto cero en", resetWhat: "· Ese momento se reinicia todo el progreso de todos (quedan amigos y ajustes).",
     pass: "Pase", passLevel: "Nivel", passSeason: "Temporada", passEnds: "Termina", passDaily: "Misiones diarias del pase",
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
@@ -123,18 +124,18 @@ const TEXT = {
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
-    legendaryDesc: "Uno distinto cada 3 horas, una sola pelea.",
+    legendaryDesc: "Uno distinto cada {h} horas, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
-    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada 3 horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
+    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
-    raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every 3 hours.",
+    raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every {h} hours.",
     rdNext: "New raid", rdNextIn: "Next raid in", rdClosesIn: "Raid open! Closes in",
     rdClosed: "The raid is closed. Each raid can be started until 10 minutes before the next one: come back when the countdown hits zero (groups already fighting can finish it).", rdNow: "Current raid", rdLooking: "players looking for a raid now",
     rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
@@ -177,6 +178,7 @@ const TEXT = {
     assistant: "Help", asHello: "Hi! I'm Quintetmon's assistant. Ask me how anything in the bot works: catching, raids, the pass, items, moves…",
     asPlaceholder: "Type your question…", asSend: "Send", asReset: "New chat", asLeft: "questions today", asThinking: "Thinking…",
     asOff: "The assistant isn't available right now.", asNote: "It's an AI: it can make mistakes. It only knows the game and your own data.",
+    resetIn: "Point zero in", resetWhat: "· At that moment everyone's progress is reset (friends and settings stay).",
     pass: "Pass", passLevel: "Level", passSeason: "Season", passEnds: "Ends", passDaily: "Daily pass missions",
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
@@ -236,13 +238,13 @@ const TEXT = {
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
-    legendaryDesc: "A different one every 3 hours, one fight.",
+    legendaryDesc: "A different one every {h} hours, one fight.",
     boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
-    alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every 3 hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
+    alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
   },
 };
@@ -250,7 +252,10 @@ const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-def
 
 const state = { session: null, sdk: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1 };
 const $ = (sel) => document.querySelector(sel);
-const t = (key) => (TEXT[state.lang] || TEXT.es)[key] || key;
+const t = (key) => {                                       // "{h}": the legendary / raid window (3 h, 12 h after point zero)
+  const v = (TEXT[state.lang] || TEXT.es)[key] || key;
+  return typeof v === "string" ? v.replace("{h}", (state.me && state.me.window_hours) || 3) : v;
+};
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 async function api(path, options = {}) {
@@ -2815,6 +2820,22 @@ const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: sho
 const TAB_ORDER = ["player", "fight", "raid", "missions", "pass", "shop", "versus", "friends", "dex", "info", "assistant", "dev"];
 const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
+
+// the countdown to point zero (the bot's official start: everything is reset then)
+function resetBanner() {
+  let el = $("#reset-banner");
+  const at = state.me && state.me.reset_at;
+  if (!at || at <= Date.now() / 1000) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement("div"); el.id = "reset-banner";
+    const tabs = $("#tabs"); tabs.parentNode.insertBefore(el, tabs);
+  }
+  const left = Math.max(0, at - Date.now() / 1000), d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
+    m = Math.floor(left % 3600 / 60), s = Math.floor(left % 60);
+  el.innerHTML = `⏳ ${t("resetIn")} <b>${d ? `${d}d ` : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}</b>
+    <span class="dim">${t("resetWhat")}</span>`;
+}
+setInterval(resetBanner, 1000);
 
 function renderTabs() {
   const current = groupOf(state.tab) || state.tab;

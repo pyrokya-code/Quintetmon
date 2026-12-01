@@ -682,3 +682,6 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .as-msg.pending { opacity: .6; font-style: italic; }
 .as-msg.err { background: rgba(200, 60, 60, .2); }
 .as-form { gap: 6px; }
+#reset-banner { padding: 6px 12px; font-size: 13px; text-align: center; background: linear-gradient(90deg, #5b2a86, #2f5fbf);
+                color: #fff; border-radius: 0 0 10px 10px; }
+#reset-banner .dim { color: rgba(255,255,255,.75); }

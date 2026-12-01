@@ -39,6 +39,7 @@ import json
 import random
 import time
 
+from pokebot import schedule
 from pokebot.config import LOGGER
 from pokebot.database import db
 
@@ -76,10 +77,21 @@ class RaidError(Exception):
 
 # ---- the window's raid ----------------------------------------------------------------------------------------------
 def raid_window(now=None):
-    return int((time.time() if now is None else now) // RAID_INTERVAL)
+    """3-hour windows until point zero, then 04:00 / 16:00 Argentina time (schedule.py)."""
+    return schedule.window("raid", now)
 
 
-RAID_OPEN = 170 * 60             # a raid can be started until 10 minutes before the next one opens
+def window_start(window):
+    return schedule.start("raid", window)
+
+
+RAID_OPEN = 170 * 60             # (3-hour windows) a raid can be started until 10 minutes before the next one opens
+CLOSE_BEFORE = 10 * 60
+
+
+def open_for(window):
+    """How long into its window a raid can be started: until 10 minutes before the next one."""
+    return schedule.length("raid", window) - CLOSE_BEFORE
 
 
 OPEN_UNTIL = [0]                 # a developer's spawnraid opens the raid until then (in memory: a restart forgets it)
@@ -87,11 +99,13 @@ OPEN_UNTIL = [0]                 # a developer's spawnraid opens the raid until 
 
 def is_open(now=None):
     now = time.time() if now is None else now
-    return now - raid_window(now) * RAID_INTERVAL < RAID_OPEN or now < OPEN_UNTIL[0]
+    w = raid_window(now)
+    return now - window_start(w) < open_for(w) or now < OPEN_UNTIL[0]
 
 
 def closes_at(now=None):
-    return max(raid_window(now) * RAID_INTERVAL + RAID_OPEN, OPEN_UNTIL[0])
+    w = raid_window(now)
+    return max(window_start(w) + open_for(w), OPEN_UNTIL[0])
 
 
 def opens_at(now=None):
@@ -101,11 +115,11 @@ def opens_at(now=None):
 
 def _need_open(now=None):
     if not is_open(now):
-        raise RaidError("The raid is closed. A new one opens every 3 hours (it can be started until 10 minutes before the next).")
+        raise RaidError(f"The raid is closed. A new one opens every {schedule.hours()} hours (it can be started until 10 minutes before the next).")
 
 
 def window_end(window):
-    return (window + 1) * RAID_INTERVAL
+    return schedule.end("raid", window)
 
 
 def floor_level(stars, index):
@@ -345,7 +359,7 @@ async def create(user_id, name, now=None, test_stars=None):
     if not raid["floors"]:
         raise RaidError("This raid isn't ready, try again in a moment.")
     if not test and ran_this_window(user_id, raid["window"]):
-        raise RaidError("You already did this raid. A new one opens every 3 hours.")
+        raise RaidError(f"You already did this raid. A new one opens every {schedule.hours()} hours.")
     g = Group(user_id, name, raid)
     g.test = test
     GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
@@ -475,7 +489,7 @@ def queue_join(user_id, name, mon_id, now=None):
     if group_of(user_id):
         raise RaidError("You're already in a raid group.")
     if ran_this_window(user_id, window):
-        raise RaidError("You already did this raid. A new one opens every 3 hours.")
+        raise RaidError(f"You already did this raid. A new one opens every {schedule.hours()} hours.")
     with db() as conn:
         if not conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone():
             raise RaidError("That Pokemon isn't yours.")

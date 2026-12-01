@@ -30,11 +30,14 @@ LEGEND_ROUTE = {"name": "Legendary Encounter"}
 
 
 def legend_window(now=None):
-    return int((time.time() if now is None else now) // LEGEND_INTERVAL)
+    """3-hour windows until point zero, then 10:00 / 22:00 Argentina time (schedule.py)."""
+    from pokebot import schedule
+    return schedule.window("legend", now)
 
 
 def legend_window_end(window):
-    return (window + 1) * LEGEND_INTERVAL
+    from pokebot import schedule
+    return schedule.end("legend", window)
 
 
 def assign_legend(user_id, window):

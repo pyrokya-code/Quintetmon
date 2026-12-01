@@ -32,6 +32,8 @@ class PokeBot(commands.AutoShardedBot):
         await self.web.start()
         from pokebot.repairs import run_repairs
         self.loop.create_task(run_repairs())               # one-time data fixes, in the background
+        from pokebot.point_zero import watch
+        self.loop.create_task(watch())                     # point zero (2026-12-07): wipe everything on time, then restart
 
     async def close(self):
         from pokebot.legendary import legend_announcer

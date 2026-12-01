@@ -82,7 +82,9 @@ def main():
     if granted:
         LOGGER.info("Gave the starter Poke Balls to %d existing trainer(s)", granted)
     from pokebot.economy_reset import reset_economy_once
-    reset_economy_once()                      # once: coins and items to zero to try the market (backup saved first)
+    reset_economy_once()
+    from pokebot.point_zero import run_if_due
+    run_if_due()                              # the bot was off at point zero (2026-12-07): wipe now (backup first)                      # once: coins and items to zero to try the market (backup saved first)
     refunds = refund_removed_items()          # medicine / X items / EV berries no longer exist: pay owners back
     if refunds:
         LOGGER.info("Refunded removed items to %d trainer(s): %d coins in total", len(refunds), sum(refunds.values()))
