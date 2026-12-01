@@ -2089,6 +2089,18 @@ function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
 
 // A shiny's sparkles (like the games) when it comes out: once per Pokemon per battle, not on every redraw
 const SHINY_SEEN = new Set();
+// ---- battle sprites at one scale: the picture's own pixel size x SPR_SCALE (in cqw of the scene, 800 px wide), the
+// player's back sprite a little bigger, as in the games; the sprite's box is only the upper limit
+const SPR_SCALE = { foe: 0.16, me: 0.2 };
+function fitSprite(img) {
+  const box = img && img.closest && img.closest(".spr");
+  if (!box || img.classList.contains("doll") || !img.naturalWidth) return;
+  const k = SPR_SCALE[box.classList.contains("me") ? "me" : "foe"];
+  img.classList.add("sized");
+  img.style.width = `${(img.naturalWidth * k).toFixed(2)}cqw`;
+}
+document.addEventListener("load", (e) => { if (e.target && e.target.tagName === "IMG") fitSprite(e.target); }, true);
+
 // ---- cries (Showdown's): when a Pokemon appears or is sent out, and lower and slower when it faints, as in the games ----
 const CRY_SEEN = new Set();
 function playCry(m, faint = false) {
