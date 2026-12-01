@@ -62,8 +62,12 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   on different Pokémon; a Pokémon holding a Mega Stone or Z-Crystal can't Terastallize.
 
 ## Gyms, Elite Four, world boss
+- **Region rule:** Kanto's gyms and Elite Four only use Kanto Pokémon, and only Kanto Pokémon can fight them: Pokédex
+  #1-151 and their forms (Alolan, Galarian, Hisuian, Paldean, Mega Evolutions). Evolutions and pre-evolutions added in
+  later generations (Scizor, Steelix, Crobat, Pichu...) don't count. Legendaries in those teams are only Kanto's
+  (Articuno, Zapdos, Moltres and their Galarian forms, Mewtwo, Mew). Leaders can Terastallize and Mega Evolve.
 - **Gyms**: the 8 Kanto leaders. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
-  at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100 legendary
+  at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100
   team, with 10,000 coins and an item (uncommon 55%, rare 38%, epic 6.5%, legendary 0.5%).
 - **Elite Four**: opens with all 8 badges; Lorelei, Bruno, Agatha, Lance and the Champion Blue in one run. Between
   battles there's a short rest (status cured, PP restored, half HP back, fainted Pokémon revived at half HP). Changing

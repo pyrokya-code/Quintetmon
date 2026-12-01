@@ -64,6 +64,12 @@ GYMS = {
     "blue": {"name": "Blue", "city": "Indigo Plateau", "type": "Mixed", "badge": "Champion Blue", "title": "Champion",
              "elite": True, "team": "", "rematch_team": ""},
 }
+# Each region's gyms and Elite Four take only that region's Pokemon, on both sides: its Pokedex numbers (their regional
+# forms and Mega Evolutions count, being the same species; evolutions and pre-evolutions added later don't).
+REGIONS = {"kanto": {"name": "Kanto", "dex": (1, 151)}}
+for _g in GYMS.values():
+    _g.setdefault("region", "kanto")
+del _g
 GYM_KEYS = [k for k, g in GYMS.items() if not g.get("elite")]          # the 8 gyms (their badges)
 ELITE_KEYS = [k for k, g in GYMS.items() if g.get("elite")]            # in the order they're fought
 for _key, _teams in TEAMS.items():                  # the pasted teams (gym_teams.py)
@@ -115,6 +121,25 @@ def locked_reason(user_id, key, won=None):
             return "The Elite Four is fought in one go: start with Lorelei."
         return f"Your Elite Four run goes on with {title_of(nxt)} {GYMS[nxt]['name']}."
     return None
+
+
+def from_region(pokemon_id, region):
+    lo, hi = REGIONS[region]["dex"]
+    return lo <= int(pokemon_id or 0) <= hi
+
+
+def region_block(user_id, key):
+    """Why this trainer's party can't challenge this gym (Pokemon from another region in it), or None."""
+    region = GYMS[key].get("region", "kanto")
+    with db() as conn:
+        rows = conn.execute("SELECT pokemon_id, pokemon_name, nickname FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 "
+                            "ORDER BY slot", (user_id,)).fetchall()
+    outsiders = [r["nickname"] or r["pokemon_name"].replace("-", " ").title() for r in rows if not from_region(r["pokemon_id"], region)]
+    if not outsiders:
+        return None
+    lo, hi = REGIONS[region]["dex"]
+    return (f"Only {REGIONS[region]['name']} Pokemon (Pokedex #{lo}-{hi} and their forms) can fight here. "
+            f"Not from {REGIONS[region]['name']}: {', '.join(outsiders)}.")
 
 
 def elite_done(won):
