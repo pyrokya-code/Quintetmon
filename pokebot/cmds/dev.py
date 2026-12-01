@@ -35,6 +35,7 @@ MENTION = re.compile(r"^<@!?\d+>$")
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 DEV_HELP = """**Developer commands** (a @mention targets that player instead of you)
+`!abuselog [n]` - the last gifts, sales far under the usual price and other odd transfers (security.py)
 **Battles**
 `!devmon <pokemon> [level] [item] [shiny] [nature] [ivs:31] [evs:252/0/0/0/4/252] [ability:<name>] [tera:<type>] [moves...]` - a Pokemon exactly as you want it
 `!devitem <item> [amount]` - give items (a negative amount takes them away)
@@ -82,6 +83,18 @@ def dev_command(name, **kw):
 @dev_command("devhelp")
 async def devhelp(ctx):
     await ctx.send(DEV_HELP)
+
+
+@dev_command("abuselog")
+async def abuselog(ctx, count: int = 20):
+    from pokebot.security import recent
+    rows = recent(max(1, min(50, count)))
+    if not rows:
+        await ctx.send("Nothing in the abuse log.")
+        return
+    lines = [f"<t:{r['at']}:R> **{r['kind']}** <@{r['user_id']}>" + (f" -> <@{r['other_id']}>" if r["other_id"] else "")
+             + (f": {r['detail']}" if r["detail"] else "") for r in rows]
+    await ctx.send("\n".join(lines)[:1900], allowed_mentions=discord.AllowedMentions.none())
 
 
 @dev_command("devmon")

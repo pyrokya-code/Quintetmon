@@ -185,6 +185,10 @@ def gift(giver, friend, poke_id):
         raise FriendError("You can only give Pokemon to your friends.")
     if busy(giver) or busy(friend):
         raise FriendError("Not during a battle or trade.")
+    from pokebot.security import transfer_block
+    blocked = transfer_block(giver)
+    if blocked:
+        raise FriendError(blocked)
     with db() as conn:
         row = conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (giver, poke_id)).fetchone()
         if not row:
@@ -210,4 +214,6 @@ def gift(giver, friend, poke_id):
         if row["slot"] is not None:
             close_party_gaps(conn, giver)
     mark_caught(friend, row["pokemon_id"], bool(row["shiny"]))
+    from pokebot.security import check_gift
+    check_gift(giver, friend, row["pokemon_name"])
     return (row["nickname"] or row["pokemon_name"]), ("party" if slot else "box")

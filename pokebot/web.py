@@ -73,8 +73,36 @@ async def health(request):
     return web.json_response({"ok": True, "uptime": int(time.time() - STARTED)})
 
 
+def client_ip(request):
+    """The caller's address: the first X-Forwarded-For entry (Tailscale Funnel / Discord's proxy) or the socket's."""
+    fwd = request.headers.get("X-Forwarded-For", "")
+    return (fwd.split(",")[0].strip() if fwd else "") or (request.remote or "?")
+
+
+@web.middleware
+async def rate_limits(request, handler):
+    """security.py's request limits: per session when logged in, per IP otherwise; stricter for logging in and for
+    the assistant. Over the limit: 429 (and a short block for whoever keeps going)."""
+    from pokebot.security import allow
+    path, ip = request.path, client_ip(request)
+    auth = request.headers.get("Authorization", "")
+    key = f"s:{auth[7:]}" if auth.startswith("Bearer ") and len(auth) > 20 else f"ip:{ip}"
+    checks = [("session" if key.startswith("s:") else "ip", key)]
+    if path == "/api/token":
+        checks.append(("login", f"ip:{ip}"))
+    elif path == "/api/assistant" and request.method == "POST":
+        checks.append(("assistant", key))
+    if not all(allow(name, k) for name, k in checks):
+        return web.json_response({"error": "slow down", "messages": ["Too many requests: slow down a little."]},
+                                 status=429, headers={"Retry-After": "5"})
+    return await handler(request)
+
+
 def make_app():
-    app = web.Application(middlewares=[fresh_static])
+    try:
+        app = web.Application(middlewares=[rate_limits, fresh_static], client_max_size=64 * 1024)   # requests are small
+    except TypeError:                                     # (the tests' stand-in aiohttp)
+        app = web.Application(middlewares=[rate_limits, fresh_static])
     app.router.add_get("/", activity_page)
     app.router.add_get("/status", status_page)
     app.router.add_get("/health", health)
