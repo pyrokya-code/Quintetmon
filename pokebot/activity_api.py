@@ -16,13 +16,14 @@ from __future__ import annotations
 import json
 import asyncio
 import os
+import re
 import secrets
 import time
 from collections import OrderedDict
 
 from aiohttp import web
 
-from pokebot.api import get_session, species_label
+from pokebot.api import get_pokemon_base, get_session, species_label
 from pokebot.boxfilter import matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
@@ -118,6 +119,76 @@ def need_user(handler):
 def item_icon_src(url):
     """An item picture the Activity can load: PokeAPI's through /api/sprite, the bot's own drawings as they are."""
     return url if url and url.startswith("/") else sprite_url(url)
+
+
+def user_setting(user_id, key):
+    with db() as conn:
+        row = conn.execute("SELECT value FROM user_settings WHERE user_id = ? AND key = ?", (user_id, key)).fetchone()
+    return row["value"] if row else None
+
+
+@need_user
+async def set_sprites(request, user_id):
+    """POST /api/settings/sprites {"style": "default" | "gen5"}: the Activity's sprite style (Showdown's Gen 5 ones)."""
+    body = await _body(request)
+    style = body.get("style") if body.get("style") in ("default", "gen5") else "default"
+    with db() as conn:
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'sprites', ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, style))
+    return web.json_response({"sprites": style})
+
+
+# ---- Showdown's Gen 5 sprites: PokeAPI's picture -> Showdown's file of the same Pokemon (the default one when missing)
+SHOWDOWN_GEN5 = "https://play.pokemonshowdown.com/sprites/"
+SPRITE_PARTS = re.compile(r"/sprites/pokemon/(?:other/showdown/)?((?:back/)?)((?:shiny/)?)(\d+)\.(?:png|gif)$")
+DEFAULT_FORMES = {"incarnate", "normal", "altered", "land", "ordinary", "aria", "standard", "shield", "red-striped", "midday",
+                  "disguised", "amped", "single-strike", "ice", "full-belly", "baile", "50", "average", "plant", "zero",
+                  "curly", "family-of-four", "two-segment", "green-plumage", "male", "solo", "red-meteor", "meteor"}
+FORME_RENAMES = {"female": "f", "dusk": "duskmane", "dawn": "dawnwings", "ultra": "ultra", "10-power-construct": "10",
+                 "50-power-construct": ""}
+
+
+def showdown_id(species, name):
+    """PokeAPI's species + form name -> Showdown's sprite id: 'mr-mime' -> 'mrmime', 'charizard-mega-x' -> 'charizard-megax',
+    'necrozma-dusk' -> 'necrozma-duskmane', 'pikachu-kalos-cap' -> 'pikachu-kalos', 'landorus-incarnate' -> 'landorus'."""
+    toid = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+    species, name = (species or name or "").lower(), (name or "").lower()
+    forme = name[len(species) + 1:] if name.startswith(species + "-") else ""
+    for tail in ("-cap", "-mask"):                  # Pikachu's caps, Ogerpon's masks
+        if forme.endswith(tail):
+            forme = forme[:-len(tail)]
+    forme = FORME_RENAMES.get(forme, forme)
+    if forme in DEFAULT_FORMES:
+        forme = ""
+    return toid(species) + (f"-{toid(forme)}" if forme else "")
+
+
+async def gen5_sprite(url):
+    """The Showdown Gen 5 picture for a PokeAPI sprite URL, as bytes (None: keep PokeAPI's)."""
+    m = SPRITE_PARTS.search(url)
+    if not m:
+        return None
+    back, shiny, dex = bool(m.group(1)), bool(m.group(2)), int(m.group(3))
+    if dex >= 90000:                                # custom Pokemon: their own pictures
+        return None
+    base = await get_pokemon_base(dex)
+    if not base:
+        return None
+    folder = "gen5" + ("-back" if back else "") + ("-shiny" if shiny else "")
+    names = [showdown_id(base.get("species"), base.get("name"))]
+    if names[0].split("-")[0] != names[0]:
+        names.append(names[0].split("-")[0])           # a form Showdown has no Gen 5 picture of: the base species
+    session = await get_session()
+    for sid in names:
+        try:
+            async with session.get(f"{SHOWDOWN_GEN5}{folder}/{sid}.png") as r:
+                if r.status == 200:
+                    data = await r.read()
+                    if 0 < len(data) <= SPRITE_MAX_BYTES:
+                        return data
+        except Exception:
+            continue
+    return None
 
 
 def sprite_url(url):
@@ -232,7 +303,7 @@ async def me(request, user_id):
         "champion": elite_done(won_all),
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
-        "lang_manual": bool(get_pref(user_id)[1]),
+        "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
         "alerts": alert_prefs(user_id),
         "dev": user_id in DEV_IDS,
     })
@@ -312,6 +383,17 @@ async def sprite(request):
     # PokeAPI's sprites only: no way out of that folder (no "..", nor an encoded one, nor backslashes)
     if not url.startswith(SPRITE_PREFIX) or ".." in url or "%" in url or "\\" in url or "?" in url or "#" in url:
         return web.Response(status=404)
+    if request.query.get("s") == "gen5":            # Showdown's Gen 5 sprites (the player's choice); PokeAPI's when missing
+        key = "gen5:" + url
+        data = SPRITE_CACHE.get(key)
+        if data is None:
+            data = await gen5_sprite(url) or b""
+            SPRITE_CACHE[key] = data
+            while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
+                SPRITE_CACHE.popitem(last=False)
+        if data:
+            return web.Response(body=data, content_type="image/png",
+                                headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
     data = SPRITE_CACHE.get(url)
     if data is None:
         session = await get_session()
@@ -1169,6 +1251,7 @@ def add_routes(app):
     app.router.add_get("/api/versus/find", versus_find)
     app.router.add_get("/api/friends", friends_view)
     app.router.add_post("/api/favorite", favorite)
+    app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_get("/api/teams", teams_view)
     app.router.add_get("/api/fight-status", fight_status)
     app.router.add_post("/api/teams/{what}", teams_act)
