@@ -15,7 +15,10 @@ assert len(sets) > 1000
 HEAL = {"recover", "roost", "slack-off", "soft-boiled", "moonlight", "synthesis", "morning-sun", "wish", "rest",
         "strength-sap", "shore-up", "milk-drink", "giga-drain", "drain-punch", "horn-leech", "leech-seed", "protect",
         "draining-kiss", "leech-life", "substitute", "belly-drum", "pain-split", "perish-song", "explosion"}
+STALL = {"protect", "detect", "endure", "kings-shield", "spiky-shield", "baneful-bunker", "obstruct", "silk-trap",
+         "burning-bulwark", "quick-guard", "wide-guard", "mat-block", "crafty-shield", "max-guard"}
 for dex, s in sets.items():
+    assert not STALL & set(s["moves"]), (dex, s["moves"])
     assert 1 <= len(s["moves"]) <= 4 and len(set(s["moves"])) == len(s["moves"]), (dex, s)
     assert not HEAL & set(s["moves"]), (dex, s["moves"])
     assert sum(s["evs"].values()) <= 510 and all(0 <= v <= 252 for v in s["evs"].values()), dex
@@ -38,5 +41,17 @@ kw = seen[-1]
 assert kw["moves"] == sets["248"]["moves"] and kw["nature"] == sets["248"]["nature"] and kw["evs"] == sets["248"]["evs"]
 assert kw["ivs"] == {k: 31 for k in R.STAT_KEYS} and "held_item" not in kw and boss["tera_type"] == "Rock"
 run(R.build_floor_boss(floor, 4))
-assert "moves" not in seen[-1]                             # 4 stars and lower: as before
+assert "moves" not in seen[-1] and seen[-1]["no_stall"]   # 4 stars and lower: its own moves, no Protect-like ones
 print("RAID SET TESTS PASSED")
+
+# ---- each floor plays as its own stars: floor 1 a 1-star raid ... floor 5 (the legendary) a 5-star one ----
+raid = {"window": 1, "stars": 5, "floors": [{"dex": 10 + i, "tier": "x", "level": 90, "tera": "Fire", "stars": i + 1}
+                                            for i in range(5)]}
+g = R.Group(1, "A", raid)
+for i in range(5):
+    g.floor = i
+    assert g.floor_stars == i + 1
+del raid["floors"][0]["stars"]
+g.floor = 0
+assert g.floor_stars == 1                                   # a raid stored before floors had stars
+print("FLOOR STARS OK")

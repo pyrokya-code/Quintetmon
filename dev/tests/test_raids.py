@@ -29,11 +29,12 @@ class Ctx(dcmds.Context):
         return T()
     async def send(self, content=None, **kw): self.sent.append((content, kw)); return Obj(id=1, edit=None)
 
+# (every floor plays as a 4-star one here: the 4-star rules below)
 RAID = {"window": R.raid_window(), "stars": 4, "floors": [
-    {"dex": 25, "tier": "common", "level": 75, "tera": "Electric"},
-    {"dex": 94, "tier": "uncommon", "level": 80, "tera": "Ghost"},
-    {"dex": 65, "tier": "rare", "level": 85, "tera": "Psychic"},
-    {"dex": 297, "tier": "very_rare", "level": 90, "tera": "Fighting"}]}
+    {"dex": 25, "tier": "common", "level": 75, "tera": "Electric", "stars": 4},
+    {"dex": 94, "tier": "uncommon", "level": 80, "tera": "Ghost", "stars": 4},
+    {"dex": 65, "tier": "rare", "level": 85, "tera": "Psychic", "stars": 4},
+    {"dex": 297, "tier": "very_rare", "level": 90, "tera": "Fighting", "stars": 4}]}
 async def fixed(now=None): return dict(RAID)
 R.current_raid = fixed
 OPEN_FOR = R.RAID_OPEN

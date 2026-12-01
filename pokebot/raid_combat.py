@@ -510,7 +510,7 @@ class RaidCombat:
                 boss["raid_shield"] = False
                 self.skip_turns = 1
                 log.append(f"{boss['label']}'s shield broke! It is stunned.")
-        stars = g.raid["stars"]
+        stars = g.floor_stars                            # each floor plays as its own stars
         if boss["current_hp"] > 0 and stars >= R.SHIELD_STARS and not self.shield_done \
                 and boss["current_hp"] <= boss["max_hp"] * R.SHIELD_AT:
             self.shield_done = g.shield = True

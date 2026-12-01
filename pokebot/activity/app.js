@@ -845,7 +845,7 @@ function rbDraw(d, g, draw) {
     }
     RB.last = null;
     $("#raid-panel").innerHTML = `<div class="card rb" id="rb">
-      <div class="row rb-head"><span class="m">${t("rdFloor")} ${g.floor + 1}/${g.floors} <span style="color:var(--warn)">${"★".repeat(d.stars)}</span></span>
+      <div class="row rb-head"><span class="m">${t("rdFloor")} ${g.floor + 1}/${g.floors} <span style="color:var(--warn)">${"★".repeat(d.floor_stars || d.stars)}</span></span>
         <span class="dim">${t("rbTurn")} <b data-rbturn>${b.turn}</b>/<span data-rbmax>${b.turns_max}</span></span>
         <span class="rb-clockbox">⏱ <b class="rb-timer" data-until="${b.deadline}">${Math.max(0, Math.ceil(b.deadline - b.now))}</b>s</span></div>
       <div class="rb-arena">
