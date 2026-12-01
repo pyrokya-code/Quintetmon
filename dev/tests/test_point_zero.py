@@ -1,0 +1,61 @@
+"""Point zero (2026-12-07 00:00 Argentina): the wipe (friends and settings stay), its backup, and the 12-hour windows."""
+import os
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import point_zero as PZ, schedule as S
+from pokebot import raids as RD, legendary as LG
+
+R = S.RESET_AT
+# ---- the windows: 3 h before, 12 h after at fixed Argentina times ----
+assert RD.raid_window(R - 1) == LG.legend_window(R - 1) == int((R - 1) // 10800)
+assert LG.legend_window_end(LG.legend_window(R - 1)) == R
+lw = LG.legend_window(R)
+assert S.start("legend", lw) == R - 2 * 3600 and LG.legend_window_end(lw) == R + 10 * 3600     # 22:00 -> 10:00 ART
+rw = RD.raid_window(R + 4 * 3600)                                                                 # 04:00 ART
+assert S.start("raid", rw) == R + 4 * 3600 and RD.window_end(rw) == R + 16 * 3600                 # -> 16:00 ART
+assert RD.is_open(R + 4 * 3600 + 11 * 3600) and not RD.is_open(R + 4 * 3600 + 11 * 3600 + 55 * 60)   # closes 10 min before
+assert RD.closes_at(R + 5 * 3600) == R + 16 * 3600 - 600
+assert S.hours(R - 1) == 3 and S.hours(R) == 12
+assert LG.legend_window(R + 13 * 3600) == lw + 1 and lw > S.NEW_BASE
+print("windows ok")
+
+# ---- the wipe ----
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (701, 'Uno', 5000), (702, 'Dos', 10)")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) VALUES (701, 1, 25, 'Pikachu', 5, 1, '{}', '{}', '[]')")
+    c.execute("INSERT INTO items (user_id, item_slug, quantity) VALUES (701, 'poke-ball', 10)")
+    c.execute("INSERT INTO friends (user_id, friend_id, status, since) VALUES (701, 702, 'friends', 1), (702, 701, 'friends', 1)")
+    c.execute("INSERT INTO user_settings (user_id, key, value) VALUES (701, 'sprites', 'gen5'), (701, 'assistant_day', '2026-12-06|5')")
+    c.execute("INSERT INTO pass_progress (user_id, season, xp) VALUES (701, 'testeo', 300)")
+    c.execute("INSERT INTO market_meta (key, value) VALUES ('lottery_pool', 9999) ON CONFLICT(key) DO UPDATE SET value = 9999")
+assert PZ.pending(R - 100) == R
+assert PZ.wipe(R - 1) is None                               # not yet
+made = []
+import pokebot.backup as B
+B.make_backup = lambda: (made.append(1) or (b"backup", "x"))
+B._db_dir = lambda: os.path.dirname(os.environ.get("POKEMON_DB", "./x.db")) or "."
+summary = PZ.wipe(R + 1)
+assert made and summary["trainers"] == 2 and summary["pokedex"] == 1 and summary["items"] == 1
+assert os.path.exists(os.path.join(B._db_dir(), PZ.BACKUP_NAME))
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM pokedex").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM pass_progress").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM friends").fetchone()[0] == 2                    # friends stay
+    keys = {r["key"] for r in c.execute("SELECT key FROM user_settings WHERE user_id = 701")}
+    assert keys == {"sprites"}                                                            # settings stay
+    assert c.execute("SELECT value FROM market_meta WHERE key = 'lottery_pool'").fetchone()[0] == 0
+assert PZ.done() and PZ.wipe(R + 5) is None and PZ.pending(R - 100) is None                # once
+# a failed backup wipes nothing
+with db() as c:
+    c.execute("DELETE FROM market_meta WHERE key = ?", (PZ.MARK,))
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (703, 'Tres', 1)")
+def boom(): raise OSError("disk full")
+B.make_backup = boom
+assert PZ.wipe(R + 10) is None
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 1
+print("POINT ZERO TESTS PASSED")

@@ -29,6 +29,8 @@ from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, LOGGER
 from pokebot.battlepass import owned_cosmetics
+from pokebot.point_zero import pending as point_zero_pending
+from pokebot.schedule import hours as window_hours
 from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, locked_reason, rematches_of, title_of, wild_ceiling
 from pokebot import activity_actions as actions
@@ -455,6 +457,8 @@ async def me(request, user_id):
         "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
+        "window_hours": window_hours(),
+        "reset_at": point_zero_pending(),
         "daily_next": actions.daily_status(user_id), "daily_streak": actions.daily_streak_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
