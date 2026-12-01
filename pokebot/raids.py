@@ -555,7 +555,7 @@ async def spawn_raid(stars=None, now=None):
 async def build_floor_boss(floor):
     """The floor's Pokemon for one trainer's battle (Terastallized; its HP is replaced by the shared pool)."""
     from pokebot.builder import attach_forms, build_pokemon
-    boss = await build_pokemon(floor["dex"], level=floor["level"])
+    boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True)   # no Final Gambit / Memento...
     if boss:
         await attach_forms(boss)
         boss["tera_type"] = floor["tera"]
