@@ -37,9 +37,9 @@ def vote_url():
 
 # ---- the training roulette: every vote spins it once; streak days give packs of several spins --------------------------
 # (what to get, weight): only the epic and legendary training items
-ROULETTE = (("ability-capsule", 60), ("gold-bottle-cap", 22), ("ability-patch", 18))
+ROULETTE = (("ability-capsule", 75), ("gold-bottle-cap", 12.5), ("ability-patch", 12.5))
 STREAK_EPIC_EVERY, STREAK_LEGENDARY_EVERY = 3, 7
-SMALL_PACK, BIG_PACK = 3, 5                     # spins in the 3-day pack and in the 7-day one
+SMALL_PACK, BIG_PACK = 2, 3                     # spins in the 3-day pack and in the 7-day one
 
 
 def spin(rng=random):
