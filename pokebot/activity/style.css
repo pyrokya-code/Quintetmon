@@ -685,3 +685,8 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 #reset-banner { padding: 6px 12px; font-size: 13px; text-align: center; background: linear-gradient(90deg, #5b2a86, #2f5fbf);
                 color: #fff; border-radius: 0 0 10px 10px; }
 #reset-banner .dim { color: rgba(255,255,255,.75); }
+.info-who { margin-top: 6px; }
+.who-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.who-mon { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 0; cursor: pointer;
+           background: rgba(255,255,255,.08); color: inherit; }
+.who-mon.ha { background: rgba(123,31,162,.25); } .who-mon.note { background: rgba(201,162,39,.25); }

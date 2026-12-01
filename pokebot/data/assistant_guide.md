@@ -35,8 +35,10 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Beating or catching gives EXP. **Exp. Share** (Profile setting) shares EXP with the rest of the party.
 - Wild levels are capped; each gym badge raises the cap (and makes rarer Pokémon more common). Beating the Champion
   raises it to 100.
-- **Legendaries**: time is split into 3-hour windows; in each window every trainer gets their own legendary (or
-  mythical, paradox, Ultra Beast) encounter and can fight it once.
+- **Legendaries**: every trainer gets their own legendary (or mythical, paradox, Ultra Beast) encounter per window and
+  can fight it once. Until point zero the windows are 3 hours; from point zero (Monday 7 December 2026, 00:00 Argentina
+  time) a new legendary comes at 10:00 and 22:00 Argentina time.
+- Catching follows the main games' odds (weaken it, use status, use better balls). EXP is three times the games'.
 
 ## Pokémon
 - Moves: a Pokémon can learn level-up moves it has reached and its other learnable moves at any time (Moves button on
@@ -58,13 +60,14 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - **Elite Four**: opens with all 8 badges; Lorelei, Bruno, Agatha, Lance and the Champion Blue in one run. Between
   battles there's a short rest (status cured, PP restored, half HP back, fainted Pokémon revived at half HP). Changing
   the party ends the run. Beating the Champion the first time pays every win at once; after that it's a daily rematch.
-- **World boss**: there is always one up; each trainer gets one try per day. Some bosses give a special prize the
-  first time they're beaten.
+- **World boss**: there is always one up; each trainer gets one try per day. Beating it gives coins, an item and a spin
+  of the vote roulette (Ability Capsule, Gold Bottle Cap or Ability Patch). Some bosses give a special prize the first
+  time they're beaten.
 - When you're on cooldown, the Fight tab shows a timer.
 
 ## Raids
-- A new raid opens every 3 hours (1 to 5 stars), the same for everyone; it can be started until 10 minutes before the
-  next one. Up to 4 trainers: open a group, invite friends; empty seats are filled by bots.
+- A new raid opens regularly (1 to 5 stars), the same for everyone: every 3 hours until point zero, then at 04:00 and
+  16:00 Argentina time. It can be started until 10 minutes before the next one. Up to 4 trainers: open a group, invite friends; empty seats are filled by bots.
 - Everyone brings **one** Pokémon, healed before every floor. Each floor is one battle against a Terastallized boss
   with a lot of HP; higher stars mean more floors and stronger bosses (5 stars can end with a legendary). There's a
   turn limit per floor; fainted teammates come back but cost turns. Bosses can raise a shield.
@@ -122,3 +125,15 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## Alerts
 - By DM, each switched on in Profile: a new legendary window, a world boss, the daily reward ready, a gym rematch
   ready, a raid opening, friends online.
+
+## Point zero
+- Monday 7 December 2026 at 00:00 (Argentina time) is the bot's official start: everyone's progress is reset then
+  (Pokémon, items, coins, badges, Pokédex, ranked, missions, streaks, pass). Friends and settings stay. The Activity
+  shows a countdown until then.
+
+## Info tab extras
+- Each move shows which Pokémon can learn it, and each ability which Pokémon can have it (tap the button under it).
+
+## Donations
+- The bot is free. Anyone who wants to help pay for the host and a stronger AI can donate through PayPal with the
+  Donate button (in Profile and in the Help tab).

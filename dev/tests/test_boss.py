@@ -153,9 +153,11 @@ with db() as c:
     items = {r["item_slug"] for r in c.execute("SELECT item_slug FROM items WHERE user_id = 401 AND quantity > 0")}
     status = c.execute("SELECT status FROM boss_attempts WHERE spawn_id = 999 AND user_id = 401").fetchone()["status"]
 from pokebot.loot import RARITY
-assert coins == 50_000 and len(items) == 1 and status == "won", (coins, items, status)
-assert RARITY[items.pop()] in ("epic", "legendary")                           # the boss always drops an epic or better
-assert view.log[-2] == "You defeated Test Boss! You got 50,000 coins!" and view.log[-1].startswith("Item found: **")
+ROULETTE = {"ability-capsule", "gold-bottle-cap", "ability-patch"}
+assert coins == 50_000 and 1 <= len(items) <= 2 and status == "won", (coins, items, status)
+assert all(RARITY[i] in ("epic", "legendary") for i in items)                 # the boss always drops an epic or better
+assert view.log[-3] == "You defeated Test Boss! You got 50,000 coins!" and view.log[-2].startswith("Item found: **")
+assert view.log[-1].startswith("Boss roulette: **") and items & ROULETTE        # ...and spins the vote's roulette
 print("boss battle ok")
 
 # the last boss Pokemon fainting on entry hazards (Stealth Rock) ends the battle at once, no extra turn

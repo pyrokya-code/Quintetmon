@@ -192,7 +192,7 @@ assert critical_multiplier(0) == 0 and critical_multiplier(30) == 0 and critical
 assert critical_multiplier(601) == 2.5 and critical_multiplier(200) == 1.0
 _r.seed(3)
 assert not any(attempt_catch(10, 100, 45, None, 1.0, species_caught=10)[2] for _ in range(500))
-rolls = [attempt_catch(1, 100, 255, None, 1.0, species_caught=700) for _ in range(2000)]
+rolls = [attempt_catch(1, 100, 255, "slp", 1.0, species_caught=700) for _ in range(2000)]   # (asleep: a sure catch)
 crits = [r for r in rolls if r[2]]
 assert 650 < len(crits) < 1000, len(crits)                          # ~106/256 of the throws
 assert all(r[0] == 1 and r[1] for r in crits)                         # one shake, and a sure catch stays sure
