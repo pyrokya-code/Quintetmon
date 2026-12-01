@@ -215,6 +215,7 @@ async function api(path, options = {}) {
   const r = await fetch(path, { ...options, headers });
   // Showdown's Gen 5 sprites, if the player picked them: every sprite address the bot sends asks for that style
   const gen5 = state.me && state.me.sprites === "gen5";
+  document.body.classList.toggle("gen5", !!gen5);         // (their 96x96 pictures have room under the feet: CSS lowers them)
   const body = await r.text().then((txt) => JSON.parse(txt, (k, v) =>
     gen5 && typeof v === "string" && v.startsWith("/api/sprite?u=") && !v.includes("&s=") ? `${v}&s=gen5` : v)).catch(() => ({}));
   if (!r.ok && !body.messages && !body.notes && !("main" in body)) throw new Error(`${path}: ${r.status}`);   // a refused move still answers with the screen
