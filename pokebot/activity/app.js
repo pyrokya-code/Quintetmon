@@ -1687,7 +1687,7 @@ async function showInfo() {
       return true;
     });
     const by = { power: (x) => -(x.max_power ?? x.power), acc: (x) => -(x.acc == null ? 101 : x.acc), pp: (x) => -(x.pp || 0), prio: (x) => -x.prio }[f.sort];
-    list = [...list].sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0) || (moves && by ? by(a) - by(b) : 0) || a.name.localeCompare(b.name));
+    list = [...list].sort((a, b) => (moves && by ? by(a) - by(b) : 0) || a.name.localeCompare(b.name));
     $("#info-shown").textContent = `${t("infoShown")} ${Math.min(list.length, f.limit)}/${list.length}`;
     $("#info-list").innerHTML = list.slice(0, f.limit).map((x) => items ? `
       <div class="card info-row"><div class="row" style="gap:6px;flex-wrap:wrap">${x.icon ? `<img class="info-icon" src="${esc(x.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
