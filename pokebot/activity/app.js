@@ -2184,6 +2184,7 @@ function playScene(root, msg) {
   let i = 0;
   const finish = () => {
     clearTimeout(animTimer);
+    if (music.afterAnim) { music.afterAnim = false; music.stop(); }
     stopLater();                                         // a skip: nothing of the turn may still move afterwards
     sceneEl.querySelectorAll(".abil.show").forEach((el) => { clearTimeout(el._hide); el.classList.remove("show"); });
     ["me", "foe"].forEach((side) => { const el = spr(side); if (el) el.classList.remove("leave");
@@ -2275,7 +2276,8 @@ function playScene(root, msg) {
     if (st.kind === "critical") {                    // a critical capture: the ball flares gold before its single shake
       const b = ballEl(); restart(b, "crit"); sfx.play("critical"); wait = 1300;
     }
-    if (st.kind === "caught") { if (ball) ball.className = `${klass(ball)} locked`; sfx.play("click"); sfx.play("caught"); wait = 1800; }
+    if (st.kind === "caught") { if (ball) ball.className = `${klass(ball)} locked`; sfx.play("click"); sfx.play("caught"); wait = 1800;
+                                music.stop(); }                    // caught: the battle music stops with the click
     if (st.kind === "free") {                          // the ball bursts open and the Pokemon is back
       if (ball) restart(ball, "burst"); sfx.play("burst");
       const f = spr("foe"); if (f) { f.classList.remove("absorbed"); restart(f, "enter"); }
@@ -2359,7 +2361,7 @@ const music = (() => {
     if (!el.src.endsWith(src)) { el.src = src; el.currentTime = 0; }
     if (el.paused) el.play().catch(() => {});        // (a browser may wait for the first click)
   };
-  return { play, stop, setVol: (v) => { vol = v; el.volume = v; try { localStorage.setItem("qm-music-vol", String(v)); } catch (e) { /* */ } },
+  return { play, stop, afterAnim: false, setVol: (v) => { vol = v; el.volume = v; try { localStorage.setItem("qm-music-vol", String(v)); } catch (e) { /* */ } },
            get vol() { return vol; } };
 })();
 
@@ -2368,7 +2370,13 @@ function renderPlay(st) {
   animBusy = false; pendingPlay = null;
   cancelNext();
   const sc = st && st.main && st.main.scene;
-  if (sc && !sc.over) music.play(sc.music); else if (!(st && st.next)) music.stop();     // (exploring: it keeps playing between battles)
+  // the battle music: on while a battle is on; a battle that just ended stops it once its last turn has played out
+  // (no spoilers), except while exploring (it goes on into the next battle, unless that one ended in a catch)
+  const hunting = !!(st && (st.next || st.hunt));
+  music.afterAnim = false;
+  if (sc && !sc.over) music.play(sc.music);
+  else if (sc && sc.over && sc.anim && sc.anim.steps && sc.anim.steps.length) music.afterAnim = !hunting;
+  else if (!hunting) music.stop();
   if (st.notes && st.notes.length) toast(st.notes);
   if (!["training", "versus"].includes(state.tab)) state.tab = "fight";      // battles show in the tab they were started from
   renderTabs();
