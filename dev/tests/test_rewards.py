@@ -47,10 +47,13 @@ assert coins(201) == 10_000
 text = ctx.sent[0][0]
 assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!\nTraining roulette: **") and text.endswith("**."), text
 won = [s for s, q in get_inventory(201).items() if q and ITEMS[s]["category"] == "training"]
-assert len(won) == 1 and L.RARITY.get(won[0]) in ("uncommon", "rare"), won
+assert len(won) == 1 and ITEMS[won[0]]["category"] == "training", won
 import random as _rd
 picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
-assert {L.RARITY.get(x) for x in picks} == {"uncommon", "rare"} and 0.15 < picks.count("silver-bottle-cap") / 1500 < 0.25
+picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
+share = lambda x: picks.count(x) / len(picks)
+assert {L.RARITY.get(x) for x in picks} == {"uncommon", "rare", "epic", "legendary"}
+assert 0.14 < share("silver-bottle-cap") < 0.22 and 0.03 < share("ability-capsule") < 0.06 and share("ability-patch") < 0.02
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
