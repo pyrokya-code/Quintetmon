@@ -95,6 +95,9 @@ const TEXT = {
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
     leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
+    voteTitle: "Voto en top.gg", voteStreak: "Racha", voteDays: "días", voteBest: "mejor", voteNextBonus: "Próximo premio: día",
+    voteLegend: "Ability Patch o Gold Bottle Cap", voteEpic: "Ability Capsule (20 %: Ability Patch o Gold Bottle Cap)",
+    voteHint: "Votá cada 12 h: 10.000 monedas y una Mint. Votá todos los días para no perder la racha.",
     buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
@@ -195,6 +198,9 @@ const TEXT = {
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
     leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
+    voteTitle: "Vote on top.gg", voteStreak: "Streak", voteDays: "days", voteBest: "best", voteNextBonus: "Next bonus: day",
+    voteLegend: "Ability Patch or Gold Bottle Cap", voteEpic: "Ability Capsule (20%: Ability Patch or Gold Bottle Cap)",
+    voteHint: "Vote every 12 h: 10,000 coins and a Mint. Vote every day to keep your streak.",
     buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
@@ -1022,9 +1028,16 @@ async function showMissions() {
   const last = d.last ? (d.last.winner ? `${esc(d.last.winner)} ${t("msWon")} <b>${d.last.amount.toLocaleString()}</b>${d.last.me ? ` — ${t("msYouWon")}` : ""}`
     : t("msNobody")) : "-";
   const me = state.me, dailyReady = !me.daily_next || me.daily_next <= Date.now() / 1000;
+  const voteReady = me.vote && (!me.vote.next || me.vote.next <= Date.now() / 1000);
   $("#view").innerHTML = `
     <div class="card row" style="justify-content:space-between;margin-bottom:10px"><div class="m">🎁 ${t("daily")}</div>
       <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${dailyReady ? t("dailyClaim") : `${t("dailyNext")} ${relTime(me.daily_next)}`}</button></div>
+    ${me.vote ? `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+      <div class="m">🗳️ ${t("voteTitle")} <span class="vote-streak">🔥 ${me.vote.streak} ${t("voteDays")}</span> <span class="dim" style="font-size:12px">(${t("voteBest")} ${me.vote.best})</span></div>
+      <div class="row" style="gap:6px">${voteReady ? `<button class="btn" id="vote-open">${t("vote")}</button><button class="btn primary" id="vote-claim">${t("claimVote")}</button>`
+        : `<button class="btn" disabled>${t("dailyNext")} ${relTime(me.vote.next)}</button>`}</div></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${t("voteNextBonus")} ${me.vote.bonus_day}: <b>${t(me.vote.bonus_kind === "legendary" ? "voteLegend" : "voteEpic")}</b></div>
+      <div class="dim" style="font-size:12px;margin-top:4px">${t("voteHint")}</div></div>` : ""}
     <div class="card lottery">
       <div class="m">🎟️ ${t("msLottery")}</div>
       <div class="lot-row"><div><div class="k">${t("msPool")}</div><div class="v">${d.pool.toLocaleString()}</div></div>
@@ -1039,6 +1052,8 @@ async function showMissions() {
     ${streakCard}
     <div class="grid list" style="margin-top:8px">${d.daily.map(card).join("")}</div>`;
   $("#daily").onclick = async () => { $("#daily").disabled = true; await act("daily"); showMissions(); };
+  if ($("#vote-open")) $("#vote-open").onclick = () => openLink(me.vote.url);
+  if ($("#vote-claim")) $("#vote-claim").onclick = async () => { $("#vote-claim").disabled = true; await act("vote"); showMissions(); };
 }
 
 // ---------------------------------------------------------------------------------------------- the market

@@ -435,7 +435,7 @@ async def me(request, user_id):
         "counts": {"party": party, "box": box, "species": species},
         "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
-        "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
+        "daily_next": actions.daily_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
         "avatar": user_setting(user_id, "avatar"),

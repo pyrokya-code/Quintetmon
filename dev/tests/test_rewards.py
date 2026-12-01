@@ -87,7 +87,7 @@ answer[0] = True
 ctx = Ctx(202); run(vote(ctx))
 mints = [s for s, q in get_inventory(202).items() if q and ITEMS[s].get("kind") == "mint"]
 assert coins(202) == 10_000 and len(mints) == 1, (coins(202), get_inventory(202))
-assert ctx.sent[0][0] == f"Thanks for voting! You got **10,000 coins** and a **{ITEMS[mints[0]]['name']}**."
+assert ctx.sent[0][0].split("\n")[0] == f"Thanks for voting! You got **10,000 coins** and a **{ITEMS[mints[0]]['name']}**." and "Vote streak: **1** days" in ctx.sent[0][0]
 ctx = Ctx(202); run(vote(ctx))                                    # same vote: no second reward
 assert ctx.sent[0][0].startswith("You already claimed your vote reward. You can vote again <t:") and coins(202) == 10_000
 with db() as c: c.execute("UPDATE vote_claims SET last_claim = last_claim - ? WHERE user_id = 202", (V.VOTE_COOLDOWN,))
@@ -104,6 +104,25 @@ assert coins(202) == before + 10_000, (before, coins(202))
 assert sorted(r[0].startswith("Thanks for voting!") for r in results) == [False, True], results
 V.has_voted = fake_voted
 with db() as c: c.execute("UPDATE trainers SET coins = coins - 10000 WHERE user_id = 202")   # back to before, for what follows
+# ---- vote streak: a day per UTC day with a vote; every 3rd day an epic training item, every 7th a legendary one ----
+import random as _r
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (209, 'Streaker', 0)")
+    c.execute("DELETE FROM vote_claims WHERE user_id = 209")
+DAY = 86400; t0 = 1_000_000 * DAY + 3600
+got = [V.grant_reward(209, t0 + d * DAY, rng=_r.Random(d)) for d in range(14)]
+assert [g["streak"] for g in got] == list(range(1, 15)), [g["streak"] for g in got]
+assert [i + 1 for i, g in enumerate(got) if g["bonus"]] == [3, 6, 7, 9, 12, 14], [g["bonus"] for g in got]
+assert got[6]["bonus"] in V.STREAK_LEGENDARY and got[13]["bonus"] in V.STREAK_LEGENDARY
+assert all(got[d - 1]["bonus"] in V.STREAK_EPIC + V.STREAK_LEGENDARY for d in (3, 6, 9, 12))
+second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no bonus
+assert second["streak"] == 14 and second["bonus"] is None
+assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...
+assert V.streak_of(209, t0 + 15 * DAY + 10)["streak"] == 0              # ...a whole day without a vote: gone
+again = V.grant_reward(209, t0 + 16 * DAY)
+assert again["streak"] == 1 and V.streak_of(209, t0 + 16 * DAY)["best"] == 14
+assert V.next_bonus_day(0) == 3 and V.next_bonus_day(3) == 6 and V.next_bonus_day(6) == 7
+print("vote streak ok")
 print("vote ok")
 
 # ---- the Claim button, and Spanish ----
