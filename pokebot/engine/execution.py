@@ -377,6 +377,8 @@ def use_attack(att, dfn, move, log, field):
     powers = THREE_HIT_POWER_INCREASE_MOVES.get(slug) or move.get("_hit_powers")      # (Beat Up: one per member)
     if powers:
         n_hits = len(powers)
+        if n_hits == 10 and it(att) == "loaded-dice" and ab(att) != "skill-link":    # Population Bomb: one accuracy
+            n_hits -= random.randint(0, 6)                                          # check, then 4-10 hits (Showdown)
     elif ab(att) == "skill-link" and move.get("max_hits", 1) > 1:
         n_hits = move["max_hits"]
     elif slug == "water-shuriken" and att.get("form") == "ash":        # Ash-Greninja: always 3 hits

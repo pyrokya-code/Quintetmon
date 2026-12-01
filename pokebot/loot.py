@@ -51,17 +51,21 @@ MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", 
 MINTS = tuple(s for s, m in ITEMS.items() if s.endswith("-mint") and m["category"] == "training")
 TERA_SHARDS = tuple(s for s, m in ITEMS.items() if s.endswith("-tera-shard"))
 EXCLUSIVE_Z = tuple(s for s, m in ITEMS.items() if m["category"] == "z" and s not in TYPE_Z.values())
+MORE_COMMON = ('figy-berry', 'wiki-berry', 'mago-berry', 'aguav-berry', 'iapapa-berry', 'cheri-berry', 'chesto-berry', 'pecha-berry', 'rawst-berry', 'aspear-berry', 'persim-berry', 'leppa-berry')
+MORE_UNCOMMON = ('quick-claw', 'bright-powder', 'lax-incense', 'shed-shell', 'iron-ball', 'lagging-tail', 'ring-target', 'sticky-barb', 'grip-claw', 'binding-band', 'big-root', 'shell-bell', 'lucky-punch', 'metal-powder', 'quick-powder', 'liechi-berry', 'ganlon-berry', 'salac-berry', 'petaya-berry', 'apicot-berry', 'micle-berry', 'lansat-berry', 'kee-berry', 'maranga-berry', 'jaboca-berry', 'rowap-berry')
+MORE_RARE = ('wide-lens', 'zoom-lens', 'scope-lens', 'razor-claw', 'punching-glove', 'throat-spray', 'blunder-policy', 'mirror-herb', 'room-service', 'eject-pack', 'adrenaline-orb', 'protective-pads', 'utility-umbrella', 'ability-shield', 'flame-orb', 'toxic-orb', 'muscle-band', 'wise-glasses', 'focus-band', 'light-ball', 'thick-club', 'leek', 'soul-dew', 'custap-berry', 'starf-berry')
+MORE_EPIC = ('loaded-dice', 'covert-cloak', 'clear-amulet')
 TOP_COMPETITIVE = ("leftovers", "life-orb", "choice-band", "choice-specs", "choice-scarf", "heavy-duty-boots",
                    "focus-sash", "assault-vest", "rocky-helmet")
 
 POOLS = {
     "common": ("poke-ball", "great-ball", "oran-berry", "sitrus-berry", "lum-berry", *TYPE_RESIST_BERRIES, *TERRAIN_SEEDS,
-               "mental-herb", "power-herb", "white-herb", "eject-button", "red-card", "air-balloon"),
-    "uncommon": ("ultra-ball", "quick-ball", *TERA_SHARDS, *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON),
+               "mental-herb", "power-herb", "white-herb", "eject-button", "red-card", "air-balloon", *MORE_COMMON),
+    "uncommon": ("ultra-ball", "quick-ball", *TERA_SHARDS, *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON, *MORE_UNCOMMON),
     "rare": ("damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender",
              "black-sludge", "eviolite", "safety-goggles", "expert-belt", "weakness-policy", "booster-energy",
-             *TYPE_Z.values(), *EXCLUSIVE_Z, *PLATES, "silver-bottle-cap", *MEGA_RARE),
-    "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
+             *TYPE_Z.values(), *EXCLUSIVE_Z, *PLATES, "silver-bottle-cap", *MEGA_RARE, *MORE_RARE),
+    "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, *MORE_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
              "ability-capsule", "adamant-orb", "lustrous-orb", "griseous-orb"),
     "legendary": ("master-ball", "ability-patch", "gold-bottle-cap", "red-orb", "blue-orb",
                   "rusted-sword", "adamant-crystal", "lustrous-globe", "griseous-core",
