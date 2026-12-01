@@ -1248,6 +1248,8 @@ TEMPLATES = {
     'Immune to Ground moves until the holder is hit by any attack.': 'Inmune a movimientos de tipo Ground hasta que el portador reciba cualquier ataque.',
     "The {0} can't be replaced!": '¡El {0} no se puede reemplazar!',
     "{0}'s Zuperbia's Blessing lit up the battlefield for good!": '¡Zuperbia Blessing de {0} electrificó el campo para siempre!',
+    'Vote on top.gg every 12 hours and spin the **training roulette** (Ability Capsule, Gold Bottle Cap, Ability Patch)!': '¡Vota en top.gg cada 12 horas y gira la **ruleta de entrenamiento** (Ability Capsule, Gold Bottle Cap, Ability Patch)!',
+    'Vote every day to build a streak: every {0} days a pack of {1} spins, every {2} days a pack of {3}.': 'Vota todos los días para armar una racha: cada {0} días un pack de {1} tiradas, cada {2} días un pack de {3}.',
     'Immune to entry hazards.': 'Inmune a las trampas de entrada.',
     'Multi-hit moves hit at least 4 times; Population Bomb checks accuracy once and hits 4 to 10 times.': 'Los movimientos multigolpe golpean al menos 4 veces; Proliferación comprueba la precisión una sola vez y golpea de 4 a 10 veces.',
     "The holder is immune to the added effects of foes' moves (flinch, burns, stat drops...).": 'El portador es inmune a los efectos secundarios de los movimientos rivales (retroceso, quemaduras, bajadas de stats...).',
