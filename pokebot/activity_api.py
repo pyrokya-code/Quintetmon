@@ -933,6 +933,13 @@ async def action(request, user_id):
         status, messages = await actions.claim_daily_reward(user_id, lang)
     elif kind == "vote":
         status, messages = await actions.claim_vote_reward(user_id, lang)
+        spins = actions.take_vote_spins(user_id)
+        if spins:                                        # the Activity plays them on its roulette
+            from pokebot.cmds.vote import mint_slugs
+            reel = [item_json(x, lang) for x in ([*mint_slugs()[:6], "silver-bottle-cap", "ability-capsule",
+                                                  "gold-bottle-cap", "ability-patch", "fire-tera-shard", "water-tera-shard"])]
+            return web.json_response({"messages": messages, "roulette": [item_json(x, lang) for x in spins], "reel": reel},
+                                     status=status)
     elif kind == "register":
         status, messages = await actions.register(user_id, session_name(request), lang)
     elif kind == "release":

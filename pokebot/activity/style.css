@@ -617,3 +617,17 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .info-tag.rar-uncommon { background: #2e7d32; color: #fff; } .info-tag.rar-rare { background: #1565c0; color: #fff; }
 .info-tag.rar-epic { background: #7b1fa2; color: #fff; } .info-tag.rar-legendary { background: #c9a227; color: #111; }
 .vote-streak { margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: rgba(255,120,40,.18); color: #ffb37a; font-size: 13px; }
+/* ---- the vote's training roulette */
+.rl-window { position: relative; overflow: hidden; height: 112px; margin: 10px 0; border-radius: 10px; background: rgba(0,0,0,.35); }
+.rl-strip { display: flex; position: absolute; left: 0; top: 8px; will-change: transform; }
+.rl-cell { flex: 0 0 88px; width: 88px; margin: 0 4px; height: 96px; border-radius: 8px; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; gap: 4px; background: rgba(255,255,255,.06); border-bottom: 3px solid #777;
+           font-size: 11px; text-align: center; padding: 4px; box-sizing: border-box; }
+.rl-cell img { width: 40px; height: 40px; image-rendering: pixelated; }
+.rl-cell.rar-uncommon { border-color: #2e7d32; } .rl-cell.rar-rare { border-color: #1565c0; }
+.rl-cell.rar-epic { border-color: #7b1fa2; background: rgba(123,31,162,.18); }
+.rl-cell.rar-legendary { border-color: #c9a227; background: rgba(201,162,39,.22); }
+.rl-pointer { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffcc33;
+              box-shadow: 0 0 8px #ffcc33; }
+.rl-won { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.rl-won .rl-cell { flex-basis: 80px; width: 80px; height: 84px; }

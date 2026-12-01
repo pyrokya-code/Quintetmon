@@ -1,4 +1,4 @@
-"""!vote: vote for the bot on top.gg every 12 hours and claim VOTE_COINS coins plus a random Mint.
+"""!vote: vote for the bot on top.gg every 12 hours and claim a spin of the training roulette.
 
 How it is checked: top.gg's API (`/bots/<id>/check?userId=`) says whether the user voted in the last 12 hours. The bot asks
 it when the player uses `!vote` (or presses "Claim reward"), so no public web server / webhook is needed on the host.
@@ -22,7 +22,6 @@ from pokebot.database import db
 from pokebot.i18n import LocalizedView
 from pokebot.items import ITEMS, add_item, item_name
 
-VOTE_COINS = 10_000
 VOTE_COOLDOWN = 12 * 3600                # top.gg lets a user vote once every 12 hours
 TOPGG_API = "https://top.gg/api"
 
@@ -36,21 +35,32 @@ def vote_url():
     return f"https://top.gg/bot/{bot_id() or 0}/vote"
 
 
-# ---- vote streak: one day per UTC day with a claimed vote; a day without one starts it again ----------------------------
-# Every 3rd day of the streak gives a training item from the epic tier (Ability Capsule, sometimes upgraded), every 7th one
-# from the legendary tier (Ability Patch, Gold Bottle Cap): the ones players use again and again.
-STREAK_EPIC = ("ability-capsule",)
-STREAK_LEGENDARY = ("ability-patch", "gold-bottle-cap")
+# ---- the training roulette: every vote spins it once; streak days give packs of several spins --------------------------
+# (what to get, weight): a Mint or a Tera Shard is a random one of them
+ROULETTE = (("mint", 40), ("tera-shard", 25), ("silver-bottle-cap", 18), ("ability-capsule", 10),
+            ("gold-bottle-cap", 4), ("ability-patch", 3))
+TOP_PRIZES = ("ability-capsule", "gold-bottle-cap", "ability-patch")      # a pack's guaranteed last spin
 STREAK_EPIC_EVERY, STREAK_LEGENDARY_EVERY = 3, 7
-STREAK_UPGRADE_CHANCE = 0.2                 # an epic streak bonus that turns into a legendary one
+SMALL_PACK, BIG_PACK = 3, 5                     # spins in the 3-day pack and in the 7-day one
+
+
+def spin(rng=random, top=False):
+    """One roulette spin: an item slug. top=True: only Ability Capsule or better."""
+    table = [(k, w) for k, w in ROULETTE if not top or k in TOP_PRIZES]
+    key = rng.choices([k for k, _ in table], weights=[w for _, w in table])[0]
+    if key == "mint":
+        return rng.choice(mint_slugs())
+    if key == "tera-shard":
+        return rng.choice(sorted(s for s, m in ITEMS.items() if m.get("kind") == "tera-shard"))
+    return key
 
 
 def streak_bonus_kind(day):
-    """'legendary' / 'epic' / None: what reaching this streak day gives."""
+    """'big' / 'small' / None: the pack reaching this streak day gives."""
     if day % STREAK_LEGENDARY_EVERY == 0:
-        return "legendary"
+        return "big"
     if day % STREAK_EPIC_EVERY == 0:
-        return "epic"
+        return "small"
     return None
 
 
@@ -61,11 +71,14 @@ def next_bonus_day(day):
     return d
 
 
-def roll_streak_bonus(day, rng=random):
+def roll_streak_pack(day, rng=random):
+    """The streak pack's spins (an empty list on a day without one); the big pack's last spin is a top prize."""
     kind = streak_bonus_kind(day)
-    if kind == "epic" and rng.random() < STREAK_UPGRADE_CHANCE:
-        kind = "legendary"
-    return rng.choice(STREAK_LEGENDARY if kind == "legendary" else STREAK_EPIC) if kind else None
+    if kind == "big":
+        return [spin(rng) for _ in range(BIG_PACK - 1)] + [spin(rng, top=True)]
+    if kind == "small":
+        return [spin(rng) for _ in range(SMALL_PACK)]
+    return []
 
 
 def utc_day(ts):
@@ -110,33 +123,29 @@ def last_claim(user_id):
 
 
 def grant_reward(user_id, now=None, rng=random):
-    """Coins + a random Mint (+ the streak bonus), recorded as this vote's claim. Returns {"mint", "streak", "bonus"}
-    (bonus: an item slug or None), or None when this vote was already
+    """One roulette spin (+ the streak pack), recorded as this vote's claim. Returns {"spin", "streak", "pack"}
+    (pack: the streak pack's item slugs, maybe none), or None when this vote was already
     claimed: the check is repeated here, right before paying, because two claims can both pass the first check while
     top.gg is being asked (a double click, or the button and the Activity at once)."""
     now = int(now if now is not None else time.time())
-    mint = rng.choice(mint_slugs())
+    prize = spin(rng)
     today = utc_day(now)
     with db() as conn:
         row = conn.execute("SELECT * FROM vote_claims WHERE user_id = ?", (user_id,)).fetchone()
         if row and now - row["last_claim"] < VOTE_COOLDOWN:
             return None
         streak, day = (row["streak"] or 0, row["streak_day"] or 0) if row else (0, 0)
-        bonus = None
-        if streak and day == today:                  # the day's second vote: the streak already counts today
-            pass
-        else:
+        pack = []
+        if not (streak and day == today):            # (the day's second vote: the streak already counts today)
             streak = streak + 1 if streak and day == today - 1 else 1
-            bonus = roll_streak_bonus(streak, rng)
-        conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (VOTE_COINS, user_id))
-        add_item(conn, user_id, mint, 1)
-        if bonus:
-            add_item(conn, user_id, bonus, 1)
+            pack = roll_streak_pack(streak, rng)
+        for slug in [prize, *pack]:
+            add_item(conn, user_id, slug, 1)
         conn.execute("INSERT INTO vote_claims (user_id, last_claim, total, streak, streak_day, best_streak) "
                      "VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET last_claim = excluded.last_claim, "
                      "total = total + 1, streak = excluded.streak, streak_day = excluded.streak_day, "
                      "best_streak = MAX(COALESCE(best_streak, 0), excluded.streak)", (user_id, now, streak, today, streak))
-    return {"mint": mint, "streak": streak, "bonus": bonus}
+    return {"spin": prize, "streak": streak, "pack": pack}
 
 
 async def claim(user_id):
@@ -159,24 +168,30 @@ async def claim(user_id):
     got = grant_reward(user_id, now)
     if got is None:                                    # another claim of this same vote got there first
         return f"You already claimed your vote reward. You can vote again <t:{int(last_claim(user_id) + VOTE_COOLDOWN)}:R>.", True
-    lines = [f"Thanks for voting! You got **{VOTE_COINS:,} coins** and a **{item_name(got['mint'])}**."]
-    if got["bonus"]:
-        lines.append(f"🔥 Vote streak bonus (day {got['streak']}): **{item_name(got['bonus'])}**!")
+    LAST_SPINS[user_id] = [got["spin"], *got["pack"]]          # the Activity plays them on its roulette
+    lines = [f"Thanks for voting! Your training roulette spin: **{item_name(got['spin'])}**."]
+    if got["pack"]:
+        lines.append(f"🔥 Streak pack (day {got['streak']}), {len(got['pack'])} spins: "
+                     + ", ".join(f"**{item_name(x)}**" for x in got["pack"]) + "!")
     lines.append(f"🔥 Vote streak: **{got['streak']}** days. Next bonus on day {next_bonus_day(got['streak'])}: "
                  f"{streak_reward_label(next_bonus_day(got['streak']))}.")
     return "\n".join(lines), True
 
 
+LAST_SPINS = {}
+
+
 def streak_reward_label(day):
-    return "Ability Patch or Gold Bottle Cap" if streak_bonus_kind(day) == "legendary" \
-        else "Ability Capsule (20% chance: Ability Patch or Gold Bottle Cap)"
+    return (f"a pack of {BIG_PACK} spins, the last one Ability Capsule or better" if streak_bonus_kind(day) == "big"
+            else f"a pack of {SMALL_PACK} spins")
 
 
 def vote_embed():
     embed = discord.Embed(title="Vote for the bot", color=discord.Color.green(), url=vote_url())
-    embed.description = (f"Vote on top.gg every 12 hours and get **{VOTE_COINS:,} coins** and a random **Mint**!\n"
-                         f"Vote every day to build a streak: every {STREAK_EPIC_EVERY} days an **Ability Capsule**, every "
-                         f"{STREAK_LEGENDARY_EVERY} days an **Ability Patch** or a **Gold Bottle Cap**.\n"
+    embed.description = (f"Vote on top.gg every 12 hours and spin the **training roulette** (Mints, Tera Shards, Bottle "
+                         f"Caps, Ability Capsule, Ability Patch)!\n"
+                         f"Vote every day to build a streak: every {STREAK_EPIC_EVERY} days a pack of {SMALL_PACK} spins, "
+                         f"every {STREAK_LEGENDARY_EVERY} days a pack of {BIG_PACK} with an Ability Capsule or better.\n"
                          f"[Vote here]({vote_url()}), then press **Claim reward** (or use `!vote` again).")
     return embed
 
@@ -205,7 +220,7 @@ class VoteView(LocalizedView):
 
 @bot.hybrid_command(name="vote")
 async def vote_cmd(ctx):
-    """Vote for the bot on top.gg every 12 hours: 10,000 coins and a random Mint each time."""
+    """Vote for the bot on top.gg every 12 hours: a training roulette spin each time."""
     async with ctx.typing():
         text, _ = await claim(ctx.author.id)
     if text is None:                                   # hasn't voted yet: show how

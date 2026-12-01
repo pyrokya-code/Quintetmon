@@ -96,8 +96,9 @@ const TEXT = {
     leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
     voteTitle: "Voto en top.gg", voteStreak: "Racha", voteDays: "días", voteBest: "mejor", voteNextBonus: "Próximo premio: día",
-    voteLegend: "Ability Patch o Gold Bottle Cap", voteEpic: "Ability Capsule (20 %: Ability Patch o Gold Bottle Cap)",
-    voteHint: "Votá cada 12 h: 10.000 monedas y una Mint. Votá todos los días para no perder la racha.",
+    voteLegend: "pack de 5 tiradas, la última Ability Capsule o mejor", voteEpic: "pack de 3 tiradas",
+    voteHint: "Votá cada 12 h y girá la ruleta de entrenamiento. Votá todos los días para no perder la racha.",
+    roulette: "Ruleta de entrenamiento", rouletteSpin: "Tirada", rouletteDone: "¡Listo!", roulettePack: "Pack de racha",
     buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
@@ -199,8 +200,9 @@ const TEXT = {
     leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
     voteTitle: "Vote on top.gg", voteStreak: "Streak", voteDays: "days", voteBest: "best", voteNextBonus: "Next bonus: day",
-    voteLegend: "Ability Patch or Gold Bottle Cap", voteEpic: "Ability Capsule (20%: Ability Patch or Gold Bottle Cap)",
-    voteHint: "Vote every 12 h: 10,000 coins and a Mint. Vote every day to keep your streak.",
+    voteLegend: "a pack of 5 spins, the last one Ability Capsule or better", voteEpic: "a pack of 3 spins",
+    voteHint: "Vote every 12 h and spin the training roulette. Vote every day to keep your streak.",
+    roulette: "Training roulette", rouletteSpin: "Spin", rouletteDone: "Done!", roulettePack: "Streak pack",
     buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
@@ -1036,7 +1038,7 @@ async function showMissions() {
       <div class="m">🗳️ ${t("voteTitle")} <span class="vote-streak">🔥 ${me.vote.streak} ${t("voteDays")}</span> <span class="dim" style="font-size:12px">(${t("voteBest")} ${me.vote.best})</span></div>
       <div class="row" style="gap:6px">${voteReady ? `<button class="btn" id="vote-open">${t("vote")}</button><button class="btn primary" id="vote-claim">${t("claimVote")}</button>`
         : `<button class="btn" disabled>${t("dailyNext")} ${relTime(me.vote.next)}</button>`}</div></div>
-      <div class="muted" style="font-size:13px;margin-top:6px">${t("voteNextBonus")} ${me.vote.bonus_day}: <b>${t(me.vote.bonus_kind === "legendary" ? "voteLegend" : "voteEpic")}</b></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${t("voteNextBonus")} ${me.vote.bonus_day}: <b>${t(me.vote.bonus_kind === "big" ? "voteLegend" : "voteEpic")}</b></div>
       <div class="dim" style="font-size:12px;margin-top:4px">${t("voteHint")}</div></div>` : ""}
     <div class="card lottery">
       <div class="m">🎟️ ${t("msLottery")}</div>
@@ -1053,7 +1055,40 @@ async function showMissions() {
     <div class="grid list" style="margin-top:8px">${d.daily.map(card).join("")}</div>`;
   $("#daily").onclick = async () => { $("#daily").disabled = true; await act("daily"); showMissions(); };
   if ($("#vote-open")) $("#vote-open").onclick = () => openLink(me.vote.url);
-  if ($("#vote-claim")) $("#vote-claim").onclick = async () => { $("#vote-claim").disabled = true; await act("vote"); showMissions(); };
+  if ($("#vote-claim")) $("#vote-claim").onclick = async () => {
+    $("#vote-claim").disabled = true;
+    const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "vote" }) });
+    state.me = await api("/api/me");
+    await showMissions();
+    if (res && res.roulette) { await playRoulette(res.roulette, res.reel || res.roulette); toast(res.messages || []); }  // no spoilers
+    else toast((res && res.messages) || []);
+  };
+}
+
+// The training roulette of a vote: a reel of item icons that spins and stops on each prize (the vote's own spin first,
+// then the streak pack's); the prizes are already in the bag, this only shows them.
+async function playRoulette(prizes, reel) {
+  const cell = (it) => `<div class="rl-cell rar-${esc(it.rarity || "common")}"><img src="${esc(it.icon || "")}" alt="" onerror="this.remove()"><span>${esc(it.name)}</span></div>`;
+  openSheet(`<h2>🎰 ${t("roulette")}</h2><div class="muted" id="rl-label"></div>
+    <div class="rl-window"><div class="rl-strip" id="rl-strip"></div><div class="rl-pointer"></div></div>
+    <div class="rl-won" id="rl-won"></div>`);
+  const won = $("#rl-won"), CELL = 96, N = 28;
+  for (let i = 0; i < prizes.length; i++) {
+    if ($("#sheet").classList.contains("hidden")) return;
+    $("#rl-label").textContent = `${i === 0 ? t("rouletteSpin") : `${t("roulettePack")} · ${t("rouletteSpin")} ${i}/${prizes.length - 1}`}`;
+    const cells = Array.from({ length: N }, () => reel[Math.floor(Math.random() * reel.length)]);
+    cells[N - 3] = prizes[i];
+    const strip = $("#rl-strip");
+    strip.style.transition = "none"; strip.style.transform = "translateX(0)";
+    strip.innerHTML = cells.map(cell).join("");
+    void strip.offsetWidth;                                     // restart the transition
+    const win = strip.parentElement.clientWidth;
+    strip.style.transition = "transform 2.6s cubic-bezier(.12,.75,.2,1)";
+    strip.style.transform = `translateX(${-((N - 3) * CELL + CELL / 2 - win / 2)}px)`;
+    await new Promise((r) => setTimeout(r, 2800));
+    won.insertAdjacentHTML("beforeend", cell(prizes[i]));
+  }
+  $("#rl-label").textContent = t("rouletteDone");
 }
 
 // ---------------------------------------------------------------------------------------------- the market

@@ -284,6 +284,12 @@ async def claim_vote_reward(user_id, lang):
     return 200, [tr(line, lang) for line in text.split("\n")]
 
 
+def take_vote_spins(user_id):
+    """The items the last vote claim spun (the roulette's own spin, then the streak pack's), once."""
+    from pokebot.cmds.vote import LAST_SPINS
+    return LAST_SPINS.pop(user_id, [])
+
+
 def vote_status(user_id):
     """The Missions tab's vote card: when the next vote can be claimed, the streak and its next bonus."""
     from pokebot.cmds.vote import VOTE_COOLDOWN, last_claim, next_bonus_day, streak_bonus_kind, streak_of, vote_url
