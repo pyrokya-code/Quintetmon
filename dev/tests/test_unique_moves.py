@@ -138,7 +138,7 @@ c, d = run(mon("gengar", ["tackle"], "player")), run(mon("pikachu", ["tackle"], 
 d["status"] = "par"                                  # a statused member doesn't join in
 f = new_field([a, c, d], b); a["speed"], b["speed"] = 999, 1
 log = []; play_turn(a, b, beat, b["moves"][0], log, f)
-assert any("Beat Up for" in l and "Hit 2 times" in l for l in log), log
+assert any("Beat Up for" in l and "(hit 2)" in l for l in log) and "Hit 2 times!" in log, log
 polter = attack("poltergeist", "ghost", power=110)
 a, b = run(mon("gengar", ["tackle"], "player")), run(mon("pikachu", ["tackle"], "opp"))
 b["held_item"] = "leftovers"; f = new_field([a], b); a["speed"], b["speed"] = 999, 1

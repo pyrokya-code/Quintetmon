@@ -992,16 +992,14 @@ async function showRaid() {
     on("#rd-create", async () => { await raidAct("create"); draw(); });
     on("#rd-unqueue", async () => { await raidAct("unqueue"); draw(); });
     on("#rd-queue", async () => {
-      const { party } = await api("/api/party");
-      pickPartyMon(async (slot) => { const p = party.find((x) => x.slot === slot); if (p) { await raidAct("queue", { id: p.id }); draw(); } });
+      pickAnyMon(async (where, id) => { if (id) { await raidAct("queue", { id }); draw(); } });     // party or box
     });
     on("#rd-leave", async () => { await raidAct("leave"); draw(); });
     on("#rd-start", async () => { await raidAct("start"); draw(); });
     on("#rd-throw", async () => { const res = await raidAct("throw"); draw(); if (res && res.pokemon_id) openPokemon(res.pokemon_id); });
     on("#rd-next", async () => { await raidAct("next"); draw(); });
     on("#rd-pick", async () => {
-      const { party } = await api("/api/party");
-      pickPartyMon(async (slot) => { const p = party.find((x) => x.slot === slot); if (p) { await raidAct("pick", { id: p.id }); draw(); } });
+      pickAnyMon(async (where, id) => { if (id) { await raidAct("pick", { id }); draw(); } });      // party or box
     });
     on("#rd-fight", async () => { await raidAct("fight"); draw(); });
     document.querySelectorAll("[data-rjoin]").forEach((b) => (b.onclick = async () => { await raidAct("join", { group: Number(b.dataset.rjoin) }); draw(); }));
@@ -1278,9 +1276,9 @@ function openSheet(html) {
 }
 
 async function pickAnyMon(onPick) {
-  // a party Pokemon, or one from the box (searchable with the box filters): onPick({slot}) / onPick({box_slot})
+  // a party Pokemon, or one from the box (searchable with the box filters): onPick({slot}, id) / onPick({box_slot}, id)
   const { party } = await api("/api/party");
-  const card = (p, box) => `<button class="card mon" ${box ? `data-bslot="${p.box_slot}"` : `data-slot="${p.slot}"`}>${sprite(p.sprite)}<div class="info">
+  const card = (p, box) => `<button class="card mon" data-mid="${p.id}" ${box ? `data-bslot="${p.box_slot}"` : `data-slot="${p.slot}"`}>${sprite(p.sprite)}<div class="info">
       <div class="name">${esc(p.name)}${p.shiny ? " ★" : ""}</div>
       <div class="muted" style="font-size:13px">${t("level")} ${p.level}${p.item ? ` · ${esc(p.item)}` : ""}${box ? ` · #${p.box_slot}` : ""}</div></div></button>`;
   openSheet(`<h2 style="margin-top:0">${t("pickMon")}</h2>
@@ -1289,8 +1287,8 @@ async function pickAnyMon(onPick) {
     <div class="toolbar" style="margin:6px 0"><input id="pick-q" placeholder="${t("search")}" style="flex:1"></div>
     <div class="grid" id="pick-box"></div>`);
   const bind = () => {
-    $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => (b.onclick = () => { closeSheet(); onPick({ slot: Number(b.dataset.slot) }); }));
-    $("#sheet-card").querySelectorAll("[data-bslot]").forEach((b) => (b.onclick = () => { closeSheet(); onPick({ box_slot: Number(b.dataset.bslot) }); }));
+    $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => (b.onclick = () => { closeSheet(); onPick({ slot: Number(b.dataset.slot) }, Number(b.dataset.mid)); }));
+    $("#sheet-card").querySelectorAll("[data-bslot]").forEach((b) => (b.onclick = () => { closeSheet(); onPick({ box_slot: Number(b.dataset.bslot) }, Number(b.dataset.mid)); }));
   };
   const loadBoxPick = async () => {
     const q = $("#pick-q") ? $("#pick-q").value.trim() : "";
