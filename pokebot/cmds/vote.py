@@ -36,6 +36,52 @@ def vote_url():
     return f"https://top.gg/bot/{bot_id() or 0}/vote"
 
 
+# ---- vote streak: one day per UTC day with a claimed vote; a day without one starts it again ----------------------------
+# Every 3rd day of the streak gives a training item from the epic tier (Ability Capsule, sometimes upgraded), every 7th one
+# from the legendary tier (Ability Patch, Gold Bottle Cap): the ones players use again and again.
+STREAK_EPIC = ("ability-capsule",)
+STREAK_LEGENDARY = ("ability-patch", "gold-bottle-cap")
+STREAK_EPIC_EVERY, STREAK_LEGENDARY_EVERY = 3, 7
+STREAK_UPGRADE_CHANCE = 0.2                 # an epic streak bonus that turns into a legendary one
+
+
+def streak_bonus_kind(day):
+    """'legendary' / 'epic' / None: what reaching this streak day gives."""
+    if day % STREAK_LEGENDARY_EVERY == 0:
+        return "legendary"
+    if day % STREAK_EPIC_EVERY == 0:
+        return "epic"
+    return None
+
+
+def next_bonus_day(day):
+    d = day + 1
+    while not streak_bonus_kind(d):
+        d += 1
+    return d
+
+
+def roll_streak_bonus(day, rng=random):
+    kind = streak_bonus_kind(day)
+    if kind == "epic" and rng.random() < STREAK_UPGRADE_CHANCE:
+        kind = "legendary"
+    return rng.choice(STREAK_LEGENDARY if kind == "legendary" else STREAK_EPIC) if kind else None
+
+
+def utc_day(ts):
+    return int(ts) // 86400
+
+
+def streak_of(user_id, now=None):
+    """The streak as it stands now: 0 once a whole UTC day went by without a vote."""
+    now = time.time() if now is None else now
+    with db() as conn:
+        row = conn.execute("SELECT streak, streak_day, best_streak FROM vote_claims WHERE user_id = ?", (user_id,)).fetchone()
+    if not row or not row["streak"] or utc_day(now) - (row["streak_day"] or 0) > 1:
+        return {"streak": 0, "best": row["best_streak"] if row else 0}
+    return {"streak": row["streak"], "best": row["best_streak"] or row["streak"]}
+
+
 def mint_slugs():
     return sorted(slug for slug, meta in ITEMS.items() if meta.get("kind") == "mint")
 
@@ -63,21 +109,34 @@ def last_claim(user_id):
     return row["last_claim"] if row else 0
 
 
-def grant_reward(user_id, now=None):
-    """Coins + a random Mint, recorded as this vote's claim. Returns the Mint's slug, or None when this vote was already
+def grant_reward(user_id, now=None, rng=random):
+    """Coins + a random Mint (+ the streak bonus), recorded as this vote's claim. Returns {"mint", "streak", "bonus"}
+    (bonus: an item slug or None), or None when this vote was already
     claimed: the check is repeated here, right before paying, because two claims can both pass the first check while
     top.gg is being asked (a double click, or the button and the Activity at once)."""
     now = int(now if now is not None else time.time())
-    mint = random.choice(mint_slugs())
+    mint = rng.choice(mint_slugs())
+    today = utc_day(now)
     with db() as conn:
-        row = conn.execute("SELECT last_claim FROM vote_claims WHERE user_id = ?", (user_id,)).fetchone()
+        row = conn.execute("SELECT * FROM vote_claims WHERE user_id = ?", (user_id,)).fetchone()
         if row and now - row["last_claim"] < VOTE_COOLDOWN:
             return None
+        streak, day = (row["streak"] or 0, row["streak_day"] or 0) if row else (0, 0)
+        bonus = None
+        if streak and day == today:                  # the day's second vote: the streak already counts today
+            pass
+        else:
+            streak = streak + 1 if streak and day == today - 1 else 1
+            bonus = roll_streak_bonus(streak, rng)
         conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (VOTE_COINS, user_id))
         add_item(conn, user_id, mint, 1)
-        conn.execute("INSERT INTO vote_claims (user_id, last_claim, total) VALUES (?, ?, 1) "
-                     "ON CONFLICT(user_id) DO UPDATE SET last_claim = excluded.last_claim, total = total + 1", (user_id, now))
-    return mint
+        if bonus:
+            add_item(conn, user_id, bonus, 1)
+        conn.execute("INSERT INTO vote_claims (user_id, last_claim, total, streak, streak_day, best_streak) "
+                     "VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET last_claim = excluded.last_claim, "
+                     "total = total + 1, streak = excluded.streak, streak_day = excluded.streak_day, "
+                     "best_streak = MAX(COALESCE(best_streak, 0), excluded.streak)", (user_id, now, streak, today, streak))
+    return {"mint": mint, "streak": streak, "bonus": bonus}
 
 
 async def claim(user_id):
@@ -97,15 +156,27 @@ async def claim(user_id):
         return "I couldn't reach top.gg right now. Try again in a minute.", False
     if not voted:
         return None, False
-    mint = grant_reward(user_id, now)
-    if mint is None:                                    # another claim of this same vote got there first
+    got = grant_reward(user_id, now)
+    if got is None:                                    # another claim of this same vote got there first
         return f"You already claimed your vote reward. You can vote again <t:{int(last_claim(user_id) + VOTE_COOLDOWN)}:R>.", True
-    return f"Thanks for voting! You got **{VOTE_COINS:,} coins** and a **{item_name(mint)}**.", True
+    lines = [f"Thanks for voting! You got **{VOTE_COINS:,} coins** and a **{item_name(got['mint'])}**."]
+    if got["bonus"]:
+        lines.append(f"🔥 Vote streak bonus (day {got['streak']}): **{item_name(got['bonus'])}**!")
+    lines.append(f"🔥 Vote streak: **{got['streak']}** days. Next bonus on day {next_bonus_day(got['streak'])}: "
+                 f"{streak_reward_label(next_bonus_day(got['streak']))}.")
+    return "\n".join(lines), True
+
+
+def streak_reward_label(day):
+    return "Ability Patch or Gold Bottle Cap" if streak_bonus_kind(day) == "legendary" \
+        else "Ability Capsule (20% chance: Ability Patch or Gold Bottle Cap)"
 
 
 def vote_embed():
     embed = discord.Embed(title="Vote for the bot", color=discord.Color.green(), url=vote_url())
     embed.description = (f"Vote on top.gg every 12 hours and get **{VOTE_COINS:,} coins** and a random **Mint**!\n"
+                         f"Vote every day to build a streak: every {STREAK_EPIC_EVERY} days an **Ability Capsule**, every "
+                         f"{STREAK_LEGENDARY_EVERY} days an **Ability Patch** or a **Gold Bottle Cap**.\n"
                          f"[Vote here]({vote_url()}), then press **Claim reward** (or use `!vote` again).")
     return embed
 

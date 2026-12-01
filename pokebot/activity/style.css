@@ -616,3 +616,4 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .info-icon { width: 24px; height: 24px; image-rendering: pixelated; }
 .info-tag.rar-uncommon { background: #2e7d32; color: #fff; } .info-tag.rar-rare { background: #1565c0; color: #fff; }
 .info-tag.rar-epic { background: #7b1fa2; color: #fff; } .info-tag.rar-legendary { background: #c9a227; color: #111; }
+.vote-streak { margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: rgba(255,120,40,.18); color: #ffb37a; font-size: 13px; }

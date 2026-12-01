@@ -281,7 +281,17 @@ async def claim_vote_reward(user_id, lang):
     text, _ = await claim(user_id)
     if text is None:                                     # not voted yet
         return 200, [tr("Vote for the bot on top.gg first, then claim your reward here.", lang), vote_url()]
-    return 200, [tr(text, lang)]
+    return 200, [tr(line, lang) for line in text.split("\n")]
+
+
+def vote_status(user_id):
+    """The Missions tab's vote card: when the next vote can be claimed, the streak and its next bonus."""
+    from pokebot.cmds.vote import VOTE_COOLDOWN, last_claim, next_bonus_day, streak_bonus_kind, streak_of, vote_url
+    st = streak_of(user_id)
+    prev = last_claim(user_id)
+    nxt = next_bonus_day(st["streak"])
+    return {"next": int(prev + VOTE_COOLDOWN) if prev else 0, "streak": st["streak"], "best": st["best"],
+            "bonus_day": nxt, "bonus_kind": streak_bonus_kind(nxt), "url": vote_url()}
 
 
 def daily_status(user_id):
