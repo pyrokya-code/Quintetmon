@@ -50,7 +50,7 @@ REMOVED_ITEM_PRICES = {
     "chipped-pot": 2500, "galarica-cuff": 2500, "galarica-wreath": 2500, "black-augurite": 3500, "peat-block": 3500,
     "auspicious-armor": 3500, "malicious-armor": 3500, "masterpiece-teacup": 4000, "unremarkable-teacup": 3000,
     "syrupy-apple": 3000, "strawberry-sweet": 1500, "love-sweet": 1500, "berry-sweet": 1500, "clover-sweet": 1500,
-    "flower-sweet": 1500, "star-sweet": 1500, "ribbon-sweet": 1500, "razor-claw": 3000, "razor-fang": 3000,
+    "flower-sweet": 1500, "star-sweet": 1500, "ribbon-sweet": 1500, "razor-fang": 3000,          # razor-claw: back as a held item (crit +1)
     "sweet-apple": 2500, "tart-apple": 2500, "metal-alloy": 3500, "fire-stone": 2000, "water-stone": 2000,
     "thunder-stone": 2000, "leaf-stone": 2000, "moon-stone": 2000, "sun-stone": 2000, "shiny-stone": 2500,
     "dusk-stone": 2500, "dawn-stone": 2500, "ice-stone": 2500,
@@ -199,6 +199,7 @@ HELD_POPULARITY = (
     "safety-goggles", "air-balloon", "light-clay", "damp-rock", "heat-rock", "smooth-rock", "icy-rock", "terrain-extender",
     "black-sludge", "red-card", "eject-button", "mental-herb", "white-herb",
     "power-herb", "oran-berry", "macho-brace",
+    "loaded-dice", "covert-cloak", "clear-amulet", "wide-lens", "zoom-lens", "scope-lens", "razor-claw", "punching-glove", "throat-spray", "blunder-policy", "mirror-herb", "room-service", "eject-pack", "adrenaline-orb", "protective-pads", "utility-umbrella", "ability-shield", "flame-orb", "toxic-orb", "muscle-band", "wise-glasses", "focus-band", "light-ball", "thick-club", "leek", "soul-dew", "custap-berry", "starf-berry", "quick-claw", "bright-powder", "lax-incense", "shed-shell", "iron-ball", "lagging-tail", "ring-target", "sticky-barb", "grip-claw", "binding-band", "big-root", "shell-bell", "lucky-punch", "metal-powder", "quick-powder", "liechi-berry", "ganlon-berry", "salac-berry", "petaya-berry", "apicot-berry", "micle-berry", "lansat-berry", "kee-berry", "maranga-berry", "jaboca-berry", "rowap-berry", "figy-berry", "wiki-berry", "mago-berry", "aguav-berry", "iapapa-berry", "cheri-berry", "chesto-berry", "pecha-berry", "rawst-berry", "aspear-berry", "persim-berry", "leppa-berry",
     # type boosters
     "charcoal", "mystic-water", "magnet", "miracle-seed", "never-melt-ice", "black-belt", "soft-sand", "sharp-beak",
     "twisted-spoon", "dragon-fang", "black-glasses", "spell-tag", "hard-stone", "poison-barb", "silver-powder", "silk-scarf",
