@@ -20,10 +20,16 @@ from pokebot.database import db
 
 ARG = -3 * 3600                    # Argentina: UTC-3 all year
 
-# key, name, start and end (unix time; each starts and ends at 00:00 Argentina time)
+# key, name, start and end (unix time; each starts and ends at 00:00 Argentina time). "open": playable earlier than
+# its start (a preview): Argentina opens on 2026-12-01, and point zero (its start) wipes everything earned in it -
+# XP, missions, claims, auras, titles but Beta Tester - so it starts over on 2026-12-07.
 SEASONS = (
-    {"key": "argentina", "name": "Argentina", "start": 1796612400, "end": 1797822000},    # 2026-12-07 .. 2026-12-21
-)
+    {"key": "argentina", "name": "Argentina", "open": 1796094000, "start": 1796612400, "end": 1797822000},
+)                                                                                      # 12-01 / 12-07 .. 12-21
+
+
+def _opens(s):
+    return s.get("open", s["start"])
 
 LEVELS = 30
 LEVEL_XP = 250
@@ -81,12 +87,12 @@ PASS_POKEMON = {
 def season_at(now=None):
     """The season running now, or None."""
     now = time.time() if now is None else now
-    return next((s for s in SEASONS if s["start"] <= now < s["end"]), None)
+    return next((s for s in SEASONS if _opens(s) <= now < s["end"]), None)
 
 
 def next_season(now=None):
     now = time.time() if now is None else now
-    return min((s for s in SEASONS if s["start"] > now), key=lambda s: s["start"], default=None)
+    return min((s for s in SEASONS if _opens(s) > now), key=_opens, default=None)
 
 
 def level_of(xp):
@@ -288,13 +294,14 @@ def status(user_id, now=None):
     season = season_at(now)
     if not season:
         nxt = next_season(now)
-        return {"active": False, "next": {"name": nxt["name"], "start": nxt["start"]} if nxt else None}
+        return {"active": False, "next": {"name": nxt["name"], "start": _opens(nxt)} if nxt else None}
     from pokebot.missions import next_day, next_draw
     xp, claimed = progress(user_id, season["key"])
     daily, weekly = missions(user_id, now)
     mission = lambda r, x: {"text": mission_text(r), "kind": r["kind"], "arg": r["arg"], "goal": r["goal"],
                             "progress": r["progress"], "done": bool(r["done"]), "xp": x}
-    return {"active": True, "season": {"key": season["key"], "name": season["name"], "end": season["end"]},
+    return {"active": True, "season": {"key": season["key"], "name": season["name"], "end": season["end"],
+                                       "preview_until": season["start"] if now < season["start"] else None},
             "xp": xp, "level": level_of(xp), "level_xp": LEVEL_XP, "levels": LEVELS,
             "daily": [mission(r, DAILY_XP) for r in daily], "weekly": [mission(r, WEEKLY_XP) for r in weekly],
             "daily_ends": next_day(now), "weekly_ends": next_draw(now),
