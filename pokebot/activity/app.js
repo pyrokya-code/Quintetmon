@@ -98,7 +98,8 @@ const TEXT = {
     voteTitle: "Voto en top.gg", voteStreak: "Racha", voteDays: "días", voteBest: "mejor", voteNextBonus: "Próximo premio: día",
     voteLegend: "pack de 3 tiradas", voteEpic: "pack de 2 tiradas",
     voteHint: "Votá cada 12 h y girá la ruleta de entrenamiento. Votá todos los días para no perder la racha.",
-    roulette: "Ruleta de entrenamiento", rouletteSpin: "Tirada", rouletteDone: "¡Listo!", roulettePack: "Pack de racha",
+    roulette: "Ruleta de entrenamiento", dailyPack: "{n} tiradas épicas/legendarias",
+    dailyHint: "Reclamá todos los días (antes de 48 h) para no perder la racha: cada 3 días 1 tirada de la ruleta del voto, cada 7 días 2.", rouletteSpin: "Tirada", rouletteDone: "¡Listo!", roulettePack: "Pack de racha",
     buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
@@ -202,7 +203,8 @@ const TEXT = {
     voteTitle: "Vote on top.gg", voteStreak: "Streak", voteDays: "days", voteBest: "best", voteNextBonus: "Next bonus: day",
     voteLegend: "a pack of 3 spins", voteEpic: "a pack of 2 spins",
     voteHint: "Vote every 12 h and spin the training roulette. Vote every day to keep your streak.",
-    roulette: "Training roulette", rouletteSpin: "Spin", rouletteDone: "Done!", roulettePack: "Streak pack",
+    roulette: "Training roulette", dailyPack: "{n} epic/legendary spins",
+    dailyHint: "Claim every day (within 48 h) to keep the streak: every 3 days 1 spin of the vote roulette, every 7 days 2.", rouletteSpin: "Spin", rouletteDone: "Done!", roulettePack: "Streak pack",
     buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
@@ -1032,8 +1034,11 @@ async function showMissions() {
   const me = state.me, dailyReady = !me.daily_next || me.daily_next <= Date.now() / 1000;
   const voteReady = me.vote && (!me.vote.next || me.vote.next <= Date.now() / 1000);
   $("#view").innerHTML = `
-    <div class="card row" style="justify-content:space-between;margin-bottom:10px"><div class="m">🎁 ${t("daily")}</div>
+    <div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><div class="m">🎁 ${t("daily")}${me.daily_streak
+        ? ` <span class="vote-streak">🔥 ${me.daily_streak.streak} ${t("voteDays")}</span> <span class="dim" style="font-size:12px">(${t("voteBest")} ${me.daily_streak.best})</span>` : ""}</div>
       <button class="btn primary" id="daily" ${dailyReady ? "" : "disabled"}>${dailyReady ? t("dailyClaim") : `${t("dailyNext")} ${relTime(me.daily_next)}`}</button></div>
+      ${me.daily_streak ? `<div class="muted" style="font-size:13px;margin-top:6px">${t("voteNextBonus")} ${me.daily_streak.pack_day}: <b>${t("dailyPack").replace("{n}", me.daily_streak.pack)}</b></div>
+      <div class="dim" style="font-size:12px;margin-top:4px">${t("dailyHint")}</div>` : ""}</div>
     ${me.vote ? `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
       <div class="m">🗳️ ${t("voteTitle")} <span class="vote-streak">🔥 ${me.vote.streak} ${t("voteDays")}</span> <span class="dim" style="font-size:12px">(${t("voteBest")} ${me.vote.best})</span></div>
       <div class="row" style="gap:6px">${voteReady ? `<button class="btn" id="vote-open">${t("vote")}</button><button class="btn primary" id="vote-claim">${t("claimVote")}</button>`
@@ -1058,7 +1063,7 @@ async function showMissions() {
     const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "daily" }) });
     state.me = await api("/api/me");
     await showMissions();
-    if (res && res.roulette) { await playRoulette(res.roulette, res.reel || res.roulette); toast(res.messages || []); }  // no spoilers
+    if (res && res.roulette) { await playRoulette(res.roulette, res.reel || res.roulette, res.pack_reel); toast(res.messages || []); }  // no spoilers
     else toast((res && res.messages) || []);
   };
   if ($("#vote-open")) $("#vote-open").onclick = () => openLink(me.vote.url);
@@ -1074,7 +1079,7 @@ async function showMissions() {
 
 // The training roulette of a vote: a reel of item icons that spins and stops on each prize (the vote's own spin first,
 // then the streak pack's); the prizes are already in the bag, this only shows them.
-async function playRoulette(prizes, reel) {
+async function playRoulette(prizes, reel, packReel = null) {         // packReel: the streak pack's own roulette
   const cell = (it) => `<div class="rl-cell rar-${esc(it.rarity || "common")}"><img src="${esc(it.icon || "")}" alt="" onerror="this.remove()"><span>${esc(it.name)}</span></div>`;
   openSheet(`<h2>🎰 ${t("roulette")}</h2><div class="muted" id="rl-label"></div>
     <div class="rl-window"><div class="rl-strip" id="rl-strip"></div><div class="rl-pointer"></div></div>
@@ -1083,7 +1088,8 @@ async function playRoulette(prizes, reel) {
   for (let i = 0; i < prizes.length; i++) {
     if ($("#sheet").classList.contains("hidden")) return;
     $("#rl-label").textContent = `${i === 0 ? t("rouletteSpin") : `${t("roulettePack")} · ${t("rouletteSpin")} ${i}/${prizes.length - 1}`}`;
-    const cells = Array.from({ length: N }, () => reel[Math.floor(Math.random() * reel.length)]);
+    const pool = i > 0 && packReel ? packReel : reel;
+    const cells = Array.from({ length: N }, () => pool[Math.floor(Math.random() * pool.length)]);
     cells[N - 3] = prizes[i];
     const strip = $("#rl-strip");
     strip.style.transition = "none"; strip.style.transform = "translateX(0)";

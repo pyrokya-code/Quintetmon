@@ -45,7 +45,7 @@ daily = bot.get_command("daily").callback
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000
 text = ctx.sent[0][0]
-assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!\nTraining roulette: **") and text.endswith("**."), text
+assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!\nTraining roulette: **") and "Daily streak: **1** days" in text, text
 won = [s for s, q in get_inventory(201).items() if q and ITEMS[s]["category"] == "training"]
 assert len(won) == 1 and ITEMS[won[0]]["category"] == "training", won
 import random as _rd
@@ -65,6 +65,18 @@ from pokebot.activity_actions import claim_daily_reward
 with db() as c: c.execute("UPDATE daily_claims SET last_claim = last_claim - ? WHERE user_id = 201", (D.DAILY_COOLDOWN,))
 status, lines = run(claim_daily_reward(201, "en"))
 assert status == 200 and lines[0].startswith("Daily reward:") and lines[1].startswith("Training roulette:"), lines
+# daily streak: a claim within 48 h keeps it; every 3rd day 1 vote-roulette spin, every 7th day 2
+from pokebot.cmds import vote as _V
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (208, 'Daily', 0)")
+    c.execute("DELETE FROM daily_claims WHERE user_id = 208")
+T0 = 2_000_000_000
+gots = [D.claim_daily(208, T0 + d * (D.DAILY_COOLDOWN + 3600)) for d in range(7)]
+assert [g["streak"] for g in gots] == [1, 2, 3, 4, 5, 6, 7] and [len(g["pack"]) for g in gots] == [0, 0, 1, 0, 0, 1, 2]
+assert all(x in dict(_V.ROULETTE) for g in gots for x in g["pack"])
+late = D.claim_daily(208, T0 + 6 * (D.DAILY_COOLDOWN + 3600) + D.DAILY_STREAK_WINDOW + 10)   # more than 48 h later
+assert late["streak"] == 1 and D.daily_streak_of(208, T0 + 10**6)["streak"] == 0
+assert D.daily_streak_of(208, T0 + 6 * (D.DAILY_COOLDOWN + 3600) + D.DAILY_STREAK_WINDOW + 20)["best"] == 7
 print("daily ok")
 
 
