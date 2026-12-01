@@ -38,27 +38,30 @@ with db() as c:
 
 import discord
 
-# ---- !daily: coins, Poke Balls and an epic / legendary item, once per 24 hours (no legendary encounter any more) ----
+# ---- !daily: coins, Poke Balls and a training roulette spin (uncommon / rare), once per 24 hours ----
 from pokebot import loot as L
 from pokebot.items import ITEMS
-assert L.SOURCES["daily_claim"] == (1.0, {"epic": 80, "legendary": 20})
 daily = bot.get_command("daily").callback
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000
 text = ctx.sent[0][0]
-assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!") and "Item found:" in text, text
-assert "(Epic)" in text or "(Legendary)" in text, text
+assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!\nTraining roulette: **") and text.endswith("**."), text
+won = [s for s, q in get_inventory(201).items() if q and ITEMS[s]["category"] == "training"]
+assert len(won) == 1 and L.RARITY.get(won[0]) in ("uncommon", "rare"), won
+import random as _rd
+picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
+assert {L.RARITY.get(x) for x in picks} == {"uncommon", "rare"} and 0.15 < picks.count("silver-bottle-cap") / 1500 < 0.25
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
 with db() as c: c.execute("UPDATE daily_claims SET last_claim = last_claim - ? WHERE user_id = 201", (D.DAILY_COOLDOWN,))
 ctx = Ctx(201); run(daily(ctx))                                   # 24 hours later: paid again
-assert coins(201) == 20_000 and "Item found:" in ctx.sent[0][0]
+assert coins(201) == 20_000 and "Training roulette:" in ctx.sent[0][0]
 ctx = Ctx(999); run(daily(ctx)); assert "not registered" in ctx.sent[0][0]
 from pokebot.activity_actions import claim_daily_reward
 with db() as c: c.execute("UPDATE daily_claims SET last_claim = last_claim - ? WHERE user_id = 201", (D.DAILY_COOLDOWN,))
 status, lines = run(claim_daily_reward(201, "en"))
-assert status == 200 and lines[0].startswith("Daily reward:") and lines[1].startswith("Item found:"), lines
+assert status == 200 and lines[0].startswith("Daily reward:") and lines[1].startswith("Training roulette:"), lines
 print("daily ok")
 
 
