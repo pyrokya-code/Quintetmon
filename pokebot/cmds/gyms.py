@@ -14,7 +14,7 @@ from pokebot.bot import bot
 from pokebot.database import db
 from pokebot.gyms import (
     FIRST_WIN_COINS, GYMS, cap_party, gym_level, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
-    ready, rematch_ready_at, wild_ceiling, GYM_KEYS, elite_done, locked_reason, title_of,
+    ready, rematch_ready_at, wild_ceiling, GYM_KEYS, elite_done, locked_reason, title_of, region_block,
 )
 from pokebot.views.gym_battle import GymBattleView
 from pokebot.views.team_preview import PreviewFightView
@@ -59,6 +59,9 @@ class GymView(PreviewFightView):
         return bool(self.gym.get("elite")) and not self.test
 
     def blocked(self):
+        region = region_block(self.user_id, self.key)        # only that region's Pokemon (tests too: same rules)
+        if region:
+            return region
         if self.test:
             return None
         if self.elite:
@@ -122,6 +125,7 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
                                           f"that level at most. First win: the badge and {FIRST_WIN_COINS:,} coins. "
                                           f"After that, a daily level 100 rematch against a legendary team: "
                                           f"{REMATCH_COINS:,} coins and an item.")
+        embed.add_field(name="Rule", value="Kanto Pokemon only (#1-151 and their forms), on both sides.", inline=False)
         for key, g in GYMS.items():
             if not ready(key):
                 status = "Coming soon"
@@ -151,6 +155,10 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
         return
     if not ready(key, rematch):
         await ctx.send(f"{g['name']}'s {'rematch ' if rematch else ''}team isn't ready yet. Coming soon!")
+        return
+    region = region_block(ctx.author.id, key)
+    if region:
+        await ctx.send(region)
         return
     if rematch:
         at = rematch_ready_at(ctx.author.id, key)

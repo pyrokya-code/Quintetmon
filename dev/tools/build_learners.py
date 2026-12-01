@@ -42,6 +42,7 @@ def main(learnsets_path, pokedex_path):
             abilities.setdefault(aid, []).append([index[key], 1 if slot == "H" else 0])
     out = Path(__file__).resolve().parents[2] / "pokebot" / "data" / "learners.json"
     out.write_text(json.dumps({"source": "Pokemon Showdown (MIT)", "species": [keep[k]["name"] for k in names],
+                               "nums": [keep[k]["num"] for k in names],
                                "moves": moves, "abilities": abilities}, separators=(",", ":")), encoding="utf-8")
     print(len(names), "species,", len(moves), "moves,", len(abilities), "abilities ->", out, out.stat().st_size, "bytes")
 
