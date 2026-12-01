@@ -112,7 +112,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 
 ## Battle pass
 - Season **Argentina**: from Monday 7 December to Monday 21 December 2026 (00:00 Argentina time). One free track for
-  everyone.
+  everyone. It is open now as a preview: everything earned in it before point zero (levels, rewards, auras, titles)
+  is wiped at point zero and the pass starts over on 7 December.
 - Pass missions: 3 daily (100 XP each) and 5 weekly (400 XP each), done by playing: catching Pokémon (sometimes of a
   given type), defeating wild Pokémon, clearing raids, beating the world boss, winning gym / Elite Four battles,
   claiming the daily reward.

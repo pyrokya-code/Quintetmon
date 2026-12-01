@@ -19,8 +19,10 @@ with db() as c:
 
 # ---- the season and its numbers ----
 assert S["key"] == "argentina" and S["end"] - S["start"] == 14 * 86400
-assert BP.season_at(S["start"] - 1) is None and BP.season_at(IN) is S and BP.season_at(S["end"]) is None
-assert BP.next_season(S["start"] - 10) is S
+assert BP.season_at(S["open"] - 1) is None and BP.season_at(IN) is S and BP.season_at(S["end"]) is None
+assert BP.season_at(S["start"] - 1) is S and S["open"] < S["start"]          # open now as a preview (point zero resets it)
+assert BP.next_season(S["open"] - 10) is S
+assert BP.status(501, now=S["start"] - 100)["season"]["preview_until"] == S["start"] and BP.status(501, now=IN)["season"]["preview_until"] is None
 assert len(BP.REWARDS) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)
 assert BP.level_of(0) == 0 and BP.level_of(249) == 0 and BP.level_of(250) == 1 and BP.level_of(10**6) == 30
 assert BP.REWARDS[10] == ("pokemon", "primarina") and BP.REWARDS[20] == ("pokemon", "cinderace-messi")
@@ -34,8 +36,8 @@ for lv, (kind, arg) in BP.REWARDS.items():
 print("season ok")
 
 # ---- missions: none outside a season; 3 daily + 5 weekly inside, the same ones when asked again ----
-assert BP.missions(501, S["start"] - 5) == ([], [])
-assert BP.event(501, "catch", now=S["start"] - 5) == []
+assert BP.missions(501, S["open"] - 5) == ([], [])
+assert BP.event(501, "catch", now=S["open"] - 5) == []
 daily, weekly = BP.missions(501, IN, rng=random.Random(1))
 assert len(daily) == 3 and len(weekly) == 5 and len({m["kind"] for m in daily}) == 3
 assert BP.missions(501, IN) == (daily, weekly)
@@ -135,7 +137,7 @@ st = BP.status(501, now=IN)
 assert st["active"] and st["level"] == 30 and [r["claimed"] for r in st["rewards"]][:5] == [True, True, False, False, True]
 assert st["rewards"][24]["claimed"]
 assert st["rewards"][9]["ready"] and len(st["daily"]) == 3
-assert BP.status(501, now=S["start"] - 10) == {"active": False, "next": {"name": "Argentina", "start": S["start"]}}
+assert BP.status(501, now=S["open"] - 10) == {"active": False, "next": {"name": "Argentina", "start": S["open"]}}
 print("claim ok")
 
 # ---- the scene shows the skin and the aura; the row loads extra moves ----

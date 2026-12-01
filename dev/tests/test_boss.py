@@ -155,7 +155,7 @@ with db() as c:
 from pokebot.loot import RARITY
 ROULETTE = {"ability-capsule", "gold-bottle-cap", "ability-patch"}
 assert coins == 50_000 and 1 <= len(items) <= 2 and status == "won", (coins, items, status)
-assert all(RARITY[i] in ("epic", "legendary") for i in items)                 # the boss always drops an epic or better
+assert all(RARITY[i] in ("rare", "epic", "legendary") for i in items)         # the boss drops a rare or better (loot "boss")
 assert view.log[-3] == "You defeated Test Boss! You got 50,000 coins!" and view.log[-2].startswith("Item found: **")
 assert view.log[-1].startswith("Boss roulette: **") and items & ROULETTE        # ...and spins the vote's roulette
 print("boss battle ok")

@@ -43,3 +43,10 @@ class FakeInteraction:
     async def edit_original_response(self, **k): self.edits.append(k)
     async def delete_original_response(self): pass
     async def original_response(self): return None
+
+
+# The battle pass runs on the real clock (Argentina opens 2026-12-01): the tests move every season 20 years ahead, so
+# a catch or a win in another test doesn't move pass missions. test_battlepass passes its own times (from SEASONS).
+import pokebot.battlepass as _bp
+_LATER = 20 * 365 * 86400
+_bp.SEASONS = tuple({**s, **{k: s[k] + _LATER for k in ("open", "start", "end") if k in s}} for s in _bp.SEASONS)

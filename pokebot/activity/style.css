@@ -681,6 +681,7 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 @keyframes ttl-sun { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ttl-legendary, .ttl-legendary::after, .ttl .ti { animation: none; } }
 /* ---- the Pass tab */
+.pass-preview { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; font-size: 13px; background: rgba(116, 172, 223, .15); border-left: 3px solid #74acdf; }
 .pass-lv { white-space: nowrap; }
 .pass-ms { padding: 8px 10px; border-radius: 10px; background: var(--card, rgba(255,255,255,.04)); }
 .pass-ms.done { opacity: .65; }

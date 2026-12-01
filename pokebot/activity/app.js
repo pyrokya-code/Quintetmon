@@ -66,7 +66,7 @@ const TEXT = {
     asOff: "El asistente no está disponible por ahora.", asNote: "Es una IA: puede equivocarse. Solo conoce el juego y tus propios datos.",
     donate: "Donar", donateText: "Quintetmon es gratis. Si querés ayudar con el costo del host y una IA más potente, podés donar por PayPal. ¡Gracias! 💙",
     resetIn: "Punto cero en", resetWhat: "· Ese momento se reinicia todo el progreso de todos (quedan amigos y ajustes).",
-    pass: "Pase", passLevel: "Nivel", passSeason: "Temporada", passEnds: "Termina", passDaily: "Misiones diarias del pase",
+    pass: "Pase", passPreview: "Vista previa: todo lo que ganes en el pase (nivel, recompensas, auras, títulos) se reinicia en el punto cero ({when}) y el pase empieza de nuevo.", passLevel: "Nivel", passSeason: "Temporada", passEnds: "Termina", passDaily: "Misiones diarias del pase",
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
@@ -183,7 +183,7 @@ const TEXT = {
     asOff: "The assistant isn't available right now.", asNote: "It's an AI: it can make mistakes. It only knows the game and your own data.",
     donate: "Donate", donateText: "Quintetmon is free. If you'd like to help pay for the host and a stronger AI, you can donate through PayPal. Thank you! 💙",
     resetIn: "Point zero in", resetWhat: "· At that moment everyone's progress is reset (friends and settings stay).",
-    pass: "Pass", passLevel: "Level", passSeason: "Season", passEnds: "Ends", passDaily: "Daily pass missions",
+    pass: "Pass", passPreview: "Preview: everything you earn in the pass (levels, rewards, auras, titles) resets at point zero ({when}) and the pass starts over.", passLevel: "Level", passSeason: "Season", passEnds: "Ends", passDaily: "Daily pass missions",
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
@@ -1819,6 +1819,7 @@ async function showPass() {
   $("#view").innerHTML = `
     <div class="card pass-top"><div class="row" style="justify-content:space-between;flex-wrap:wrap">
       <div class="m">🎟️ ${t("passSeason")} <b>${esc(d.season.name)}</b></div><span class="dim">${t("passEnds")} ${relTime(d.season.end)}</span></div>
+    ${d.season.preview_until ? `<div class="pass-preview">🧪 ${t("passPreview").replace("{when}", relTime(d.season.preview_until))}</div>` : ""}
       <div class="row" style="margin-top:8px;gap:10px"><div class="pass-lv">${t("passLevel")} <b>${d.level}</b>/${d.levels}</div>
         <div class="bar" style="flex:1"><i style="width:${(100 * inLevel / d.level_xp).toFixed(0)}%;background:var(--accent, #5b8def)"></i></div>
         <span class="dim">${inLevel}/${d.level_xp} XP</span></div>

@@ -37,8 +37,8 @@ RAID = {"window": R.raid_window(), "stars": 4, "floors": [
     {"dex": 297, "tier": "very_rare", "level": 90, "tera": "Fighting", "stars": 4}]}
 async def fixed(now=None): return dict(RAID)
 R.current_raid = fixed
-OPEN_FOR = R.RAID_OPEN
-R.RAID_OPEN = R.RAID_INTERVAL                 # the tests below don't depend on the time of day (checked at the end)
+OPEN_FOR, CLOSE_BEFORE = R.RAID_OPEN, R.CLOSE_BEFORE
+R.RAID_OPEN, R.CLOSE_BEFORE = R.RAID_INTERVAL, 0   # the tests below don't depend on the time of day (checked at the end)
 with db() as c:
     for uid, name in ((1, "Ash"), (2, "Misty"), (3, "Brock")):
         c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (?, ?, 0, 2)", (uid, name))
@@ -374,7 +374,7 @@ made = run(R.match_queue(t0 + 10 + R.QUEUE_WAIT))
 assert len(made) == 1 and made[0].members == [8] and made[0].bots == 3          # waited long enough: bots fill
 print("queue ok")
 # ---- open only for the first 50 minutes of each window ----------------------------------------------------------------
-R.RAID_OPEN = OPEN_FOR
+R.RAID_OPEN, R.CLOSE_BEFORE = OPEN_FOR, CLOSE_BEFORE
 w0 = 500 * R.RAID_INTERVAL
 assert R.is_open(w0 + 60) and R.is_open(w0 + 169 * 60) and not R.is_open(w0 + 171 * 60)
 assert R.closes_at(w0 + 60) == w0 + 170 * 60 and R.opens_at(w0 + 171 * 60) == w0 + R.RAID_INTERVAL
