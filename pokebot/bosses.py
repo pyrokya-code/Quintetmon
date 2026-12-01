@@ -114,6 +114,7 @@ IVs: 0 Atk
     "ash": {
         "name": "Ash",
         "trainer": "ash",                             # his sprite in the battle (Showdown's trainer sprites)
+        "music": "xy-rival",                          # his battle theme (one of Showdown's tracks, music.py)
         "level": BOSS_LEVEL,
         "coins": 50_000,
         "first_win": {"species": 658, "ability": "Battle Bond", "level": 50, "name": "Greninja (Battle Bond)"},

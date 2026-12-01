@@ -589,7 +589,16 @@ def scene_json(msg, viewer_id, lang):
                       fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))}) if turns else None,
         "over": bool(getattr(view, "over", False)),
         "trainers": _trainers(view, viewer_id, viewer_side),
+        "music": _music(view, viewer_id),
     }
+
+
+def _music(view, viewer_id):
+    try:
+        from pokebot.music import music_url
+        return music_url(view, viewer_id)
+    except Exception:
+        return None
 
 
 GYM_TRAINERS = {"lt-surge": "ltsurge", "lorelei": "lorelei-gen3", "bruno": "bruno-gen3", "agatha": "agatha-gen3",

@@ -301,4 +301,16 @@ with _db() as c:
     _nid, _, _ = _addp(c, 611, _bp)
     _row = c.execute(f"SELECT {_OC} FROM pokedex WHERE user_id = 611 AND id = ?", (_nid,)).fetchone()
 assert _row["ball"] == "quick-ball" and asyncio.new_event_loop().run_until_complete(_pfr(_row))["ball"] == "quick-ball"
+# battle music (Showdown's tracks): gyms, Elite Four, Champion, bosses, PvP, wild by generation
+from pokebot import music as _MU
+class _GymBattleView: pass
+class _BossBattleView: pass
+_GymBattleView.__name__, _BossBattleView.__name__ = "GymBattleView", "BossBattleView"
+_gv = _GymBattleView(); _gv.boss_key = "brock"; assert _MU.track_for(_gv, 1) == "bw2-kanto-gym-leader"
+_gv.boss_key = "lorelei"; assert _MU.track_for(_gv, 1) == "spl-elite4"
+_gv.boss_key = "blue"; assert _MU.track_for(_gv, 1) == "bw2-rival"
+_bv = _BossBattleView(); _bv.boss_key = "ash"; assert _MU.track_for(_bv, 1) == "xy-rival"
+class _Wild: pass
+_wv = _Wild(); _wv.opp = {"id": 393}; assert _MU.track_for(_wv, 999123) == "dpp-trainer"          # Piplup: gen 4
+_wv.opp = {"id": 25}; assert _MU.music_url(_wv, 999123) == "/api/music/hgss-kanto-trainer.mp3"
 print("SESSION BUG TESTS PASSED")
