@@ -266,13 +266,8 @@ async def set_avatar(request, user_id):
 
 @need_user
 async def set_sprites(request, user_id):
-    """POST /api/settings/sprites {"style": "default" | "gen5"}: the Activity's sprite style (Showdown's Gen 5 ones)."""
-    body = await _body(request)
-    style = body.get("style") if body.get("style") in ("default", "gen5") else "default"
-    with db() as conn:
-        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'sprites', ?) "
-                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, style))
-    return web.json_response({"sprites": style})
+    """POST /api/settings/sprites: kept for old clients; the style is Gen 5 for everyone now (nothing is saved)."""
+    return web.json_response({"sprites": "gen5"})
 
 
 # ---- Showdown's Gen 5 sprites: PokeAPI's picture -> Showdown's file of the same Pokemon (the default one when missing)
@@ -462,7 +457,7 @@ async def me(request, user_id):
         "reset_at": point_zero_pending(),
         "daily_next": actions.daily_status(user_id), "daily_streak": actions.daily_streak_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
-        "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
+        "lang_manual": bool(get_pref(user_id)[1]), "sprites": "gen5",              # everyone sees Showdown's Gen 5 sprites
         "avatar": user_setting(user_id, "avatar"),
         "music": user_setting(user_id, "music") != "off", "music_gen": user_setting(user_id, "music_gen") or "auto",
         "alerts": alert_prefs(user_id),

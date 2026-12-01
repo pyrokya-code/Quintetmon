@@ -266,8 +266,8 @@ async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (state.session) headers.Authorization = `Bearer ${state.session}`;
   const r = await fetch(path, { ...options, headers });
-  // Showdown's Gen 5 sprites, if the player picked them: every sprite address the bot sends asks for that style
-  const gen5 = state.me && state.me.sprites === "gen5";
+  // Showdown's Gen 5 sprites: every sprite address the bot sends asks for that style
+  const gen5 = true;                                       // Showdown's Gen 5 sprites for everyone (no 3D models)
   document.body.classList.toggle("gen5", !!gen5);         // (their 96x96 pictures have room under the feet: CSS lowers them)
   const body = await r.text().then((txt) => JSON.parse(txt, (k, v) =>
     gen5 && typeof v === "string" && v.startsWith("/api/sprite?u=") && !v.includes("&s=") ? `${v}&s=gen5` : v)).catch(() => ({}));
@@ -382,9 +382,6 @@ async function profilePage() {
           ${[["1", "Gen 1 · HGSS Kanto"], ["2", "Gen 2 · HGSS Johto"], ["3", "Gen 3 · ORAS"], ["4", "Gen 4 · DPP"], ["5", "Gen 5 · BW"],
              ["6", "Gen 6 · XY"], ["7", "Gen 7 · SM"]].map(([v, l]) => `<option value="${v}" ${me.music_gen === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field"><label>${t("musicVol")}</label><input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}"></div>
-        <div class="field"><label>${t("spriteStyle")}</label><select id="set-sprites">
-          <option value="default" ${me.sprites !== "gen5" ? "selected" : ""}>${t("spritesDefault")}</option>
-          <option value="gen5" ${me.sprites === "gen5" ? "selected" : ""}>${t("spritesGen5")}</option></select></div>
         <div class="field"><label>${t("language")}</label><select id="set-lang">
           <option value="auto" ${!me.lang_manual ? "selected" : ""}>${t("langAuto")}</option>
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
@@ -435,12 +432,6 @@ async function profilePage() {
   $("#set-cry-vol").onchange = () => { sfx.cryVol = Number($("#set-cry-vol").value); playCry({ cry: "/api/cry/pikachu.mp3" }); };
   $("#set-music-gen").onchange = saveMusic;
   $("#set-music-vol").oninput = () => music.setVol(Number($("#set-music-vol").value));
-  $("#set-sprites").onchange = async () => {
-    await api("/api/settings/sprites", { method: "POST", headers: { "Content-Type": "application/json" },
-                                         body: JSON.stringify({ style: $("#set-sprites").value }) });
-    state.me = await api("/api/me");
-    toast([t("spritesSaved")]);
-  };
   $("#set-lang").onchange = async () => {
     await act("language", { lang: $("#set-lang").value });
     state.lang = state.me.lang === "en" ? "en" : "es";

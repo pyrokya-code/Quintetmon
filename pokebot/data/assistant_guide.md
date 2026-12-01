@@ -11,8 +11,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   in **teams** (up to 6 saved parties, loaded with one tap).
 
 ## The Activity's tabs
-- **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sprites style, sounds/music
-  with volume sliders, DM alerts), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
+- **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sounds/music
+  with volume sliders, DM alerts; sprites are Gen 5 style for everyone), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
   *Bag* (items sorted by rarity, with filters), *Training* (mints, ability items, bottle caps, Tera Shards), *Badges*.
 - **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
 - **Raid**: the current raid and its groups.
