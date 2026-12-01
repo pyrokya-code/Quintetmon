@@ -12,7 +12,7 @@ def run(c): return asyncio.new_event_loop().run_until_complete(c)
 path = os.path.join(os.path.dirname(R.__file__), "data", "raid_sets.json")
 sets = json.load(open(path))["sets"]
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
-assert set(map(int, sets)) <= ALL_LEGENDARY_MYTHICAL_SET and len(sets) >= len(ALL_LEGENDARY_MYTHICAL_SET) - 5
+assert set(map(int, sets)) == ALL_LEGENDARY_MYTHICAL_SET - R.RAID_NO_BABIES      # every raid legendary, no babies
 HEAL = {"recover", "roost", "slack-off", "soft-boiled", "moonlight", "synthesis", "morning-sun", "wish", "rest",
         "strength-sap", "shore-up", "milk-drink", "giga-drain", "drain-punch", "horn-leech", "leech-seed", "protect",
         "draining-kiss", "leech-life", "substitute", "belly-drum", "pain-split", "perish-song", "explosion"}
