@@ -107,6 +107,7 @@ def daily_text(user_id, now=None):
         again = int(daily_row(user_id)["last_claim"] + DAILY_COOLDOWN)
         return f"You already claimed your daily reward. Come back <t:{again}:R>."
     from pokebot.items import item_name
+    from pokebot import battlepass
     lines = [f"Daily reward: **{DAILY_COINS:,} coins** and **{got['balls']} Poke Balls**!",
              f"Training roulette: **{item_name(got['spin'])}**."]
     if got["pack"]:
@@ -115,6 +116,7 @@ def daily_text(user_id, now=None):
     nxt = next_daily_pack(got["streak"])
     lines.append(f"🔥 Daily streak: **{got['streak']}** days. Next pack on day {nxt}: {daily_pack_size(nxt)} epic / "
                  f"legendary spins.")
+    lines += battlepass.event(user_id, "daily")
     return "\n".join(lines)
 
 

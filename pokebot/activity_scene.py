@@ -139,6 +139,11 @@ def _cries(p):
         return {}
 
 
+def skin_sprite(skin, back=False):
+    """A battle pass skin's picture (pokebot/activity/skins), served with the Activity's own files."""
+    return f"/static/skins/{skin}-{'back' if back else 'front'}.png"
+
+
 def _mon(p, own, lang, pvp):
     from pokebot.pvp import plain_text
     from pokebot.activity_api import sprite_url
@@ -153,6 +158,7 @@ def _mon(p, own, lang, pvp):
     known = [] if own else [{"name": tr(m["name"], lang), "pp": pp_left(p, m), "max": max_pp(m)}
                             for slug in p.get("revealed") or [] for m in p.get("moves") or [] if m["slug"] == slug]
     look = p.get("illusion") if not own else None       # Illusion: the rival sees the disguise
+    skin = p.get("skin") if not look and not p.get("transform_backup") else None
     if look:
         p = {**p, **{k: v for k, v in look.items() if v is not None}, "label": p.get("label")}
         sprite = p.get("front_sprite")
@@ -164,7 +170,10 @@ def _mon(p, own, lang, pvp):
         "hp": p["current_hp"] if own else None, "max_hp": p["max_hp"] if own else None,
         "status": p.get("status"), "tags": tags, "ability": ability,
         "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
-        "sprite": sprite_url(sprite), "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
+        "sprite": skin_sprite(skin, own) if skin else sprite_url(sprite),
+        "low": bool(skin),                               # a 96 px picture with room under the feet (like Gen 5's)
+        "aura": None if look else p.get("aura"),          # battle pass particles around it
+        "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
         "sub": p.get("substitute", 0) > 0 and p["current_hp"] > 0,              # the Substitute doll stands in
         "ball": ball_sprite(p.get("ball") or "poke-ball"),                      # the ball it comes out of
         **_cries(p),                                                            # its cry (and its species' one, if missing)

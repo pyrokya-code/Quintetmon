@@ -631,3 +631,44 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
               box-shadow: 0 0 8px #ffcc33; }
 .rl-won { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .rl-won .rl-cell { flex-basis: 80px; width: 80px; height: 84px; }
+
+/* ---- battle pass skins and auras */
+.spr.low.foe { bottom: 43%; }
+.spr.low.me { bottom: 13.5%; }
+.aura { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.aura i { position: absolute; display: block; left: calc(8% + var(--i) * 7.5%); }
+.a-petals i { top: -10%; width: 9px; height: 6px; border-radius: 80% 0 80% 0; background: #ff9fc8;
+              box-shadow: inset -1px -1px 0 #e86a9e; animation: petal-fall 4.2s linear infinite;
+              animation-delay: calc(var(--i) * -0.37s); }
+.a-petals i:nth-child(3n) { background: #ffd1e4; }
+@keyframes petal-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; }
+  50% { transform: translate(14px, 120px) rotate(200deg); } 90% { opacity: 1; }
+  100% { transform: translate(-6px, 250px) rotate(400deg); opacity: 0; } }
+.a-sparks i { bottom: 8%; width: 3px; height: 7px; border-radius: 2px; background: #fff36a;
+              box-shadow: 0 0 6px 2px #ffd400; animation: spark-rise 1.6s ease-out infinite;
+              animation-delay: calc(var(--i) * -0.29s); }
+.a-sparks i:nth-child(2n) { width: 5px; height: 3px; }
+@keyframes spark-rise { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 15% { opacity: 1; }
+  60% { transform: translate(calc((var(--i) - 6) * 3px), -70px) scale(.8); opacity: 1; }
+  100% { transform: translate(calc((var(--i) - 6) * 5px), -120px) scale(.2); opacity: 0; } }
+.a-dark i { bottom: 4%; width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(120, 40, 170, .75), rgba(20, 0, 30, 0) 70%);
+            filter: blur(1px); animation: dark-wisp 3s ease-in infinite; animation-delay: calc(var(--i) * -0.25s); }
+@keyframes dark-wisp { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 20% { opacity: .9; }
+  100% { transform: translate(calc((var(--i) - 6) * 2px), -110px) scale(1.6); opacity: 0; } }
+.spr:has(.a-dark) img:not(.doll) { filter: drop-shadow(0 0 4px rgba(110, 30, 160, .9)); }
+.spr:has(.a-sparks) img:not(.doll) { filter: drop-shadow(0 0 3px rgba(255, 220, 0, .7)); }
+/* ---- the Pass tab */
+.pass-lv { white-space: nowrap; }
+.pass-ms { padding: 8px 10px; border-radius: 10px; background: var(--card, rgba(255,255,255,.04)); }
+.pass-ms.done { opacity: .65; }
+.pass-ms .bar { margin-top: 4px; }
+.pass-track { display: flex; flex-direction: column; gap: 6px; }
+.pass-rw { display: grid; grid-template-columns: 34px 30px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px;
+           border-radius: 10px; background: var(--card, rgba(255,255,255,.04)); border-left: 3px solid transparent; }
+.pass-rw .lv { font-weight: 700; text-align: center; }
+.pass-rw .ic { font-size: 20px; text-align: center; } .pass-rw .ic img { width: 28px; height: 28px; image-rendering: pixelated; }
+.pass-rw.ready { border-left-color: var(--good, #3fb950); }
+.pass-rw.claimed { opacity: .55; }
+.pass-rw.locked .tx { opacity: .8; }
+.pass-rw.k-pokemon, .pass-rw.k-aura { background: rgba(201, 162, 39, .12); }

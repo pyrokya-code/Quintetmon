@@ -214,6 +214,8 @@ class BossBattleView(BattleView):
             conn.execute("UPDATE boss_attempts SET status = 'won' WHERE spawn_id = ? AND user_id = ?",
                          (self.spawn_id, self.owner.id))
         log.append(f"You defeated {self.boss['name']}! You got {coins:,} coins!")
+        from pokebot import battlepass
+        log.extend(battlepass.event(self.owner.id, "boss"))
         drop = loot.roll(self.owner.id, "boss")           # always an item: rare, epic or legendary (loot.py)
         if drop:
             log.append(loot.drop_line(drop))

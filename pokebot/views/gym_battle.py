@@ -36,6 +36,8 @@ class GymBattleView(BossBattleView):
         if getattr(self, "test", False):
             log.append(f"You beat {gym['name']} in a test battle (no rewards).")
             return
+        from pokebot import battlepass
+        log.extend(battlepass.event(self.owner.id, "trainer_win"))
         if gym.get("elite"):
             self.elite_win(log)
             return

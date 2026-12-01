@@ -61,6 +61,11 @@ const TEXT = {
     dexCaught: "Ya lo atrapaste", dexNew: "Todavía no lo atrapaste", dexAllRegions: "Todas las regiones", dexAllTypes: "Todos los tipos",
     dexAll: "Todos", dexOnlyCaught: "Atrapados", dexOnlySeen: "Vistos (sin atrapar)", dexMissing: "Sin atrapar", dexUnseen: "Nunca vistos",
     dexAnyKind: "Cualquier clase", dexLegends: "Legendarios y singulares", dexNoLegends: "Sin legendarios", dexBack: "Volver a la Pokédex",
+    pass: "Pase", passLevel: "Nivel", passSeason: "Temporada", passEnds: "Termina", passDaily: "Misiones diarias del pase",
+    passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
+    passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
+    passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
+    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { petals: "Pétalos", sparks: "Chispas", dark: "Oscura" },
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
     infoAllGroups: "Todos los objetos", infoAllRarities: "Toda rareza",
     infoGroups: { battle: "Combate", type: "Potenciadores de tipo", berry: "Bayas", field: "Clima y campo", legend: "De legendarios", mega: "Megapiedras", z: "Cristales Z" }, infoSearch: "Buscar nombre o efecto…",
@@ -166,6 +171,11 @@ const TEXT = {
     dexCaught: "Already caught", dexNew: "Not caught yet", dexAllRegions: "All regions", dexAllTypes: "All types",
     dexAll: "All", dexOnlyCaught: "Caught", dexOnlySeen: "Seen (not caught)", dexMissing: "Not caught", dexUnseen: "Never seen",
     dexAnyKind: "Any kind", dexLegends: "Legendary & Mythical", dexNoLegends: "No legendaries", dexBack: "Back to the Pokédex",
+    pass: "Pass", passLevel: "Level", passSeason: "Season", passEnds: "Ends", passDaily: "Daily pass missions",
+    passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
+    passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
+    passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
+    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { petals: "Petals", sparks: "Sparks", dark: "Dark" },
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
     infoAllGroups: "All items", infoAllRarities: "Any rarity",
     infoGroups: { battle: "Battle", type: "Type boosters", berry: "Berries", field: "Weather & field", legend: "Legendary", mega: "Mega Stones", z: "Z-Crystals" }, infoSearch: "Search name or effect…",
@@ -1392,6 +1402,8 @@ async function openPokemon(id) {
     </div>
     <h2>${t("actions")}</h2>${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
     <div class="actions">${partyActions}
+      ${(state.me.auras || []).length ? `<div class="field"><label>✨ ${t("aura")}</label><select id="a-aura">
+        <option value="">${t("auraNone")}</option>${state.me.auras.map((a) => `<option value="${esc(a)}" ${p.aura === a ? "selected" : ""}>${esc(t("auraNames")[a] || a)}</option>`).join("")}</select></div>` : ""}
       <div class="field"><label>${t("nickname")}</label><input id="a-nick" maxlength="12" value="${esc(p.nickname || "")}">
         <button class="btn" id="a-nick-save">${t("save")}</button>${p.nickname ? `<button class="btn" id="a-nick-off">${t("reset")}</button>` : ""}</div>
       <div class="row"><button class="btn" id="a-sell">${t("mktSellMon")}</button>
@@ -1425,6 +1437,11 @@ async function openPokemon(id) {
   });
   on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
   on("#a-moves", () => openMoves(p.slot, id));
+  const auraSel = $("#a-aura");
+  if (auraSel) auraSel.onchange = async () => {
+    await api("/api/aura", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, aura: auraSel.value }) });
+    refresh();
+  };
   on("#a-sell", () => sellMonSheet(p, refreshView));
   on("#a-fav", async () => {
     await api("/api/favorite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, on: !p.fav }) });
@@ -1698,6 +1715,46 @@ async function showDexDetail(query) {
   $("#dex-go").onclick = run;
   $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") run(); };
   if (query) run();
+}
+
+// ---------------------------------------------------------------------------------------------- the battle pass
+async function showPass() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const d = await api("/api/pass");
+  if (!d.active) {
+    $("#view").innerHTML = `<div class="card center">${d.next ? `🎟️ ${t("passSoon")} <b>${esc(d.next.name)}</b> ${relTime(d.next.start)}` : t("passNone")}</div>`;
+    return;
+  }
+  const inLevel = d.level >= d.levels ? d.level_xp : d.xp % d.level_xp;
+  const mission = (m) => `<div class="pass-ms ${m.done ? "done" : ""}"><div class="row" style="justify-content:space-between">
+      <span>${m.done ? "✅" : "▫️"} ${esc(m.text)}</span><b class="dim">+${m.xp} XP</b></div>
+      <div class="bar"><i style="width:${(100 * m.progress / m.goal).toFixed(0)}%;background:var(--good)"></i></div>
+      <div class="dim" style="font-size:12px">${m.progress}/${m.goal}</div></div>`;
+  const reward = (r) => `<div class="pass-rw ${r.claimed ? "claimed" : r.ready ? "ready" : "locked"} k-${r.kind}">
+      <div class="lv">${r.level}</div>
+      <div class="ic">${r.icon ? `<img src="${esc(r.icon)}" alt="" onerror="this.remove()">` : { spin: "🎰", vote_spin: "🎰", tera: "💎", aura: "✨", pokemon: "⭐" }[r.kind] || "🎁"}</div>
+      <div class="tx">${esc(r.text)}</div>
+      ${r.claimed ? `<span class="dim">${t("passClaimed")}</span>` : r.ready ? `<button class="btn primary small" data-claim="${r.level}">${t("passClaim")}</button>` : `<span class="dim">🔒</span>`}</div>`;
+  $("#view").innerHTML = `
+    <div class="card pass-top"><div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <div class="m">🎟️ ${t("passSeason")} <b>${esc(d.season.name)}</b></div><span class="dim">${t("passEnds")} ${relTime(d.season.end)}</span></div>
+      <div class="row" style="margin-top:8px;gap:10px"><div class="pass-lv">${t("passLevel")} <b>${d.level}</b>/${d.levels}</div>
+        <div class="bar" style="flex:1"><i style="width:${(100 * inLevel / d.level_xp).toFixed(0)}%;background:var(--accent, #5b8def)"></i></div>
+        <span class="dim">${inLevel}/${d.level_xp} XP</span></div>
+      <div class="dim" style="font-size:12px;margin-top:6px">${t("passHint")}</div></div>
+    <h2>${t("passDaily")} <span class="dim" style="font-size:12px;font-weight:400">· ${t("passRenew")} ${relTime(d.daily_ends)}</span></h2>
+    <div class="grid list">${d.daily.map(mission).join("")}</div>
+    <h2>${t("passWeekly")} <span class="dim" style="font-size:12px;font-weight:400">· ${t("passRenew")} ${relTime(d.weekly_ends)}</span></h2>
+    <div class="grid list">${d.weekly.map(mission).join("")}</div>
+    <h2>${t("passRewards")}</h2><div class="pass-track">${d.rewards.map(reward).join("")}</div>`;
+  $("#view").querySelectorAll("[data-claim]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const res = await api("/api/pass/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level: Number(b.dataset.claim) }) });
+    state.me = await api("/api/me");
+    await showPass();
+    if (res && res.roulette) { await playRoulette(res.roulette, res.reel || res.roulette); }
+    toast((res && res.messages) || []);
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------- info: moves & abilities
@@ -2186,9 +2243,16 @@ function setSub(sceneEl, side, on, animate) {
   if (animate) { el.classList.remove("sub-pop"); void el.offsetWidth; el.classList.add("sub-pop"); }
 }
 
+// battle pass auras: particles drawn by CSS around the Pokemon (petals, sparks, dark)
+const AURAS = ["petals", "sparks", "dark"];
+function auraHtml(aura) {
+  if (!AURAS.includes(aura)) return "";
+  return `<div class="aura a-${aura}">${Array.from({ length: 12 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`;
+}
+
 function sceneHtml(s) {
   const spr = (m, side) => m.sprite
-    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}" data-spr="${side}"><img src="${m.sprite}" alt="">` +
+    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}${m.low ? " low" : ""}" data-spr="${side}">${auraHtml(m.aura)}<img src="${m.sprite}" alt="">` +
       `<img class="doll" src="/api/play/art/sub-${side === "me" ? "back" : "front"}.png" alt=""></div>` : "";
   return `<div class="bscene${s.weather ? " w-" + s.weather : ""}" style="background-image:url('${s.background}')">
     <div class="fxl under"></div>
@@ -2703,11 +2767,11 @@ async function showDev() {
 
 // ---------------------------------------------------------------------------------------------- shell
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
-                dex: showDex, info: showInfo, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
+                dex: showDex, info: showInfo, pass: showPass, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the tab bar: "Player" holds everything of the trainer's own (a second row: Profile · Party · Box · Bag · Training ·
 // Badges); then the things to do
-const TAB_ORDER = ["player", "fight", "raid", "missions", "shop", "versus", "friends", "dex", "info", "dev"];
+const TAB_ORDER = ["player", "fight", "raid", "missions", "pass", "shop", "versus", "friends", "dex", "info", "dev"];
 const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
 

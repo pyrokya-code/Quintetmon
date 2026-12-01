@@ -28,6 +28,7 @@ from pokebot.boxfilter import matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, LOGGER
+from pokebot.battlepass import owned_cosmetics
 from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, locked_reason, rematches_of, title_of, wild_ceiling
 from pokebot import activity_actions as actions
@@ -395,6 +396,7 @@ async def dev_login(request):
 
 # ---------------------------------------------------------------------------------------------- reading the game
 def pokemon_json(poke, row):
+    from pokebot.activity_scene import skin_sprite
     stats = {k: poke.get(k) for k in ("max_hp", "attack", "defense", "special-attack", "special-defense", "speed")}
     return {
         "id": row["id"], "slot": row.get("slot"), "box_slot": row.get("box_slot"), "dex": poke["id"],
@@ -407,7 +409,8 @@ def pokemon_json(poke, row):
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
         "moves": [{"name": m["name"], "type": move_type_for(poke, m), "class": m["class"], "power": m.get("power") or None,
                    "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],     # (Judgment + a plate...)
-        "sprite": sprite_url(poke.get("front_sprite")),
+        "sprite": skin_sprite(poke["skin"]) if poke.get("skin") else sprite_url(poke.get("front_sprite")),
+        "skin": poke.get("skin"), "aura": poke.get("aura"), "extra_moves": poke.get("extra_moves") or [],
         "form": row.get("form"), "forms": forms_of(row["pokemon_id"]),
         "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
         "fav": bool(row.get("favorite")),
@@ -451,6 +454,7 @@ async def me(request, user_id):
         "counts": {"party": party, "box": box, "species": species},
         "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
+        "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
         "daily_next": actions.daily_status(user_id), "daily_streak": actions.daily_streak_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
@@ -1090,6 +1094,52 @@ async def favorite(request, user_id):
     return web.json_response({"ok": bool(cur.rowcount)})
 
 
+# ---------------------------------------------------------------------------------------------- the battle pass
+@need_user
+async def pass_view(request, user_id):
+    from pokebot import battlepass as BP
+    lang = lang_of(user_id)
+    st = BP.status(user_id)
+    for group in ("daily", "weekly"):
+        for m in st.get(group, []):
+            m["text"] = tr(m["text"], lang)
+    for r in st.get("rewards", []):
+        r["text"] = tr(r["text"], lang)
+        if r["kind"] == "item":
+            r["icon"] = item_icon_src(item_icon_url(r["arg"]))
+    if st.get("next"):
+        st["next"]["name"] = tr(st["next"]["name"], lang)
+    return web.json_response(st)
+
+
+@need_user
+async def pass_claim(request, user_id):
+    """POST /api/pass/claim {"level"}: a reached level's reward (items come back for the roulette)."""
+    from pokebot import battlepass as BP
+    lang = lang_of(user_id)
+    body = await _body(request)
+    try:
+        ok, lines, won = await BP.claim(user_id, int(body.get("level") or 0))
+    except ValueError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    out = {"messages": [tr(x, lang) for x in lines]}
+    if won:
+        from pokebot.cmds.daily import daily_reel
+        out["roulette"] = [item_json(x, lang) for x in won]
+        out["reel"] = [item_json(x, lang) for x in daily_reel()]
+    return web.json_response(out, status=200 if ok else 400)
+
+
+@need_user
+async def set_aura(request, user_id):
+    """POST /api/aura {"id", "aura"}: puts an earned aura on a Pokemon ("" takes it off)."""
+    from pokebot import battlepass as BP
+    body = await _body(request)
+    err = BP.set_aura(user_id, _int_field(body, "id"), body.get("aura") or None)
+    lang = lang_of(user_id)
+    return web.json_response({"ok": not err, "messages": [tr(err, lang)] if err else []}, status=400 if err else 200)
+
+
 # ---------------------------------------------------------------------------------------------- friends
 @need_user
 async def friends_view(request, user_id):
@@ -1504,6 +1554,9 @@ def add_routes(app):
     app.router.add_get("/api/versus/find", versus_find)
     app.router.add_get("/api/friends", friends_view)
     app.router.add_post("/api/favorite", favorite)
+    app.router.add_get("/api/pass", pass_view)
+    app.router.add_post("/api/pass/claim", pass_claim)
+    app.router.add_post("/api/aura", set_aura)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)
     app.router.add_get("/api/trainer/{name}.png", trainer_png)
