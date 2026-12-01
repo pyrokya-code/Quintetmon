@@ -8,7 +8,7 @@
   * Ranked battles are fought at level 100 (copies of the party: stored Pokemon never change), species clause (no two
     Pokemon of the same species), no coins: the reward is the rating.
   * The queue pairs players whose ratings are close, widening the window the longer they wait, and never pairs the same two
-    trainers twice within REMATCH_COOLDOWN (0 = off, as during testing).
+    trainers twice within REMATCH_COOLDOWN (15 minutes), from point zero on (schedule.RESET_AT; off before it).
 The battle view lives in views/ranked_battle.py, the commands in cmds/ranked.py.
 """
 
@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime
 import time
 
+from pokebot.schedule import RESET_AT
 from pokebot.database import db
 
 START_RATING = 1000
@@ -30,7 +31,13 @@ TIERS = ((1500, "Master Ball"), (1300, "Ultra Ball"), (1100, "Great Ball"), (0, 
 QUEUE_TIMEOUT = 600                 # seconds in the queue before giving up
 # Anti-farming: the same two trainers are not paired again for this many seconds. OFF (0) while ranked is being tested;
 # set it back to 900 (15 minutes) before the official first season (see ROADMAP.md).
-REMATCH_COOLDOWN = 0
+REMATCH_COOLDOWN = 900           # the same two trainers aren't paired again for 15 minutes...
+ANTI_FARM_FROM = RESET_AT        # ...from point zero on (off while testing before it)
+
+
+def rematch_cooldown(now=None):
+    now = time.time() if now is None else now
+    return REMATCH_COOLDOWN if now >= ANTI_FARM_FROM else 0
 BASE_WINDOW, WINDOW_STEP, WINDOW_EVERY, MAX_WINDOW = 100, 50, 15, 600   # rating gap allowed: +50 every 15 s waited
 
 # the ranked, ranked_history, ranked_matches and ranked_meta tables are created by database.init_db
@@ -149,13 +156,14 @@ def position_of(user_id):
 
 
 def recently_matched(user_a, user_b, now=None):
-    if REMATCH_COOLDOWN <= 0:                  # anti-farming switched off
-        return False
     now = now if now is not None else time.time()
+    cooldown = rematch_cooldown(now)
+    if cooldown <= 0:                          # anti-farming switched off (before point zero)
+        return False
     with db() as conn:
         row = conn.execute("SELECT 1 FROM ranked_matches WHERE ended_at >= ? AND "
                            "((user_a = ? AND user_b = ?) OR (user_a = ? AND user_b = ?)) LIMIT 1",
-                           (int(now - REMATCH_COOLDOWN), user_a, user_b, user_b, user_a)).fetchone()
+                           (int(now - cooldown), user_a, user_b, user_b, user_a)).fetchone()
     return row is not None
 
 
