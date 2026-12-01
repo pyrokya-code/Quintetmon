@@ -10,6 +10,7 @@ from pathlib import Path
 
 FLAGS = ("contact", "sound", "punch", "bite", "slicing", "bullet", "pulse", "wind", "powder", "dance", "heal")
 SKIP = {"CAP", "LGPE", "Custom", "Future"}
+RISING = {"tripleaxel": 20 + 40 + 60, "triplekick": 10 + 20 + 30}      # each hit stronger than the last
 
 
 def texts(path):
@@ -41,12 +42,16 @@ def main(moves_json, abilities_json, text_moves, text_abilities):
         if m.get("isNonstandard") in SKIP or m.get("isMax") or m.get("num", 0) <= 0 \
                 or (mid.startswith("hiddenpower") and mid != "hiddenpower"):        # one Hidden Power, not 17
             continue
+        hits = m.get("multihit")
+        lo, hi = (hits if isinstance(hits, list) else [hits, hits]) if hits else (1, 1)
+        power = m.get("basePower") or 0
+        top = RISING.get(mid, power * hi)                                    # the most it can do in one use
         moves.append({
             "id": mid, "name": m["name"], "type": m["type"], "cat": m["category"].lower(),
             "power": m.get("basePower") or 0, "acc": None if m.get("accuracy") is True else m.get("accuracy"),
             "pp": m.get("pp"), "prio": m.get("priority", 0), "desc": mt.get(mid, ""),
             "flags": [f for f in FLAGS if (m.get("flags") or {}).get(f)], "z": bool(m.get("isZ")),
-            "past": m.get("isNonstandard") == "Past",
+            "past": m.get("isNonstandard") == "Past", "hits": [lo, hi], "max_power": top,
         })
     abilities = []
     for aid, a in json.loads(Path(abilities_json).read_text()).items():
