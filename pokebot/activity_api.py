@@ -1472,7 +1472,8 @@ async def _start_warm(app):
 
 
 def add_routes(app):
-    app.on_startup.append(_start_warm)
+    if hasattr(app, "on_startup"):                 # (the tests build the routes on a stand-in app)
+        app.on_startup.append(_start_warm)
     app.router.add_get("/api/config", config)
     app.router.add_post("/api/token", token)
     app.router.add_get("/api/dev-login", dev_login)
