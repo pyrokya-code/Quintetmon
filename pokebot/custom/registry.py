@@ -45,6 +45,11 @@ def ability_mult(kind, hab, *args):
     return 1.0 if result is None else result
 
 
+# ---- moves -------------------------------------------------------------------------------------------------
+# slug -> {"name", "desc", "desc_es"}: the custom moves (register_move), listed in the Activity's Info tab
+CUSTOM_MOVES = {}
+
+
 # ---- Pokemon -----------------------------------------------------------------------------------------------
 # slug -> recipe for a species / form PokeAPI does not have (or that you want to replace). Resolved lazily in
 # api.get_pokemon_base, so the data it is based on is downloaded the first time it is needed.
