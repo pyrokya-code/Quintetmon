@@ -1,6 +1,6 @@
 """!daily: once every 24 hours, DAILY_COINS coins, a pack of Poke Balls and a spin of the daily training roulette
-(uncommon and rare training items: a Mint, a Tera Shard or a Silver Bottle Cap; the vote's roulette has the epic and
-legendary ones). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
+(mostly uncommon and rare training items: a Mint, a Tera Shard or a Silver Bottle Cap; a small chance of the epic and
+legendary ones the vote's roulette gives). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
 """
 
 from __future__ import annotations
@@ -16,7 +16,8 @@ DAILY_COINS = 10_000
 DAILY_BALLS = (20, 20)         # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
 # (what to get, weight): a Mint / a Tera Shard is a random one of them
-DAILY_ROULETTE = (("mint", 45), ("tera-shard", 35), ("silver-bottle-cap", 20))
+DAILY_ROULETTE = (("mint", 43), ("tera-shard", 33), ("silver-bottle-cap", 18),          # uncommon / rare
+                  ("ability-capsule", 4.5), ("gold-bottle-cap", 0.75), ("ability-patch", 0.75))   # epic / legendary: rare
 
 
 def daily_spin(rng=random):
@@ -30,7 +31,8 @@ def daily_spin(rng=random):
 def daily_reel():
     """A sample of what the daily roulette holds, for the Activity's reel."""
     return ["adamant-mint", "jolly-mint", "timid-mint", "modest-mint", "fire-tera-shard", "water-tera-shard",
-            "fairy-tera-shard", "ground-tera-shard", "silver-bottle-cap"]
+            "fairy-tera-shard", "ground-tera-shard", "silver-bottle-cap", "ability-capsule", "gold-bottle-cap",
+            "ability-patch"]
 
 
 def daily_row(user_id):
@@ -80,7 +82,7 @@ def daily_text(user_id, now=None):
 
 @bot.hybrid_command(name="daily")
 async def daily_cmd(ctx):
-    """Every 24 hours: 10,000 coins, Poke Balls and a training roulette spin (Mint, Tera Shard or Silver Bottle Cap)."""
+    """Every 24 hours: 10,000 coins, Poke Balls and a training roulette spin (Mint, Tera Shard, Bottle Caps...)."""
     uid = ctx.author.id
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (uid,)).fetchone():
