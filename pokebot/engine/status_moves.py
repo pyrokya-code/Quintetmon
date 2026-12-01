@@ -514,10 +514,16 @@ def bounce_reaches(user, target, move, log, field):
     return True
 
 
+RAID_BOSS_FAILS = frozenset(("perish-song", "destiny-bond", "pain-split", "power-split", "guard-split"))
+
+
 def execute_status_move(att, dfn, move, log, field):
     if move.get("target") == "target" and not reach_target(att, dfn, move, log, field):
         return
     handler = STATUS_HANDLERS.get(move["effect"])
+    if move.get("slug") in RAID_BOSS_FAILS and (att.get("raid_base_hp") or (dfn or {}).get("raid_base_hp")):
+        log.append(f"{att['label']} used {move['name']}... But it failed!")     # as in Tera Raids
+        return
     if not handler:
         log.append(f"{att['label']} used {move['name']}... But it failed!")
         return

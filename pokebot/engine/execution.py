@@ -13,6 +13,7 @@ from pokebot.battle_items import (
     check_weakness_policy,
 )
 from pokebot.engine.core import (
+    pct_hp,
     ab,
     absorb_effect,
     after_hit_abilities,
@@ -89,6 +90,8 @@ def _hit_damage(att, dfn, move, is_crit, field):
     if fx == "bide":                                      # (the AI weighing Bide before it is used)
         stored = (att.get("bide") or {}).get("dmg", 0)
         return (stored * 2, 1.0, 1.0) if stored > 0 else (-1, 1.0, 1.0)
+    if dfn.get("raid_base_hp") and fx in ("half", "three-quarters", "endeavor", "ohko"):
+        return (0, 0.0, 1.0) if fx == "ohko" else (-1, 1.0, 1.0)      # a raid boss: no OHKO, no HP-share moves
     if fx == "half":
         return max(1, dfn["current_hp"] // 2), mult, 1.0
     if fx == "three-quarters":                            # Guardian of Alola
@@ -199,7 +202,7 @@ def _reach_target(att, dfn, move, log, field):
         from pokebot.engine.more_items import blunder_policy
         blunder_policy(att, move, log, field)
         if slug in CRASH_MOVES and ab(att) != "magic-guard":
-            lose_hp(att, att["max_hp"] // 2, log, f"{who} kept going and crashed!")
+            lose_hp(att, pct_hp(att) // 2, log, f"{who} kept going and crashed!")
         return False
     return True
 
@@ -441,7 +444,7 @@ def use_attack(att, dfn, move, log, field):
             dmg = min(dmg, max(0, dfn["current_hp"] - 1))
         if d_hab == "disguise" and not dfn.get("disguise_broken"):
             dfn["disguise_broken"] = True
-            dmg = max(1, dfn["max_hp"] // 8)
+            dmg = max(1, pct_hp(dfn) // 8)
             reactions.append(f"{foe}'s Disguise served it as a decoy!")
             change_form(dfn, "busted", reactions, f"{foe}'s disguise was busted!")
         elif d_hab == "sturdy" and dfn["current_hp"] == dfn["max_hp"] and dmg >= dfn["current_hp"]:
@@ -527,11 +530,11 @@ def use_attack(att, dfn, move, log, field):
     elif drain < 0 and ab(att) not in ("rock-head", "magic-guard"):
         lose_hp(att, max(1, total * abs(drain) // 100), log, f"{who} is damaged by recoil!")
     if move.get("recoil_max") and ab(att) != "magic-guard":
-        lose_hp(att, max(1, int(att["max_hp"] * move["recoil_max"])), log, f"{who} is damaged by recoil!")
+        lose_hp(att, max(1, int(pct_hp(att) * move["recoil_max"])), log, f"{who} is damaged by recoil!")
     from pokebot.engine.more_items import after_attack
     after_attack(att, dfn, move, total if reached else 0, log, field)      # Shell Bell, Throat Spray
     if it(att) == "life-orb" and total > 0 and ab(att) != "magic-guard":
-        lose_hp(att, max(1, att["max_hp"] // 10), log, f"{who} is hurt by its Life Orb!")
+        lose_hp(att, max(1, pct_hp(att) // 10), log, f"{who} is hurt by its Life Orb!")
 
     if move.get("is_recharge"):
         att["recharge"] = True
@@ -596,7 +599,7 @@ def use_attack(att, dfn, move, log, field):
             change_stages(att, att, [{"stat": "def", "change": -n}, {"stat": "spd", "change": -n}], log, field)
     if dfn["current_hp"] <= 0:
         on_ko(att, dfn, log, field)
-        if dfn.get("destiny_bond") and att["current_hp"] > 0:
+        if dfn.get("destiny_bond") and att["current_hp"] > 0 and not att.get("raid_base_hp"):
             att["current_hp"] = 0
             log.append(f"{foe} took its attacker down with it!")
         if dfn.get("grudge") and (att.get("pp") or {}).get(slug):

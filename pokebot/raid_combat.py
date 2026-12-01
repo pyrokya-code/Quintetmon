@@ -92,6 +92,7 @@ class RaidCombat:
         self.field["raid_allies"] = mons
         self.field["raid_boss"] = boss
         self.center = None                   # (seat key, move): Follow Me / Rage Powder / Spotlight this turn
+        boss["raid_base_hp"] = boss.get("raid_base_hp") or boss["max_hp"]    # its real HP: percentage damage
         boss["max_hp"] = boss["current_hp"] = group.pool_max
         self.turn = 0
         self.choices = {}                    # seat key -> {"move": dict, "target": seat key | None, "tera": bool} / {"cheer": kind}

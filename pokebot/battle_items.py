@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pokebot.engine.core import PIVOT_EVENT, ab, change_stages, force_out, it, lose_hp, side_key
+from pokebot.engine.core import pct_hp, PIVOT_EVENT, ab, change_stages, force_out, it, lose_hp, side_key
 from pokebot.items import FORM_HELD_ITEMS, HELD_ITEMS, ITEMS, item_name
 from pokebot.zmoves import crystal_items
 
@@ -169,7 +169,7 @@ del _slug, _d
 def check_rocky_helmet(att, dfn, move, log, field):
     from pokebot.engine.more_items import makes_contact
     if makes_contact(att, move) and it(dfn) == "rocky-helmet" and ab(att) != "magic-guard" and att["current_hp"] > 0:
-        lose_hp(att, max(1, att["max_hp"] // 6), log, f"{att['label']} was hurt by {dfn['label']}'s Rocky Helmet!")
+        lose_hp(att, max(1, pct_hp(att) // 6), log, f"{att['label']} was hurt by {dfn['label']}'s Rocky Helmet!")
 
 
 def check_weakness_policy(dfn, mult, log, field):

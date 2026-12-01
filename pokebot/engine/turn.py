@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 
 from pokebot.engine.core import (
+    pct_hp,
     FLEE_EVENTS,
     UNNERVE,
     announce_faints,
@@ -65,13 +66,13 @@ def _eot_weather(p, foe, log, field):
     hab, who, w = ab(p), p["label"], wx(field)
     if w == "sand" and not any(t in ("Rock", "Ground", "Steel") for t in p["types"]) \
             and hab not in ("overcoat", "sand-veil", "sand-rush", "sand-force") and it(p) != "safety-goggles":
-        _hurt(p, p["max_hp"] // 16, log, f"{who} is buffeted by the sandstorm!")      # NB: Snow does no chip damage
+        _hurt(p, pct_hp(p) // 16, log, f"{who} is buffeted by the sandstorm!")      # NB: Snow does no chip damage
     elif w == "rain" and hab == "rain-dish":
         heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Rain Dish restored HP!")
     elif w == "rain" and hab == "dry-skin":
         heal_hp(p, max(1, p["max_hp"] // 8), log, f"{who}'s Dry Skin restored HP!")
     elif w == "sun" and hab in ("dry-skin", "solar-power"):
-        _hurt(p, p["max_hp"] // 8, log, f"{who} was hurt by the sunlight!")
+        _hurt(p, pct_hp(p) // 8, log, f"{who} was hurt by the sunlight!")
     elif w == "snow" and hab == "ice-body":
         heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Ice Body restored HP!")
     if hab == "ice-face" and p.get("ice_face_broken") and w == "snow":
@@ -111,7 +112,7 @@ def _eot_items(p, foe, log, field):
         if "Poison" in p["types"]:
             heal_hp(p, max(1, p["max_hp"] // 16), log, f"{who}'s Black Sludge restored HP!")
         else:
-            _hurt(p, p["max_hp"] // 8, log, f"{who} is hurt by its Black Sludge!")
+            _hurt(p, pct_hp(p) // 8, log, f"{who} is hurt by its Black Sludge!")
     from pokebot.engine.more_items import end_of_turn
     end_of_turn(p, log, field)                       # Flame Orb, Toxic Orb, Sticky Barb
 
@@ -128,7 +129,7 @@ def _eot_ingrain(p, foe, log, field):
 
 def _eot_leech_seed(p, foe, log, field):
     if p["seeded"] and _alive(foe) and ab(p) != "magic-guard":       # nobody across: nothing to feed, no damage
-        amount = lose_hp(p, max(1, p["max_hp"] // 8), log, f"{p['label']}'s health is sapped by Leech Seed!")
+        amount = lose_hp(p, max(1, pct_hp(p) // 8), log, f"{p['label']}'s health is sapped by Leech Seed!")
         if ab(p) == "liquid-ooze":
             _hurt(foe, amount, log, f"{foe['label']} sucked up liquid ooze!")
         else:
@@ -140,16 +141,16 @@ def _eot_poison(p, foe, log, field):
     if st in ("psn", "tox") and ab(p) == "poison-heal":
         heal_hp(p, max(1, p["max_hp"] // 8), log, f"{who}'s Poison Heal restored HP!")
     elif st == "psn":
-        _hurt(p, p["max_hp"] // 8, log, f"{who} was hurt by poison!")
+        _hurt(p, pct_hp(p) // 8, log, f"{who} was hurt by poison!")
     elif st == "tox":
-        _hurt(p, p["max_hp"] * p["tox_count"] // 16, log, f"{who} was hurt by toxic poison!")
+        _hurt(p, pct_hp(p) * p["tox_count"] // 16, log, f"{who} was hurt by toxic poison!")
     if st == "tox":
         p["tox_count"] = min(15, p["tox_count"] + 1)
 
 
 def _eot_burn(p, foe, log, field):
     if p["status"] == "brn":
-        _hurt(p, p["max_hp"] // (32 if ab(p) == "heatproof" else 16), log, f"{p['label']} was hurt by its burn!")
+        _hurt(p, pct_hp(p) // (32 if ab(p) == "heatproof" else 16), log, f"{p['label']} was hurt by its burn!")
 
 
 def _eot_nightmare(p, foe, log, field):
@@ -157,12 +158,12 @@ def _eot_nightmare(p, foe, log, field):
         if p["status"] != "slp":
             p["nightmare"] = False
         else:
-            _hurt(p, p["max_hp"] // 4, log, f"{p['label']} is locked in a nightmare!")
+            _hurt(p, pct_hp(p) // 4, log, f"{p['label']} is locked in a nightmare!")
 
 
 def _eot_curse(p, foe, log, field):
     if p.get("cursed"):
-        _hurt(p, p["max_hp"] // 4, log, f"{p['label']} is afflicted by the curse!")
+        _hurt(p, pct_hp(p) // 4, log, f"{p['label']} is afflicted by the curse!")
 
 
 def _eot_binding(p, foe, log, field):
@@ -173,7 +174,7 @@ def _eot_binding(p, foe, log, field):
             log.append(f"{p['label']} was freed from {p['trapped_move_name']}!")
         else:
             band = it(p.get("trapped_by") or {}) == "binding-band"         # Binding Band: 1/6 instead of 1/8
-            _hurt(p, p["max_hp"] // (6 if band else 8), log, f"{p['label']} is hurt by {p['trapped_move_name']}!")
+            _hurt(p, pct_hp(p) // (6 if band else 8), log, f"{p['label']} is hurt by {p['trapped_move_name']}!")
 
 
 def _eot_octolock(p, foe, log, field):
@@ -183,7 +184,7 @@ def _eot_octolock(p, foe, log, field):
 
 def _eot_salt_cure(p, foe, log, field):
     if p.get("salt_cure"):
-        _hurt(p, p["max_hp"] // (4 if any(t in p["types"] for t in ("Water", "Steel")) else 8), log,
+        _hurt(p, pct_hp(p) // (4 if any(t in p["types"] for t in ("Water", "Steel")) else 8), log,
               f"{p['label']} is hurt by Salt Cure!")
 
 
@@ -244,7 +245,7 @@ def _eot_abilities(p, foe, log, field):
         if not p.get("fresh"):                       # not on the turn it came in (a lead or a replacement does boost)
             change_stages(p, p, [{"stat": "spe", "change": 1}], log, field)
     elif hab == "bad-dreams" and _alive(foe) and foe["status"] == "slp" and ab(foe) != "magic-guard":
-        lose_hp(foe, max(1, foe["max_hp"] // 8), log, f"{foe['label']} is tormented by bad dreams!")
+        lose_hp(foe, max(1, pct_hp(foe) // 8), log, f"{foe['label']} is tormented by bad dreams!")
     elif hab == "moody":
         pool = list(STAGE_KEYS)
         ups = [s_ for s_ in pool if p["stat_stages"][s_] < 6]

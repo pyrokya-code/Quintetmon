@@ -166,6 +166,13 @@ def hp_frac(p):
     return p["current_hp"] / max(1, p["max_hp"])
 
 
+def pct_hp(p):
+    """The HP that percentage damage is a share of. A raid boss's HP pool is many times its real HP, so (as in
+    Scarlet / Violet's Tera Raids) poison, burn, Leech Seed, weather, recoil, Rocky Helmet and the like take a share
+    of its real HP instead."""
+    return p.get("raid_base_hp") or p["max_hp"]
+
+
 def lose_hp(p, amount, log, text=None):
     amount = max(0, min(amount, p["current_hp"]))
     p["current_hp"] -= amount
@@ -382,7 +389,7 @@ def gulp_retaliate(att, dfn, log, field):
         return
     log.append(f"{dfn['label']} spat out its prey at {att['label']}!")
     if ab(att) != "magic-guard":
-        lose_hp(att, max(1, att["max_hp"] // 4), log, f"{att['label']} was hit by the prey!")
+        lose_hp(att, max(1, pct_hp(att) // 4), log, f"{att['label']} was hit by the prey!")
     if att["current_hp"] > 0:
         if form == "gulping":
             change_stages(dfn, att, [{"stat": "def", "change": -1}], log, field)
@@ -746,6 +753,8 @@ def inflict_status(p, code, log, src=None):
         from pokebot.engine.more_items import status_berry
         status_berry(p, log)                               # Persim Berry
         return
+    if code == "tox" and p.get("raid_base_hp"):            # a raid boss can only be regularly poisoned
+        code = "psn"
     p["status"], p["tox_count"] = code, 1
     p["status_turns"] = random.randint(1, 3) if code == "slp" else 0       # Gen 5+: 1-3 turns of sleep
     log.append(f"{p['label']} was {STATUS_TEXT[code]}")
@@ -1056,7 +1065,7 @@ def check_contact_abilities(att, dfn, move, log, field):
     if att["current_hp"] <= 0:
         return
     if hab in ("rough-skin", "iron-barbs") and ab(att) != "magic-guard":
-        lose_hp(att, max(1, att["max_hp"] // 8), log, f"{who} was hurt by {foe}'s {dfn['ability']}!")
+        lose_hp(att, max(1, pct_hp(att) // 8), log, f"{who} was hurt by {foe}'s {dfn['ability']}!")
     elif hab == "static":
         _maybe_status(att, dfn, "par", 30, f"{foe}'s Static paralyzed {who}!", log, field)
     elif hab == "flame-body":
@@ -1084,7 +1093,7 @@ def check_contact_abilities(att, dfn, move, log, field):
         log.append(f"{foe}'s Perish Body: both Pokemon will faint in 3 turns!")
     elif hab == "aftermath" and dfn["current_hp"] <= 0 and ab(att) != "magic-guard" \
             and not any(ab(m) == "damp" for m in active_mons(field)):
-        lose_hp(att, max(1, att["max_hp"] // 4), log, f"{who} was hurt by {foe}'s Aftermath!")
+        lose_hp(att, max(1, pct_hp(att) // 4), log, f"{who} was hurt by {foe}'s Aftermath!")
     elif hab == "pickpocket" and dfn["current_hp"] > 0 and not dfn["held_item"] and att["held_item"] \
             and ab(att) != "sticky-hold":
         dfn["held_item"], att["held_item"] = att["held_item"], None
