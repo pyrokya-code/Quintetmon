@@ -19,7 +19,7 @@ assert L.RARITY["jolly-mint"] == "uncommon" and L.RARITY["charcoal"] == "uncommo
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"
 for source, (_, weights) in L.SOURCES.items():
     assert abs(sum(weights.values()) - 100) < 1e-6, source
-assert "common" not in L.SOURCES["gym"][1] and L.SOURCES["boss"][1] == {"epic": 80, "legendary": 20}
+assert "common" not in L.SOURCES["gym"][1] and L.SOURCES["boss"][1] == {"rare": 50, "epic": 45, "legendary": 5}
 print("rarities ok")
 
 # ---- rolls: chance, pity -------------------------------------------------------------------------------------------
@@ -29,15 +29,15 @@ with db() as c:
 rng = random.Random(1)
 drops = [L.roll(1, "wild", rng=rng) for _ in range(2000)]
 got = [d for d in drops if d]
-assert 580 < len(got) < 740, len(got)                                 # about a third of the wins (33%)
+assert 430 < len(got) < 570, len(got)                                 # about a quarter of the wins (25%)
 assert sum(get_inventory(1).values()) == sum(q for _, _, q in got)
-# bad luck: never 15 rolls in a row without a rare or better
+# bad luck: never 20 rolls in a row without a rare or better
 streak, worst = 0, 0
 for slug, tier, _qty in got:
     streak = 0 if L.RARITIES.index(tier) >= 2 else streak + 1
     worst = max(worst, streak)
 assert worst < L.PITY_RARE, worst
-assert L.pick_rarity({"common": 100}, since_rare=14) == "rare" and L.pick_rarity({"common": 100}, since_epic=39) == "epic"
+assert L.pick_rarity({"common": 100}, since_rare=19) == "rare" and L.pick_rarity({"common": 100}, since_epic=59) == "epic"
 assert L.pick_rarity({"common": 100}, since_rare=3) == "common"
 # a gym always drops, never common; no item type is favoured anywhere
 gym = [L.roll(2, "gym", rng=rng) for _ in range(300)]
@@ -52,7 +52,7 @@ n = len(L.POOLS["common"])
 assert abs(share - L.BALL_WEIGHT / (n + L.BALL_WEIGHT - 1)) < 0.006 and share > 1 / n, share
 great = picks.count("great-ball") / len(picks)
 assert abs(great - 1 / (n + L.BALL_WEIGHT - 1)) < 0.006, great
-assert all(t in ("epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng) for _ in range(50)))
+assert all(t in ("rare", "epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng) for _ in range(50)))
 assert L.drop_line(("leftovers", "epic", 1)) == "Item found: **Leftovers** (Epic)!"
 assert L.drop_line(("ultra-ball", "uncommon", 7)) == "Item found: **Ultra Ball x7** (Uncommon)!"
 # balls come in packs of 20 (Ultra Balls 10), the Master Ball alone; Poke Balls can be sold
@@ -70,7 +70,7 @@ for tier, mult in L.SPECIES_BOOST.items():
     b = L.boosted(w, tier)
     assert abs(sum(b.values()) - 100) < 1e-9 and b["uncommon"] == 22
     assert abs(b["legendary"] - w["legendary"] * mult) < 1e-9 and b["common"] <= w["common"]
-assert L.boosted(w, "legendary") == {"common": 66.0, "uncommon": 22, "rare": 6.0, "epic": 4.0, "legendary": 2.0}
+assert {k: round(v, 3) for k, v in L.boosted(w, "legendary").items()} == {"common": 72.0, "uncommon": 22, "rare": 4.6, "epic": 1.2, "legendary": 0.2}
 print("rolls ok")
 
 # ---- the market ------------------------------------------------------------------------------------------------------

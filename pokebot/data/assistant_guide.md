@@ -30,8 +30,16 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Weaken the Pokémon, then throw a ball. Status (sleep, paralysis...) and lower HP make catching easier. Balls:
   Poké, Great, Ultra, Quick (better on the first turn), Master (always catches) and others. The ball a Pokémon was
   caught in is remembered.
-- Shiny Pokémon are 1 in 4096.
-- Wild Pokémon can drop items. Some abilities in the party (Pickup, Compound Eyes, Super Luck) help find items.
+- Shiny Pokémon are 1 in 4096 (3 times likelier for an unfinished mission's line).
+- **Legendaries while exploring**: a route's Pokémon have a hidden rarity (common, uncommon, rare, very rare,
+  legendary). Only routes (types) that have legendary or mythical Pokémon of that type can give one: the chance per
+  encounter is 0.5% with no badges, about 0.7% with 4 badges, 0.9% with all 8 and about 1% after beating the Champion.
+  They are always level 70. Separately, the weekly mission's legendary shows up with a 3% chance per encounter on a
+  route of one of its types until it is caught.
+- Rarer Pokémon get more common with each badge (common 40% with no badges, 24% with all 8).
+- Wild Pokémon drop an item 25% of the time (35% with Pickup, Compound Eyes or Super Luck in the party): common 75%,
+  uncommon 22%, rare 2.3%, epic 0.6%, legendary 0.1% (rarer Pokémon drop slightly better). Bad luck is capped: 20 drops
+  in a row without a rare or better make the next one rare, 60 without an epic make it epic.
 - Beating or catching gives EXP. **Exp. Share** (Profile setting) shares EXP with the rest of the party.
 - Wild levels are capped; each gym badge raises the cap (and makes rarer Pokémon more common). Beating the Champion
   raises it to 100.
@@ -56,12 +64,12 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## Gyms, Elite Four, world boss
 - **Gyms**: the 8 Kanto leaders. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
   at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100 legendary
-  team, with coins and an item.
+  team, with 10,000 coins and an item (uncommon 55%, rare 38%, epic 6.5%, legendary 0.5%).
 - **Elite Four**: opens with all 8 badges; Lorelei, Bruno, Agatha, Lance and the Champion Blue in one run. Between
   battles there's a short rest (status cured, PP restored, half HP back, fainted Pokémon revived at half HP). Changing
   the party ends the run. Beating the Champion the first time pays every win at once; after that it's a daily rematch.
-- **World boss**: there is always one up; each trainer gets one try per day. Beating it gives coins, an item and a spin
-  of the vote roulette (Ability Capsule, Gold Bottle Cap or Ability Patch). Some bosses give a special prize the first
+- **World boss**: there is always one up; each trainer gets one try per day. Beating it gives 30,000 coins, an item
+  (rare 50%, epic 45%, legendary 5%) and a spin of the vote roulette. Some bosses give a special prize the first
   time they're beaten.
 - When you're on cooldown, the Fight tab shows a timer.
 
@@ -71,20 +79,24 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Everyone brings **one** Pokémon, healed before every floor. Each floor is one battle against a Terastallized boss
   with a lot of HP; higher stars mean more floors and stronger bosses (5 stars can end with a legendary). There's a
   turn limit per floor; fainted teammates come back but cost turns. Bosses can raise a shield.
-- After clearing a floor everyone throws a raid ball at that floor's Pokémon. A trainer who already ran the current raid
+- Each cleared floor gives every trainer an item, better the rarer the floor's Pokémon (a legendary floor: epic 75%,
+  legendary 25%). After clearing a floor everyone throws a raid ball at that floor's Pokémon (85%; the final boss is
+  always caught, with some perfect IVs). A trainer who already ran the current raid
   can still join to help, without catches or items.
 
 ## Missions, daily reward, vote
-- **Daily reward** (every 24 h): coins, Poké Balls and a spin of the training roulette (mostly Mints, Tera Shards and
-  Silver Bottle Caps; rarely an Ability Capsule, Gold Bottle Cap or Ability Patch). Claiming it within 48 h of the
-  previous one keeps a **daily streak**: every 3 days and every 7 days the streak gives extra spins of the vote
-  roulette.
-- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (Ability Capsule, Gold Bottle
-  Cap or Ability Patch). Voting on consecutive days builds a **vote streak** with extra spin packs every 3 and 7 days.
+- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: Mint 45%, Tera Shard 35%,
+  Silver Bottle Cap 17%, Ability Capsule 2.5%, Gold Bottle Cap 0.3%, Ability Patch 0.2%. Claiming it within 48 h of the
+  previous one keeps a **daily streak**: every 3 days 1 spin of the vote roulette, every 7 days 2.
+- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (Ability Capsule 85%, Gold
+  Bottle Cap 10%, Ability Patch 5%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
+  every 7 days 2.
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).
   Pokémon of an unfinished mission's line are easier to catch, more often shiny and show up more where they live.
-  Finishing both dailies keeps a missions streak. Finishing the weekly gives a **lottery** ticket.
+  Each daily mission pays coins and balls; finishing both gives an item (uncommon 70%, rare 30%) and keeps a missions
+  streak (day 3: an item, mostly rare; day 5: a rare; day 7: epic 85% / legendary 15%). Finishing the weekly gives a
+  **lottery** ticket and 2 items (each epic 85% / legendary 15%).
 - **Lottery**: every Saturday at 20:00 (Argentina time) one ticket wins the whole pool. The pool comes from the
   market's 5% sales tax.
 

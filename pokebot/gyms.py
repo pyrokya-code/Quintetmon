@@ -29,7 +29,7 @@ GYM_LEVEL = 100                             # rematches
 BADGE_LEVELS = {"brock": 30, "misty": 36, "lt-surge": 42, "erika": 48, "koga": 54, "sabrina": 60, "blaine": 66,
                 "giovanni": 72, "lorelei": 76, "bruno": 80, "agatha": 84, "lance": 88, "blue": 92}
 FIRST_WIN_COINS = 10_000
-REMATCH_COINS = 20_000
+REMATCH_COINS = 10_000
 REMATCH_COOLDOWN = 24 * 3600
 CEILING_PER_BADGE = 4                       # 60 + 8 x 4 = 92; beating the Elite Four takes it to 100
 ELITE_RARITY_STEPS = 3                      # the Champion beaten: rarer encounters, like 3 more badges

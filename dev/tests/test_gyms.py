@@ -143,10 +143,10 @@ assert G.rematch_ready_at(60, "brock") > 0 and started[-1]["view"].rematch
 ctx = Ctx(); run(gym(ctx, "brock")); assert ctx.sent[0][0].startswith("You already fought today's rematch against Brock. Next one <t:")
 random.seed(0)
 log = []; started[-1]["view"].pay_victory(log)
-assert log[0] == "You won the rematch against Brock! You got 20,000 coins!" and log[1].startswith("Item found: **"), log
+assert log[0] == "You won the rematch against Brock! You got 10,000 coins!" and log[1].startswith("Item found: **"), log
 with db() as c:
     owned = c.execute("SELECT COUNT(*) FROM items WHERE user_id = 60 AND quantity > 0").fetchone()[0]
-    assert owned >= 1 and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 30_000
+    assert owned >= 1 and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 20_000
 assert G.claim_rematch(60, "brock") is False                                         # still today
 assert started[-1]["view"].party[0]["level"] == 50                         # the level 100 rematch caps nothing
 print("rematch ok")

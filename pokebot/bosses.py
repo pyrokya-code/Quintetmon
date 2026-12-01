@@ -44,7 +44,7 @@ BOSSES = {
     "primordial-champion": {
         "name": "Primordial Champion",
         "level": BOSS_LEVEL,
-        "coins": 50_000,
+        "coins": 30_000,
         "team": """
 Groudon-Primal @ Red Orb
 Ability: Drought
@@ -116,7 +116,7 @@ IVs: 0 Atk
         "trainer": "ash",                             # his sprite in the battle (Showdown's trainer sprites)
         "music": "xy-rival",                          # his battle theme (one of Showdown's tracks, music.py)
         "level": BOSS_LEVEL,
-        "coins": 50_000,
+        "coins": 30_000,
         "first_win": {"species": 658, "ability": "Battle Bond", "level": 50, "name": "Greninja (Battle Bond)"},
         # his Pikachu is no ordinary one: base stats totalling 650 (a physical cleaner, fast)
         "tera_on": "pikachu",                         # his Tera goes to Pikachu, always (Tera Normal)
