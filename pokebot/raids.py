@@ -4,7 +4,8 @@ Every RAID_INTERVAL (3 hours, the same windows as the legendaries) a new raid op
 It can be started until RAID_OPEN (2 h 50 min) into its window, i.e. up to 10 minutes before the next one opens;
 groups already fighting finish it. One floor per star with rarity going up (1 star: a common; 2 stars: a common, then an uncommon boss; ... 5 stars: up
 to a legendary as the final boss). Each floor's Pokemon is Terastallized. Right after a 1 or 2 star raid, the next one
-is always 4 or 5 stars.
+is always 4 or 5 stars. Each floor plays as a raid of its own stars (floor 1 a 1-star raid ... floor 5, the
+legendary, a 5-star one): HP, shield, extra actions, the competitive set and the catch follow the floor's stars.
 
 A trainer opens a group and invites friends (up to GROUP_SIZE trainers); when the leader starts, empty seats are taken
 by bots. Everyone brings ONE Pokemon, healed before every floor. A floor is ONE battle (raid_combat.py): the floor's
@@ -165,7 +166,8 @@ async def make_raid(window, rng=random, previous=None, stars=None):
         dex = await _species_of_tier(tier, rng)
         if dex is None:
             continue
-        floors.append({"dex": dex, "tier": tier, "level": floor_level(stars, i), "tera": rng.choice(TERA_TYPES)})
+        floors.append({"dex": dex, "tier": tier, "level": floor_level(stars, i), "tera": rng.choice(TERA_TYPES),
+                       "stars": i + 1})                 # each floor plays as a raid of its own stars
     return {"window": window, "stars": stars, "floors": floors}
 
 
@@ -231,6 +233,12 @@ class Group:
         return self.raid["floors"][self.floor]
 
     @property
+    def floor_stars(self):
+        """The stars this floor plays as: floor 1 is a 1-star raid, floor 2 a 2-star one... (HP, shield, extra
+        actions, 5-star sets, catches)."""
+        return self.floor_info.get("stars") or min(5, self.floor + 1)
+
+    @property
     def final(self):
         return self.floor == len(self.raid["floors"]) - 1
 
@@ -240,7 +248,7 @@ class Group:
         from pokebot.builder import OWNED_COLS, build_pokemon, pokemon_from_row
         from pokebot.raid_combat import RaidCombat, Seat
         floor = self.floor_info
-        boss = await build_floor_boss(floor, self.raid["stars"])
+        boss = await build_floor_boss(floor, self.floor_stars)
         if boss is None:
             raise RaidError("Couldn't build the raid Pokemon. Try again in a moment.")
         seats = []
@@ -266,7 +274,7 @@ class Group:
         await asyncio.gather(*(attach_forms(mon) for _, _, mon in seats))       # battle forms, as in any battle
         self.state = "floor"
         self.base_hp = boss["max_hp"]
-        self.pool = self.pool_max = int(boss["max_hp"] * HP_MULT[self.raid["stars"]])
+        self.pool = self.pool_max = int(boss["max_hp"] * HP_MULT[self.floor_stars])
         self.thrown = {}
         self.shield, self.shield_hp, self.actions_done = False, 0, 0
         self.tera_used = set()                      # the Tera Orb: once per floor (its charges carry over until used)
@@ -315,6 +323,7 @@ class Group:
                 "thrown": viewer in self.thrown, "invited": [str(u) for u in self.invited],
                 "charges": self.charges.get(viewer, 0), "tera_charges": TERA_CHARGES, "tera_used": viewer in self.tera_used,
                 "cheers": self.cheers.get(viewer, CHEERS), "shield": self.shield, "stars": self.raid["stars"],
+                "floor_stars": self.floor_stars,
                 "test": self.test, "helper": viewer in self.helpers}
 
 
@@ -553,7 +562,7 @@ async def spawn_raid(stars=None, now=None):
     return raid
 
 
-SET_STARS = 5                    # raids with this many stars use competitive sets (data/raid_sets.json)
+SET_STARS = 5                    # floors of this many stars (the legendary) use competitive sets (data/raid_sets.json)
 _SETS = {}
 
 
@@ -581,7 +590,8 @@ async def build_floor_boss(floor, stars=None):
                                    ability=s.get("ability"), nature=s.get("nature"), evs=s.get("evs"),
                                    ivs={k: 31 for k in STAT_KEYS})
     if boss is None:
-        boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True)   # no Final Gambit / Memento...
+        boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True,   # no Final Gambit / Memento,
+                                   no_stall=True)                                      # no Protect-like moves
     if boss:
         await attach_forms(boss)
         boss["tera_type"] = floor["tera"]
@@ -609,13 +619,13 @@ async def throw(user_id, now=None, rng=random):
     if caught:
         ability = None
         hidden = base.get("hidden_abilities") or []
-        if hidden and g.raid["stars"] >= HA_MIN_STARS and rng.random() < HA_CHANCE[floor["tier"]]:
+        if hidden and g.floor_stars >= HA_MIN_STARS and rng.random() < HA_CHANCE[floor["tier"]]:
             ability = rng.choice(hidden)
         ivs = None
         if g.final:                               # the final boss: PERFECT_IVS[stars] IVs at 31
-            perfect = set(rng.sample(STAT_KEYS, PERFECT_IVS[g.raid["stars"]]))
+            perfect = set(rng.sample(STAT_KEYS, PERFECT_IVS[g.floor_stars]))
             ivs = {k: 31 if k in perfect else rng.randint(0, 31) for k in STAT_KEYS}
-        s = raid_set(floor["dex"]) if g.raid["stars"] == SET_STARS else None
+        s = raid_set(floor["dex"]) if g.floor_stars == SET_STARS else None
         try:                                      # a 5-star catch keeps the boss's moves (the rest is its own roll)
             poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs,
                                             moves=s["moves"] if s else None)
