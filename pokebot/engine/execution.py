@@ -401,6 +401,7 @@ def use_attack(att, dfn, move, log, field):
     mult = stab = 1.0
     block_note = "It hit the substitute."
     reactions = []          # messages that must appear AFTER the "X used Move for N DMG!" line
+    hits = []               # a multi-hit move: (damage or None, critical, note, where its reactions start) per hit
 
     for i in range(n_hits):
         if dfn["current_hp"] <= 0 or att["current_hp"] <= 0:
@@ -423,6 +424,7 @@ def use_attack(att, dfn, move, log, field):
         if parental and i == 1 and dmg > 0:
             dmg = max(1, dmg // 4)
 
+        hits.append([None, is_crit, "It hit the substitute.", len(reactions)])
         if dfn["substitute"] > 0 and slug not in SOUND_MOVES and ab(att) != "infiltrator":
             absorbed = min(dmg, dfn["substitute"])
             dfn["substitute"] -= absorbed
@@ -435,7 +437,7 @@ def use_attack(att, dfn, move, log, field):
         d_hab = def_ab(att, dfn)
         if d_hab == "ice-face" and move["class"] == "physical" and not dfn.get("ice_face_broken"):
             dfn["ice_face_broken"] = True
-            block_note = "Its Ice Face took the hit."
+            block_note = hits[-1][2] = "Its Ice Face took the hit."
             reactions.append(f"{foe}'s Ice Face was broken!")
             change_form(dfn, "noice", reactions, f"{foe} changed to Noice Face!")
             landed += 1
@@ -460,6 +462,7 @@ def use_attack(att, dfn, move, log, field):
             from pokebot.engine.more_items import focus_band
             dmg = focus_band(dfn, dmg)                       # Focus Band: 10% to hang on at 1 HP
         dmg = min(dmg, dfn["current_hp"])
+        hits[-1][0] = dmg
         hp_before = dfn["current_hp"]
         dfn["current_hp"] -= dmg
         dfn["dmg_taken"]["special" if move["class"] == "special" else "physical"] += dmg
@@ -492,19 +495,21 @@ def use_attack(att, dfn, move, log, field):
         log.append(f"{who} used {move['name']}... it doesn't affect {foe}!")
         return False
 
-    text = f"{who} used {move['name']} for {total} DMG!" if reached else f"{who} used {move['name']}! {block_note}"
-    if any_crit:
-        text += " A critical hit!"
-    if landed > 1:
-        text += f" (Hit {landed} times!)"
-    if mult >= 2:
-        text += " It's super effective!"
-    elif 0 < mult < 1:
-        text += " It's not very effective..."
-    if stab > 1:
-        text += " (STAB)"
-    log.append(text)
-    log.extend(reactions)
+    effect = (" It's super effective!" if mult >= 2 else " It's not very effective..." if 0 < mult < 1 else "") \
+        + (" (STAB)" if stab > 1 else "")
+    if n_hits > 1 and hits:
+        # a multi-hit move: one line per hit (the scene plays each), with what that hit set off right after it
+        for j, (dmg, crit, note, start) in enumerate(hits):
+            end = hits[j + 1][3] if j + 1 < len(hits) else len(reactions)
+            text = f"{who} used {move['name']} for {dmg} DMG!" if dmg is not None else f"{who} used {move['name']}! {note}"
+            text += (" A critical hit!" if crit and dmg is not None else "") + (effect if j == 0 else "") + f" (hit {j + 1})"
+            log.append(text)
+            log.extend(reactions[start:end])
+        log.append(f"Hit {landed} time!" if landed == 1 else f"Hit {landed} times!")
+    else:
+        text = f"{who} used {move['name']} for {total} DMG!" if reached else f"{who} used {move['name']}! {block_note}"
+        log.append(text + (" A critical hit!" if any_crit else "") + effect)
+        log.extend(reactions)
     if dfn["endure"] and dfn["current_hp"] == 1:
         log.append(f"{foe} endured the hit!")
     if att.get("terastallized") and att.get("tera_type") == "Stellar":

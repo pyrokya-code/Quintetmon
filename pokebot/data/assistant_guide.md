@@ -80,7 +80,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## Raids
 - A new raid opens regularly (1 to 5 stars), the same for everyone: every 3 hours until point zero, then at 04:00 and
   16:00 Argentina time. It can be started until 10 minutes before the next one. Up to 4 trainers: open a group, invite friends; empty seats are filled by bots.
-- Everyone brings **one** Pokémon, healed before every floor. Each floor is one battle against a Terastallized boss
+- Everyone brings **one** Pokémon (from the party or the Box), healed before every floor. Each floor is one battle against a Terastallized boss
   with a lot of HP; higher stars mean more floors and stronger bosses (5 stars can end with a legendary). Each floor
   plays as a raid of its own stars: floor 1 is a 1-star fight, floor 2 a 2-star one... (its HP, shield and extra
   actions). The 5th floor, the legendary, uses a competitive set (every IV at 31, a fitting nature and EVs, spread

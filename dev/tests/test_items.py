@@ -84,6 +84,14 @@ random.seed(2); use_attack(a, d, voice, [], f); assert a["stat_stages"]["spa"] =
 a, d, f = pair("loaded-dice"); bullet = mv("bullet-seed", 25, typ="Grass", min_hits=2, max_hits=5)
 random.seed(7); log = []; use_attack(a, d, bullet, log, f)
 assert any("Hit 4 times" in l or "Hit 5 times" in l for l in log), log
+# one line per hit, each with its own damage (the scene plays each), the effects of a hit right after it
+per_hit = [l for l in log if "Bullet Seed for" in l]
+assert len(per_hit) in (4, 5) and all(l.endswith(f"(hit {i + 1})") or f"(hit {i + 1})" in l for i, l in enumerate(per_hit)), log
+assert log.index(per_hit[-1]) < log.index(next(l for l in log if l.startswith("Hit ")))
+a, d, f = pair(None, "rocky-helmet"); fury = mv("double-hit", 35, min_hits=2, max_hits=2, makes_contact=True)
+random.seed(3); log = []; use_attack(a, d, fury, log, f)
+first, second = (log.index(l) for l in log if "Double Hit for" in l)
+assert any("Rocky Helmet" in l for l in log[first + 1:second]), log     # the helmet hurt it between the hits
 a, d, f = pair("blunder-policy"); zap = mv("zap-cannon", 120, "special", "Electric", accuracy=1)
 random.seed(1); use_attack(a, d, zap, [], f); assert a["stat_stages"]["spe"] == 2
 a, d, f = pair(None, "focus-band"); d["current_hp"] = 1
