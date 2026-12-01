@@ -1,0 +1,810 @@
+{
+ "source": "Smogon sample teams (github.com/pkmn/smogon)",
+ "teams": [
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Deo-S + Tera Normal Arceus + Outrage Ultra Necrozma Hstack",
+   "team": "Deoxys-Speed @ Focus Sash\nAbility: Pressure\nTera Type: Steel\nEVs: 248 HP / 8 Def / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Magic Coat\n- Spikes\n- Stealth Rock\n- Taunt\n\nArceus @ Life Orb\nAbility: Multitype\nTera Type: Normal\nEVs: 128 HP / 252 Atk / 4 SpD / 124 Spe\nAdamant Nature\n- Double-Edge\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n\nGroudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 140 HP / 224 Atk / 48 SpD / 96 Spe\nAdamant Nature\n- Heat Crash\n- Precipice Blades\n- Rock Polish\n- Swords Dance\n\nNecrozma-Dusk-Mane @ Ultranecrozium Z\nAbility: Prism Armor\nTera Type: Psychic\nEVs: 40 HP / 248 Atk / 80 Def / 140 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Outrage\n- Photon Geyser\n\nYveltal @ Life Orb\nAbility: Dark Aura\nTera Type: Fire\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\nIVs: 0 Atk\n- Dark Pulse\n- Heat Wave\n- Oblivion Wing\n- Taunt\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "ValentinaTV"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Salamence blast Zacian ho",
+   "team": "Deoxys-Speed @ Focus Sash\nAbility: Pressure\nTera Type: Steel\nEVs: 252 HP / 4 Def / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Magic Coat\n- Spikes\n- Stealth Rock\n- Taunt\n\nArceus-Ground @ Groundium Z\nAbility: Multitype\nTera Type: Ground\nEVs: 4 HP / 252 Atk / 252 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Stone Edge\n- Taunt\n\nGroudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 40 HP / 60 Atk / 252 SpA / 156 Spe\nMild Nature\nIVs: 30 Def\n- Fire Blast\n- Hidden Power Ice\n- Precipice Blades\n- Rock Polish\n\nLunala @ Power Herb\nAbility: Shadow Shield\nTera Type: Fairy\nEVs: 252 HP / 252 SpA / 4 SpD\nQuiet Nature\nIVs: 0 Atk\n- Meteor Beam\n- Moonblast\n- Moongeist Beam\n- Trick Room\n\nSalamence @ Salamencite\nAbility: Intimidate\nTera Type: Dragon\nEVs: 4 HP / 252 Atk / 252 Spe\nAdamant Nature\n- Double-Edge\n- Dragon Dance\n- Earthquake\n- Facade\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Ground\nEVs: 4 HP / 252 Atk / 252 Spe\nJolly Nature\n- Iron Head\n- Swords Dance\n- Tera Blast\n- Wild Charge",
+   "bot": "mateo7"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Iron Treads HO",
+   "team": "Iron Treads @ Booster Energy\nAbility: Quark Drive\nTera Type: Ghost\nEVs: 236 Atk / 36 SpD / 236 Spe\nJolly Nature\n- Earthquake\n- Rapid Spin\n- Rock Tomb\n- Stealth Rock\n\nArceus @ Silk Scarf\nAbility: Multitype\nTera Type: Normal\nEVs: 44 HP / 252 Atk / 212 Spe\nAdamant Nature\n- Double-Edge\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n\nEternatus @ Power Herb\nAbility: Pressure\nTera Type: Dragon\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dynamax Cannon\n- Fire Blast\n- Meteor Beam\n- Sludge Bomb\n\nGroudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 140 HP / 224 Atk / 48 SpD / 96 Spe\nAdamant Nature\n- Precipice Blades\n- Rock Polish\n- Stone Edge\n- Swords Dance\n\nYveltal @ Life Orb\nAbility: Dark Aura\nTera Type: Fire\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Dark Pulse\n- Oblivion Wing\n- Sucker Punch\n- Taunt\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "Lucia70"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Rocky Helmet Deoxys-S 'Standard' Tera Ghost Arceus Hstack",
+   "team": "Deoxys-Speed @ Rocky Helmet\nAbility: Pressure\nTera Type: Ghost\nEVs: 248 HP / 232 Def / 28 Spe\nTimid Nature\nIVs: 0 Atk\n- Magic Coat\n- Spikes\n- Stealth Rock\n- Taunt\n\nArceus @ Silk Scarf\nAbility: Multitype\nTera Type: Ghost\nEVs: 240 HP / 252 Atk / 16 Spe\nAdamant Nature\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n- Taunt\n\nEternatus @ Power Herb\nAbility: Pressure\nTera Type: Dragon\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dynamax Cannon\n- Fire Blast\n- Meteor Beam\n- Sludge Bomb\n\nNecrozma-Dusk-Mane @ Ultranecrozium Z\nAbility: Prism Armor\nTera Type: Psychic\nEVs: 40 HP / 248 Atk / 80 Def / 140 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Photon Geyser\n- Stone Edge\n\nYveltal @ Life Orb\nAbility: Dark Aura\nTera Type: Fire\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Dark Pulse\n- Oblivion Wing\n- Sucker Punch\n- Taunt\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "Thiago47"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Mega Diancie + Kyurem-B Hyper Offense",
+   "team": "Diancie @ Diancite\nAbility: Clear Body\nTera Type: Rock\nEVs: 28 Atk / 232 SpA / 32 SpD / 216 Spe\nHasty Nature\n- Diamond Storm\n- Earth Power\n- Moonblast\n- Stealth Rock\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Steel\nEVs: 24 HP / 252 Atk / 16 Def / 216 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Stone Edge\n- Taunt\n\nKyurem-Black @ Loaded Dice\nAbility: Teravolt\nTera Type: Electric\nEVs: 40 HP / 252 Atk / 216 Spe\nJolly Nature\n- Dragon Dance\n- Fusion Bolt\n- Icicle Spear\n- Scale Shot\n\nNecrozma-Dusk-Mane @ Ultranecrozium Z\nAbility: Prism Armor\nTera Type: Psychic\nEVs: 40 HP / 236 Atk / 80 Def / 152 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Photon Geyser\n- Stone Edge\n\nYveltal @ Life Orb\nAbility: Dark Aura\nTera Type: Dark\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Dark Pulse\n- Oblivion Wing\n- Sucker Punch\n- Taunt\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Play Rough\n- Swords Dance\n- Wild Charge",
+   "bot": "camilalol"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Lunala Webs",
+   "team": "Smeargle @ Focus Sash\nAbility: Moody\nTera Type: Ghost\nEVs: 4 HP / 252 Def / 252 Spe\nJolly Nature\n- Mortal Spin\n- Nuzzle\n- Perish Song\n- Sticky Web\n\nArceus @ Life Orb\nAbility: Multitype\nTera Type: Normal\nEVs: 88 HP / 252 Atk / 168 Spe\nAdamant Nature\n- Double-Edge\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n\nChi-Yu @ Darkinium Z\nAbility: Beads of Ruin\nTera Type: Dark\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dark Pulse\n- Fire Blast\n- Nasty Plot\n- Taunt\n\nLunala @ Power Herb\nAbility: Shadow Shield\nTera Type: Fairy\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Meteor Beam\n- Moonblast\n- Moongeist Beam\n- Psyshock\n\nYveltal @ Life Orb\nAbility: Dark Aura\nTera Type: Fire\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dark Pulse\n- Heat Wave\n- Oblivion Wing\n- Taunt\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Play Rough\n- Swords Dance\n- Wild Charge",
+   "bot": "benjamin_gg"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Basculegion Webs",
+   "team": "Smeargle @ Focus Sash\nAbility: Moody\nTera Type: Ghost\nEVs: 252 Def / 4 SpD / 252 Spe\nTimid Nature\n- Nuzzle\n- Perish Song\n- Rapid Spin\n- Sticky Web\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Ground\nEVs: 216 Atk / 68 Def / 8 SpD / 216 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Stone Edge\n- Taunt\n\nBasculegion @ Choice Scarf\nAbility: Adaptability\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Flip Turn\n- Last Respects\n- Tera Blast\n- Wave Crash\n\nChi-Yu @ Darkinium Z\nAbility: Beads of Ruin\nTera Type: Dark\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dark Pulse\n- Fire Blast\n- Nasty Plot\n- Taunt\n\nYveltal @ Life Orb\nAbility: Dark Aura\nTera Type: Fire\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Dark Pulse\n- Oblivion Wing\n- Sucker Punch\n- Taunt\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "MART_230"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Double Ghost + Dragon Dance Zygarde Bulky Offense",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 140 Def / 120 SpD\nRelaxed Nature\nIVs: 0 Atk\n- Overheat\n- Precipice Blades\n- Stealth Rock\n- Toxic\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 16 SpA / 104 SpD / 136 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nGiratina-Origin @ Griseous Core\nAbility: Levitate\nTera Type: Poison\nEVs: 248 HP / 152 Def / 8 SpA / 100 SpD\nModest Nature\nIVs: 0 Atk\n- Defog\n- Draco Meteor\n- Hex\n- Will-O-Wisp\n\nKyogre @ Blue Orb\nAbility: Drizzle\nTera Type: Water\nEVs: 248 HP / 236 Def / 24 SpD\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Rest\n- Scald\n\nMarshadow @ Choice Band\nAbility: Technician\nTera Type: Ghost\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Low Kick\n- Poltergeist\n- Shadow Sneak\n- Spectral Thief\n\nZygarde @ Leftovers\nAbility: Power Construct\nTera Type: Ground\nEVs: 12 HP / 216 Atk / 48 SpD / 232 Spe\nAdamant Nature\n- Dragon Dance\n- Dragon Tail\n- Substitute\n- Thousand Arrows",
+   "bot": "joaquin_gg"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Defog Mega Salamence Bulky Offense",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 140 Def / 120 SpD\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Stealth Rock\n- Toxic\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 16 SpA / 104 SpD / 136 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nKyogre @ Blue Orb\nAbility: Drizzle\nTera Type: Water\nEVs: 248 HP / 236 Def / 24 SpD\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Rest\n- Scald\n\nMarshadow @ Choice Band\nAbility: Technician\nTera Type: Ghost\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Low Kick\n- Poltergeist\n- Shadow Sneak\n- Spectral Thief\n\nSalamence @ Salamencite\nAbility: Intimidate\nTera Type: Dragon\nEVs: 244 Atk / 44 Def / 220 Spe\nAdamant Nature\n- Defog\n- Double-Edge\n- Facade\n- Roost\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "Sofia56"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Defensive Arceus-Ground + Life Orb Marshadow Bulky Offense",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 68 Def / 192 SpD\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Rock Tomb\n- Stealth Rock\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Ground\nEVs: 248 HP / 108 Def / 28 SpA / 124 Spe\nBold Nature\nIVs: 0 Atk\n- Ice Beam\n- Judgment\n- Recover\n- Toxic\n\nKyogre @ Blue Orb\nAbility: Drizzle\nTera Type: Water\nEVs: 248 HP / 236 Def / 24 SpD\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Rest\n- Scald\n\nMarshadow @ Life Orb\nAbility: Technician\nTera Type: Ghost\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Rock Tomb\n- Shadow Sneak\n- Spectral Thief\n\nYveltal @ Choice Scarf\nAbility: Dark Aura\nTera Type: Dark\nEVs: 120 HP / 164 Def / 224 Spe\nTimid Nature\n- Defog\n- Foul Play\n- Toxic\n- U-turn\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "lautaro7"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "lead groundy offense ogre edition",
+   "team": "Lunala @ Power Herb\nAbility: Shadow Shield\nTera Type: Fairy\nEVs: 252 SpA / 4 SpD / 252 Spe\nModest Nature\nIVs: 0 Atk\n- Agility\n- Meteor Beam\n- Moonblast\n- Moongeist Beam\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 76 Def / 8 SpA / 176 Spe\nTimid Nature\nIVs: 0 Atk\n- Judgment\n- Magic Coat\n- Stealth Rock\n- Thunder Wave\n\nKyogre @ Blue Orb\nAbility: Drizzle\nTera Type: Water\nEVs: 248 HP / 100 Def / 92 SpA / 24 SpD / 44 Spe\nModest Nature\nIVs: 0 Atk\n- Ice Beam\n- Origin Pulse\n- Thunder\n- Thunder Wave\n\nNecrozma-Dusk-Mane @ Ultranecrozium Z\nAbility: Prism Armor\nTera Type: Psychic\nEVs: 40 HP / 248 Atk / 80 Def / 140 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Outrage\n- Photon Geyser\n\nSalamence @ Salamencite\nAbility: Intimidate\nTera Type: Dragon\nEVs: 252 Atk / 4 Def / 252 Spe\nAdamant Nature\n- Double-Edge\n- Dragon Dance\n- Facade\n- Roost\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "emma.exe"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Standard Choice Band Marshadow + Zacian-C Bulky Offense",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 140 Def / 104 SpD / 16 Spe\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Stealth Rock\n- Toxic\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 16 SpA / 104 SpD / 136 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 176 Atk / 16 Def / 56 SpD / 12 Spe\nAdamant Nature\n- Brave Bird\n- Defog\n- Sacred Fire\n- Thunder Wave\n\nMarshadow @ Choice Band\nAbility: Technician\nTera Type: Ghost\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Low Kick\n- Poltergeist\n- Shadow Sneak\n- Spectral Thief\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge\n\nZygarde @ Leftovers\nAbility: Power Construct\nTera Type: Fairy\nEVs: 252 HP / 212 Def / 44 SpD\nImpish Nature\n- Coil\n- Dragon Tail\n- Rest\n- Thousand Arrows",
+   "bot": "BAUT_446"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Specs Lunala BO",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 140 Def / 104 SpD / 16 Spe\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Rock Tomb\n- Stealth Rock\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 16 SpA / 104 SpD / 136 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nEternatus @ Power Herb\nAbility: Pressure\nTera Type: Fairy\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dynamax Cannon\n- Fire Blast\n- Meteor Beam\n- Recover\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 176 Atk / 16 Def / 56 SpD / 12 Spe\nAdamant Nature\n- Brave Bird\n- Defog\n- Sacred Fire\n- Whirlwind\n\nLunala @ Choice Specs\nAbility: Shadow Shield\nTera Type: Ghost\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Moonblast\n- Moongeist Beam\n- Psyshock\n- Trick\n\nZygarde @ Leftovers\nAbility: Power Construct\nTera Type: Fairy\nEVs: 252 HP / 212 Def / 44 SpD\nImpish Nature\n- Coil\n- Glare\n- Rest\n- Thousand Arrows",
+   "bot": "julieta_gg"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Specs Eternatus+ditto",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 140 Def / 104 SpD / 16 Spe\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Rock Tomb\n- Stealth Rock\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 4 SpA / 104 SpD / 148 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nDitto @ Choice Scarf\nAbility: Imposter\nTera Type: Ghost\nEVs: 248 HP / 8 Atk / 252 Def\nRelaxed Nature\nIVs: 0 Spe\n- Transform\n\nEternatus @ Choice Specs\nAbility: Pressure\nTera Type: Dragon\nEVs: 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Draco Meteor\n- Dynamax Cannon\n- Fire Blast\n- Sludge Bomb\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Flying\nEVs: 248 HP / 176 Atk / 16 Def / 56 SpD / 12 Spe\nAdamant Nature\n- Brave Bird\n- Defog\n- Sacred Fire\n- Thunder Wave\n\nZygarde @ Leftovers\nAbility: Power Construct\nTera Type: Fairy\nEVs: 252 HP / 248 Def / 8 Spe\nImpish Nature\n- Coil\n- Rest\n- Thousand Arrows\n- Toxic",
+   "bot": "felipelol"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Garganacl + Pheromosa Balance",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 28 Atk / 68 Def / 48 SpD / 116 Spe\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Rock Tomb\n- Stealth Rock\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 4 SpA / 108 SpD / 144 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nGarganacl @ Leftovers\nAbility: Purifying Salt\nTera Type: Water\nEVs: 248 HP / 72 Def / 188 SpD\nRelaxed Nature\nIVs: 0 Spe\n- Body Press\n- Iron Defense\n- Recover\n- Salt Cure\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 176 Atk / 16 Def / 56 SpD / 12 Spe\nAdamant Nature\n- Brave Bird\n- Defog\n- Sacred Fire\n- Thunder Wave\n\nPheromosa @ Choice Band\nAbility: Beast Boost\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Rapid Spin\n- Triple Axel\n- U-turn\n\nZygarde @ Leftovers\nAbility: Power Construct\nTera Type: Fairy\nEVs: 252 HP / 212 Def / 44 SpD\nImpish Nature\n- Coil\n- Dragon Tail\n- Rest\n- Thousand Arrows",
+   "bot": "Catalina29"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Fezandipiti + Deoxys-A Balance",
+   "team": "Groudon @ Red Orb\nAbility: Drought\nTera Type: Ground\nEVs: 248 HP / 140 Def / 104 SpD / 16 Spe\nRelaxed Nature\n- Overheat\n- Precipice Blades\n- Stealth Rock\n- Toxic\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 4 Def / 16 SpA / 104 SpD / 136 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nDeoxys-Attack @ Life Orb\nAbility: Pressure\nTera Type: Ghost\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\nIVs: 29 HP\n- Low Kick\n- Psycho Boost\n- Rock Slide\n- Shadow Ball\n\nFezandipiti @ Leftovers\nAbility: Toxic Chain\nTera Type: Grass\nEVs: 248 HP / 44 Def / 212 SpD\nCalm Nature\nIVs: 23 Spe\n- Acid Spray\n- Icy Wind\n- Roost\n- U-turn\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 176 Atk / 16 Def / 56 SpD / 12 Spe\nAdamant Nature\n- Brave Bird\n- Defog\n- Sacred Fire\n- Thunder Wave\n\nZygarde @ Leftovers\nAbility: Power Construct\nTera Type: Fairy\nEVs: 252 HP / 248 Def / 8 Spe\nImpish Nature\n- Coil\n- Dragon Tail\n- Rest\n- Thousand Arrows",
+   "bot": "tomaslol"
+  },
+  {
+   "format": "National Dex Ubers",
+   "power": 3,
+   "name": "Full Stall",
+   "team": "Dondozo @ Leftovers\nAbility: Unaware\nTera Type: Fairy\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\nIVs: 0 Spe\n- Avalanche\n- Body Press\n- Curse\n- Rest\n\nArceus-Dark @ Dread Plate\nAbility: Multitype\nTera Type: Steel\nEVs: 248 HP / 156 Def / 104 Spe\nTimid Nature\nIVs: 0 Atk\n- Foul Play\n- Recover\n- Stealth Rock\n- Toxic\n\nChansey @ Eviolite\nAbility: Natural Cure\nTera Type: Grass\nEVs: 8 HP / 252 Def / 248 SpD\nCalm Nature\nIVs: 0 Atk\n- Confide\n- Heal Bell\n- Seismic Toss\n- Soft-Boiled\n\nEternatus @ Leftovers\nAbility: Pressure\nTera Type: Dark\nEVs: 240 HP / 24 Def / 28 SpD / 216 Spe\nTimid Nature\nIVs: 0 Atk\n- Dynamax Cannon\n- Recover\n- Toxic\n- Toxic Spikes\n\nGiratina @ Leftovers\nAbility: Pressure\nTera Type: Water\nEVs: 248 HP / 252 Def / 8 SpD\nRelaxed Nature\nIVs: 0 Spe\n- Defog\n- Dragon Tail\n- Rest\n- Toxic\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 204 Def / 56 SpD\nImpish Nature\n- Defog\n- Sacred Fire\n- Toxic\n- Whirlwind",
+   "bot": "renata_gg"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "Deoxys-S Revamped",
+   "team": "Deoxys-Speed @ Focus Sash\nAbility: Pressure\nTera Type: Ghost\nEVs: 80 Atk / 176 SpA / 252 Spe\nNaive Nature\nIVs: 0 Atk\n- Psycho Boost\n- Skill Swap\n- Spikes\n- Taunt\n\nArceus @ Mental Herb\nAbility: Multitype\nTera Type: Normal\nEVs: 116 HP / 252 Atk / 140 Spe\nAdamant Nature\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n- Taunt\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Fire\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Dragon Dance\n- Earthquake\n- Stone Edge\n- Taunt\n\nCalyrex-Shadow @ Life Orb\nAbility: As One (Spectrier)\nTera Type: Normal\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 29 HP / 0 Atk\n- Astral Barrage\n- Grass Knot\n- Nasty Plot\n- Psychic\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Ghost\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 24 HP / 252 Atk / 72 SpD / 160 Spe\nJolly Nature\n- Close Combat\n- Play Rough\n- Swords Dance\n- Wild Charge",
+   "bot": "santinolol"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "BP CM Groundy Webs HO",
+   "team": "Ribombee @ Focus Sash\nAbility: Shield Dust\nTera Type: Steel\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Moonblast\n- Pounce\n- Skill Swap\n- Sticky Web\n\nArceus @ Mental Herb\nAbility: Multitype\nTera Type: Fire\nEVs: 116 HP / 252 Atk / 140 Spe\nAdamant Nature\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n- Taunt\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Stellar\nEVs: 80 HP / 252 SpA / 176 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Judgment\n- Power Gem\n\nCalyrex-Shadow @ Life Orb\nAbility: As One (Spectrier)\nTera Type: Normal\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Baton Pass\n- Grass Knot\n- Nasty Plot\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Steel\nEVs: 56 HP / 252 Atk / 4 SpD / 196 Spe\nAdamant Nature\n- Iron Head\n- Scale Shot\n- Substitute\n- Swords Dance\n\nMiraidon @ Electric Seed\nAbility: Hadron Engine\nTera Type: Fairy\nEVs: 160 HP / 252 SpA / 96 Spe\nModest Nature\n- Agility\n- Calm Mind\n- Dazzling Gleam\n- Electro Drift",
+   "bot": "olivialol"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "webs kor mir lo shadow",
+   "team": "Ribombee @ Focus Sash\nAbility: Shield Dust\nTera Type: Ghost\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Baton Pass\n- Moonblast\n- Quiver Dance\n- Sticky Web\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Ground\nEVs: 44 HP / 252 Atk / 88 Def / 124 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Stone Edge\n- Taunt\n\nCalyrex-Shadow @ Life Orb\nAbility: As One (Spectrier)\nTera Type: Normal\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Grass Knot\n- Nasty Plot\n- Psyshock\n\nKingambit @ Dread Plate\nAbility: Supreme Overlord\nTera Type: Dark\nEVs: 112 HP / 252 Atk / 8 SpD / 136 Spe\nAdamant Nature\n- Iron Head\n- Kowtow Cleave\n- Sucker Punch\n- Swords Dance\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Steel\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Iron Head\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nMiraidon @ Heavy-Duty Boots\nAbility: Hadron Engine\nTera Type: Ghost\nEVs: 252 HP / 252 SpA / 4 Spe\nModest Nature\n- Agility\n- Calm Mind\n- Dragon Pulse\n- Electro Drift",
+   "bot": "ignacio7"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "glimm bee",
+   "team": "Glimmora @ Focus Sash\nAbility: Toxic Debris\nTera Type: Ghost\nEVs: 172 Def / 84 SpA / 252 Spe\nNaive Nature\n- Memento\n- Mortal Spin\n- Mud Shot\n- Spikes\n\nArceus @ Mental Herb\nAbility: Multitype\nTera Type: Normal\nEVs: 120 HP / 252 Atk / 136 Spe\nAdamant Nature\n- Extreme Speed\n- Recover\n- Shadow Claw\n- Swords Dance\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Ghost\nEVs: 188 HP / 252 Atk / 68 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Stone Edge\n- Taunt\n\nCalyrex-Shadow @ Focus Sash\nAbility: As One (Spectrier)\nTera Type: Fairy\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Draining Kiss\n- Nasty Plot\n- Psychic\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Steel\nEVs: 240 HP / 252 Atk / 16 Spe\nAdamant Nature\n- Iron Head\n- Scale Shot\n- Substitute\n- Swords Dance\n\nRibombee @ Focus Sash\nAbility: Shield Dust\nTera Type: Steel\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\n- Pounce\n- Psychic Noise\n- Skill Swap\n- Sticky Web",
+   "bot": "mia.exe"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "glimm screens (good)",
+   "team": "Glimmora @ Focus Sash\nAbility: Toxic Debris\nTera Type: Steel\nEVs: 116 Def / 224 SpA / 168 Spe\nTimid Nature\n- Dazzling Gleam\n- Mortal Spin\n- Mud Shot\n- Spikes\n\nArceus @ Lum Berry\nAbility: Multitype\nTera Type: Normal\nEVs: 12 HP / 252 Atk / 40 Def / 76 SpD / 128 Spe\nAdamant Nature\n- Earthquake\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n\nCalyrex-Shadow @ Leftovers\nAbility: As One (Spectrier)\nTera Type: Fairy\nEVs: 180 Def / 76 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Draining Kiss\n- Nasty Plot\n- Taunt\n\nGrimmsnarl @ Light Clay\nAbility: Prankster\nTera Type: Steel\nEVs: 248 HP / 136 Def / 124 SpD\nImpish Nature\n- Light Screen\n- Parting Shot\n- Reflect\n- Taunt\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Ghost\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Normal\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "FACU_892"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "Kyogre + Arceus-Fairy",
+   "team": "Calyrex-Shadow @ Heavy-Duty Boots\nAbility: As One (Spectrier)\nTera Type: Normal\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Encore\n- Grass Knot\n- Nasty Plot\n\nArceus @ Heavy-Duty Boots\nAbility: Multitype\nTera Type: Fire\nEVs: 252 HP / 164 Atk / 76 SpD / 16 Spe\nAdamant Nature\n- Bulk Up\n- Extreme Speed\n- Recover\n- Shadow Claw\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Water\nEVs: 248 HP / 216 Def / 44 Spe\nBold Nature\nIVs: 0 Atk\n- Judgment\n- Power Gem\n- Recover\n- Thunder Wave\n\nKoraidon @ Choice Scarf\nAbility: Orichalcum Pulse\nTera Type: Ghost\nEVs: 4 HP / 252 Atk / 252 Spe\nAdamant Nature\n- Flare Blitz\n- Low Kick\n- Outrage\n- U-turn\n\nKyogre @ Leftovers\nAbility: Drizzle\nTera Type: Poison\nEVs: 144 HP / 36 Def / 252 SpA / 76 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Origin Pulse\n- Thunder\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nTera Type: Grass\nEVs: 248 HP / 24 Def / 236 SpD\nCareful Nature\n- Ruination\n- Spikes\n- Throat Chop\n- Whirlwind",
+   "bot": "xXAbrilXx"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "bp Calys+ Gambit",
+   "team": "Calyrex-Shadow @ Heavy-Duty Boots\nAbility: As One (Spectrier)\nTera Type: Normal\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Baton Pass\n- Grass Knot\n- Nasty Plot\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 124 Def / 136 Spe\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Power Gem\n- Recover\n\nArceus-Water @ Splash Plate\nAbility: Multitype\nTera Type: Fairy\nEVs: 252 HP / 208 Def / 48 Spe\nBold Nature\n- Dragon Tail\n- Judgment\n- Recover\n- Will-O-Wisp\n\nKingambit @ Leftovers\nAbility: Supreme Overlord\nTera Type: Flying\nEVs: 248 HP / 148 Atk / 100 SpD / 12 Spe\nAdamant Nature\n- Iron Head\n- Low Kick\n- Sucker Punch\n- Swords Dance\n\nKoraidon @ Choice Scarf\nAbility: Orichalcum Pulse\nTera Type: Ghost\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Outrage\n- U-turn\n\nTing-Lu @ Heavy-Duty Boots\nAbility: Vessel of Ruin\nTera Type: Grass\nEVs: 248 HP / 240 SpD / 20 Spe\nCareful Nature\n- Earthquake\n- Spikes\n- Taunt\n- Whirlwind",
+   "bot": "NotGael"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "Leftovers Ogre Defog Gira SD Koraidon",
+   "team": "Calyrex-Shadow @ Choice Scarf\nAbility: As One (Spectrier)\nTera Type: Normal\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Encore\n- Grass Knot\n- Trick\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 248 HP / 164 Def / 96 Spe\nBold Nature\nIVs: 0 Atk\n- Judgment\n- Recover\n- Taunt\n- Thunder Wave\n\nGiratina-Origin @ Griseous Core\nAbility: Levitate\nTera Type: Steel\nEVs: 200 HP / 252 Atk / 40 SpD / 16 Spe\nAdamant Nature\n- Defog\n- Dragon Tail\n- Poltergeist\n- Shadow Sneak\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Fairy\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nKyogre @ Leftovers\nAbility: Drizzle\nTera Type: Fairy\nEVs: 192 HP / 252 SpA / 64 Spe\nModest Nature\nIVs: 0 Atk\n- Ice Beam\n- Origin Pulse\n- Thunder\n- Thunder Wave\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nTera Type: Grass\nEVs: 248 HP / 252 SpD / 8 Spe\nCareful Nature\n- Earthquake\n- Payback\n- Stealth Rock\n- Whirlwind",
+   "bot": "bianca10"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "scarf calys+ dice kor",
+   "team": "Calyrex-Shadow @ Choice Scarf\nAbility: As One (Spectrier)\nTera Type: Ghost\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Encore\n- Grass Knot\n- Trick\n\nArceus @ Heavy-Duty Boots\nAbility: Multitype\nTera Type: Fire\nEVs: 252 HP / 164 Atk / 76 SpD / 16 Spe\nAdamant Nature\n- Bulk Up\n- Extreme Speed\n- Recover\n- Shadow Claw\n\nEternatus @ Heavy-Duty Boots\nAbility: Pressure\nTera Type: Fairy\nEVs: 228 HP / 32 Def / 188 SpD / 60 Spe\nCalm Nature\nIVs: 0 Atk\n- Flamethrower\n- Recover\n- Sludge Bomb\n- Toxic Spikes\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Fairy\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\n- Brave Bird\n- Recover\n- Sacred Fire\n- Whirlwind\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Dragon\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nTera Type: Grass\nEVs: 252 HP / 4 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Ruination\n- Spikes\n- Whirlwind",
+   "bot": "NICO_131"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "specs calys lo Koraidon",
+   "team": "Calyrex-Shadow @ Choice Specs\nAbility: As One (Spectrier)\nTera Type: Grass\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Astral Barrage\n- Grass Knot\n- Nasty Plot\n- Trick\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Water\nEVs: 248 HP / 216 Def / 44 Spe\nBold Nature\nIVs: 0 Atk\n- Judgment\n- Power Gem\n- Recover\n- Thunder Wave\n\nKingambit @ Leftovers\nAbility: Supreme Overlord\nTera Type: Fire\nEVs: 112 HP / 252 Atk / 144 Spe\nAdamant Nature\n- Iron Head\n- Kowtow Cleave\n- Sucker Punch\n- Swords Dance\n\nKoraidon @ Life Orb\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Flare Blitz\n- Outrage\n- Swords Dance\n\nLandorus-Therian @ Choice Scarf\nAbility: Intimidate\nTera Type: Ground\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Crunch\n- Earthquake\n- Stone Edge\n- U-turn\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nTera Type: Poison\nEVs: 240 HP / 252 SpD / 16 Spe\nCareful Nature\n- Earthquake\n- Payback\n- Spikes\n- Whirlwind",
+   "bot": "delfinalol"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "meteor shower",
+   "team": "Hatterene @ Ability Shield\nAbility: Magic Bounce\nTera Type: Water\nEVs: 252 HP / 252 Def / 4 SpD\nBold Nature\nIVs: 30 Spe\n- Draining Kiss\n- Nuzzle\n- Pain Split\n- Psyshock\n\nArceus @ Mental Herb\nAbility: Multitype\nTera Type: Fire\nEVs: 252 HP / 76 Atk / 88 Def / 76 SpD / 16 Spe\nAdamant Nature\n- Bulk Up\n- Extreme Speed\n- Recover\n- Shadow Claw\n\nHo-Oh @ Rocky Helmet\nAbility: Regenerator\nTera Type: Steel\nEVs: 252 HP / 252 Def / 4 SpD\nImpish Nature\n- Brave Bird\n- Recover\n- Sacred Fire\n- Whirlwind\n\nKoraidon @ Choice Scarf\nAbility: Orichalcum Pulse\nTera Type: Ghost\nEVs: 56 HP / 252 Atk / 64 Def / 136 Spe\nAdamant Nature\n- Flare Blitz\n- Low Kick\n- Outrage\n- U-turn\n\nMiraidon @ Life Orb\nAbility: Hadron Engine\nTera Type: Dragon\nEVs: 120 HP / 252 SpA / 136 Spe\nModest Nature\n- Calm Mind\n- Draco Meteor\n- Electro Drift\n- Taunt\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nTera Type: Poison\nEVs: 252 HP / 4 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Ruination\n- Spikes\n- Whirlwind",
+   "bot": "NotAgustin"
+  },
+  {
+   "format": "Anything Goes",
+   "power": 3,
+   "name": "alo dirge stall by Bread Sandwich",
+   "team": "Alomomola @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Fairy\nEVs: 252 HP / 4 Atk / 252 Def\nImpish Nature\n- Flip Turn\n- Play Rough\n- Protect\n- Wish\n\nClodsire @ Heavy-Duty Boots\nAbility: Water Absorb\nTera Type: Steel\nEVs: 252 HP / 4 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Recover\n- Stealth Rock\n- Toxic\n\nGliscor @ Toxic Orb\nAbility: Poison Heal\nTera Type: Water\nEVs: 244 HP / 252 Def / 12 SpD\nImpish Nature\n- Knock Off\n- Protect\n- Spikes\n- Toxic Spikes\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 8 Def / 252 SpD\nCareful Nature\n- Brave Bird\n- Recover\n- Sacred Fire\n- Whirlwind\n\nMandibuzz @ Heavy-Duty Boots\nAbility: Overcoat\nTera Type: Poison\nEVs: 248 HP / 8 Def / 252 SpD\nCareful Nature\n- Knock Off\n- Roost\n- Toxic\n- Whirlwind\n\nSkeledirge @ Heavy-Duty Boots\nAbility: Unaware\nTera Type: Fairy\nEVs: 252 HP / 252 Def / 4 SpD\nBold Nature\nIVs: 0 Atk\n- Hex\n- Slack Off\n- Torch Song\n- Will-O-Wisp",
+   "bot": "PILA_848"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "lucha primero",
+   "team": "Hawlucha @ Grassy Seed\nAbility: Unburden\nEVs: 20 HP / 28 Atk / 4 Spe\nAdamant Nature\n- Acrobatics\n- Close Combat\n- Substitute\n- Swords Dance\n\nDragapult @ Life Orb\nAbility: Clear Body\nEVs: 28 SpA / 28 Spe\nNaive Nature\n- Draco Meteor\n- Dragon Darts\n- Fire Blast\n- Shadow Ball\n\nGlimmora @ Red Card\nAbility: Toxic Debris\nEVs: 28 HP / 20 Def / 4 Spe\nBold Nature\n- Mortal Spin\n- Mud Shot\n- Power Gem\n- Stealth Rock\n\nGolisopod @ Golisopite\nAbility: Emergency Exit\nEVs: 4 HP / 28 Atk / 28 Spe\nAdamant Nature\n- Aqua Jet\n- Close Combat\n- Leech Life\n- Swords Dance\n\nPrimarina @ Sitrus Berry\nAbility: Torrent\nEVs: 28 HP / 4 SpA / 20 Spe\nModest Nature\n- Calm Mind\n- Encore\n- Moonblast\n- Sparkling Aria\n\nRillaboom @ Terrain Extender\nAbility: Grassy Surge\nEVs: 20 HP / 28 Atk / 4 Spe\nAdamant Nature\n- Grassy Glide\n- Knock Off\n- Superpower\n- U-turn",
+   "bot": "xXRamiroXx"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "Mega Lopunny offense v2.3",
+   "team": "Lopunny @ Lopunnite\nAbility: Limber\nEVs: 4 HP / 28 Atk / 20 Spe\nAdamant Nature\n- Close Combat\n- Fake Out\n- Mach Punch\n- Mega Kick\n\nDragonite @ Lum Berry\nAbility: Multiscale\nEVs: 28 Atk / 28 Spe\nJolly Nature\n- Dragon Dance\n- Extreme Speed\n- Fire Punch\n- Outrage\n\nGarchomp @ Life Orb\nAbility: Rough Skin\nEVs: 28 SpA / 28 Spe\nNaive Nature\n- Draco Meteor\n- Earthquake\n- Flamethrower\n- Stealth Rock\n\nHatterene @ Eject Button\nAbility: Magic Bounce\nEVs: 28 HP / 28 Def\nBold Nature\n- Draining Kiss\n- Healing Wish\n- Nuzzle\n- Psychic Noise\n\nSamurott-Hisui @ Black Glasses\nAbility: Sharpness\nEVs: 20 HP / 28 Atk / 4 Spe\nAdamant Nature\n- Ceaseless Edge\n- Sucker Punch\n- Swords Dance\n- Taunt\n\nSlowking-Galar @ Colbur Berry\nAbility: Regenerator\nEVs: 28 HP / 28 SpD\nSassy Nature\n- Chilly Reception\n- Flamethrower\n- Future Sight\n- Sludge Bomb",
+   "bot": "Zoe76"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "we WITCH over here MC HAMMER edit",
+   "team": "Delphox @ Delphoxite\nAbility: Blaze\nEVs: 4 HP / 28 SpA / 28 Spe\nTimid Nature\n- Dazzling Gleam\n- Flamethrower\n- Nasty Plot\n- Psyshock\n\nClefable @ Life Orb\nAbility: Magic Guard\nEVs: 28 HP / 20 Def / 12 Spe\nBold Nature\n- Flamethrower\n- Moonblast\n- Moonlight\n- Stealth Rock\n\nDecidueye-Hisui @ Rocky Helmet\nAbility: Scrappy\nEVs: 28 HP / 28 Def\nImpish Nature\n- Defog\n- Roost\n- Triple Arrows\n- U-turn\n\nDragonite @ Leftovers\nAbility: Multiscale\nEVs: 28 HP / 20 Atk / 12 Spe\nAdamant Nature\n- Dragon Dance\n- Earthquake\n- Ice Spinner\n- Roost\n\nExcadrill @ Choice Scarf\nAbility: Mold Breaker\nEVs: 28 Atk / 28 Spe\nJolly Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nSamurott-Hisui @ Black Glasses\nAbility: Sharpness\nEVs: 20 HP / 28 Atk / 4 Spe\nAdamant Nature\n- Ceaseless Edge\n- Encore\n- Sucker Punch\n- Swords Dance",
+   "bot": "brunolol"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "Mega Floette Bulky Offense",
+   "team": "Garchomp @ Sitrus Berry\nAbility: Rough Skin\nEVs: 28 HP / 28 Def\nImpish Nature\n- Dragon Tail\n- Earthquake\n- Poison Jab\n- Stealth Rock\n\nBlaziken @ Life Orb\nAbility: Speed Boost\nEVs: 28 Atk / 28 Spe\nAdamant Nature\n- Close Combat\n- Earthquake\n- Flare Blitz\n- Swords Dance\n\nCorviknight @ Leftovers\nAbility: Pressure\nEVs: 28 HP / 28 Def\nRelaxed Nature\n- Brave Bird\n- Defog\n- Roost\n- U-turn\n\nDragapult @ Choice Scarf\nAbility: Clear Body\nEVs: 28 SpA / 28 Spe\nRash Nature\n- Draco Meteor\n- Dragon Darts\n- Shadow Ball\n- U-turn\n\nFloette-Eternal @ Floettite\nAbility: Flower Veil\nEVs: 28 HP / 28 Def / 4 SpA\nBold Nature\n- Calm Mind\n- Draining Kiss\n- Moonblast\n- Synthesis\n\nSamurott-Hisui @ Black Glasses\nAbility: Sharpness\nEVs: 20 HP / 28 Atk / 4 Spe\nAdamant Nature\n- Ceaseless Edge\n- Encore\n- Sucker Punch\n- Swords Dance",
+   "bot": "alma.ok"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "Mega Dragalge Balance",
+   "team": "Dragalge @ Dragalgite\nAbility: Poison Point\nEVs: 4 HP / 28 SpA / 20 Spe\nModest Nature\n- Draco Meteor\n- Flip Turn\n- Sludge Bomb\n- Thunderbolt\n\nAegislash @ Colbur Berry\nAbility: Stance Change\nEVs: 28 HP / 28 Atk\nAdamant Nature\n- Close Combat\n- Poltergeist\n- Shadow Sneak\n- Swords Dance\n\nCorviknight @ Leftovers\nAbility: Pressure\nEVs: 28 HP / 28 Def\nRelaxed Nature\n- Brave Bird\n- Defog\n- Roost\n- U-turn\n\nHippowdon @ Sitrus Berry\nAbility: Sand Stream\nEVs: 28 HP / 4 Def / 20 SpD\nImpish Nature\n- High Horsepower\n- Ice Fang\n- Slack Off\n- Stealth Rock\n\nRillaboom @ Life Orb\nAbility: Grassy Surge\nEVs: 28 Atk / 28 Spe\nAdamant Nature\n- Drain Punch\n- Grassy Glide\n- Knock Off\n- Swords Dance\n\nSamurott-Hisui @ Choice Scarf\nAbility: Sharpness\nEVs: 28 Atk / 28 Spe\nJolly Nature\n- Aqua Cutter\n- Ceaseless Edge\n- Flip Turn\n- Sacred Sword",
+   "bot": "Franco72"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "Mega Golisopod Rain",
+   "team": "Golisopod @ Golisopite\nAbility: Emergency Exit\nEVs: 20 HP / 28 Atk / 4 Spe\nAdamant Nature\n- Aqua Jet\n- Iron Head\n- Leech Life\n- Swords Dance\n\nArchaludon @ Shuca Berry\nAbility: Stamina\nEVs: 20 HP / 28 SpA / 4 Spe\nModest Nature\n- Aura Sphere\n- Dragon Pulse\n- Electro Shot\n- Flash Cannon\n\nBasculegion @ Life Orb\nAbility: Adaptability\nEVs: 28 Atk / 28 Spe\nAdamant Nature\n- Aqua Jet\n- Flip Turn\n- Psychic Fangs\n- Wave Crash\n\nExcadrill @ Leftovers\nAbility: Mold Breaker\nEVs: 28 HP / 28 SpD / 4 Spe\nCareful Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nPelipper @ Sitrus Berry\nAbility: Drizzle\nEVs: 28 SpA / 28 Spe\nTimid Nature\n- Hurricane\n- Ice Beam\n- U-turn\n- Weather Ball\n\nQuaquaval @ Choice Scarf\nAbility: Moxie\nEVs: 20 Atk / 4 Def / 28 Spe\nJolly Nature\n- Aqua Step\n- Close Combat\n- Flip Turn\n- Triple Axel",
+   "bot": "Jazmin74"
+  },
+  {
+   "format": "Champions OU",
+   "power": 1,
+   "name": "Mega Sableye Stall",
+   "team": "Clefable @ Sitrus Berry\nAbility: Unaware\nEVs: 28 HP / 28 Def\nBold Nature\n- Calm Mind\n- Moonblast\n- Moonlight\n- Wish\n\nCorviknight @ Leftovers\nAbility: Pressure\nEVs: 28 HP / 28 SpD\nCareful Nature\n- Brave Bird\n- Defog\n- Protect\n- Roost\n\nExcadrill @ Choice Scarf\nAbility: Mold Breaker\nEVs: 28 Atk / 28 Spe\nJolly Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nSableye @ Sablenite\nAbility: Prankster\nEVs: 28 HP / 28 SpD\nCareful Nature\n- Knock Off\n- Protect\n- Recover\n- Will-O-Wisp\n\nTalonflame\nAbility: Flame Body\nEVs: 28 HP / 20 Def / 4 Spe\nBold Nature\n- Defog\n- Overheat\n- Roost\n- Will-O-Wisp\n\nToxapex @ Rocky Helmet\nAbility: Regenerator\nEVs: 28 HP / 28 Def\nImpish Nature\n- Baneful Bunker\n- Infestation\n- Recover\n- Toxic",
+   "bot": "lisandro_gg"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "pherb etern + cm fire taunt fairy",
+   "team": "Deoxys-Speed @ Focus Sash\nAbility: Pressure\nTera Type: Ghost\nEVs: 248 HP / 8 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Psycho Boost\n- Spikes\n- Taunt\n- Thunder Wave\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Fire\nEVs: 248 HP / 72 Def / 188 Spe\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Taunt\n\nEternatus @ Power Herb\nAbility: Pressure\nTera Type: Fire\nEVs: 124 HP / 252 SpA / 132 Spe\nModest Nature\nIVs: 0 Atk\n- Agility\n- Dynamax Cannon\n- Fire Blast\n- Meteor Beam\n\nKingambit @ Dread Plate\nAbility: Supreme Overlord\nTera Type: Dark\nEVs: 56 HP / 252 Atk / 200 Spe\nAdamant Nature\n- Iron Head\n- Kowtow Cleave\n- Sucker Punch\n- Swords Dance\n\nKoraidon @ Life Orb\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 8 HP / 248 Atk / 252 Spe\nJolly Nature\n- Close Combat\n- Flame Charge\n- Scale Shot\n- Swords Dance\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Flying\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "malenalol"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "vs Masher SCL week 9",
+   "team": "Arceus @ Heavy-Duty Boots\nAbility: Multitype\nTera Type: Fairy\nEVs: 252 HP / 180 Def / 76 Spe\nImpish Nature\n- Extreme Speed\n- Foul Play\n- Recover\n- Will-O-Wisp\n\nBlissey @ Heavy-Duty Boots\nAbility: Natural Cure\nTera Type: Grass\nEVs: 4 HP / 252 Def / 252 SpD\nCalm Nature\nIVs: 0 Atk\n- Calm Mind\n- Seismic Toss\n- Soft-Boiled\n- Stealth Rock\n\nDondozo @ Heavy-Duty Boots\nAbility: Unaware\nTera Type: Fairy\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\n- Curse\n- Rest\n- Sleep Talk\n- Waterfall\n\nGliscor @ Toxic Orb\nAbility: Poison Heal\nTera Type: Ghost\nEVs: 244 HP / 252 Def / 12 SpD\nImpish Nature\n- Knock Off\n- Protect\n- Spikes\n- Taunt\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Dark\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\n- Brave Bird\n- Recover\n- Sacred Fire\n- Whirlwind\n\nTyranitar @ Heavy-Duty Boots\nAbility: Sand Stream\nTera Type: Water\nEVs: 252 HP / 96 Def / 160 SpD\nImpish Nature\n- Knock Off\n- Rest\n- Roar\n- Sleep Talk",
+   "bot": "dante.mon"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "Luna Crescens",
+   "team": "Deoxys-Speed @ Mental Herb\nAbility: Pressure\nTera Type: Ghost\nEVs: 248 HP / 144 Def / 116 Spe\nTimid Nature\nIVs: 0 Atk\n- Skill Swap\n- Spikes\n- Taunt\n- Thunder Wave\n\nArceus @ Life Orb\nAbility: Multitype\nTera Type: Normal\nEVs: 68 HP / 252 Atk / 188 Spe\nAdamant Nature\n- Double-Edge\n- Extreme Speed\n- Shadow Claw\n- Swords Dance\n\nKingambit @ Black Glasses\nAbility: Supreme Overlord\nTera Type: Fire\nEVs: 240 HP / 252 Atk / 16 Spe\nAdamant Nature\n- Iron Head\n- Kowtow Cleave\n- Sucker Punch\n- Swords Dance\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Flare Blitz\n- Scale Shot\n- Swords Dance\n- Taunt\n\nLunala @ Power Herb\nAbility: Shadow Shield\nTera Type: Ghost\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Agility\n- Meteor Beam\n- Moongeist Beam\n- Psyshock\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fighting\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "AMBA_449"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "uwc quarters",
+   "team": "Koraidon @ Heavy-Duty Boots\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Flame Charge\n- Low Kick\n- Outrage\n- Swords Dance\n\nArceus @ Heavy-Duty Boots\nAbility: Multitype\nTera Type: Fire\nEVs: 184 HP / 252 Atk / 72 Spe\nAdamant Nature\n- Earthquake\n- Extreme Speed\n- Recover\n- Swords Dance\n\nGroudon @ Leftovers\nAbility: Drought\nTera Type: Ghost\nEVs: 248 HP / 244 Def / 16 Spe\nImpish Nature\n- Precipice Blades\n- Spikes\n- Stealth Rock\n- Will-O-Wisp\n\nHo-Oh @ Heavy-Duty Boots\nAbility: Regenerator\nTera Type: Grass\nEVs: 248 HP / 252 Def / 8 Spe\nImpish Nature\n- Brave Bird\n- Recover\n- Sacred Fire\n- Whirlwind\n\nKyogre @ Heavy-Duty Boots\nAbility: Drizzle\nTera Type: Fairy\nEVs: 248 HP / 164 Def / 56 SpA / 20 SpD / 20 Spe\nBold Nature\nIVs: 0 Atk\n- Ice Beam\n- Origin Pulse\n- Thunder\n- Thunder Wave\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Dark\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Crunch\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "EzequielSmash"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "Waterceus Hatt Lu Etern Version",
+   "team": "Koraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Steel\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Iron Head\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nArceus-Water @ Splash Plate\nAbility: Multitype\nTera Type: Fairy\nEVs: 248 HP / 164 Def / 96 Spe\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Judgment\n- Recover\n- Thunder Wave\n\nEternatus @ Sitrus Berry\nAbility: Pressure\nTera Type: Steel\nEVs: 80 HP / 248 Def / 4 SpA / 176 Spe\nTimid Nature\nIVs: 0 Atk\n- Dynamax Cannon\n- Flamethrower\n- Recover\n- Toxic\n\nHatterene @ Rocky Helmet\nAbility: Magic Bounce\nTera Type: Ghost\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 30 Spe\n- Draining Kiss\n- Healing Wish\n- Nuzzle\n- Pain Split\n\nKyogre @ Choice Scarf\nAbility: Drizzle\nTera Type: Water\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Ice Beam\n- Origin Pulse\n- Thunder\n- Water Spout\n\nTing-Lu @ Chople Berry\nAbility: Vessel of Ruin\nTera Type: Ghost\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\nIVs: 9 Spe\n- Earthquake\n- Spikes\n- Stealth Rock\n- Whirlwind",
+   "bot": "lunalol"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "Lead Groundceus Offense",
+   "team": "Koraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nArceus-Ground @ Earth Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 64 HP / 252 SpA / 192 Spe\nModest Nature\nIVs: 0 Atk\n- Ice Beam\n- Judgment\n- Stealth Rock\n- Thunder Wave\n\nKyogre @ Sitrus Berry\nAbility: Drizzle\nTera Type: Ghost\nEVs: 248 HP / 76 Def / 96 SpA / 88 Spe\nModest Nature\nIVs: 0 Atk\n- Ice Beam\n- Origin Pulse\n- Thunder\n- Thunder Wave\n\nLunala @ Power Herb\nAbility: Shadow Shield\nTera Type: Dark\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Agility\n- Focus Blast\n- Meteor Beam\n- Moongeist Beam\n\nNecrozma-Dusk-Mane @ Life Orb\nAbility: Prism Armor\nTera Type: Psychic\nEVs: 248 HP / 252 Atk / 8 SpD\nAdamant Nature\nIVs: 30 Spe\n- Photon Geyser\n- Sunsteel Strike\n- Swords Dance\n- Trick Room\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Fire\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Crunch\n- Iron Head\n- Swords Dance\n- Wild Charge",
+   "bot": "the_ivan"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "SD LO NDM Twave Spam",
+   "team": "Groudon @ Rocky Helmet\nAbility: Drought\nTera Type: Water\nEVs: 248 HP / 196 Def / 64 Spe\nImpish Nature\n- Precipice Blades\n- Rock Tomb\n- Spikes\n- Thunder Wave\n\nArceus-Fairy @ Pixie Plate\nAbility: Multitype\nTera Type: Steel\nEVs: 248 HP / 108 Def / 132 SpA / 20 Spe\nBold Nature\nIVs: 0 Atk\n- Judgment\n- Power Gem\n- Recover\n- Thunder Wave\n\nEternatus @ Heavy-Duty Boots\nAbility: Pressure\nTera Type: Dark\nEVs: 72 HP / 8 Def / 252 SpD / 176 Spe\nTimid Nature\n- Dragon Tail\n- Dynamax Cannon\n- Recover\n- Toxic\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Ghost\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flare Blitz\n- Low Kick\n- Scale Shot\n- Swords Dance\n\nKyogre @ Heavy-Duty Boots\nAbility: Drizzle\nTera Type: Flying\nEVs: 248 HP / 92 Def / 92 SpA / 76 Spe\nModest Nature\nIVs: 0 Atk\n- Ice Beam\n- Origin Pulse\n- Thunder\n- Thunder Wave\n\nNecrozma-Dusk-Mane @ Life Orb\nAbility: Prism Armor\nTera Type: Steel\nEVs: 96 HP / 252 Atk / 160 Spe\nAdamant Nature\n- Photon Geyser\n- Sunsteel Strike\n- Swords Dance\n- Trick Room",
+   "bot": "ArianaPkmn"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "Ghostceus Kygore Red Card NDM Webs",
+   "team": "Koraidon @ Life Orb\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Flare Blitz\n- Scale Shot\n- Swords Dance\n\nArceus-Ghost @ Spooky Plate\nAbility: Multitype\nTera Type: Fairy\nEVs: 64 HP / 252 SpA / 192 Spe\nModest Nature\nIVs: 0 Atk\n- Aura Sphere\n- Calm Mind\n- Judgment\n- Taunt\n\nKyogre @ Air Balloon\nAbility: Drizzle\nTera Type: Electric\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Origin Pulse\n- Thunder\n\nNecrozma-Dusk-Mane @ Red Card\nAbility: Prism Armor\nTera Type: Psychic\nEVs: 56 HP / 224 Atk / 228 Spe\nJolly Nature\n- Dragon Dance\n- Earthquake\n- Photon Geyser\n- Stone Edge\n\nRibombee @ Focus Sash\nAbility: Shield Dust\nTera Type: Steel\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Moonblast\n- Quiver Dance\n- Sticky Web\n- Stun Spore\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Steel\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Iron Head\n- Swords Dance\n- Trailblaze\n- Wild Charge",
+   "bot": "gonza.ttv"
+  },
+  {
+   "format": "Ubers",
+   "power": 3,
+   "name": "eleceus vers",
+   "team": "Ribombee @ Focus Sash\nAbility: Shield Dust\nTera Type: Poison\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Moonblast\n- Sticky Web\n- Stun Spore\n- Tailwind\n\nArceus-Electric @ Zap Plate\nAbility: Multitype\nTera Type: Poison\nEVs: 200 HP / 252 SpA / 56 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Judgment\n- Recover\n\nKoraidon @ Loaded Dice\nAbility: Orichalcum Pulse\nTera Type: Fire\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flare Blitz\n- Scale Shot\n- Swords Dance\n- Taunt\n\nKyogre @ Mystic Water\nAbility: Drizzle\nTera Type: Fairy\nEVs: 36 HP / 252 SpA / 220 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Ice Beam\n- Origin Pulse\n- Water Spout\n\nLunala @ Power Herb\nAbility: Shadow Shield\nTera Type: Fairy\nEVs: 252 HP / 252 SpA / 4 SpD\nQuiet Nature\nIVs: 0 Atk / 0 Spe\n- Focus Blast\n- Meteor Beam\n- Moongeist Beam\n- Trick Room\n\nZacian @ Rusted Sword\nAbility: Intrepid Sword\nTera Type: Steel\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Iron Head\n- Substitute\n- Swords Dance\n- Wild Charge",
+   "bot": "paz.exe"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "NDWC VI WEEK 3 - Tpunch Mmaw Screens vs Darkness",
+   "team": "Mawile @ Mawilite\nAbility: Hyper Cutter\nEVs: 116 HP / 252 Atk / 140 Spe\nAdamant Nature\n- Play Rough\n- Sucker Punch\n- Swords Dance\n- Thunder Punch\n\nCeruledge @ Life Orb\nAbility: Weak Armor\nEVs: 252 Atk / 4 Def / 252 Spe\nAdamant Nature\n- Bitter Blade\n- Endure\n- Poltergeist\n- Swords Dance\n\nIron Treads @ Booster Energy\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nMoltres-Galar @ Flyinium Z\nAbility: Berserk\nEVs: 88 HP / 4 Def / 252 SpA / 164 Spe\nModest Nature\nIVs: 0 Atk\n- Agility\n- Fiery Wrath\n- Hurricane\n- Nasty Plot\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Play Rough\n- Swords Dance\n- Trailblaze\n\nZamazenta @ Light Clay\nAbility: Dauntless Shield\nEVs: 252 HP / 4 Def / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Body Press\n- Light Screen\n- Reflect\n- Roar",
+   "bot": "simonlol"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Orb Volc HO",
+   "team": "Gholdengo @ Air Balloon\nAbility: Good as Gold\nEVs: 252 HP / 244 Def / 12 Spe\nBold Nature\nIVs: 0 Atk\n- Hex\n- Make It Rain\n- Recover\n- Thunder Wave\n\nDragonite @ Dragonium Z\nAbility: Multiscale\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Dragon Dance\n- Earthquake\n- Fire Punch\n- Outrage\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Power Whip\n- Superpower\n- Swords Dance\n\nTerapagos @ Heavy-Duty Boots\nAbility: Tera Shift\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Earth Power\n- Ice Beam\n- Rapid Spin\n- Tera Starstorm\n\nTing-Lu @ Red Card\nAbility: Vessel of Ruin\nEVs: 252 HP / 4 Def / 72 SpD / 180 Spe\nCareful Nature\nIVs: 0 Atk\n- Ruination\n- Spikes\n- Stealth Rock\n- Taunt\n\nVolcarona @ Life Orb\nAbility: Flame Body\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Bug Buzz\n- Fire Blast\n- Giga Drain\n- Quiver Dance",
+   "bot": "NotLola"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "NDWC Week 1: Eject Sun",
+   "team": "Ninetales @ Heat Rock\nAbility: Drought\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Encore\n- Healing Wish\n- Overheat\n- Scorching Sands\n\nCresselia @ Eject Button\nAbility: Levitate\nEVs: 252 HP / 200 Def / 56 SpD\nCalm Nature\nIVs: 0 Atk\n- Ice Beam\n- Lunar Dance\n- Moonlight\n- Thunder Wave\n\nDiancie @ Diancite\nAbility: Clear Body\nEVs: 4 Atk / 252 SpA / 252 Spe\nHasty Nature\n- Diamond Storm\n- Moonblast\n- Mystical Fire\n- Stealth Rock\n\nDragonite @ Dragonium Z\nAbility: Multiscale\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Dragon Dance\n- Earthquake\n- Fire Punch\n- Outrage\n\nGreat Tusk @ Eject Pack\nAbility: Protosynthesis\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Headlong Rush\n- Ice Spinner\n- Rapid Spin\n\nVenusaur @ Life Orb\nAbility: Chlorophyll\nEVs: 4 Def / 252 SpA / 252 Spe\nModest Nature\nIVs: 0 Atk\n- Earth Power\n- Growth\n- Sludge Bomb\n- Weather Ball",
+   "bot": "ELIA_518"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "tspikes gking ground z kyu",
+   "team": "Cinderace @ Heavy-Duty Boots\nAbility: Blaze\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Pyro Ball\n- Sucker Punch\n- U-turn\n- Will-O-Wisp\n\nGreat Tusk @ Rocky Helmet\nAbility: Protosynthesis\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Headlong Rush\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nKingambit @ Black Glasses\nAbility: Supreme Overlord\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Knock Off\n- Low Kick\n- Sucker Punch\n- Swords Dance\n\nKyurem @ Groundium Z\nAbility: Pressure\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Freeze-Dry\n- Roost\n- Substitute\n\nSlowking-Galar @ Utility Umbrella\nAbility: Regenerator\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\nIVs: 0 Atk / 0 Spe\n- Chilly Reception\n- Future Sight\n- Sludge Bomb\n- Toxic Spikes\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 188 Def / 72 Spe\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "KiaraSmash"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "weavpon",
+   "team": "Weavile @ Heavy-Duty Boots\nAbility: Pressure\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ice Shard\n- Knock Off\n- Low Kick\n- Triple Axel\n\nHeatran @ Leftovers\nAbility: Flash Fire\nEVs: 248 HP / 220 SpD / 40 Spe\nCalm Nature\nIVs: 0 Atk\n- Earth Power\n- Magma Storm\n- Stealth Rock\n- Toxic\n\nLandorus-Therian @ Choice Scarf\nAbility: Intimidate\nEVs: 8 HP / 248 Atk / 252 Spe\nJolly Nature\n- Defog\n- Earthquake\n- Stone Edge\n- U-turn\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Power Whip\n- Spikes\n- Synthesis\n\nSlowking-Galar @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 252 HP / 252 Def / 4 SpD\nRelaxed Nature\nIVs: 0 Atk\n- Chilly Reception\n- Future Sight\n- Ice Beam\n- Sludge Bomb\n\nZamazenta @ Darkinium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Heavy Slam\n- Stone Edge",
+   "bot": "NotMaximiliano"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Sample team",
+   "team": "Diancie @ Diancite\nAbility: Clear Body\nEVs: 28 Atk / 228 SpA / 252 Spe\nHasty Nature\n- Diamond Storm\n- Earth Power\n- Moonblast\n- Mystical Fire\n\nIron Treads @ Leftovers\nAbility: Quark Drive\nEVs: 252 HP / 168 SpD / 88 Spe\nJolly Nature\n- Earthquake\n- Knock Off\n- Rapid Spin\n- Stealth Rock\n\nKyurem @ Choice Specs\nAbility: Pressure\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Draco Meteor\n- Earth Power\n- Freeze-Dry\n- Ice Beam\n\nMoltres @ Heavy-Duty Boots\nAbility: Flame Body\nEVs: 252 HP / 188 SpD / 68 Spe\nCalm Nature\n- Flamethrower\n- Hurricane\n- Roost\n- U-turn\n\nPecharunt @ Heavy-Duty Boots\nAbility: Poison Puppeteer\nEVs: 252 HP / 4 Def / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Malignant Chain\n- Parting Shot\n- Recover\n- Shadow Ball\n\nZamazenta @ Darkinium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Ice Fang\n- Stone Edge",
+   "bot": "cirolol"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Sample team",
+   "team": "Zamazenta @ Fightinium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Ice Fang\n- Stone Edge\n\nAlomomola @ Assault Vest\nAbility: Regenerator\nEVs: 20 HP / 236 Def / 252 SpD\nSassy Nature\nIVs: 0 Spe\n- Aqua Jet\n- Flip Turn\n- Knock Off\n- Mirror Coat\n\nGreat Tusk @ Rocky Helmet\nAbility: Protosynthesis\nEVs: 252 HP / 4 Atk / 252 Spe\nJolly Nature\n- Headlong Rush\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nKingambit @ Leftovers\nAbility: Supreme Overlord\nEVs: 240 HP / 252 Atk / 16 Spe\nAdamant Nature\n- Iron Head\n- Knock Off\n- Sucker Punch\n- Swords Dance\n\nSlowking-Galar @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 252 HP / 252 Def / 4 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Chilly Reception\n- Future Sight\n- Ice Beam\n- Sludge Bomb\n\nZapdos @ Choice Specs\nAbility: Static\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Thunderbolt\n- Volt Switch",
+   "bot": "Morena16"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "specs bolt cb zama perc poppers (server version)",
+   "team": "Raging Bolt @ Choice Specs\nAbility: Protosynthesis\nEVs: 88 HP / 252 SpA / 168 Spe\nModest Nature\nIVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe\n- Draco Meteor\n- Thunderbolt\n- Thunderclap\n- Volt Switch\n\nCorviknight @ Leftovers\nAbility: Pressure\nEVs: 252 HP / 116 Def / 140 SpD\nImpish Nature\n- Brave Bird\n- Defog\n- Roost\n- U-turn\n\nHatterene @ Leftovers\nAbility: Magic Bounce\nEVs: 252 HP / 204 Def / 52 Spe\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Draining Kiss\n- Mystical Fire\n- Psychic Noise\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Knock Off\n- Synthesis\n- U-turn\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nEVs: 252 HP / 252 SpD\nCareful Nature\n- Earthquake\n- Ruination\n- Stealth Rock\n- Whirlwind\n\nZamazenta @ Fightinium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Heavy Slam\n- Stone Edge",
+   "bot": "LORE_440"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "hamu doomstack v2",
+   "team": "Samurott-Hisui @ Choice Scarf\nAbility: Sharpness\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ceaseless Edge\n- Flip Turn\n- Knock Off\n- Razor Shell\n\nGarchomp @ Dragonium Z\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Outrage\n- Stealth Rock\n- Swords Dance\n\nGholdengo @ Air Balloon\nAbility: Good as Gold\nEVs: 252 HP / 156 SpD / 100 Spe\nCalm Nature\nIVs: 0 Atk\n- Hex\n- Make It Rain\n- Recover\n- Thunder Wave\n\nLopunny @ Lopunnite\nAbility: Limber\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Fake Out\n- Quick Attack\n- Return\n\nTerapagos @ Heavy-Duty Boots\nAbility: Tera Shift\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Flamethrower\n- Ice Beam\n- Rapid Spin\n- Tera Starstorm\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "xXAitanaXx"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "tar",
+   "team": "Zamazenta @ Fightinium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Heavy Slam\n- Stone Edge\n\nIron Treads @ Leftovers\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Horn Leech\n- Ivy Cudgel\n- Superpower\n- Swords Dance\n\nSlowking-Galar @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk / 0 Spe\n- Chilly Reception\n- Future Sight\n- Sludge Bomb\n- Toxic\n\nTyranitar @ Tyranitarite\nAbility: Sand Stream\nEVs: 88 HP / 252 Atk / 168 Spe\nAdamant Nature\n- Ice Punch\n- Knock Off\n- Pursuit\n- Stone Edge\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 188 Def / 72 Spe\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "RafaelTV"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "mwater hamu rockzama",
+   "team": "Samurott-Hisui @ Mystic Water\nAbility: Sharpness\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Aqua Jet\n- Ceaseless Edge\n- Razor Shell\n- Swords Dance\n\nIron Treads @ Leftovers\nAbility: Quark Drive\nEVs: 252 HP / 248 SpD / 8 Spe\nJolly Nature\n- Earthquake\n- Knock Off\n- Rapid Spin\n- Stealth Rock\n\nLatios @ Latiosite\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Ice Beam\n- Luster Purge\n- Mystical Fire\n- Roost\n\nSlowking-Galar @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\nIVs: 0 Atk / 0 Spe\n- Chilly Reception\n- Future Sight\n- Sludge Bomb\n- Thunder Wave\n\nZamazenta @ Rockium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Heavy Slam\n- Stone Edge\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 252 Def / 8 SpA\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "the_vera"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Sample team",
+   "team": "Tornadus-Therian @ Flyinium Z\nAbility: Regenerator\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Bleakwind Storm\n- Focus Blast\n- Heat Wave\n- Nasty Plot\n\nAlomomola @ Assault Vest\nAbility: Regenerator\nEVs: 68 HP / 188 Def / 252 SpD\nImpish Nature\n- Aqua Jet\n- Flip Turn\n- Knock Off\n- Mirror Coat\n\nIron Treads @ Leftovers\nAbility: Quark Drive\nEVs: 32 HP / 252 SpD / 224 Spe\nJolly Nature\n- Earthquake\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nKyurem @ Heavy-Duty Boots\nAbility: Pressure\nEVs: 56 HP / 200 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Freeze-Dry\n- Roost\n- Substitute\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Superpower\n- Swords Dance\n- Trailblaze\n\nZamazenta @ Leftovers\nAbility: Dauntless Shield\nEVs: 248 HP / 8 SpD / 252 Spe\nJolly Nature\n- Body Press\n- Heavy Slam\n- Iron Defense\n- Substitute",
+   "bot": "gaspar7"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "72 zama",
+   "team": "Diancie @ Diancite\nAbility: Clear Body\nEVs: 28 Atk / 228 SpA / 252 Spe\nHasty Nature\n- Diamond Storm\n- Moonblast\n- Mystical Fire\n- Spikes\n\nKingambit @ Leftovers\nAbility: Supreme Overlord\nEVs: 240 HP / 252 Atk / 16 Spe\nAdamant Nature\n- Iron Head\n- Knock Off\n- Sucker Punch\n- Swords Dance\n\nLandorus-Therian @ Rocky Helmet\nAbility: Intimidate\nEVs: 248 HP / 36 Def / 224 Spe\nJolly Nature\n- Earthquake\n- Stealth Rock\n- Taunt\n- U-turn\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Encore\n- Ivy Cudgel\n- Power Whip\n- U-turn\n\nPecharunt @ Ghostium Z\nAbility: Poison Puppeteer\nEVs: 248 HP / 140 SpA / 120 Spe\nModest Nature\nIVs: 0 Atk\n- Malignant Chain\n- Nasty Plot\n- Recover\n- Shadow Ball\n\nZamazenta @ Life Orb\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Ice Fang\n- Stone Edge",
+   "bot": "Nina99"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "kgb tankchomp v1",
+   "team": "Kingambit @ Leftovers\nAbility: Supreme Overlord\nEVs: 240 HP / 252 Atk / 16 Spe\nAdamant Nature\n- Iron Head\n- Knock Off\n- Sucker Punch\n- Swords Dance\n\nGarchomp @ Rocky Helmet\nAbility: Rough Skin\nEVs: 252 HP / 192 Def / 64 SpD\nImpish Nature\n- Dragon Tail\n- Earthquake\n- Spikes\n- Stealth Rock\n\nGholdengo @ Air Balloon\nAbility: Good as Gold\nEVs: 252 HP / 92 Def / 152 SpD / 12 Spe\nCalm Nature\nIVs: 0 Atk\n- Hex\n- Make It Rain\n- Recover\n- Thunder Wave\n\nTapu Lele @ Choice Scarf\nAbility: Psychic Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Future Sight\n- Moonblast\n- Psychic\n- Psyshock\n\nTerapagos @ Heavy-Duty Boots\nAbility: Tera Shift\nEVs: 252 SpA / 4 SpD / 252 Spe\nModest Nature\n- Flamethrower\n- Ice Beam\n- Rapid Spin\n- Tera Starstorm\n\nZamazenta @ Life Orb\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Close Combat\n- Crunch\n- Ice Fang\n- Stone Edge",
+   "bot": "LEAN_598"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "cb shifu scarf z drag scale chomp",
+   "team": "Slowking-Galar @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 252 HP / 196 Def / 60 SpD\nSassy Nature\nIVs: 0 Atk / 0 Spe\n- Chilly Reception\n- Future Sight\n- Sludge Bomb\n- Toxic\n\nFerrothorn @ Leftovers\nAbility: Iron Barbs\nEVs: 252 HP / 84 Def / 172 SpD\nImpish Nature\n- Leech Seed\n- Power Whip\n- Spikes\n- Thunder Wave\n\nGarchomp @ Dragonium Z\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Outrage\n- Stealth Rock\n- Swords Dance\n\nTapu Lele @ Choice Scarf\nAbility: Psychic Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Future Sight\n- Hidden Power Fire\n- Moonblast\n- Psychic\n\nTornadus-Therian @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 20 SpA / 240 Spe\nTimid Nature\n- Bleakwind Storm\n- Defog\n- Knock Off\n- U-turn\n\nUrshifu-Rapid-Strike @ Choice Band\nAbility: Unseen Fist\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Aqua Jet\n- Close Combat\n- Surging Strikes\n- U-turn",
+   "bot": "ClaraPkmn"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "cm bulky lele av torn chomp",
+   "team": "Tapu Lele @ Psychium Z\nAbility: Psychic Surge\nEVs: 80 HP / 176 Def / 156 SpA / 96 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Draining Kiss\n- Focus Blast\n- Psychic\n\nGarchomp @ Rocky Helmet\nAbility: Rough Skin\nEVs: 252 HP / 108 Def / 148 SpD\nImpish Nature\n- Dragon Tail\n- Earthquake\n- Stealth Rock\n- Toxic\n\nGholdengo @ Shuca Berry\nAbility: Good as Gold\nEVs: 252 HP / 100 Def / 144 SpD / 12 Spe\nBold Nature\nIVs: 0 Atk\n- Hex\n- Make It Rain\n- Recover\n- Thunder Wave\n\nSamurott-Hisui @ Choice Scarf\nAbility: Sharpness\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ceaseless Edge\n- Flip Turn\n- Razor Shell\n- Sacred Sword\n\nTerapagos @ Heavy-Duty Boots\nAbility: Tera Shift\nEVs: 252 SpA / 4 SpD / 252 Spe\nModest Nature\n- Earth Power\n- Ice Beam\n- Rapid Spin\n- Tera Starstorm\n\nTornadus-Therian @ Assault Vest\nAbility: Regenerator\nEVs: 248 HP / 8 SpA / 252 Spe\nTimid Nature\n- Bleakwind Storm\n- Heat Wave\n- Knock Off\n- U-turn",
+   "bot": "MatiasVGC"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "W2 Vs Myjava (W) Ebelt Kyu",
+   "team": "Kyurem @ Expert Belt\nAbility: Pressure\nEVs: 252 SpA / 4 SpD / 252 Spe\nModest Nature\nIVs: 0 Atk\n- Earth Power\n- Freeze-Dry\n- Hidden Power Fire\n- Roost\n\nAlomomola @ Assault Vest\nAbility: Regenerator\nEVs: 8 HP / 248 Def / 252 SpD\nSassy Nature\nIVs: 0 Spe\n- Flip Turn\n- Knock Off\n- Liquidation\n- Mirror Coat\n\nCorviknight @ Rocky Helmet\nAbility: Pressure\nEVs: 248 HP / 204 Def / 56 SpD\nImpish Nature\n- Body Press\n- Iron Defense\n- Roost\n- U-turn\n\nGreat Tusk @ Heavy-Duty Boots\nAbility: Protosynthesis\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Headlong Rush\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nSlowking-Galar @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 176 Def / 84 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Chilly Reception\n- Future Sight\n- Sludge Bomb\n- Thunder Wave\n\nZamazenta @ Darkinium Z\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Heavy Slam\n- Stone Edge",
+   "bot": "the_ema"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "I FELT YOUR ARMS TWISTING AROUND ME",
+   "team": "Tapu Lele @ Psychium Z\nAbility: Psychic Surge\nEVs: 80 HP / 184 Def / 172 SpA / 72 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Draining Kiss\n- Focus Blast\n- Psychic\n\nGarchomp @ Loaded Dice\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Fire Fang\n- Scale Shot\n- Swords Dance\n\nIron Treads @ Leftovers\nAbility: Quark Drive\nEVs: 252 HP / 248 SpD / 8 Spe\nJolly Nature\n- Earthquake\n- Knock Off\n- Rapid Spin\n- Stealth Rock\n\nSlowbro @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 252 Def / 8 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Future Sight\n- Scald\n- Teleport\n- Thunder Wave\n\nUrshifu-Rapid-Strike @ Choice Scarf\nAbility: Unseen Fist\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Ice Spinner\n- Surging Strikes\n- U-turn\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "tobiaslol"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "WE NEVER GO OUT OF STYLE!",
+   "team": "Ting-Lu @ Leftovers\nAbility: Vessel of Ruin\nEVs: 252 HP / 4 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Payback\n- Stealth Rock\n- Whirlwind\n\nFerrothorn @ Leftovers\nAbility: Iron Barbs\nEVs: 248 HP / 92 Def / 168 SpD\nCareful Nature\n- Iron Head\n- Knock Off\n- Leech Seed\n- Spikes\n\nLatios @ Latiosite\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Draco Meteor\n- Luster Purge\n- Mystical Fire\n- Roost\n\nPecharunt @ Ghostium Z\nAbility: Poison Puppeteer\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Malignant Chain\n- Nasty Plot\n- Recover\n- Shadow Ball\n\nUrshifu-Rapid-Strike @ Choice Scarf\nAbility: Unseen Fist\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Ice Spinner\n- Surging Strikes\n- U-turn\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 236 Def / 24 Spe\nBold Nature\nIVs: 0 Atk\n- Defog\n- Heat Wave\n- Roost\n- Volt Switch",
+   "bot": "the_juana"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Sample team",
+   "team": "Tapu Lele @ Psychium Z\nAbility: Psychic Surge\nEVs: 192 HP / 200 SpA / 116 Spe\nModest Nature\nIVs: 0 Atk\n- Calm Mind\n- Draining Kiss\n- Hidden Power Fire\n- Psyshock\n\nIron Treads @ Assault Vest\nAbility: Quark Drive\nEVs: 32 HP / 252 SpD / 224 Spe\nJolly Nature\n- Earthquake\n- Iron Head\n- Knock Off\n- Rapid Spin\n\nLandorus-Therian @ Rocky Helmet\nAbility: Intimidate\nEVs: 252 HP / 24 Def / 232 Spe\nJolly Nature\n- Earthquake\n- Stealth Rock\n- Taunt\n- U-turn\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Power Whip\n- Spikes\n- U-turn\n\nPecharunt @ Heavy-Duty Boots\nAbility: Poison Puppeteer\nEVs: 252 HP / 4 Def / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Malignant Chain\n- Parting Shot\n- Recover\n- Shadow Ball\n\nZamazenta @ Expert Belt\nAbility: Dauntless Shield\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Crunch\n- Psychic Fangs\n- Stone Edge",
+   "bot": "Marcos12"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "specs lele",
+   "team": "Slowbro @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 252 Def / 8 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Future Sight\n- Ice Beam\n- Slack Off\n- Teleport\n\nFerrothorn @ Leftovers\nAbility: Iron Barbs\nEVs: 252 HP / 80 Def / 176 SpD\nImpish Nature\n- Iron Head\n- Leech Seed\n- Power Whip\n- Spikes\n\nGarchomp @ Leftovers\nAbility: Rough Skin\nEVs: 252 HP / 200 SpD / 56 Spe\nCareful Nature\n- Earthquake\n- Protect\n- Stealth Rock\n- Toxic\n\nLopunny @ Lopunnite\nAbility: Cute Charm\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Fake Out\n- Frustration\n- U-turn\n\nTapu Lele @ Choice Specs\nAbility: Psychic Surge\nEVs: 4 Def / 252 SpA / 252 Spe\nModest Nature\nIVs: 0 Atk\n- Hidden Power Fire\n- Moonblast\n- Psychic\n- Thunderbolt\n\nTornadus-Therian @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 184 HP / 108 Def / 216 Spe\nTimid Nature\n- Bleakwind Storm\n- Defog\n- Knock Off\n- U-turn",
+   "bot": "NotAntonia"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Sample team",
+   "team": "Kyurem @ Never-Melt Ice\nAbility: Pressure\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Freeze-Dry\n- Ice Beam\n- Roost\n\nAlomomola @ Assault Vest\nAbility: Regenerator\nEVs: 8 HP / 248 Def / 252 SpD\nSassy Nature\nIVs: 0 Spe\n- Flip Turn\n- Knock Off\n- Liquidation\n- Mirror Coat\n\nHatterene @ Rocky Helmet\nAbility: Magic Bounce\nEVs: 252 HP / 248 Def / 8 Spe\nBold Nature\n- Draining Kiss\n- Nuzzle\n- Pain Split\n- Psychic Noise\n\nIron Treads @ Leftovers\nAbility: Quark Drive\nEVs: 116 Atk / 140 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nLopunny @ Lopunnite\nAbility: Cute Charm\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Close Combat\n- Fake Out\n- Quick Attack\n- Return\n\nZapdos @ Flyinium Z\nAbility: Static\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "the_enzo"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Sample team",
+   "team": "Latios @ Latiosite\nAbility: Levitate\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Aura Sphere\n- Luster Purge\n- Mystical Fire\n- Recover\n\nHeatran @ Leftovers\nAbility: Flash Fire\nEVs: 252 HP / 216 SpD / 40 Spe\nCalm Nature\nIVs: 0 Atk\n- Earth Power\n- Magma Storm\n- Stealth Rock\n- Toxic\n\nLandorus-Therian @ Choice Scarf\nAbility: Intimidate\nEVs: 32 HP / 252 Atk / 224 Spe\nJolly Nature\n- Defog\n- Earthquake\n- Stone Edge\n- U-turn\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ivy Cudgel\n- Knock Off\n- Taunt\n- U-turn\n\nZamazenta @ Leftovers\nAbility: Dauntless Shield\nEVs: 252 HP / 136 Def / 120 Spe\nJolly Nature\n- Body Press\n- Crunch\n- Iron Defense\n- Substitute\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 204 Def / 56 Spe\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "Florencia8"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "$LIGHTNESS678",
+   "team": "Toxapex @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 248 HP / 96 Def / 152 SpD / 12 Spe\nCalm Nature\nIVs: 0 Atk\n- Recover\n- Scald\n- Toxic\n- Toxic Spikes\n\nFerrothorn @ Rocky Helmet\nAbility: Iron Barbs\nEVs: 252 HP / 140 Def / 116 SpD\nRelaxed Nature\n- Knock Off\n- Leech Seed\n- Power Whip\n- Spikes\n\nGholdengo @ Choice Scarf\nAbility: Good as Gold\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Make It Rain\n- Recover\n- Shadow Ball\n- Trick\n\nLopunny @ Lopunnite\nAbility: Limber\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Close Combat\n- Fake Out\n- Frustration\n- Quick Attack\n\nMoltres @ Heavy-Duty Boots\nAbility: Flame Body\nEVs: 248 HP / 204 Def / 56 Spe\nRelaxed Nature\n- Brave Bird\n- Defog\n- Flamethrower\n- Roost\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nEVs: 252 HP / 252 SpD / 4 Spe\nCareful Nature\n- Earthquake\n- Payback\n- Rest\n- Stealth Rock",
+   "bot": "NotHugo"
+  },
+  {
+   "format": "National Dex OU",
+   "power": 2,
+   "name": "Galaxy Gas (counter blissey+payapa pex vers)",
+   "team": "Blissey @ Heavy-Duty Boots\nAbility: Natural Cure\nEVs: 252 HP / 252 Def / 4 SpD\nBold Nature\nIVs: 0 Atk / 3 Spe\n- Counter\n- Seismic Toss\n- Soft-Boiled\n- Stealth Rock\n\nClodsire @ Heavy-Duty Boots\nAbility: Unaware\nEVs: 252 HP / 4 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Poison Jab\n- Recover\n- Spikes\n\nCorviknight @ Heavy-Duty Boots\nAbility: Pressure\nEVs: 248 HP / 140 Def / 120 Spe\nBold Nature\nIVs: 0 Atk\n- Body Press\n- Defog\n- Iron Defense\n- Roost\n\nGliscor @ Toxic Orb\nAbility: Poison Heal\nEVs: 244 HP / 36 Def / 228 SpD\nCareful Nature\n- Facade\n- Knock Off\n- Protect\n- Swords Dance\n\nPecharunt @ Heavy-Duty Boots\nAbility: Poison Puppeteer\nEVs: 252 HP / 224 Def / 32 Spe\nBold Nature\nIVs: 0 Atk\n- Foul Play\n- Recover\n- Shadow Ball\n- Toxic\n\nToxapex @ Payapa Berry\nAbility: Regenerator\nEVs: 248 HP / 136 Def / 124 SpD\nBold Nature\nIVs: 0 Atk\n- Recover\n- Scald\n- Toxic\n- Toxic Spikes",
+   "bot": "milagroslol"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "Ghostium Z Special Offense Aegislash V3",
+   "team": "Aegislash @ Ghostium Z\nAbility: Stance Change\nEVs: 240 HP / 8 Atk / 248 SpA / 12 Spe\nQuiet Nature\n- Close Combat\n- King's Shield\n- Shadow Ball\n- Shadow Sneak\n\nAmoonguss @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 252 HP / 132 Def / 124 SpD\nCalm Nature\nIVs: 0 Atk\n- Foul Play\n- Giga Drain\n- Sludge Bomb\n- Spore\n\nLatias @ Latiasite\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Aura Sphere\n- Mystical Fire\n- Psychic\n- Roost\n\nMamoswine @ Never-Melt Ice\nAbility: Thick Fat\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Earthquake\n- Ice Shard\n- Icicle Crash\n- Stealth Rock\n\nMienshao @ Choice Scarf\nAbility: Regenerator\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Triple Axel\n- U-turn\n\nRotom-Wash @ Leftovers\nAbility: Levitate\nEVs: 252 HP / 200 Def / 56 Spe\nBold Nature\nIVs: 0 Atk\n- Defog\n- Hydro Pump\n- Volt Switch\n- Will-O-Wisp",
+   "bot": "the_axel"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "Copy of buzz sand",
+   "team": "Buzzwole @ Life Orb\nAbility: Beast Boost\nEVs: 56 HP / 252 Atk / 200 Spe\nAdamant Nature\n- Close Combat\n- Darkest Lariat\n- Dual Wingbeat\n- Roost\n\nCelesteela @ Leftovers\nAbility: Beast Boost\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\nIVs: 0 Atk\n- Air Slash\n- Flamethrower\n- Leech Seed\n- Protect\n\nExcadrill @ Leftovers\nAbility: Sand Rush\nEVs: 44 HP / 84 Atk / 52 Def / 124 SpD / 204 Spe\nAdamant Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nLatias @ Latiasite\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Draco Meteor\n- Mystical Fire\n- Psychic\n- Roost\n\nRotom-Wash @ Waterium Z\nAbility: Levitate\nEVs: 244 HP / 120 Def / 144 Spe\nBold Nature\nIVs: 0 Atk\n- Hydro Pump\n- Pain Split\n- Thunder Wave\n- Volt Switch\n\nTyranitar @ Choice Band\nAbility: Sand Stream\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Knock Off\n- Pursuit\n- Stone Edge\n- Superpower",
+   "bot": "NotCeleste"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "taunt nm fini",
+   "team": "Excadrill @ Leftovers\nAbility: Mold Breaker\nEVs: 104 HP / 56 Atk / 56 Def / 172 SpD / 120 Spe\nAdamant Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nAerodactyl @ Aerodactylite\nAbility: Rock Head\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dual Wingbeat\n- Earthquake\n- Pursuit\n- Stone Edge\n\nBuzzwole @ Life Orb\nAbility: Beast Boost\nEVs: 56 HP / 252 Atk / 200 Spe\nAdamant Nature\n- Close Combat\n- Darkest Lariat\n- Dual Wingbeat\n- Roost\n\nScizor @ Heavy-Duty Boots\nAbility: Technician\nEVs: 248 HP / 128 Atk / 120 Def / 12 Spe\nAdamant Nature\n- Bullet Punch\n- Roost\n- Swords Dance\n- U-turn\n\nSinistcha @ Ghostium Z\nAbility: Heatproof\nEVs: 248 HP / 228 Def / 24 SpA / 8 Spe\nBold Nature\nIVs: 0 Atk\n- Calm Mind\n- Matcha Gotcha\n- Shadow Ball\n- Strength Sap\n\nTapu Fini @ Leftovers\nAbility: Misty Surge\nEVs: 248 HP / 108 Def / 152 Spe\nBold Nature\nIVs: 0 Atk\n- Moonblast\n- Nature's Madness\n- Scald\n- Taunt",
+   "bot": "damian22"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "Specs Keld + CB Sciz ft. Slowking speed fix",
+   "team": "Keldeo-Resolute @ Choice Specs\nAbility: Justified\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Flip Turn\n- Hydro Pump\n- Secret Sword\n- Vacuum Wave\n\nAerodactyl @ Aerodactylite\nAbility: Pressure\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dual Wingbeat\n- Earthquake\n- Roost\n- Stone Edge\n\nExcadrill @ Leftovers\nAbility: Mold Breaker\nEVs: 104 HP / 56 Atk / 56 Def / 176 SpD / 116 Spe\nAdamant Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nScizor @ Choice Band\nAbility: Technician\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Bullet Punch\n- Dual Wingbeat\n- Knock Off\n- U-turn\n\nSerperior @ Heavy-Duty Boots\nAbility: Contrary\nEVs: 164 HP / 92 SpA / 252 Spe\nTimid Nature\n- Defog\n- Glare\n- Leaf Storm\n- Synthesis\n\nSlowbro @ Heavy-Duty Boots\nAbility: Regenerator\nEVs: 252 HP / 252 Def / 4 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Scald\n- Slack Off\n- Teleport\n- Thunder Wave",
+   "bot": "guadalupe_gg"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "Specs Enam VoltTurn",
+   "team": "Aerodactyl @ Aerodactylite\nAbility: Rock Head\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dual Wingbeat\n- Earthquake\n- Roost\n- Stone Edge\n\nEnamorus @ Choice Specs\nAbility: Contrary\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Moonblast\n- Mystical Fire\n- Psychic\n\nExcadrill @ Leftovers\nAbility: Mold Breaker\nEVs: 36 HP / 16 Atk / 76 Def / 252 SpD / 128 Spe\nAdamant Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Stealth Rock\n\nHydrapple @ Eject Pack\nAbility: Regenerator\nEVs: 248 HP / 20 Def / 16 SpA / 76 SpD / 132 Spe\nModest Nature\nIVs: 0 Atk\n- Draco Meteor\n- Earth Power\n- Leaf Storm\n- Nasty Plot\n\nRotom-Wash @ Leftovers\nAbility: Levitate\nEVs: 252 HP / 196 Def / 60 Spe\nBold Nature\nIVs: 0 Atk\n- Hydro Pump\n- Pain Split\n- Volt Switch\n- Will-O-Wisp\n\nVictini @ Heavy-Duty Boots\nAbility: Victory Star\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Bolt Strike\n- U-turn\n- V-create\n- Will-O-Wisp",
+   "bot": "the_esteban"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "wish clef offense",
+   "team": "Victini @ Heavy-Duty Boots\nAbility: Victory Star\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Bolt Strike\n- Toxic\n- U-turn\n- V-create\n\nAegislash @ Ghostium Z\nAbility: Stance Change\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Shadow Claw\n- Shadow Sneak\n- Swords Dance\n\nClefable @ Leftovers\nAbility: Magic Guard\nEVs: 252 HP / 252 Def / 4 SpD\nBold Nature\nIVs: 0 Atk\n- Moonblast\n- Protect\n- Thunder Wave\n- Wish\n\nHydreigon @ Choice Scarf\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Dark Pulse\n- Draco Meteor\n- Fire Blast\n- U-turn\n\nSerperior @ Rocky Helmet\nAbility: Contrary\nEVs: 164 HP / 92 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Defog\n- Glare\n- Leaf Storm\n- Synthesis\n\nSwampert @ Leftovers\nAbility: Torrent\nEVs: 252 HP / 252 Def / 4 SpD\nRelaxed Nature\nIVs: 0 Spe\n- Earthquake\n- Flip Turn\n- Stealth Rock\n- Toxic",
+   "bot": "LudmilaTV"
+  },
+  {
+   "format": "National Dex UU",
+   "power": 1,
+   "name": "LO Hydreigon + Fini Lure Balance",
+   "team": "Hydreigon @ Life Orb\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nModest Nature\nIVs: 0 Atk\n- Dark Pulse\n- Draco Meteor\n- Fire Blast\n- Roost\n\nAerodactyl @ Aerodactylite\nAbility: Pressure\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dual Wingbeat\n- Earthquake\n- Roost\n- Stone Edge\n\nBuzzwole @ Poisonium Z\nAbility: Beast Boost\nEVs: 56 HP / 252 Atk / 200 Spe\nAdamant Nature\n- Close Combat\n- Earthquake\n- Poison Jab\n- Roost\n\nCelesteela @ Leftovers\nAbility: Beast Boost\nEVs: 252 HP / 4 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Heavy Slam\n- Leech Seed\n- Protect\n\nHippowdon @ Rocky Helmet\nAbility: Sand Force\nEVs: 248 HP / 8 Atk / 80 Def / 172 SpD\nImpish Nature\n- Earthquake\n- Slack Off\n- Stealth Rock\n- Toxic\n\nRotom-Wash @ Leftovers\nAbility: Levitate\nEVs: 248 HP / 204 Def / 56 Spe\nBold Nature\nIVs: 0 Atk\n- Defog\n- Hydro Pump\n- Pain Split\n- Volt Switch",
+   "bot": "fabianlol"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Bug) M-Pinsir Webs Offense by Bows",
+   "team": "Pinsir @ Pinsirite\nAbility: Moxie\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Quick Attack\n- Return\n- Swords Dance\n\nAraquanid @ Heavy-Duty Boots\nAbility: Water Bubble\nEVs: 248 HP / 192 SpD / 68 Spe\nCareful Nature\n- Liquidation\n- Mirror Coat\n- Sticky Web\n- Toxic\n\nBuzzwole @ Leftovers\nAbility: Beast Boost\nEVs: 200 HP / 20 Atk / 184 SpD / 104 Spe\nAdamant Nature\n- Bulk Up\n- Darkest Lariat\n- Drain Punch\n- Substitute\n\nKleavor @ Choice Scarf\nAbility: Sharpness\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Stone Axe\n- U-turn\n\nScizor @ Heavy-Duty Boots\nAbility: Technician\nEVs: 248 HP / 36 Def / 224 SpD\nImpish Nature\n- Bullet Punch\n- Defog\n- Roost\n- U-turn\n\nVolcarona @ Heavy-Duty Boots\nAbility: Flame Body\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Flamethrower\n- Giga Drain\n- Hidden Power Ground\n- Quiver Dance",
+   "bot": "Romina64"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Bug) M-Scizor + Lokix Webs HO by Mateeus",
+   "team": "Scizor @ Scizorite\nAbility: Light Metal\nEVs: 252 Atk / 4 Def / 252 Spe\nAdamant Nature\n- Bullet Punch\n- Close Combat\n- Dual Wingbeat\n- Swords Dance\n\nBuzzwole @ Leftovers\nAbility: Beast Boost\nEVs: 200 HP / 20 Atk / 184 SpD / 104 Spe\nAdamant Nature\n- Bulk Up\n- Drain Punch\n- Substitute\n- Thunder Punch\n\nGalvantula @ Focus Sash\nAbility: Compound Eyes\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Hidden Power Ice\n- Sticky Web\n- Thunder\n- Thunder Wave\n\nKleavor @ Choice Scarf\nAbility: Sharpness\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Defog\n- Psycho Cut\n- Stone Axe\n- U-turn\n\nLokix @ Darkinium Z\nAbility: Tinted Lens\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Knock Off\n- Leech Life\n- Sucker Punch\n- Swords Dance\n\nVolcarona @ Heavy-Duty Boots\nAbility: Flame Body\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Fire Blast\n- Giga Drain\n- Hidden Power Ground\n- Quiver Dance",
+   "bot": "german_gg"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Dark) M-Sableye Balance by AAAndroid",
+   "team": "Sableye @ Sablenite\nAbility: Prankster\nEVs: 248 HP / 144 Def / 116 SpD\nCareful Nature\n- Knock Off\n- Protect\n- Recover\n- Will-O-Wisp\n\nHydreigon @ Leftovers\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dark Pulse\n- Flamethrower\n- Nasty Plot\n- Substitute\n\nMandibuzz @ Rocky Helmet\nAbility: Overcoat\nEVs: 248 HP / 244 Def / 16 Spe\nImpish Nature\n- Defog\n- Foul Play\n- Roost\n- U-turn\n\nMeowscarada @ Choice Scarf\nAbility: Protean\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Flower Trick\n- Play Rough\n- Triple Axel\n- U-turn\n\nTing-Lu @ Leftovers\nAbility: Vessel of Ruin\nEVs: 248 HP / 8 Def / 252 SpD\nCareful Nature\n- Earthquake\n- Ruination\n- Stealth Rock\n- Whirlwind\n\nWeavile @ Icium Z\nAbility: Pressure\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Ice Shard\n- Icicle Crash\n- Knock Off\n- Swords Dance",
+   "bot": "selen.ok"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Dark) M-Tyranitar + Grimmsnarl Screens HO by Neko",
+   "team": "Tyranitar @ Tyranitarite\nAbility: Sand Stream\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dragon Dance\n- Earthquake\n- Ice Punch\n- Stone Edge\n\nGrimmsnarl @ Light Clay\nAbility: Prankster\nEVs: 248 HP / 248 Def / 12 SpD\nImpish Nature\n- Light Screen\n- Parting Shot\n- Reflect\n- Spirit Break\n\nHydreigon @ Dragonium Z\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dark Pulse\n- Draco Meteor\n- Flamethrower\n- Nasty Plot\n\nMeowscarada @ Choice Scarf\nAbility: Protean\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Flower Trick\n- Play Rough\n- Triple Axel\n- U-turn\n\nMoltres-Galar @ Weakness Policy\nAbility: Berserk\nEVs: 80 HP / 252 SpA / 176 Spe\nTimid Nature\nIVs: 0 Atk\n- Agility\n- Fiery Wrath\n- Hurricane\n- Nasty Plot\n\nSamurott-Hisui @ Focus Sash\nAbility: Sharpness\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Ceaseless Edge\n- Razor Shell\n- Sucker Punch\n- Taunt",
+   "bot": "xXHernanXx"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Dragon) M-Altaria Bulky Offense by style.css",
+   "team": "Garchomp @ Rocky Helmet\nAbility: Rough Skin\nEVs: 240 HP / 4 Def / 24 SpD / 240 Spe\nJolly Nature\n- Dragon Tail\n- Earthquake\n- Spikes\n- Stealth Rock\n\nAltaria @ Altarianite\nAbility: Natural Cure\nEVs: 88 HP / 56 Atk / 112 Def / 252 Spe\nJolly Nature\n- Dragon Dance\n- Earthquake\n- Return\n- Roost\n\nGoodra-Hisui @ Leftovers\nAbility: Sap Sipper\nEVs: 208 HP / 108 Def / 176 SpD / 16 Spe\nCareful Nature\n- Heavy Slam\n- Knock Off\n- Protect\n- Toxic\n\nKommo-o @ Kommonium Z\nAbility: Soundproof\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Clanging Scales\n- Close Combat\n- Flamethrower\n- Vacuum Wave\n\nKyurem @ Heavy-Duty Boots\nAbility: Pressure\nEVs: 56 HP / 184 SpA / 16 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Freeze-Dry\n- Roost\n- Substitute\n\nLatias @ Choice Scarf\nAbility: Levitate\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Defog\n- Draco Meteor\n- Healing Wish\n- Psychic",
+   "bot": "tamar.mon"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Dragon) M-Latias + Double Steel BO by Neko",
+   "team": "Garchomp @ Loaded Dice\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Scale Shot\n- Stone Edge\n- Swords Dance\n\nArchaludon @ Leftovers\nAbility: Stamina\nEVs: 248 HP / 232 Def / 12 SpD / 16 Spe\nBold Nature\nIVs: 0 Atk\n- Body Press\n- Flash Cannon\n- Stealth Rock\n- Thunder Wave\n\nGoodra-Hisui @ Leftovers\nAbility: Sap Sipper\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\n- Dragon Tail\n- Flamethrower\n- Heavy Slam\n- Protect\n\nKommo-o @ Kommonium Z\nAbility: Soundproof\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Clanging Scales\n- Drain Punch\n- Flamethrower\n- Taunt\n\nLatias @ Latiasite\nAbility: Levitate\nEVs: 252 HP / 4 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Recover\n- Stored Power\n- Thunderbolt\n\nRoaring Moon @ Choice Scarf\nAbility: Protosynthesis\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Iron Head\n- Knock Off\n- Outrage\n- U-turn",
+   "bot": "iker2k9"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Dragon) M-Latios Bulky Offense by AAAndroid",
+   "team": "Garchomp @ Rocky Helmet\nAbility: Rough Skin\nEVs: 240 HP / 4 Def / 24 SpD / 240 Spe\nJolly Nature\n- Dragon Tail\n- Earthquake\n- Spikes\n- Stealth Rock\n\nGoodra-Hisui @ Leftovers\nAbility: Sap Sipper\nEVs: 248 HP / 8 Def / 252 SpD\nCareful Nature\n- Heavy Slam\n- Knock Off\n- Protect\n- Toxic\n\nKommo-o @ Kommonium Z\nAbility: Soundproof\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Clanging Scales\n- Drain Punch\n- Flamethrower\n- Taunt\n\nKyurem @ Heavy-Duty Boots\nAbility: Pressure\nEVs: 56 HP / 252 Def / 24 SpA / 16 SpD / 160 Spe\nBold Nature\nIVs: 0 Atk\n- Body Press\n- Freeze-Dry\n- Roost\n- Substitute\n\nLatios @ Latiosite\nAbility: Levitate\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Earthquake\n- Luster Purge\n- Mystical Fire\n- Roost\n\nRoaring Moon @ Choice Scarf\nAbility: Protosynthesis\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Iron Head\n- Knock Off\n- Outrage\n- U-turn",
+   "bot": "Uma22"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Electric) Alolan Raichu Hyper Offense by Neko",
+   "team": "Tapu Koko @ Expert Belt\nAbility: Electric Surge\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dazzling Gleam\n- Grass Knot\n- Hidden Power Ice\n- Volt Switch\n\nIron Hands @ Assault Vest\nAbility: Quark Drive\nEVs: 116 HP / 92 Atk / 52 Def / 248 SpD\nCareful Nature\n- Drain Punch\n- Ice Punch\n- Rock Slide\n- Volt Switch\n\nRaichu-Alola @ Psychium Z\nAbility: Surge Surfer\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Focus Blast\n- Nasty Plot\n- Psyshock\n- Rising Voltage\n\nRotom-Wash @ Leftovers\nAbility: Levitate\nEVs: 248 HP / 212 Def / 48 Spe\nBold Nature\nIVs: 0 Atk\n- Defog\n- Hydro Pump\n- Volt Switch\n- Will-O-Wisp\n\nZapdos @ Choice Specs\nAbility: Static\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Heat Wave\n- Hidden Power Ice\n- Hurricane\n- Volt Switch\n\nZeraora @ Choice Band\nAbility: Volt Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Plasma Fists\n- Play Rough",
+   "bot": "the_julian"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Electric) Raging Bolt Bulky Offense by Neko",
+   "team": "Tapu Koko @ Expert Belt\nAbility: Electric Surge\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dazzling Gleam\n- Grass Knot\n- Hidden Power Ice\n- Volt Switch\n\nRaging Bolt @ Dragonium Z\nAbility: Protosynthesis\nEVs: 168 HP / 132 Def / 8 SpA / 24 SpD / 176 Spe\nModest Nature\nIVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe\n- Calm Mind\n- Draco Meteor\n- Thunderbolt\n- Thunderclap\n\nRaichu-Alola @ Choice Specs\nAbility: Surge Surfer\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Focus Blast\n- Psyshock\n- Rising Voltage\n- Volt Switch\n\nRotom-Wash @ Leftovers\nAbility: Levitate\nEVs: 248 HP / 212 Def / 48 Spe\nBold Nature\nIVs: 0 Atk\n- Defog\n- Hydro Pump\n- Volt Switch\n- Will-O-Wisp\n\nZapdos @ Heavy-Duty Boots\nAbility: Static\nEVs: 248 HP / 176 Def / 16 SpA / 48 SpD / 20 Spe\nBold Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch\n\nZeraora @ Choice Band\nAbility: Volt Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Plasma Fists\n- Play Rough",
+   "bot": "violeta22"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Electric) Regieleki + Magnezone Hyper Offense by Neko & AAAndroid",
+   "team": "Tapu Koko @ Expert Belt\nAbility: Electric Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dazzling Gleam\n- Grass Knot\n- Hidden Power Ice\n- Volt Switch\n\nIron Hands @ Shuca Berry\nAbility: Quark Drive\nEVs: 116 Def / 224 SpD / 168 Spe\nAdamant Nature\n- Drain Punch\n- Ice Punch\n- Swords Dance\n- Thunder Punch\n\nMagnezone @ Air Balloon\nAbility: Magnet Pull\nEVs: 248 HP / 108 SpA / 64 SpD / 88 Spe\nModest Nature\nIVs: 0 Atk\n- Flash Cannon\n- Hidden Power Fire\n- Substitute\n- Toxic\n\nRegieleki @ Magnet\nAbility: Transistor\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Rapid Spin\n- Rising Voltage\n- Supercell Slam\n- Volt Switch\n\nRotom-Wash @ Leftovers\nAbility: Levitate\nEVs: 248 HP / 212 Def / 48 Spe\nBold Nature\nIVs: 0 Atk\n- Defog\n- Hydro Pump\n- Volt Switch\n- Will-O-Wisp\n\nZapdos @ Flyinium Z\nAbility: Static\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Heat Wave\n- Hurricane\n- Roost\n- Volt Switch",
+   "bot": "xXKevinXx"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Fairy) Tapu Lele Screens Offense by Hakukias",
+   "team": "Diancie @ Diancite\nAbility: Clear Body\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Diamond Storm\n- Earth Power\n- Moonblast\n- Mystical Fire\n\nIron Valiant @ Electrium Z\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Ice Punch\n- Swords Dance\n- Thunder Punch\n\nKlefki @ Light Clay\nAbility: Prankster\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Foul Play\n- Light Screen\n- Reflect\n- Spikes\n\nTapu Bulu @ Heavy-Duty Boots\nAbility: Grassy Surge\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- High Horsepower\n- Horn Leech\n- Substitute\n- Swords Dance\n\nTapu Koko @ Choice Specs\nAbility: Electric Surge\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 30 Atk / 30 Def\n- Dazzling Gleam\n- Hidden Power Ice\n- Thunderbolt\n- U-turn\n\nTapu Lele @ Choice Scarf\nAbility: Psychic Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Focus Blast\n- Moonblast\n- Psychic\n- Shadow Ball",
+   "bot": "xiomara22"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Fairy) Tapu Fini Screens Offense by Neko",
+   "team": "Diancie @ Diancite\nAbility: Clear Body\nEVs: 4 Atk / 252 SpA / 252 Spe\nHasty Nature\n- Diamond Storm\n- Earth Power\n- Moonblast\n- Stealth Rock\n\nIron Valiant @ Psychium Z\nAbility: Quark Drive\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Ice Punch\n- Swords Dance\n- Zen Headbutt\n\nKlefki @ Light Clay\nAbility: Prankster\nEVs: 252 HP / 252 Def / 4 SpD\nBold Nature\nIVs: 0 Atk\n- Foul Play\n- Light Screen\n- Reflect\n- Spikes\n\nTapu Bulu @ Life Orb\nAbility: Grassy Surge\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- High Horsepower\n- Horn Leech\n- Swords Dance\n\nTapu Fini @ Leftovers\nAbility: Misty Surge\nEVs: 248 HP / 172 Def / 32 SpA / 56 Spe\nCalm Nature\nIVs: 0 Atk\n- Calm Mind\n- Draining Kiss\n- Scald\n- Taunt\n\nTapu Koko @ Heavy-Duty Boots\nAbility: Electric Surge\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\nIVs: 30 Atk / 30 Def\n- Hidden Power Ice\n- Roost\n- Thunderbolt\n- U-turn",
+   "bot": "leon22"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Fighting) M-Gallade + Sneasler Bulky Offense by Hakukias & Bka Onon",
+   "team": "Great Tusk @ Leftovers\nAbility: Protosynthesis\nEVs: 248 HP / 96 Atk / 108 Def / 56 Spe\nImpish Nature\n- Earthquake\n- Ice Spinner\n- Rapid Spin\n- Stealth Rock\n\nGallade @ Galladite\nAbility: Justified\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Swords Dance\n- Zen Headbutt\n\nIron Hands @ Assault Vest\nAbility: Quark Drive\nEVs: 72 HP / 92 Atk / 52 Def / 248 SpD / 44 Spe\nCareful Nature\n- Drain Punch\n- Heavy Slam\n- Ice Punch\n- Volt Switch\n\nIron Valiant @ Expert Belt\nAbility: Quark Drive\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Close Combat\n- Ice Punch\n- Moonblast\n- Thunderbolt\n\nKommo-o @ Kommonium Z\nAbility: Soundproof\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Clanging Scales\n- Close Combat\n- Flamethrower\n- Vacuum Wave\n\nSneasler @ Choice Scarf\nAbility: Poison Touch\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Dire Claw\n- Rock Slide\n- U-turn",
+   "bot": "yanina10"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Fighting) Hisuian Lilligant Bulky Offense by style.css",
+   "team": "Great Tusk @ Rocky Helmet\nAbility: Protosynthesis\nEVs: 248 HP / 100 Def / 160 Spe\nImpish Nature\n- Earthquake\n- Knock Off\n- Rapid Spin\n- Stealth Rock\n\nIron Hands @ Assault Vest\nAbility: Quark Drive\nEVs: 32 HP / 92 Atk / 80 Def / 252 SpD / 52 Spe\nCareful Nature\n- Drain Punch\n- Ice Punch\n- Thunder Punch\n- Volt Switch\n\nIron Valiant @ Expert Belt\nAbility: Quark Drive\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Close Combat\n- Ice Punch\n- Moonblast\n- Thunderbolt\n\nKommo-o @ Kommonium Z\nAbility: Bulletproof\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Clanging Scales\n- Drain Punch\n- Flamethrower\n- Taunt\n\nLilligant-Hisui @ Wide Lens\nAbility: Hustle\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Ice Spinner\n- Leaf Blade\n- Sleep Powder\n- Victory Dance\n\nSneasler @ Choice Scarf\nAbility: Poison Touch\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Gunk Shot\n- Rock Slide\n- U-turn",
+   "bot": "xXMarcoXx"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "Sun Offense Fire",
+   "team": "Torkoal @ Heavy-Duty Boots\nAbility: Drought\nEVs: 248 HP / 252 Def / 8 SpA\nBold Nature\n- Lava Plume\n- Rapid Spin\n- Stealth Rock\n- Yawn\n\nBlacephalon @ Choice Scarf\nAbility: Beast Boost\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Flamethrower\n- Hidden Power Ice\n- Shadow Ball\n- Trick\n\nCharizard @ Charizardite X\nAbility: Blaze\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dragon Claw\n- Dragon Dance\n- Flare Blitz\n- Roost\n\nCinderace @ Normalium Z\nAbility: Libero\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Double-Edge\n- Pyro Ball\n- Sucker Punch\n- Swords Dance\n\nHeatran @ Air Balloon\nAbility: Flash Fire\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Flash Cannon\n- Magma Storm\n- Taunt\n\nVolcarona @ Heavy-Duty Boots\nAbility: Flame Body\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Fiery Dance\n- Giga Drain\n- Psychic\n- Quiver Dance",
+   "bot": "Zaira23"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Fire) M-CharizardX Hyper Offense by AAAndroid",
+   "team": "Torkoal @ Heavy-Duty Boots\nAbility: Drought\nEVs: 248 HP / 216 Def / 44 SpD\nRelaxed Nature\nIVs: 0 Spe\n- Gyro Ball\n- Lava Plume\n- Rapid Spin\n- Stealth Rock\n\nBlacephalon @ Choice Scarf\nAbility: Beast Boost\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Flamethrower\n- Hidden Power Ice\n- Shadow Ball\n- Trick\n\nCharizard @ Charizardite X\nAbility: Blaze\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dragon Claw\n- Dragon Dance\n- Flare Blitz\n- Roost\n\nCinderace @ Normalium Z\nAbility: Libero\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Double-Edge\n- Pyro Ball\n- Sucker Punch\n- Swords Dance\n\nHeatran @ Air Balloon\nAbility: Flash Fire\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Flash Cannon\n- Magma Storm\n- Taunt\n\nVolcarona @ Heavy-Duty Boots\nAbility: Flame Body\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Fiery Dance\n- Giga Drain\n- Psychic\n- Quiver Dance",
+   "bot": "xXNahuelXx"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "Fire Drill",
+   "team": "Charizard @ Charizardite X\nAbility: Blaze\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Dragon Claw\n- Dragon Dance\n- Earthquake\n- Flare Blitz\n\nCinderace @ Normalium Z\nAbility: Libero\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Double-Edge\n- Pyro Ball\n- Sucker Punch\n- Swords Dance\n\nHeatran @ Air Balloon\nAbility: Flame Body\nEVs: 120 HP / 4 Def / 252 SpA / 132 Spe\nModest Nature\nIVs: 0 Atk\n- Earth Power\n- Flash Cannon\n- Hidden Power Ice\n- Lava Plume\n\nIron Moth @ Choice Scarf\nAbility: Quark Drive\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Dazzling Gleam\n- Discharge\n- Energy Ball\n- Fire Blast\n\nTorkoal @ Heavy-Duty Boots\nAbility: Drought\nEVs: 248 HP / 216 Def / 44 SpD\nBold Nature\nIVs: 0 Spe\n- Body Press\n- Gyro Ball\n- Rapid Spin\n- Stealth Rock\n\nVolcanion @ Air Balloon\nAbility: Water Absorb\nEVs: 160 HP / 252 SpA / 96 Spe\nModest Nature\nIVs: 0 Atk\n- Defog\n- Flamethrower\n- Sludge Bomb\n- Steam Eruption",
+   "bot": "brisa.ttv"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Flying) M-CharizardY + Lando-T Balance by Neko",
+   "team": "Charizard @ Charizardite Y\nAbility: Blaze\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Flamethrower\n- Roost\n- Scorching Sands\n- Solar Beam\n\nCelesteela @ Leftovers\nAbility: Beast Boost\nEVs: 248 HP / 156 Def / 104 SpD\nImpish Nature\n- Heavy Slam\n- Leech Seed\n- Protect\n- Toxic\n\nDragonite @ Choice Band\nAbility: Multiscale\nEVs: 252 Atk / 4 SpD / 252 Spe\nAdamant Nature\n- Earthquake\n- Extreme Speed\n- Ice Spinner\n- Outrage\n\nLandorus-Therian @ Choice Scarf\nAbility: Intimidate\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Stealth Rock\n- Stone Edge\n- U-turn\n\nTornadus-Therian @ Assault Vest\nAbility: Regenerator\nEVs: 248 HP / 44 SpA / 216 Spe\nTimid Nature\n- Bleakwind Storm\n- Heat Wave\n- Knock Off\n- U-turn\n\nZapdos @ Heavy-Duty Boots\nAbility: Pressure\nEVs: 248 HP / 192 Def / 52 SpD / 16 Spe\nModest Nature\n- Defog\n- Discharge\n- Roost\n- U-turn",
+   "bot": "octavio_gg"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Flying) M-Aerodactyl + Enamorus Balance by style.css & CrossHeart",
+   "team": "Aerodactyl @ Aerodactylite\nAbility: Unnerve\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Ice Fang\n- Stealth Rock\n- Stone Edge\n\nCorviknight @ Leftovers\nAbility: Pressure\nEVs: 248 HP / 200 Def / 60 SpD\nImpish Nature\n- Defog\n- Iron Head\n- Roost\n- U-turn\n\nDragonite @ Heavy-Duty Boots\nAbility: Multiscale\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Dragon Claw\n- Dragon Dance\n- Earthquake\n- Roost\n\nEnamorus @ Choice Scarf\nAbility: Contrary\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Earth Power\n- Healing Wish\n- Moonblast\n- Superpower\n\nGliscor @ Toxic Orb\nAbility: Poison Heal\nEVs: 244 HP / 20 Def / 128 SpD / 116 Spe\nJolly Nature\n- Earthquake\n- Knock Off\n- Roost\n- Taunt\n\nTornadus-Therian @ Flyinium Z\nAbility: Regenerator\nEVs: 88 HP / 160 SpA / 8 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Focus Blast\n- Heat Wave\n- Hurricane\n- Nasty Plot",
+   "bot": "the_carla"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Ghost) Ceruledge + Bramble Bulky Offense by Neko",
+   "team": "Sableye @ Sablenite\nAbility: Prankster\nEVs: 248 HP / 100 Def / 8 SpA / 152 SpD\nSassy Nature\n- Dazzling Gleam\n- Knock Off\n- Recover\n- Will-O-Wisp\n\nBrambleghast @ Heavy-Duty Boots\nAbility: Wind Rider\nEVs: 160 HP / 252 Def / 96 Spe\nJolly Nature\n- Poltergeist\n- Power Whip\n- Rapid Spin\n- Strength Sap\n\nCeruledge @ Ghostium Z\nAbility: Weak Armor\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Bitter Blade\n- Poltergeist\n- Shadow Sneak\n- Swords Dance\n\nCorsola-Galar @ Eviolite\nAbility: Cursed Body\nEVs: 248 HP / 8 Def / 252 SpD\nCalm Nature\nIVs: 0 Atk\n- Night Shade\n- Stealth Rock\n- Strength Sap\n- Whirlpool\n\nGholdengo @ Air Balloon\nAbility: Good as Gold\nEVs: 248 HP / 36 Def / 224 Spe\nBold Nature\nIVs: 0 Atk\n- Make It Rain\n- Nasty Plot\n- Recover\n- Thunderbolt\n\nMimikyu @ Choice Scarf\nAbility: Disguise\nEVs: 24 HP / 252 Atk / 232 Spe\nAdamant Nature\n- Destiny Bond\n- Play Rough\n- Trick\n- Will-O-Wisp",
+   "bot": "pablolol"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Grass) Ogerpon-C + Bramble Bulky Offense by Neko",
+   "team": "Venusaur @ Venusaurite\nAbility: Chlorophyll\nEVs: 248 HP / 184 Def / 60 SpD / 16 Spe\nBold Nature\nIVs: 0 Atk\n- Earth Power\n- Giga Drain\n- Hidden Power Fire\n- Synthesis\n\nBrambleghast @ Heavy-Duty Boots\nAbility: Wind Rider\nEVs: 152 HP / 140 Atk / 4 Def / 212 Spe\nJolly Nature\n- Poltergeist\n- Rapid Spin\n- Spikes\n- Strength Sap\n\nCelebi @ Groundium Z\nAbility: Natural Cure\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Hidden Power Fire\n- Nasty Plot\n- Psychic\n\nFerrothorn @ Leftovers\nAbility: Iron Barbs\nEVs: 248 HP / 168 Def / 92 SpD\nRelaxed Nature\n- Body Press\n- Gyro Ball\n- Leech Seed\n- Stealth Rock\n\nMeowscarada @ Choice Scarf\nAbility: Protean\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Knock Off\n- Play Rough\n- Triple Axel\n- U-turn\n\nOgerpon-Cornerstone @ Cornerstone Mask\nAbility: Sturdy\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Horn Leech\n- Ivy Cudgel\n- Superpower\n- Swords Dance",
+   "bot": "xXDanaXx"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Ground) M-Garchomp Sand Offense by Hakukias & AAAndroid",
+   "team": "Hippowdon @ Eject Button\nAbility: Sand Stream\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\n- Earthquake\n- Slack Off\n- Stealth Rock\n- Whirlwind\n\nClodsire @ Black Sludge\nAbility: Water Absorb\nEVs: 248 HP / 164 Def / 96 SpD\nCareful Nature\n- Earthquake\n- Poison Jab\n- Recover\n- Toxic Spikes\n\nExcadrill @ Steelium Z\nAbility: Sand Rush\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Iron Head\n- Rapid Spin\n- Swords Dance\n\nGarchomp @ Garchompite\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Fire Fang\n- Scale Shot\n- Swords Dance\n\nLandorus @ Life Orb\nAbility: Sheer Force\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Focus Blast\n- Gravity\n- Sludge Wave\n\nMamoswine @ Choice Band\nAbility: Thick Fat\nEVs: 252 Atk / 4 Def / 252 Spe\nAdamant Nature\n- Earthquake\n- Ice Shard\n- Icicle Crash\n- Knock Off",
+   "bot": "NotQuimey"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Ice) Mamoswine + A-Sandslash HO",
+   "team": "Ninetales-Alola @ Light Clay\nAbility: Snow Warning\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Aurora Veil\n- Encore\n- Freeze-Dry\n- Moonblast\n\nCetitan @ Normalium Z\nAbility: Slush Rush\nEVs: 16 HP / 252 Atk / 80 Def / 160 Spe\nAdamant Nature\n- Belly Drum\n- Earthquake\n- Ice Shard\n- Ice Spinner\n\nKyurem @ Choice Specs\nAbility: Pressure\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Draco Meteor\n- Earth Power\n- Freeze-Dry\n- Ice Beam\n\nMamoswine @ Focus Sash\nAbility: Oblivious\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Earthquake\n- Endeavor\n- Ice Shard\n- Stealth Rock\n\nSandslash-Alola @ Heavy-Duty Boots\nAbility: Slush Rush\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Earthquake\n- Rapid Spin\n- Swords Dance\n- Triple Axel\n\nWeavile @ Choice Scarf\nAbility: Pressure\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Knock Off\n- Low Kick\n- Pursuit\n- Triple Axel",
+   "bot": "NotEva"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Normal) M-Pidgeot + H-Zoroark Balance by style.css",
+   "team": "Pidgeot @ Pidgeotite\nAbility: Keen Eye\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Defog\n- Heat Wave\n- Hurricane\n- Roost\n\nChansey @ Eviolite\nAbility: Natural Cure\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Seismic Toss\n- Soft-Boiled\n- Stealth Rock\n- Wish\n\nDitto @ Choice Scarf\nAbility: Imposter\nEVs: 248 HP / 8 Atk / 252 Def\nRelaxed Nature\nIVs: 0 Spe\n- Transform\n\nPorygon2 @ Eviolite\nAbility: Download\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Discharge\n- Ice Beam\n- Recover\n- Teleport\n\nUrsaluna @ Flame Orb\nAbility: Guts\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Facade\n- Fire Punch\n- Swords Dance\n\nZoroark-Hisui @ Ghostium Z\nAbility: Illusion\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Low Kick\n- Poltergeist\n- Shadow Sneak\n- Swords Dance",
+   "bot": "rodrigo_gg"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Normal) M-Lopunny Balance by Neko",
+   "team": "Lopunny @ Lopunnite\nAbility: Limber\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Fake Out\n- Triple Axel\n- U-turn\n\nBlissey @ Heavy-Duty Boots\nAbility: Natural Cure\nEVs: 248 HP / 252 Def / 8 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Seismic Toss\n- Soft-Boiled\n- Teleport\n- Toxic\n\nDitto @ Choice Scarf\nAbility: Imposter\nEVs: 248 HP / 8 Atk / 252 Def\nImpish Nature\nIVs: 30 Atk\n- Transform\n\nPorygon2 @ Eviolite\nAbility: Trace\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Discharge\n- Foul Play\n- Ice Beam\n- Recover\n\nStaraptor @ Heavy-Duty Boots\nAbility: Intimidate\nEVs: 248 HP / 200 Def / 44 SpD / 16 Spe\nImpish Nature\n- Brave Bird\n- Defog\n- Roost\n- U-turn\n\nZoroark-Hisui @ Ghostium Z\nAbility: Illusion\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Flamethrower\n- Focus Blast\n- Nasty Plot\n- Shadow Ball",
+   "bot": "xXFionaXx"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Normal) Smeargle + Porygon-Z Webs HO by Mateeus",
+   "team": "Smeargle @ Focus Sash\nAbility: Own Tempo\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Nuzzle\n- Spore\n- Sticky Web\n- Stone Axe\n\nLopunny @ Lopunnite\nAbility: Limber\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Fake Out\n- Quick Attack\n- Triple Axel\n\nPorygon-Z @ Normalium Z\nAbility: Adaptability\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Conversion\n- Recover\n- Shadow Ball\n- Thunderbolt\n\nStaraptor @ Choice Scarf\nAbility: Intimidate\nEVs: 252 HP / 4 Atk / 252 Spe\nJolly Nature\n- Brave Bird\n- Close Combat\n- Final Gambit\n- U-turn\n\nTerapagos @ Heavy-Duty Boots\nAbility: Tera Shift\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Flamethrower\n- Rapid Spin\n- Tera Starstorm\n- Toxic\n\nUrsaluna @ Flame Orb\nAbility: Guts\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Facade\n- Fire Punch\n- Headlong Rush\n- Trailblaze",
+   "bot": "sebastian22"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Poison) Clodsire + G-Slowking Semi-Stall by AAAndroid & Mateeus",
+   "team": "Venusaur @ Venusaurite\nAbility: Chlorophyll\nEVs: 248 HP / 164 Def / 96 Spe\nBold Nature\nIVs: 0 Atk\n- Giga Drain\n- Hidden Power Fire\n- Leech Seed\n- Synthesis\n\nClodsire @ Black Sludge\nAbility: Unaware\nEVs: 248 HP / 240 Def / 20 SpD\nImpish Nature\n- Curse\n- Earthquake\n- Low Kick\n- Recover\n\nCrobat @ Heavy-Duty Boots\nAbility: Infiltrator\nEVs: 252 HP / 56 SpD / 200 Spe\nJolly Nature\n- Brave Bird\n- Defog\n- Roost\n- Toxic\n\nMuk-Alola @ Black Sludge\nAbility: Poison Touch\nEVs: 248 HP / 20 Atk / 12 Def / 228 SpD\nCareful Nature\n- Haze\n- Knock Off\n- Poison Jab\n- Protect\n\nSlowking-Galar @ Assault Vest\nAbility: Regenerator\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\n- Earthquake\n- Future Sight\n- Ice Beam\n- Sludge Bomb\n\nToxapex @ Icium Z\nAbility: Regenerator\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Haze\n- Recover\n- Scald\n- Toxic",
+   "bot": "galalol"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Poison) Sneasler + Nidoking Balance by Hakukias & Mateeus",
+   "team": "Venusaur @ Venusaurite\nAbility: Chlorophyll\nEVs: 248 HP / 244 Def / 16 Spe\nBold Nature\nIVs: 0 Atk\n- Giga Drain\n- Hidden Power Fire\n- Sludge Bomb\n- Synthesis\n\nMuk-Alola @ Black Sludge\nAbility: Poison Touch\nEVs: 248 HP / 20 Atk / 12 Def / 228 SpD\nCareful Nature\n- Haze\n- Knock Off\n- Poison Jab\n- Pursuit\n\nNidoking @ Life Orb\nAbility: Sheer Force\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Flamethrower\n- Ice Beam\n- Stealth Rock\n\nSneasler @ Choice Band\nAbility: Poison Touch\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Gunk Shot\n- Throat Chop\n- U-turn\n\nToxapex @ Icium Z\nAbility: Regenerator\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Haze\n- Recover\n- Scald\n- Toxic Spikes\n\nWeezing-Galar @ Black Sludge\nAbility: Levitate\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Defog\n- Pain Split\n- Strange Steam\n- Will-O-Wisp",
+   "bot": "teolol"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Psychic) Iron Crown + Iron Leaves Screens HO by style.css & AAAndroid",
+   "team": "Deoxys-Speed @ Light Clay\nAbility: Pressure\nEVs: 248 HP / 8 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Light Screen\n- Reflect\n- Stealth Rock\n- Taunt\n\nGallade @ Galladite\nAbility: Justified\nEVs: 96 HP / 124 Atk / 36 Def / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Swords Dance\n- Triple Axel\n\nIron Crown @ Weakness Policy\nAbility: Quark Drive\nEVs: 84 HP / 172 SpA / 252 Spe\nTimid Nature\nIVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe\n- Agility\n- Calm Mind\n- Stored Power\n- Tachyon Cutter\n\nIron Leaves @ Electrium Z\nAbility: Quark Drive\nEVs: 96 HP / 160 Atk / 252 Spe\nJolly Nature\n- Leaf Blade\n- Psyblade\n- Swords Dance\n- Wild Charge\n\nLatias @ Choice Scarf\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Defog\n- Draco Meteor\n- Healing Wish\n- Psychic\n\nTapu Lele @ Choice Specs\nAbility: Psychic Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Hidden Power Fire\n- Moonblast\n- Psyshock\n- Shadow Ball",
+   "bot": "HelenaTV"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Psychic) Bronzong + Celebi Bulky Offense by Neko",
+   "team": "Victini @ Normalium Z\nAbility: Victory Star\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Celebrate\n- Focus Blast\n- Searing Shot\n- Stored Power\n\nBronzong @ Leftovers\nAbility: Levitate\nEVs: 252 HP / 108 Def / 148 SpD\nImpish Nature\n- Body Press\n- Heavy Slam\n- Stealth Rock\n- Toxic\n\nCelebi @ Heavy-Duty Boots\nAbility: Natural Cure\nEVs: 248 HP / 96 Def / 56 SpD / 108 Spe\nCalm Nature\nIVs: 0 Atk\n- Earth Power\n- Giga Drain\n- Nasty Plot\n- Recover\n\nGallade @ Galladite\nAbility: Justified\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Swords Dance\n- Triple Axel\n\nHatterene @ Heavy-Duty Boots\nAbility: Magic Bounce\nEVs: 200 HP / 252 Def / 4 SpD / 52 Spe\nBold Nature\n- Calm Mind\n- Draining Kiss\n- Nuzzle\n- Psyshock\n\nIron Boulder @ Choice Scarf\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\nIVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe\n- Close Combat\n- Earthquake\n- Mighty Cleave\n- Zen Headbutt",
+   "bot": "ULIS_986"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Psychic) JiraBro Scarf Lele",
+   "team": "Jirachi @ Leftovers\nAbility: Serene Grace\nEVs: 248 HP / 140 SpD / 120 Spe\nCareful Nature\n- Iron Head\n- Stealth Rock\n- Thunder Wave\n- U-turn\n\nGallade @ Galladite\nAbility: Steadfast\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Close Combat\n- Knock Off\n- Swords Dance\n- Triple Axel\n\nLatios @ Firium Z\nAbility: Levitate\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Defog\n- Draco Meteor\n- Luster Purge\n- Mystical Fire\n\nSlowbro @ Colbur Berry\nAbility: Regenerator\nEVs: 252 HP / 252 Def / 4 SpD\nRelaxed Nature\nIVs: 0 Atk / 0 Spe\n- Scald\n- Slack Off\n- Teleport\n- Thunder Wave\n\nTapu Lele @ Choice Scarf\nAbility: Psychic Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Focus Blast\n- Moonblast\n- Psyshock\n- Thunderbolt\n\nVictini @ Choice Band\nAbility: Victory Star\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Bolt Strike\n- Trick\n- U-turn\n- V-create",
+   "bot": "ineslol"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Rock) Shuckle Webs HO by schwipper",
+   "team": "Shuckle @ Mental Herb\nAbility: Sturdy\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\n- Encore\n- Knock Off\n- Stealth Rock\n- Sticky Web\n\nArcanine-Hisui @ Heavy-Duty Boots\nAbility: Rock Head\nEVs: 228 Atk / 28 Def / 252 Spe\nJolly Nature\n- Flare Blitz\n- Head Smash\n- Morning Sun\n- Substitute\n\nDiancie @ Diancite\nAbility: Clear Body\nEVs: 4 Atk / 252 SpA / 252 Spe\nNaive Nature\n- Diamond Storm\n- Earth Power\n- Moonblast\n- Mystical Fire\n\nIron Boulder @ Psychium Z\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\nIVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe\n- Close Combat\n- Mighty Cleave\n- Swords Dance\n- Zen Headbutt\n\nNihilego @ Power Herb\nAbility: Beast Boost\nEVs: 80 HP / 176 SpA / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Grass Knot\n- Meteor Beam\n- Sludge Wave\n- Thunderbolt\n\nOgerpon-Cornerstone @ Cornerstone Mask\nAbility: Sturdy\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Horn Leech\n- Ivy Cudgel\n- Swords Dance\n- Trailblaze",
+   "bot": "valentin_gg"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Steel) Ferrothorn + Iron Treads Balance by AAAndroid & Bka Onon",
+   "team": "Heatran @ Leftovers\nAbility: Flash Fire\nEVs: 248 HP / 140 SpD / 120 Spe\nCalm Nature\nIVs: 0 Atk\n- Earth Power\n- Magma Storm\n- Stealth Rock\n- Toxic\n\nCelesteela @ Leftovers\nAbility: Beast Boost\nEVs: 248 HP / 252 Def / 8 SpD\nImpish Nature\n- Air Slash\n- Heavy Slam\n- Leech Seed\n- Protect\n\nFerrothorn @ Leftovers\nAbility: Iron Barbs\nEVs: 248 HP / 76 Def / 184 SpD\nCareful Nature\n- Leech Seed\n- Power Whip\n- Protect\n- Spikes\n\nGholdengo @ Ghostium Z\nAbility: Good as Gold\nEVs: 248 HP / 76 Def / 184 Spe\nModest Nature\nIVs: 0 Atk\n- Hex\n- Nasty Plot\n- Recover\n- Thunder Wave\n\nIron Treads @ Choice Scarf\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Ice Spinner\n- Rapid Spin\n- Stone Edge\n\nScizor @ Scizorite\nAbility: Light Metal\nEVs: 248 HP / 112 Def / 88 SpD / 60 Spe\nImpish Nature\n- Bullet Punch\n- Knock Off\n- Roost\n- Swords Dance",
+   "bot": "the_jimena"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Steel) Hisuian Goodra + Excadrill Balance by Mateeus",
+   "team": "Heatran @ Air Balloon\nAbility: Flash Fire\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Earth Power\n- Magma Storm\n- Stealth Rock\n- Taunt\n\nExcadrill @ Choice Scarf\nAbility: Mold Breaker\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Rapid Spin\n- Rock Slide\n- Toxic\n\nGholdengo @ Ghostium Z\nAbility: Good as Gold\nEVs: 248 HP / 188 Def / 72 Spe\nBold Nature\nIVs: 0 Atk\n- Make It Rain\n- Nasty Plot\n- Recover\n- Shadow Ball\n\nGoodra-Hisui @ Leftovers\nAbility: Sap Sipper\nEVs: 248 HP / 8 Def / 252 SpD\nSassy Nature\n- Dragon Tail\n- Ice Beam\n- Knock Off\n- Protect\n\nScizor @ Scizorite\nAbility: Light Metal\nEVs: 248 HP / 112 Def / 88 SpD / 60 Spe\nImpish Nature\n- Bullet Punch\n- Knock Off\n- Roost\n- Swords Dance\n\nSkarmory @ Rocky Helmet\nAbility: Sturdy\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\nIVs: 0 Atk\n- Body Press\n- Iron Defense\n- Roost\n- Spikes",
+   "bot": "WALT_412"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Steel) Archaludon Bulky Offense by Neko",
+   "team": "Heatran @ Leftovers\nAbility: Flash Fire\nEVs: 232 HP / 92 Def / 144 SpD / 40 Spe\nCalm Nature\nIVs: 0 Atk\n- Earth Power\n- Lava Plume\n- Substitute\n- Toxic\n\nArchaludon @ Leftovers\nAbility: Stamina\nEVs: 248 HP / 172 Def / 32 SpD / 56 Spe\nBold Nature\nIVs: 0 Atk\n- Body Press\n- Draco Meteor\n- Stealth Rock\n- Thunder Wave\n\nCelesteela @ Flyinium Z\nAbility: Beast Boost\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Air Slash\n- Autotomize\n- Flamethrower\n- Giga Drain\n\nGholdengo @ Choice Scarf\nAbility: Good as Gold\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Focus Blast\n- Make It Rain\n- Shadow Ball\n- Trick\n\nIron Treads @ Air Balloon\nAbility: Quark Drive\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Ice Spinner\n- Knock Off\n- Rapid Spin\n\nScizor @ Scizorite\nAbility: Technician\nEVs: 248 HP / 68 Atk / 136 Def / 56 Spe\nImpish Nature\n- Bullet Punch\n- Facade\n- Roost\n- Swords Dance",
+   "bot": "kenia2k9"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "Z Pump Keldeo",
+   "team": "Pelipper @ Heavy-Duty Boots\nAbility: Drizzle\nEVs: 248 HP / 252 Def / 8 SpD\nRelaxed Nature\nIVs: 9 Spe\n- Defog\n- Hurricane\n- Roost\n- U-turn\n\nEmpoleon @ Heavy-Duty Boots\nAbility: Competitive\nEVs: 240 HP / 80 Def / 188 SpD\nSassy Nature\n- Flash Cannon\n- Flip Turn\n- Roost\n- Stealth Rock\n\nGreninja @ Choice Scarf\nAbility: Protean\nEVs: 4 Def / 252 SpA / 252 Spe\nTimid Nature\n- Dark Pulse\n- Ice Beam\n- Sludge Wave\n- U-turn\n\nKeldeo-Resolute @ Waterium Z\nAbility: Justified\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Hydro Pump\n- Secret Sword\n- Vacuum Wave\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Horn Leech\n- Ivy Cudgel\n- Play Rough\n- Swords Dance\n\nSwampert @ Swampertite\nAbility: Torrent\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n- Earthquake\n- Flip Turn\n- Ice Punch\n- Liquidation",
+   "bot": "xavier7"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "(Water) M-Swampert Rain Offense by Mateeus",
+   "team": "Pelipper @ Heavy-Duty Boots\nAbility: Drizzle\nEVs: 248 HP / 252 Def / 8 SpD\nBold Nature\n- Defog\n- Hurricane\n- Roost\n- U-turn\n\nEmpoleon @ Leftovers\nAbility: Torrent\nEVs: 252 HP / 4 Def / 252 SpD\nCalm Nature\n- Flash Cannon\n- Flip Turn\n- Roost\n- Stealth Rock\n\nManaphy @ Waterium Z\nAbility: Hydration\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Psychic\n- Rest\n- Surf\n- Tail Glow\n\nOgerpon-Wellspring @ Wellspring Mask\nAbility: Water Absorb\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Horn Leech\n- Ivy Cudgel\n- Low Kick\n- Swords Dance\n\nSwampert @ Swampertite\nAbility: Torrent\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Flip Turn\n- Ice Punch\n- Liquidation\n\nTapu Fini @ Choice Scarf\nAbility: Misty Surge\nEVs: 252 SpA / 4 SpD / 252 Spe\nHasty Nature\n- Hydro Pump\n- Knock Off\n- Moonblast\n- Trick",
+   "bot": "the_lara"
+  },
+  {
+   "format": "National Dex Monotype",
+   "power": 1,
+   "name": "Mgyara + Sap Sipper Azumarill by Mateeus",
+   "team": "Greninja @ Choice Specs\nAbility: Protean\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\n- Dark Pulse\n- Ice Beam\n- Sludge Wave\n- U-turn\n\nAzumarill @ Leftovers\nAbility: Sap Sipper\nEVs: 248 HP / 96 Def / 164 SpD\nBold Nature\n- Knock Off\n- Perish Song\n- Protect\n- Whirlpool\n\nEmpoleon @ Leftovers\nAbility: Competitive\nEVs: 248 HP / 8 Def / 252 SpD\nCalm Nature\n- Defog\n- Flash Cannon\n- Flip Turn\n- Roost\n\nGastrodon @ Heavy-Duty Boots\nAbility: Sticky Hold\nEVs: 248 HP / 8 Def / 252 SpD\nCalm Nature\nIVs: 0 Atk\n- Earth Power\n- Ice Beam\n- Recover\n- Stealth Rock\n\nGyarados @ Gyaradosite\nAbility: Intimidate\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Crunch\n- Dragon Dance\n- Earthquake\n- Substitute\n\nKeldeo-Resolute @ Fightinium Z\nAbility: Justified\nEVs: 252 SpA / 4 SpD / 252 Spe\nTimid Nature\nIVs: 0 Atk\n- Calm Mind\n- Scald\n- Secret Sword\n- Taunt",
+   "bot": "yamil7"
+  }
+ ]
+}
