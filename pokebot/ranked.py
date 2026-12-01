@@ -139,7 +139,7 @@ def leaderboard(limit=10):
     ensure_season()
     with db() as conn:
         return conn.execute("SELECT r.*, COALESCE(t.name, '?') AS name FROM ranked r LEFT JOIN trainers t ON t.user_id = r.user_id "
-                            "WHERE r.wins + r.losses + r.draws > 0 ORDER BY r.rating DESC, r.wins DESC, r.user_id "
+                            "WHERE r.wins + r.losses + r.draws > 0 AND r.user_id > 0 ORDER BY r.rating DESC, r.wins DESC, r.user_id "
                             "LIMIT ?", (limit,)).fetchall()
 
 
@@ -149,7 +149,7 @@ def position_of(user_id):
     if not games_of(row):
         return None
     with db() as conn:
-        better = conn.execute("SELECT COUNT(*) AS n FROM ranked WHERE wins + losses + draws > 0 AND "
+        better = conn.execute("SELECT COUNT(*) AS n FROM ranked WHERE wins + losses + draws > 0 AND user_id > 0 AND "
                               "(rating > ? OR (rating = ? AND (wins > ? OR (wins = ? AND user_id < ?))))",
                               (row["rating"], row["rating"], row["wins"], row["wins"], user_id)).fetchone()["n"]
     return better + 1
