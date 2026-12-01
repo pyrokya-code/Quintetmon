@@ -333,17 +333,20 @@ class RaidCombat:
     def do_cheer(self, seat, kind, log):
         uid = seat.user_id
         self.group.cheers[uid] = self.group.cheers.get(uid, self.R.CHEERS) - 1
-        names = {"attack": "Go all-out!", "defense": "Hang tough!", "heal": "Heal up!"}
-        log.append(f"{seat.name} cheered: {names[kind]}")
+        lines = {"attack": "{0} cheered: Go all-out! The whole team's Attack and Sp. Atk rose!",
+                 "defense": "{0} cheered: Hang tough! The whole team's Defense and Sp. Def rose!",
+                 "heal": "{0} cheered: Heal up! The whole team got half its HP back and its status cured!"}
+        log.append(lines[kind].format(seat.name))          # one line for the whole team (each Pokemon's own is left out)
+        quiet = []
         for s in self.team():
             m = s.mon
             if kind == "attack":
-                change_stages(m, m, [{"stat": "atk", "change": 1}, {"stat": "spa", "change": 1}], log, self.field)
+                change_stages(m, m, [{"stat": "atk", "change": 1}, {"stat": "spa", "change": 1}], quiet, self.field)
             elif kind == "defense":
-                change_stages(m, m, [{"stat": "def", "change": 1}, {"stat": "spd", "change": 1}], log, self.field)
+                change_stages(m, m, [{"stat": "def", "change": 1}, {"stat": "spd", "change": 1}], quiet, self.field)
             else:
                 m["status"] = None
-                heal_hp(m, m["max_hp"] // 2, log, f"{m['label']} recovered HP!")
+                heal_hp(m, m["max_hp"] // 2, quiet, "")
 
     def do_move(self, seat, choice, log):
         f, mon, move = self.field, seat.mon, choice["move"]
