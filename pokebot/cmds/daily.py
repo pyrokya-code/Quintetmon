@@ -39,7 +39,7 @@ def daily_reel():
 # VOTE's roulette (epic / legendary), so a daily player gets closer to what voting gives
 DAILY_STREAK_WINDOW = 48 * 3600
 DAILY_SMALL_EVERY, DAILY_BIG_EVERY = 3, 7
-DAILY_SMALL_PACK, DAILY_BIG_PACK = 1, 2
+DAILY_SMALL_PACK, DAILY_BIG_PACK = 2, 3
 
 
 def daily_pack_size(day):
