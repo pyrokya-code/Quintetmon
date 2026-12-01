@@ -1277,7 +1277,7 @@ TEMPLATES = {
     "You haven't reached that level yet.": 'Todavía no llegaste a ese nivel.',
     'You already claimed that reward.': 'Ya reclamaste esa recompensa.',
     "You don't have that aura.": 'No tienes esa aura.',
-    'Testeo': 'Testeo',
+    'Argentina': 'Argentina',
     'Write a question first.': 'Escribe una pregunta primero.',
     "The assistant isn't available right now.": 'El asistente no está disponible por ahora.',
     "You've used all of today's questions. Come back tomorrow!": '¡Ya usaste todas las preguntas de hoy! Vuelve mañana.',

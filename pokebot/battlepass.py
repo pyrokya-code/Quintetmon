@@ -22,7 +22,7 @@ ARG = -3 * 3600                    # Argentina: UTC-3 all year
 
 # key, name, start and end (unix time; each starts and ends at 00:00 Argentina time)
 SEASONS = (
-    {"key": "testeo", "name": "Testeo", "start": 1796612400, "end": 1797822000},    # 2026-12-07 .. 2026-12-21
+    {"key": "argentina", "name": "Argentina", "start": 1796612400, "end": 1797822000},    # 2026-12-07 .. 2026-12-21
 )
 
 LEVELS = 30

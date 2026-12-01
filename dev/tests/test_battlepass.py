@@ -18,7 +18,7 @@ with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (501, 'Pia', 0), (502, 'Leo', 0)")
 
 # ---- the season and its numbers ----
-assert S["key"] == "testeo" and S["end"] - S["start"] == 14 * 86400
+assert S["key"] == "argentina" and S["end"] - S["start"] == 14 * 86400
 assert BP.season_at(S["start"] - 1) is None and BP.season_at(IN) is S and BP.season_at(S["end"]) is None
 assert BP.next_season(S["start"] - 10) is S
 assert len(BP.REWARDS) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)
@@ -51,13 +51,13 @@ lines = []
 for i in range(3):
     lines += BP.event(501, "catch", types=["Fire", "Flying"], now=IN)       # counts for catch AND catch_type Fire
 assert lines == ["Battle pass mission done: Catch 3 Fire-type Pokemon (+100 XP)"], lines
-assert BP.progress(501, "testeo")[0] == 100
+assert BP.progress(501, "argentina")[0] == 100
 for i in range(5):
     lines = BP.event(501, "catch", types=["Water"], now=IN)
 assert lines == ["Battle pass mission done: Catch 8 Pokemon (+100 XP)"], lines
 assert BP.event(501, "catch", types=["Fire"], now=IN) == []               # done missions don't move (nor pay twice)
 assert BP.event(501, "raid", now=IN) == ["Battle pass mission done: Clear 1 raid(s) (+100 XP)"]
-assert BP.progress(501, "testeo")[0] == 300
+assert BP.progress(501, "argentina")[0] == 300
 d2, w2 = BP.missions(501, IN)
 assert [m["done"] for m in d2] == [1, 1, 1] and w2[0]["progress"] == 9 and w2[2]["progress"] == 1
 assert BP.event(501, "nonsense", now=IN) == []
@@ -73,7 +73,7 @@ assert lines[0].startswith("Level 1: **")
 assert run(BP.claim(501, 1, now=IN))[:2] == (False, ["You already claimed that reward."])
 assert run(BP.claim(501, 99, now=IN))[1] == ["That level doesn't exist."]
 assert run(BP.claim(501, 1, now=S["end"] + 5))[1] == ["No battle pass season is running."]
-BP.add_xp(501, "testeo", 30 * BP.LEVEL_XP)
+BP.add_xp(501, "argentina", 30 * BP.LEVEL_XP)
 ok, lines, won = run(BP.claim(501, 2, now=IN, rng=random.Random(4)))          # a Tera Shard
 assert ok and ITEMS[won[0]].get("kind") == "tera-shard"
 ok, lines, won = run(BP.claim(501, 12, now=IN))
@@ -112,11 +112,11 @@ try:
     run(BP.claim(501, 10, now=IN))
 except RuntimeError:
     pass
-assert 10 not in BP.progress(501, "testeo")[1]
+assert 10 not in BP.progress(501, "argentina")[1]
 st = BP.status(501, now=IN)
 assert st["active"] and st["level"] == 30 and [r["claimed"] for r in st["rewards"]][:5] == [True, True, False, False, True]
 assert st["rewards"][9]["ready"] and len(st["daily"]) == 3
-assert BP.status(501, now=S["start"] - 10) == {"active": False, "next": {"name": "Testeo", "start": S["start"]}}
+assert BP.status(501, now=S["start"] - 10) == {"active": False, "next": {"name": "Argentina", "start": S["start"]}}
 print("claim ok")
 
 # ---- the scene shows the skin and the aura; the row loads extra moves ----

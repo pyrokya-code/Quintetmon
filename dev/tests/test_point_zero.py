@@ -29,7 +29,7 @@ with db() as c:
     c.execute("INSERT INTO items (user_id, item_slug, quantity) VALUES (701, 'poke-ball', 10)")
     c.execute("INSERT INTO friends (user_id, friend_id, status, since) VALUES (701, 702, 'friends', 1), (702, 701, 'friends', 1)")
     c.execute("INSERT INTO user_settings (user_id, key, value) VALUES (701, 'sprites', 'gen5'), (701, 'assistant_day', '2026-12-06|5')")
-    c.execute("INSERT INTO pass_progress (user_id, season, xp) VALUES (701, 'testeo', 300)")
+    c.execute("INSERT INTO pass_progress (user_id, season, xp) VALUES (701, 'argentina', 300)")
     c.execute("INSERT INTO market_meta (key, value) VALUES ('lottery_pool', 9999) ON CONFLICT(key) DO UPDATE SET value = 9999")
 assert PZ.pending(R - 100) == R
 assert PZ.wipe(R - 1) is None                               # not yet
