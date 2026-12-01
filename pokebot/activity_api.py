@@ -128,11 +128,18 @@ def user_setting(user_id, key):
 
 
 # ---- trainer sprites (Showdown's): the player picks one in Profile; gym leaders, the Elite Four and bosses have theirs
-TRAINER_SPRITES = ("red", "blue", "ethan", "kris", "lyra", "brendan", "may", "lucas", "dawn", "hilbert", "hilda", "nate", "rosa",
+FEATURED_TRAINERS = ("red", "blue", "ethan", "kris", "lyra", "brendan", "may", "lucas", "dawn", "hilbert", "hilda", "nate", "rosa",
                    "calem", "serena", "elio", "selene", "victor", "gloria", "ash", "ash-alola", "ash-capbackward", "red-lgpe",
                    "leaf-gen3", "leaf-masters", "cynthia", "steven", "lance", "n", "lillie", "gladion", "hop", "marnie", "penny",
                    "giovanni", "brock", "misty", "erika", "sabrina", "blaine", "koga", "ltsurge", "youngster", "lass",
                    "bugcatcher", "acetrainer", "acetrainerf")
+# every trainer sprite Showdown has (trainer_sprites.txt, one name per line: its sprites/trainers/ folder, ~1500)
+try:
+    with open(os.path.join(os.path.dirname(__file__), "trainer_sprites.txt"), encoding="utf-8") as _f:
+        ALL_TRAINERS = tuple(dict.fromkeys(n.strip() for n in _f if n.strip()))
+except OSError:
+    ALL_TRAINERS = ()
+TRAINER_SPRITES = tuple(dict.fromkeys(FEATURED_TRAINERS + ALL_TRAINERS))      # the well-known ones first
 SHOWDOWN_TRAINERS = "https://play.pokemonshowdown.com/sprites/trainers/"
 TRAINER_NAME = re.compile(r"^[a-z0-9-]{1,40}$")
 
@@ -165,6 +172,10 @@ async def trainer_png(request):
         return web.Response(status=404)
     return web.Response(body=data, content_type="image/png",
                         headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+
+async def trainers_list(request):
+    return web.json_response({"trainers": list(TRAINER_SPRITES)}, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @need_user
@@ -358,7 +369,7 @@ async def me(request, user_id):
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
-        "avatar": user_setting(user_id, "avatar"), "avatars": list(TRAINER_SPRITES),
+        "avatar": user_setting(user_id, "avatar"),
         "alerts": alert_prefs(user_id),
         "dev": user_id in DEV_IDS,
     })
@@ -1309,6 +1320,7 @@ def add_routes(app):
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)
     app.router.add_get("/api/trainer/{name}.png", trainer_png)
+    app.router.add_get("/api/trainers", trainers_list)
     app.router.add_get("/api/teams", teams_view)
     app.router.add_get("/api/fight-status", fight_status)
     app.router.add_post("/api/teams/{what}", teams_act)
