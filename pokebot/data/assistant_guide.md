@@ -139,7 +139,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - **Ranked**: a global matchmaking queue, Elo rating, tiers named after balls (Poké Ball, Great Ball, Ultra Ball,
   Master Ball), monthly seasons. Battles are at level 100 with copies of your party (your Pokémon don't change), one
   Pokémon per species.
-- Friends can gift each other Pokémon from the Friends tab.
+- Friends can gift each other Pokémon from the Friends tab. Accounts younger than 3 days can't give, sell or trade
+  (Beta Testers are exempt).
 
 ## Battle features
 - Abilities, held items, weather, terrains, hazards, Mega Evolution, Z-Moves and

@@ -5,7 +5,8 @@ put many players behind one IP); the others count per IP. A key that keeps going
 Logging in and the assistant have their own, stricter buckets.
 
 New accounts: a trainer registered less than NEW_ACCOUNT_DAYS ago can't give Pokemon away, sell on the market or
-trade: alt accounts can't funnel what they farm to a main one right away.
+trade: alt accounts can't funnel what they farm to a main one right away. Beta Testers (registered before point zero)
+are exempt.
 
 Abuse log (security_log): every gift and every market sale far under the usual price, plus many gifts to one trainer
 in a day. Developers read it with `!abuselog`.
@@ -96,7 +97,11 @@ def account_age_days(user_id, now=None):
 
 
 def transfer_block(user_id, now=None):
-    """The reason a trainer can't give, sell or trade yet, or None."""
+    """The reason a trainer can't give, sell or trade yet, or None. Beta Testers (registered before point zero) are
+    trusted: the point-zero reset makes every account new again, and they'd all wait otherwise."""
+    with db() as conn:
+        if conn.execute("SELECT 1 FROM cosmetics WHERE user_id = ? AND key = 'title:beta'", (user_id,)).fetchone():
+            return None
     age = account_age_days(user_id, now)
     if age < NEW_ACCOUNT_DAYS:
         left = NEW_ACCOUNT_DAYS - age

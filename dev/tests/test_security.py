@@ -33,6 +33,11 @@ with db() as c:
     add_item(c, 801, "poke-ball", 5); add_item(c, 802, "ability-capsule", 5)
 assert SEC.account_age_days(801) < 0.1 and SEC.account_age_days(802) > 9
 assert SEC.transfer_block(802) is None and SEC.transfer_block(801).startswith("New accounts can't give, sell or trade")
+with db() as c:                                     # a Beta Tester (registered before point zero) isn't held back,
+    c.execute("INSERT INTO cosmetics (user_id, key) VALUES (801, 'title:beta')")   # even with a fresh account
+assert SEC.transfer_block(801) is None
+with db() as c:
+    c.execute("DELETE FROM cosmetics WHERE user_id = 801")
 try:
     MK.create_listing(801, "poke-ball", 1, 10); raise SystemExit("a new account sold")
 except MK.MarketError as e:
