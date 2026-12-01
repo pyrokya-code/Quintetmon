@@ -1,0 +1,124 @@
+# Quintetmon — player guide (for the in-game assistant)
+
+Quintetmon is a Pokémon game that lives in Discord. Almost everything is played in its **Discord Activity** (the
+game window opened from the bot's Play button or the rocket/Activities menu in a call or chat). A few slash / `!`
+commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activity is the main way to play.
+
+## Getting started
+- New players register, then pick a **starter**. They get 10 Poké Balls to begin with.
+- The party holds up to **6 Pokémon**; the rest go to the **Box** (unlimited). Pokémon can be moved between party and
+  box, reordered, nicknamed, marked as **favorites** (♥: a favorite can't be released, sold or given away) and saved
+  in **teams** (up to 6 saved parties, loaded with one tap).
+
+## The Activity's tabs
+- **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sprites style, sounds/music
+  with volume sliders, DM alerts), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
+  *Bag* (items sorted by rarity, with filters), *Training* (mints, ability items, bottle caps, Tera Shards), *Badges*.
+- **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
+- **Raid**: the current raid and its groups.
+- **Missions**: the daily reward, the top.gg vote, daily/weekly missions and the weekly lottery.
+- **Pass**: the battle pass.
+- **Market**: buying and selling items and Pokémon with other players.
+- **Ranked**: ranked battles and the ladder.
+- **Friends**: friends list, who is online, requests, gifting Pokémon.
+- **Pokédex**: every species, with what you caught and saw.
+- **Info**: every move, ability and battle item with filters.
+
+## Catching and wild battles
+- **Explore** a route of one type: you meet wild Pokémon of that type one after another, with a counter of what you
+  met and caught. You can also fight a random wild Pokémon.
+- Weaken the Pokémon, then throw a ball. Status (sleep, paralysis...) and lower HP make catching easier. Balls:
+  Poké, Great, Ultra, Quick (better on the first turn), Master (always catches) and others. The ball a Pokémon was
+  caught in is remembered.
+- Shiny Pokémon are 1 in 4096.
+- Wild Pokémon can drop items. Some abilities in the party (Pickup, Compound Eyes, Super Luck) help find items.
+- Beating or catching gives EXP. **Exp. Share** (Profile setting) shares EXP with the rest of the party.
+- Wild levels are capped; each gym badge raises the cap (and makes rarer Pokémon more common). Beating the Champion
+  raises it to 100.
+- **Legendaries**: time is split into 3-hour windows; in each window every trainer gets their own legendary (or
+  mythical, paradox, Ultra Beast) encounter and can fight it once.
+
+## Pokémon
+- Moves: a Pokémon can learn level-up moves it has reached and its other learnable moves at any time (Moves button on
+  its page). Up to 4 moves.
+- **Evolve** from the Pokémon's page when it can (level, item or other conditions are handled by the game; evolving
+  needs no item).
+- **Forms** (Rotom, etc.) can be switched from the Pokémon's page; some forms come from held items (Origin forms,
+  Crowned Zacian/Zamazenta, Ogerpon masks, Arceus plates).
+- **Training items**: Mints change the nature; Ability Capsule switches between the two regular abilities; Ability
+  Patch gives the Hidden Ability; Silver Bottle Cap maxes one IV; Gold Bottle Cap maxes every IV; Tera Shards change
+  the Tera Type. EVs can be lowered too.
+- **Held items**: equip from the Pokémon's page or the Bag. Mega Stones, Z-Crystals and Tera are once per battle each,
+  on different Pokémon; a Pokémon holding a Mega Stone or Z-Crystal can't Terastallize.
+
+## Gyms, Elite Four, world boss
+- **Gyms**: the 8 Kanto leaders. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
+  at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100 legendary
+  team, with coins and an item.
+- **Elite Four**: opens with all 8 badges; Lorelei, Bruno, Agatha, Lance and the Champion Blue in one run. Between
+  battles there's a short rest (status cured, PP restored, half HP back, fainted Pokémon revived at half HP). Changing
+  the party ends the run. Beating the Champion the first time pays every win at once; after that it's a daily rematch.
+- **World boss**: there is always one up; each trainer gets one try per day. Some bosses give a special prize the
+  first time they're beaten.
+- When you're on cooldown, the Fight tab shows a timer.
+
+## Raids
+- A new raid opens every 3 hours (1 to 5 stars), the same for everyone; it can be started until 10 minutes before the
+  next one. Up to 4 trainers: open a group, invite friends; empty seats are filled by bots.
+- Everyone brings **one** Pokémon, healed before every floor. Each floor is one battle against a Terastallized boss
+  with a lot of HP; higher stars mean more floors and stronger bosses (5 stars can end with a legendary). There's a
+  turn limit per floor; fainted teammates come back but cost turns. Bosses can raise a shield.
+- After clearing a floor everyone throws a raid ball at that floor's Pokémon. A trainer who already ran the current raid
+  can still join to help, without catches or items.
+
+## Missions, daily reward, vote
+- **Daily reward** (every 24 h): coins, Poké Balls and a spin of the training roulette (mostly Mints, Tera Shards and
+  Silver Bottle Caps; rarely an Ability Capsule, Gold Bottle Cap or Ability Patch). Claiming it within 48 h of the
+  previous one keeps a **daily streak**: every 3 days and every 7 days the streak gives extra spins of the vote
+  roulette.
+- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (Ability Capsule, Gold Bottle
+  Cap or Ability Patch). Voting on consecutive days builds a **vote streak** with extra spin packs every 3 and 7 days.
+  The Missions tab shows both streaks, the best ones and when the next pack comes.
+- **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).
+  Pokémon of an unfinished mission's line are easier to catch, more often shiny and show up more where they live.
+  Finishing both dailies keeps a missions streak. Finishing the weekly gives a **lottery** ticket.
+- **Lottery**: every Saturday at 20:00 (Argentina time) one ticket wins the whole pool. The pool comes from the
+  market's 5% sales tax.
+
+## Battle pass
+- Season **Testeo**: from Monday 7 December to Monday 21 December 2026 (00:00 Argentina time). One free track for
+  everyone.
+- Pass missions: 3 daily (100 XP each) and 5 weekly (400 XP each), done by playing: catching Pokémon (sometimes of a
+  given type), defeating wild Pokémon, clearing raids, beating the world boss, winning gym / Elite Four battles,
+  claiming the daily reward.
+- 30 levels, 250 XP each; each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Ability
+  Capsules, Bottle Caps, an Ability Patch, three **auras** (petals at level 5, sparks at 15, dark at 25: particles
+  around a Pokémon in battle, chosen on its page) and three Pokémon: **Primarina** with Liquid Voice and Boomburst
+  (level 10), **Cinderace Messi** with its own look (level 20) and **Corviknight Gaucho** with Parting Shot and its own
+  look (level 30). Rewards not claimed before the season ends are lost.
+
+## Market and coins
+- There is **no shop**: items come from playing (wild battles, exploring, gyms, the world boss, rewards) and from other
+  players in the **Market**, where prices are set by players. A listing lasts 48 hours; each sale pays a 5% tax (it goes
+  to the lottery pool). Pokémon can be sold too (not custom ones, not your last party Pokémon).
+- Item rarities: common, uncommon, rare, epic, legendary.
+
+## Ranked and battles with players
+- **Ranked**: a global matchmaking queue, Elo rating, tiers named after balls (Poké Ball, Great Ball, Ultra Ball,
+  Master Ball), monthly seasons. Battles are at level 100 with copies of your party (your Pokémon don't change), one
+  Pokémon per species.
+- Friends can gift each other Pokémon from the Friends tab.
+
+## Battle features
+- Abilities, held items, weather, terrains, hazards, Mega Evolution, Z-Moves and
+  Terastallization (each Pokémon has a Tera Type; Tera Shards change it). There is no Dynamax.
+- Move buttons show the real power (abilities like Technician or Tough Claws included) and type effectiveness hints;
+  the rival's revealed moves and their PP are shown.
+
+## Custom content of this bot
+- Some Pokémon, moves and abilities exist only here (marked "custom" in the Info tab). Their descriptions are in the
+  Info tab and on the Pokémon's page.
+
+## Alerts
+- By DM, each switched on in Profile: a new legendary window, a world boss, the daily reward ready, a gym rematch
+  ready, a raid opening, friends online.

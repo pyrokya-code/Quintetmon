@@ -1094,6 +1094,29 @@ async def favorite(request, user_id):
     return web.json_response({"ok": bool(cur.rowcount)})
 
 
+# ---------------------------------------------------------------------------------------------- the assistant
+@need_user
+async def assistant_view(request, user_id):
+    from pokebot import assistant as AS
+    return web.json_response({"enabled": AS.enabled(), "left": AS.questions_left(user_id), "history": AS.history(user_id)})
+
+
+@need_user
+async def assistant_ask(request, user_id):
+    """POST /api/assistant {"message"} -> {"reply", "left"}; POST /api/assistant/reset forgets the conversation."""
+    from pokebot import assistant as AS
+    lang = lang_of(user_id)
+    if request.match_info.get("what") == "reset":
+        AS.reset(user_id)
+        return web.json_response({"ok": True})
+    body = await _body(request)
+    try:
+        reply = await AS.ask(user_id, body.get("message"), lang)
+    except AS.AssistantError as e:
+        return web.json_response({"error": tr(str(e), lang), "left": AS.questions_left(user_id)}, status=400)
+    return web.json_response({"reply": reply, "left": AS.questions_left(user_id)})
+
+
 # ---------------------------------------------------------------------------------------------- the battle pass
 @need_user
 async def pass_view(request, user_id):
@@ -1555,6 +1578,9 @@ def add_routes(app):
     app.router.add_get("/api/friends", friends_view)
     app.router.add_post("/api/favorite", favorite)
     app.router.add_get("/api/pass", pass_view)
+    app.router.add_get("/api/assistant", assistant_view)
+    app.router.add_post("/api/assistant", assistant_ask)
+    app.router.add_post("/api/assistant/{what}", assistant_ask)
     app.router.add_post("/api/pass/claim", pass_claim)
     app.router.add_post("/api/aura", set_aura)
     app.router.add_post("/api/settings/sprites", set_sprites)

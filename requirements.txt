@@ -2,3 +2,4 @@ discord.py
 aiohttp
 Pillow
 python-dotenv
+anthropic  # only used with ASSISTANT_PROVIDER=anthropic (Claude Haiku 5.5)
