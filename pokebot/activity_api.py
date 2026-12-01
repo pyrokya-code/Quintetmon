@@ -947,6 +947,11 @@ async def action(request, user_id):
     kind = body.get("action")
     if kind == "daily":
         status, messages = await actions.claim_daily_reward(user_id, lang)
+        spins = actions.take_daily_spin(user_id)
+        if spins:                                        # the Activity plays it on its roulette
+            from pokebot.cmds.daily import daily_reel
+            return web.json_response({"messages": messages, "roulette": [item_json(x, lang) for x in spins],
+                                      "reel": [item_json(x, lang) for x in daily_reel()]}, status=status)
     elif kind == "vote":
         status, messages = await actions.claim_vote_reward(user_id, lang)
         spins = actions.take_vote_spins(user_id)

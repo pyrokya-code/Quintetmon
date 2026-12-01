@@ -1,5 +1,6 @@
-"""!daily: once every 24 hours, DAILY_COINS coins, a pack of Poke Balls and an item roll like the world boss's (loot.py,
-source "daily_claim": epic or legendary). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward).
+"""!daily: once every 24 hours, DAILY_COINS coins, a pack of Poke Balls and a spin of the daily training roulette
+(uncommon and rare training items: a Mint, a Tera Shard or a Silver Bottle Cap; the vote's roulette has the epic and
+legendary ones). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
 """
 
 from __future__ import annotations
@@ -14,6 +15,22 @@ from pokebot.items import BASIC_BALL, add_item
 DAILY_COINS = 10_000
 DAILY_BALLS = (20, 20)         # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
+# (what to get, weight): a Mint / a Tera Shard is a random one of them
+DAILY_ROULETTE = (("mint", 45), ("tera-shard", 35), ("silver-bottle-cap", 20))
+
+
+def daily_spin(rng=random):
+    from pokebot.items import ITEMS
+    key = rng.choices([k for k, _ in DAILY_ROULETTE], weights=[w for _, w in DAILY_ROULETTE])[0]
+    if key in ("mint", "tera-shard"):
+        return rng.choice(sorted(s for s, m in ITEMS.items() if m.get("kind") == key and m["category"] == "training"))
+    return key
+
+
+def daily_reel():
+    """A sample of what the daily roulette holds, for the Activity's reel."""
+    return ["adamant-mint", "jolly-mint", "timid-mint", "modest-mint", "fire-tera-shard", "water-tera-shard",
+            "fairy-tera-shard", "ground-tera-shard", "silver-bottle-cap"]
 
 
 def daily_row(user_id):
@@ -22,9 +39,8 @@ def daily_row(user_id):
 
 
 def claim_daily(user_id, now=None):
-    """Pays the coins and the Poke Balls and rolls the item. Returns {"balls", "drop" (loot.py's line, or None)}, or
-    None when the 24 hours are not over yet."""
-    from pokebot import loot
+    """Pays the coins and the Poke Balls and spins the roulette. Returns {"balls", "spin" (an item slug)}, or None when
+    the 24 hours are not over yet."""
     now = int(now if now is not None else time.time())
     with db() as conn:
         row = conn.execute("SELECT last_claim FROM daily_claims WHERE user_id = ?", (user_id,)).fetchone()
@@ -34,14 +50,17 @@ def claim_daily(user_id, now=None):
         balls = random.randint(*DAILY_BALLS)
         add_item(conn, user_id, BASIC_BALL, balls)
         LAST_BALLS[user_id] = balls
+        prize = daily_spin()
+        add_item(conn, user_id, prize, 1)
         conn.execute("INSERT INTO daily_claims (user_id, last_claim, legend_id, legend_status, total) VALUES (?, ?, NULL, NULL, 1) "
                      "ON CONFLICT(user_id) DO UPDATE SET last_claim = excluded.last_claim, legend_id = NULL, "
                      "legend_status = NULL, total = total + 1", (user_id, now))
-    drop = loot.roll(user_id, "daily_claim")
-    return {"balls": balls, "drop": loot.drop_line(drop) if drop else None}
+    LAST_SPIN[user_id] = prize                      # the Activity plays it on its roulette
+    return {"balls": balls, "spin": prize}
 
 
 LAST_BALLS = {}
+LAST_SPIN = {}
 
 
 def last_daily_balls(user_id):
@@ -54,13 +73,14 @@ def daily_text(user_id, now=None):
     if got is None:
         again = int(daily_row(user_id)["last_claim"] + DAILY_COOLDOWN)
         return f"You already claimed your daily reward. Come back <t:{again}:R>."
-    text = f"Daily reward: **{DAILY_COINS:,} coins** and **{got['balls']} Poke Balls**!"
-    return text + (f"\n{got['drop']}" if got["drop"] else "")
+    from pokebot.items import item_name
+    return (f"Daily reward: **{DAILY_COINS:,} coins** and **{got['balls']} Poke Balls**!\n"
+            f"Training roulette: **{item_name(got['spin'])}**.")
 
 
 @bot.hybrid_command(name="daily")
 async def daily_cmd(ctx):
-    """Every 24 hours: 10,000 coins, Poke Balls and an epic or legendary item."""
+    """Every 24 hours: 10,000 coins, Poke Balls and a training roulette spin (Mint, Tera Shard or Silver Bottle Cap)."""
     uid = ctx.author.id
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (uid,)).fetchone():

@@ -284,6 +284,12 @@ async def claim_vote_reward(user_id, lang):
     return 200, [tr(line, lang) for line in text.split("\n")]
 
 
+def take_daily_spin(user_id):
+    from pokebot.cmds.daily import LAST_SPIN
+    spin = LAST_SPIN.pop(user_id, None)
+    return [spin] if spin else []
+
+
 def take_vote_spins(user_id):
     """The items the last vote claim spun (the roulette's own spin, then the streak pack's), once."""
     from pokebot.cmds.vote import LAST_SPINS

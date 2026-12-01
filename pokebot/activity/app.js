@@ -1053,7 +1053,14 @@ async function showMissions() {
       } · ${t("msResets")} ${relTime(d.day_ends)}<br>✨ ${t("msPerk")}</div>
     ${streakCard}
     <div class="grid list" style="margin-top:8px">${d.daily.map(card).join("")}</div>`;
-  $("#daily").onclick = async () => { $("#daily").disabled = true; await act("daily"); showMissions(); };
+  $("#daily").onclick = async () => {
+    $("#daily").disabled = true;
+    const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "daily" }) });
+    state.me = await api("/api/me");
+    await showMissions();
+    if (res && res.roulette) { await playRoulette(res.roulette, res.reel || res.roulette); toast(res.messages || []); }  // no spoilers
+    else toast((res && res.messages) || []);
+  };
   if ($("#vote-open")) $("#vote-open").onclick = () => openLink(me.vote.url);
   if ($("#vote-claim")) $("#vote-claim").onclick = async () => {
     $("#vote-claim").disabled = true;
