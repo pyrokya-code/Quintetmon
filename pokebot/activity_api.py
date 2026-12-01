@@ -330,8 +330,24 @@ def sprite_url(url):
 
 
 def dex_sprite(pokemon_id, shiny=False):
+    from pokebot.custom.registry import CUSTOM_POKEMON
+    if str(pokemon_id) in CUSTOM_POKEMON:             # a custom Pokemon (id 90000+): PokeAPI has no picture by that number,
+        from pokebot.api import POKEMON_CACHE         # it uses the one of the Pokemon it is based on (warm_custom_sprites)
+        base = POKEMON_CACHE.get(str(pokemon_id)) or {}
+        return sprite_url((shiny and base.get("front_shiny")) or base.get("front"))
     path = f"sprites/pokemon/{'shiny/' if shiny else ''}{pokemon_id}.png"
     return sprite_url(SPRITE_PREFIX + "master/" + path)
+
+
+async def warm_custom_sprites(app=None):
+    """Loads the custom Pokemon once, so dex_sprite (not async) knows their pictures."""
+    from pokebot.api import get_pokemon_base
+    from pokebot.custom.registry import CUSTOM_POKEMON
+    for key in [k for k in CUSTOM_POKEMON if k.isdigit()]:
+        try:
+            await get_pokemon_base(key)
+        except Exception as e:
+            LOGGER.warning("custom Pokemon %s: %s", key, e)
 
 
 # ---------------------------------------------------------------------------------------------- login
@@ -1450,7 +1466,13 @@ async def dev_run(request, user_id):
     return web.json_response({"messages": messages}, status=status)
 
 
+async def _start_warm(app):
+    import asyncio
+    app["warm_custom"] = asyncio.get_event_loop().create_task(warm_custom_sprites())   # in the background: no wait at boot
+
+
 def add_routes(app):
+    app.on_startup.append(_start_warm)
     app.router.add_get("/api/config", config)
     app.router.add_post("/api/token", token)
     app.router.add_get("/api/dev-login", dev_login)
