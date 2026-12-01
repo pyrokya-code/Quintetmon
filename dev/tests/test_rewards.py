@@ -107,7 +107,7 @@ results = asyncio.new_event_loop().run_until_complete(both())
 assert votes(202) == before + 1, (before, votes(202))
 assert sorted(r[0].startswith("Thanks for voting!") for r in results) == [False, True], results
 V.has_voted = fake_voted
-# ---- vote streak: a day per UTC day with a vote; every 3rd day a pack of 3 roulette spins, every 7th a pack of 5 ----
+# ---- vote streak: a day per UTC day with a vote; every 3rd day a pack of 2 roulette spins, every 7th a pack of 3 ----
 import random as _r
 with db() as c:
     c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (209, 'Streaker', 0)")
@@ -115,12 +115,12 @@ with db() as c:
 DAY = 86400; t0 = 1_000_000 * DAY + 3600
 got = [V.grant_reward(209, t0 + d * DAY, rng=_r.Random(d)) for d in range(14)]
 assert [g["streak"] for g in got] == list(range(1, 15)), [g["streak"] for g in got]
-assert [len(g["pack"]) for g in got] == [0, 0, 3, 0, 0, 3, 5, 0, 3, 0, 0, 3, 0, 5], [g["pack"] for g in got]
+assert [len(g["pack"]) for g in got] == [0, 0, 2, 0, 0, 2, 3, 0, 2, 0, 0, 2, 0, 3], [g["pack"] for g in got]
 assert all(ITEMS[x]["category"] == "training" for g in got for x in [g["spin"], *g["pack"]])
 spins = [V.spin(_r.Random(i)) for i in range(2000)]
 share = lambda pred: sum(map(pred, spins)) / len(spins)
 assert set(spins) == {"ability-capsule", "gold-bottle-cap", "ability-patch"}
-assert 0.54 < share(lambda x: x == "ability-capsule") < 0.66 and 0.14 < share(lambda x: x == "ability-patch") < 0.22
+assert 0.70 < share(lambda x: x == "ability-capsule") < 0.80 and 0.09 < share(lambda x: x == "ability-patch") < 0.16
 second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no pack
 assert second["streak"] == 14 and second["pack"] == []
 assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...
