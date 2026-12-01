@@ -165,6 +165,8 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS friends (
         user_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, status TEXT NOT NULL, since INTEGER NOT NULL,
         PRIMARY KEY (user_id, friend_id))""",
+    # small per-trainer settings of the Activity (e.g. "sprites": "gen5")
+    "CREATE TABLE IF NOT EXISTS user_settings (user_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT, PRIMARY KEY (user_id, key))",
     # saved parties (teams.py): a name and the Pokemon ids in party order
     "CREATE TABLE IF NOT EXISTS saved_teams (user_id INTEGER NOT NULL, name TEXT NOT NULL, ids TEXT NOT NULL, PRIMARY KEY (user_id, name))",
     # the Discord servers each trainer opened the Activity in (friends.py: suggestions of people you share a server with)

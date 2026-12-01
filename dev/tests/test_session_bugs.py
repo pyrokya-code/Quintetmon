@@ -281,4 +281,11 @@ assert move_hint(_w, _q, _bolt, _fr)["mult"] == 1.0                  # Electric 
 _qa = make_move(slug="quick-attack", name="Quick Attack", power=40, type="Normal", **{"class": "physical"}, priority=1)
 _tw = make_move(slug="thunder-wave", name="Thunder Wave", type="Electric", **{"class": "status"}, effect="ailment", arg="par")
 assert _pb2(_w, _q, _qa, _fr) == "Born to Rule" and _avoid(_w, _q, _tw, _fr)
+# Showdown's Gen 5 sprites: PokeAPI names -> Showdown sprite ids
+from pokebot.activity_api import showdown_id as _sid, SPRITE_PARTS as _SP
+assert [_sid(a, b) for a, b in (("mr-mime", "mr-mime"), ("charizard", "charizard-mega-x"), ("necrozma", "necrozma-dusk"),
+        ("landorus", "landorus-incarnate"), ("meowstic", "meowstic-female"), ("pikachu", "pikachu-kalos-cap"),
+        ("ogerpon", "ogerpon-wellspring-mask"), ("greninja", "greninja-ash"))] == \
+    ["mrmime", "charizard-megax", "necrozma-duskmane", "landorus", "meowstic-f", "pikachu-kalos", "ogerpon-wellspring", "greninja-ash"]
+assert _SP.search("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/back/shiny/25.gif").groups() == ("back/", "shiny/", "25")
 print("SESSION BUG TESTS PASSED")
