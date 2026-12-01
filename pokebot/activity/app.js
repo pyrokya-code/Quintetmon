@@ -61,6 +61,9 @@ const TEXT = {
     dexCaught: "Ya lo atrapaste", dexNew: "Todavía no lo atrapaste", dexAllRegions: "Todas las regiones", dexAllTypes: "Todos los tipos",
     dexAll: "Todos", dexOnlyCaught: "Atrapados", dexOnlySeen: "Vistos (sin atrapar)", dexMissing: "Sin atrapar", dexUnseen: "Nunca vistos",
     dexAnyKind: "Cualquier clase", dexLegends: "Legendarios y singulares", dexNoLegends: "Sin legendarios", dexBack: "Volver a la Pokédex",
+    assistant: "Ayuda", asHello: "¡Hola! Soy el asistente de Quintetmon. Preguntame cómo funciona cualquier cosa del bot: capturas, raids, el pase, objetos, movimientos…",
+    asPlaceholder: "Escribí tu pregunta…", asSend: "Enviar", asReset: "Nueva charla", asLeft: "preguntas hoy", asThinking: "Pensando…",
+    asOff: "El asistente no está disponible por ahora.", asNote: "Es una IA: puede equivocarse. Solo conoce el juego y tus propios datos.",
     pass: "Pase", passLevel: "Nivel", passSeason: "Temporada", passEnds: "Termina", passDaily: "Misiones diarias del pase",
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
@@ -171,6 +174,9 @@ const TEXT = {
     dexCaught: "Already caught", dexNew: "Not caught yet", dexAllRegions: "All regions", dexAllTypes: "All types",
     dexAll: "All", dexOnlyCaught: "Caught", dexOnlySeen: "Seen (not caught)", dexMissing: "Not caught", dexUnseen: "Never seen",
     dexAnyKind: "Any kind", dexLegends: "Legendary & Mythical", dexNoLegends: "No legendaries", dexBack: "Back to the Pokédex",
+    assistant: "Help", asHello: "Hi! I'm Quintetmon's assistant. Ask me how anything in the bot works: catching, raids, the pass, items, moves…",
+    asPlaceholder: "Type your question…", asSend: "Send", asReset: "New chat", asLeft: "questions today", asThinking: "Thinking…",
+    asOff: "The assistant isn't available right now.", asNote: "It's an AI: it can make mistakes. It only knows the game and your own data.",
     pass: "Pass", passLevel: "Level", passSeason: "Season", passEnds: "Ends", passDaily: "Daily pass missions",
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
@@ -1717,6 +1723,41 @@ async function showDexDetail(query) {
   if (query) run();
 }
 
+// ---------------------------------------------------------------------------------------------- the assistant (a chat)
+async function showAssistant() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const d = await api("/api/assistant");
+  const bubble = (role, text) => `<div class="as-msg ${role}">${role === "assistant" ? fmt(text).replace(/\n/g, "<br>") : esc(text)}</div>`;
+  $("#view").innerHTML = `
+    <div class="as-wrap card">
+      <div class="row" style="justify-content:space-between"><b>🤖 ${t("assistant")}</b>
+        <span class="dim" style="font-size:12px"><span id="as-left">${d.left}</span> ${t("asLeft")} · <button class="btn small" id="as-reset">${t("asReset")}</button></span></div>
+      <div class="as-log" id="as-log">${bubble("assistant", d.enabled ? t("asHello") : t("asOff"))}${d.history.map((m) => bubble(m.role, m.content)).join("")}</div>
+      <form class="row as-form" id="as-form"><input id="as-q" class="search" maxlength="500" placeholder="${t("asPlaceholder")}" ${d.enabled ? "" : "disabled"} style="flex:1">
+        <button class="btn primary" ${d.enabled ? "" : "disabled"}>${t("asSend")}</button></form>
+      <div class="dim" style="font-size:11px;margin-top:6px">${t("asNote")}</div></div>`;
+  const log = $("#as-log");
+  log.scrollTop = log.scrollHeight;
+  $("#as-reset").onclick = async () => { await api("/api/assistant/reset", { method: "POST" }); showAssistant(); };
+  $("#as-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $("#as-q").value.trim();
+    if (!q) return;
+    $("#as-q").value = ""; $("#as-q").disabled = true;
+    log.insertAdjacentHTML("beforeend", bubble("user", q) + `<div class="as-msg assistant pending" id="as-wait">${t("asThinking")}</div>`);
+    log.scrollTop = log.scrollHeight;
+    let res;
+    try {
+      res = await api("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: q }) });
+    } catch (err) { res = { error: t("asOff") }; }
+    const wait = $("#as-wait"); if (wait) wait.remove();
+    log.insertAdjacentHTML("beforeend", res.reply ? bubble("assistant", res.reply) : `<div class="as-msg assistant err">${esc(res.error || t("asOff"))}</div>`);
+    if (res.left !== undefined) $("#as-left").textContent = res.left;
+    log.scrollTop = log.scrollHeight;
+    $("#as-q").disabled = false; $("#as-q").focus();
+  };
+}
+
 // ---------------------------------------------------------------------------------------------- the battle pass
 async function showPass() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
@@ -2767,11 +2808,11 @@ async function showDev() {
 
 // ---------------------------------------------------------------------------------------------- shell
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
-                dex: showDex, info: showInfo, pass: showPass, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
+                dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the tab bar: "Player" holds everything of the trainer's own (a second row: Profile · Party · Box · Bag · Training ·
 // Badges); then the things to do
-const TAB_ORDER = ["player", "fight", "raid", "missions", "pass", "shop", "versus", "friends", "dex", "info", "dev"];
+const TAB_ORDER = ["player", "fight", "raid", "missions", "pass", "shop", "versus", "friends", "dex", "info", "assistant", "dev"];
 const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
 

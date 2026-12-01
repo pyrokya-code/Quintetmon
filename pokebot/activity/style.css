@@ -672,3 +672,13 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .pass-rw.claimed { opacity: .55; }
 .pass-rw.locked .tx { opacity: .8; }
 .pass-rw.k-pokemon, .pass-rw.k-aura { background: rgba(201, 162, 39, .12); }
+/* ---- the assistant's chat */
+.as-wrap { display: flex; flex-direction: column; gap: 8px; }
+.as-log { display: flex; flex-direction: column; gap: 8px; height: min(60vh, 520px); overflow-y: auto; padding: 4px; }
+.as-msg { max-width: 85%; padding: 8px 12px; border-radius: 14px; line-height: 1.4; font-size: 14px; white-space: normal;
+          overflow-wrap: anywhere; }
+.as-msg.user { align-self: flex-end; background: #2f5fbf; color: #fff; border-bottom-right-radius: 4px; }
+.as-msg.assistant { align-self: flex-start; background: rgba(255,255,255,.07); border-bottom-left-radius: 4px; }
+.as-msg.pending { opacity: .6; font-style: italic; }
+.as-msg.err { background: rgba(200, 60, 60, .2); }
+.as-form { gap: 6px; }
