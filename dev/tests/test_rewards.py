@@ -85,26 +85,29 @@ answer[0] = None
 ctx = Ctx(202); run(vote(ctx)); assert ctx.sent[0][0].startswith("I couldn't reach top.gg")
 answer[0] = True
 ctx = Ctx(202); run(vote(ctx))
-mints = [s for s, q in get_inventory(202).items() if q and ITEMS[s].get("kind") == "mint"]
-assert coins(202) == 10_000 and len(mints) == 1, (coins(202), get_inventory(202))
-assert ctx.sent[0][0].split("\n")[0] == f"Thanks for voting! You got **10,000 coins** and a **{ITEMS[mints[0]]['name']}**." and "Vote streak: **1** days" in ctx.sent[0][0]
+won = [s for s, q in get_inventory(202).items() if q and ITEMS[s]["category"] == "training"]
+assert coins(202) == 0 and len(won) == 1, (coins(202), get_inventory(202))
+def votes(uid):
+    with db() as c:
+        return c.execute("SELECT total FROM vote_claims WHERE user_id = ?", (uid,)).fetchone()["total"]
+assert votes(202) == 1
+assert ctx.sent[0][0].split("\n")[0] == f"Thanks for voting! Your training roulette spin: **{ITEMS[won[0]]['name']}**." and "Vote streak: **1** days" in ctx.sent[0][0]
 ctx = Ctx(202); run(vote(ctx))                                    # same vote: no second reward
-assert ctx.sent[0][0].startswith("You already claimed your vote reward. You can vote again <t:") and coins(202) == 10_000
+assert ctx.sent[0][0].startswith("You already claimed your vote reward. You can vote again <t:") and votes(202) == 1
 with db() as c: c.execute("UPDATE vote_claims SET last_claim = last_claim - ? WHERE user_id = 202", (V.VOTE_COOLDOWN,))
-ctx = Ctx(202); run(vote(ctx)); assert coins(202) == 20_000      # 12 hours later and voted again
+ctx = Ctx(202); run(vote(ctx)); assert votes(202) == 2      # 12 hours later and voted again
 # two claims of the same vote at once (a double click, or the button and the Activity): only one reward
 with db() as c: c.execute("UPDATE vote_claims SET last_claim = last_claim - ? WHERE user_id = 202", (V.VOTE_COOLDOWN,))
 async def slow_voted(uid):
     await asyncio.sleep(0.05); return True                      # asking top.gg takes a moment
 V.has_voted = slow_voted
-before = coins(202)
+before = votes(202)
 async def both(): return await asyncio.gather(V.claim(202), V.claim(202))
 results = asyncio.new_event_loop().run_until_complete(both())
-assert coins(202) == before + 10_000, (before, coins(202))
+assert votes(202) == before + 1, (before, votes(202))
 assert sorted(r[0].startswith("Thanks for voting!") for r in results) == [False, True], results
 V.has_voted = fake_voted
-with db() as c: c.execute("UPDATE trainers SET coins = coins - 10000 WHERE user_id = 202")   # back to before, for what follows
-# ---- vote streak: a day per UTC day with a vote; every 3rd day an epic training item, every 7th a legendary one ----
+# ---- vote streak: a day per UTC day with a vote; every 3rd day a pack of 3 roulette spins, every 7th a pack of 5 ----
 import random as _r
 with db() as c:
     c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (209, 'Streaker', 0)")
@@ -112,11 +115,14 @@ with db() as c:
 DAY = 86400; t0 = 1_000_000 * DAY + 3600
 got = [V.grant_reward(209, t0 + d * DAY, rng=_r.Random(d)) for d in range(14)]
 assert [g["streak"] for g in got] == list(range(1, 15)), [g["streak"] for g in got]
-assert [i + 1 for i, g in enumerate(got) if g["bonus"]] == [3, 6, 7, 9, 12, 14], [g["bonus"] for g in got]
-assert got[6]["bonus"] in V.STREAK_LEGENDARY and got[13]["bonus"] in V.STREAK_LEGENDARY
-assert all(got[d - 1]["bonus"] in V.STREAK_EPIC + V.STREAK_LEGENDARY for d in (3, 6, 9, 12))
-second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no bonus
-assert second["streak"] == 14 and second["bonus"] is None
+assert [len(g["pack"]) for g in got] == [0, 0, 3, 0, 0, 3, 5, 0, 3, 0, 0, 3, 0, 5], [g["pack"] for g in got]
+assert got[6]["pack"][-1] in V.TOP_PRIZES and got[13]["pack"][-1] in V.TOP_PRIZES
+assert all(ITEMS[x]["category"] == "training" for g in got for x in [g["spin"], *g["pack"]])
+spins = [V.spin(_r.Random(i)) for i in range(2000)]
+share = lambda pred: sum(map(pred, spins)) / len(spins)
+assert 0.33 < share(lambda x: x.endswith("-mint")) < 0.47 and 0.01 < share(lambda x: x == "ability-patch") < 0.06
+second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no pack
+assert second["streak"] == 14 and second["pack"] == []
 assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...
 assert V.streak_of(209, t0 + 15 * DAY + 10)["streak"] == 0              # ...a whole day without a vote: gone
 again = V.grant_reward(209, t0 + 16 * DAY)
@@ -136,10 +142,10 @@ class FollowInter(Inter):
 cv = V.VoteView(202)
 fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("top.gg doesn't show your vote yet")
 answer[0] = True
-fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("Thanks for voting!") and coins(202) == 30_000
+fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("Thanks for voting!") and votes(202) == 4
 fi = FollowInter(201); run(V.VoteView(202).claim(fi)); assert fi.said[0][1][0] == "Use `!vote` to claim your own reward."
 tr = i18n.tr
-assert tr("Thanks for voting! You got **10,000 coins** and a **Adamant Mint**.", "es") == "¡Gracias por votar! Recibiste **10,000 monedas** y una **Adamant Mint**."
+assert tr("Thanks for voting! Your training roulette spin: **Adamant Mint**.", "es") == "¡Gracias por votar! Tu tirada de la ruleta de entrenamiento: **Adamant Mint**."
 assert tr("Daily reward: **10,000 coins** and **20 Poke Balls**!", "es") == "¡Recompensa diaria: **10,000 monedas** y **20 Poké Balls**!"
 assert tr("Claim reward", "es") == "Reclamar recompensa" and tr("Rewards", "es") == "Recompensas"
 # Poke Balls: a pack of 5-10 with every daily, 10 for a new trainer, and once for everyone who was already playing
