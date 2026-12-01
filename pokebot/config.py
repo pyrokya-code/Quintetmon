@@ -37,6 +37,9 @@ DB_NAME = os.getenv("POKEMON_DB", "pokemon_bot.db")
 # top.gg token (top.gg -> your bot -> Edit -> Webhooks -> Token) for !vote. Keep it in .env, never in the code.
 TOPGG_TOKEN = os.getenv("TOPGG_TOKEN", "").strip()
 
+# Donations (the Activity's Donate button): the developer's PayPal. DONATE_URL in .env replaces it, empty hides it.
+DONATE_URL = os.getenv("DONATE_URL", "https://paypal.me/Siegleicht").strip()
+
 # The bot's web server (web.py), which serves the Discord Activity. Tailscale Funnel publishes it on the internet.
 WEB_HOST = os.getenv("WEB_HOST", "127.0.0.1")
 WEB_PORT = int(os.getenv("WEB_PORT", "8080"))

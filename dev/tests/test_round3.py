@@ -68,7 +68,10 @@ async def main():
     inter = FakeInteraction(user); await view.catch_callback(inter)
     assert not view.over, "no Poke Balls: nothing is thrown"
     with db() as c: add_item(c, 55, "poke-ball", 3)
+    real_catch = WB.attempt_catch
+    WB.attempt_catch = lambda *a, **k: (3, True, False)      # (the odds are the games' now: this checks the flow)
     inter = FakeInteraction(user); await view.catch_callback(inter)
+    WB.attempt_catch = real_catch
     assert view.over and any("Gotcha" in l for l in view.log), view.log
     assert any("gained" in l and "EXP" in l for l in view.log), view.log
     assert not any("EVs gained" in l for l in view.log), view.log
@@ -82,7 +85,9 @@ async def main():
     buddy = await build_pokemon("hariyama", level=20, moves=["tackle"], db_id=2, exp=8000)
     wild = await build_pokemon("hariyama", level=10, moves=["tackle"], db_id=None); wild["capture_rate"] = 255
     view = WB.BattleView(user, [me, buddy], wild, route_name="x"); view.message = None; view.build_components()
+    WB.attempt_catch = lambda *a, **k: (3, True, False)
     await view.catch_callback(FakeInteraction(user))
+    WB.attempt_catch = real_catch
     assert any("Exp. Share EXP" in l for l in view.log), view.log
     with db() as c: assert c.execute("SELECT exp FROM pokedex WHERE user_id=55 AND id=2").fetchone()["exp"] > 8000
     with db() as c: c.execute("UPDATE trainers SET exp_share = 0 WHERE user_id = 55")

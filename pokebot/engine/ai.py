@@ -87,7 +87,7 @@ def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0, species_caught=0):
     """(shakes shown, caught, critical). A critical capture shakes once: one check catches it or not."""
     bonus = {"slp": 2.5, "frz": 2.5, "tox": 1.5, "psn": 1.5, "brn": 1.5, "par": 1.5}.get(status, 1.0) * ball_bonus
     a = math.floor(((3 * max_hp - 2 * hp) * rate * bonus) / (3 * max_hp))
-    value = min(255, a * 10)                 # server tweak: catching is easier than in the main games (x10)
+    value = min(255, a)                      # the main games' catch rate (Gen 5+)
     critical = random.randint(0, 255) < math.floor(value * critical_multiplier(species_caught) / 6)
     if value >= 255:
         return (1, True, True) if critical else (3, True, False)

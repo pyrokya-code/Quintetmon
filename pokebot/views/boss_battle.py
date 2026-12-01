@@ -219,6 +219,12 @@ class BossBattleView(BattleView):
         drop = loot.roll(self.owner.id, "boss")           # always an item: rare, epic or legendary (loot.py)
         if drop:
             log.append(loot.drop_line(drop))
+        from pokebot.cmds.vote import spin                # and a spin of the vote's roulette (epic / legendary training)
+        from pokebot.items import add_item, item_name
+        prize = spin()
+        with db() as conn:
+            add_item(conn, self.owner.id, prize, 1)
+        log.append(f"Boss roulette: **{item_name(prize)}**!")
         gift = self.boss.get("first_win")
         if gift and not self.won_before():                # a boss's own prize, the first time it's beaten (Ash: his Greninja)
             self.first_win_gift = gift

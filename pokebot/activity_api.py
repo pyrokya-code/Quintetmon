@@ -27,7 +27,7 @@ from pokebot.api import get_pokemon_base, get_session, species_label
 from pokebot.boxfilter import matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
-from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, LOGGER
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
 from pokebot.battlepass import owned_cosmetics
 from pokebot.point_zero import pending as point_zero_pending
 from pokebot.schedule import hours as window_hours
@@ -458,6 +458,7 @@ async def me(request, user_id):
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
         "window_hours": window_hours(),
+        "donate_url": DONATE_URL or None,
         "reset_at": point_zero_pending(),
         "daily_next": actions.daily_status(user_id), "daily_streak": actions.daily_streak_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
@@ -1376,6 +1377,69 @@ def dexinfo():
     return _DEXINFO
 
 
+_LEARNERS = None
+
+
+def learners():
+    global _LEARNERS
+    if _LEARNERS is None:
+        import json as _json
+        from pathlib import Path
+        _LEARNERS = _json.loads((Path(__file__).parent / "data" / "learners.json").read_text(encoding="utf-8"))
+    return _LEARNERS
+
+
+def who_has(kind, entry_id):
+    """[{"name", "hidden"}]: the Pokemon that can learn a move / have an ability (Showdown's data, plus this bot's custom
+    Pokemon, patches and battle pass Pokemon)."""
+    from pokebot.battlepass import PASS_POKEMON
+    from pokebot.custom.registry import CUSTOM_POKEMON, POKEMON_PATCHES
+    from pokebot.custom.registry import slugify
+    d = learners()
+    key = "".join(ch for ch in str(entry_id).lower() if ch.isalnum())
+    out, seen = [], set()
+    def add(name, hidden=False, note=None, species=None):
+        if name not in seen:
+            seen.add(name)
+            out.append({"name": name, "hidden": hidden, "note": note, "species": species or name})
+    if kind == "move":
+        for i in d["moves"].get(key, []):
+            add(d["species"][i])
+        for species, patch in POKEMON_PATCHES.items():           # custom moves taught to real species
+            if any("".join(ch for ch in m if ch.isalnum()) == key for m in list(patch.get("levelup") or {}) + list(patch.get("other") or [])):
+                add(species.replace("-", " ").title(), note="custom")
+        for spec in PASS_POKEMON.values():
+            if any("".join(ch for ch in m if ch.isalnum()) == key for m in spec.get("extra_moves") or []):
+                add(spec["label"], note="pass", species=spec["species"])
+        from pokebot.custom.content import GIFTS                 # custom Pokemon given with a custom move
+        for gift in GIFTS.values():
+            if any("".join(ch for ch in str(m) if ch.isalnum()) == key for m in gift.get("moves") or []):
+                add(str(gift["species"]), note="custom")
+    else:
+        for i, hidden in d["abilities"].get(key, []):
+            add(d["species"][i], bool(hidden))
+        for slug, recipe in CUSTOM_POKEMON.items():
+            if slug.isdigit():
+                continue
+            data = recipe.get("data") or {}
+            for hidden, names in ((False, data.get("std_abilities") or []), (True, data.get("hidden_abilities") or [])):
+                if any("".join(ch for ch in slugify(n) if ch.isalnum()) == key for n in names):
+                    add(slug.replace("-", " ").title(), hidden, note="custom")
+        for spec in PASS_POKEMON.values():
+            if "".join(ch for ch in spec["ability"].lower() if ch.isalnum()) == key:
+                add(spec["label"], note="pass", species=spec["species"])
+    return out
+
+
+@need_user
+async def info_who(request, user_id):
+    """GET /api/info/who?kind=move|ability&id=...: who can learn the move / have the ability."""
+    kind = request.query.get("kind")
+    if kind not in ("move", "ability"):
+        return web.json_response({"error": "kind"}, status=400)
+    return web.json_response({"pokemon": who_has(kind, request.query.get("id", "")[:60])})
+
+
 @need_user
 async def info_lists(request, user_id):
     """Moves and abilities for the Info tab, the custom ones first-class (their own descriptions, in Spanish too)."""
@@ -1603,6 +1667,7 @@ def add_routes(app):
     app.router.add_get("/api/dex/all", dex_all)
     app.router.add_get("/api/ability", ability)
     app.router.add_get("/api/info", info_lists)
+    app.router.add_get("/api/info/who", info_who)
     app.router.add_get("/api/ranking", ranking)
     app.router.add_get("/api/play/state", play_state)
     app.router.add_post("/api/play/start", play_start)

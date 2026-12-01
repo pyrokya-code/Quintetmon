@@ -119,7 +119,7 @@ async def main():
         for f in files:
             if f.endswith(".py") and "locales" not in dp:
                 for n, line in enumerate(open(os.path.join(dp, f), encoding="utf-8"), 1):
-                    if "ephemeral" in line and not (f == "pvp.py" and 'kwargs = {"ephemeral": True}' in line) and not line.strip().startswith(('"""', "#")) and "ONLY hidden" not in line and "(ephemeral)" not in line:
+                    if "ephemeral" in line and not (f == "pvp.py" and 'kwargs = {"ephemeral": True}' in line) and not line.strip().startswith(('"""', "#")) and "ONLY hidden" not in line and "(ephemeral)" not in line and "cache_control" not in line:
                         hits.append((f, n))
     assert not hits, hits
     print("public messages ok")

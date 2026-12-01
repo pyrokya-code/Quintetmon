@@ -64,6 +64,7 @@ const TEXT = {
     assistant: "Ayuda", asHello: "¡Hola! Soy el asistente de Quintetmon. Preguntame cómo funciona cualquier cosa del bot: capturas, raids, el pase, objetos, movimientos…",
     asPlaceholder: "Escribí tu pregunta…", asSend: "Enviar", asReset: "Nueva charla", asLeft: "preguntas hoy", asThinking: "Pensando…",
     asOff: "El asistente no está disponible por ahora.", asNote: "Es una IA: puede equivocarse. Solo conoce el juego y tus propios datos.",
+    donate: "Donar", donateText: "Quintetmon es gratis. Si querés ayudar con el costo del host y una IA más potente, podés donar por PayPal. ¡Gracias! 💙",
     resetIn: "Punto cero en", resetWhat: "· Ese momento se reinicia todo el progreso de todos (quedan amigos y ajustes).",
     pass: "Pase", passLevel: "Nivel", passSeason: "Temporada", passEnds: "Termina", passDaily: "Misiones diarias del pase",
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
@@ -76,6 +77,7 @@ const TEXT = {
     infoAllTypes: "Todos los tipos", infoAllCats: "Todas las clases", infoAnyFlag: "Cualquier rasgo", infoAllOrigins: "Oficiales y custom",
     infoCustom: "Solo custom", infoOfficial: "Solo oficiales", infoSort: "Ordenar", infoName: "Nombre", infoPower: "Potencia",
     infoAcc: "Precisión", infoPP: "PP", infoPrio: "Prioridad", infoShown: "Mostrando", infoMax: "máx.", infoMore: "Ver más",
+    infoWhoMove: "¿Quién lo aprende?", infoWhoAbility: "¿Quién la tiene?", infoWhoNone: "Ningún Pokémon.",
     infoNoZ: "Sin movimientos Z", infoNoPast: "Sin retirados", infoPastTag: "retirado", infoZTag: "Z", infoCustomTag: "custom",
     infoFlags: { contact: "Contacto", sound: "Sonido", punch: "Puño", bite: "Mordida", slicing: "Corte", bullet: "Bala", pulse: "Pulso",
                  wind: "Viento", powder: "Polvo", dance: "Danza", heal: "Curación" },
@@ -178,6 +180,7 @@ const TEXT = {
     assistant: "Help", asHello: "Hi! I'm Quintetmon's assistant. Ask me how anything in the bot works: catching, raids, the pass, items, moves…",
     asPlaceholder: "Type your question…", asSend: "Send", asReset: "New chat", asLeft: "questions today", asThinking: "Thinking…",
     asOff: "The assistant isn't available right now.", asNote: "It's an AI: it can make mistakes. It only knows the game and your own data.",
+    donate: "Donate", donateText: "Quintetmon is free. If you'd like to help pay for the host and a stronger AI, you can donate through PayPal. Thank you! 💙",
     resetIn: "Point zero in", resetWhat: "· At that moment everyone's progress is reset (friends and settings stay).",
     pass: "Pass", passLevel: "Level", passSeason: "Season", passEnds: "Ends", passDaily: "Daily pass missions",
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
@@ -190,6 +193,7 @@ const TEXT = {
     infoAllTypes: "All types", infoAllCats: "All categories", infoAnyFlag: "Any trait", infoAllOrigins: "Official & custom",
     infoCustom: "Custom only", infoOfficial: "Official only", infoSort: "Sort", infoName: "Name", infoPower: "Power",
     infoAcc: "Accuracy", infoPP: "PP", infoPrio: "Priority", infoShown: "Showing", infoMax: "max", infoMore: "Show more",
+    infoWhoMove: "Who learns it?", infoWhoAbility: "Who has it?", infoWhoNone: "No Pokémon.",
     infoNoZ: "No Z-Moves", infoNoPast: "No removed moves", infoPastTag: "removed", infoZTag: "Z", infoCustomTag: "custom",
     infoFlags: { contact: "Contact", sound: "Sound", punch: "Punch", bite: "Bite", slicing: "Slicing", bullet: "Bullet", pulse: "Pulse",
                  wind: "Wind", powder: "Powder", dance: "Dance", heal: "Healing" },
@@ -352,6 +356,11 @@ function bindMons(root) {
 
 // ---------------------------------------------------------------------------------------------- views
 async function showProfile() {
+  await profilePage();
+  if (state.tab === "profile" && !$("#donate")) $("#view").insertAdjacentHTML("beforeend", donateCard());
+}
+
+async function profilePage() {
   const me = state.me;
   $("#view").innerHTML = `
     <div class="card row" style="gap:12px;align-items:center">
@@ -1728,6 +1737,16 @@ async function showDexDetail(query) {
   if (query) run();
 }
 
+// the developer's PayPal (only when the bot has a link set)
+function donateCard() {
+  const url = state.me && state.me.donate_url;
+  if (!url) return "";
+  setTimeout(() => { const b = $("#donate"); if (b) b.onclick = () => openLink(url.startsWith("http") ? url : `https://${url}`); }, 0);
+  return `<div class="card donate-card row" style="justify-content:space-between;margin-top:10px;gap:10px">
+    <span class="muted" style="font-size:13px">${t("donateText")}</span>
+    <button class="btn primary" id="donate">💙 ${t("donate")}</button></div>`;
+}
+
 // ---------------------------------------------------------------------------------------------- the assistant (a chat)
 async function showAssistant() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
@@ -1740,7 +1759,8 @@ async function showAssistant() {
       <div class="as-log" id="as-log">${bubble("assistant", d.enabled ? t("asHello") : t("asOff"))}${d.history.map((m) => bubble(m.role, m.content)).join("")}</div>
       <form class="row as-form" id="as-form"><input id="as-q" class="search" maxlength="500" placeholder="${t("asPlaceholder")}" ${d.enabled ? "" : "disabled"} style="flex:1">
         <button class="btn primary" ${d.enabled ? "" : "disabled"}>${t("asSend")}</button></form>
-      <div class="dim" style="font-size:11px;margin-top:6px">${t("asNote")}</div></div>`;
+      <div class="dim" style="font-size:11px;margin-top:6px">${t("asNote")}</div></div>
+    ${donateCard()}`;
   const log = $("#as-log");
   log.scrollTop = log.scrollHeight;
   $("#as-reset").onclick = async () => { await api("/api/assistant/reset", { method: "POST" }); showAssistant(); };
@@ -1864,12 +1884,24 @@ async function showInfo() {
         <b>${esc(x.name)}</b>${chip(x.type)}<span class="info-cat ${x.cat}">${t(x.cat)}</span>${tag(x)}
         <span class="dim info-nums">${x.power ? `${t("infoPower")} ${infoPower(x)}` : ""}${x.power ? " · " : ""}${t("infoAcc")} ${x.acc == null ? "—" : `${x.acc}%`} · PP ${x.pp ?? "—"}${x.prio ? ` · ${t("infoPrio")} ${x.prio > 0 ? "+" : ""}${x.prio}` : ""}</span></div>
         <div class="muted info-desc">${esc(x.desc || "—")}</div>
+        <button class="btn small info-who" data-who="move" data-id="${esc(x.id)}">${t("infoWhoMove")}</button><div class="who-list"></div>
         ${(x.flags || []).length ? `<div class="row info-flags">${x.flags.map((k) => `<span class="info-tag dim">${esc(flagNames[k] || k)}</span>`).join("")}</div>` : ""}</div>` : `
       <div class="card info-row${x.custom ? " is-custom" : ""}"><div class="row" style="gap:6px"><b>${esc(x.name)}</b>${tag(x)}</div>
-        <div class="muted info-desc">${esc(x.desc || "—")}</div></div>`).join("")
+        <div class="muted info-desc">${esc(x.desc || "—")}</div>
+        <button class="btn small info-who" data-who="ability" data-id="${esc(x.name)}">${t("infoWhoAbility")}</button><div class="who-list"></div></div>`).join("")
       + (list.length > f.limit ? `<button class="btn" id="info-more" style="width:100%">${t("infoMore")} (${list.length - f.limit})</button>` : "");
     const more = $("#info-more");
     if (more) more.onclick = () => { f.limit += 200; draw(); };
+    $("#info-list").querySelectorAll("[data-who]").forEach((b) => (b.onclick = async () => {
+      const box = b.nextElementSibling;
+      if (box.innerHTML) { box.innerHTML = ""; return; }
+      box.innerHTML = `<span class="dim">${t("loading")}</span>`;
+      const r = await api(`/api/info/who?kind=${b.dataset.who}&id=${encodeURIComponent(b.dataset.id)}`);
+      box.innerHTML = r.pokemon && r.pokemon.length
+        ? r.pokemon.map((p) => `<button class="who-mon${p.hidden ? " ha" : ""}${p.note ? " note" : ""}" data-mon="${esc(p.species || p.name)}" title="${p.hidden ? "Hidden Ability" : ""}">${esc(p.name)}${p.hidden ? " (HA)" : ""}${p.note ? ` · ${esc(t(p.note === "pass" ? "pass" : "infoCustomTag"))}` : ""}</button>`).join("")
+        : `<span class="dim">${t("infoWhoNone")}</span>`;
+      box.querySelectorAll("[data-mon]").forEach((m) => (m.onclick = () => openDexSheet(m.dataset.mon.toLowerCase().replace(/[^a-z0-9]+/g, "-"))));
+    }));
   };
   $("#view").querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => { f.kind = b.dataset.kind; f.limit = 120; showInfo(); }));
   $("#info-q").oninput = (e) => { f.q = e.target.value; f.limit = 120; draw(); };

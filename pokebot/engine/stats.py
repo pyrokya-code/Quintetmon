@@ -113,10 +113,15 @@ def level_from_exp(growth, exp, current_level=1):
     return MAX_LEVEL
 
 
+EXP_RATE = 3                 # this bot's pace: three times the games' EXP
+
+
 def calc_exp_yield(base_exp, wild_level, player_level):
-    """EXP for fainting a Pokemon: its base EXP x 60, whatever the levels (this bot's own pace, faster than the games)."""
-    raw = (base_exp * 100) / 5
-    return max(1, math.floor(raw*3) + 1)
+    """EXP for fainting a Pokemon: the games' scaled formula (Gen 5+: more for beating higher levels, less for lower
+    ones) times EXP_RATE."""
+    scale = ((2 * wild_level + 10) / (wild_level + player_level + 10)) ** 2.5
+    raw = base_exp * wild_level / 5 * scale
+    return max(1, math.floor(raw * EXP_RATE) + 1)
 
 
 def get_stage_multiplier(stage):
