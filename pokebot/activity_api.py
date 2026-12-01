@@ -436,6 +436,11 @@ def forms_of(pokemon_id):
 
 @need_user
 async def me(request, user_id):
+    from pokebot.titles import TITLES, badge as title_badge, grant_beta, owned as titles_owned
+    try:
+        grant_beta(user_id)                                # registered before point zero: Beta Tester
+    except Exception:
+        pass
     try:
         from pokebot.missions import prepare
         prepare(user_id)                                   # today's missions get ready in the background
@@ -463,6 +468,7 @@ async def me(request, user_id):
         "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
+        "titles": [{"key": k, **TITLES[k]} for k in titles_owned(user_id)], "title": title_badge(user_id),
         "window_hours": window_hours(),
         "donate_url": DONATE_URL or None,
         "reset_at": point_zero_pending(),
@@ -1174,6 +1180,16 @@ async def set_aura(request, user_id):
     return web.json_response({"ok": not err, "messages": [tr(err, lang)] if err else []}, status=400 if err else 200)
 
 
+@need_user
+async def set_title(request, user_id):
+    """POST /api/title {"title"}: shows an owned title next to the trainer's name ("" shows none)."""
+    from pokebot.titles import choose
+    body = await _body(request)
+    err = choose(user_id, body.get("title") or None)
+    lang = lang_of(user_id)
+    return web.json_response({"ok": not err, "messages": [tr(err, lang)] if err else []}, status=400 if err else 200)
+
+
 # ---------------------------------------------------------------------------------------------- friends
 @need_user
 async def friends_view(request, user_id):
@@ -1659,6 +1675,7 @@ def add_routes(app):
     app.router.add_post("/api/assistant/{what}", assistant_ask)
     app.router.add_post("/api/pass/claim", pass_claim)
     app.router.add_post("/api/aura", set_aura)
+    app.router.add_post("/api/title", set_title)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)
     app.router.add_get("/api/trainer/{name}.png", trainer_png)

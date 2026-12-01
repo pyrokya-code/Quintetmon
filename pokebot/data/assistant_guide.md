@@ -117,10 +117,16 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   given type), defeating wild Pokémon, clearing raids, beating the world boss, winning gym / Elite Four battles,
   claiming the daily reward.
 - 30 levels, 250 XP each; each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Ability
-  Capsules, Bottle Caps, an Ability Patch, three **auras** (petals at level 5, sparks at 15, dark at 25: particles
-  around a Pokémon in battle, chosen on its page) and three Pokémon: **Primarina** with Liquid Voice and Boomburst
-  (level 10), **Cinderace Messi** with its own look (level 20) and **Corviknight Gaucho** with Parting Shot and its own
-  look (level 30). Rewards not claimed before the season ends are lost.
+  Capsules, Bottle Caps, an Ability Patch, two **auras** (particles around a Pokemon in battle, chosen on its page:
+  yerba mate at level 5, sky-blue and white confetti at 15), the legendary title **Campeón** at level 25 (in the
+  Argentine colours) and three Pokémon: **Primarina** with Liquid Voice and Boomburst (level 10), **Cinderace Messi**
+  with its own look (level 20) and **Corviknight Gaucho** with Parting Shot and its own look (level 30). Rewards not
+  claimed before the season ends are lost. Each pass gives two auras and one title.
+
+## Titles
+- A title is a badge next to a trainer's name (Profile, friends list, raid groups), chosen in Profile. Legendary
+  titles are animated: **Beta Tester** (pink, with a heart: every trainer registered before point zero, kept after the
+  reset) and each battle pass's title (**Campeón** this season). Simpler titles will come from other tasks later.
 
 ## Market and coins
 - There is **no shop**: items come from playing (wild battles, exploring, gyms, the world boss, rewards) and from other

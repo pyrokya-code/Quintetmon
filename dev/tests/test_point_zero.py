@@ -46,7 +46,9 @@ with db() as c:
     assert c.execute("SELECT COUNT(*) FROM pass_progress").fetchone()[0] == 0
     assert c.execute("SELECT COUNT(*) FROM friends").fetchone()[0] == 2                    # friends stay
     keys = {r["key"] for r in c.execute("SELECT key FROM user_settings WHERE user_id = 701")}
-    assert keys == {"sprites"}                                                            # settings stay
+    assert keys == {"sprites", "title"}                                                   # settings stay (+ the title shown)
+    beta = {r["user_id"] for r in c.execute("SELECT user_id FROM cosmetics WHERE key = 'title:beta'")}
+    assert beta == {701, 702}                     # everyone registered before point zero keeps Beta Tester
     assert c.execute("SELECT value FROM market_meta WHERE key = 'lottery_pool'").fetchone()[0] == 0
 assert PZ.done() and PZ.wipe(R + 5) is None and PZ.pending(R - 100) is None                # once
 # a failed backup wipes nothing

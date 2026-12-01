@@ -48,18 +48,20 @@ MISSION_TEXT = {
 }
 
 # Level -> reward. kinds: spin (the daily roulette), vote_spin (the vote's), tera (random Tera Shards),
-# item (slug), aura (particles), pokemon (PASS_POKEMON key)
+# item (slug), aura (particles), title (titles.TITLES key), pokemon (PASS_POKEMON key). Each pass: two auras, one title.
 REWARDS = {
-    1: ("spin", 1), 2: ("tera", 1), 3: ("spin", 1), 4: ("tera", 1), 5: ("aura", "petals"),
+    1: ("spin", 1), 2: ("tera", 1), 3: ("spin", 1), 4: ("tera", 1), 5: ("aura", "yerba"),
     6: ("spin", 1), 7: ("tera", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
-    11: ("tera", 1), 12: ("item", "ability-capsule"), 13: ("spin", 1), 14: ("tera", 1), 15: ("aura", "sparks"),
+    11: ("tera", 1), 12: ("item", "ability-capsule"), 13: ("spin", 1), 14: ("tera", 1), 15: ("aura", "papeles"),
     16: ("spin", 1), 17: ("item", "silver-bottle-cap"), 18: ("item", "ability-capsule"), 19: ("spin", 1),
     20: ("pokemon", "cinderace-messi"), 21: ("tera", 1), 22: ("item", "gold-bottle-cap"), 23: ("spin", 1),
-    24: ("item", "ability-capsule"), 25: ("aura", "dark"), 26: ("item", "silver-bottle-cap"), 27: ("spin", 2),
+    24: ("item", "ability-capsule"), 25: ("title", "campeon"), 26: ("item", "silver-bottle-cap"), 27: ("spin", 2),
     28: ("item", "ability-patch"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
 }
 
-AURAS = {"petals": "Petal aura", "sparks": "Spark aura", "dark": "Dark aura"}
+from pokebot.titles import TITLES  # noqa: E402
+
+AURAS = {"yerba": "Yerba mate aura", "papeles": "Sky-blue and white confetti aura"}
 
 # The season's Pokemon: real species with an extra move they keep for good (extra_moves) and/or a skin
 PASS_POKEMON = {
@@ -184,7 +186,8 @@ def reward_text(level):
     from pokebot.items import item_name
     return {"spin": lambda: f"{arg} spin(s) of the daily roulette", "vote_spin": lambda: f"{arg} spin(s) of the vote roulette",
             "tera": lambda: f"{arg} random Tera Shard(s)", "item": lambda: item_name(arg),
-            "aura": lambda: AURAS[arg], "pokemon": lambda: PASS_POKEMON[arg]["label"]}[kind]()
+            "aura": lambda: AURAS[arg], "pokemon": lambda: PASS_POKEMON[arg]["label"],
+            "title": lambda: f"Title: {TITLES[arg]['name']}"}[kind]()
 
 
 async def claim(user_id, level, now=None, rng=random):
@@ -241,6 +244,11 @@ async def _give(user_id, level, rng):
         with db() as conn:
             conn.execute("INSERT OR IGNORE INTO cosmetics (user_id, key) VALUES (?, ?)", (user_id, f"aura:{arg}"))
         return [f"Level {level}: **{AURAS[arg]}**! Put it on a Pokemon from its page."], []
+    if kind == "title":
+        from pokebot.titles import give
+        with db() as conn:
+            give(conn, user_id, arg, show=False)
+        return [f"Level {level}: the title **{TITLES[arg]['name']}**! Choose it in your Profile."], []
     spec = PASS_POKEMON[arg]
     from pokebot.custom.tools import give_pokemon
     poke, slot, box = await give_pokemon(user_id, spec["species"], level=spec["level"], moves=spec["moves"],
@@ -257,8 +265,12 @@ async def _give(user_id, level, rng):
 
 # ---- cosmetics ------------------------------------------------------------------------------------------------------
 def owned_cosmetics(user_id):
+    from pokebot.config import DEV_IDS
     with db() as conn:
-        return {r["key"] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ?", (user_id,))}
+        keys = {r["key"] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ?", (user_id,))}
+    if user_id in DEV_IDS:                   # developers own every aura and title (to try them out)
+        keys |= {f"aura:{a}" for a in AURAS} | {f"title:{t}" for t in TITLES}
+    return keys
 
 
 def set_aura(user_id, pokemon_id, aura):

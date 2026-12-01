@@ -318,7 +318,7 @@ class Group:
         return {"id": self.id, "leader": str(self.leader), "me_leader": viewer == self.leader, "state": self.state,
                 "members": [{"id": str(uid), "name": self.names.get(uid, "?"), "picked": uid in self.picks,
                              "out": uid in seat_of and not seat_of[uid].alive, "threw": self.thrown.get(uid),
-                             "helper": uid in self.helpers}
+                             "helper": uid in self.helpers, "title": _title(uid)}
                             for uid in self.members],
                 "bots": [BOT_NAMES[i] for i in range(self.bots)], "floor": self.floor,
                 "floors": len(self.raid["floors"]), "pool": self.pool, "pool_max": self.pool_max,
@@ -564,6 +564,11 @@ async def spawn_raid(stars=None, now=None):
         if g.state == "lobby" and not g.test and g.window == window:
             disband(g)
     return raid
+
+
+def _title(uid):
+    from pokebot.titles import badge
+    return badge(uid)
 
 
 SET_STARS = 5                    # floors of this many stars (the legendary) use competitive sets (data/raid_sets.json)

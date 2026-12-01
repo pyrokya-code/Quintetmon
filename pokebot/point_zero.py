@@ -57,11 +57,16 @@ def wipe(now=None):
         LOGGER.error("Point zero: the backup failed, nothing was wiped", exc_info=e)
         return None
     from pokebot.market import POOL_KEY
+    from pokebot.titles import KEPT_AT_RESET, grant_beta
+    grant_beta(now=RESET_AT - 1)                  # everyone registered before point zero: Beta Tester, kept
     summary = {}
     with db() as conn:
         existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         for table in WIPED:
-            if table in existing:
+            if table == "cosmetics" and table in existing:      # the Beta Tester title stays
+                summary[table] = conn.execute(f"DELETE FROM cosmetics WHERE key NOT IN ({','.join('?' * len(KEPT_AT_RESET))})",
+                                              KEPT_AT_RESET).rowcount
+            elif table in existing:
                 summary[table] = conn.execute(f"DELETE FROM {table}").rowcount
         marks = ",".join("?" * len(PLAYER_SETTINGS_WIPED))
         conn.execute(f"DELETE FROM user_settings WHERE key IN ({marks})", PLAYER_SETTINGS_WIPED)
