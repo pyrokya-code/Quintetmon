@@ -174,6 +174,48 @@ async def trainer_png(request):
                         headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
 
 
+async def music_mp3(request):
+    """GET /api/music/{track}.mp3: one of Showdown's battle tracks, streamed through the bot (the Activity can only reach
+    the bot), the way the sprites are."""
+    from pokebot.music import SHOWDOWN_AUDIO, TRACKS
+    name = request.match_info["name"]
+    if name not in TRACKS:
+        return web.Response(status=404)
+    session = await get_session()
+    try:
+        async with session.get(f"{SHOWDOWN_AUDIO}{name}.mp3") as r:
+            if r.status != 200:
+                return web.Response(status=404)
+            resp = web.StreamResponse(headers={"Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800",
+                                               "X-Content-Type-Options": "nosniff"})
+            if r.content_length:
+                resp.content_length = r.content_length
+            await resp.prepare(request)
+            async for chunk in r.content.iter_chunked(1 << 16):
+                await resp.write(chunk)
+            await resp.write_eof()
+            return resp
+    except Exception as e:
+        LOGGER.warning("Music %s failed: %s", name, e)
+        return web.Response(status=502)
+
+
+@need_user
+async def set_music(request, user_id):
+    """POST /api/settings/music {"on": bool, "gen": "auto" | "1".."7"}: battle music, and the generation of the wild
+    battles' theme."""
+    body = await _body(request)
+    with db() as conn:
+        for key, value in (("music", "on" if body.get("on", True) else "off"),
+                           ("music_gen", str(body.get("gen")) if str(body.get("gen")) in [str(n) for n in range(1, 8)] else None)):
+            if value is None:
+                conn.execute("DELETE FROM user_settings WHERE user_id = ? AND key = ?", (user_id, key))
+            else:
+                conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) "
+                             "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, key, value))
+    return web.json_response({"ok": True})
+
+
 async def trainers_list(request):
     return web.json_response({"trainers": list(TRAINER_SPRITES)}, headers={"Cache-Control": "public, max-age=86400"})
 
@@ -370,6 +412,7 @@ async def me(request, user_id):
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
         "avatar": user_setting(user_id, "avatar"),
+        "music": user_setting(user_id, "music") != "off", "music_gen": user_setting(user_id, "music_gen") or "auto",
         "alerts": alert_prefs(user_id),
         "dev": user_id in DEV_IDS,
     })
@@ -1321,6 +1364,8 @@ def add_routes(app):
     app.router.add_post("/api/settings/avatar", set_avatar)
     app.router.add_get("/api/trainer/{name}.png", trainer_png)
     app.router.add_get("/api/trainers", trainers_list)
+    app.router.add_get("/api/music/{name}.mp3", music_mp3)
+    app.router.add_post("/api/settings/music", set_music)
     app.router.add_get("/api/teams", teams_view)
     app.router.add_get("/api/fight-status", fight_status)
     app.router.add_post("/api/teams/{what}", teams_act)
