@@ -154,6 +154,11 @@ SELF_HARM_MOVES = frozenset(("explosion", "self-destruct", "misty-explosion", "m
                              "steel-beam", "chloroblast", "shadow-end"))
 
 
+# raid bosses: the moves that make the user faint by itself (the floor would be over without a fight)
+SELF_FAINT_MOVES = frozenset(("explosion", "self-destruct", "misty-explosion", "memento", "final-gambit", "healing-wish",
+                              "lunar-dance"))
+
+
 # ...nor healing moves: a Pokemon the trainer is wearing down to catch shouldn't keep healing back up (Recover, Roost,
 # Rest, Wish, Strength Sap, Leech Seed...). Attacks that drain HP (Giga Drain) are attacks first: they stay.
 HEAL_EFFECTS = frozenset(("heal", "rest", "wish", "aqua-ring", "ingrain", "strength-sap", "heal-cure", "pain-split"))
@@ -214,7 +219,8 @@ def build_move_entries(poke, fetched):
 
 async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
                         shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
-                        held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL, wild=False):
+                        held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL, wild=False,
+                        no_self_faint=False):
     base = await get_pokemon_base(key)
     if not base:
         return None
@@ -267,7 +273,8 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
 
     move_list = await load_moves(moves) if moves else []
     if not move_list:
-        move_list = await default_moves(base, level, STALL_MOVES if wild else (), wild=wild)
+        skip = (STALL_MOVES if wild else frozenset()) | (SELF_FAINT_MOVES if no_self_faint else frozenset())
+        move_list = await default_moves(base, level, skip, wild=wild)
 
     poke = {
         "id": dex_id or base["id"], "db_id": db_id, "name": species_label(base["species"]),
