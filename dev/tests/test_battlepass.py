@@ -24,7 +24,9 @@ assert BP.next_season(S["start"] - 10) is S
 assert len(BP.REWARDS) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)
 assert BP.level_of(0) == 0 and BP.level_of(249) == 0 and BP.level_of(250) == 1 and BP.level_of(10**6) == 30
 assert BP.REWARDS[10] == ("pokemon", "primarina") and BP.REWARDS[20] == ("pokemon", "cinderace-messi")
-assert BP.REWARDS[30] == ("pokemon", "corviknight-gaucho") and [BP.REWARDS[l][1] for l in (5, 15, 25)] == ["petals", "sparks", "dark"]
+assert BP.REWARDS[30] == ("pokemon", "corviknight-gaucho")
+assert [BP.REWARDS[l] for l in (5, 15, 25)] == [("aura", "yerba"), ("aura", "papeles"), ("title", "campeon")]
+assert sum(1 for k, a in BP.REWARDS.values() if k == "aura") == 2 and sum(1 for k, a in BP.REWARDS.values() if k == "title") == 1
 for lv, (kind, arg) in BP.REWARDS.items():
     if kind == "item":
         assert arg in ITEMS, arg
@@ -82,14 +84,30 @@ ok, lines, won = run(BP.claim(501, 29, now=IN, rng=random.Random(5)))          #
 assert ok and won[0] in ("ability-capsule", "gold-bottle-cap", "ability-patch")
 # an aura: a cosmetic, then put on a Pokemon
 ok, lines, won = run(BP.claim(501, 5, now=IN))
-assert ok and won == [] and "aura:petals" in BP.owned_cosmetics(501)
+assert ok and won == [] and "aura:yerba" in BP.owned_cosmetics(501)
 with db() as c:
     c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) VALUES (501, 1, 25, 'Pikachu', 10, 1, '{}', '{}', '[]')")
-assert BP.set_aura(501, 1, "petals") is None
-assert BP.set_aura(501, 1, "dark") == "You don't have that aura."
+assert BP.set_aura(501, 1, "yerba") is None
+assert BP.set_aura(501, 1, "papeles") == "You don't have that aura."
 assert BP.set_aura(502, 1, None) == "That Pokemon isn't yours."
 with db() as c:
-    assert c.execute("SELECT aura FROM pokedex WHERE user_id = 501 AND id = 1").fetchone()["aura"] == "petals"
+    assert c.execute("SELECT aura FROM pokedex WHERE user_id = 501 AND id = 1").fetchone()["aura"] == "yerba"
+# the pass's title (level 25): owned, not shown until chosen
+from pokebot import titles as TT
+ok, lines, won = run(BP.claim(501, 25, now=IN))
+assert ok and lines == ["Level 25: the title **Campeón**! Choose it in your Profile."] and TT.owned(501) == ["campeon"]
+assert TT.badge(501) is None and TT.choose(501, "campeon") is None and TT.badge(501)["style"] == "argentina"
+assert TT.badge(501)["tier"] == "legendary" and TT.choose(501, "beta") == "You don't have that title."
+assert TT.choose(501, None) is None and TT.badge(501) is None
+# developers own every aura and title (to try them now)
+from pokebot.config import DEV_IDS
+dev = next(iter(DEV_IDS))
+assert {"aura:yerba", "aura:papeles", "title:campeon", "title:beta"} <= BP.owned_cosmetics(dev) and set(TT.owned(dev)) == {"beta", "campeon"}
+# Beta Tester: every trainer registered before point zero (shown at once); nobody after it
+from pokebot import schedule as SCH
+assert TT.grant_beta(now=SCH.RESET_AT - 10) >= 2 and TT.badge(502)["name"] == "Beta Tester"
+assert TT.grant_beta(503, now=SCH.RESET_AT - 10) == 0                     # not registered
+assert TT.grant_beta(now=SCH.RESET_AT + 10) == 0
 # a pass Pokemon: made with its extra move and skin (give_pokemon is stubbed: no PokeAPI here)
 import pokebot.custom.tools as T
 made = []
@@ -115,6 +133,7 @@ except RuntimeError:
 assert 10 not in BP.progress(501, "argentina")[1]
 st = BP.status(501, now=IN)
 assert st["active"] and st["level"] == 30 and [r["claimed"] for r in st["rewards"]][:5] == [True, True, False, False, True]
+assert st["rewards"][24]["claimed"]
 assert st["rewards"][9]["ready"] and len(st["daily"]) == 3
 assert BP.status(501, now=S["start"] - 10) == {"active": False, "next": {"name": "Argentina", "start": S["start"]}}
 print("claim ok")

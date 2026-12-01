@@ -139,8 +139,9 @@ def overview(user_id, now=None):
             continue
         d = doing(r["id"], now)
         from pokebot.activity_api import avatar_of
+        from pokebot.titles import badge
         friends.append({"id": str(r["id"]), "name": r["name"], "doing": d, "seen": LAST_SEEN.get(r["id"]),
-                        "avatar": avatar_of(r["id"])})
+                        "avatar": avatar_of(r["id"]), "title": badge(r["id"])})
     friends.sort(key=lambda f: (ORDER[f["doing"]], -(f["seen"] or 0), f["name"].lower()))
     return {"friends": friends,
             "incoming": [{"id": str(r["id"]), "name": r["name"]} for r in incoming],

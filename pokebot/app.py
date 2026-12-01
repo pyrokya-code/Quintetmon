@@ -84,6 +84,8 @@ def main():
     from pokebot.economy_reset import reset_economy_once
     reset_economy_once()
     from pokebot.point_zero import run_if_due
+    from pokebot.titles import grant_beta
+    grant_beta()                              # before point zero: every trainer gets the Beta Tester title
     run_if_due()                              # the bot was off at point zero (2026-12-07): wipe now (backup first)                      # once: coins and items to zero to try the market (backup saved first)
     refunds = refund_removed_items()          # medicine / X items / EV berries no longer exist: pay owners back
     if refunds:

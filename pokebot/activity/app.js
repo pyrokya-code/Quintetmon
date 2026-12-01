@@ -70,7 +70,8 @@ const TEXT = {
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
-    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { petals: "Pétalos", sparks: "Chispas", dark: "Oscura" },
+    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
+    titleLabel: "Título", titleNone: "Sin título",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
     infoAllGroups: "Todos los objetos", infoAllRarities: "Toda rareza",
     infoGroups: { battle: "Combate", type: "Potenciadores de tipo", berry: "Bayas", field: "Clima y campo", legend: "De legendarios", mega: "Megapiedras", z: "Cristales Z" }, infoSearch: "Buscar nombre o efecto…",
@@ -186,7 +187,8 @@ const TEXT = {
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
-    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { petals: "Petals", sparks: "Sparks", dark: "Dark" },
+    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
+    titleLabel: "Title", titleNone: "No title",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
     infoAllGroups: "All items", infoAllRarities: "Any rarity",
     infoGroups: { battle: "Battle", type: "Type boosters", berry: "Berries", field: "Weather & field", legend: "Legendary", mega: "Mega Stones", z: "Z-Crystals" }, infoSearch: "Search name or effect…",
@@ -365,7 +367,10 @@ async function profilePage() {
   $("#view").innerHTML = `
     <div class="card row" style="gap:12px;align-items:center">
       <button class="avatar-btn" id="pick-avatar" title="${t("avatarPick")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span>👤</span>`}</button>
-      <div><div style="font-size:20px;font-weight:700">${esc(me.name)}</div><div class="muted" style="font-size:12px">${t("avatarHint")}</div></div></div>
+      <div><div style="font-size:20px;font-weight:700">${esc(me.name)} <span id="my-title">${titleHtml(me.title)}</span></div>
+        <div class="muted" style="font-size:12px">${t("avatarHint")}</div>
+        ${(me.titles || []).length ? `<div class="field" style="margin-top:6px"><label>🏷️ ${t("titleLabel")}</label><select id="set-title">
+          <option value="">${t("titleNone")}</option>${me.titles.map((x) => `<option value="${esc(x.key)}" ${me.title && me.title.key === x.key ? "selected" : ""}>${esc(x.icon)} ${esc(x.name)}</option>`).join("")}</select></div>` : ""}</div></div>
     <div class="grid two" style="margin-top:10px">
       <div class="card"><div class="m">${t("settings")}</div>
         <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
@@ -391,6 +396,12 @@ async function profilePage() {
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
+  if ($("#set-title")) $("#set-title").onchange = async () => {
+    const key = $("#set-title").value;
+    await api("/api/title", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: key }) });
+    me.title = (me.titles || []).find((x) => x.key === key) || null;
+    $("#my-title").innerHTML = titleHtml(me.title);
+  };
   document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => act("alerts", { kind: box.dataset.alert, on: box.checked })));
   $("#pick-avatar").onclick = async () => {
     if (!state.trainers) state.trainers = (await api("/api/trainers")).trainers;
@@ -952,7 +963,7 @@ async function showRaid() {
            <div class="row"><button class="btn" id="rd-create">${t("rdCreate")}</button></div>`;
     } else {
       const mem = g.members.map((m) => `<div class="rd-mem">${m.mon ? sprite(m.mon.sprite, "rd-mon") : `<div class="rd-mon rd-q">?</div>`}
-          <div><div><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""}</div>
+          <div><div><b>${esc(m.name)}</b>${m.id === g.leader ? " 👑" : ""} ${titleHtml(m.title)}</div>
           ${m.mon ? `<div style="font-size:13px">${esc(m.mon.name)}${m.mon.shiny ? " ★" : ""} <span class="dim">${t("level")} ${m.mon.level}</span></div>` : ""}
           <span class="dim" style="font-size:12px">${g.state === "lobby" ? (m.picked ? `✓ ${t("rdPicked")}` : t("rdNoPick"))
             : m.out ? t("rdOut")
@@ -1802,7 +1813,7 @@ async function showPass() {
       <div class="dim" style="font-size:12px">${m.progress}/${m.goal}</div></div>`;
   const reward = (r) => `<div class="pass-rw ${r.claimed ? "claimed" : r.ready ? "ready" : "locked"} k-${r.kind}">
       <div class="lv">${r.level}</div>
-      <div class="ic">${r.icon ? `<img src="${esc(r.icon)}" alt="" onerror="this.remove()">` : { spin: "🎰", vote_spin: "🎰", tera: "💎", aura: "✨", pokemon: "⭐" }[r.kind] || "🎁"}</div>
+      <div class="ic">${r.icon ? `<img src="${esc(r.icon)}" alt="" onerror="this.remove()">` : { spin: "🎰", vote_spin: "🎰", tera: "💎", aura: "✨", title: "🏷️", pokemon: "⭐" }[r.kind] || "🎁"}</div>
       <div class="tx">${esc(r.text)}</div>
       ${r.claimed ? `<span class="dim">${t("passClaimed")}</span>` : r.ready ? `<button class="btn primary small" data-claim="${r.level}">${t("passClaim")}</button>` : `<span class="dim">🔒</span>`}</div>`;
   $("#view").innerHTML = `
@@ -2008,7 +2019,7 @@ function renderFriends() {
   };
   el.innerHTML = `${incoming.length ? `<div class="dim" style="font-size:13px">${t("frIncoming")}</div>${incoming.map((f) => `<div class="vs-player"><b>${esc(f.name)}</b>
         <span class="row"><button class="btn small primary" data-facc="${f.id}">${t("frAccept")}</button><button class="btn small" data-fdec="${f.id}">${t("frDecline")}</button></span></div>`).join("")}` : ""}
-    ${friends.length ? friends.map((f) => `<div class="vs-player"><span>${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b> ${friendStatus(f)}</span>
+    ${friends.length ? friends.map((f) => `<div class="vs-player"><span>${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b> ${titleHtml(f.title)} ${friendStatus(f)}</span>
         <span class="row"><button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
         <button class="btn small" data-ftr="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsTrade")}</button>
         <button class="btn small" data-fgift="${f.id}" data-fname="${esc(f.name)}">🎁 ${t("frGift")}</button>
@@ -2325,8 +2336,15 @@ function setSub(sceneEl, side, on, animate) {
   if (animate) { el.classList.remove("sub-pop"); void el.offsetWidth; el.classList.add("sub-pop"); }
 }
 
-// battle pass auras: particles drawn by CSS around the Pokemon (petals, sparks, dark)
-const AURAS = ["petals", "sparks", "dark"];
+// battle pass auras: particles drawn by CSS around the Pokemon (Argentina pass: yerba mate, sky-blue and white confetti)
+const AURAS = ["yerba", "papeles"];
+
+// a trainer's title: a colored badge next to the name ({name, icon, style} or null)
+function titleHtml(tl) {
+  if (!tl) return "";
+  const legend = tl.tier === "legendary";               // glow, a shine sweeping over it, a moving icon
+  return `<span class="ttl ttl-${esc(tl.style)}${legend ? " ttl-legendary" : ""}"><span class="ti">${esc(tl.icon)}</span> ${esc(tl.name)}</span>`;
+}
 function auraHtml(aura) {
   if (!AURAS.includes(aura)) return "";
   return `<div class="aura a-${aura}">${Array.from({ length: 12 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`;
