@@ -11,7 +11,8 @@ def run(c): return asyncio.new_event_loop().run_until_complete(c)
 
 path = os.path.join(os.path.dirname(R.__file__), "data", "raid_sets.json")
 sets = json.load(open(path))["sets"]
-assert len(sets) > 1000
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+assert set(map(int, sets)) <= ALL_LEGENDARY_MYTHICAL_SET and len(sets) >= len(ALL_LEGENDARY_MYTHICAL_SET) - 5
 HEAL = {"recover", "roost", "slack-off", "soft-boiled", "moonlight", "synthesis", "morning-sun", "wish", "rest",
         "strength-sap", "shore-up", "milk-drink", "giga-drain", "drain-punch", "horn-leech", "leech-seed", "protect",
         "draining-kiss", "leech-life", "substitute", "belly-drum", "pain-split", "perish-song", "explosion"}
@@ -24,9 +25,9 @@ for dex, s in sets.items():
     assert sum(s["evs"].values()) <= 510 and all(0 <= v <= 252 for v in s["evs"].values()), dex
     assert s["nature"] and s["ability"], dex
 # spread attacks replace single-target ones that keep the power
-assert "heat-wave" in sets["6"]["moves"]                   # Charizard
-assert "rock-slide" in sets["248"]["moves"]                # Tyranitar
-assert "earthquake" in sets["445"]["moves"]                # Garchomp
+assert "heat-wave" in sets["485"]["moves"]                 # Heatran
+assert "discharge" in sets["785"]["moves"]                 # Tapu Koko
+assert "regieleki" not in json.dumps(sets["894"]["moves"]) and "reflect" not in sets["894"]["moves"]   # attacks, not screens
 print("sets ok")
 
 seen = []
@@ -35,10 +36,10 @@ async def fake_build(key, **kw):
     return {"name": "X", "moves": [], "types": ["Normal"], "max_hp": 100, "current_hp": 100}
 async def fake_forms(p): return None
 B.build_pokemon, B.attach_forms = fake_build, fake_forms
-floor = {"dex": 248, "tier": "rare", "level": 100, "tera": "Rock"}
+floor = {"dex": 485, "tier": "rare", "level": 100, "tera": "Rock"}
 boss = run(R.build_floor_boss(floor, 5))
 kw = seen[-1]
-assert kw["moves"] == sets["248"]["moves"] and kw["nature"] == sets["248"]["nature"] and kw["evs"] == sets["248"]["evs"]
+assert kw["moves"] == sets["485"]["moves"] and kw["nature"] == sets["485"]["nature"] and kw["evs"] == sets["485"]["evs"]
 assert kw["ivs"] == {k: 31 for k in R.STAT_KEYS} and "held_item" not in kw and boss["tera_type"] == "Rock"
 run(R.build_floor_boss(floor, 4))
 assert "moves" not in seen[-1] and seen[-1]["no_stall"]   # 4 stars and lower: its own moves, no Protect-like ones

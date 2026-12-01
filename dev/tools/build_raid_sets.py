@@ -1,4 +1,5 @@
-"""Builds pokebot/data/raid_sets.json: a competitive set for every species, used by 5-star raid bosses.
+"""Builds pokebot/data/raid_sets.json: a competitive set for every species of the raids' legendary pool (legendary,
+mythical, paradox and Ultra Beast Pokemon: config.ALL_LEGENDARY_MYTHICAL_IDS), used by the 5th floor of a raid.
 
     python dev/tools/build_raid_sets.py <gen9 sets.json> <moves.json> <learnsets.json> <pokedex.json>
 
@@ -24,7 +25,16 @@ import sys
 import unicodedata
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[2] / "pokebot" / "data" / "raid_sets.json"
+ROOT = Path(__file__).resolve().parents[2] / "pokebot"
+OUT = ROOT / "data" / "raid_sets.json"
+
+
+def legendary_pool():
+    """The dex numbers in config.ALL_LEGENDARY_MYTHICAL_IDS (read from the file: no bot imports needed)."""
+    text = (ROOT / "config.py").read_text(encoding="utf-8")
+    block = text[text.index("ALL_LEGENDARY_MYTHICAL_IDS = ["):]
+    block = block[:block.index("]")]
+    return {int(n) for n in re.findall(r"\b\d+\b", re.sub(r"#.*", "", block))}
 MAX_DEX = 1025
 SPREAD_KEEP = 0.75
 
@@ -215,11 +225,11 @@ def main_category(data, key, moves):
     if phys != spec:
         return "Physical" if phys > spec else "Special"
     st = data.dex[key]["baseStats"]
-    return "Physical" if st["atk"] >= st["spa"] else "Special"
+    return "Physical" if st["atk"] > st["spa"] else "Special"
 
 
 def from_smogon(data, key, known, sets):
-    """The first Smogon set (FORMATS order) that keeps at least 3 moves with 2 attacks, else the one that keeps most."""
+    """The first Smogon set (FORMATS order) that keeps at least 3 attacks, else the one that keeps the most."""
     best = None
     for fmt in FORMATS:
         for name, s in (sets.get(fmt) or {}).items():
@@ -232,12 +242,12 @@ def from_smogon(data, key, known, sets):
             attacks = sum(1 for m in moves if data.attack(m))
             if not attacks:
                 continue
-            rank = (len(moves) >= 3 and attacks >= 2, len(moves), attacks)
+            rank = (attacks >= 3, attacks >= 2 and len(moves) >= 3, attacks, len(moves))
             if best is None or rank > best[0]:
                 best = (rank, fmt, name, s, moves)
             if rank[0]:
                 break
-        if best and best[0][0]:
+        if best and best[0][0]:                       # a boss wants attacks: the first set with 3 of them
             break
     if best is None:
         return None
@@ -267,7 +277,7 @@ def from_smogon(data, key, known, sets):
 
 def generated(data, key, known):
     st = data.dex[key]["baseStats"]
-    category = "Physical" if st["atk"] >= st["spa"] else "Special"
+    category = "Physical" if st["atk"] > st["spa"] else "Special"
     fast = st["spe"] >= 80
     moves = best_attacks(data, key, known, category, set(), 3)
     setup = next((s for s in SETUP if s in known and data.ok(s)), None)
@@ -286,10 +296,10 @@ def main(sets_path, moves_path, learnsets_path, dex_path):
     data = Data(json.loads(Path(moves_path).read_text()), json.loads(Path(learnsets_path).read_text()),
                 json.loads(Path(dex_path).read_text()))
     by_name = {tid(k): v for k, v in smogon.items()}
-    out = {}
+    out, pool = {}, legendary_pool()
     for key, entry in data.dex.items():
         num = entry.get("num", 0)
-        if not (1 <= num <= MAX_DEX) or entry.get("forme") or entry.get("baseSpecies") or str(num) in out:
+        if num not in pool or entry.get("forme") or entry.get("baseSpecies") or str(num) in out:
             continue
         known = data.learns(key)
         s = from_smogon(data, key, known, by_name.get(key, {})) if key in by_name else None
