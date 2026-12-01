@@ -228,6 +228,12 @@ async def trade(ctx, partner: discord.Member = None):
             if not owned:
                 await ctx.send(f"**{user.display_name}** has no Pokemon to trade yet.")
                 return
+    from pokebot.security import transfer_block
+    for user in (ctx.author, partner):
+        blocked = transfer_block(user.id)
+        if blocked:
+            await ctx.send(f"**{user.display_name}**: {blocked}")
+            return
     session = TradeSession(ctx.author, partner)
     view = TradeView(session)
     session.view = view

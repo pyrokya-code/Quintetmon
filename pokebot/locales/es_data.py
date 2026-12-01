@@ -1284,6 +1284,8 @@ TEMPLATES = {
     'The assistant is resting for today. Come back tomorrow!': 'El asistente descansa por hoy. ¡Vuelve mañana!',
     "The assistant couldn't answer right now. Try again in a moment.": 'El asistente no pudo responder ahora. Prueba de nuevo en un momento.',
     'Boss roulette: **{0}**!': '¡Ruleta del jefe: **{0}**!',
+    'Too many requests: slow down a little.': 'Demasiadas solicitudes: ve más despacio.',
+    "New accounts can't give, sell or trade for their first {0} days ({1} h left).": 'Las cuentas nuevas no pueden regalar, vender ni intercambiar durante sus primeros {0} días (faltan {1} h).',
     'Immune to entry hazards.': 'Inmune a las trampas de entrada.',
     'Multi-hit moves hit at least 4 times; Population Bomb checks accuracy once and hits 4 to 10 times.': 'Los movimientos multigolpe golpean al menos 4 veces; Proliferación comprueba la precisión una sola vez y golpea de 4 a 10 veces.',
     "The holder is immune to the added effects of foes' moves (flinch, burns, stat drops...).": 'El portador es inmune a los efectos secundarios de los movimientos rivales (retroceso, quemaduras, bajadas de stats...).',

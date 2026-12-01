@@ -182,6 +182,9 @@ OTHER_SCHEMAS = (
         kind TEXT NOT NULL, arg TEXT, goal INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (user_id, period, slot))""",
     "CREATE TABLE IF NOT EXISTS cosmetics (user_id INTEGER NOT NULL, key TEXT NOT NULL, PRIMARY KEY (user_id, key))",
+    # security.py: gifts and odd trades, for the developers (!abuselog)
+    """CREATE TABLE IF NOT EXISTS security_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL,
+        user_id INTEGER, other_id INTEGER, detail TEXT)""",
 )
 
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.

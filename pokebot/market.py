@@ -69,6 +69,10 @@ def create_listing(seller_id, slug, quantity, price, now=None):
         raise MarketError("The quantity must be at least 1.")
     if not isinstance(price, int) or not 1 <= price <= MAX_PRICE:
         raise MarketError(f"The price must be between 1 and {MAX_PRICE:,} coins.")
+    from pokebot.security import transfer_block
+    blocked = transfer_block(seller_id)
+    if blocked:
+        raise MarketError(blocked)
     with db() as conn:
         if not remove_item(conn, seller_id, slug, quantity):
             raise MarketError(f"You don't have {quantity} {item_name(slug)} in your bag.")
@@ -118,6 +122,8 @@ def buy(buyer_id, listing_id, quantity, now=None):
         conn.execute("INSERT INTO market_sales (listing_id, seller_id, buyer_id, item_slug, quantity, price, tax, sold_at) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                      (listing_id, row["seller_id"], buyer_id, row["item_slug"], quantity, row["price"], tax, now))
+    from pokebot.security import check_sale
+    check_sale(row["item_slug"], row["price"], row["seller_id"], buyer_id, now)
     return {"slug": row["item_slug"], "quantity": quantity, "total": total, "tax": tax, "seller_id": row["seller_id"]}
 
 
@@ -190,6 +196,10 @@ def list_pokemon(seller_id, mon_id, price, now=None):
         raise MarketError(f"The price must be between 1 and {MAX_PRICE:,} coins.")
     if seller_id in ACTIVE_BATTLES or seller_id in TRADES:
         raise MarketError("Finish your battle or trade first.")
+    from pokebot.security import transfer_block
+    blocked = transfer_block(seller_id)
+    if blocked:
+        raise MarketError(blocked)
     with db() as conn:
         row = conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (seller_id, mon_id)).fetchone()
         if row is None:

@@ -63,6 +63,17 @@ def dev_login_enabled():
     return os.getenv("WEB_DEV_LOGIN", "0") == "1"
 
 
+FORWARD_HEADERS = ("X-Forwarded-For", "Forwarded", "Tailscale-Funnel-Request", "X-Real-IP")
+
+
+def is_local_request(request):
+    """Straight from this computer: a loopback address and no proxy in between (Tailscale Funnel and Discord's proxy
+    also connect from loopback, but they add forwarding headers)."""
+    remote = getattr(request, "remote", "127.0.0.1")              # (the tests' stand-in requests have none)
+    headers = getattr(request, "headers", {}) or {}
+    return remote in ("127.0.0.1", "::1") and not any(h in headers for h in FORWARD_HEADERS)
+
+
 def new_session(user_id, name=None):
     token = secrets.token_urlsafe(32)
     SESSIONS[token] = (int(user_id), time.time() + SESSION_TTL, name)
@@ -386,7 +397,7 @@ async def token(request):
 
 async def dev_login(request):
     """Tests and screenshots only (WEB_DEV_LOGIN=1): a session for any user id, no Discord involved."""
-    if not dev_login_enabled():
+    if not dev_login_enabled() or not is_local_request(request):     # never from the internet, even if left on
         return web.json_response({"error": "disabled"}, status=404)
     return web.json_response({"session": new_session(request.query.get("user", "0"), request.query.get("name") or "Tester")})
 
@@ -1614,6 +1625,8 @@ async def _start_warm(app):
 
 
 def add_routes(app):
+    if dev_login_enabled():
+        LOGGER.warning("WEB_DEV_LOGIN=1: the test login is on (only for requests made on this computer)")
     if hasattr(app, "on_startup"):                 # (the tests build the routes on a stand-in app)
         app.on_startup.append(_start_warm)
     app.router.add_get("/api/config", config)
