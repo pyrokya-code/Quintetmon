@@ -113,6 +113,7 @@ IVs: 0 Atk
     # (Kalos cap, 650 base stats, Light Ball, Tera Normal) for the fast physical cleaner with priority (Marshadow).
     "ash": {
         "name": "Ash",
+        "trainer": "ash",                             # his sprite in the battle (Showdown's trainer sprites)
         "level": BOSS_LEVEL,
         "coins": 50_000,
         "first_win": {"species": 658, "ability": "Battle Bond", "level": 50, "name": "Greninja (Battle Bond)"},

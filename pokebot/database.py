@@ -56,6 +56,7 @@ POKEDEX_SCHEMA = """
         ability TEXT,
         is_hidden_ability INTEGER DEFAULT 0,
         favorite INTEGER DEFAULT 0,
+        ball TEXT,
         gender TEXT DEFAULT '-',
         held_item TEXT,
         capture_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -176,7 +177,7 @@ OTHER_SCHEMAS = (
 # Columns added after the tables above were first shipped: databases that already exist get them added on startup.
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
-    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0"},
+    "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT"},
     "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0"},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT"},

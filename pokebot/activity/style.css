@@ -573,3 +573,26 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 body.gen5 .spr.foe { bottom: 43%; }
 body.gen5 .spr.me { bottom: 13.5%; }
 body.gen5 .rb-pad img { margin-bottom: -10px; }
+/* a ball with its own picture (Great Ball, Quick Ball...): the item sprite instead of the drawn one */
+.pball.img { background: center / contain no-repeat; border: 0; border-radius: 0; box-shadow: none; image-rendering: pixelated;
+             width: 5.4cqw; height: 5.4cqw; }
+.pball.img::after { display: none; }
+/* sent out: the ball pops open where the Pokemon will stand */
+.pball.pop { animation: ball-pop .6s ease-out forwards; }
+.pball.pop.foe { left: calc(75% - 2.7cqw); bottom: 52%; }
+.pball.pop.me { left: calc(28.7% - 2.7cqw); bottom: 24%; }
+@keyframes ball-pop { 0% { transform: translateY(-6cqw) scale(.6); opacity: 0; } 35% { transform: translateY(0) scale(1); opacity: 1; }
+                      70% { transform: scale(1.15); opacity: 1; filter: brightness(2); } 100% { transform: scale(1.4); opacity: 0; filter: brightness(3); } }
+/* trainer sprites (Showdown's): the profile picture, the picker, friends, and the battle scene */
+.avatar-btn { width: 64px; height: 64px; border-radius: 12px; border: 1px solid var(--line, #2a2f3a); background: rgba(255,255,255,.04);
+              display: grid; place-items: center; padding: 0; cursor: pointer; font-size: 28px; flex: none; }
+.avatar-btn img { width: 64px; height: 64px; image-rendering: pixelated; object-fit: contain; }
+.avatar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.avatar-opt { height: 80px; border-radius: 10px; border: 1px solid var(--line, #2a2f3a); background: rgba(255,255,255,.03); cursor: pointer;
+              display: grid; place-items: center; padding: 0; font-size: 22px; color: inherit; }
+.avatar-opt.on { border-color: #3b82f6; box-shadow: 0 0 0 2px #3b82f6 inset; }
+.avatar-opt img { width: 72px; height: 72px; image-rendering: pixelated; object-fit: contain; }
+.fr-av { width: 28px; height: 28px; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; object-fit: contain; }
+.btrainer { position: absolute; image-rendering: pixelated; pointer-events: none; z-index: 0; opacity: .95; }
+.btrainer.foe { right: 1%; top: 4%; height: 34%; }
+.btrainer.me { left: 0.5%; bottom: 0; height: 40%; transform: scaleX(-1); }

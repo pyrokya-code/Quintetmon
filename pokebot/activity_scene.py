@@ -32,7 +32,7 @@ STATUS = re.compile(r" (?:was|is) (?:burned|paralyzed|poisoned|badly poisoned|fr
 STAT_LINE = re.compile(r"^(?P<who>.+)'s (?P<stat>Atk|Def|SpA|SpD|Spe|Acc|Eva) (?P<deg>sharply |drastically )?"
                        r"(?P<dir>rose|fell)!$")
 # a ball thrown at a wild Pokemon (wild_battle.throw_ball)
-THROW = re.compile(r" threw an? .+!\s*$")
+THROW = re.compile(r" threw an? (?P<ball>.+)!\s*$")
 SHAKES = re.compile(r"^(?:Shake\.\.\. ?)+$")
 INSTANT_FREE = re.compile(r"broke free instantly!")
 CAUGHT = re.compile(r"^Gotcha! .+ was caught!")
@@ -118,6 +118,14 @@ def _tags(p, lang, stages=None):
     return [{"text": tr(text, lang), "color": _hex(color)} for text, color in battle_tags(shown)]
 
 
+def ball_sprite(ball):
+    """A ball's picture (PokeAPI's item sprite), from its slug or name: "Great Ball" -> .../items/great-ball.png."""
+    from pokebot.activity_api import SPRITE_PREFIX, sprite_url
+    from pokebot.api import normalize_name
+    slug = normalize_name(ball or "poke-ball").replace("pokeball", "poke-ball") or "poke-ball"
+    return sprite_url(f"{SPRITE_PREFIX}master/sprites/items/{slug}.png")
+
+
 def _mon(p, own, lang, pvp):
     from pokebot.pvp import plain_text
     from pokebot.activity_api import sprite_url
@@ -145,6 +153,7 @@ def _mon(p, own, lang, pvp):
         "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
         "sprite": sprite_url(sprite), "fainted": p["current_hp"] <= 0, "hidden": bool(p.get("invulnerable")),
         "sub": p.get("substitute", 0) > 0 and p["current_hp"] > 0,              # the Substitute doll stands in
+        "ball": ball_sprite(p.get("ball") or "poke-ball"),                      # the ball it comes out of
         "known": known,                                  # the rival's moves seen so far, with the PP they have left
     }
 
@@ -380,7 +389,8 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
                 "delta": {"me": 0, "foe": 0}}
         hit = ATTACK.search(line)
         if THROW.search(line):
-            step.update(kind="throw", target="foe", actor=None)
+            step.update(kind="throw", target="foe", actor=None,
+                        ball=ball_sprite(THROW.search(line).group("ball")))    # that ball's own picture
         elif SHAKES.match(line.strip()) or INSTANT_FREE.search(line):
             step.update(kind="shake", target="foe", actor=None, shakes=line.count("Shake"))
         elif CRITICAL.match(line):
@@ -578,7 +588,35 @@ def scene_json(msg, viewer_id, lang):
         "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now,
                       fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))}) if turns else None,
         "over": bool(getattr(view, "over", False)),
+        "trainers": _trainers(view, viewer_id, viewer_side),
     }
+
+
+GYM_TRAINERS = {"lt-surge": "ltsurge", "lorelei": "lorelei-gen3", "bruno": "bruno-gen3", "agatha": "agatha-gen3",
+                "lance": "lance-gen3"}                 # (the others: Showdown's name is the gym's key)
+
+
+def _trainers(view, viewer_id, viewer_side):
+    """The trainers' sprites in a battle: the player's (chosen in Profile) and the foe's (a PvP rival's, a gym leader's,
+    a boss's). None where there is none (wild Pokemon)."""
+    try:
+        from pokebot.activity_api import avatar_of, trainer_sprite
+        users = getattr(view, "users", None)
+        foe = None
+        if users:                                     # PvP: the other player's choice
+            from pokebot.pvp import other_side
+            rival = users.get(other_side(viewer_side))
+            foe = avatar_of(rival.id) if rival is not None else None
+        elif getattr(view, "boss_key", None):
+            kind = type(view).__name__
+            if kind == "GymBattleView":
+                foe = trainer_sprite(GYM_TRAINERS.get(view.boss_key, view.boss_key))
+            else:
+                from pokebot.bosses import BOSSES
+                foe = trainer_sprite((BOSSES.get(view.boss_key) or {}).get("trainer"))
+        return {"me": avatar_of(viewer_id), "foe": foe}
+    except Exception:
+        return {"me": None, "foe": None}
 
 
 def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None):

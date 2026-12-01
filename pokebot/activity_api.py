@@ -127,6 +127,60 @@ def user_setting(user_id, key):
     return row["value"] if row else None
 
 
+# ---- trainer sprites (Showdown's): the player picks one in Profile; gym leaders, the Elite Four and bosses have theirs
+TRAINER_SPRITES = ("red", "blue", "ethan", "kris", "lyra", "brendan", "may", "lucas", "dawn", "hilbert", "hilda", "nate", "rosa",
+                   "calem", "serena", "elio", "selene", "victor", "gloria", "ash", "ash-alola", "ash-capbackward", "red-lgpe",
+                   "leaf-gen3", "leaf-masters", "cynthia", "steven", "lance", "n", "lillie", "gladion", "hop", "marnie", "penny",
+                   "giovanni", "brock", "misty", "erika", "sabrina", "blaine", "koga", "ltsurge", "youngster", "lass",
+                   "bugcatcher", "acetrainer", "acetrainerf")
+SHOWDOWN_TRAINERS = "https://play.pokemonshowdown.com/sprites/trainers/"
+TRAINER_NAME = re.compile(r"^[a-z0-9-]{1,40}$")
+
+
+def trainer_sprite(name):
+    return f"/api/trainer/{name}.png" if name and TRAINER_NAME.match(name) else None
+
+
+def avatar_of(user_id):
+    return trainer_sprite(user_setting(user_id, "avatar"))
+
+
+async def trainer_png(request):
+    """GET /api/trainer/{name}.png: a Showdown trainer sprite, through the bot (cached)."""
+    name = request.match_info["name"]
+    if not TRAINER_NAME.match(name):
+        return web.Response(status=404)
+    key = "trainer:" + name
+    data = SPRITE_CACHE.get(key)
+    if data is None:
+        session = await get_session()
+        try:
+            async with session.get(f"{SHOWDOWN_TRAINERS}{name}.png") as r:
+                data = await r.read() if r.status == 200 else b""
+        except Exception:
+            data = b""
+        data = data if len(data) <= SPRITE_MAX_BYTES else b""
+        SPRITE_CACHE[key] = data
+    if not data:
+        return web.Response(status=404)
+    return web.Response(body=data, content_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+
+@need_user
+async def set_avatar(request, user_id):
+    """POST /api/settings/avatar {"name"}: the player's trainer sprite ("" takes it off)."""
+    body = await _body(request)
+    name = body.get("name") if body.get("name") in TRAINER_SPRITES else None
+    with db() as conn:
+        if name:
+            conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'avatar', ?) "
+                         "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, name))
+        else:
+            conn.execute("DELETE FROM user_settings WHERE user_id = ? AND key = 'avatar'", (user_id,))
+    return web.json_response({"avatar": name})
+
+
 @need_user
 async def set_sprites(request, user_id):
     """POST /api/settings/sprites {"style": "default" | "gen5"}: the Activity's sprite style (Showdown's Gen 5 ones)."""
@@ -304,6 +358,7 @@ async def me(request, user_id):
         "daily_next": actions.daily_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
+        "avatar": user_setting(user_id, "avatar"), "avatars": list(TRAINER_SPRITES),
         "alerts": alert_prefs(user_id),
         "dev": user_id in DEV_IDS,
     })
@@ -1252,6 +1307,8 @@ def add_routes(app):
     app.router.add_get("/api/friends", friends_view)
     app.router.add_post("/api/favorite", favorite)
     app.router.add_post("/api/settings/sprites", set_sprites)
+    app.router.add_post("/api/settings/avatar", set_avatar)
+    app.router.add_get("/api/trainer/{name}.png", trainer_png)
     app.router.add_get("/api/teams", teams_view)
     app.router.add_get("/api/fight-status", fight_status)
     app.router.add_post("/api/teams/{what}", teams_act)
