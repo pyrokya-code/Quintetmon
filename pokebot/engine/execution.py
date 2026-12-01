@@ -401,7 +401,17 @@ def use_attack(att, dfn, move, log, field):
     mult = stab = 1.0
     block_note = "It hit the substitute."
     reactions = []          # messages that must appear AFTER the "X used Move for N DMG!" line
-    hits = []               # a multi-hit move: (damage or None, critical, note, where its reactions start) per hit
+    multi = n_hits > 1      # a multi-hit move: each hit is logged as it lands, its effects right after it (the raid
+                            # screen shows the state after every line: stat drops and HP move hit by hit)
+
+    def hit_line(text, crit=False):
+        eff = (" It's super effective!" if mult >= 2 else " It's not very effective..." if 0 < mult < 1 else "") \
+            + (" (STAB)" if stab > 1 else "")
+        log.append(text + (" A critical hit!" if crit else "") + (eff if landed == 1 else "") + f" (hit {landed})")
+
+    def flush():
+        log.extend(reactions)
+        reactions.clear()
 
     for i in range(n_hits):
         if dfn["current_hp"] <= 0 or att["current_hp"] <= 0:
@@ -424,7 +434,6 @@ def use_attack(att, dfn, move, log, field):
         if parental and i == 1 and dmg > 0:
             dmg = max(1, dmg // 4)
 
-        hits.append([None, is_crit, "It hit the substitute.", len(reactions)])
         if dfn["substitute"] > 0 and slug not in SOUND_MOVES and ab(att) != "infiltrator":
             absorbed = min(dmg, dfn["substitute"])
             dfn["substitute"] -= absorbed
@@ -432,15 +441,21 @@ def use_attack(att, dfn, move, log, field):
             landed += 1
             if dfn["substitute"] == 0:
                 reactions.append(f"{foe}'s substitute faded!")
+            if multi:
+                hit_line(f"{who} used {move['name']}! It hit the substitute.")
+                flush()
             continue
 
         d_hab = def_ab(att, dfn)
         if d_hab == "ice-face" and move["class"] == "physical" and not dfn.get("ice_face_broken"):
             dfn["ice_face_broken"] = True
-            block_note = hits[-1][2] = "Its Ice Face took the hit."
+            block_note = "Its Ice Face took the hit."
             reactions.append(f"{foe}'s Ice Face was broken!")
             change_form(dfn, "noice", reactions, f"{foe} changed to Noice Face!")
             landed += 1
+            if multi:
+                hit_line(f"{who} used {move['name']}! {block_note}")
+                flush()
             continue
         if slug in HOLD_BACK_MOVES:                 # False Swipe / Hold Back: always leave it at 1 HP (before Sturdy / Sash)
             dmg = min(dmg, max(0, dfn["current_hp"] - 1))
@@ -462,7 +477,6 @@ def use_attack(att, dfn, move, log, field):
             from pokebot.engine.more_items import focus_band
             dmg = focus_band(dfn, dmg)                       # Focus Band: 10% to hang on at 1 HP
         dmg = min(dmg, dfn["current_hp"])
-        hits[-1][0] = dmg
         hp_before = dfn["current_hp"]
         dfn["current_hp"] -= dmg
         dfn["dmg_taken"]["special" if move["class"] == "special" else "physical"] += dmg
@@ -476,6 +490,8 @@ def use_attack(att, dfn, move, log, field):
         landed += 1
         reached = True
         any_crit = any_crit or is_crit
+        if multi:
+            hit_line(f"{who} used {move['name']} for {dmg} DMG!", is_crit)
         if is_crit and move.get("crit_drop") and dfn["current_hp"] > 0:     # (Twin Magnum: each critical hit lowers a stat)
             change_stages(att, dfn, move["crit_drop"], reactions, field)
         check_contact_abilities(att, dfn, move, reactions, field)
@@ -490,23 +506,19 @@ def use_attack(att, dfn, move, log, field):
         gulp_retaliate(att, dfn, reactions, field)
         if dfn["current_hp"] <= 0 and d_hab == "innards-out" and ab(att) != "magic-guard":
             lose_hp(att, hp_before, reactions, f"{who} was hurt by {foe}'s Innards Out!")
+        if multi:
+            flush()
 
     if landed == 0:
         log.append(f"{who} used {move['name']}... it doesn't affect {foe}!")
         return False
 
-    effect = (" It's super effective!" if mult >= 2 else " It's not very effective..." if 0 < mult < 1 else "") \
-        + (" (STAB)" if stab > 1 else "")
-    if n_hits > 1 and hits:
-        # a multi-hit move: one line per hit (the scene plays each), with what that hit set off right after it
-        for j, (dmg, crit, note, start) in enumerate(hits):
-            end = hits[j + 1][3] if j + 1 < len(hits) else len(reactions)
-            text = f"{who} used {move['name']} for {dmg} DMG!" if dmg is not None else f"{who} used {move['name']}! {note}"
-            text += (" A critical hit!" if crit and dmg is not None else "") + (effect if j == 0 else "") + f" (hit {j + 1})"
-            log.append(text)
-            log.extend(reactions[start:end])
+    if multi:
+        flush()                                           # (a miss on a later hit, Triple Axel)
         log.append(f"Hit {landed} time!" if landed == 1 else f"Hit {landed} times!")
     else:
+        effect = (" It's super effective!" if mult >= 2 else " It's not very effective..." if 0 < mult < 1 else "") \
+            + (" (STAB)" if stab > 1 else "")
         text = f"{who} used {move['name']} for {total} DMG!" if reached else f"{who} used {move['name']}! {block_note}"
         log.append(text + (" A critical hit!" if any_crit else "") + effect)
         log.extend(reactions)

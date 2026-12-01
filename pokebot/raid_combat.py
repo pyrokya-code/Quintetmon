@@ -49,6 +49,34 @@ def hp_line(lines):
     return next((i for i, line in enumerate(lines) if HP_LINE.search(line)), None)
 
 
+class TrackLog(list):
+    """An action's log that remembers how everyone stood after each line that changed something (HP, stat changes,
+    status...): the screen shows a multi-hit move hit by hit, Twin Magnum's drops one at a time."""
+
+    def __init__(self, combat):
+        super().__init__()
+        self.combat, self.steps = combat, []
+        self.last = combat.state_now()
+
+    def _mark(self):
+        now = self.combat.state_now()
+        if now != self.last:
+            self.steps.append([len(self) - 1, now[0], now[1]])
+            self.last = now
+
+    def append(self, line):
+        super().append(line)
+        self._mark()
+
+    def extend(self, lines):
+        for line in lines:
+            self.append(line)
+
+    def __iadd__(self, lines):
+        self.extend(lines)
+        return self
+
+
 CHOICE_TIME = 60
 REVIVE_AFTER = 2          # a fainted teammate misses one action, always: fainted before it moved, it's back, healed,
 FAINT_COST = 1            # next turn; after it moved, it sits out the next turn and is back on the one after (REVIVE_AFTER)
@@ -282,7 +310,7 @@ class RaidCombat:
                 break
             if kind != "boss" and (seat is None or not seat.alive):
                 continue
-            log = []
+            log = TrackLog(self)
             before = boss["current_hp"]
             boss["raid_shield"] = self.group.shield
             if kind == "cheer":
@@ -298,7 +326,8 @@ class RaidCombat:
             self.receive_abilities(log)
             self.note_faints(log)
             self.reorder(queue)
-            events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": seat.key if seat else "boss"})
+            events.append({"lines": list(log), "hp": self.hp_snapshot(), "looks": self.looks(),
+                           "actor": seat.key if seat else "boss", "steps": log.steps})
         self.acted = {s.key for s in self.seats}            # the end of the turn: everyone's action is behind them
         if boss["current_hp"] > 0 and self.team():
             log = []
@@ -716,6 +745,13 @@ class RaidCombat:
                           tags(m), list(m.get("types") or [])]     # (Protean, Libero, Soak, Tera...: the types now)
         return out
 
+    def state_now(self):
+        """(HP, stat-change / status tags) of everyone: what TrackLog compares line by line."""
+        from pokebot.activity_scene import _hex
+        from pokebot.rendering import battle_tags
+        mons = [("boss", self.boss)] + [(s.key, s.mon) for s in self.seats]
+        return (self.hp_snapshot(), {k: [[text, _hex(color)] for text, color in battle_tags(m)] for k, m in mons})
+
     def hp_snapshot(self):
         out = {"boss": [self.boss["current_hp"], self.boss["max_hp"]]}
         for s in self.seats:
@@ -788,7 +824,10 @@ class RaidCombat:
                                                                    v[3] if len(v) > 3 else None]
                                                                for k, v in (e.get("looks") or {}).items()},
                                                      "abilities": self.abilities_shown(e["lines"]),
-                                                     "hp_line": hp_line(e["lines"])}
+                                                     "hp_line": hp_line(e["lines"]),
+                                                     "steps": [[i, hp, {k: [{"text": tr(x, lang), "color": c} for x, c in tg]
+                                                                        for k, tg in tags.items()}]
+                                                               for i, hp, tags in e.get("steps") or []]}
                                                     for e in t["events"]]} for t in turns]}
 
     def abilities_shown(self, lines):

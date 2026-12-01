@@ -152,3 +152,16 @@ print("berries ok")
 from pokebot.api import _with_fixes
 assert _with_fixes("moongeist-beam", {"slug": "moongeist-beam"})["ignores_abilities"]
 print("ITEM TESTS PASSED")
+
+# ---- the raid screen: a multi-hit move's state after every hit (TrackLog), Twin Magnum-like drops one at a time ----
+from pokebot.raid_combat import TrackLog
+a, d, f = pair()
+class Combat:
+    def state_now(self): return ({"a": [a["current_hp"]], "d": [d["current_hp"]]}, {"d": dict(d["stat_stages"])})
+log = TrackLog(Combat())
+twin = mv("twin-hit", 40, min_hits=2, max_hits=2, crit_drop=[{"stat": "spd", "change": -1}])
+random.seed(4); use_attack(a, d, twin, log, f)
+hits = [i for i, l in enumerate(log) if "Twin Hit for" in l]
+assert len(hits) == 2 and [s[0] for s in log.steps][:2] == hits, (list(log), log.steps)   # HP moves on each hit line
+assert log.steps[0][1]["d"][0] > log.steps[1][1]["d"][0]
+print("RAID TRACKLOG OK")

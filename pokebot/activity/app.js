@@ -811,14 +811,29 @@ async function rbPlay(b, g, draw) {
         });
       };
       const banners = ev.abilities || [];
+      const steps = ev.steps || [];                       // how everyone stood after the lines that changed something
       for (const [li, line] of ev.lines.entries()) {
         const ab = banners.find((x) => x[0] === li);
         if (ab) { rbAbility(ab); await rbSleep(500); }            // the banner first, then its effect (as in singles)
         rbLog([line]);
-        if (li === ev.hp_line) moveHp();                // the server marks it (the lines may be in Spanish)
+        const step = steps.find((x) => x[0] === li);
+        if (step) {                                       // a multi-hit move hit by hit, drops one at a time
+          moved = true;
+          Object.entries(step[1]).forEach(([key, [cur, max]]) => {
+            const prev = RB.last && RB.last[key];
+            if (prev && cur < prev[0]) rbFlash(key, "hit");
+            else if (prev && cur > prev[0]) rbFlash(key, "heal");
+            rbSetHp(key, cur, max);
+          });
+          RB.last = step[1];
+          Object.entries(step[2]).forEach(([key, tags]) => {
+            const tg = $(`[data-tags="${key}"]`);
+            if (tg) { const html = rbTags({ tags }); if (tg.innerHTML !== html) tg.innerHTML = html; }
+          });
+        } else if (li === ev.hp_line && !steps.length) moveHp();    // (older turns: the server marks the hit line)
         await rbSleep(RB_LINE);
       }
-      moveHp();
+      if (!steps.length) moveHp(); else Object.entries(ev.hp).forEach(([key, [cur, max]]) => rbSetHp(key, cur, max));
       rbLooks(ev.looks);                                  // sprites, names, stat changes and status as this action left them
       RB.last = ev.hp;
       if (!ev.lines.length) await rbSleep(200);
