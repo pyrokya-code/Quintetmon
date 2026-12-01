@@ -569,3 +569,7 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 .tm-mons { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; } .tm-spr { width: 32px; height: 32px; image-rendering: pixelated; }
 .tm-gone { color: #ff6b6b; font-size: 12px; padding: 0 4px; }
 .tag.cd { background: #374151; color: #e5e7eb; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 8px; font-size: 13px; }
+/* Showdown's Gen 5 sprites: 96x96 pictures with empty space under the feet, so they stand lower to touch the ground */
+body.gen5 .spr.foe { bottom: 43%; }
+body.gen5 .spr.me { bottom: 13.5%; }
+body.gen5 .rb-pad img { margin-bottom: -10px; }
