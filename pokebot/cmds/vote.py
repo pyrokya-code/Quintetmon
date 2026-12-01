@@ -36,23 +36,15 @@ def vote_url():
 
 
 # ---- the training roulette: every vote spins it once; streak days give packs of several spins --------------------------
-# (what to get, weight): a Mint or a Tera Shard is a random one of them
-ROULETTE = (("mint", 40), ("tera-shard", 25), ("silver-bottle-cap", 18), ("ability-capsule", 10),
-            ("gold-bottle-cap", 4), ("ability-patch", 3))
-TOP_PRIZES = ("ability-capsule", "gold-bottle-cap", "ability-patch")      # a pack's guaranteed last spin
+# (what to get, weight): only the epic and legendary training items
+ROULETTE = (("ability-capsule", 60), ("gold-bottle-cap", 22), ("ability-patch", 18))
 STREAK_EPIC_EVERY, STREAK_LEGENDARY_EVERY = 3, 7
 SMALL_PACK, BIG_PACK = 3, 5                     # spins in the 3-day pack and in the 7-day one
 
 
-def spin(rng=random, top=False):
-    """One roulette spin: an item slug. top=True: only Ability Capsule or better."""
-    table = [(k, w) for k, w in ROULETTE if not top or k in TOP_PRIZES]
-    key = rng.choices([k for k, _ in table], weights=[w for _, w in table])[0]
-    if key == "mint":
-        return rng.choice(mint_slugs())
-    if key == "tera-shard":
-        return rng.choice(sorted(s for s, m in ITEMS.items() if m.get("kind") == "tera-shard"))
-    return key
+def spin(rng=random):
+    """One roulette spin: an item slug."""
+    return rng.choices([k for k, _ in ROULETTE], weights=[w for _, w in ROULETTE])[0]
 
 
 def streak_bonus_kind(day):
@@ -72,13 +64,9 @@ def next_bonus_day(day):
 
 
 def roll_streak_pack(day, rng=random):
-    """The streak pack's spins (an empty list on a day without one); the big pack's last spin is a top prize."""
+    """The streak pack's spins (an empty list on a day without one)."""
     kind = streak_bonus_kind(day)
-    if kind == "big":
-        return [spin(rng) for _ in range(BIG_PACK - 1)] + [spin(rng, top=True)]
-    if kind == "small":
-        return [spin(rng) for _ in range(SMALL_PACK)]
-    return []
+    return [spin(rng) for _ in range(BIG_PACK if kind == "big" else SMALL_PACK if kind == "small" else 0)]
 
 
 def utc_day(ts):
@@ -182,16 +170,15 @@ LAST_SPINS = {}
 
 
 def streak_reward_label(day):
-    return (f"a pack of {BIG_PACK} spins, the last one Ability Capsule or better" if streak_bonus_kind(day) == "big"
-            else f"a pack of {SMALL_PACK} spins")
+    return f"a pack of {BIG_PACK if streak_bonus_kind(day) == 'big' else SMALL_PACK} spins"
 
 
 def vote_embed():
     embed = discord.Embed(title="Vote for the bot", color=discord.Color.green(), url=vote_url())
-    embed.description = (f"Vote on top.gg every 12 hours and spin the **training roulette** (Mints, Tera Shards, Bottle "
-                         f"Caps, Ability Capsule, Ability Patch)!\n"
+    embed.description = (f"Vote on top.gg every 12 hours and spin the **training roulette** (Ability Capsule, Gold "
+                         f"Bottle Cap, Ability Patch)!\n"
                          f"Vote every day to build a streak: every {STREAK_EPIC_EVERY} days a pack of {SMALL_PACK} spins, "
-                         f"every {STREAK_LEGENDARY_EVERY} days a pack of {BIG_PACK} with an Ability Capsule or better.\n"
+                         f"every {STREAK_LEGENDARY_EVERY} days a pack of {BIG_PACK}.\n"
                          f"[Vote here]({vote_url()}), then press **Claim reward** (or use `!vote` again).")
     return embed
 
