@@ -98,7 +98,10 @@ DRACO_PLANET = register_move(
 # --- Zuperbia Blessing: Electric Terrain on entry, special moves x1.5 on it, Electric moves hit Ground types.
 #     Only the type chart's immunity is ignored: Volt Absorb / Lightning Rod / Motor Drive still work.
 def _zuper_entry(att, dfn, log, field):
-    set_terrain(field, "electric", log, f"{att['label']}'s Zuperbia's Blessing lit up the battlefield!")
+    # a permanent Electric Terrain: it never runs out and no other terrain (or terrain-clearing move) can replace it
+    set_terrain(field, "electric", log, f"{att['label']}'s Zuperbia's Blessing lit up the battlefield for good!", turns=999)
+    if field.get("terrain") == "electric":
+        field["terrain_locked"] = True
     
 def _zuper_power(att, dfn, move, mtype, field):
     if move.get("class") == "special" and field.get("terrain") == "electric":
@@ -110,10 +113,12 @@ def _zuper_ignore_immunity(att, dfn, move, mtype, field):
 
 define_ability(
     "Zuperbia Blessing",
-    "When it enters battle it sets Electric Terrain. While Electric Terrain is up, its special moves do 1.5x damage. "
+    "When it enters battle it sets a permanent Electric Terrain: it never ends and no other terrain can replace it "
+    "for the rest of the battle. While Electric Terrain is up, its special moves do 1.5x damage. "
     "Its Electric moves also hit Ground types for normal damage (Volt Absorb, Lightning Rod and Motor Drive still "
     "block them).",
-    desc_es="Al entrar en combate activa el Electric Terrain. Mientras dure, sus movimientos especiales hacen 1.5x de "
+    desc_es="Al entrar en combate activa un Electric Terrain permanente: no se termina y ningún otro campo puede "
+            "reemplazarlo por el resto del combate. Con Electric Terrain, sus movimientos especiales hacen 1.5x de "
             "daño. Además, sus movimientos de tipo Electric golpean a los tipo Ground con daño normal (Volt Absorb, "
             "Lightning Rod y Motor Drive los siguen bloqueando).",
     on_entry=_zuper_entry, power_mult=_zuper_power,

@@ -7,7 +7,7 @@ import random
 from pokebot.api import normalize_name, species_label
 from pokebot.engine.stats import apply_stats, get_type_multiplier
 from pokebot.gamedata import (
-    GENDER_FEMALE,
+    WEATHER_NAMES, GENDER_FEMALE,
     GENDER_MALE,
     MEGA_BY_MOVE,
     MEGA_STONES,
@@ -515,7 +515,8 @@ def terastallize(p, log, field=None):
         field = field if field is not None else {}
         if field.get("weather") or field.get("terrain"):          # Teraform Zero: weather and terrain are gone
             field["weather"], field["weather_turns"], field["primal"] = None, 0, None
-            field["terrain"], field["terrain_turns"] = None, 0
+            if not field.get("terrain_locked"):
+                field["terrain"], field["terrain_turns"] = None, 0
             log.append(f"{p['label']}'s Teraform Zero cleared the weather and terrain!")
     mask = ogerpon_mask(p)
     if mask:
@@ -883,6 +884,9 @@ def set_weather(field, w, log, text, turns=5, primal=None, setter=None):
 def set_terrain(field, t, log, text, turns=5, setter=None):
     """A `setter` holding Terrain Extender makes the terrain last 8 turns."""
     if field.get("terrain") == t:
+        return False
+    if field.get("terrain_locked"):                 # a custom ability's permanent terrain (Zuperbia Blessing)
+        log.append(f"The {WEATHER_NAMES.get(field['terrain'], field['terrain'])} can't be replaced!")
         return False
     if setter is not None and it(setter) == "terrain-extender":
         turns = 8

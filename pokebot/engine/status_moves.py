@@ -593,7 +593,7 @@ def z_after_effect(att, dfn, move, log, field):
     after = move.get("z_after")
     if after == "psychic-terrain":
         set_terrain(field, "psychic", log, "The battlefield got weird!")
-    elif after == "end-terrain" and field.get("terrain"):
+    elif after == "end-terrain" and field.get("terrain") and not field.get("terrain_locked"):
         field["terrain"], field["terrain_turns"] = None, 0
         log.append("The terrain was cleared away!")
 

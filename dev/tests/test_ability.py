@@ -30,7 +30,7 @@ api.fetch_json = fake_fetch
 # ---- the info: custom first, PokeAPI otherwise ----
 info = run(api.get_ability_info("Zuperbia Blessing"))
 assert info["custom"] and info["name"] == "Zuperbia Blessing" and "Electric Terrain" in info["desc"]
-assert api.ability_text(info, "es").startswith("Activa el Electric Terrain")
+assert api.ability_text(info, "es").startswith("Al entrar en combate activa un Electric Terrain permanente")
 real = run(api.get_ability_info("static"))
 assert real == {"name": "Static", "desc": "Has a 30% chance of paralyzing attacking Pokemon on contact.",
                 "desc_es": "", "custom": False}, real         # real abilities: English only (Spanish game texts use Spanish names)
@@ -52,7 +52,7 @@ class Ctx:
 cmd = bot.get_command("ability").callback
 ctx = Ctx(); run(cmd(ctx, ability_name="zuperbia blessing"))
 e = ctx.sent[0][1]["embed"]
-assert e.title == "Zuperbia Blessing" and e.description.startswith("Sets Electric Terrain") and e.footer.text == "Custom ability of this bot"
+assert e.title == "Zuperbia Blessing" and e.description.startswith("When it enters battle it sets a permanent Electric Terrain") and e.footer.text == "Custom ability of this bot"
 ctx = Ctx(); run(cmd(ctx, ability_name="Static"))
 assert ctx.sent[0][1]["embed"].description.startswith("Has a 30% chance")
 ctx = Ctx(); run(cmd(ctx, ability_name="made up"))
@@ -61,7 +61,7 @@ set_pref(71, "es", True); use_user(71)
 ctx = Ctx(); run(cmd(ctx, ability_name="static"))
 assert ctx.sent[0][1]["embed"].description.startswith("Has a 30% chance")                   # English for everyone
 ctx = Ctx(); run(cmd(ctx, ability_name="zuperbia blessing"))
-assert ctx.sent[0][1]["embed"].description.startswith("Activa el Electric Terrain")          # custom: its desc_es
+assert ctx.sent[0][1]["embed"].description.startswith("Al entrar en combate activa un Electric Terrain permanente")          # custom: its desc_es
 assert tr("Custom ability of this bot", "es") == "Habilidad personalizada de este bot"
 set_pref(71, "en", True); use_user(71)
 print("command ok")
@@ -81,7 +81,7 @@ async def card(ability):
 
 
 desc = run(card("Zuperbia Blessing"))
-assert "**Ability:** **Zuperbia Blessing**\n*Sets Electric Terrain" in desc, desc
+assert "**Ability:** **Zuperbia Blessing**\n*When it enters battle it sets a permanent Electric Terrain" in desc, desc
 desc = run(card("Static"))
 assert "*Has a 30% chance of paralyzing" in desc, desc
 print("ABILITY TESTS PASSED")

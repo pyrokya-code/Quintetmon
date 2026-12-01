@@ -380,7 +380,7 @@ def field_end_of_turn(field, log):
                     for party in field.get("parties", {}).values():
                         for mon in party:
                             mon["magic_room" if key == "magic_room" else "fairy_locked"] = False
-    if field.get("terrain"):
+    if field.get("terrain") and not field.get("terrain_locked"):      # (a locked terrain never ends)
         field["terrain_turns"] -= 1
         if field["terrain_turns"] <= 0:
             log.append(WEATHER_END.get(field["terrain"], "The terrain faded."))
