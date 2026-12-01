@@ -71,7 +71,7 @@ const TEXT = {
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
-    titleLabel: "Título", titleNone: "Sin título",
+    titleLabel: "Título", titleNone: "Sin título", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
     infoAllGroups: "Todos los objetos", infoAllRarities: "Toda rareza",
     infoGroups: { battle: "Combate", type: "Potenciadores de tipo", berry: "Bayas", field: "Clima y campo", legend: "De legendarios", mega: "Megapiedras", z: "Cristales Z" }, infoSearch: "Buscar nombre o efecto…",
@@ -188,7 +188,7 @@ const TEXT = {
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
-    titleLabel: "Title", titleNone: "No title",
+    titleLabel: "Title", titleNone: "No title", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
     infoAllGroups: "All items", infoAllRarities: "Any rarity",
     infoGroups: { battle: "Battle", type: "Type boosters", berry: "Berries", field: "Weather & field", legend: "Legendary", mega: "Mega Stones", z: "Z-Crystals" }, infoSearch: "Search name or effect…",
@@ -472,7 +472,7 @@ async function renderTeams() {
     if (what === "load") { state.me = await api("/api/me"); showParty(); } else renderTeams();
   };
   el.querySelectorAll("[data-tload]").forEach((b) => (b.onclick = () => post("load", b.dataset.tload)));
-  el.querySelectorAll("[data-tdel]").forEach((b) => (b.onclick = () => { if (confirm(`${t("tmDelAsk")} ${b.dataset.tdel}?`)) post("delete", b.dataset.tdel); }));
+  el.querySelectorAll("[data-tdel]").forEach((b) => (b.onclick = async () => { if (await askConfirm(`${t("tmDelAsk")} ${b.dataset.tdel}?`)) post("delete", b.dataset.tdel); }));
   $("#tm-save").onclick = () => { const n = $("#tm-name").value.trim(); if (n) post("save", n); };
   $("#tm-name").onkeydown = (e) => { if (e.key === "Enter") $("#tm-save").click(); };
 }
@@ -1295,6 +1295,20 @@ function rematchNote(b) {
 }
 
 // ---------------------------------------------------------------------------------------------- pickers
+// Yes / No in the Activity's own sheet: Discord's Activity frame blocks the browser's confirm() (it just says no)
+function askConfirm(text) {
+  return new Promise((resolve) => {
+    openSheet(`<h2 style="margin-top:0">${esc(text)}</h2>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="ask-yes">${t("askYes")}</button>
+      <button class="btn" id="ask-no">${t("askNo")}</button></div>`);
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; closeSheet(); resolve(v); };
+    $("#ask-yes").onclick = () => finish(true);
+    $("#ask-no").onclick = () => finish(false);
+    $("#sheet-card .close").onclick = () => finish(false);
+  });
+}
+
 function openSheet(html) {
   $("#sheet-card").innerHTML = `<button class="close" aria-label="close">×</button>${html}`;
   $("#sheet").classList.remove("hidden");
@@ -2031,7 +2045,7 @@ function renderFriends() {
   el.querySelectorAll("[data-facc]").forEach((b) => (b.onclick = () => friendAct("accept", b.dataset.facc)));
   el.querySelectorAll("[data-fdec]").forEach((b) => (b.onclick = () => friendAct("decline", b.dataset.fdec)));
   el.querySelectorAll("[data-fcan]").forEach((b) => (b.onclick = () => friendAct("cancel", b.dataset.fcan)));
-  el.querySelectorAll("[data-frem]").forEach((b) => (b.onclick = () => { if (confirm(`${t("frRemoveAsk")} ${b.dataset.fname}?`)) friendAct("remove", b.dataset.frem); }));
+  el.querySelectorAll("[data-frem]").forEach((b) => (b.onclick = async () => { if (await askConfirm(`${t("frRemoveAsk")} ${b.dataset.fname}?`)) friendAct("remove", b.dataset.frem); }));
   el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
   el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
   el.querySelectorAll("[data-fgift]").forEach((b) => (b.onclick = () => giftPicker(b.dataset.fgift, b.dataset.fname)));
@@ -2048,11 +2062,11 @@ async function giftPicker(friendId, friendName) {
     <div class="toolbar" style="margin:6px 0"><input id="gift-q" placeholder="${t("frGiftSearch")}" style="flex:1"></div>
     <div class="grid" id="gift-box"></div><div class="muted" style="font-size:12px;margin-top:8px">${t("frGiftNote")}</div>`);
   const bind = () => $("#sheet-card").querySelectorAll("[data-gid]").forEach((b) => (b.onclick = async () => {
-    if (!confirm(`${t("frGiftAsk")} ${b.dataset.gname} → ${friendName}?`)) return;
+    if (!(await askConfirm(`${t("frGiftAsk")} ${b.dataset.gname} → ${friendName}?`))) return;
     const r = await api("/api/friends/gift", { method: "POST", headers: { "Content-Type": "application/json" },
                                                body: JSON.stringify({ id: friendId, pokemon: Number(b.dataset.gid) }) });
     toast(r.messages || []);
-    if (r.friends && !r.failed) closeSheet();
+    if (r.friends && !r.failed) showFriends();
   }));
   const loadBox = async () => {
     const q = $("#gift-q") ? $("#gift-q").value.trim() : "";
