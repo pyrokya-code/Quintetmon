@@ -1,0 +1,42 @@
+"""5-star raid bosses come with competitive sets (data/raid_sets.json): no healing, spread attacks where they keep the
+power, the set's nature and EVs, every IV at 31, no item. A catch keeps the moves; the rest is rolled as usual."""
+import asyncio, json, os
+from fakes import *  # noqa: F401,F403
+from pokebot.database import init_db
+init_db()
+from pokebot import raids as R
+import pokebot.builder as B
+
+def run(c): return asyncio.new_event_loop().run_until_complete(c)
+
+path = os.path.join(os.path.dirname(R.__file__), "data", "raid_sets.json")
+sets = json.load(open(path))["sets"]
+assert len(sets) > 1000
+HEAL = {"recover", "roost", "slack-off", "soft-boiled", "moonlight", "synthesis", "morning-sun", "wish", "rest",
+        "strength-sap", "shore-up", "milk-drink", "giga-drain", "drain-punch", "horn-leech", "leech-seed", "protect",
+        "draining-kiss", "leech-life", "substitute", "belly-drum", "pain-split", "perish-song", "explosion"}
+for dex, s in sets.items():
+    assert 1 <= len(s["moves"]) <= 4 and len(set(s["moves"])) == len(s["moves"]), (dex, s)
+    assert not HEAL & set(s["moves"]), (dex, s["moves"])
+    assert sum(s["evs"].values()) <= 510 and all(0 <= v <= 252 for v in s["evs"].values()), dex
+    assert s["nature"] and s["ability"], dex
+# spread attacks replace single-target ones that keep the power
+assert "heat-wave" in sets["6"]["moves"]                   # Charizard
+assert "rock-slide" in sets["248"]["moves"]                # Tyranitar
+assert "earthquake" in sets["445"]["moves"]                # Garchomp
+print("sets ok")
+
+seen = []
+async def fake_build(key, **kw):
+    seen.append(kw)
+    return {"name": "X", "moves": [], "types": ["Normal"], "max_hp": 100, "current_hp": 100}
+async def fake_forms(p): return None
+B.build_pokemon, B.attach_forms = fake_build, fake_forms
+floor = {"dex": 248, "tier": "rare", "level": 100, "tera": "Rock"}
+boss = run(R.build_floor_boss(floor, 5))
+kw = seen[-1]
+assert kw["moves"] == sets["248"]["moves"] and kw["nature"] == sets["248"]["nature"] and kw["evs"] == sets["248"]["evs"]
+assert kw["ivs"] == {k: 31 for k in R.STAT_KEYS} and "held_item" not in kw and boss["tera_type"] == "Rock"
+run(R.build_floor_boss(floor, 4))
+assert "moves" not in seen[-1]                             # 4 stars and lower: as before
+print("RAID SET TESTS PASSED")

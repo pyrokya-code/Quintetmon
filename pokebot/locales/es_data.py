@@ -468,6 +468,7 @@ TEMPLATES = {
     "{0}'s status was cured!": '¡{0} se curó de su estado!',
     '{0} used {1}... but the shield blocked it!': '{0} usó {1}... ¡pero el escudo lo bloqueó!',
     '{0} put up a Tera shield! Attacks deal much less damage now.': '¡{0} levantó un escudo Tera! Ahora los ataques hacen mucho menos daño.',
+    "The shield cured {0}'s status!": '¡El escudo curó el problema de estado de {0}!',
     "{0}'s shield broke! It is stunned.": '¡El escudo de {0} se rompió! Quedó aturdido.',
     'Looking for a raid group...': 'Buscando un grupo de raid...',
     'You left the queue.': 'Saliste de la cola.',

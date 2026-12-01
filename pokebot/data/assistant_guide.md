@@ -81,7 +81,12 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - A new raid opens regularly (1 to 5 stars), the same for everyone: every 3 hours until point zero, then at 04:00 and
   16:00 Argentina time. It can be started until 10 minutes before the next one. Up to 4 trainers: open a group, invite friends; empty seats are filled by bots.
 - Everyone brings **one** Pokémon, healed before every floor. Each floor is one battle against a Terastallized boss
-  with a lot of HP; higher stars mean more floors and stronger bosses (5 stars can end with a legendary). There's a
+  with a lot of HP; higher stars mean more floors and stronger bosses (5 stars can end with a legendary). 5-star
+  bosses use competitive sets (every IV at 31, a fitting nature and EVs, spread attacks, no healing, no item); a
+  Pokemon caught there keeps the boss's moves (its IVs, nature and ability are rolled as usual).
+- Like in the main games' Tera Raids, OHKO moves, Super Fang-like moves, Endeavor, Perish Song, Destiny Bond and Pain
+  Split don't work on raid bosses; poison, burn, Leech Seed and other percentage damage take a share of the boss's
+  normal HP (not its raid HP), Toxic only poisons it regularly, and its Tera shield cures its status. There's a
   turn limit per floor; fainted teammates come back but cost turns. Bosses can raise a shield.
 - Each cleared floor gives every trainer an item, better the rarer the floor's Pokémon (a legendary floor: epic 75%,
   legendary 25%). After clearing a floor everyone throws a raid ball at that floor's Pokémon (85%; the final boss is
