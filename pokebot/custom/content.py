@@ -50,17 +50,22 @@ from pokebot.engine.core import ab, change_stages, lose_hp, set_terrain, set_wea
 STATIC_LANCE = register_move(
     "Static Lance", "Electric", 120, category="special", accuracy=100, pp=10,
     status_effect="par", effect_chance=30, drain=50,
+    desc="Heals the user by half the damage it deals. 30% chance to paralyze the target.",
+    desc_es="El usuario recupera la mitad del daño que hace. 30 % de probabilidad de paralizar al rival.",
 )
 
 SUCKER_BOLT = register_move(
     "Sucker Bolt", "Electric", 70, category="special", accuracy=100, pp=15,
     priority=3,
+    desc="Almost always moves first (priority +3, like Fake Out).",
+    desc_es="Casi siempre ataca primero (prioridad +3, como Fake Out).",
 )
 
 DRACO_PLANET = register_move(
     "Draco Planet", "Dragon", 120, category="special", accuracy=100, pp=10,
-    stat_changes=[{"stat": "spa", "change": 2}],stat_target="user",stat_chance=100
- 
+    stat_changes=[{"stat": "spa", "change": 2}], stat_target="user", stat_chance=100,
+    desc="Raises the user's Sp. Atk by 2 stages after hitting (the opposite of Draco Meteor).",
+    desc_es="Sube 2 niveles el Sp. Atk del usuario después de golpear (lo contrario de Draco Meteor).",
 )
 
 # A priority move, for reference (not given to anyone, but learnable at level 1 by Pikachu):
@@ -105,11 +110,12 @@ def _zuper_ignore_immunity(att, dfn, move, mtype, field):
 
 define_ability(
     "Zuperbia Blessing",
-    "Sets Electric Terrain on entry. Special moves are 1.5x stronger on Electric Terrain. Electric moves can hit Ground "
-    "types (Ground counts as neutral); abilities like Volt Absorb still block them.",
-    desc_es="Activa el Electric Terrain al entrar. Los movimientos especiales hacen 1.5x de daño con Electric Terrain. "
-            "Los movimientos de tipo Electric pueden golpear a los tipo Ground (cuenta como daño neutro); habilidades "
-            "como Volt Absorb los siguen bloqueando.",
+    "When it enters battle it sets Electric Terrain. While Electric Terrain is up, its special moves do 1.5x damage. "
+    "Its Electric moves also hit Ground types for normal damage (Volt Absorb, Lightning Rod and Motor Drive still "
+    "block them).",
+    desc_es="Al entrar en combate activa el Electric Terrain. Mientras dure, sus movimientos especiales hacen 1.5x de "
+            "daño. Además, sus movimientos de tipo Electric golpean a los tipo Ground con daño normal (Volt Absorb, "
+            "Lightning Rod y Motor Drive los siguen bloqueando).",
     on_entry=_zuper_entry, power_mult=_zuper_power,
     ignore_immunity=_zuper_ignore_immunity,
 )
@@ -165,20 +171,24 @@ def _royal_entry(att, dfn, log, field):
 
 define_ability(
     "Born to Rule",
-    "Mold Breaker, Queenly Majesty and Good as Gold in one: it ignores the foe's abilities, the foe's priority moves and "
-    "status moves don't work on it. Every hit it lands is a critical hit, and its critical hits do x2.25 (like Sniper). "
-    "On entry it summons Royal Winds: like Delta Stream, but Water-type weaknesses are neutralised; they last while it "
-    "is on the field.",
-    desc_es="Mold Breaker, Queenly Majesty y Good as Gold juntas: ignora las habilidades del rival, y los movimientos con "
-            "prioridad y de estado del rival no le afectan. Cada golpe que da es crítico, y sus críticos hacen x2.25 (como "
-            "Sniper). Al entrar invoca Royal Winds: como Delta Stream, pero neutraliza las debilidades del tipo Water; "
-            "duran mientras esté en el campo.",
+    "Every hit it lands is a critical hit, and its critical hits do 2.25x damage instead of 1.5x. "
+    "It ignores the foe's abilities when it attacks (like Mold Breaker). "
+    "Foes' priority moves (Quick Attack, Sucker Punch...) and status moves (Toxic, Thunder Wave...) fail against it. "
+    "When it enters battle it summons Royal Winds: moves that are super effective on Water types do normal damage "
+    "instead. The winds last while it stays in battle.",
+    desc_es="Cada golpe que da es crítico, y sus críticos hacen 2.25x de daño en vez de 1.5x. "
+            "Ignora las habilidades del rival al atacar (como Mold Breaker). "
+            "Los movimientos con prioridad del rival (Quick Attack, Sucker Punch...) y los de estado (Toxic, Thunder "
+            "Wave...) fallan contra él. Al entrar en combate invoca Royal Winds: los movimientos supereficaces contra el "
+            "tipo Water hacen daño normal. Los vientos duran mientras siga en combate.",
     on_entry=_royal_entry,
 )
 
 TWIN_MAGNUM = register_move(
     "Twin Magnum", "Water", 100, category="special", accuracy=100, pp=8, min_hits=2, max_hits=2, makes_contact=False,
     crit_drop=[{"stat": "spd", "change": -2}],      # each critical hit: the target's Sp. Def -2
+    desc="Hits twice. Every critical hit lowers the target's Sp. Def by 2 stages.",
+    desc_es="Golpea dos veces. Cada golpe crítico baja 2 niveles el Sp. Def del rival.",
 )
 
 ROYAL_PIPLUP = register_pokemon(

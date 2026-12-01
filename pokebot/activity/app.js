@@ -61,6 +61,15 @@ const TEXT = {
     dexCaught: "Ya lo atrapaste", dexNew: "Todavía no lo atrapaste", dexAllRegions: "Todas las regiones", dexAllTypes: "Todos los tipos",
     dexAll: "Todos", dexOnlyCaught: "Atrapados", dexOnlySeen: "Vistos (sin atrapar)", dexMissing: "Sin atrapar", dexUnseen: "Nunca vistos",
     dexAnyKind: "Cualquier clase", dexLegends: "Legendarios y singulares", dexNoLegends: "Sin legendarios", dexBack: "Volver a la Pokédex",
+    info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
+    infoAllGroups: "Todos los objetos", infoAllRarities: "Toda rareza",
+    infoGroups: { battle: "Combate", type: "Potenciadores de tipo", berry: "Bayas", field: "Clima y campo", legend: "De legendarios", mega: "Megapiedras", z: "Cristales Z" }, infoSearch: "Buscar nombre o efecto…",
+    infoAllTypes: "Todos los tipos", infoAllCats: "Todas las clases", infoAnyFlag: "Cualquier rasgo", infoAllOrigins: "Oficiales y custom",
+    infoCustom: "Solo custom", infoOfficial: "Solo oficiales", infoSort: "Ordenar", infoName: "Nombre", infoPower: "Potencia",
+    infoAcc: "Precisión", infoPP: "PP", infoPrio: "Prioridad", infoShown: "Mostrando", infoMore: "Ver más",
+    infoNoZ: "Sin movimientos Z", infoNoPast: "Sin retirados", infoPastTag: "retirado", infoZTag: "Z", infoCustomTag: "custom",
+    infoFlags: { contact: "Contacto", sound: "Sonido", punch: "Puño", bite: "Mordida", slicing: "Corte", bullet: "Bala", pulse: "Pulso",
+                 wind: "Viento", powder: "Polvo", dance: "Danza", heal: "Curación" },
     dexUnseenInfo: "Todavía no lo viste.", dexSeenInfo: "Lo viste, pero no lo atrapaste: atrapalo para ver sus datos.",
     dexCaughtN: "Atrapados", dexSeenN: "Vistos", dexShown: "mostrando", dexSort: "Orden", dexSortNum: "Número", dexSortName: "Nombre",
     baseStats: "Estadísticas base", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
@@ -152,6 +161,15 @@ const TEXT = {
     dexCaught: "Already caught", dexNew: "Not caught yet", dexAllRegions: "All regions", dexAllTypes: "All types",
     dexAll: "All", dexOnlyCaught: "Caught", dexOnlySeen: "Seen (not caught)", dexMissing: "Not caught", dexUnseen: "Never seen",
     dexAnyKind: "Any kind", dexLegends: "Legendary & Mythical", dexNoLegends: "No legendaries", dexBack: "Back to the Pokédex",
+    info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
+    infoAllGroups: "All items", infoAllRarities: "Any rarity",
+    infoGroups: { battle: "Battle", type: "Type boosters", berry: "Berries", field: "Weather & field", legend: "Legendary", mega: "Mega Stones", z: "Z-Crystals" }, infoSearch: "Search name or effect…",
+    infoAllTypes: "All types", infoAllCats: "All categories", infoAnyFlag: "Any trait", infoAllOrigins: "Official & custom",
+    infoCustom: "Custom only", infoOfficial: "Official only", infoSort: "Sort", infoName: "Name", infoPower: "Power",
+    infoAcc: "Accuracy", infoPP: "PP", infoPrio: "Priority", infoShown: "Showing", infoMore: "Show more",
+    infoNoZ: "No Z-Moves", infoNoPast: "No removed moves", infoPastTag: "removed", infoZTag: "Z", infoCustomTag: "custom",
+    infoFlags: { contact: "Contact", sound: "Sound", punch: "Punch", bite: "Bite", slicing: "Slicing", bullet: "Bullet", pulse: "Pulse",
+                 wind: "Wind", powder: "Powder", dance: "Dance", heal: "Healing" },
     dexUnseenInfo: "You haven't seen it yet.", dexSeenInfo: "Seen but not caught: catch it to see its data.",
     dexCaughtN: "Caught", dexSeenN: "Seen", dexShown: "showing", dexSort: "Sort", dexSortNum: "Number", dexSortName: "Name",
     baseStats: "Base stats", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
@@ -1619,6 +1637,74 @@ async function showDexDetail(query) {
   if (query) run();
 }
 
+// ---------------------------------------------------------------------------------------------- info: moves & abilities
+// Every move and ability (Showdown's data + the bot's custom ones), searchable by name or effect, with filters.
+async function showInfo() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const d = state.infoData || (state.infoData = await api("/api/info"));
+  const f = state.infoFilter || (state.infoFilter = { kind: "moves", q: "", group: "", rarity: "", type: "", cat: "", flag: "", origin: "", sort: "name", noZ: true, noPast: false, limit: 120 });
+  const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
+  const types = [...new Set(d.moves.map((m) => m.type))].sort();
+  const flagNames = t("infoFlags");
+  const moves = f.kind === "moves", items = f.kind === "items";
+  const groupNames = t("infoGroups"), rarities = ["common", "uncommon", "rare", "epic", "legendary"];
+  $("#view").innerHTML = `
+    <div class="row info-kinds">${[["moves", "infoMoves", d.moves.length], ["abilities", "infoAbilities", d.abilities.length], ["items", "infoItems", d.items.length]].map(([k, l, n]) =>
+      `<button class="pill ${f.kind === k ? "on" : ""}" data-kind="${k}">${t(l)} <span class="dim">${n}</span></button>`).join("")}
+      <span class="dim" id="info-shown" style="margin-left:auto"></span></div>
+    <div class="row dex-filters">
+      <input id="info-q" class="search" placeholder="${t("infoSearch")}" value="${esc(f.q)}" style="flex:1;min-width:160px">
+      ${moves ? `<select id="info-type">${opt("", t("infoAllTypes"), f.type)}${types.map((ty) => opt(ty, ty, f.type)).join("")}</select>
+      <select id="info-cat">${opt("", t("infoAllCats"), f.cat)}${["physical", "special", "status"].map((c) => opt(c, t(c), f.cat)).join("")}</select>
+      <select id="info-flag">${opt("", t("infoAnyFlag"), f.flag)}${Object.keys(flagNames).map((k) => opt(k, flagNames[k], f.flag)).join("")}</select>` : ""}
+      ${items ? `<select id="info-group">${opt("", t("infoAllGroups"), f.group)}${Object.keys(groupNames).map((k) => opt(k, groupNames[k], f.group)).join("")}</select>
+      <select id="info-rarity">${opt("", t("infoAllRarities"), f.rarity)}${rarities.map((r) => { const it = d.items.find((x) => x.rarity === r); return it ? opt(r, it.rarity_name, f.rarity) : ""; }).join("")}</select>` : `<select id="info-origin">${[["", "infoAllOrigins"], ["custom", "infoCustom"], ["official", "infoOfficial"]].map(([v, k]) => opt(v, t(k), f.origin)).join("")}</select>`}
+      ${moves ? `<select id="info-sort">${[["name", "infoName"], ["power", "infoPower"], ["acc", "infoAcc"], ["pp", "infoPP"], ["prio", "infoPrio"]].map(([v, k]) => opt(v, `${t("infoSort")}: ${t(k)}`, f.sort)).join("")}</select>
+      <label class="row" style="gap:4px"><input type="checkbox" id="info-noz" ${f.noZ ? "checked" : ""}>${t("infoNoZ")}</label>` : ""}
+      ${items ? "" : `<label class="row" style="gap:4px"><input type="checkbox" id="info-nopast" ${f.noPast ? "checked" : ""}>${t("infoNoPast")}</label>`}
+    </div><div id="info-list" class="info-list"></div>`;
+  const tag = (x) => `${x.custom ? `<span class="info-tag custom">${t("infoCustomTag")}</span>` : ""}${x.z ? `<span class="info-tag">${t("infoZTag")}</span>` : ""}${x.past ? `<span class="info-tag dim">${t("infoPastTag")}</span>` : ""}`;
+  const draw = () => {
+    const q = f.q.trim().toLowerCase();
+    let list = (moves ? d.moves : items ? d.items : d.abilities).filter((x) => {
+      if (q && !x.name.toLowerCase().includes(q) && !(x.desc || "").toLowerCase().includes(q)) return false;
+      if (f.origin === "custom" && !x.custom) return false;
+      if (f.origin === "official" && x.custom) return false;
+      if (f.noPast && x.past) return false;
+      if (items) return (!f.group || x.group === f.group) && (!f.rarity || x.rarity === f.rarity);
+      if (!moves) return true;
+      if (f.noZ && x.z) return false;
+      if (f.type && x.type !== f.type) return false;
+      if (f.cat && x.cat !== f.cat) return false;
+      if (f.flag && !(x.flags || []).includes(f.flag)) return false;
+      return true;
+    });
+    const by = { power: (x) => -x.power, acc: (x) => -(x.acc == null ? 101 : x.acc), pp: (x) => -(x.pp || 0), prio: (x) => -x.prio }[f.sort];
+    list = [...list].sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0) || (moves && by ? by(a) - by(b) : 0) || a.name.localeCompare(b.name));
+    $("#info-shown").textContent = `${t("infoShown")} ${Math.min(list.length, f.limit)}/${list.length}`;
+    $("#info-list").innerHTML = list.slice(0, f.limit).map((x) => items ? `
+      <div class="card info-row"><div class="row" style="gap:6px;flex-wrap:wrap">${x.icon ? `<img class="info-icon" src="${esc(x.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        <b>${esc(x.name)}</b><span class="info-tag dim">${esc(groupNames[x.group] || x.group)}</span>
+        ${x.rarity ? `<span class="info-tag rar-${x.rarity}">${esc(x.rarity_name)}</span>` : ""}</div>
+        <div class="muted info-desc">${esc(x.desc || "—")}</div></div>` : moves ? `
+      <div class="card info-row${x.custom ? " is-custom" : ""}"><div class="row" style="gap:6px;flex-wrap:wrap">
+        <b>${esc(x.name)}</b>${chip(x.type)}<span class="info-cat ${x.cat}">${t(x.cat)}</span>${tag(x)}
+        <span class="dim info-nums">${x.power ? `${t("infoPower")} ${x.power}` : ""}${x.power ? " · " : ""}${t("infoAcc")} ${x.acc == null ? "—" : `${x.acc}%`} · PP ${x.pp ?? "—"}${x.prio ? ` · ${t("infoPrio")} ${x.prio > 0 ? "+" : ""}${x.prio}` : ""}</span></div>
+        <div class="muted info-desc">${esc(x.desc || "—")}</div>
+        ${(x.flags || []).length ? `<div class="row info-flags">${x.flags.map((k) => `<span class="info-tag dim">${esc(flagNames[k] || k)}</span>`).join("")}</div>` : ""}</div>` : `
+      <div class="card info-row${x.custom ? " is-custom" : ""}"><div class="row" style="gap:6px"><b>${esc(x.name)}</b>${tag(x)}</div>
+        <div class="muted info-desc">${esc(x.desc || "—")}</div></div>`).join("")
+      + (list.length > f.limit ? `<button class="btn" id="info-more" style="width:100%">${t("infoMore")} (${list.length - f.limit})</button>` : "");
+    const more = $("#info-more");
+    if (more) more.onclick = () => { f.limit += 200; draw(); };
+  };
+  $("#view").querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => { f.kind = b.dataset.kind; f.limit = 120; showInfo(); }));
+  $("#info-q").oninput = (e) => { f.q = e.target.value; f.limit = 120; draw(); };
+  for (const k of ["type", "cat", "flag", "origin", "sort", "group", "rarity"]) { const el = $(`#info-${k}`); if (el) el.onchange = (e) => { f[k] = e.target.value; f.limit = 120; draw(); }; }
+  for (const [id, k] of [["noz", "noZ"], ["nopast", "noPast"]]) { const el = $(`#info-${id}`); if (el) el.onchange = (e) => { f[k] = e.target.checked; draw(); }; }
+  draw();
+}
+
 // ---------------------------------------------------------------------------------------------- versus (phase 5)
 const playSignature = (st) => st.main ? JSON.stringify([st.main.id, st.main.version, st.main.components.map((c) => [c.id, c.disabled]),
   st.panel && [st.panel.id, st.panel.version], st.next, st.in_battle]) : null;
@@ -2547,11 +2633,11 @@ async function showDev() {
 
 // ---------------------------------------------------------------------------------------------- shell
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
-                dex: showDex, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
+                dex: showDex, info: showInfo, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the tab bar: "Player" holds everything of the trainer's own (a second row: Profile · Party · Box · Bag · Training ·
 // Badges); then the things to do
-const TAB_ORDER = ["player", "fight", "raid", "missions", "shop", "versus", "friends", "dex", "dev"];
+const TAB_ORDER = ["player", "fight", "raid", "missions", "shop", "versus", "friends", "dex", "info", "dev"];
 const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
 

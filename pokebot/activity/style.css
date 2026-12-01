@@ -599,3 +599,20 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .btrainer { position: absolute; image-rendering: pixelated; pointer-events: none; z-index: 0; opacity: .95; }
 .btrainer.foe { right: 1%; top: 4%; height: 34%; }
 .btrainer.me { left: 0.5%; bottom: 0; height: 40%; transform: scaleX(-1); }
+
+/* ---- Info tab: moves & abilities */
+.info-kinds { margin-bottom: 8px; gap: 6px; }
+.info-list { display: flex; flex-direction: column; gap: 6px; }
+.info-row { padding: 8px 10px; }
+.info-row.is-custom { border-left: 3px solid #c9a227; }
+.info-desc { margin-top: 4px; font-size: 13px; line-height: 1.35; }
+.info-nums { margin-left: auto; font-size: 12px; }
+.info-cat { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.08); }
+.info-cat.physical { background: #c92112; color: #fff; } .info-cat.special { background: #4f5870; color: #fff; }
+.info-cat.status { background: #8c888c; color: #fff; }
+.info-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.1); }
+.info-tag.custom { background: #c9a227; color: #111; font-weight: 700; }
+.info-flags { margin-top: 4px; gap: 4px; flex-wrap: wrap; }
+.info-icon { width: 24px; height: 24px; image-rendering: pixelated; }
+.info-tag.rar-uncommon { background: #2e7d32; color: #fff; } .info-tag.rar-rare { background: #1565c0; color: #fff; }
+.info-tag.rar-epic { background: #7b1fa2; color: #fff; } .info-tag.rar-legendary { background: #c9a227; color: #111; }

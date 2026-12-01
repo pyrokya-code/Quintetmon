@@ -1226,6 +1226,85 @@ async def ability(request, user_id):
                               "text": ability_text(info, lang) or tr("No description yet.", lang)})
 
 
+_DEXINFO = None
+STAT_WORDS = {"atk": "Attack", "def": "Defense", "spa": "Sp. Atk", "spd": "Sp. Def", "spe": "Speed", "acc": "accuracy",
+              "eva": "evasion"}
+STATUS_WORDS = {"par": "paralyze", "brn": "burn", "psn": "poison", "tox": "badly poison", "slp": "put to sleep",
+                "frz": "freeze", "conf": "confuse"}
+
+
+def _auto_move_desc(m):
+    """A plain description of a custom move that has none, from its options."""
+    out = []
+    if m.get("min_hits", 1) > 1 or m.get("max_hits", 1) > 1:
+        lo, hi = m.get("min_hits", 1), m.get("max_hits", 1)
+        out.append(f"Hits {lo} times." if lo == hi else f"Hits {lo} to {hi} times.")
+    if m.get("priority"):
+        out.append(f"Priority {m['priority']:+d}.")
+    if (m.get("drain") or 0) > 0:
+        out.append(f"Heals the user by {m['drain']}% of the damage dealt.")
+    elif (m.get("drain") or 0) < 0:
+        out.append(f"The user takes {-m['drain']}% of the damage dealt as recoil.")
+    if m.get("status_effect"):
+        out.append(f"{m.get('effect_chance') or 100}% chance to {STATUS_WORDS.get(m['status_effect'], m['status_effect'])} the target.")
+    for c in m.get("stat_changes") or []:
+        who = "the user's" if m.get("stat_target") == "user" else "the target's"
+        verb = "Raises" if c["change"] > 0 else "Lowers"
+        chance = m.get("stat_chance") or 100
+        out.append(f"{'' if chance >= 100 else f'{chance}% chance: '}{verb} {who} {STAT_WORDS.get(c['stat'], c['stat'])} "
+                   f"by {abs(c['change'])}.")
+    if m.get("flinch_chance"):
+        out.append(f"{m['flinch_chance']}% chance to make the target flinch.")
+    if m.get("crit_rate"):
+        out.append("Always a critical hit." if m["crit_rate"] >= 3 else "High critical-hit ratio.")
+    return " ".join(out) or "No additional effect."
+
+
+def dexinfo():
+    """The Info tab's lists: every move and ability (Showdown's data, data/dexinfo.json) and the custom ones."""
+    global _DEXINFO
+    if _DEXINFO is None:
+        import json as _json
+        from pathlib import Path
+        _DEXINFO = _json.loads((Path(__file__).parent / "data" / "dexinfo.json").read_text(encoding="utf-8"))
+    return _DEXINFO
+
+
+@need_user
+async def info_lists(request, user_id):
+    """Moves and abilities for the Info tab, the custom ones first-class (their own descriptions, in Spanish too)."""
+    from pokebot.api import MOVE_CACHE
+    from pokebot.custom.registry import ABILITIES, CUSTOM_MOVES
+    lang = lang_of(user_id)
+    d = dexinfo()
+    flag_keys = {"is_punching": "punch", "is_biting": "bite", "is_slicing": "slicing", "is_bullet": "bullet",
+                 "is_pulse": "pulse", "is_sound": "sound", "makes_contact": "contact"}
+    moves = []
+    for slug, meta in CUSTOM_MOVES.items():
+        m = MOVE_CACHE.get(slug) or {}
+        text = (meta.get("desc_es") if lang == "es" else "") or meta.get("desc") or _auto_move_desc(m)
+        moves.append({"id": slug, "name": meta["name"], "type": m.get("type", "Normal"), "cat": m.get("class", "physical"),
+                      "power": m.get("power") or 0, "acc": m.get("accuracy"), "pp": m.get("pp"),
+                      "prio": m.get("priority") or 0, "desc": text, "custom": True,
+                      "flags": [f for k, f in flag_keys.items() if m.get(k)], "z": False, "past": False})
+    customs = {m["name"].lower() for m in moves}
+    moves += [m for m in d["moves"] if m["name"].lower() not in customs]
+    abilities = [{"id": slug, "name": a["name"], "desc": ((a.get("desc_es") if lang == "es" else "") or a.get("desc")
+                  or tr("No description yet.", lang)), "custom": True, "past": False} for slug, a in ABILITIES.items()]
+    named = {a["name"].lower() for a in abilities}
+    abilities += [a for a in d["abilities"] if a["name"].lower() not in named]
+    items = []                                   # the held (battle) items of this game, with our own texts
+    for slug, meta in ITEMS.items():
+        if meta["category"] not in ("held", "mega", "z"):
+            continue
+        j = item_json(slug, lang)
+        group = "berry" if slug.endswith("-berry") else meta["category"] if meta["category"] != "held" \
+            else bag_group(slug, meta)
+        items.append({"id": slug, "name": j["name"], "desc": j["desc"], "icon": j["icon"], "group": group,
+                      "rarity": j["rarity"], "rarity_name": j["rarity_name"], "custom": bool(meta.get("custom"))})
+    return web.json_response({"moves": moves, "abilities": abilities, "items": items})
+
+
 @need_user
 async def ranking(request, user_id):
     """!rank and !leaderboard: this season's top 10 and the player's own place."""
@@ -1402,6 +1481,7 @@ def add_routes(app):
     app.router.add_get("/api/dex", dex)
     app.router.add_get("/api/dex/all", dex_all)
     app.router.add_get("/api/ability", ability)
+    app.router.add_get("/api/info", info_lists)
     app.router.add_get("/api/ranking", ranking)
     app.router.add_get("/api/play/state", play_state)
     app.router.add_post("/api/play/start", play_start)

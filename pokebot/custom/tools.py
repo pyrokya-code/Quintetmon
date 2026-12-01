@@ -8,7 +8,7 @@ import json
 from pokebot import api, gamedata, items
 from pokebot.builder import build_pokemon
 from pokebot.custom.registry import (  # noqa: F401  (define_ability is re-exported for content.py)
-    CUSTOM_POKEMON, MEGA_LABELS, POKEMON_PATCHES, define_ability, slugify,
+    CUSTOM_MOVES, CUSTOM_POKEMON, MEGA_LABELS, POKEMON_PATCHES, define_ability, slugify,
 )
 from pokebot.database import db
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES
@@ -17,20 +17,24 @@ from pokebot.ownership import allocate_id, first_free_box_slot, first_free_slot
 
 
 # ---- moves -------------------------------------------------------------------------------------------------
-def register_move(name, type, power=0, *, category="physical", accuracy=100, pp=10, learn=None, slug=None, **effects):
+def register_move(name, type, power=0, *, category="physical", accuracy=100, pp=10, learn=None, slug=None, desc="",
+                  desc_es="", **effects):
     """Creates a move. `category` is physical / special / status. Anything the engine already understands can be passed
     as `effects` (they are the keys of movedata._MOVE_DEFAULTS): priority, drain, crit_rate, flinch_chance, min_hits,
     max_hits, recoil_max, status_effect + effect_chance, stat_changes + stat_target + stat_chance, makes_contact,
     pivot, is_punching ... and for STATUS moves effect + arg (see custom/content.py for every kind).
 
     `learn` makes the move learnable: {"ampharos": 1} (level-up at 1) or {"ampharos": 0} (machine/tutor style, shown in
-    !moves but not auto-learned). Returns the move slug."""
+    !moves but not auto-learned). `desc` / `desc_es`: what the move does, in plain words, for the Info tab (left out, the
+    bot writes one from the options). Returns the move slug."""
     slug = slug or slugify(name)
     unknown = set(effects) - set(_MOVE_DEFAULTS)
     if unknown:
         raise ValueError(f"register_move({name!r}): unknown option(s) {sorted(unknown)}")
     if category not in ("physical", "special", "status"):
         raise ValueError("category must be physical, special or status")
+    if category != "physical":
+        effects.setdefault("makes_contact", False)      # like the games: special and status moves don't make contact
     if category == "status":
         if not effects.get("effect"):
             raise ValueError(f"Status move {name!r} needs effect=... (e.g. effect='heal', arg=0.5)")
@@ -40,6 +44,7 @@ def register_move(name, type, power=0, *, category="physical", accuracy=100, pp=
         raise ValueError(f"Damaging move {name!r} needs a power")
     move = make_move(slug=slug, name=name, type=type.capitalize(), power=power, accuracy=accuracy, pp=pp,
                      **{"class": category}, **effects)
+    CUSTOM_MOVES[slug] = {"name": name, "desc": desc, "desc_es": desc_es}
     api.MOVE_CACHE[slug] = move                     # same trick the bot uses for Celebrate: get_move() finds it here first
     for species, level in (learn or {}).items():
         entry = POKEMON_PATCHES.setdefault(slugify(species), {})
