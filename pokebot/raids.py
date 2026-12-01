@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import random
 import time
 
@@ -239,7 +240,7 @@ class Group:
         from pokebot.builder import OWNED_COLS, build_pokemon, pokemon_from_row
         from pokebot.raid_combat import RaidCombat, Seat
         floor = self.floor_info
-        boss = await build_floor_boss(floor)
+        boss = await build_floor_boss(floor, self.raid["stars"])
         if boss is None:
             raise RaidError("Couldn't build the raid Pokemon. Try again in a moment.")
         seats = []
@@ -552,10 +553,35 @@ async def spawn_raid(stars=None, now=None):
     return raid
 
 
-async def build_floor_boss(floor):
-    """The floor's Pokemon for one trainer's battle (Terastallized; its HP is replaced by the shared pool)."""
+SET_STARS = 5                    # raids with this many stars use competitive sets (data/raid_sets.json)
+_SETS = {}
+
+
+def raid_set(dex):
+    """The competitive set of a species for 5-star raid bosses: {"moves", "ability", "nature", "evs"} or None.
+    Built by dev/tools/build_raid_sets.py from Smogon's sets: no healing, spread attacks where they keep the power."""
+    if not _SETS:
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "data", "raid_sets.json"), encoding="utf-8") as f:
+                _SETS.update(json.load(f)["sets"])
+        except (OSError, ValueError, KeyError):
+            LOGGER.warning("raid_sets.json missing: 5-star raid bosses use their default moves")
+            _SETS["-"] = None
+    return _SETS.get(str(dex))
+
+
+async def build_floor_boss(floor, stars=None):
+    """The floor's Pokemon for one trainer's battle (Terastallized; its HP is replaced by the shared pool). In a 5-star
+    raid it comes with its competitive set: its moves, ability, nature and EVs, every IV at 31 and no item."""
     from pokebot.builder import attach_forms, build_pokemon
-    boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True)   # no Final Gambit / Memento...
+    s = raid_set(floor["dex"]) if stars == SET_STARS else None
+    boss = None
+    if s:
+        boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True, moves=s["moves"],
+                                   ability=s.get("ability"), nature=s.get("nature"), evs=s.get("evs"),
+                                   ivs={k: 31 for k in STAT_KEYS})
+    if boss is None:
+        boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True)   # no Final Gambit / Memento...
     if boss:
         await attach_forms(boss)
         boss["tera_type"] = floor["tera"]
@@ -589,7 +615,14 @@ async def throw(user_id, now=None, rng=random):
         if g.final:                               # the final boss: PERFECT_IVS[stars] IVs at 31
             perfect = set(rng.sample(STAT_KEYS, PERFECT_IVS[g.raid["stars"]]))
             ivs = {k: 31 if k in perfect else rng.randint(0, 31) for k in STAT_KEYS}
-        poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs)
+        s = raid_set(floor["dex"]) if g.raid["stars"] == SET_STARS else None
+        try:                                      # a 5-star catch keeps the boss's moves (the rest is its own roll)
+            poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs,
+                                            moves=s["moves"] if s else None)
+        except ValueError:
+            if not s:
+                raise
+            poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs)
         if ability:
             with db() as conn:
                 conn.execute("UPDATE pokedex SET is_hidden_ability = 1 WHERE user_id = ? AND id = "

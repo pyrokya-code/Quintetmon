@@ -517,6 +517,9 @@ class RaidCombat:
             g.shield_hp = int(boss["max_hp"] * R.SHIELD_HP)
             boss["raid_shield"] = True
             log.append(f"{boss['label']} put up a Tera shield! Attacks deal much less damage now.")
+            if boss.get("status"):                       # as in Tera Raids: the shield cures its status
+                boss["status"] = None
+                log.append(f"The shield cured {boss['label']}'s status!")
         while boss["current_hp"] > 0 and stars >= R.EXTRA_STARS and g.actions_done < len(R.BOSS_ACTIONS) \
                 and boss["current_hp"] <= boss["max_hp"] * R.BOSS_ACTIONS[g.actions_done]:
             g.actions_done += 1
