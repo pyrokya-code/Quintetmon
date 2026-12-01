@@ -451,7 +451,7 @@ async def me(request, user_id):
         "counts": {"party": party, "box": box, "species": species},
         "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
-        "daily_next": actions.daily_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
+        "daily_next": actions.daily_status(user_id), "daily_streak": actions.daily_streak_status(user_id), "vote": actions.vote_status(user_id), "busy": actions.busy(user_id),
         "needs_starter": party + box == 0, "exp_share": exp_share_enabled(user_id),
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": user_setting(user_id, "sprites") or "default",
         "avatar": user_setting(user_id, "avatar"),
@@ -950,8 +950,10 @@ async def action(request, user_id):
         spins = actions.take_daily_spin(user_id)
         if spins:                                        # the Activity plays it on its roulette
             from pokebot.cmds.daily import daily_reel
+            from pokebot.cmds.vote import ROULETTE
             return web.json_response({"messages": messages, "roulette": [item_json(x, lang) for x in spins],
-                                      "reel": [item_json(x, lang) for x in daily_reel()]}, status=status)
+                                      "reel": [item_json(x, lang) for x in daily_reel()],
+                                      "pack_reel": [item_json(x, lang) for x, _ in ROULETTE]}, status=status)
     elif kind == "vote":
         status, messages = await actions.claim_vote_reward(user_id, lang)
         spins = actions.take_vote_spins(user_id)

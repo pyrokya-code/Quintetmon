@@ -180,6 +180,7 @@ ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT"},
     "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0"},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
+    "daily_claims": {"streak": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "vote_claims": {"streak": "INTEGER DEFAULT 0", "streak_day": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT"},
 }

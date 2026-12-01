@@ -286,8 +286,7 @@ async def claim_vote_reward(user_id, lang):
 
 def take_daily_spin(user_id):
     from pokebot.cmds.daily import LAST_SPIN
-    spin = LAST_SPIN.pop(user_id, None)
-    return [spin] if spin else []
+    return LAST_SPIN.pop(user_id, None) or []
 
 
 def take_vote_spins(user_id):
@@ -304,6 +303,13 @@ def vote_status(user_id):
     nxt = next_bonus_day(st["streak"])
     return {"next": int(prev + VOTE_COOLDOWN) if prev else 0, "streak": st["streak"], "best": st["best"],
             "bonus_day": nxt, "bonus_kind": streak_bonus_kind(nxt), "url": vote_url()}
+
+
+def daily_streak_status(user_id):
+    from pokebot.cmds.daily import daily_pack_size, daily_streak_of, next_daily_pack
+    st = daily_streak_of(user_id)
+    nxt = next_daily_pack(st["streak"])
+    return {"streak": st["streak"], "best": st["best"], "pack_day": nxt, "pack": daily_pack_size(nxt)}
 
 
 def daily_status(user_id):
