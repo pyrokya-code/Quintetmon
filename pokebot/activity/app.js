@@ -80,7 +80,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown. El botón 🔊 del combate la silencia.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", spriteStyle: "Sprites", spritesDefault: "Animados (por defecto)", spritesGen5: "Gen 5 de Showdown", spritesSaved: "Sprites cambiados.", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", spriteStyle: "Sprites", spritesDefault: "Animados (por defecto)", spritesGen5: "Gen 5 de Showdown", spritesSaved: "Sprites cambiados.", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -171,7 +171,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses. The battle's 🔊 button mutes it.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", spriteStyle: "Sprites", spritesDefault: "Animated (default)", spritesGen5: "Showdown's Gen 5", spritesSaved: "Sprites changed.", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", spriteStyle: "Sprites", spritesDefault: "Animated (default)", spritesGen5: "Showdown's Gen 5", spritesSaved: "Sprites changed.", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -312,6 +312,11 @@ async function showProfile() {
       <div class="card"><div class="m">${t("settings")}</div>
         <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
           <span><b>${t("expShare")}</b><br><span class="muted" style="font-size:13px">${t("expShareDesc")}</span></span></label>
+        <div class="m" style="margin-top:14px">${t("soundTitle")}</div><div class="muted" style="font-size:13px">${t("soundDesc")}</div>
+        <label class="toggle"><input type="checkbox" id="set-fx" ${sfx.fx ? "checked" : ""}><span>${t("soundFx")}</span></label>
+        <div class="field"><label>${t("soundVol")}</label><input type="range" id="set-fx-vol" min="0" max="1" step="0.05" value="${sfx.fxVol}"></div>
+        <label class="toggle"><input type="checkbox" id="set-cries" ${sfx.cries ? "checked" : ""}><span>${t("soundCries")}</span></label>
+        <div class="field"><label>${t("soundVol")}</label><input type="range" id="set-cry-vol" min="0" max="1" step="0.05" value="${sfx.cryVol}"></div>
         <label class="toggle"><input type="checkbox" id="set-music" ${me.music ? "checked" : ""}>
           <span><b>${t("musicOn")}</b><br><span class="muted" style="font-size:13px">${t("musicDesc")}</span></span></label>
         <div class="field"><label>${t("musicGen")}</label><select id="set-music-gen">
@@ -366,6 +371,10 @@ async function showProfile() {
     state.me = await api("/api/me");
   };
   $("#set-music").onchange = saveMusic;
+  $("#set-fx").onchange = () => { sfx.fx = $("#set-fx").checked; if (sfx.fx) sfx.play("click"); };
+  $("#set-cries").onchange = () => { sfx.cries = $("#set-cries").checked; };
+  $("#set-fx-vol").onchange = () => { sfx.fxVol = Number($("#set-fx-vol").value); sfx.play("click"); };      // (a click to hear it)
+  $("#set-cry-vol").onchange = () => { sfx.cryVol = Number($("#set-cry-vol").value); playCry({ cry: "/api/cry/pikachu.mp3" }); };
   $("#set-music-gen").onchange = saveMusic;
   $("#set-music-vol").oninput = () => music.setVol(Number($("#set-music-vol").value));
   $("#set-sprites").onchange = async () => {
@@ -1868,8 +1877,19 @@ function fieldValue(value) {
 // burst. The speaker button on the battle scene turns them off; the choice is remembered in this browser.
 const sfx = (() => {
   let ctx = null;
-  let on = true;
-  try { on = localStorage.getItem("qm-sound") !== "off"; } catch (e) { /* storage blocked: sounds stay on */ }
+  let on = true, fx = true, cries = true;          // on: everything (the battle's 🔊 button); fx / cries: each kind (Profile)
+  try {
+    on = localStorage.getItem("qm-sound") !== "off";
+    fx = localStorage.getItem("qm-sound-fx") !== "off";
+    cries = localStorage.getItem("qm-sound-cries") !== "off";
+  } catch (e) { /* storage blocked: sounds stay on */ }
+  const keep = (k, v) => { try { localStorage.setItem(k, v ? "on" : "off"); } catch (e) { /* not kept */ } };
+  let fxVol = 1, cryVol = 0.55;                    // volumes (Profile's sliders), kept on this device
+  try {
+    fxVol = Number(localStorage.getItem("qm-fx-vol") ?? 1);
+    cryVol = Number(localStorage.getItem("qm-cry-vol") ?? 0.55);
+  } catch (e) { /* defaults */ }
+  const keepVol = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* not kept */ } };
   const audio = () => {
     if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
@@ -1880,7 +1900,7 @@ const sfx = (() => {
     const a = audio(); if (!a) return;
     const t0 = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
     o.type = wave; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + len);
-    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
+    g.gain.setValueAtTime(Math.max(0.0005, vol * fxVol), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
     o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + len + 0.02);
   };
   const noise = (len, vol = 0.2, at = 0, cutoff = 1800) => {
@@ -1889,7 +1909,7 @@ const sfx = (() => {
     for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
     const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     src.buffer = buf; f.type = "lowpass"; f.frequency.value = cutoff;
-    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
+    g.gain.setValueAtTime(Math.max(0.0005, vol * fxVol), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
     src.connect(f).connect(g).connect(a.destination); src.start(t0);
   };
   const SOUNDS = {
@@ -1918,9 +1938,13 @@ const sfx = (() => {
   };
   return {
     get on() { return on; },
+    get fx() { return fx; }, set fx(v) { fx = !!v; keep("qm-sound-fx", fx); },
+    get cries() { return cries; }, set cries(v) { cries = !!v; keep("qm-sound-cries", cries); },
+    get fxVol() { return fxVol; }, set fxVol(v) { fxVol = v; keepVol("qm-fx-vol", v); },
+    get cryVol() { return cryVol; }, set cryVol(v) { cryVol = v; keepVol("qm-cry-vol", v); },
     toggle() { on = !on; try { localStorage.setItem("qm-sound", on ? "on" : "off"); } catch (e) { /* not kept */ }
                if (on) audio(); return on; },
-    play(name) { if (!on || !SOUNDS[name]) return; try { SOUNDS[name](); } catch (e) { /* no audio here */ } },
+    play(name) { if (!on || !fx || !SOUNDS[name]) return; try { SOUNDS[name](); } catch (e) { /* no audio here */ } },
   };
 })();
 
@@ -2068,10 +2092,10 @@ const SHINY_SEEN = new Set();
 // ---- cries (Showdown's): when a Pokemon appears or is sent out, and lower and slower when it faints, as in the games ----
 const CRY_SEEN = new Set();
 function playCry(m, faint = false) {
-  if (!m || !m.cry || !sfx.on) return;
+  if (!m || !m.cry || !sfx.on || !sfx.cries) return;
   const go = (src, fallback) => {
     const a = new Audio(src);
-    a.volume = 0.55;
+    a.volume = Math.min(1, sfx.cryVol);
     if (faint) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = 0.75; }
     a.onerror = () => { if (fallback) go(fallback, null); };           // a form Showdown has no cry for: its species' one
     a.play().catch(() => {});
