@@ -100,4 +100,6 @@ landing = run(W.activity_page(PageReq(agent=CHROME))).text
 assert 'href="/app"' in landing and 'href="/windows"' in landing and "app.js" not in landing and "{android}" not in landing
 assert "app.js" in run(W.activity_page(PageReq(agent=WEBVIEW))).text and "app.js" in run(W.play_page(PageReq())).text
 assert ("GET", "/play") in srv.router.routes
+win = run(W.windows_download(Req()))                                             # the Windows launcher ships with the code
+assert win.path.endswith("Quintetmon.exe") and os.path.getsize(win.path) < 1_000_000
 print("WEB AUTH TESTS PASSED")

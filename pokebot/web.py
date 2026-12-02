@@ -116,12 +116,12 @@ async def app_download(request):
                                                "Content-Disposition": 'attachment; filename="Quintetmon.apk"'})
 
 
-WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon-Portable.exe")
+WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon.exe")
 
 
 async def windows_download(request):
-    """GET /windows: the portable Windows app (desktop-app/, `npm run dist`). Too big for git (about 110 MB): copy
-    the built .exe into activity/downloads/ as Quintetmon-Portable.exe on the bot's computer."""
+    """GET /windows: the Windows app - a tiny launcher (desktop-app/launcher/, NSIS) that opens the game in
+    Microsoft Edge's app mode (its own window). Small enough to ship with the code."""
     if not os.path.exists(WINDOWS_PATH):
         return web.Response(status=404, text="The Windows app isn't available yet.")
     return web.FileResponse(WINDOWS_PATH, headers={"Content-Type": "application/vnd.microsoft.portable-executable",
