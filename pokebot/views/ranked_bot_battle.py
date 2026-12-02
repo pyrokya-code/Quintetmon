@@ -19,7 +19,7 @@ BRAIN_SAMPLES = 6           # simulations per option against a player (one battl
 @resumable("rankedbot")
 class RankedBotBattleView(BossBattleView):
     FOOTER_LABEL, SIDE_NAME = "Rival", "the rival's"
-    PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead", "player_lead", "steps", "scout_prev")
+    PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead", "player_lead", "steps", "scout_prev", "_music")
 
     def __init__(self, owner, party, team, bot, route_name=None):
         self.bot, self.rated = bot, False            # bot: its index in ranked_bot_teams.json
@@ -27,6 +27,9 @@ class RankedBotBattleView(BossBattleView):
         self.lead, self.player_lead = sp(team[0]), sp(party[0])
         self.steps = []                              # [[keys, position value before]] of each of its decisions
         self.scout_prev = None
+        import random
+        from pokebot.music import RIVALS
+        self._music = random.choice(RIVALS)           # one rival theme for the whole battle, like a ranked one
         from pokebot.ranked_bots import BUSY
         BUSY.add(bot)                                # in a battle: no other match for it until this one ends
         super().__init__(owner, party, team, "rankedbot", None, route_name=route_name)
