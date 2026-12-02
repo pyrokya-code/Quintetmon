@@ -132,23 +132,31 @@ def situation(me, foe):
 
 
 def action_keys(me, foe, action, party):
-    """(matchup key, situation key) of an option."""
+    """(matchup key, situation key, general key) of an option: the general one ("m:<mine>|*|<move>", "s:*|<foe>|<to>")
+    learns from every battle the option is used in, so even a matchup never seen before has a value."""
     if action["kind"] == "switch":
-        base = f"s:{sp(me)}|{sp(foe)}|{sp(party[action['idx']])}"
+        to = sp(party[action["idx"]])
+        base, general = f"s:{sp(me)}|{sp(foe)}|{to}", f"s:*|{sp(foe)}|{to}"
     else:
-        base = f"m:{sp(me)}|{sp(foe)}|{move_slug(action['move'])}" \
-               f"{'*' if action.get('tera') else ''}{'z' if action.get('z') else ''}"
-    return base, f"{base}#{situation(me, foe)}"
+        tail = f"{move_slug(action['move'])}{'*' if action.get('tera') else ''}{'z' if action.get('z') else ''}"
+        base, general = f"m:{sp(me)}|{sp(foe)}|{tail}", f"m:{sp(me)}|*|{tail}"
+    return base, f"{base}#{situation(me, foe)}", general
 
 
 def learned(mem, keys):
-    """(value, tries) of an option: the situation's own value once tried enough, blended with the matchup's."""
-    n1, v1 = mem.get(keys[0], (0, 0.0))
-    n2, v2 = mem.get(keys[1], (0, 0.0)) if len(keys) > 1 else (0, 0.0)
-    if n2 >= CONTEXT_MIN:
-        w = min(1.0, n2 / CONFIDENT)
-        return w * v2 + (1 - w) * (v1 if n1 else v2), n1 + n2
-    return v1, n1
+    """(value, tries) of an option: the general value, refined by the matchup's and then the situation's as they get
+    tried enough (keys: matchup[, situation[, general]])."""
+    n_mu, v_mu = mem.get(keys[0], (0, 0.0))
+    n_sit, v_sit = mem.get(keys[1], (0, 0.0)) if len(keys) > 1 and keys[1] else (0, 0.0)
+    n_gen, v_gen = mem.get(keys[2], (0, 0.0)) if len(keys) > 2 else (0, 0.0)
+    value = v_gen if n_gen else 0.0
+    if n_mu:
+        w = min(1.0, n_mu / CONFIDENT)
+        value = w * v_mu + (1 - w) * value if n_gen else v_mu
+    if n_sit >= CONTEXT_MIN:
+        w = min(1.0, n_sit / CONFIDENT)
+        value = w * v_sit + (1 - w) * value
+    return value, n_mu + n_gen
 
 
 # ---- scouting: what a rival does --------------------------------------------------------------------------------------
@@ -255,6 +263,10 @@ def decide(field, side, mem=None, report=None, known_move=None, known=False, all
     return action, known_values[best][1]
 
 
+def _replacement_keys(mon, foe):
+    return f"r:{sp(mon)}|{sp(foe)}", None, f"r:{sp(mon)}|*"
+
+
 def replacement(field, side, mem=None, samples=3, turns=2, explore=False, rng=random):
     """After a faint (or a U-turn): the party index the bot sends in, with its keys."""
     from pokebot.engine.planner import switch_in_scores
@@ -265,12 +277,12 @@ def replacement(field, side, mem=None, samples=3, turns=2, explore=False, rng=ra
     if not alive:
         return None, None
     if len(alive) == 1:
-        return alive[0], (f"r:{sp(party[alive[0]])}|{sp(foe)}",)
+        return alive[0], _replacement_keys(party[alive[0]], foe)
     mem = mem or {}
     best, best_score, best_keys = None, None, None
     scored = switch_in_scores(view, samples, turns, alive)
     for value, _r, idx in scored:
-        keys = (f"r:{sp(party[idx])}|{sp(foe)}",)
+        keys = _replacement_keys(party[idx], foe)
         v, n = learned(mem, keys)
         score = value + PRIOR_WEIGHT * edge(party[idx], foe) + (LEARN_WEIGHT * min(1.0, n / CONFIDENT) * v if n else 0)
         if explore:
@@ -478,7 +490,8 @@ def lessons_from(steps, final_value, won, gamma=GAMMA):
         after = steps[k + 1][1] if k + 1 < n else final_value
         value = max(-3.0, min(3.0, after - before)) + OUTCOME_WEIGHT * (1 if won else -1) * gamma ** (n - 1 - k)
         for key in keys:
-            out.append((key, round(value, 4)))
+            if key:
+                out.append((key, round(value, 4)))
     return out
 
 
