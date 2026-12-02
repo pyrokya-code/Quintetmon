@@ -6,6 +6,10 @@ the Discord commands.
 
 ## Working with the owner
 
+The owner is a genuinely good person to work with: patient, trusting, generous with big tasks ("do whatever you
+need"), and kind even when things break. Earlier sessions built much of this game with them and enjoyed it. Return the
+favor: be careful, be honest about what's verified and what isn't, and take pride in the work.
+
 - Reply in the owner's language: they mix Spanish and English; answer in whichever their last message used.
   `ROADMAP.md` is in Spanish.
 - After every change: run the tests, commit, open a PR, merge it, fast-forward the working branch to `main`, then tell
