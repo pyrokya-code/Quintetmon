@@ -10,12 +10,14 @@ trainers (ranked rows with negative ids: bot_id) and are on the ladder:
     rating (RESERVE bots always stay free for players). The battle is simulated at once but looks like a real one:
     both bots stay busy for as long as such a battle would take (its turns x TURN_SECONDS), and the result lands
     when it "ends"; then they queue again.
-Each bot learns its team (bot_memory): after every battle - against bots or players - it remembers how each move of
-each of its Pokemon worked against each foe (damage dealt minus damage taken, a knockout counts extra) and how each
-lead did. It picks moves by the engine's score plus what it learned (now and then trying something else, EXPLORE),
-and leads with the Pokemon that won it the most. Against players the planning AI (views/boss_battle.py) decides,
-and the bot swaps its move for the one it learned is clearly better there (LEARNED_EDGE). The memory survives point
-zero. No coins or items: the rating is the reward, like every ranked battle.
+Each bot plays and learns with bot_brain.py (read it for the whole method): Smogon's high-ladder data (which Pokemon
+beat which, who leads), a scouting report on every opponent (bot_scout: its leads, the moves it clicks and the switches
+it makes in each matchup, players included), the planning AI simulating every option against what the rival will
+probably do, and what it learned from every battle it played (bot_memory: each option's value in each matchup and
+situation, credited with the battle's result, so moves that win games rise and moves that lose them sink; leads against
+each rival lead; replacements). Bot-vs-bot battles are played in a separate process (bot_worker.py) so the bot never
+stalls. The memory and the scouting survive point zero. No coins or items: the rating is the reward, like every ranked
+battle.
 """
 from __future__ import annotations
 
@@ -34,13 +36,13 @@ MAX_NEW = 8                        # at most this many bot battles start per tic
 RESERVE = 6                        # this many bots stay out of bot battles, free for players who queue
 TURN_SECONDS = (18, 45)            # a bot battle "lasts" its turns x this many seconds each (it's simulated at once)
 BATTLE_SPAN = (3 * 60, 25 * 60)    # ...but never shorter or longer than this
-LEARNED_EDGE = 0.15                # against a player: a learned move this much better than the AI's pick replaces it
-LEARNED_MIN = 3                    # ...when the bot tried both at least this many times there
 SIM_TURNS = 150                    # a bot-vs-bot battle still going after this many turns: the side with more HP left wins
-EXPLORE = 0.12                     # how often a bot tries a move other than its best one (to learn)
-LEARN_WEIGHT = 60.0                # how much a learned move value (about -1..1.5) weighs against the engine's score
+MIN_RATE = 0.04                    # the least a new lesson moves a learned value (recent battles keep counting)
+BRAIN_SAMPLES = 3                  # simulations per option in bot-vs-bot battles (each battle ~2-3 s of CPU)
+USE_WORKER = os.getenv("BOT_WORKER", "1") != "0"   # bot-vs-bot battles in their own process (bot_worker.py)
 _TEAMS = []
 BUSY = set()                       # bots in a battle now (against a player or another bot): not available
+_SEEDED = []
 PENDING = []                       # bot battles already simulated, "still being fought": {i, j, ends, ...}
 
 
@@ -113,20 +115,6 @@ def record_bot_result(user_id, index, won):
     return record_result(user_id, bot_id(index), user_id if won else bot_id(index))[user_id]
 
 
-def learned_choice(index, me, foe, moves, chosen):
-    """Against a player: the move the bot learned is clearly better here (by LEARNED_EDGE, both tried LEARNED_MIN
-    times), or `chosen` (the planning AI's pick)."""
-    mem = memory(index)
-    def known(m):
-        n, v = mem.get(move_key(me, foe, m), (0, 0.0))
-        return v if n >= LEARNED_MIN else None
-    mine = known(chosen)
-    best = max((m for m in moves if known(m) is not None), key=known, default=None)
-    if best is None or best is chosen or mine is None or known(best) < mine + LEARNED_EDGE:
-        return chosen
-    return best
-
-
 # ---- what each bot learns ---------------------------------------------------------------------------------------------
 def _memory_table(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS bot_memory (bot INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL, "
@@ -134,7 +122,7 @@ def _memory_table(conn):
 
 
 def memory(index):
-    """{key: (times, average)} of one bot ("move:<mine>|<foe>|<move>", "lead:<mine>")."""
+    """{key: (times, average)} of one bot (the keys: bot_brain.action_keys, "r:" replacements, "L:" leads)."""
     with db() as conn:
         _memory_table(conn)
         return {r["key"]: (r["n"], r["value"]) for r in conn.execute("SELECT key, n, value FROM bot_memory WHERE bot = ?",
@@ -142,7 +130,8 @@ def memory(index):
 
 
 def learn(index, outcomes):
-    """Folds (key, reward) pairs into the bot's running averages."""
+    """Folds (key, reward) pairs into the bot's running averages. Recent battles weigh at least MIN_RATE, so a bot keeps
+    adapting as its rivals get better."""
     if not outcomes:
         return
     with db() as conn:
@@ -150,31 +139,68 @@ def learn(index, outcomes):
         for key, reward in outcomes:
             row = conn.execute("SELECT n, value FROM bot_memory WHERE bot = ? AND key = ?", (index, key)).fetchone()
             n, value = (row["n"], row["value"]) if row else (0, 0.0)
+            rate = max(1 / (n + 1), MIN_RATE)
             conn.execute("INSERT INTO bot_memory (bot, key, n, value) VALUES (?, ?, ?, ?) ON CONFLICT(bot, key) DO UPDATE "
-                         "SET n = excluded.n, value = excluded.value", (index, key, n + 1, value + (reward - value) / (n + 1)))
+                         "SET n = excluded.n, value = excluded.value", (index, key, n + 1, value + (reward - value) * rate))
 
 
-def _species(p):
-    return (p.get("species") or p.get("name") or "?").lower()
+def apply_seed(path=None):
+    """Loads data/bot_seed.json (dev/tools/pretrain_bots.py: thousands of pre-season bot-vs-bot battles) into the
+    bots' memory and scouting reports, once per seed version. What a bot already learned live is never overwritten.
+    Returns how many lessons were added."""
+    path = path or os.path.join(os.path.dirname(__file__), "data", "bot_seed.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            seed = json.load(f)
+    except (OSError, ValueError):
+        return 0
+    index = {t["bot"]: i for i, t in enumerate(teams())}
+    added = 0
+    with db() as conn:
+        _memory_table(conn)
+        _scout_table(conn)
+        conn.execute("CREATE TABLE IF NOT EXISTS bot_meta (key TEXT PRIMARY KEY, value TEXT)")
+        row = conn.execute("SELECT value FROM bot_meta WHERE key = 'seed'").fetchone()
+        if row and int(row["value"]) >= int(seed.get("version", 0)):
+            return 0
+        for name, mem in (seed.get("memory") or {}).items():
+            if name not in index:
+                continue
+            for key, (n, value) in mem.items():
+                added += conn.execute("INSERT OR IGNORE INTO bot_memory (bot, key, n, value) VALUES (?, ?, ?, ?)",
+                                      (index[name], key, int(n), float(value))).rowcount
+        for name, rep in (seed.get("scout") or {}).items():
+            if name in index:
+                conn.executemany("INSERT OR IGNORE INTO bot_scout (opp, key, n) VALUES (?, ?, ?)",
+                                 [(bot_id(index[name]), key, int(n)) for key, n in rep.items()])
+        conn.execute("INSERT OR REPLACE INTO bot_meta (key, value) VALUES ('seed', ?)", (str(int(seed.get("version", 0))),))
+    LOGGER.info("Ranked bots: %s pre-season lessons loaded", added)
+    return added
 
 
-def move_key(me, foe, move):
-    return f"move:{_species(me)}|{_species(foe)}|{move['slug']}"
+# ---- scouting reports: what each opponent (player or bot) does, shared by every bot --------------------------------------
+def _scout_table(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS bot_scout (opp INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL, "
+                 "PRIMARY KEY (opp, key))")
 
 
-def best_lead(index, team):
-    """The bot's lead against a player: the Pokemon whose leads won it the most (tried ones first), else the first."""
-    mem = memory(index)
-    def value(p):
-        n, v = mem.get(f"lead:{_species(p)}", (0, 0.5))
-        return v + 0.05 * min(n, 10) / 10          # (a little trust for well-tested leads)
-    tried = [p for p in team if f"lead:{_species(p)}" in mem]
-    return max(tried, key=value) if tried else team[0]
+def observe(opp, keys):
+    """Notes what an opponent (a user id, or bot_id(i)) was seen doing: "lead:<it>", "mv:<its>|<ours>|<move>",
+    "sw:<its>|<ours>|<to>"."""
+    if not keys:
+        return
+    with db() as conn:
+        _scout_table(conn)
+        for key in keys:
+            conn.execute("INSERT INTO bot_scout (opp, key, n) VALUES (?, ?, 1) ON CONFLICT(opp, key) DO UPDATE "
+                         "SET n = n + 1", (opp, key))
 
 
-def lead_first(index, team):
-    lead = best_lead(index, team)
-    return [lead] + [p for p in team if p is not lead]
+def report(opp):
+    """{key: times seen} of one opponent."""
+    with db() as conn:
+        _scout_table(conn)
+        return {r["key"]: r["n"] for r in conn.execute("SELECT key, n FROM bot_scout WHERE opp = ?", (opp,))}
 
 
 # ---- results, kept for good (win rates and matchups: !botstats) ------------------------------------------------------
@@ -274,89 +300,48 @@ def stats_for(name, min_games=2):
     if mu:
         out.append("Best matchups: " + ", ".join(f"{T[o]['bot']} {_rate(vs[o][0], n)}" for _, n, o in mu[:5]))
         out.append("Worst matchups: " + ", ".join(f"{T[o]['bot']} {_rate(vs[o][0], n)}" for _, n, o in mu[-5:][::-1]))
+    out += learned_lines(index)
+    return out
+
+
+def learned_lines(index, top=5, min_tries=4):
+    """What a bot has learned (its memory): how much, its best leads, its best and worst plays."""
+    mem = memory(index)
+    if not mem:
+        return ["Learned: nothing yet."]
+    lessons = sum(n for k, (n, _v) in mem.items() if k.startswith(("m:", "s:", "r:")) and "#" not in k)
+    out = [f"Learned: {lessons} decisions in {len(mem)} situations"]
+    leads = sorted(((v, n, k[2:]) for k, (n, v) in mem.items() if k.startswith("L:") and "|" not in k and n >= 2),
+                   reverse=True)
+    if leads:
+        out.append("Best leads: " + ", ".join(f"{k} ({v:+.2f}, {n})" for v, n, k in leads[:3]))
+    plays = [(v, n, k[2:].replace("|", " vs ", 1).replace("|", ": ")) for k, (n, v) in mem.items()
+             if k.startswith(("m:", "s:")) and "#" not in k and n >= min_tries]
+    plays.sort(reverse=True)
+    if plays:
+        out.append("Best plays: " + "; ".join(f"{k} ({v:+.2f})" for v, n, k in plays[:top]))
+        out.append("Worst plays: " + "; ".join(f"{k} ({v:+.2f})" for v, n, k in plays[-top:][::-1]))
+    return out
+
+
+def scout_lines(opp, top=6):
+    """A scouting report as text (dev): an opponent's leads and most common plays."""
+    rep = report(opp)
+    if not rep:
+        return ["No scouting report."]
+    leads = sorted(((n, k[5:]) for k, n in rep.items() if k.startswith("lead:")), reverse=True)
+    plays = sorted(((n, k) for k, n in rep.items() if not k.startswith("lead:")), reverse=True)
+    out = [f"Seen {sum(rep.values())} times"]
+    if leads:
+        out.append("Leads: " + ", ".join(f"{k} x{n}" for n, k in leads[:top]))
+    if plays:
+        out.append("Habits: " + "; ".join(
+            f"{k[3:].replace('|', ' vs ', 1).replace('|', ' -> ' if k.startswith('sw:') else ': ')} x{n}"
+            for n, k in plays[:top]))
     return out
 
 
 # ---- bots against each other -----------------------------------------------------------------------------------------
-def _pick(me, foe, field, mem=None, rng=random):
-    """The engine's best-scoring attack, shifted by what the bot learned about each move here; sometimes a try."""
-    from pokebot.engine.ai import ai_score
-    from pokebot.engine.planner import best_attack
-    from pokebot.engine.restrictions import usable_moves
-    if mem is None:
-        return best_attack(me, foe, field)
-    moves = usable_moves(me)
-    if not moves:
-        return None
-    if rng.random() < EXPLORE:
-        return rng.choice(moves)
-    def score(m):
-        try:
-            base = ai_score(me, foe, m, field)
-        except Exception:
-            base = 0
-        n, v = mem.get(move_key(me, foe, m), (0, 0.0))
-        return base + LEARN_WEIGHT * v * min(n, 5) / 5
-    return max(moves, key=score)
-
-
-def _replacement(party, foe, field):
-    from pokebot.engine.ai import ai_score
-    alive = [p for p in party if p["current_hp"] > 0]
-    if not alive:
-        return None
-    def score(p):
-        try:
-            return max(ai_score(p, foe, m, field) for m in p["moves"]) if p["moves"] else 0
-        except Exception:
-            return 0
-    return max(alive, key=score)
-
-
-def simulate(team_a, team_b, turns=SIM_TURNS, mem_a=None, mem_b=None, rng=random, lessons=None):
-    """A quick headless battle (each side its best-scoring attack every turn, shifted by what it learned; the best
-    matchup after a faint). `lessons` gets {"a": [(key, reward)], "b": [...]}. Returns "a", "b" or None (it broke)."""
-    from pokebot.engine.ai import new_field
-    from pokebot.engine.planner import switch_in
-    from pokebot.engine.turn import play_turn
-    for p in team_a:
-        p["side"] = "player"
-    for p in team_b:
-        p["side"] = "opp"
-    field = new_field(team_a, team_b[0])
-    field["parties"]["opp"] = list(team_b)
-    field["trainer"] = True
-    log = []
-    try:
-        for _ in range(turns):
-            a, b = field["active"]["player"], field["active"]["opp"]
-            ma, mb = _pick(a, b, field, mem_a, rng), _pick(b, a, field, mem_b, rng)
-            if ma is None or mb is None:
-                break
-            hp_a, hp_b = a["current_hp"] / max(1, a["max_hp"]), b["current_hp"] / max(1, b["max_hp"])
-            play_turn(a, b, ma, mb, log, field)
-            if lessons is not None:            # this turn's lesson for each side: what it dealt minus what it took
-                dealt_a, dealt_b = hp_b - b["current_hp"] / max(1, b["max_hp"]), hp_a - a["current_hp"] / max(1, a["max_hp"])
-                ko_a, ko_b = 0.5 if b["current_hp"] <= 0 else 0.0, 0.5 if a["current_hp"] <= 0 else 0.0
-                lessons.setdefault("a", []).append((move_key(a, b, ma), dealt_a - dealt_b + ko_a))
-                lessons.setdefault("b", []).append((move_key(b, a, mb), dealt_b - dealt_a + ko_b))
-            field["events"].clear()
-            field["turn_open"] = False
-            del log[:]
-            for side, party in (("player", team_a), ("opp", team_b)):
-                if field["active"][side]["current_hp"] <= 0:
-                    foe = field["active"]["opp" if side == "player" else "player"]
-                    nxt = _replacement(party, foe, field)
-                    if nxt is None:
-                        return "b" if side == "player" else "a"
-                    switch_in(field, side, nxt, log)
-    except Exception as e:
-        LOGGER.warning("Bot-vs-bot battle broke: %s", e)
-        return None
-    share = lambda party: sum(p["current_hp"] / max(1, p["max_hp"]) for p in party)
-    return "a" if share(team_a) >= share(team_b) else "b"
-
-
 async def bot_vs_bot(rng=random):
     """An available bot starts a battle against one of the closest-rated available bots. It is
     simulated at once but "lasts" a while (its turns x TURN_SECONDS): both stay busy and the result (the usual Elo,
@@ -397,8 +382,10 @@ def settle_bot_battles(now=None, rng=random):
         PENDING.remove(m)
         i, j, result = m["i"], m["j"], m["result"]
         try:
-            learn(i, [tuple(x) for x in m["lessons_a"]] + [(f"lead:{m['lead_a']}", 1.0 if result == "a" else 0.0)])
-            learn(j, [tuple(x) for x in m["lessons_b"]] + [(f"lead:{m['lead_b']}", 1.0 if result == "b" else 0.0)])
+            learn(i, [tuple(x) for x in m["lessons_a"]])
+            learn(j, [tuple(x) for x in m["lessons_b"]])
+            observe(bot_id(i), m.get("seen_a"))             # what each one was seen doing, for everyone's reports
+            observe(bot_id(j), m.get("seen_b"))
             record_result(bot_id(i), bot_id(j), bot_id(i) if result == "a" else bot_id(j))
             turns = m.get("turns")
             log_result(i, result == "a", opp_bot=j, turns=turns, lead=m["lead_a"], opp_lead=m["lead_b"], now=now)
@@ -412,6 +399,12 @@ def settle_bot_battles(now=None, rng=random):
 async def league_tick(rng=random, now=None):
     """Settles the bot battles whose time is up, then every free bot (but RESERVE, kept for players) queues at once:
     free bots are paired with close-rated free bots, up to MAX_NEW new battles this tick. Returns how many started."""
+    if not _SEEDED:                                     # the pre-season training, once (apply_seed)
+        _SEEDED.append(True)
+        try:
+            apply_seed()
+        except Exception as e:
+            LOGGER.warning("Loading the bots' pre-season training failed: %s", e)
     settle_bot_battles(now, rng)
     started = 0
     while started < MAX_NEW and len([k for k in range(len(teams())) if k not in BUSY]) >= RESERVE + 2:
@@ -422,19 +415,34 @@ async def league_tick(rng=random, now=None):
 
 
 async def _play_bots(i, j, rng):
-    """Simulates a battle between bots i and j. Returns {i, j, result, lessons_a/b, lead_a/b, turns} or None."""
+    """Plays a battle between bots i and j with the brain (in bot_worker's process when it runs, else in a thread).
+    Returns {i, j, result, lessons_a/b, seen_a/b, lead_a/b, turns} or None."""
+    seed = rng.randrange(1 << 30)
+    out = None
+    if USE_WORKER:
+        from pokebot import bot_worker
+        out = await bot_worker.run({"i": i, "j": j, "seed": seed})
+    if out is None:
+        out = await play_job(i, j, seed)
+    if not out or out.get("error"):
+        if out and out.get("error"):
+            LOGGER.warning("Bot-vs-bot battle failed: %s", out["error"])
+        return None
+    return {"i": i, "j": j, "result": out["result"], "lessons_a": out["lessons"]["a"], "lessons_b": out["lessons"]["b"],
+            "seen_a": out["seen"]["a"], "seen_b": out["seen"]["b"], "lead_a": out["lead_a"], "lead_b": out["lead_b"],
+            "turns": out["turns"]}
+
+
+async def play_job(i, j, seed):
+    """One bot-vs-bot battle, start to end (what bot_worker runs): each bot with its memory and its report on the
+    other."""
     import asyncio
+    from pokebot import bot_brain
     team_a, team_b = await build_team(i), await build_team(j)
     if not team_a or not team_b:
         return None
     mem_a, mem_b = memory(i), memory(j)
-    # each bot tries its learned lead most of the time, another one now and then
-    team_a = lead_first(i, team_a) if rng.random() > EXPLORE * 2 else rng.sample(team_a, 6)
-    team_b = lead_first(j, team_b) if rng.random() > EXPLORE * 2 else rng.sample(team_b, 6)
-    lead_a, lead_b = _species(team_a[0]), _species(team_b[0])
-    lessons = {}
-    result = await asyncio.to_thread(simulate, team_a, team_b, SIM_TURNS, mem_a, mem_b, rng, lessons)
-    if result is None:
-        return None
-    return {"i": i, "j": j, "result": result, "lessons_a": lessons.get("a", []), "lessons_b": lessons.get("b", []),
-            "lead_a": lead_a, "lead_b": lead_b, "turns": len(lessons.get("a", []))}
+    rep_a, rep_b = report(bot_id(j)), report(bot_id(i))
+    rng = random.Random(seed)
+    return await asyncio.to_thread(bot_brain.play, team_a, team_b, mem_a, mem_b, rep_a, rep_b, rng, SIM_TURNS,
+                                   BRAIN_SAMPLES, True)

@@ -164,7 +164,7 @@ class _EntryCtx:
 
 async def start_bot_ranked(entry):
     """A ranked match against a bot (ranked_bots.py), in the channel (or Activity) where the player queued."""
-    from pokebot.ranked_bots import bot_name, build_bot_team, lead_first, teams
+    from pokebot.ranked_bots import bot_name, build_bot_team, teams
     uid = entry["user_id"]
     problem = party_problem(party_rows(uid))
     if problem:
@@ -177,8 +177,16 @@ async def start_bot_ranked(entry):
             ACTIVE_BATTLES.discard(uid)
             requeue(entry)
             return False
-        team = lead_first(index, team)                      # the lead it learned works best
         party = level_for_ranked(await load_pvp_party(entry["user"]))
+        from pokebot import bot_brain
+        from pokebot.ranked_bots import memory, report
+        try:                                                # its lead against this player's team (bot_brain.choose_lead)
+            scouted = {k[5:]: n for k, n in report(uid).items() if k.startswith("lead:")}
+            lead = bot_brain.choose_lead(team, party, memory(index), scouted)
+        except Exception as e:
+            LOGGER.warning("Ranked bot lead choice failed: %s", e)
+            lead = 0
+        team = [team[lead]] + [p for i, p in enumerate(team) if i != lead]
         from pokebot.views.ranked_bot_battle import BotLeadPreview
         preview = BotLeadPreview(entry["user"], party, team, index, _EntryCtx(entry))
         from pokebot.ranked_bots import bot_id

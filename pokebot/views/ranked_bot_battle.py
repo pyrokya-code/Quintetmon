@@ -1,25 +1,32 @@
-"""A ranked battle against a bot (ranked_bots.py): the world boss battle (planning AI that switches, Terastallizes,
-Mega Evolves and uses a Z-Move once) against a named bot's Smogon sample team at level 100, led by the Pokemon it
-learned works best; where the bot learned a clearly better move than the AI's pick, it uses that one. Each of its
-moves is a lesson (damage dealt minus taken), learned when the battle ends with how its lead did. No coins or items:
-the result moves both ratings by the usual Elo, once."""
+"""A ranked battle against a bot (ranked_bots.py): the world boss battle (Mega Evolution, Tera and a Z-Move once each)
+against a named bot's Smogon sample team at level 100, but thinking with the ranked bots' brain (bot_brain.py): the
+planning AI's long simulations, Smogon's matchup data, what this bot learned in its earlier battles and the scouting
+report on this player. Every decision is remembered and learned when the battle ends (credited with the result), and
+what the player did (lead, moves, switches) goes into their scouting report. No coins or items: the result moves both
+ratings by the usual Elo, once."""
 
 from __future__ import annotations
+
+import asyncio
 
 from pokebot.battle_store import resumable
 from pokebot.config import LOGGER
 from pokebot.views.boss_battle import BossBattleView
 
+BRAIN_SAMPLES = 6           # simulations per option against a player (one battle: it can think longer than in the league)
+
 
 @resumable("rankedbot")
 class RankedBotBattleView(BossBattleView):
     FOOTER_LABEL, SIDE_NAME = "Rival", "the rival's"
-    PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead", "lessons")
+    PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead", "player_lead", "steps", "scout_prev")
 
     def __init__(self, owner, party, team, bot, route_name=None):
         self.bot, self.rated = bot, False            # bot: its index in ranked_bot_teams.json
-        self.lead = (team[0].get("species") or team[0].get("name") or "?").lower()
-        self.lessons = []                            # [[move key, reward]] of this battle
+        from pokebot.bot_brain import sp
+        self.lead, self.player_lead = sp(team[0]), sp(party[0])
+        self.steps = []                              # [[keys, position value before]] of each of its decisions
+        self.scout_prev = None
         from pokebot.ranked_bots import BUSY
         BUSY.add(bot)                                # in a battle: no other match for it until this one ends
         super().__init__(owner, party, team, "rankedbot", None, route_name=route_name)
@@ -52,45 +59,81 @@ class RankedBotBattleView(BossBattleView):
         rating = get_rating(bot_id(self.bot))["rating"]
         return f"Ranked: vs {self.boss['name']} ({rating}, {tier_of(rating)})"
 
-    async def plan_opponent(self, player_move):
-        """The planning AI's pick, swapped for the move the bot learned is clearly better here."""
-        action = await super().plan_opponent(player_move)
-        if action and action.get("kind") == "move" and action.get("move") is not None:
-            from pokebot.engine.restrictions import usable_moves
-            from pokebot.ranked_bots import learned_choice
-            try:
-                better = learned_choice(self.bot, self.opp, self.player, usable_moves(self.opp), action["move"])
-                if better is not action["move"]:
-                    action = {**action, "move": better, "z": False}
-            except Exception:
-                pass
+    # ---- the brain ------------------------------------------------------------------------------------------------
+    def scout(self, player_move):
+        """What the player just did goes into their scouting report: the move they picked in this matchup, or the
+        Pokemon they switched to (out of the one that was facing this bot's)."""
+        from pokebot.bot_brain import scout_keys, sp
+        from pokebot.ranked_bots import observe
+        keys = []
+        prev = self.__dict__.get("scout_prev")
+        if player_move is not None:
+            keys.append(f"mv:{scout_keys(self.player, self.opp)}|{player_move['slug']}")
+        elif prev and prev[0] != sp(self.player):
+            was = next((m for m in self.party if sp(m) == prev[0]), None)
+            if was is not None and was["current_hp"] > 0:     # a switch, not a replacement after a faint
+                keys.append(f"sw:{prev[0]}|{prev[1]}|{sp(self.player)}")
+        self.scout_prev = [sp(self.player), sp(self.opp)]
+        try:
+            observe(self.owner.id, keys)
+        except Exception:
+            pass
+
+    async def planner_action(self, player_move):
+        """The bot's brain picks (it knows the player's move this turn, like every AI here); the decision is kept to
+        be learned when the battle ends."""
+        from pokebot import bot_brain
+        from pokebot.ranked_bots import memory
+        self.scout(player_move)
+        opts = self.ai_options()
+        try:
+            mem = memory(self.bot)
+            action, keys = await asyncio.to_thread(
+                bot_brain.decide, self.field, "opp", mem, None, player_move, True, opts["allow_tera"], opts["allow_z"],
+                BRAIN_SAMPLES, opts["turns"], False, bot_brain.random, opts["allow_switch"])
+        except Exception as e:
+            LOGGER.warning("Ranked bot brain failed, using the planner: %s", e)
+            return await super().planner_action(player_move)
+        if action is not None and keys:
+            self.__dict__.setdefault("steps", []).append([list(keys), bot_brain.value_for(self.field, "opp")])
         return action
 
-    def play_ai_turn(self, action, player_move, log):
-        me, foe = self.opp, self.player
-        hp_me, hp_foe = me["current_hp"] / max(1, me["max_hp"]), foe["current_hp"] / max(1, foe["max_hp"])
-        super().play_ai_turn(action, player_move, log)
-        if action and action.get("kind") == "move" and action.get("move") is not None:
-            from pokebot.ranked_bots import move_key
-            dealt = hp_foe - foe["current_hp"] / max(1, foe["max_hp"])
-            taken = hp_me - me["current_hp"] / max(1, me["max_hp"])
-            self.__dict__.setdefault("lessons", []).append(
-                [move_key(me, foe, action["move"]), dealt - taken + (0.5 if foe["current_hp"] <= 0 else 0.0)])
+    def best_next(self):
+        """After a faint: the brain's replacement (simulations, Smogon's counters, what it learned)."""
+        alive = [p for p in self.team if p is not self.opp and p["current_hp"] > 0]
+        if not alive:
+            return None
+        from pokebot import bot_brain
+        from pokebot.engine.planner import BOSS_TURNS
+        from pokebot.ranked_bots import memory
+        try:
+            idx, keys = bot_brain.replacement(self.field, "opp", memory(self.bot), 4, BOSS_TURNS)
+        except Exception:
+            return super().best_next()
+        if idx is None:
+            return alive[0]
+        if keys:
+            self.__dict__.setdefault("steps", []).append([list(keys), bot_brain.value_for(self.field, "opp")])
+        return self.field["parties"]["opp"][idx]
 
     def rate(self, won, log):
         if self.rated:
             return
         self.rated = True
+        from pokebot import bot_brain
         from pokebot.ranked import tier_of
-        from pokebot.ranked_bots import learn, record_bot_result
+        from pokebot.ranked_bots import learn, log_result, record_bot_result
         try:
-            learn(self.bot, [tuple(x) for x in self.__dict__.get("lessons", [])]      # what it learned this battle
-                  + [(f"lead:{self.lead}", 0.0 if won else 1.0)])
+            bot_won = not won
+            steps = [(tuple(k), v) for k, v in self.__dict__.get("steps", [])]
+            final = bot_brain.value_for(self.field, "opp") if getattr(self, "field", None) else 0.0
+            lessons = bot_brain.lessons_from(steps, final, bot_won)
+            result = 1.0 if bot_won else -1.0
+            lessons += [(f"L:{self.lead}|{self.player_lead}", result), (f"L:{self.lead}", result)]
+            learn(self.bot, lessons)                                          # what it learned this battle
             old, new = record_bot_result(self.owner.id, self.bot, won)
-            from pokebot.ranked_bots import log_result
-            log_result(self.bot, not won, opp_player=self.owner.id, turns=getattr(self, "turn", None), lead=self.lead,
-                       opp_lead=(self.party[0].get("species") or self.party[0].get("name") or "?").lower()
-                       if getattr(self, "party", None) else None)
+            log_result(self.bot, bot_won, opp_player=self.owner.id, turns=getattr(self, "turn", None), lead=self.lead,
+                       opp_lead=self.player_lead)
             name = getattr(self.owner, "display_name", None) or getattr(self.owner, "name", "You")
             log.append(f"{name}'s rating: {old} -> {new} ({new - old:+d}, {tier_of(new)})")
         except Exception as e:
@@ -192,6 +235,12 @@ class BotLeadPreview:
         if not 0 <= lead < len(self.party) or self.party[lead]["current_hp"] <= 0:
             lead = 0
         party = [self.party[lead]] + [p for i, p in enumerate(self.party) if i != lead]
+        try:
+            from pokebot.bot_brain import sp
+            from pokebot.ranked_bots import observe
+            observe(self.owner.id, [f"lead:{sp(party[0])}"])
+        except Exception:
+            pass
         try:
             view = RankedBotBattleView(self.owner, party, self.team, self.bot, route_name="Ranked")
             await view.send_initial(self.ctx)
