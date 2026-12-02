@@ -1,0 +1,79 @@
+"""Signing in outside Discord (the Android app, browsers): Discord or Google through the browser, app tokens that
+survive restarts, Google accounts (new or linked to an existing trainer), and the routes' redirects."""
+import asyncio, json, os, time
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import web_auth as WA, activity_api as AA
+from aiohttp import web
+
+LOOP = asyncio.new_event_loop()
+def run(c): return LOOP.run_until_complete(c)
+
+class Req:
+    def __init__(self, provider="google", query=None, body=None, host="game.example.ts.net"):
+        self.match_info, self.query, self._body = {"provider": provider}, query or {}, body
+        self.headers, self.host, self.scheme = {"Tailscale-Funnel-Request": "1"}, host, "http"
+    async def json(self): return self._body
+
+def redirect(coro):
+    try:
+        run(coro)
+    except web.HTTPFound as e:
+        return e.location
+    raise AssertionError("no redirect")
+
+# ---- Google accounts: new ones far from Discord ids, linking, conflicts ----
+uid, err = WA.google_user("sub-A")
+assert err is None and uid == WA.GOOGLE_ID_BASE + 1 and WA.is_google_only(uid)
+assert WA.google_user("sub-A") == (uid, None)                                   # the same person: the same account
+assert WA.google_user("sub-B")[0] == WA.GOOGLE_ID_BASE + 2
+discord_id = 348211542979903400
+assert WA.google_user("sub-C", link_to=discord_id) == (discord_id, None) and WA.has_google(discord_id)
+assert not WA.is_google_only(discord_id)
+assert WA.google_user("sub-D", link_to=discord_id)[1] == "Your account already has a Google account linked."
+assert WA.google_user("sub-A", link_to=discord_id)[1] == "That Google account is already linked to another trainer."
+print("accounts ok")
+
+# ---- app tokens: last APP_TOKEN_DAYS, stored hashed, survive a restart (they're in the database) ----
+tok = WA.new_app_token(discord_id, "Pyro")
+assert WA.app_token_user(tok) == (discord_id, "Pyro") and WA.app_token_user("nope") is None
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM app_tokens WHERE hash = ?", (tok,)).fetchone()[0] == 0   # never stored plain
+assert WA.app_token_user(tok, now=time.time() + WA.APP_TOKEN_DAYS * 86400 + 5) is None
+res = run(WA.app_session(Req(body={"token": tok})))
+data = json.loads(res.text)
+assert res.status == 200 and AA.SESSIONS[data["session"]][0] == discord_id and data["google_only"] is False
+assert run(WA.app_session(Req(body={"token": "bad"}))).status == 401
+run(WA.logout(Req(body={"token": tok})))
+assert WA.app_token_user(tok) is None
+print("tokens ok")
+
+# ---- the routes: start -> provider, callback -> app link or the site, with a token ----
+os.environ["GOOGLE_CLIENT_ID"], os.environ["GOOGLE_CLIENT_SECRET"] = "gid", "gsecret"
+assert WA.configured("google") and json.loads(run(WA.providers(Req())).text)["google"] is True
+url = redirect(WA.start(Req("google", {"app": "1"})))
+assert url.startswith("https://accounts.google.com/o/oauth2/v2/auth?") and "redirect_uri=https%3A%2F%2Fgame.example.ts.net%2Fauth%2Fgoogle%2Fcallback" in url
+state = url.split("state=")[1].split("&")[0]
+async def fake_identify(request, provider, code): return ("sub-E", "Mia")
+WA._identify = fake_identify
+back = redirect(WA.callback(Req("google", {"state": state, "code": "x"})))
+assert back.startswith("quintetmon://auth?token=")                              # back to the app
+token = back.split("token=")[1].split("&")[0]
+assert WA.app_token_user(token)[1] == "Mia" and WA.app_token_user(token)[0] == WA.GOOGLE_ID_BASE + 3
+assert run(WA.callback(Req("google", {"state": state, "code": "x"}))).status == 400      # a state works once
+# in a browser, linking Google to the logged-in trainer
+sess = AA.new_session(555, "Leo")
+url = redirect(WA.start(Req("google", {"link": sess})))
+state = url.split("state=")[1].split("&")[0]
+async def fake_identify2(request, provider, code): return ("sub-F", "Leo")
+WA._identify = fake_identify2
+back = redirect(WA.callback(Req("google", {"state": state, "code": "y"})))
+assert back.startswith("/?token=") and "linked=1" in back and WA.google_user("sub-F") == (555, None)
+# Discord: the Discord account itself
+url = redirect(WA.start(Req("discord", {"app": "1"}))) if WA.configured("discord") else None
+os.environ.pop("GOOGLE_CLIENT_ID")
+assert run(WA.start(Req("google"))).status == 404                               # not set up: no button, no route
+print("WEB AUTH TESTS PASSED")

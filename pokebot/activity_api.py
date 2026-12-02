@@ -434,6 +434,19 @@ def forms_of(pokemon_id):
     return []
 
 
+def _has_google(user_id):
+    from pokebot.web_auth import has_google
+    try:
+        return has_google(user_id)
+    except Exception:
+        return False
+
+
+def _google_only(user_id):
+    from pokebot.web_auth import is_google_only
+    return is_google_only(user_id)
+
+
 @need_user
 async def me(request, user_id):
     from pokebot.titles import TITLES, badge as title_badge, grant_beta, owned as titles_owned
@@ -469,6 +482,7 @@ async def me(request, user_id):
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
         "titles": [{"key": k, **TITLES[k]} for k in titles_owned(user_id)], "title": title_badge(user_id),
+        "google_linked": _has_google(user_id), "google_only": _google_only(user_id),
         "window_hours": window_hours(),
         "donate_url": DONATE_URL or None,
         "reset_at": point_zero_pending(),

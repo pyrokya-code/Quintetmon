@@ -1,0 +1,12 @@
+{
+  "appId": "com.quintetmon.app",
+  "appName": "Quintetmon",
+  "webDir": "www",
+  "server": {
+    "url": "https://YOUR-FUNNEL-ADDRESS.ts.net",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

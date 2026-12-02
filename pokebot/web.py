@@ -108,6 +108,8 @@ def make_app():
     app.router.add_get("/health", health)
     app.router.add_static("/static/", ACTIVITY_DIR)
     activity_api.add_routes(app)
+    from pokebot import web_auth                          # Discord / Google sign-in outside Discord (the app)
+    web_auth.setup(app)
     return app
 
 
