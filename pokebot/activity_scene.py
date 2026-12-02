@@ -406,6 +406,24 @@ WEATHER_STARTS = [(key, re.compile(pat)) for key, pat in (
     ("royal", r"summoned the royal aura!"))]
 
 
+def _form_mon(steps, k, labels, now):
+    """The Pokemon that changed form on steps[k] (Mega Evolution, Primal Reversion, Ultra Burst, Transform), or None
+    when it can't be told. The log names the new form without the rival's tag ("Garchomp (rival) Mega Evolved into
+    Mega Garchomp!", label "Mega Garchomp (rival)"); and the one out at the end of the turn is only it if nobody came
+    in after (a Mega KOed and replaced the same turn must not be drawn as its replacement)."""
+    new = steps[k].get("form")
+    for label in ((new, f"{new} (rival)") if new else ()):
+        if label in labels:
+            return labels[label]
+    side = steps[k]["target"]
+    came = [st.get("enter") for st in steps if st["kind"] == "switch" and st["target"] == side and st.get("enter")]
+    after = [st.get("enter") for st in steps[k + 1:] if st["kind"] == "switch" and st["target"] == side and st.get("enter")]
+    if not after:
+        return now
+    entered = came[:len(came) - len(after)]
+    return labels.get(entered[-1]) if entered else None
+
+
 def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, party=None, mon_json=None,
               tags_json=None, fx=None, fx_start=None, weather=None):
     """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe", "mon"?}], "start":
@@ -532,10 +550,12 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
                 steps[lo]["mon"] = mon_json(side, owner)
             if tags_json:                                        # the stat tags as they stand after each change
                 _stage_tags(side, owner, steps, lo, hi, n == 0 and before.get(side) is not None, start_tags, tags_json)
-    for step in steps:
+    for k, step in enumerate(steps):
         if step["kind"] == "form" and mon_json:            # the new form, drawn as it is now (its sprite, its name)
-            side = step["target"]
-            step["mon"] = mon_json(side, by_label[side].get(step.get("form")) or now[side])
+            mon = _form_mon(steps, k, by_label[step["target"]], now[step["target"]])
+            if mon is not None:
+                step["mon"] = mon_json(step["target"], mon)
+    for step in steps:
         del step["delta"]
         step.pop("form", None)
         step.pop("enter", None)
