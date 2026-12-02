@@ -68,8 +68,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Support: `music.py`, `alerts.py` (DM / push alerts; devs get every "friend online" alert), `assistant.py`.
   - `chat.py`: chat rooms (`f:<id>` friends, kept in SQLite; `battle` and `raid`, in memory). Free text everywhere.
     Ranked bots talk too (`TALK`: KOs, crits, last Pokemon, gg; per-bot chattiness; English lines translated per
-    reader) and answer quick phrases / typed lines they recognise (`BOT_HEARS`). Raid bots take chat orders
-    ("Ace earthquake", "Rex cheer heal", "bots free": `raid_order` -> `Group.orders` -> `RaidCombat.bot_order`).
+    reader). With the assistant's model on (`assistant.complete_json`, Ollama or Claude), every typed line goes to it:
+    raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders` -> `RaidCombat.bot_order`)
+    and ranked bots answer in character (`think_ranked`, `PERSONAS`). Model off: keyword orders (`raid_order`) and
+    quick answers (`BOT_HEARS`).
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
 - Apps: `android-app/` (Capacitor), `desktop-app/` (Electron launcher). `windows_build.py` / `updater.py` deal with the
