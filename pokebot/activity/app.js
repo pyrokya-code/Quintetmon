@@ -51,6 +51,10 @@ const TEXT = {
     mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
+    signInTitle: "Iniciá sesión para jugar", signInHint: "Con Discord usás la misma cuenta que en el bot. Con Google podés jugar sin Discord.",
+    signInDiscord: "Entrar con Discord", signInGoogle: "Entrar con Google", signInErr: "No se pudo iniciar sesión. Probá de nuevo.",
+    signInLink: "Esa cuenta de Google ya está vinculada a otro entrenador.", linkGoogle: "Vincular Google",
+    linkGoogleDesc: "Para entrar con Google en el celular a esta misma cuenta.", googleLinked: "Google vinculado ✓", logout: "Cerrar sesión",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
     fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frRecord: "Desafíos", dailyClaim: "Reclamar", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
@@ -168,6 +172,10 @@ const TEXT = {
     mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
+    signInTitle: "Sign in to play", signInHint: "With Discord you use the same account as in the bot. With Google you can play without Discord.",
+    signInDiscord: "Sign in with Discord", signInGoogle: "Sign in with Google", signInErr: "Couldn't sign in. Try again.",
+    signInLink: "That Google account is already linked to another trainer.", linkGoogle: "Link Google",
+    linkGoogleDesc: "To sign in with Google on your phone to this same account.", googleLinked: "Google linked ✓", logout: "Log out",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
     fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frRecord: "Challenges", dailyClaim: "Claim", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
@@ -312,6 +320,7 @@ function toast(messages) {
 
 function openLink(url) {
   if (state.sdk) state.sdk.commands.openExternalLink({ url }).catch(() => {});
+  else if (NATIVE && window.Capacitor.Plugins.Browser) window.Capacitor.Plugins.Browser.open({ url });
   else window.open(url, "_blank", "noopener");
 }
 
@@ -324,7 +333,7 @@ async function login() {
     state.instance = params.get("instance") || "dev";
     return true;
   }
-  if (!params.has("frame_id")) return false;                 // not inside Discord
+  if (!params.has("frame_id")) return appLogin(params);      // not inside Discord: the app or a browser
   const { DiscordSDK } = await import("/static/vendor/discord-sdk.mjs");
   const { client_id } = await api("/api/config");
   const sdk = new DiscordSDK(client_id);
@@ -336,6 +345,67 @@ async function login() {
   state.sdk = sdk;
   state.instance = sdk.instanceId;                           // the same call / chat: who can play together
   return true;
+}
+
+// ---- outside Discord: the Android app and browsers (web_auth.py). A sign-in in the browser (Discord or Google) comes
+// back with an app token, kept on this device; each time the game opens it trades it for a session.
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const TOKEN_KEY = "qm_app_token";
+const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+const kept = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+async function appLogin(params) {
+  if (params.get("token")) keep(TOKEN_KEY, params.get("token"));
+  if (params.get("error")) state.signInError = params.get("error");
+  if (params.has("token") || params.has("error")) history.replaceState(null, "", location.pathname);
+  const token = kept(TOKEN_KEY);
+  if (!token) return false;
+  const res = await api("/api/app-session", { method: "POST", headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify({ token }) }).catch(() => null);
+  if (!res || !res.session) { keep(TOKEN_KEY, null); return false; }
+  state.session = res.session;
+  state.appToken = token;
+  state.instance = "app:" + Math.random().toString(36).slice(2);   // nobody "in the same call" outside Discord
+  return true;
+}
+
+function signInUrl(provider, link) {
+  const q = new URLSearchParams();
+  if (NATIVE) q.set("app", "1");                                   // back to the app: quintetmon://auth?token=...
+  if (link) q.set("link", state.session);
+  return `${location.origin}/auth/${provider}/start?${q}`;
+}
+
+function openSignIn(url) {
+  // Google doesn't allow signing in inside an app's web view: the app opens the phone's browser and comes back
+  if (NATIVE && window.Capacitor.Plugins.Browser) window.Capacitor.Plugins.Browser.open({ url });
+  else location.href = url;
+}
+
+if (NATIVE && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.addListener("appUrlOpen", ({ url }) => {
+    if (!url || !url.startsWith("quintetmon://auth")) return;
+    const q = new URLSearchParams(url.split("?")[1] || "");
+    if (window.Capacitor.Plugins.Browser) window.Capacitor.Plugins.Browser.close().catch(() => {});
+    location.replace(`${location.pathname}?${q}`);                 // signs in with the new token (or shows the error)
+  });
+  window.Capacitor.Plugins.App.addListener("backButton", () => {   // Android's back: close a panel, else go back a tab
+    if (!$("#sheet").classList.contains("hidden")) closeSheet();
+    else history.back();
+  });
+}
+
+async function showSignIn() {
+  const ready = await api("/api/auth-providers").catch(() => ({}));
+  const err = state.signInError ? `<div class="muted" style="color:var(--bad,#f85149);margin-top:8px">${t(state.signInError === "link" ? "signInLink" : "signInErr")}</div>` : "";
+  $("#boot").innerHTML = `<div class="card" style="max-width:420px;margin:40px auto;text-align:center;color:var(--text);opacity:1">
+      <h2 style="margin-top:0">${t("signInTitle")}</h2><div class="muted" style="font-size:13px">${t("signInHint")}</div>
+      <div class="grid" style="gap:10px;margin-top:16px">
+        ${ready.discord ? `<button class="btn primary" id="si-discord">${t("signInDiscord")}</button>` : ""}
+        ${ready.google ? `<button class="btn" id="si-google">${t("signInGoogle")}</button>` : ""}</div>${err}</div>`;
+  if ($("#si-discord")) $("#si-discord").onclick = () => openSignIn(signInUrl("discord"));
+  if ($("#si-google")) $("#si-google").onclick = () => openSignIn(signInUrl("google"));
+  if (!ready.discord && !ready.google) $("#boot").textContent = t("openInDiscord");
 }
 
 // ---------------------------------------------------------------------------------------------- pieces
@@ -369,6 +439,9 @@ async function profilePage() {
       <button class="avatar-btn" id="pick-avatar" title="${t("avatarPick")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span>👤</span>`}</button>
       <div><div style="font-size:20px;font-weight:700">${esc(me.name)} <span id="my-title">${titleHtml(me.title)}</span></div>
         <div class="muted" style="font-size:12px">${t("avatarHint")}</div>
+        ${me.google_only ? "" : me.google_linked ? `<div class="muted" style="font-size:12px;margin-top:4px">${t("googleLinked")}</div>`
+          : `<button class="btn small" id="link-google" style="margin-top:6px" title="${t("linkGoogleDesc")}">${t("linkGoogle")}</button>`}
+        ${state.appToken ? `<button class="btn small" id="app-logout" style="margin-top:6px">${t("logout")}</button>` : ""}
         ${(me.titles || []).length ? `<div class="field" style="margin-top:6px"><label>🏷️ ${t("titleLabel")}</label><select id="set-title">
           <option value="">${t("titleNone")}</option>${me.titles.map((x) => `<option value="${esc(x.key)}" ${me.title && me.title.key === x.key ? "selected" : ""}>${esc(x.icon)} ${esc(x.name)}</option>`).join("")}</select></div>` : ""}</div></div>
     <div class="grid two" style="margin-top:10px">
@@ -396,6 +469,15 @@ async function profilePage() {
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
+  if ($("#link-google")) $("#link-google").onclick = () => {
+    const url = signInUrl("google", true);
+    if (state.sdk) openLink(url); else openSignIn(url);           // (inside Discord: the browser links it)
+  };
+  if ($("#app-logout")) $("#app-logout").onclick = async () => {
+    await api("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: state.appToken }) }).catch(() => {});
+    keep(TOKEN_KEY, null);
+    location.replace(location.pathname);
+  };
   if ($("#set-title")) $("#set-title").onchange = async () => {
     const key = $("#set-title").value;
     await api("/api/title", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: key }) });
@@ -2946,7 +3028,7 @@ async function main() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
   let ok = false;
   try { ok = await login(); } catch (e) { console.error(e); $("#boot").textContent = t("loginFailed"); return; }
-  if (!ok) { $("#boot").textContent = t("openInDiscord"); return; }
+  if (!ok) return showSignIn();
   state.me = await api("/api/me");
   state.lang = state.me.lang === "en" ? "en" : "es";
   document.documentElement.lang = state.lang;

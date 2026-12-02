@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Quintetmon</string>
+    <string name="title_activity_main">Quintetmon</string>
+    <string name="package_name">com.quintetmon.app</string>
+    <string name="custom_url_scheme">com.quintetmon.app</string>
+</resources>

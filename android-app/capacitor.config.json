@@ -1,0 +1,12 @@
+{
+  "appId": "com.quintetmon.app",
+  "appName": "Quintetmon",
+  "webDir": "www",
+  "server": {
+    "url": "https://desktop-4264krg.taile7a546.ts.net",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -38,3 +38,10 @@ class AppRunner:
 class TCPSite:
     def __init__(self, runner, host, port): self.runner, self.host, self.port = runner, host, port
     async def start(self): pass
+
+
+class HTTPFound(Exception):
+    """A redirect (aiohttp raises it from a handler)."""
+    def __init__(self, location):
+        super().__init__(location)
+        self.location = location
