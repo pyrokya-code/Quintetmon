@@ -1,0 +1,76 @@
+# Quintetmon Reload: notes for Claude
+
+A Discord Pokémon bot (Python 3, discord.py, aiohttp, SQLite) with a Discord Activity web UI. The owner hosts it on
+their Windows PC; the public domain is `https://quintetmon.baryonyx-sun.ts.net`. Players use the Activity far more than
+the Discord commands.
+
+## Working with the owner
+
+- Reply in the owner's language: they mix Spanish and English; answer in whichever their last message used.
+  `ROADMAP.md` is in Spanish.
+- After every change: run the tests, commit, open a PR, merge it, fast-forward the working branch to `main`, then tell
+  the owner to run `!reload` (hot-reloads the bot). They expect merged work, not open PRs.
+- PRs go through `gh api` REST only (GraphQL / `gh pr` are refused here):
+  ```bash
+  gh api repos/pyrokya-code/Quintetmon-Reload/pulls --input pr.json --jq '.number'   # {"title","head","base":"main","body"}
+  gh api -X PUT repos/pyrokya-code/Quintetmon-Reload/pulls/<n>/merge -f merge_method=merge
+  git fetch -q origin main && git merge -q --ff-only FETCH_HEAD && git push -q
+  ```
+- The owner is a dev (`DEV_IDS` in `pokebot/config.py`): dev commands live in `pokebot/cmds/dev.py` and the Activity's
+  dev panel in `activity_dev.py`.
+- Product rules:
+  - Ranked bots must never reveal they are bots: human-like names, avatars, ratings and timing.
+  - Don't use official art. Skin sprites in `activity/skins/` come from the owner.
+  - Everything player-facing exists in English and Spanish (see i18n below).
+
+## Tests
+
+```bash
+cd dev/tests && python3 test_activity_scene.py                         # one file
+cd dev/tests && for f in test_*.py; do timeout 300 python3 $f >/dev/null 2>&1 || echo "FAIL $f"; done   # all
+```
+Plain scripts with asserts, no pytest. `fakes.py` stubs Discord, uses a temporary database and sets `BOT_WORKER=0`.
+It also stubs network data, so `build_pokemon` returns None for species not in the test cache. To test with real
+Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `aiohttp.ClientSession` with
+`trust_env=True` (behind the proxy). Chromium + Playwright are preinstalled for checking the Activity client: serve
+`pokebot/activity/` through `page.route`, replace the final `main();` of `app.js` with an export to `window`, and call
+`renderPlay(...)` with a scene.
+
+## Map
+
+- `pokebot/engine/`: battle engine. `core.py` (labels, faints, forms, Illusion), `turn.py`, `damage.py`, `ai.py`,
+  `planner.py` (simulation AI: `best_action`, `score_actions`, `switch_in_scores`, `clone`).
+- `pokebot/views/`: battle views. `wild_battle.BattleView` is the base; then `boss_battle`, `gym_battle`,
+  `ranked_bot_battle` (vs a bot; also `BotLeadPreview`) and `ranked_battle` (PvP). `battle_store.resumable` lets
+  battles survive restarts through `PERSIST` fields.
+- Ranked bots:
+  - `ranked_bots.py`: teams from `data/ranked_bot_teams.json`, the league, Elo, memory/learning (`learn`, `MIN_RATE`)
+    and scouting (`observe` / `report`, `bot_scout` table).
+  - `bot_brain.py`: decisions, `mirror`, `replacement`, `choose_lead`, `lessons_from`. It combines Smogon knowledge
+    (`data/bot_knowledge.json`, built by `dev/tools/build_bot_knowledge.py`) with learned keys `m:` / `s:` / `r:` / `L:`.
+  - `bot_worker.py`: bot-vs-bot battles in a low-priority subprocess.
+  - `dev/tools/pretrain_bots.py`: offline training. Its output `bot_seed.json` is not shipped: the gains weren't
+    significant.
+- Activity:
+  - `activity_api.py`: routes and auth. `activity_play.py`: screens and messages; `record_log` runs on each message
+    edit. `activity_versus.py`, `activity_actions.py`.
+  - `activity_scene.py`: builds the animated turn (`animation()`, steps, `before` snapshot, `percentify`). It parses
+    log lines by Pokémon label: a rival's Pokémon sharing a species with the player's is labelled "X (rival)"
+    (`views/wild_battle.mark_rivals`). Keep any new log line consistent with labels, or the scene misattributes it.
+  - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
+- Systems:
+  - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
+    `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
+  - Support: `music.py`, `alerts.py` (DM / push alerts; devs get every "friend online" alert), `assistant.py`.
+- i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
+  names in `locales/names_es.py`. The client has its own string tables in `app.js`.
+- Apps: `android-app/` (Capacitor), `desktop-app/` (Electron launcher). `windows_build.py` / `updater.py` deal with the
+  Windows host.
+
+## Pending
+
+- **Next battle pass**: it must be ready by **Dec 14, 2026**. The current "Argentina" pass ends Dec 21 00:00 ART.
+  Waiting on the owner to choose the theme, name, two auras, title and three Pokémon. `ROADMAP.md` §0 lists what a
+  pass needs.
+- **Bug: ranked battle stuck, no points awarded.** Waiting for a log from the owner.
+- Other ideas (more world bosses, other regions...) are in `ROADMAP.md`.
