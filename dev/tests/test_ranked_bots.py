@@ -113,6 +113,19 @@ RB.learn(9, [(RB.move_key(me, foe, sd), 0.9)] * 20)
 assert RB.learned_choice(9, me, foe, [eq, sd], sd) is sd                       # it learned otherwise later
 assert RB.BOT_MATCH_EVERY == 300
 
+# ---- results kept for good: !botstats ----
+assert any(r["opp_player"] == 902 and r["bot"] == 5 and r["won"] == 0 and r["lead"] == "garchomp" for r in RB.results())
+for k in range(6):                                                              # bot 0 beats bot 1 five times of six
+    RB.log_result(0, k < 5, opp_bot=1, turns=20, lead="x", opp_lead="y")
+    RB.log_result(1, k >= 5, opp_bot=0, turns=20, lead="y", opp_lead="x")
+over = "\n".join(RB.stats_overview(min_games=5))
+assert "Best" in over and T[0]["bot"] in over and "Pokemon" in over
+one = "\n".join(RB.stats_for(T[0]["bot"]))
+assert "Against bots: " in one and f"{T[1]['bot']} 83% (5-1)" in one and "Leads: x" in one, one
+assert RB.stats_for("nobody") == ["No bot called nobody."]
+import pokebot.point_zero as PZ
+assert "bot_results" not in PZ.WIPED and "bot_memory" not in PZ.WIPED          # they survive point zero
+
 # ---- availability: a bot in a battle isn't offered to anyone, and bots only meet free bots ----
 RB.BUSY.clear(); RB.BUSY.add(2)
 assert 2 not in RB.candidates(1000, random.Random(1))
@@ -135,6 +148,8 @@ assert RB.settle_bot_battles(now=m["ends"]) == [m] and not RB.BUSY and not RB.PE
 assert RK.get_rating(RB.bot_id(i))["rating"] > before and RB.memory(i)["lead:x"] == (1, 1.0)   # it counts when it "ends"
 assert RB.RESTING[i] > m["ends"] and RB.RESTING[j] > m["ends"]                # both rest a while...
 assert i in RB.candidates(1000)                                                # ...but a player can still meet them
+rows = [r for r in RB.results() if r["opp_bot"] is not None]                   # kept from both sides
+assert {(r["bot"], r["opp_bot"], r["won"], r["turns"]) for r in rows if {r["bot"], r["opp_bot"]} == {i, j}} == {(i, j, 1, 12), (j, i, 0, 12)}
 RB.RESTING.update({k: time.time() + 999 for k in range(len(T)) if k != 5})
 pair.clear(); assert run(RB.bot_vs_bot()) is None and pair == []               # only one rested bot: no bot battle
 RB.RESTING.clear()

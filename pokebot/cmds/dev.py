@@ -43,8 +43,9 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!devlevel <party slot> <level>` - set a party Pokemon's level
 `!devbattle <pokemon> [level]` - a wild battle against that Pokemon
 `!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
-`!testraid [stars]` - a raid group of your own without rewards (any time; nobody's raid spent)
+`!testraid [stars]` - a test raid straight into floor 1 with your lead and bots (no rewards; nobody's raid spent)
 `!spawnraid [stars]` - a new raid for this window right now, open 2 h 50 min, everyone can do it again
+`!botstats [bot]` - ranked bots' results: best / worst bots, formats, Pokemon win rates; or one bot's record and matchups
 **Bosses, legendaries, ranked**
 `!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
 `!resetboss` - give back the try against the current boss
@@ -282,6 +283,17 @@ async def testraid(ctx, *args):
     await ctx.send(f"Test raid ({g.raid['stars']} stars, {len(g.raid['floors'])} floors) started with your lead and "
                    f"{g.bots} bot(s): open the Raid tab, floor 1 is on. No items or Pokemon are given, and nobody's raid "
                    "for this window is spent.")
+
+
+@dev_command("botstats")
+async def botstats(ctx, *args):
+    """`!botstats [bot username]`: the ranked bots' results (kept for good): best and worst bots, formats against
+    formats, Pokemon win rates; with a username, that bot's record, leads and best / worst matchups."""
+    from pokebot.ranked_bots import stats_for, stats_overview
+    lines = stats_for(" ".join(args)) if args else stats_overview()
+    text = "\n".join(lines)
+    for i in range(0, len(text), 1900):
+        await ctx.send(text[i:i + 1900])
 
 
 @dev_command("spawnraid")

@@ -87,6 +87,10 @@ class RankedBotBattleView(BossBattleView):
             learn(self.bot, [tuple(x) for x in self.__dict__.get("lessons", [])]      # what it learned this battle
                   + [(f"lead:{self.lead}", 0.0 if won else 1.0)])
             old, new = record_bot_result(self.owner.id, self.bot, won)
+            from pokebot.ranked_bots import log_result
+            log_result(self.bot, not won, opp_player=self.owner.id, turns=getattr(self, "turn", None), lead=self.lead,
+                       opp_lead=(self.party[0].get("species") or self.party[0].get("name") or "?").lower()
+                       if getattr(self, "party", None) else None)
             name = getattr(self.owner, "display_name", None) or getattr(self.owner, "name", "You")
             log.append(f"{name}'s rating: {old} -> {new} ({new - old:+d}, {tier_of(new)})")
         except Exception as e:

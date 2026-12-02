@@ -177,6 +177,106 @@ def lead_first(index, team):
     return [lead] + [p for p in team if p is not lead]
 
 
+# ---- results, kept for good (win rates and matchups: !botstats) ------------------------------------------------------
+def _results_table(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS bot_results (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, "
+                 "bot INTEGER NOT NULL, opp_bot INTEGER, opp_player INTEGER, won INTEGER NOT NULL, turns INTEGER, "
+                 "lead TEXT, opp_lead TEXT)")
+
+
+def log_result(bot, won, opp_bot=None, opp_player=None, turns=None, lead=None, opp_lead=None, now=None):
+    """One battle from one bot's side (a bot-vs-bot battle is logged from both sides)."""
+    with db() as conn:
+        _results_table(conn)
+        conn.execute("INSERT INTO bot_results (at, bot, opp_bot, opp_player, won, turns, lead, opp_lead) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                     (int(now or time.time()), bot, opp_bot, opp_player, int(bool(won)), turns, lead, opp_lead))
+
+
+def results():
+    with db() as conn:
+        _results_table(conn)
+        return [dict(r) for r in conn.execute("SELECT * FROM bot_results")]
+
+
+def _rate(w, n):
+    return f"{100 * w / n:.0f}% ({w}-{n - w})" if n else "-"
+
+
+def stats_overview(min_games=5):
+    """Lines for !botstats: the best and worst bots, formats against formats, Pokemon win rates."""
+    rows, T = results(), teams()
+    if not rows:
+        return ["No bot results yet."]
+    per = {}
+    for r in rows:
+        w, n = per.get(r["bot"], (0, 0))
+        per[r["bot"]] = (w + r["won"], n + 1)
+    ranked = sorted(((w / n, n, b) for b, (w, n) in per.items() if n >= min_games and b < len(T)), reverse=True)
+    out = [f"**Bot results**: {len(rows)} logged ({sum(1 for r in rows if r['opp_player'])} against players)"]
+    if ranked:
+        out.append("**Best**: " + ", ".join(f"{T[b]['bot']} {_rate(per[b][0], n)}" for _, n, b in ranked[:5]))
+        out.append("**Worst**: " + ", ".join(f"{T[b]['bot']} {_rate(per[b][0], n)}" for _, n, b in ranked[-5:][::-1]))
+    fmt = {}
+    for r in rows:
+        if r["opp_bot"] is None or r["bot"] >= len(T) or r["opp_bot"] >= len(T):
+            continue
+        key = (T[r["bot"]]["format"], T[r["opp_bot"]]["format"])
+        w, n = fmt.get(key, (0, 0))
+        fmt[key] = (w + r["won"], n + 1)
+    if fmt:
+        out.append("**Formats** (row vs column, win rate of the first):")
+        out += [f"- {a} vs {b}: {_rate(w, n)}" for (a, b), (w, n) in sorted(fmt.items()) if a != b and n >= min_games]
+    mons = {}
+    for r in rows:
+        if r["bot"] >= len(T):
+            continue
+        for line in T[r["bot"]]["team"].split("\n\n"):
+            sp = line.split("\n")[0].split(" @ ")[0].strip()
+            w, n = mons.get(sp, (0, 0))
+            mons[sp] = (w + r["won"], n + 1)
+    good = sorted(((w / n, n, sp) for sp, (w, n) in mons.items() if n >= min_games * 2), reverse=True)
+    if good:
+        out.append("**Pokemon** (win rate of the teams they're on): best " +
+                   ", ".join(f"{sp} {_rate(mons[sp][0], n)}" for _, n, sp in good[:6]) + "; worst " +
+                   ", ".join(f"{sp} {_rate(mons[sp][0], n)}" for _, n, sp in good[-6:][::-1]))
+    return out
+
+
+def stats_for(name, min_games=2):
+    """Lines for !botstats <bot>: its record (bots / players), leads, best and worst matchups."""
+    T = teams()
+    index = next((i for i, t in enumerate(T) if t["bot"].lower() == name.lower()), None)
+    if index is None:
+        return [f"No bot called {name}."]
+    rows = [r for r in results() if r["bot"] == index]
+    t = T[index]
+    out = [f"**{t['bot']}** ({t['format']}: {t['name']})"]
+    vb = [r for r in rows if r["opp_bot"] is not None]
+    vp = [r for r in rows if r["opp_player"] is not None]
+    out.append(f"Against bots: {_rate(sum(r['won'] for r in vb), len(vb))}; against players: "
+               f"{_rate(sum(r['won'] for r in vp), len(vp))}")
+    turns = [r["turns"] for r in rows if r["turns"]]
+    if turns:
+        out.append(f"Average length: {sum(turns) / len(turns):.0f} turns")
+    leads = {}
+    for r in rows:
+        if r["lead"]:
+            w, n = leads.get(r["lead"], (0, 0))
+            leads[r["lead"]] = (w + r["won"], n + 1)
+    if leads:
+        out.append("Leads: " + ", ".join(f"{k} {_rate(w, n)}" for k, (w, n) in sorted(leads.items(), key=lambda x: -x[1][1])))
+    vs = {}
+    for r in vb:
+        w, n = vs.get(r["opp_bot"], (0, 0))
+        vs[r["opp_bot"]] = (w + r["won"], n + 1)
+    mu = sorted(((w / n, n, o) for o, (w, n) in vs.items() if n >= min_games and o < len(T)), reverse=True)
+    if mu:
+        out.append("Best matchups: " + ", ".join(f"{T[o]['bot']} {_rate(vs[o][0], n)}" for _, n, o in mu[:5]))
+        out.append("Worst matchups: " + ", ".join(f"{T[o]['bot']} {_rate(vs[o][0], n)}" for _, n, o in mu[-5:][::-1]))
+    return out
+
+
 # ---- bots against each other -----------------------------------------------------------------------------------------
 def _pick(me, foe, field, mem=None, rng=random):
     """The engine's best-scoring attack, shifted by what the bot learned about each move here; sometimes a try."""
@@ -281,7 +381,7 @@ async def bot_vs_bot(rng=random):
     if match is None:
         BUSY.difference_update((i, j))
         return None
-    turns = max(1, match.pop("turns", 30))              # simulated at once, "fought" for a believable while
+    turns = max(1, match.get("turns") or 30)            # simulated at once, "fought" for a believable while
     match["ends"] = now + min(BATTLE_SPAN[1], max(BATTLE_SPAN[0], turns * rng.uniform(*TURN_SECONDS)))
     PENDING.append(match)
     return match
@@ -300,6 +400,9 @@ def settle_bot_battles(now=None, rng=random):
             learn(i, [tuple(x) for x in m["lessons_a"]] + [(f"lead:{m['lead_a']}", 1.0 if result == "a" else 0.0)])
             learn(j, [tuple(x) for x in m["lessons_b"]] + [(f"lead:{m['lead_b']}", 1.0 if result == "b" else 0.0)])
             record_result(bot_id(i), bot_id(j), bot_id(i) if result == "a" else bot_id(j))
+            turns = m.get("turns")
+            log_result(i, result == "a", opp_bot=j, turns=turns, lead=m["lead_a"], opp_lead=m["lead_b"], now=now)
+            log_result(j, result == "b", opp_bot=i, turns=turns, lead=m["lead_b"], opp_lead=m["lead_a"], now=now)
         except Exception as e:
             LOGGER.warning("Settling a bot battle failed: %s", e)
         BUSY.difference_update((i, j))
