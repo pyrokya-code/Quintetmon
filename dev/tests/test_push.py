@@ -65,4 +65,8 @@ srv = W.make_app()
 assert ("GET", "/api/app-version") in srv.router.routes
 v = json.loads(run(W.app_version(None)).text)
 assert v["url"] == "/app" and isinstance(v["version_code"], int) and v["version_code"] >= 2
+# ---- a DM's text as a notification: readable times, no markdown ----
+now = 1_800_000_000
+assert AL.plain_for_push("Ready again: **Brock**. It leaves <t:1800007200:R>.", "en", now) == "Ready again: Brock. It leaves in 2 h."
+assert AL.plain_for_push("Cierra <t:1800000900:R> `/jugar`", "es", now) == "Cierra en 15 min /jugar"
 print("PUSH TESTS PASSED")

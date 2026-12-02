@@ -77,15 +77,33 @@ TOO_FAST = 40003                 # Discord: "You are opening direct messages too
 TOO_FAST_WAIT = (5, 20)          # seconds before trying again, then again
 
 
+def plain_for_push(text, lang, now=None):
+    """A DM's text as a phone notification shows it: Discord's time codes (<t:123:R>) as "in 2 h" / "en 2 h", no
+    markdown stars or backticks."""
+    import re
+    import time as _t
+    now = now or _t.time()
+
+    def when(m):
+        left = int(m.group(1)) - now
+        if left <= 0:
+            return "ahora" if lang == "es" else "now"
+        n, unit = (max(1, round(left / 60)), "min") if left < 3600 else (round(left / 3600), "h")
+        return f"en {n} {unit}" if lang == "es" else f"in {n} {unit}"
+    text = re.sub(r"<t:(\d+)(?::[a-zA-Z])?>", when, text)
+    return text.replace("**", "").replace("`", "")
+
+
 async def _push(user_id, title, text):
     """The alert as a push notification, in the player's language (0 when they have no app or push isn't set up)."""
     try:
         from pokebot import push
         if not push.tokens_of(user_id):
             return 0
-        from pokebot.i18n import tr
+        from pokebot.i18n import current_lang, tr
         use_user(user_id)
-        return await push.send(user_id, tr(title, None), tr(text, None))
+        lang = current_lang()
+        return await push.send(user_id, plain_for_push(tr(title, None), lang), plain_for_push(tr(text, None), lang))
     except Exception as e:
         LOGGER.info("Push alert to %s failed: %s", user_id, e)
         return 0
@@ -149,7 +167,7 @@ def legendary_window_opened(window, ends_at):
         return None
     disk_set("alerts:legend_window", window)
     return _spawn(broadcast("legendary", "A legendary presence stirs...",
-                            f"Your own legendary is waiting. Meet it in the Activity (Battle > Legendary) - it leaves <t:{ends_at}:R>."))
+                            f"Your own legendary is waiting. Meet it in Quintetmon (Fight > Legendary) - it leaves <t:{ends_at}:R>."))
 
 
 def boss_appeared(name, level, ends_at):
@@ -172,7 +190,7 @@ async def check_daily(now=None):
             conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"], row["user_id"]))
     for row in due:
         await send_alert(row["user_id"], "Your daily reward is ready!",
-                         "Claim your coins, Poke Balls and item in the Activity (Profile > Daily reward).")
+                         "Claim your coins, Poke Balls and item in Quintetmon (Missions tab).")
     return len(due)
 
 
@@ -195,7 +213,7 @@ async def check_rematches(now=None):
             by_user.setdefault(row["user_id"], []).append(GYMS[row["gym_key"]]["name"])
     for user_id, leaders in by_user.items():
         await send_alert(user_id, "A gym rematch is ready!",
-                         f"Ready again: **{', '.join(leaders)}**. Fight them in the Activity (Battle > Gyms).")
+                         f"Ready again: **{', '.join(leaders)}**. Fight them in Quintetmon (Fight > Gyms).")
     return len(by_user)
 
 
@@ -214,7 +232,7 @@ async def check_raid_open(now=None):
     raid = await raids.current_raid(now)
     stars = "★" * raid["stars"]
     return await broadcast("raid", f"A {raid['stars']}-star raid is open! {stars}",
-                           f"Find a group in the Activity (Raid tab) - it closes <t:{int(raids.closes_at(now))}:R>.")
+                           f"Find a group in Quintetmon (Raid tab) - it closes <t:{int(raids.closes_at(now))}:R>.")
 
 
 @tasks.loop(minutes=5)
@@ -288,4 +306,4 @@ def friend_online(user_id, name, now=None):
         if now - _FRIEND_SENT.get((to, user_id), 0) < FRIEND_ALERT_GAP:
             continue
         _FRIEND_SENT[(to, user_id)] = now
-        _spawn(send_alert(to, f"{name} is playing Quintetmon!", "Open the Activity to play together (Friends tab)."))
+        _spawn(send_alert(to, f"{name} is playing Quintetmon!", "Open Quintetmon to play together (Friends tab)."))

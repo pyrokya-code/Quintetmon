@@ -28,7 +28,7 @@ const TEXT = {
     rdUnqueue: "Salir de la cola", rdWithFriends: "Con amigos",
     rdQueueHint: "Cuando hay {size} buscando, se arma un grupo y arranca solo. Si en 2 minutos no se juntan, arranca con los que haya y los bots completan.", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
     rdJoin: "Unirme", rdGroup: "Tu grupo", rdBot: "Bot (completa el lugar vacío)", rdPick: "Elegir mi Pokémon", rdPicked: "Pokémon listo",
-    rdNoPick: "falta elegir", rdInvite: "Invitar", rdSearch: "Buscar entrenador…", rdOnline: "En la Actividad", rdStart: "Empezar raid",
+    rdNoPick: "falta elegir", rdInvite: "Invitar", rdSearch: "Buscar entrenador…", rdOnline: "En la Actividad", rdOnlineApp: "Jugando ahora", rdStart: "Empezar raid",
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", rdTurns: "turnos",
     rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…", rdHelper: "Ya hiciste esta raid: venís a ayudar (sin atrapar ni objetos).",
@@ -56,8 +56,8 @@ const TEXT = {
     signInLink: "Esa cuenta de Google ya está vinculada a otro entrenador.", linkGoogle: "Vincular Google",
     linkGoogleDesc: "Para entrar con Google en el celular a esta misma cuenta.", googleLinked: "Google vinculado ✓", logout: "Cerrar sesión",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
-    versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos los servidores con puntaje parecido. Nivel 100, sin especies repetidas.",
-    fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frRecord: "Desafíos", dailyClaim: "Reclamar", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
+    versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos lados con puntaje parecido. Nivel 100, sin especies repetidas.",
+    fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frRecord: "Desafíos", dailyClaim: "Reclamar", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frEmptyApp: "Todavía no tenés amigos. Buscalos por su nombre de entrenador abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarDescApp: "Le llega un aviso (MD o notificación) y tiene 10 minutos para abrir Quintetmon y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsSentApp: "Invitación enviada.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsBusy: "ocupado", vsInviteChallenge: "te desafía a un combate",
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
     vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", vsWaiting: "Esperando al rival…",
@@ -102,7 +102,7 @@ const TEXT = {
     learnConfirm: "¿Aprender", forgetWhich: "¿Qué movimiento olvida para aprender", noMoves: "No hay movimientos para mostrar.",
     lvShort: "Nv.", settings: "Ajustes", expShare: "Repartir experiencia (Exp. Share)",
     expShareDesc: "El resto del equipo gana la misma EXP en cada victoria.", on: "Activado", off: "Desactivado",
-    language: "Idioma", langAuto: "Automático (el de Discord)", ranking: "Clasificatoria", season: "Temporada",
+    language: "Idioma", langAuto: "Automático (el de Discord)", langAutoApp: "Automático", ranking: "Clasificatoria", season: "Temporada",
     rating: "Puntaje", peak: "Máximo", position: "Puesto", notPlaced: "Sin jugar esta temporada", top10: "Top 10",
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
@@ -138,7 +138,8 @@ const TEXT = {
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
-    alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado. Todas vienen apagadas.",
+    alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado (y al celular si tenés la app). Todas vienen apagadas.",
+    alertsApp: "Notificaciones", alertsDescApp: "Te llegan al celular como notificación (y por MD si entrás con Discord). Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
   },
@@ -151,7 +152,7 @@ const TEXT = {
     rdUnqueue: "Leave the queue", rdWithFriends: "With friends",
     rdQueueHint: "When {size} are looking, a group forms and starts by itself. If they don't gather within 2 minutes, it starts with whoever is there and bots fill in.", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
     rdJoin: "Join", rdGroup: "Your group", rdBot: "Bot (fills the empty seat)", rdPick: "Pick my Pokémon", rdPicked: "Pokémon ready",
-    rdNoPick: "not picked yet", rdInvite: "Invite", rdSearch: "Search trainer…", rdOnline: "In the Activity", rdStart: "Start raid",
+    rdNoPick: "not picked yet", rdInvite: "Invite", rdSearch: "Search trainer…", rdOnline: "In the Activity", rdOnlineApp: "Playing now", rdStart: "Start raid",
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", rdTurns: "turns",
     rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…", rdHelper: "You already did this raid: you're here to help (no catches or items).",
@@ -179,8 +180,8 @@ const TEXT = {
     signInLink: "That Google account is already linked to another trainer.", linkGoogle: "Link Google",
     linkGoogleDesc: "To sign in with Google on your phone to this same account.", googleLinked: "Google linked ✓", logout: "Log out",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
-    versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from every server with a similar rating. Level 100, no repeated species.",
-    fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frRecord: "Challenges", dailyClaim: "Claim", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
+    versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from everywhere with a similar rating. Level 100, no repeated species.",
+    fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frRecord: "Challenges", dailyClaim: "Claim", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frEmptyApp: "No friends yet. Find them by trainer name below.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarDescApp: "They get a notice (DM or notification) and have 10 minutes to open Quintetmon and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsSentApp: "Invitation sent.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsBusy: "busy", vsInviteChallenge: "challenges you to a battle",
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
     vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", vsWaiting: "Waiting for the opponent…",
@@ -225,7 +226,7 @@ const TEXT = {
     learnConfirm: "Learn", forgetWhich: "Which move should it forget to learn", noMoves: "No moves to show.",
     lvShort: "Lv.", settings: "Settings", expShare: "Exp. Share",
     expShareDesc: "The rest of the party gets the same EXP after every win.", on: "On", off: "Off",
-    language: "Language", langAuto: "Automatic (Discord's)", ranking: "Ranked", season: "Season",
+    language: "Language", langAuto: "Automatic (Discord's)", langAutoApp: "Automatic", ranking: "Ranked", season: "Season",
     rating: "Rating", peak: "Peak", position: "Position", notPlaced: "Not played this season", top10: "Top 10",
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
@@ -261,7 +262,8 @@ const TEXT = {
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
-    alerts: "DM alerts", alertsDesc: "The bot sends you a private message. All of them start off.",
+    alerts: "DM alerts", alertsDesc: "The bot sends you a private message (and to your phone if you have the app). All of them start off.",
+    alertsApp: "Notifications", alertsDescApp: "They reach your phone as notifications (and as Discord DMs if you sign in with Discord). All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
   },
@@ -271,7 +273,9 @@ const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-def
 const state = { session: null, sdk: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1 };
 const $ = (sel) => document.querySelector(sel);
 const t = (key) => {                                       // "{h}": the legendary / raid window (3 h, 12 h after point zero)
-  const v = (TEXT[state.lang] || TEXT.es)[key] || key;
+  const texts = TEXT[state.lang] || TEXT.es;
+  // outside Discord (the Android app, a browser) a text that only makes sense in Discord has its own "<key>App" version
+  const v = (!state.sdk && state.session && texts[key + "App"]) || texts[key] || key;
   return typeof v === "string" ? v.replace("{h}", (state.me && state.me.window_hours) || 3) : v;
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -2217,7 +2221,7 @@ async function showFriends() {
     <div class="card"><div class="row" style="justify-content:space-between"><div class="m">${t("fr")}</div>
       <span class="muted" style="font-size:13px">${t("frRecord")}: <b style="color:var(--text)">${state.me.pvp.wins}-${state.me.pvp.losses}</b></span></div>
       <div id="vs-friends" style="margin-top:8px"><div class="muted">${t("loading")}</div></div></div>
-    <div class="card"><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
+    <div class="card" ${state.sdk ? "" : 'style="display:none"'}><div class="m">${t("vsHere")}</div><div id="vs-players" style="margin-top:8px"></div></div>
     <div class="card" id="fr-sug-card" style="display:none"><div class="m">${t("frSuggested")}</div><div class="d muted" style="font-size:13px">${t("frSuggestedDesc")}</div><div id="fr-sug" style="margin-top:8px"></div></div>
     <div class="card"><div class="m">${t("frAddTitle")}</div>
       <div class="toolbar" style="margin:8px 0 0"><input id="fr-q" placeholder="${t("vsFarHint")}" style="flex:1"><button class="btn" id="fr-find">${t("vsFind")}</button></div>

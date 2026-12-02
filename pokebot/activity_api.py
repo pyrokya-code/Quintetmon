@@ -870,7 +870,7 @@ async def raid_act(request, user_id):
             RD.invite(user_id, target)
             from pokebot.alerts import _spawn, send_alert
             _spawn(send_alert(target, f"{name} invited you to a raid!",
-                              "Open the Activity (Raid tab) to join their group."))
+                              "Open Quintetmon (Raid tab) to join their group."))
             text = f"Invitation sent to {trainer_name(target)}."
         elif what == "queue":
             RD.queue_join(user_id, name, _int_field(body, "id") or -1)
@@ -1238,10 +1238,10 @@ async def friends_act(request, user_id):
             name = actions.trainer_name(user_id)
             from pokebot.alerts import _spawn, send_alert
             if result == "sent":
-                _spawn(send_alert(target, f"{name} wants to be your friend!", "Open the Activity (Friends tab) to answer."))
+                _spawn(send_alert(target, f"{name} wants to be your friend!", "Open Quintetmon (Friends tab) to answer."))
                 text = "Friend request sent."
             else:
-                _spawn(send_alert(target, f"You and {name} are friends now!", "See them in the Activity (Friends tab)."))
+                _spawn(send_alert(target, f"You and {name} are friends now!", "See them in Quintetmon (Friends tab)."))
                 text = "You're friends now!"
         elif what == "accept":
             F.accept(user_id, target)
