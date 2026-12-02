@@ -116,14 +116,20 @@ async def app_download(request):
                                                "Content-Disposition": 'attachment; filename="Quintetmon.apk"'})
 
 
-WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon.exe")
+WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon.exe")      # the light launcher (Edge app mode)
 
 
 async def windows_download(request):
-    """GET /windows: the Windows app - a tiny launcher (desktop-app/launcher/, NSIS) that opens the game in
-    Microsoft Edge's app mode (its own window). Small enough to ship with the code."""
+    """GET /windows: the Windows app (Electron, from the windows-build branch: windows_build.py). Until the bot has
+    its copy (it fetches it at startup), the light launcher instead, so the button always works."""
+    from pokebot import windows_build
+    full = windows_build.ready()
+    if full:
+        return web.FileResponse(full, headers={"Content-Type": "application/vnd.microsoft.portable-executable",
+                                               "Content-Disposition": 'attachment; filename="Quintetmon.exe"'})
+    windows_build.fetch_in_background()
     if not os.path.exists(WINDOWS_PATH):
-        return web.Response(status=404, text="The Windows app isn't available yet.")
+        return web.Response(status=404, text="The Windows app isn't available yet. Try again in a few minutes.")
     return web.FileResponse(WINDOWS_PATH, headers={"Content-Type": "application/vnd.microsoft.portable-executable",
                                                    "Content-Disposition": 'attachment; filename="Quintetmon.exe"'})
 
@@ -198,6 +204,8 @@ class WebServer:
             await self.runner.setup()
             await web.TCPSite(self.runner, self.host, self.port).start()
             LOGGER.info("Web server on http://%s:%s", self.host, self.port)
+            from pokebot import windows_build                  # the Windows app: fetched once from its branch
+            windows_build.fetch_in_background()
             from pokebot.activity_play import sweeper          # ends Activity battles left alone
             self.sweeper = asyncio.create_task(sweeper())
         except OSError as e:                     # port taken: the bot keeps working without it

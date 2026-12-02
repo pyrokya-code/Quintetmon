@@ -17,14 +17,44 @@
     "appId": "com.quintetmon.app",
     "productName": "Quintetmon",
     "artifactName": "Quintetmon-Portable-${version}.exe",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "config.json", "build/icon.png", "build/offline.html"],
-    "protocols": [{ "name": "Quintetmon", "schemes": ["quintetmon"] }],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.json",
+      "build/icon.png",
+      "build/offline.html"
+    ],
+    "protocols": [
+      {
+        "name": "Quintetmon",
+        "schemes": [
+          "quintetmon"
+        ]
+      }
+    ],
     "win": {
-      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png",
       "signAndEditExecutable": false
     },
-    "portable": { "requestExecutionLevel": "user" }
+    "portable": {
+      "requestExecutionLevel": "user"
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ]
   }
 }
