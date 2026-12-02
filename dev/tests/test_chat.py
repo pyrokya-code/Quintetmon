@@ -252,7 +252,84 @@ C.ROOMS.clear(); calm()
 C.send(701, "Red", "raid", f"Ace {first['name']}", now=9500, rng=random.Random(2))
 lines = C.fetch(703, "raid", now=9505)["messages"]
 assert [l["name"] for l in lines] == ["Red", "Bot Ace"] and lines[1]["text"] == f"¡Dale! Uso {first['name']}.", lines
+# ---- with the assistant's model on, the bots read every typed line (a fake model here)
+from pokebot import assistant as AS
+ASKED = []
+
+
+async def fake_json(system, prompt, schema, max_tokens=2000):
+    ASKED.append((system, prompt))
+    await _a.sleep(0.01)
+    if system is C.RAID_SYSTEM:
+        if "how's it going" in prompt.split("Newest message")[-1]:
+            return {"orders": [], "replies": []}                               # small talk: the bots stay quiet
+        return {"orders": [{"bot": "Bot Ace", "action": "move", "move": first["slug"], "cheer": "", "target": ""},
+                           {"bot": "Bot Rex", "action": "cheer", "move": "", "cheer": "heal", "target": ""},
+                           {"bot": "Bot Rex", "action": "move", "move": "not-a-move", "cheer": "", "target": ""},
+                           {"bot": "Nobody", "action": "free", "move": "", "cheer": "", "target": ""}],
+                "replies": [{"bot": "Bot Ace", "text": "dale, voy con todo"}, {"bot": "Ghost", "text": "boo"}]}
+    return {"reply": "jaja no, soy de carne y hueso"}
+
+AS.complete_json, AS.llm_ready = fake_json, lambda: True
+g.orders = {}
+C.ROOMS.clear(); calm()
+
+
+async def chat_then_wait(*args, **kw):
+    C.send(*args, **kw)
+    while C._TASKS:
+        await _a.gather(*list(C._TASKS))
+
+_run(chat_then_wait(701, "Red", "raid", "ace pegale fuerte al jefe y rex curanos"))
+system, prompt = ASKED[-1]
+assert "Newest message, from Red: ace pegale fuerte al jefe y rex curanos" in prompt
+assert first["slug"] in prompt and "Bot Ace (bot)" in prompt and "Gold (player)" in prompt and "% HP" in prompt
+assert g.orders["Bot Ace"]["move"] == first["slug"] and g.orders["Bot Rex"]["cheer"] == "heal"   # the bad one is ignored
+room = C.ROOMS[f"raid:{g.id}"]
+assert [(p[3], p[4], p[6]) for p in room.pending] == [("Bot Ace", "dale, voy con todo", False)]
+got = [m for m in C.fetch(703, "raid", now=time.time() + 20)["messages"] if m["name"] == "Bot Ace"]
+assert got and got[0]["text"] == "dale, voy con todo"                     # as written, not translated
+# no plain-keyword handling on top of the model
+assert not [m for m in C.fetch(703, "raid", now=time.time() + 20)["messages"] if (m["text"] or "").startswith("¡Dale!")]
+n = len(ASKED)
+_run(chat_then_wait(703, "Gold", "raid", "how's it going everyone"))
+assert len(ASKED) == n + 1 and not room.pending
+# lines that arrive while the model is reading are read right after (one call at a time per room)
+calm(); n = len(ASKED)
+
+
+async def two_quick():
+    C.send(701, "Red", "raid", "ace protect")
+    C.send(703, "Gold", "raid", "rex cheer attack")
+    assert room.thinking and room.again == (703, "Gold")
+    while C._TASKS:
+        await _a.gather(*list(C._TASKS))
+
+_run(two_quick())
+assert len(ASKED) == n + 2 and "from Gold: rex cheer attack" in ASKED[-1][1] and not room.thinking
+# apply_raid_order checks what the model says
+assert not C.apply_raid_order(g, c, {"bot": "Bot Ace", "action": "move", "move": "fly-to-the-moon"}, 701)
+assert C.apply_raid_order(g, c, {"bot": "bot ace", "action": "free"}, 701) and "Bot Ace" not in g.orders
 raids.GROUPS.pop(g.id); raids.MEMBER_OF.clear()
+calm()
+
+# a ranked bot answers what its opponent types, in character
+C.ROOMS.clear()
+view = RankedBotBattleView(701); show(701, view)
+room = C.battle_room(701, now=time.time())
+room.pending = []
+_run(chat_then_wait(701, "Red", "battle", "sos un bot?"))
+system, prompt = ASKED[-1]
+assert system is C.RANKED_SYSTEM and "You are xXmiloXx" in prompt and "Their newest message: sos un bot?" in prompt
+assert "Your Pokemon left: 2/2" in prompt
+assert [(p[4], p[6]) for p in room.pending] == [("jaja no, soy de carne y hueso", False)]
+# quick messages still get the quick answers, without the model
+n = len(ASKED); room.pending = []
+C.send(701, "Red", "battle", quick="gg", rng=random.Random(1))
+assert len(ASKED) == n
+assert C.persona(3) in C.PERSONAS and C.persona(3) == C.persona(3)
+AS.llm_ready = lambda: False
+SCREENS.clear()
 calm()
 
 # old rooms are forgotten

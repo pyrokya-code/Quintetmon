@@ -356,3 +356,48 @@ async def _ask_anthropic(user_id, system, turns, lang):
         messages.append({"role": "user", "content": [
             {"type": "tool_result", "tool_use_id": c.id, "content": await run_tool(user_id, c.name, c.input)} for c in calls]})
     return ""
+
+
+# ---- one-shot JSON answers (chat.py: the bots read the chat) --------------------------------------------------------
+def llm_ready():
+    """The model can be asked something right now (on, and today's budget not spent)."""
+    return enabled() and not (PROVIDER == "anthropic" and _spent_today() >= DAILY_BUDGET_USD)
+
+
+def _json_of(text):
+    text = (text or "").strip()
+    try:
+        return json.loads(text)
+    except ValueError:
+        start, end = text.find("{"), text.rfind("}")
+        if start >= 0 and end > start:
+            try:
+                return json.loads(text[start:end + 1])
+            except ValueError:
+                return None
+    return None
+
+
+async def complete_json(system, prompt, schema, max_tokens=2000):
+    """One answer as a dict that follows `schema` (a JSON schema), from the configured model; None when it's off, over
+    budget, refused or failed. `system` should be the stable part (it's cached on the Anthropic API)."""
+    if not llm_ready():
+        return None
+    try:
+        if PROVIDER == "anthropic":
+            response = await _client().messages.create(
+                model=ANTHROPIC_MODEL, max_tokens=max_tokens,
+                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                messages=[{"role": "user", "content": prompt}],
+                output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}})
+            SPEND["usd"] = _spent_today() + _cost(response.usage)
+            if response.stop_reason in ("refusal", "max_tokens"):
+                return None
+            return _json_of("".join(b.text for b in response.content if b.type == "text"))
+        body = {"model": OLLAMA_MODEL, "stream": False, "think": False, "format": schema, "options": {"temperature": 0.7},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+        data = await ollama_chat(body)
+        return _json_of((data.get("message") or {}).get("content"))
+    except Exception as e:
+        LOGGER.warning("complete_json failed (%s): %s", PROVIDER, e)
+        return None
