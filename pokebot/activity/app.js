@@ -3089,13 +3089,13 @@ async function main() {
   try { ok = await login(); } catch (e) { console.error(e); $("#boot").textContent = t("loginFailed"); return; }
   if (!ok) return showSignIn();
   setupPush();                                             // the Android app: alerts as push notifications
-  checkAppUpdate();                                        // the Android app: a newer APK at /app?
   state.me = await api("/api/me");
   state.lang = state.me.lang === "en" ? "en" : "es";
   document.documentElement.lang = state.lang;
   if (!state.me.registered) return showWelcome();
   if (state.me.needs_starter) return showStarters();
-  go("profile");
+  await go("profile");
+  checkAppUpdate();               // the Android app: a newer APK at /app? (after the first screen: changing tabs closes panels)
   setInterval(lobbyPing, 6000); lobbyPing();
   setInterval(pollPlay, 2500);
 }
