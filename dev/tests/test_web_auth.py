@@ -76,4 +76,11 @@ assert back.startswith("/?token=") and "linked=1" in back and WA.google_user("su
 url = redirect(WA.start(Req("discord", {"app": "1"}))) if WA.configured("discord") else None
 os.environ.pop("GOOGLE_CLIENT_ID")
 assert run(WA.start(Req("google"))).status == 404                               # not set up: no button, no route
+# ---- the privacy policy (Google's consent screen asks for it) ----
+import pokebot.web as W
+srv = W.make_app()
+assert ("GET", "/privacy") in srv.router.routes
+page = run(W.privacy_page(Req()))
+html = open(page.path, encoding="utf-8").read()
+assert "Política de privacidad" in html and "Privacy policy" in html and "email" in html
 print("WEB AUTH TESTS PASSED")

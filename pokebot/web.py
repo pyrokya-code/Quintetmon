@@ -69,6 +69,11 @@ async def fresh_static(request, handler):
     return response
 
 
+async def privacy_page(request):
+    """GET /privacy: the privacy policy (Spanish and English), for the Google sign-in consent screen and the app."""
+    return web.FileResponse(os.path.join(ACTIVITY_DIR, "privacy.html"), headers={"Content-Type": "text/html; charset=utf-8"})
+
+
 async def health(request):
     return web.json_response({"ok": True, "uptime": int(time.time() - STARTED)})
 
@@ -105,6 +110,7 @@ def make_app():
         app = web.Application(middlewares=[rate_limits, fresh_static])
     app.router.add_get("/", activity_page)
     app.router.add_get("/status", status_page)
+    app.router.add_get("/privacy", privacy_page)
     app.router.add_get("/health", health)
     app.router.add_static("/static/", ACTIVITY_DIR)
     activity_api.add_routes(app)
