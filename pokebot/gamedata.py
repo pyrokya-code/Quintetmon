@@ -99,7 +99,7 @@ MEGA_STONE_PRICE, PRIMAL_ORB_PRICE = 8000, 20000
 
 # Primal weathers never time out and are only cleared when their holder leaves the field.
 PRIMAL_ABILITIES = {"sun": "desolate-land", "rain": "primordial-sea", "wind": "delta-stream",
-                    "royal": "born-to-rule"}           # (custom: Royal Winds take away the Water type's weaknesses)
+                    "royal": "born-to-rule"}           # (custom: the Royal Aura takes away the Water type's weaknesses)
 
 
 # Ability-driven battle forms: species -> {form key: PokeAPI form slug}. Forms that fail to load are simply skipped.
@@ -228,7 +228,7 @@ TYPE_BUTTON_STYLES = {
 
 WEATHER_NAMES = {
     "rain": "Rain", "sun": "Harsh Sunlight",
-    "sand": "Sandstorm", "snow": "Snow", "wind": "Strong Winds", "royal": "Royal Winds",
+    "sand": "Sandstorm", "snow": "Snow", "wind": "Strong Winds", "royal": "Royal Aura",
     "electric": "Electric Terrain", "grassy": "Grassy Terrain",
     "psychic": "Psychic Terrain", "misty": "Misty Terrain",
 }
@@ -237,7 +237,7 @@ WEATHER_NAMES = {
 WEATHER_END = {
     "rain": "The rain stopped.", "sun": "The sunlight faded.",
     "sand": "The sandstorm subsided.", "snow": "The snow stopped.", "wind": "The mysterious strong winds dissipated.",
-    "royal": "The royal winds died down.",
+    "royal": "The royal aura faded.",
     "electric": "The electric terrain faded.", "grassy": "The grassy terrain faded.",
     "psychic": "The psychic terrain faded.", "misty": "The misty terrain faded.",
 }
