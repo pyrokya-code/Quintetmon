@@ -881,6 +881,11 @@ def set_weather(field, w, log, text, turns=5, primal=None, setter=None):
     """`setter` is the Pokemon that started it: holding the matching rock makes ordinary weather last 8 turns."""
     if field.get("primal") and not primal:
         return False                        # primal weather can't be replaced by ordinary weather
+    if field.get("primal") == "royal" and primal != "royal":
+        # (custom) Born to Rule's Royal Winds can't be replaced at all while it's on the field - not even by another
+        # primal weather (Desolate Land, Primordial Sea, Delta Stream), which in the games would take over
+        log.append("The royal winds can't be replaced!")
+        return False
     if field.get("weather") == w and field.get("primal") == primal:
         return False
     if setter is not None and not primal and it(setter) == WEATHER_ROCKS.get(w):
