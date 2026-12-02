@@ -95,6 +95,7 @@ from pokebot.builder import harms_itself
 from pokebot.movedata import make_move as _mk
 assert harms_itself(_mk(slug="double-edge", name="Double-Edge", power=120, drain=-33))
 assert harms_itself(_mk(slug="explosion", name="Explosion", power=250, self_ko=True))
+assert harms_itself(_mk(slug="outrage", name="Outrage", power=120)) and harms_itself(_mk(slug="petal-dance", name="Petal Dance", power=120))
 assert harms_itself(_mk(slug="high-jump-kick", name="High Jump Kick", power=130))
 assert not harms_itself(_mk(slug="tackle", name="Tackle", power=40))
 from pokebot.builder import heals_itself

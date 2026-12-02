@@ -148,10 +148,12 @@ STALL_MOVES = frozenset(("protect", "detect", "endure", "kings-shield", "spiky-s
                          "silk-trap", "burning-bulwark", "quick-guard", "wide-guard", "mat-block", "crafty-shield",
                          "fake-out"))
 # ...nor the ones that make it faint by itself while the trainer tries to catch it (wild Pokemon, legendaries): every
-# recoil move (drain < 0: Double-Edge, Brave Bird...), Mind Blown / Steel Beam, the self-KO ones, and the kicks that crash
+# recoil move (drain < 0: Double-Edge, Brave Bird...), Mind Blown / Steel Beam, the self-KO ones, the kicks that crash,
+# and the rampages that leave it confused (Outrage, Thrash, Petal Dance, Raging Fury)
 SELF_HARM_MOVES = frozenset(("explosion", "self-destruct", "misty-explosion", "memento", "final-gambit", "healing-wish",
                              "lunar-dance", "jump-kick", "high-jump-kick", "axe-kick", "supercell-slam", "mind-blown",
-                             "steel-beam", "chloroblast", "shadow-end"))
+                             "steel-beam", "chloroblast", "shadow-end",
+                             "outrage", "thrash", "petal-dance", "raging-fury"))   # (rampages that confuse it)
 
 
 # raid bosses: the moves that make the user faint by itself (the floor would be over without a fight)

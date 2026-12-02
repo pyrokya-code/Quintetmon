@@ -158,4 +158,20 @@ assert RB.candidates(1000) and set(RB.candidates(1000)) == set(free)            
 far = max(m["ends"] for m in RB.PENDING)
 RB.settle_bot_battles(now=far)
 assert not RB.PENDING and not RB.BUSY
+
+# ---- team preview against a bot: the player picks the lead, like against a trainer ----
+from pokebot.views import ranked_bot_battle as RBV
+class _Owner: id, name, display_name = 903, "p", "p"
+sent = []
+async def _fake_send(self, ctx): sent.append(self)
+RBV.RankedBotBattleView.send_initial = _fake_send
+party = [mon("pikachu"), mon("hariyama"), mon("gengar")]
+pv = RBV.BotLeadPreview(_Owner(), party, [mon("hariyama"), mon("pikachu")], 3, None)
+assert 3 in RB.BUSY
+opts = pv.make_view().children[0].options
+assert [o.value for o in opts] == ["0", "1", "2"] and "Gengar" in opts[2].label
+run(pv.begin(2))
+assert sent and sent[0].party[0]["species"].lower() == "gengar" and sent[0].player is sent[0].party[0], sent[0].party[0]["species"]
+run(pv.begin(0)); assert len(sent) == 1                                          # only once (a late click / the timeout)
+sent[0].finish() if hasattr(sent[0], "finish") else None
 print("RANKED BOT TESTS PASSED")

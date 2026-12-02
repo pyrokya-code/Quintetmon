@@ -165,7 +165,6 @@ class _EntryCtx:
 async def start_bot_ranked(entry):
     """A ranked match against a bot (ranked_bots.py), in the channel (or Activity) where the player queued."""
     from pokebot.ranked_bots import bot_name, build_bot_team, lead_first, teams
-    from pokebot.views.ranked_bot_battle import RankedBotBattleView
     uid = entry["user_id"]
     problem = party_problem(party_rows(uid))
     if problem:
@@ -180,12 +179,13 @@ async def start_bot_ranked(entry):
             return False
         team = lead_first(index, team)                      # the lead it learned works best
         party = level_for_ranked(await load_pvp_party(entry["user"]))
-        view = RankedBotBattleView(entry["user"], party, team, index, route_name="Ranked")
+        from pokebot.views.ranked_bot_battle import BotLeadPreview
+        preview = BotLeadPreview(entry["user"], party, team, index, _EntryCtx(entry))
         from pokebot.ranked_bots import bot_id
         rating = get_rating(bot_id(index))["rating"]          # the same message as a match against a trainer
         await tell(entry, content=f"Opponent found: **{bot_name(teams()[index])}** ({rating}, {tier_of(rating)})!",
                    view=None)
-        await view.send_initial(_EntryCtx(entry))
+        await preview.send()                                # team preview + lead menu, like against a trainer
         return True
     except Exception as e:
         ACTIVE_BATTLES.discard(uid)
