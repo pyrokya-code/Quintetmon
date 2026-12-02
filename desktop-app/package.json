@@ -1,7 +1,7 @@
 {
   "name": "quintetmon-desktop",
   "productName": "Quintetmon",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Quintetmon for Windows: the game's web app (served by the bot) in a desktop window, crossplay with Discord and Android.",
   "main": "main.js",
   "private": true,
