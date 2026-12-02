@@ -213,8 +213,71 @@ async def run_action(user_id, action, data, lang, name=None, extra=None):
     return 200, [render(reply, lang) for reply in ctx.replies] or [tr("Done!", lang)]
 
 
-async def register(user_id, name, lang):
-    """!register with the player's Discord name."""
+NAME_MIN, NAME_MAX = 3, 20
+
+
+def name_problem(name, user_id=None):
+    """Why this trainer name can't be used, or None: 3-20 letters, numbers, spaces and . _ -, and nobody else's
+    (trainers or ranked bots, any capitalization)."""
+    import re
+    if not name or not NAME_MIN <= len(name) <= NAME_MAX:
+        return f"Your name must be {NAME_MIN} to {NAME_MAX} characters long."
+    if not re.fullmatch(r"[\w .\-]+", name) or name.strip(" .-_") == "":
+        return "Use only letters, numbers, spaces and . _ - in your name."
+    with db() as conn:
+        taken = conn.execute("SELECT 1 FROM trainers WHERE LOWER(name) = LOWER(?) AND user_id != ?",
+                             (name, user_id or 0)).fetchone()
+    if not taken:
+        from pokebot.ranked_bots import teams
+        taken = any(t.get("bot", "").lower() == name.lower() for t in teams())
+    return "That name is already taken. Try another one." if taken else None
+
+
+RENAME_EVERY = 30 * 86400          # a trainer can change their name once every 30 days
+
+
+def rename_ready_at(user_id):
+    """When this trainer may change their name again (0: now). Kept in user_settings, so point zero doesn't reset it."""
+    with db() as conn:
+        row = conn.execute("SELECT value FROM user_settings WHERE user_id = ? AND key = 'renamed_at'", (user_id,)).fetchone()
+    try:
+        return int(row["value"]) + RENAME_EVERY if row else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def rename(user_id, new_name, lang, now=None):
+    """Changes the trainer's name (once every RENAME_EVERY)."""
+    import time as _t
+    now = int(now or _t.time())
+    with db() as conn:
+        row = conn.execute("SELECT name FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    if not row:
+        return 400, [tr("You are not registered yet.", lang)]
+    new_name = " ".join(str(new_name or "").split())
+    if new_name == row["name"]:
+        return 400, [tr("That's already your name.", lang)]
+    ready = rename_ready_at(user_id)
+    if ready > now:
+        return 400, [tr(f"You can change your name again in {max(1, (ready - now + 86399) // 86400)} day(s).", lang)]
+    problem = name_problem(new_name, user_id)
+    if problem:
+        return 400, [tr(problem, lang)]
+    with db() as conn:
+        conn.execute("UPDATE trainers SET name = ? WHERE user_id = ?", (new_name, user_id))
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'renamed_at', ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, str(now)))
+    return 200, [tr(f"Your name is now {new_name}!", lang)]
+
+
+async def register(user_id, name, lang, chosen=None):
+    """!register with the name the player chose (or their Discord / Google name)."""
+    if chosen is not None:
+        chosen = " ".join(str(chosen).split())
+        problem = name_problem(chosen, user_id)
+        if problem:
+            return 400, [tr(problem, lang)]
+        name = chosen
     ctx = CapturedCtx(user_id, name or "Trainer")
     await bot.get_command("register").callback(ctx)
     return 200, [render(reply, lang) for reply in ctx.replies]
