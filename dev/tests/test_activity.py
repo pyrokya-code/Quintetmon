@@ -255,7 +255,7 @@ assert A.purge_sessions() >= 1 and stale not in A.SESSIONS and fresh in A.SESSIO
 # ---- phase 4 ----
 # a new player registers with the name the session was opened with (Discord's), then needs a starter
 new = A.new_session(90, "Nova")
-assert call(A.me, session=new)[1] == {"registered": False, "lang": "es"}
+res_me = call(A.me, session=new)[1]; assert res_me["registered"] is False and res_me["lang"] == "es" and "suggested_name" in res_me
 status, data = call(A.action, session=new, body={"action": "register"})
 assert status == 200 and "Nova" in data["messages"][0], data
 status, me90 = call(A.me, session=new)

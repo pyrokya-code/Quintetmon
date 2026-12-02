@@ -464,7 +464,8 @@ async def me(request, user_id):
         trainer = conn.execute("SELECT name, coins, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?",
                                (user_id,)).fetchone()
         if not trainer:
-            return web.json_response({"registered": False, "lang": get_pref(user_id)[0] or "es"})
+            return web.json_response({"registered": False, "lang": get_pref(user_id)[0] or "es",
+                                      "suggested_name": (session_name(request) or "")[:20]})
         party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
         box = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL", (user_id,)).fetchone()[0]
         species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (user_id,)).fetchone()[0]
@@ -483,6 +484,7 @@ async def me(request, user_id):
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
         "titles": [{"key": k, **TITLES[k]} for k in titles_owned(user_id)], "title": title_badge(user_id),
         "google_linked": _has_google(user_id), "google_only": _google_only(user_id),
+        "rename_at": actions.rename_ready_at(user_id) or None,
         "window_hours": window_hours(),
         "donate_url": DONATE_URL or None,
         "reset_at": point_zero_pending(),
@@ -998,7 +1000,9 @@ async def action(request, user_id):
             return web.json_response({"messages": messages, "roulette": [item_json(x, lang) for x in spins], "reel": reel},
                                      status=status)
     elif kind == "register":
-        status, messages = await actions.register(user_id, session_name(request), lang)
+        status, messages = await actions.register(user_id, session_name(request), lang, body.get("name"))
+    elif kind == "rename":
+        status, messages = actions.rename(user_id, body.get("name"), lang)
     elif kind == "release":
         status, messages = await actions.release(user_id, body, lang)
     elif kind == "language":

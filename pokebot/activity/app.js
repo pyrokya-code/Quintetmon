@@ -75,7 +75,8 @@ const TEXT = {
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
-    titleLabel: "Título", titleNone: "Sin título", askYes: "Sí", askNo: "No",
+    titleLabel: "Título", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
+    renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
     infoAllGroups: "Todos los objetos", infoAllRarities: "Toda rareza",
     infoGroups: { battle: "Combate", type: "Potenciadores de tipo", berry: "Bayas", field: "Clima y campo", legend: "De legendarios", mega: "Megapiedras", z: "Cristales Z" }, infoSearch: "Buscar nombre o efecto…",
@@ -196,7 +197,8 @@ const TEXT = {
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
-    titleLabel: "Title", titleNone: "No title", askYes: "Yes", askNo: "No",
+    titleLabel: "Title", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
+    renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
     infoAllGroups: "All items", infoAllRarities: "Any rarity",
     infoGroups: { battle: "Battle", type: "Type boosters", berry: "Berries", field: "Weather & field", legend: "Legendary", mega: "Mega Stones", z: "Z-Crystals" }, infoSearch: "Search name or effect…",
@@ -437,7 +439,7 @@ async function profilePage() {
   $("#view").innerHTML = `
     <div class="card row" style="gap:12px;align-items:center">
       <button class="avatar-btn" id="pick-avatar" title="${t("avatarPick")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span>👤</span>`}</button>
-      <div><div style="font-size:20px;font-weight:700">${esc(me.name)} <span id="my-title">${titleHtml(me.title)}</span></div>
+      <div><div style="font-size:20px;font-weight:700">${esc(me.name)} <button class="btn small" id="rename" title="${t("renameBtn")}">✏️</button> <span id="my-title">${titleHtml(me.title)}</span></div>
         <div class="muted" style="font-size:12px">${t("avatarHint")}</div>
         ${me.google_only ? "" : me.google_linked ? `<div class="muted" style="font-size:12px;margin-top:4px">${t("googleLinked")}</div>`
           : `<button class="btn small" id="link-google" style="margin-top:6px" title="${t("linkGoogleDesc")}">${t("linkGoogle")}</button>`}
@@ -469,6 +471,18 @@ async function profilePage() {
           <span>${t("alert_" + k)}</span></label>`).join("")}</div>
     </div>`;
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
+  $("#rename").onclick = () => {
+    const wait = me.rename_at && me.rename_at * 1000 > Date.now();
+    openSheet(`<h2 style="margin-top:0">${t("renameBtn")}</h2>
+      <div class="muted" style="font-size:13px">${wait ? `${t("renameWait")} ${relTime(me.rename_at)}` : t("renameDesc")}</div>
+      ${wait ? "" : `<div class="field"><input id="rn-name" maxlength="20" autocomplete="off" value="${esc(me.name)}"></div>
+      <div class="row"><button class="btn primary" id="rn-ok">${t("renameSave")}</button></div>`}`);
+    if ($("#rn-ok")) $("#rn-ok").onclick = async () => {
+      const wanted = $("#rn-name").value.trim().replace(/\s+/g, " ");
+      await act("rename", { name: wanted });                       // (act reloads state.me)
+      if (state.me.name === wanted) { closeSheet(); profilePage(); }
+    };
+  };
   if ($("#link-google")) $("#link-google").onclick = () => {
     const url = signInUrl("google", true);
     if (state.sdk) openLink(url); else openSignIn(url);           // (inside Discord: the browser links it)
@@ -1642,10 +1656,13 @@ async function showFight(menu = false) {
 async function showWelcome() {
   $("#tabs").innerHTML = "";
   $("#view").innerHTML = `<div class="card center-card"><div style="font-size:22px;font-weight:700">${t("welcome")}</div>
-    <p class="muted">${t("welcomeDesc")}</p><button class="btn primary" id="w-register">${t("registerBtn")}</button></div>`;
+    <p class="muted">${t("welcomeDesc")}</p>
+    <div class="field" style="text-align:left"><label>${t("trainerName")}</label>
+      <input id="w-name" maxlength="20" autocomplete="off" value="${esc(state.me.suggested_name || "")}" placeholder="${t("trainerNameHint")}"></div>
+    <button class="btn primary" id="w-register">${t("registerBtn")}</button></div>`;
   $("#w-register").onclick = async () => {
     $("#w-register").disabled = true;
-    await act("register");
+    await act("register", { name: $("#w-name").value.trim() });
     if (state.me.registered) showStarters(); else $("#w-register").disabled = false;
   };
 }
