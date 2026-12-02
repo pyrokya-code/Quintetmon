@@ -2,14 +2,15 @@
 
 Rooms (what the Activity asks for; the server works out who is in each, the player never names a battle or a group):
     f:<id>    a private chat with a friend. Kept in the database (the last KEEP_DM lines per pair), read marks too.
-    battle    the battle on the player's screen: a trainer battle (free text), a ranked battle (quick chat only) or a
-              ranked battle against a bot (quick chat only: the bot answers now and then, like a person would).
+    battle    the battle on the player's screen: a trainer battle, a ranked battle or a ranked battle against a bot (the
+              bot answers now and then, like a person would).
     raid      the player's raid group (free text).
 Battle and raid rooms live in memory and are forgotten ROOM_TTL after their last line.
 
-Quick chat: a fixed set of phrases (QUICK) sent as keys, so each player reads them in their own language. Ranked only
-allows these: a ranked bot can't hold a conversation, so if humans could type freely there it would give the bots away
-(product rule: ranked bots never reveal they are bots). So the bots get the same few phrases, with human timing.
+Quick chat: a fixed set of phrases (QUICK) sent as keys, so each player reads them in their own language; free text
+everywhere too. A ranked bot (product rule: it never reveals it's a bot) only ever "says" quick phrases, so it can't
+write in the wrong language: it answers a quick phrase, or a typed line it recognises as one (BOT_HEARS: "hola",
+"gg", "bien jugado"...), now and then and with human timing, and ignores the rest, as plenty of players do.
 
 Senders are shown by name and an opaque key (`sid`, for muting someone on the client); real user ids aren't sent.
 """
@@ -35,6 +36,12 @@ QUICK = ("hi", "gl", "gg", "wp", "nice", "wow", "oops", "thanks", "sorry", "go")
 BOT_REPLIES = {"hi": (0.6, ("hi", "gl")), "gl": (0.6, ("gl", "thanks")), "gg": (0.75, ("gg", "wp")),
                "wp": (0.6, ("thanks", "gg")), "nice": (0.35, ("thanks",)), "wow": (0.2, ("oops", "nice")),
                "oops": (0.2, ("nice",)), "thanks": (0.1, ("nice",)), "sorry": (0.3, ("gg", "nice")), "go": (0.15, ("go",))}
+# a typed line -> the quick phrase it means, for a ranked bot (first match wins; Spanish and English)
+BOT_HEARS = (("gg", r"\bg+ ?g+\b|good game|buena partida|buen juego"), ("wp", r"\bwp\b|well played|bien jugado"),
+             ("gl", r"\bgl\b|good luck|suerte|\bglhf\b"), ("thanks", r"thank|\bty\b|\bthx\b|gracias"),
+             ("sorry", r"sorry|\bsry\b|perd[oó]n|disculpa"), ("nice", r"\bnice\b|\bbuena\b|genial|crack|\bgod\b"),
+             ("wow", r"\bwow+\b|\bguau\b|\bomg\b|no puede ser"), ("oops", r"\boops\b|\bups\b|\bxd+\b|\blol\b|jaja"),
+             ("hi", r"\bhi\b|\bhello\b|\bhey\b|\bhola\b|\bbuenas\b|\bholi\b"))
 BOT_DELAY = (2.5, 7.0)            # seconds before a bot "types" its answer
 BOT_GAP = 15                      # a bot says at most one thing per this many seconds
 BOT_OPEN = 0.3                    # chance it greets at the start of the battle
@@ -94,8 +101,8 @@ def _msg(mid, sender, name, at, text, quick, viewer):
 
 # ---------------------------------------------------------------------------------------------- battle / raid rooms
 class Room:
-    def __init__(self, key, kind, quick_only, members, bot=None):
-        self.key, self.kind, self.quick_only = key, kind, quick_only
+    def __init__(self, key, kind, members, bot=None):
+        self.key, self.kind = key, kind
         self.members = set(members)                 # user ids who may read and write (humans only)
         self.msgs = []                              # [(id, sender, name, at, text, quick)]
         self.pending = []                           # a bot's lines still being "typed": [(due, name, quick)]
@@ -153,7 +160,7 @@ def battle_room(user_id, now=None):
         key = f"{'ranked' if kind == 'RankedBattleView' else 'pvp'}:{ids[0]}:{ids[1]}:{id(view)}"
         room = ROOMS.get(key)
         if room is None:
-            room = ROOMS[key] = Room(key, "ranked" if kind == "RankedBattleView" else "pvp", kind == "RankedBattleView", ids)
+            room = ROOMS[key] = Room(key, "ranked" if kind == "RankedBattleView" else "pvp", ids)
         rival = users["opp"] if users["player"].id == user_id else users["player"]
         room.titles[user_id] = rival.display_name
         return room
@@ -162,7 +169,7 @@ def battle_room(user_id, now=None):
         room = ROOMS.get(key)
         if room is None:
             from pokebot.ranked_bots import bot_id
-            room = ROOMS[key] = Room(key, "ranked", True, [user_id],
+            room = ROOMS[key] = Room(key, "ranked", [user_id],
                                      bot={"name": view.boss["name"], "id": bot_id(view.bot), "opened": False,
                                           "closed": False, "last": 0})
         room.titles = {user_id: room.bot["name"]}
@@ -179,7 +186,7 @@ def raid_room(user_id, now=None):
     key = f"raid:{g.id}"
     room = ROOMS.get(key)
     if room is None:
-        room = ROOMS[key] = Room(key, "raid", False, g.members)
+        room = ROOMS[key] = Room(key, "raid", g.members)
     room.members = set(g.members)                   # who's in the group now (joins and leaves)
     room.titles = {}
     return room
@@ -218,6 +225,12 @@ def _bot_moods(room, view, now, rng=random):
             room.pending = []
             room.pending.append((now + rng.uniform(3, 9), bot["name"], rng.choice(("gg", "gg", "wp"))))
     room.due(now)
+
+
+def heard(text):
+    """The quick phrase a typed line means (for a ranked bot), or None."""
+    low = (text or "").lower()
+    return next((key for key, pattern in BOT_HEARS if re.search(pattern, low)), None)
 
 
 def _bot_answer(room, quick, now, rng=random):
@@ -293,7 +306,7 @@ def fetch(user_id, room_name, after=0, now=None):
         names = _names(user_id, friend)
         if rows:
             _mark_read(user_id, friend, rows[-1]["id"])
-        return {"room": room_name, "kind": "friend", "quick_only": False, "title": names.get(friend, "?"),
+        return {"room": room_name, "kind": "friend", "title": names.get(friend, "?"),
                 "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"], user_id)
                              for r in rows]}
     room = _room_for(user_id, room_name, now)
@@ -303,7 +316,7 @@ def fetch(user_id, room_name, after=0, now=None):
     msgs = [m for m in room.msgs if m[0] > after][-FETCH_MAX:]
     if room.msgs:
         room.read[user_id] = max(room.read.get(user_id, 0), room.msgs[-1][0])
-    return {"room": room_name, "kind": room.kind, "quick_only": room.quick_only, "title": room.titles.get(user_id, ""),
+    return {"room": room_name, "kind": room.kind, "title": room.titles.get(user_id, ""),
             "messages": [_msg(*m, viewer=user_id) for m in msgs]}
 
 
@@ -327,15 +340,15 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         raise ChatError("That chat is closed.")
-    if room.quick_only and not quick:
-        raise ChatError("Ranked battles only have quick messages.")
     text, quick = _payload(text, quick)
     _rate_check(user_id, now)
     room.due(now)
     mid = room.add(user_id, name, text, quick, now)
     room.read[user_id] = mid
-    if room.bot is not None and quick:
-        _bot_answer(room, quick, now, rng)
+    if room.bot is not None:
+        meant = quick or heard(text)
+        if meant:
+            _bot_answer(room, meant, now, rng)
     return _msg(mid, user_id, name, now, text, quick, user_id)
 
 
@@ -348,7 +361,7 @@ def _friend_id(room_name):
 
 def summary(user_id, now=None):
     """What the chat button needs: the battle / raid rooms open for this player, and unread lines per friend.
-    {"rooms": [{"room", "kind", "title", "quick_only", "unread"}], "friends": {friend id: unread}, "unread": total}"""
+    {"rooms": [{"room", "kind", "title", "unread"}], "friends": {friend id: unread}, "unread": total}"""
     now = now or time.time()
     cleanup(now)
     rooms = []
@@ -359,8 +372,7 @@ def summary(user_id, now=None):
         room.due(now)
         last = room.read.get(user_id, 0)
         unread = sum(1 for m in room.msgs if m[0] > last and m[1] != user_id)
-        rooms.append({"room": name, "kind": room.kind, "title": room.titles.get(user_id, ""), "quick_only": room.quick_only,
-                      "unread": unread})
+        rooms.append({"room": name, "kind": room.kind, "title": room.titles.get(user_id, ""), "unread": unread})
     with db() as conn:
         rows = conn.execute(
             "SELECT CASE WHEN m.a = ? THEN m.b ELSE m.a END AS peer, COUNT(*) AS n FROM chat_messages m "

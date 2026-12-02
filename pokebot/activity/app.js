@@ -144,7 +144,7 @@ const TEXT = {
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
     chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
-    chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatQuickOnly: "En ranked solo hay mensajes rápidos.", chatGone: "Este chat se cerró.",
+    chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
     chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
     chatMutedNote: "Tocá un nombre para silenciarlo.",
     qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
@@ -275,7 +275,7 @@ const TEXT = {
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
     chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
-    chatSay: "Write a message…", chatSend: "Send", chatQuickOnly: "Ranked battles only have quick messages.", chatGone: "This chat is closed.",
+    chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
     chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
     chatMutedNote: "Tap a name to mute them.",
     qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
@@ -3067,7 +3067,7 @@ async function showDev() {
 // ---- chat (chat.py): private chats with friends, and the battle / raid you're in. A floating button shows the unread
 // lines (the lobby ping brings the counts); the panel polls its room while open. Ranked has quick messages only.
 const QUICK = ["hi", "gl", "gg", "wp", "nice", "wow", "oops", "thanks", "sorry", "go"];
-const CHAT = { open: false, room: null, last: 0, lines: [], gone: false, quickOnly: false, title: "", timer: null,
+const CHAT = { open: false, room: null, last: 0, lines: [], gone: false, title: "", timer: null,
                summary: null, peekTimer: null, friendsSig: "" };
 const MUTE_KEY = "qm_chat_muted";
 function chatMuted() { try { return new Set(JSON.parse(localStorage.getItem(MUTE_KEY) || "[]")); } catch { return new Set(); } }
@@ -3171,7 +3171,7 @@ function renderChatRooms() {
 
 async function chatRoom(room) {
   clearInterval(CHAT.timer);
-  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, quickOnly: false, title: "" });
+  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, title: "" });
   renderChatRooms();
   if (room === "list") return renderChatList();
   $("#chat-body").innerHTML = `<div class="muted chat-note">${t("loading")}</div>`;
@@ -3199,7 +3199,7 @@ async function pullChat(first) {
   const room = CHAT.room;
   const r = await api(`/api/chat?room=${encodeURIComponent(room)}&after=${CHAT.last}`).catch(() => null);
   if (!r || CHAT.room !== room || !CHAT.open) return;
-  if (first) { CHAT.quickOnly = !!r.quick_only; CHAT.title = r.title || ""; renderChatRooms(); }
+  if (first) { CHAT.title = r.title || ""; renderChatRooms(); }
   if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
   const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
   if (fresh.length) { CHAT.lines.push(...fresh); CHAT.lines = CHAT.lines.slice(-150); CHAT.last = fresh[fresh.length - 1].id; }
@@ -3242,9 +3242,8 @@ function renderChatFoot() {
   if (!foot) return;
   if (CHAT.gone) { foot.innerHTML = ""; return; }
   foot.innerHTML = `<div class="chat-quick">${QUICK.map((q) => `<button class="pill" data-q="${q}">${t(`qc_${q}`)}</button>`).join("")}</div>
-    ${CHAT.quickOnly ? `<div class="dim chat-note">${t("chatQuickOnly")}</div>`
-      : `<form class="chat-form" id="chat-form"><input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
-         <button class="btn primary">${t("chatSend")}</button></form>`}`;
+    <form class="chat-form" id="chat-form"><input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
+      <button class="btn primary">${t("chatSend")}</button></form>`;
   foot.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => sendChat({ quick: b.dataset.q })));
   const form = $("#chat-form");
   if (form) form.onsubmit = (e) => {
