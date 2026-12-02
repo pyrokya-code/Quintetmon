@@ -6,10 +6,10 @@ National Dex Ubers, Anything Goes, Ubers, National Dex OU / UU, Champions OU) at
 trainers (ranked rows with negative ids: bot_id) and are on the ladder:
   * a player meets the bot with the closest rating (any format: the teams sort themselves out by rating) and the
     result counts the usual Elo for both;
-  * bots play each other all the time (bot_vs_bot, about one new battle every BOT_MATCH_EVERY, at irregular
-    times): a headless battle against a bot of close rating, usual Elo. It is simulated at once but looks like a
-    real one: both bots stay busy for as long as such a battle would take, the result lands when it "ends", and
-    each bot rests a random while (REST) before its next bot battle.
+  * bots play each other all the time (league_tick): a free bot queues at once and meets a free bot of close
+    rating (RESERVE bots always stay free for players). The battle is simulated at once but looks like a real one:
+    both bots stay busy for as long as such a battle would take (its turns x TURN_SECONDS), and the result lands
+    when it "ends"; then they queue again.
 Each bot learns its team (bot_memory): after every battle - against bots or players - it remembers how each move of
 each of its Pokemon worked against each foe (damage dealt minus damage taken, a knockout counts extra) and how each
 lead did. It picks moves by the engine's score plus what it learned (now and then trying something else, EXPLORE),
@@ -29,10 +29,11 @@ from pokebot.database import db
 
 BOT_WAIT = 10                      # seconds in the queue without a human match before a bot takes it (short while
                                    # there are few players; raise it as the player base grows)
-BOT_MATCH_EVERY = 5 * 60           # on average a new bot-vs-bot battle this often (started at irregular times)
+LEAGUE_TICK = 30                   # how often free bots get paired (bot_league)
+MAX_NEW = 8                        # at most this many bot battles start per tick (spreads the CPU work)
+RESERVE = 6                        # this many bots stay out of bot battles, free for players who queue
 TURN_SECONDS = (18, 45)            # a bot battle "lasts" its turns x this many seconds each (it's simulated at once)
 BATTLE_SPAN = (3 * 60, 25 * 60)    # ...but never shorter or longer than this
-REST = (2 * 60, 20 * 60)           # after a battle a bot rests this long before another bot battle
 LEARNED_EDGE = 0.15                # against a player: a learned move this much better than the AI's pick replaces it
 LEARNED_MIN = 3                    # ...when the bot tried both at least this many times there
 SIM_TURNS = 150                    # a bot-vs-bot battle still going after this many turns: the side with more HP left wins
@@ -41,7 +42,6 @@ LEARN_WEIGHT = 60.0                # how much a learned move value (about -1..1.
 _TEAMS = []
 BUSY = set()                       # bots in a battle now (against a player or another bot): not available
 PENDING = []                       # bot battles already simulated, "still being fought": {i, j, ends, ...}
-RESTING = {}                       # bot index -> until when it won't start another bot battle
 
 
 def teams():
@@ -358,18 +358,18 @@ def simulate(team_a, team_b, turns=SIM_TURNS, mem_a=None, mem_b=None, rng=random
 
 
 async def bot_vs_bot(rng=random):
-    """An available, rested bot starts a battle against one of the closest-rated available, rested bots. It is
+    """An available bot starts a battle against one of the closest-rated available bots. It is
     simulated at once but "lasts" a while (its turns x TURN_SECONDS): both stay busy and the result (the usual Elo,
     the lessons) only counts when settle_bot_battles finds its time is up. Returns the pending battle or None."""
     from pokebot.ranked import get_rating
     if len(teams()) < 2:
         return None
     now = time.time()
-    free = [k for k in range(len(teams())) if k not in BUSY and RESTING.get(k, 0) <= now]
+    free = [k for k in range(len(teams())) if k not in BUSY]
     if len(free) < 2:
         return None
-    i = rng.choice(free)                                # an available bot, against one of the closest-rated free ones
-    near = [k for k in candidates(get_rating(bot_id(i))["rating"], rng, exclude=(i,)) if RESTING.get(k, 0) <= now][:6]
+    i = rng.choice(free)                                # a free bot, against one of the closest-rated free ones
+    near = candidates(get_rating(bot_id(i))["rating"], rng, exclude=(i,))[:6]
     if not near:
         return None
     j = rng.choice(near)
@@ -405,10 +405,20 @@ def settle_bot_battles(now=None, rng=random):
             log_result(j, result == "b", opp_bot=i, turns=turns, lead=m["lead_b"], opp_lead=m["lead_a"], now=now)
         except Exception as e:
             LOGGER.warning("Settling a bot battle failed: %s", e)
-        BUSY.difference_update((i, j))
-        for k in (i, j):
-            RESTING[k] = now + rng.uniform(*REST)
+        BUSY.difference_update((i, j))                  # free again: back in the queue at once
     return done
+
+
+async def league_tick(rng=random, now=None):
+    """Settles the bot battles whose time is up, then every free bot (but RESERVE, kept for players) queues at once:
+    free bots are paired with close-rated free bots, up to MAX_NEW new battles this tick. Returns how many started."""
+    settle_bot_battles(now, rng)
+    started = 0
+    while started < MAX_NEW and len([k for k in range(len(teams())) if k not in BUSY]) >= RESERVE + 2:
+        if await bot_vs_bot(rng) is None:
+            break
+        started += 1
+    return started
 
 
 async def _play_bots(i, j, rng):

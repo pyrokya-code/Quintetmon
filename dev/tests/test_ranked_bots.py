@@ -111,7 +111,6 @@ RB.learn(9, [(RB.move_key(me, foe, eq), 0.6)] * 3 + [(RB.move_key(me, foe, sd), 
 assert RB.learned_choice(9, me, foe, [eq, sd], sd) is eq
 RB.learn(9, [(RB.move_key(me, foe, sd), 0.9)] * 20)
 assert RB.learned_choice(9, me, foe, [eq, sd], sd) is sd                       # it learned otherwise later
-assert RB.BOT_MATCH_EVERY == 300
 
 # ---- results kept for good: !botstats ----
 assert any(r["opp_player"] == 902 and r["bot"] == 5 and r["won"] == 0 and r["lead"] == "garchomp" for r in RB.results())
@@ -146,11 +145,17 @@ assert RB.settle_bot_battles(now=m["ends"] - 1) == [] and {i, j} <= RB.BUSY   # 
 before = RK.get_rating(RB.bot_id(i))["rating"]
 assert RB.settle_bot_battles(now=m["ends"]) == [m] and not RB.BUSY and not RB.PENDING
 assert RK.get_rating(RB.bot_id(i))["rating"] > before and RB.memory(i)["lead:x"] == (1, 1.0)   # it counts when it "ends"
-assert RB.RESTING[i] > m["ends"] and RB.RESTING[j] > m["ends"]                # both rest a while...
-assert i in RB.candidates(1000)                                                # ...but a player can still meet them
-rows = [r for r in RB.results() if r["opp_bot"] is not None]                   # kept from both sides
-assert {(r["bot"], r["opp_bot"], r["won"], r["turns"]) for r in rows if {r["bot"], r["opp_bot"]} == {i, j}} == {(i, j, 1, 12), (j, i, 0, 12)}
-RB.RESTING.update({k: time.time() + 999 for k in range(len(T)) if k != 5})
-pair.clear(); assert run(RB.bot_vs_bot()) is None and pair == []               # only one rested bot: no bot battle
-RB.RESTING.clear()
+assert {i, j}.isdisjoint(RB.BUSY)                                               # free: they queue again at once
+
+# ---- the league: every free bot queues at once (up to MAX_NEW a tick), RESERVE stay free for players ----
+pair.clear()
+assert run(RB.league_tick(random.Random(4))) == RB.MAX_NEW and len(RB.PENDING) == RB.MAX_NEW
+for _ in range(20):
+    run(RB.league_tick(random.Random(5)))
+free = [k for k in range(len(T)) if k not in RB.BUSY]
+assert RB.RESERVE <= len(free) < RB.RESERVE + 2                                  # all the others are fighting
+assert RB.candidates(1000) and set(RB.candidates(1000)) == set(free)              # players meet the free ones
+far = max(m["ends"] for m in RB.PENDING)
+RB.settle_bot_battles(now=far)
+assert not RB.PENDING and not RB.BUSY
 print("RANKED BOT TESTS PASSED")

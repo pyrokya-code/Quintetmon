@@ -94,14 +94,10 @@ async def matchmaker():
 
 @tasks.loop(seconds=30)
 async def bot_league():
-    """The bots' own ranked life (ranked_bots.py): battles whose time is up count, and now and then (irregularly,
-    about one every BOT_MATCH_EVERY) two available bots of close rating start a new one."""
-    import random as _random
-    from pokebot.ranked_bots import BOT_MATCH_EVERY, bot_vs_bot, settle_bot_battles
+    """The bots' own ranked life (ranked_bots.league_tick): finished battles count, free bots queue again at once."""
+    from pokebot.ranked_bots import league_tick
     try:
-        settle_bot_battles()
-        if _random.random() < 30 / BOT_MATCH_EVERY:
-            await bot_vs_bot()
+        await league_tick()
     except Exception as e:
         LOGGER.warning("Bot league tick failed: %s", e)
 
