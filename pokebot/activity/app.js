@@ -2708,7 +2708,11 @@ function playScene(root, msg) {
     setHp(side, s.anim.start[side], true);
     if (s.anim.start_tags && s.anim.start_tags[side]) setTags(side, s.anim.start_tags[side]);
     const el = spr(side);
-    if (el) { el.style.transition = "none"; el.classList.remove("faint"); void el.offsetWidth; el.style.transition = ""; }
+    // one that had fainted when the turn began (replaced now) stays down: it doesn't stand up again to leave
+    const img = el && el.querySelector("img");
+    if (el) { el.style.transition = "none"; if (img) img.style.transition = "none";
+              el.classList.toggle("faint", !!(before[side] && before[side].fainted));
+              void el.offsetWidth; el.style.transition = ""; if (img) img.style.transition = ""; }
   });
   // the ball thrown this turn, if any: caught (stays shut, the Pokemon inside) or not (gone, the Pokemon back out)
   const kinds = steps.map((st) => st.kind), caughtNow = kinds.includes("caught");

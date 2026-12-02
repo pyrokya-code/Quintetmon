@@ -181,6 +181,24 @@ a = SC.animation(["Pikachu Mega Evolved into Mega Pikachu!", f"Makuhita used Clo
 st = a["steps"]
 assert st[0]["kind"] == "form" and st[0]["target"] == "foe" and st[0]["mon"] == {"name": "Mega Pikachu"}, st[0]
 assert [x["kind"] for x in st] == ["form", "attack", "faint"] and [x["foe"] for x in st] == [full, 0, 0]
+# a rival's Mega (the log names the form without its tag), KOed and replaced the same turn: drawn as itself, never as
+# the replacement (which would then seem to faint)
+rmega = dict(vs, label="Mega Pikachu (rival)", current_hp=0)
+nxt = dict(vs, label="Gengar (rival)", current_hp=vs["max_hp"])
+a = SC.animation(["Pikachu (rival) Mega Evolved into Mega Pikachu!", f"Makuhita used Close Combat for {vs['max_hp']} DMG!",
+                  "Mega Pikachu (rival) fainted!", "Bot sent out Gengar (rival)!"], mine, nxt, "player", False, "en",
+                 {"me": dict(mine), "foe": dict(vs, label="Pikachu (rival)")}, party={"me": [mine], "foe": [rmega, nxt]},
+                 mon_json=lambda side, m: {"name": m["label"]})
+st = a["steps"]
+assert [x["kind"] for x in st] == ["form", "attack", "faint", "switch"], st
+assert st[0]["mon"] == {"name": "Mega Pikachu (rival)"} and st[3]["mon"] == {"name": "Gengar (rival)"}, st
+# a form whose Pokemon can't be told (Ultra Burst, then replaced): no redraw rather than the replacement's picture
+a = SC.animation(["Necrozma (rival) regained its true power through Ultra Burst!", "Ultra Necrozma (rival) fainted!",
+                  "Bot sent out Gengar (rival)!"], mine, nxt, "player", False, "en",
+                 {"me": dict(mine), "foe": dict(vs, label="Necrozma (rival)")},
+                 party={"me": [mine], "foe": [dict(vs, label="Ultra Necrozma (rival)", current_hp=0), nxt]},
+                 mon_json=lambda side, m: {"name": m["label"]})
+assert a["steps"][0]["kind"] == "form" and "mon" not in a["steps"][0], a["steps"][0]
 assert SC.animation(["Pikachu regained its true power through Ultra Burst!"], mine, dict(vs), "player", False, "en",
                     mon_json=lambda side, m: {"name": m["label"]})["steps"][0]["kind"] == "form"
 # a throw shown shake by shake: one step (one wobble) per line
