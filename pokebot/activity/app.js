@@ -76,6 +76,7 @@ const TEXT = {
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
     titleLabel: "Título", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
+    appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
     infoAllGroups: "Todos los objetos", infoAllRarities: "Toda rareza",
@@ -198,6 +199,7 @@ const TEXT = {
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
     titleLabel: "Title", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
+    appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
     infoAllGroups: "All items", infoAllRarities: "Any rarity",
@@ -395,6 +397,39 @@ if (NATIVE && window.Capacitor.Plugins.App) {
     if (!$("#sheet").classList.contains("hidden")) closeSheet();
     else history.back();
   });
+}
+
+// The Android app can't update itself (no Play Store): when /app serves a newer version, offer it once per launch.
+// The game itself is always current (the app loads it from the bot); only the app shell needs this.
+async function checkAppUpdate() {
+  const A = NATIVE && window.Capacitor.Plugins.App;
+  if (!A) return;
+  try {
+    const [info, latest] = await Promise.all([A.getInfo(), api("/api/app-version")]);
+    if (!latest.version_code || Number(info.build) >= latest.version_code) return;
+    openSheet(`<h2 style="margin-top:0">${t("appUpdate")}</h2>
+      <div class="muted" style="font-size:13px">${t("appUpdateDesc")} (${esc(info.version)} → ${esc(latest.version_name || "")})</div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="upd-go">${t("appUpdateGo")}</button></div>`);
+    $("#upd-go").onclick = () => { closeSheet(); window.Capacitor.Plugins.Browser.open({ url: location.origin + latest.url }); };
+  } catch (e) { /* no update info: carry on */ }
+}
+
+// Push notifications (the Android app): ask once, register the phone with the bot (push.py), tap one to open the game.
+async function setupPush() {
+  const P = NATIVE && window.Capacitor.Plugins.PushNotifications;
+  if (!P) return;
+  try {
+    await P.createChannel({ id: "alerts", name: "Quintetmon", description: "Legendaries, raids, boss, friends", importance: 4 }).catch(() => {});
+    let perm = await P.checkPermissions();
+    if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await P.requestPermissions();
+    if (perm.receive !== "granted") return;
+    await P.removeAllListeners();
+    P.addListener("registration", ({ value }) => {
+      api("/api/push/register", { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ token: value, platform: "android" }) }).catch(() => {});
+    });
+    await P.register();
+  } catch (e) { console.warn("push", e); }
 }
 
 async function showSignIn() {
@@ -3046,6 +3081,8 @@ async function main() {
   let ok = false;
   try { ok = await login(); } catch (e) { console.error(e); $("#boot").textContent = t("loginFailed"); return; }
   if (!ok) return showSignIn();
+  setupPush();                                             // the Android app: alerts as push notifications
+  checkAppUpdate();                                        // the Android app: a newer APK at /app?
   state.me = await api("/api/me");
   state.lang = state.me.lang === "en" ? "en" : "es";
   document.documentElement.lang = state.lang;

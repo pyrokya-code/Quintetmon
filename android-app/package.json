@@ -5,13 +5,14 @@
   "description": "Quintetmon for Android: the game's web app (served by the bot) in a Capacitor shell, crossplay with Discord.",
   "scripts": {
     "sync": "cap sync android",
-    "apk": "cap sync android && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../pokebot/activity/downloads/quintetmon.apk"
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../pokebot/activity/downloads/quintetmon.apk && node ../tools/write-version.js"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
     "@capacitor/app": "7.1.2",
     "@capacitor/browser": "7.0.5",
-    "@capacitor/core": "7.6.11"
+    "@capacitor/core": "7.6.11",
+    "@capacitor/push-notifications": "7.0.7"
   },
   "devDependencies": {
     "@capacitor/cli": "7.6.11"

@@ -8,6 +8,7 @@ page (/status) and a health check (/health). It listens on WEB_HOST:WEB_PORT (de
 from __future__ import annotations
 
 import asyncio
+import json
 import hashlib
 import os
 import time
@@ -85,6 +86,17 @@ async def app_download(request):
                                                "Content-Disposition": 'attachment; filename="Quintetmon.apk"'})
 
 
+async def app_version(request):
+    """GET /api/app-version: the app version /app serves (an older install offers to download it)."""
+    try:
+        with open(os.path.join(ACTIVITY_DIR, "downloads", "version.json"), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    return web.json_response({"version_code": data.get("version_code"), "version_name": data.get("version_name"),
+                              "url": "/app"})
+
+
 async def health(request):
     return web.json_response({"ok": True, "uptime": int(time.time() - STARTED)})
 
@@ -123,6 +135,7 @@ def make_app():
     app.router.add_get("/status", status_page)
     app.router.add_get("/privacy", privacy_page)
     app.router.add_get("/app", app_download)
+    app.router.add_get("/api/app-version", app_version)
     app.router.add_get("/health", health)
     app.router.add_static("/static/", ACTIVITY_DIR)
     activity_api.add_routes(app)

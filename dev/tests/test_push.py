@@ -1,0 +1,68 @@
+"""Push notifications for the Android app: device tokens, alerts also go to the phone (in the player's language),
+Google-only accounts get alerts only by push, gone tokens are forgotten; the app's version check."""
+import asyncio, json, os
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import push as P, alerts as AL
+from pokebot.web_auth import GOOGLE_ID_BASE
+
+LOOP = asyncio.new_event_loop()
+def run(c): return LOOP.run_until_complete(c)
+
+# ---- tokens: one per phone, moving to whoever signs in there last ----
+assert P.register(501, "tok-A") and P.register(501, "tok-B") and not P.register(501, "")
+assert sorted(P.tokens_of(501)) == ["tok-A", "tok-B"]
+P.register(502, "tok-B")
+assert P.tokens_of(501) == ["tok-A"] and P.tokens_of(502) == ["tok-B"]
+print("tokens ok")
+
+# ---- sending through FCM (a stand-in session), a gone token is dropped ----
+key = os.path.join(os.path.dirname(os.environ.get("POKEMON_DB", "./x.db")) or ".", "fcm.json")
+open(key, "w").write("{}")
+os.environ["FCM_CREDENTIALS"] = key
+P._access_token = lambda: ("acc", "quintetmon-516512")
+posted = []
+class Resp:
+    def __init__(self, status, text=""): self.status, self._t = status, text
+    async def text(self): return self._t
+    async def __aenter__(self): return self
+    async def __aexit__(self, *a): return False
+class Sess:
+    def post(self, url, json=None, headers=None):
+        posted.append((url, json, headers))
+        return Resp(404, '{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}') \
+            if json["message"]["token"] == "dead" else Resp(200)
+async def fake_session(): return Sess()
+import pokebot.api as API
+API.get_session = fake_session
+P.register(501, "dead")
+assert run(P.send(501, "A legendary appeared!", "Mewtwo is here")) == 1
+assert posted[0][0] == "https://fcm.googleapis.com/v1/projects/quintetmon-516512/messages:send"
+assert posted[0][2]["Authorization"] == "Bearer acc" and posted[0][1]["message"]["android"]["notification"]["channel_id"] == "alerts"
+assert P.tokens_of(501) == ["tok-A"]                                            # "dead" forgotten
+print("send ok")
+
+# ---- alerts: Google-only players get them by push only (no Discord DM to try) ----
+g = GOOGLE_ID_BASE + 42
+P.register(g, "tok-G")
+posted.clear()
+assert run(AL.send_alert(g, "Your daily reward is ready!", "Open the game to claim it.")) is True
+assert len(posted) == 1 and posted[0][1]["message"]["token"] == "tok-G"
+with db() as c:
+    c.execute("INSERT INTO user_lang (user_id, lang) VALUES (?, 'es') ON CONFLICT(user_id) DO UPDATE SET lang = 'es'", (g,)) \
+        if c.execute("SELECT name FROM sqlite_master WHERE name = 'user_lang'").fetchone() else None
+posted.clear()
+os.environ.pop("FCM_CREDENTIALS")
+assert run(AL.send_alert(g, "x", "y")) is False and posted == []               # push not set up: nothing sent
+print("alerts ok")
+
+# ---- the app's version check ----
+import pokebot.web as W
+srv = W.make_app()
+assert ("GET", "/api/app-version") in srv.router.routes
+v = json.loads(run(W.app_version(None)).text)
+assert v["url"] == "/app" and isinstance(v["version_code"], int) and v["version_code"] >= 2
+print("PUSH TESTS PASSED")
