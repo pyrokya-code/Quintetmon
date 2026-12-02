@@ -73,6 +73,9 @@ def main(paths):
                 used.add(tag)
                 break
         t["bot"] = tag
+    sprites = [l.strip() for l in (OUT.parents[1] / "trainer_sprites.txt").read_text().splitlines() if l.strip()]
+    for t, sprite in zip(teams, rng.sample(sprites, len(teams))):
+        t["avatar"] = sprite                            # a random trainer sprite each, like a player's choice
     OUT.write_text(json.dumps({"source": "Smogon sample teams (github.com/pkmn/smogon)", "teams": teams},
                               ensure_ascii=False, indent=1))
     print(f"{len(teams)} teams -> {OUT}")
