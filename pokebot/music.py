@@ -43,7 +43,8 @@ def track_for(view, viewer_id):
     if kind == "BossBattleView" and key:
         from pokebot.bosses import BOSSES
         return (BOSSES.get(key) or {}).get("music") or "bw-subway-trainer"
-    if getattr(view, "users", None) is not None:              # PvP / ranked: one rival theme for the whole battle
+    if getattr(view, "users", None) is not None or kind == "RankedBotBattleView":
+        # PvP / ranked (against a trainer or a bot alike): one random rival theme for the whole battle
         if not view.__dict__.get("_music"):
             view.__dict__["_music"] = random.choice(RIVALS)
         return view.__dict__["_music"]
