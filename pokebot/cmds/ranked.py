@@ -92,10 +92,10 @@ async def matchmaker():
             await start_bot_ranked(entry)
 
 
-@tasks.loop(seconds=600)
+@tasks.loop(seconds=300)
 async def bot_league():
-    """Two ranked bots of the same power play each other (ranked_bots.bot_vs_bot): their ratings and what they learned
-    about their teams build up."""
+    """Two ranked bots of close rating play each other (ranked_bots.bot_vs_bot, every BOT_MATCH_EVERY): their ratings
+    and what they learned about their teams build up."""
     from pokebot.ranked_bots import bot_vs_bot
     try:
         await bot_vs_bot()
@@ -175,9 +175,9 @@ async def start_bot_ranked(entry):
     ACTIVE_BATTLES.add(uid)
     try:
         index, team = await build_bot_team(entry["rating"])
-        if team is None:
+        if team is None:                                    # every bot busy (or none builds): keep looking
             ACTIVE_BATTLES.discard(uid)
-            await tell(entry, content="No opponent found right now. Try again later!", view=None)
+            requeue(entry)
             return False
         team = lead_first(index, team)                      # the lead it learned works best
         party = level_for_ranked(await load_pvp_party(entry["user"]))
@@ -190,6 +190,8 @@ async def start_bot_ranked(entry):
         return True
     except Exception as e:
         ACTIVE_BATTLES.discard(uid)
+        from pokebot.ranked_bots import BUSY
+        BUSY.discard(locals().get("index"))
         LOGGER.error("Ranked bot battle setup failed", exc_info=e)
         await tell(entry, content="Error starting the ranked battle. Please try again.", view=None)
         return False

@@ -1,7 +1,8 @@
 """A ranked battle against a bot (ranked_bots.py): the world boss battle (planning AI that switches, Terastallizes,
 Mega Evolves and uses a Z-Move once) against a named bot's Smogon sample team at level 100, led by the Pokemon it
-learned works best. No coins or items: winning or losing moves both ratings at half the usual Elo, once, and the bot
-remembers how its lead did."""
+learned works best; where the bot learned a clearly better move than the AI's pick, it uses that one. Each of its
+moves is a lesson (damage dealt minus taken), learned when the battle ends with how its lead did. No coins or items:
+the result moves both ratings by the usual Elo, once."""
 
 from __future__ import annotations
 
@@ -13,12 +14,27 @@ from pokebot.views.boss_battle import BossBattleView
 @resumable("rankedbot")
 class RankedBotBattleView(BossBattleView):
     FOOTER_LABEL, SIDE_NAME = "Rival", "the rival's"
-    PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead")
+    PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead", "lessons")
 
     def __init__(self, owner, party, team, bot, route_name=None):
         self.bot, self.rated = bot, False            # bot: its index in ranked_bot_teams.json
         self.lead = (team[0].get("species") or team[0].get("name") or "?").lower()
+        self.lessons = []                            # [[move key, reward]] of this battle
+        from pokebot.ranked_bots import BUSY
+        BUSY.add(bot)                                # in a battle: no other match for it until this one ends
         super().__init__(owner, party, team, "rankedbot", None, route_name=route_name)
+
+    @classmethod
+    def restore(cls, users, state):
+        view = super().restore(users, state)
+        from pokebot.ranked_bots import BUSY
+        BUSY.add(view.bot)                           # a battle resumed after a restart: the bot is busy again
+        return view
+
+    def finish(self):
+        from pokebot.ranked_bots import BUSY
+        BUSY.discard(self.bot)
+        super().finish()
 
     @property
     def bot_entry(self):
@@ -36,6 +52,31 @@ class RankedBotBattleView(BossBattleView):
         rating = get_rating(bot_id(self.bot))["rating"]
         return f"Ranked: vs {self.boss['name']} ({rating}, {tier_of(rating)})"
 
+    async def plan_opponent(self, player_move):
+        """The planning AI's pick, swapped for the move the bot learned is clearly better here."""
+        action = await super().plan_opponent(player_move)
+        if action and action.get("kind") == "move" and action.get("move") is not None:
+            from pokebot.engine.restrictions import usable_moves
+            from pokebot.ranked_bots import learned_choice
+            try:
+                better = learned_choice(self.bot, self.opp, self.player, usable_moves(self.opp), action["move"])
+                if better is not action["move"]:
+                    action = {**action, "move": better, "z": False}
+            except Exception:
+                pass
+        return action
+
+    def play_ai_turn(self, action, player_move, log):
+        me, foe = self.opp, self.player
+        hp_me, hp_foe = me["current_hp"] / max(1, me["max_hp"]), foe["current_hp"] / max(1, foe["max_hp"])
+        super().play_ai_turn(action, player_move, log)
+        if action and action.get("kind") == "move" and action.get("move") is not None:
+            from pokebot.ranked_bots import move_key
+            dealt = hp_foe - foe["current_hp"] / max(1, foe["max_hp"])
+            taken = hp_me - me["current_hp"] / max(1, me["max_hp"])
+            self.__dict__.setdefault("lessons", []).append(
+                [move_key(me, foe, action["move"]), dealt - taken + (0.5 if foe["current_hp"] <= 0 else 0.0)])
+
     def rate(self, won, log):
         if self.rated:
             return
@@ -43,7 +84,8 @@ class RankedBotBattleView(BossBattleView):
         from pokebot.ranked import tier_of
         from pokebot.ranked_bots import learn, record_bot_result
         try:
-            learn(self.bot, [(f"lead:{self.lead}", 0.0 if won else 1.0)])        # how its lead did, for next time
+            learn(self.bot, [tuple(x) for x in self.__dict__.get("lessons", [])]      # what it learned this battle
+                  + [(f"lead:{self.lead}", 0.0 if won else 1.0)])
             old, new = record_bot_result(self.owner.id, self.bot, won)
             name = getattr(self.owner, "display_name", None) or getattr(self.owner, "name", "You")
             log.append(f"{name}'s rating: {old} -> {new} ({new - old:+d}, {tier_of(new)})")
@@ -66,6 +108,8 @@ class RankedBotBattleView(BossBattleView):
         await super().refresh(interaction)
 
     async def on_timeout(self):
+        from pokebot.ranked_bots import BUSY
+        BUSY.discard(self.bot)
         if not self.rated:                             # left it unplayed: a loss
             self.rate(False, [])
         await super().on_timeout()

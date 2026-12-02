@@ -2,7 +2,7 @@
 (github.com/pkmn/smogon, data/teams/<format>.json), as Showdown team exports.
 
     python dev/tools/build_ranked_bots.py gen9nationaldexubers.json gen9anythinggoes.json gen9championsou.json \
-        gen9ubers.json gen9nationaldex.json gen9nationaldexuu.json gen9nationaldexmonotype.json
+        gen9ubers.json gen9nationaldex.json gen9nationaldexuu.json
 
 Each file's format is read from its name. A team the bot can't build (a form or move it doesn't know) is skipped when
 the bot picks one (ranked_bots.py), so nothing here needs to be perfect.
@@ -16,9 +16,7 @@ LABELS = {"gen9nationaldexubers": "National Dex Ubers", "gen9anythinggoes": "Any
           "gen9nationaldexag": "National Dex AG", "gen9championsou": "Champions OU", "gen9ubers": "Ubers",
           "gen9nationaldex": "National Dex OU", "gen9nationaldexuu": "National Dex UU",
           "gen9nationaldexmonotype": "National Dex Monotype"}
-# how strong a format's teams are: the bot picks among the levels that fit the player's rating (ranked_bots.py)
-POWER = {"gen9nationaldexuu": 1, "gen9championsou": 1, "gen9nationaldexmonotype": 1, "gen9nationaldex": 2,
-         "gen9ubers": 3, "gen9nationaldexubers": 3, "gen9anythinggoes": 3, "gen9nationaldexag": 3}
+# (no Monotype teams: each bot plays standard formats; the teams sort themselves out by rating, playing each other)
 # each team is one bot trainer with its own username, styled like a player's (made up from a first name; matches
 # still say it's a bot and show a robot next to it)
 NAMES = """Valentina Mateo Lucía Thiago Camila Benjamín Martina Joaquín Sofía Lautaro Emma Bautista Julieta Felipe
@@ -56,7 +54,7 @@ def main(paths):
         for t in json.loads(Path(path).read_text()):
             if len(t.get("data", [])) != 6:
                 continue
-            teams.append({"format": LABELS.get(fmt, fmt), "power": POWER.get(fmt, 2), "name": t.get("name") or "Sample team",
+            teams.append({"format": LABELS.get(fmt, fmt), "name": t.get("name") or "Sample team",
                           "team": "\n\n".join(export(m) for m in t["data"])})
     import random
     import unicodedata
