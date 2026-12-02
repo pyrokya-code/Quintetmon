@@ -230,6 +230,7 @@ class Group:
         self.lock = asyncio.Lock()
         self.test = False                           # a developer's test raid (testraid): no rewards, the window not spent
         self.helpers = set()                        # members who already did this window's raid: they help, no catches or items
+        self.orders = {}                            # bot name -> its order from the chat (chat.raid_order), this floor
 
     # -- the floor
     @property
@@ -283,6 +284,7 @@ class Group:
         self.shield, self.shield_hp, self.actions_done = False, 0, 0
         self.tera_used = set()                      # the Tera Orb: once per floor (its charges carry over until used)
         self.cheers = {}                            # CHEERS per trainer per floor
+        self.orders = {}                            # the bots' orders were for the last floor's Pokemon
         self.combat = RaidCombat(self, boss, [Seat(f"a{i}", mon, name, uid) for i, (uid, name, mon) in enumerate(seats)], now)
         self.combat.open()
         return self.combat

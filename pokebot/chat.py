@@ -95,8 +95,17 @@ def _payload(text, quick):
     return text, None
 
 
-def _msg(mid, sender, name, at, text, quick, viewer):
+def _msg(mid, sender, name, at, text, quick, bot=False, viewer=None, lang=None):
+    """A line as the client gets it. A bot's typed lines are English templates, shown in the reader's language."""
+    if bot and text:
+        from pokebot.i18n import tr
+        text = tr(text, lang or "es")
     return {"id": mid, "sid": sid(sender), "name": name, "me": sender == viewer, "at": int(at), "text": text, "quick": quick}
+
+
+def _lang(user_id):
+    from pokebot.i18n import get_pref
+    return get_pref(user_id)[0] or "es"
 
 
 # ---------------------------------------------------------------------------------------------- battle / raid rooms
@@ -104,32 +113,37 @@ class Room:
     def __init__(self, key, kind, members, bot=None):
         self.key, self.kind = key, kind
         self.members = set(members)                 # user ids who may read and write (humans only)
-        self.msgs = []                              # [(id, sender, name, at, text, quick)]
-        self.pending = []                           # a bot's lines still being "typed": [(due, name, quick)]
+        self.msgs = []                              # [(id, sender, name, at, text, quick, bot)]
+        self.pending = []                           # bots' lines still being "typed": [(due, n, sender, name, text, quick)]
         self.read = {}                              # user id -> last id read
         self.touched = time.time()
-        self.bot = bot                              # {"name", "id", "opened", "closed", "last"} for a ranked bot
+        self.bot = bot                              # a ranked bot: {"name", "id", "opened", "closed", "last", "chatty", "seen"}
         self.titles = {}                            # user id -> what their chat header says (the rival's name)
 
-    def add(self, sender, name, text, quick, now):
+    def add(self, sender, name, text, quick, now, bot=False):
         _ids[0] += 1
-        self.msgs.append((_ids[0], sender, name, now, text, quick))
+        self.msgs.append((_ids[0], sender, name, now, text, quick, bot))
         del self.msgs[:-ROOM_KEEP]
         self.touched = now
         return _ids[0]
 
+    def later(self, due, sender, name, text=None, quick=None):
+        """A bot's line, shown at `due` (as if it took that long to type it)."""
+        self.pending.append((due, len(self.pending), sender, name, text, quick))
+        self.touched = max(self.touched, time.time())
+
     def due(self, now):
-        """Moves a bot's lines that are due into the room (they get their id now, so polling never skips one)."""
+        """Moves bots' lines that are due into the room (they get their id now, so polling never skips one)."""
         ready = [p for p in self.pending if p[0] <= now]
         if ready:
             self.pending = [p for p in self.pending if p[0] > now]
-            for _, name, quick in sorted(ready):
-                self.add(self.bot["id"], name, None, quick, now)
+            for _, _n, sender, name, text, quick in sorted(ready, key=lambda p: (p[0], p[1])):
+                self.add(sender, name, text, quick, now, bot=True)
 
 
 def cleanup(now=None):
     now = now or time.time()
-    for key in [k for k, r in ROOMS.items() if now - r.touched > ROOM_TTL]:
+    for key in [k for k, r in ROOMS.items() if now - r.touched > ROOM_TTL and not r.pending]:
         ROOMS.pop(key, None)
     for uid in [u for u, ts in _RATE.items() if not ts or now - ts[-1] > RATE_WINDOW]:
         _RATE.pop(uid, None)
@@ -171,9 +185,9 @@ def battle_room(user_id, now=None):
             from pokebot.ranked_bots import bot_id
             room = ROOMS[key] = Room(key, "ranked", [user_id],
                                      bot={"name": view.boss["name"], "id": bot_id(view.bot), "opened": False,
-                                          "closed": False, "last": 0})
+                                          "closed": False, "last": 0, "chatty": chattiness(view.bot), "seen": (None, 0)})
         room.titles = {user_id: room.bot["name"]}
-        _bot_moods(room, view, now)
+        _bot_watch(room, view, now)
         return room
     return None
 
@@ -200,30 +214,95 @@ def _room_for(user_id, name, now):
     return None
 
 
-# ---------------------------------------------------------------------------------------------- a ranked bot's lines
-def _bot_say(room, quick, now, rng=random):
+# ---------------------------------------------------------------------------------------------- a ranked bot talks
+# What it says about the battle, by what just happened (English; locales/es_data.py has them in Spanish). Each bot
+# has its own chattiness: some barely talk, some comment on everything.
+TALK = {
+    "ko_them": ("Next!", "Too easy.", "That's what I was waiting for", "Sorry not sorry", "Down it goes"),
+    "ko_me": ("Ouch.", "Okay, that one hurt", "Lucky...", "Didn't see that coming", "Fine, I have more"),
+    "crit_me": ("A crit? Really?", "Of course it crits", "That crit was rigged"),
+    "crit_them": ("Crit lol", "Sorry about that crit", "Heh, crit"),
+    "last": ("Last one, let's see", "Down to my last one...", "It's not over yet"),
+    "won": ("gg, close one", "gg wp", "gg! fun battle"),
+    "lost": ("gg, you got me", "gg wp, well deserved", "gg, I'll get you next time"),
+}
+CHATTY = (0.15, 0.7)              # each bot's chance to comment on something, from this range (fixed per bot)
+
+
+def chattiness(bot_index):
+    return random.Random(f"chatty:{bot_index}").uniform(*CHATTY)
+
+
+def _bot_say(room, now, quick=None, text=None, rng=random, wait=BOT_DELAY):
     bot = room.bot
     if now - bot["last"] < BOT_GAP or room.pending:
         return False
     bot["last"] = now
-    room.pending.append((now + rng.uniform(*BOT_DELAY), bot["name"], quick))
+    room.later(now + rng.uniform(*wait), bot["id"], bot["name"], text, quick)
     return True
 
 
-def _bot_moods(room, view, now, rng=random):
-    """A greeting now and then at the start, a "gg" now and then at the end (each decided once)."""
+def _labels(mons):
+    return sorted({(p.get("label") or p.get("name") or "") for p in mons or [] if p}, key=len, reverse=True)
+
+
+def battle_events(lines, mine, theirs):
+    """What happened in these log lines, from the bot's side: "ko_them" (it knocked out one of the player's), "ko_me",
+    "crit_me" (the player landed a critical hit on it), "crit_them". `mine` / `theirs`: the bot's / player's labels."""
+    out = []
+    sides = sorted([(l, "me") for l in mine if l] + [(l, "them") for l in theirs if l], key=lambda x: -len(x[0]))
+
+    def owner(line):                                # the longest label the line starts with ("Gengar (rival)" first)
+        return next((side for label, side in sides if line.startswith(f"{label} ")), None)
+
+    for line in lines or []:
+        if not isinstance(line, str):
+            continue
+        if line.endswith(" fainted!"):
+            who = owner(line)
+            if who:
+                out.append("ko_me" if who == "me" else "ko_them")
+        elif "A critical hit!" in line:
+            who = owner(line)
+            if who:
+                out.append("crit_them" if who == "me" else "crit_me")
+    return out
+
+
+def _bot_watch(room, view, now, rng=random):
+    """The bot's side of the chat as the battle goes: a greeting now and then, a comment on a KO or a critical hit (as
+    chatty as this bot is), its last Pokemon, and a gg at the end."""
     bot = room.bot
     if not bot["opened"]:
         bot["opened"] = True
         if rng.random() < BOT_OPEN:
             bot["last"] = 0
-            room.pending.append((now + rng.uniform(4, 12), bot["name"], rng.choice(("hi", "gl"))))
+            room.later(now + rng.uniform(4, 12), bot["id"], bot["name"], quick=rng.choice(("hi", "gl")))
+    log = view.log if isinstance(getattr(view, "log", None), list) else []
+    seen_id, seen_n = bot["seen"]
+    fresh = log[seen_n:] if seen_id == id(log) else log
+    bot["seen"] = (id(log), len(log))
+    if fresh and not getattr(view, "over", False):
+        team = getattr(view, "team", None) or []
+        events = battle_events(fresh, _labels(team), _labels(getattr(view, "party", None)))
+        alive = [p for p in team if p and p.get("current_hp", 1) > 0]
+        if "ko_me" in events and len(alive) == 1 and len(team) > 1 and not bot.get("said_last"):
+            bot["said_last"] = True
+            events.append("last")
+        for event in reversed(events):              # the latest thing first; at most one comment at a time
+            if rng.random() < bot["chatty"]:
+                _bot_say(room, now, text=rng.choice(TALK[event]), rng=rng)
+                break
     if getattr(view, "over", False) and not bot["closed"]:
         bot["closed"] = True
-        if rng.random() < BOT_CLOSE:
+        if rng.random() < max(BOT_CLOSE, bot["chatty"]):
             bot["last"] = 0
             room.pending = []
-            room.pending.append((now + rng.uniform(3, 9), bot["name"], rng.choice(("gg", "gg", "wp"))))
+            bot_won = not getattr(view, "won", False)
+            if rng.random() < 0.4:
+                room.later(now + rng.uniform(3, 9), bot["id"], bot["name"], quick=rng.choice(("gg", "gg", "wp")))
+            else:
+                room.later(now + rng.uniform(3, 9), bot["id"], bot["name"], text=rng.choice(TALK["won" if bot_won else "lost"]))
     room.due(now)
 
 
@@ -236,7 +315,121 @@ def heard(text):
 def _bot_answer(room, quick, now, rng=random):
     chance, answers = BOT_REPLIES.get(quick, (0, ()))
     if answers and rng.random() < chance:
-        _bot_say(room, rng.choice(answers), now, rng)
+        _bot_say(room, now, quick=rng.choice(answers), rng=rng)
+
+
+# ---------------------------------------------------------------------------------------------- raid bots take orders
+# In the raid chat, "<bot> <order>": "Ace earthquake", "bot rex cheer heal", "Nova heal pulse Red", "bots free",
+# "Ace moves". A move order stands (each turn) until changed or the floor ends; a cheer is used once, next turn. The
+# orders live on the group (raids.Group.orders) and raid_combat.RaidCombat.bot_order plays them.
+ORDER_FREE = ("free", "auto", "libre", "solo", "decide", "decidi", "decidí", "whatever", "stop")
+ORDER_MOVES = ("moves", "movimientos", "movs", "help", "ayuda", "?")
+CHEER_WORDS = {"attack": ("attack", "atk", "ataque", "atacar", "offense", "ofensa", "all-out", ""),
+               "defense": ("defense", "def", "defensa", "defend", "defender", "tough"),
+               "heal": ("heal", "cura", "curar", "curate", "curarse", "vida", "hp")}
+CHEER_SAID = {"attack": "Next turn I'll cheer: Go all-out!", "defense": "Next turn I'll cheer: Hang tough!",
+              "heal": "Next turn I'll cheer: Heal up!"}
+
+
+def _norm(s):
+    return re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-_]", " ", (s or "").lower())).strip()
+
+
+def _match_move(moves, words):
+    """(move, the words left after its name) for the move named at the start of `words`, or (None, words)."""
+    import difflib
+    text = _norm(" ".join(words))
+    best = None
+    for m in moves:
+        name = _norm(m.get("name") or m.get("slug"))
+        if name and (text == name or text.startswith(name + " ")) and (best is None or len(name) > len(_norm(best["name"]))):
+            best = m
+    if best is not None:
+        return best, text[len(_norm(best["name"])):].strip()
+    names = {_norm(m.get("name") or m.get("slug")): m for m in moves}
+    for n in range(min(4, len(words)), 0, -1):          # a typo: the closest name to the first 1-4 words
+        guess = difflib.get_close_matches(_norm(" ".join(words[:n])), list(names), n=1, cutoff=0.75)
+        if guess:
+            return names[guess[0]], _norm(" ".join(words[n:]))
+    return None, text
+
+
+def raid_order(group, user_id, text):
+    """Reads an order to the raid's bots in a chat line. Returns [(bot name, reply)] (English templates), or [] when the
+    line isn't an order."""
+    from pokebot import raids as R
+    shorts = {n.split()[-1].lower(): n for n in R.BOT_NAMES}
+    m = re.match(r"^\s*@?(?:bot\s+)?(" + "|".join(map(re.escape, shorts)) + r"|bots|all|todos)\b[\s,:!.]*(.*)$",
+                 text or "", re.I)
+    if not m:
+        return []
+    who, rest = m.group(1).lower(), m.group(2).strip()
+    combat = group.combat if group.state == "floor" else None
+    seated = [s for s in combat.seats if s.bot] if combat else []
+    if who in shorts:
+        seated = [s for s in seated if s.name == shorts[who]]
+        speaker = shorts[who]
+    else:
+        speaker = seated[0].name if seated else R.BOT_NAMES[0]
+    if combat is None:
+        return [(speaker, "We're not fighting yet.")] if group.bots or who not in shorts else []
+    if not seated:
+        return []
+    orders = group.__dict__.setdefault("orders", {})
+    words = rest.split()
+    low = _norm(rest)
+    replies = []
+    for seat in seated:
+        moves = [mv for mv in seat.mon.get("moves", []) if isinstance(mv, dict)]
+        listing = ", ".join(mv.get("name", "?") for mv in moves)
+        if not low or low in ORDER_MOVES or rest.strip() == "?":
+            replies.append((seat.name, f"My moves: {listing}"))
+            continue
+        if low in ORDER_FREE or (words and _norm(words[0]) in ORDER_FREE):
+            orders.pop(seat.name, None)
+            replies.append((seat.name, "Okay, I'll decide myself."))
+            continue
+        cheer = re.match(r"^(?:cheer|animo|anima|alenta|alentar)\s*(.*)$", low)
+        if cheer:
+            arg = (cheer.group(1).split() or [""])[0]
+            kind = next((k for k, ws in CHEER_WORDS.items() if arg in ws), None)
+            if kind is None:
+                replies.append((seat.name, "Cheer what? attack, defense or heal."))
+            elif group.cheers.get(seat.key, R.CHEERS) <= 0:
+                replies.append((seat.name, "I have no cheers left!"))
+            else:
+                prev = orders.get(seat.name) or {}
+                orders[seat.name] = {"cheer": kind, "then": prev.get("move") and prev}
+                replies.append((seat.name, CHEER_SAID[kind]))
+            continue
+        move, left = _match_move(moves, words)
+        if move is None:
+            replies.append((seat.name, f"I don't know {rest[:40]}. My moves: {listing}"))
+            continue
+        target = None
+        if combat.target_kind(move) in ("ally", "self_or_ally"):
+            pick = None
+            if left:
+                pick = next((s for s in combat.seats if s is not seat and _norm(s.name).startswith(left)), None)
+            pick = pick or combat.seat_of(user_id)
+            if pick is None or pick is seat:
+                pick = next((s for s in combat.seats if s is not seat and s.alive), None)
+            target = pick.key if pick else None
+        orders[seat.name] = {"move": move["slug"], "target": target}
+        if target:
+            replies.append((seat.name, f"On it! I'll use {move['name']} on {combat.seat(target).name}."))
+        else:
+            replies.append((seat.name, f"On it! I'll use {move['name']}."))
+    return replies
+
+
+def _raid_orders(room, user_id, text, now, rng=random):
+    from pokebot import raids as R
+    group = R.group_of(user_id)
+    if group is None:
+        return
+    for i, (name, reply) in enumerate(raid_order(group, user_id, text)):
+        room.later(now + rng.uniform(0.8, 1.8) + i * 0.6, f"raidbot:{name}", name, text=reply)
 
 
 # ---------------------------------------------------------------------------------------------- friends (database)
@@ -307,17 +500,18 @@ def fetch(user_id, room_name, after=0, now=None):
         if rows:
             _mark_read(user_id, friend, rows[-1]["id"])
         return {"room": room_name, "kind": "friend", "title": names.get(friend, "?"),
-                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"], user_id)
-                             for r in rows]}
+                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
+                                  viewer=user_id) for r in rows]}
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         return {"room": room_name, "kind": None, "gone": True, "messages": []}
     room.due(now)
+    lang = _lang(user_id)
     msgs = [m for m in room.msgs if m[0] > after][-FETCH_MAX:]
     if room.msgs:
         room.read[user_id] = max(room.read.get(user_id, 0), room.msgs[-1][0])
     return {"room": room_name, "kind": room.kind, "title": room.titles.get(user_id, ""),
-            "messages": [_msg(*m, viewer=user_id) for m in msgs]}
+            "messages": [_msg(*m, viewer=user_id, lang=lang) for m in msgs]}
 
 
 def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
@@ -336,7 +530,7 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
             conn.execute("DELETE FROM chat_messages WHERE a = ? AND b = ? AND id <= ?", (a, b, mid - KEEP_DM))
         _mark_read(user_id, friend, mid)
         _dm_alert(friend, name, user_id, now)
-        return _msg(mid, user_id, name, now, text, quick, user_id)
+        return _msg(mid, user_id, name, now, text, quick, viewer=user_id)
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         raise ChatError("That chat is closed.")
@@ -349,7 +543,9 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
         meant = quick or heard(text)
         if meant:
             _bot_answer(room, meant, now, rng)
-    return _msg(mid, user_id, name, now, text, quick, user_id)
+    if room.kind == "raid" and text:
+        _raid_orders(room, user_id, text, now, rng)
+    return _msg(mid, user_id, name, now, text, quick, viewer=user_id)
 
 
 def _friend_id(room_name):

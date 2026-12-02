@@ -231,6 +231,38 @@ class RaidCombat:
         return {"move": move, "target": None, "tera": tera, "mega": can_mega(seat.mon),
                 "z": not seat.z_used and z_move_for(seat.mon, move) is not None}
 
+    def bot_order(self, seat):
+        """A bot's order from the raid chat (chat.raid_order), when it can follow it: a move (each turn) or a cheer
+        (once). None: it picks by itself."""
+        orders = self.group.__dict__.get("orders") or {}
+        order = orders.get(seat.name) if seat.bot else None
+        if not order:
+            return None
+        if "cheer" in order:
+            then = order.get("then")
+            if then:
+                orders[seat.name] = then                 # back to the move it was told before
+            else:
+                orders.pop(seat.name, None)
+            if self.group.cheers.get(seat.key, self.R.CHEERS) > 0:
+                return {"cheer": order["cheer"]}
+            return None
+        if locked_move(seat.mon, None):                 # locked into a move (Outrage, Encore...): no choice
+            return None
+        move = next((m for m in usable_moves(seat.mon) if m["slug"] == order.get("move")), None)
+        if move is None:
+            return None
+        target = None
+        if self.target_kind(move) in ("ally", "self_or_ally"):
+            t = self.seat(order.get("target"))
+            if t is None or not t.alive or (t is seat and self.target_kind(move) == "ally"):
+                t = next((s for s in self.team() if s is not seat), None)
+                if t is None:
+                    return None
+            target = t.key
+        return {**self.auto_pick(seat), "move": move, "target": target,
+                "z": not seat.z_used and z_move_for(seat.mon, move) is not None}
+
     def orb_full(self, seat):
         key = seat.user_id if seat.user_id is not None else seat.key
         return self.group.charges.get(key, 0) >= self.R.TERA_CHARGES and key not in self.group.tera_used
@@ -269,7 +301,7 @@ class RaidCombat:
         for s in self.team():
             if s.mon.get("commanding"):                  # inside its Dondozo: it gives the orders, it doesn't move
                 continue
-            choice = self.choices.get(s.key) or self.auto_pick(s)
+            choice = self.choices.get(s.key) or self.bot_order(s) or self.auto_pick(s)
             if "cheer" in choice:
                 actions.append((7, 0, random.random(), "cheer", s, choice))
                 continue
@@ -361,7 +393,7 @@ class RaidCombat:
             queue[:] = [a for a in queue if not mine(a, who)] + [a for a in queue if mine(a, who)]
 
     def do_cheer(self, seat, kind, log):
-        uid = seat.user_id
+        uid = seat.user_id if seat.user_id is not None else seat.key      # a bot's cheers are its own
         self.group.cheers[uid] = self.group.cheers.get(uid, self.R.CHEERS) - 1
         lines = {"attack": "{0} cheered: Go all-out! The whole team's Attack and Sp. Atk rose!",
                  "defense": "{0} cheered: Hang tough! The whole team's Defense and Sp. Def rose!",

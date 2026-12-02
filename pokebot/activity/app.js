@@ -147,6 +147,7 @@ const TEXT = {
     chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
     chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
     chatMutedNote: "Tocá un nombre para silenciarlo.",
+    chatRaidTip: "Dales órdenes a los bots: «Ace earthquake», «Rex cheer heal», «Nova heal pulse Red», «bots libre», «Ace moves».",
     qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
     qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
@@ -278,6 +279,7 @@ const TEXT = {
     chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
     chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
     chatMutedNote: "Tap a name to mute them.",
+    chatRaidTip: "Give the bots orders: “Ace earthquake”, “Rex cheer heal”, “Nova heal pulse Red”, “bots free”, “Ace moves”.",
     qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
     qc_oops: "Oops!", qc_thanks: "Thanks!", qc_sorry: "Sorry!", qc_go: "Let's go!",
   },
@@ -3222,7 +3224,7 @@ function renderChatBody(scroll) {
   const atEnd = scroll || body.scrollHeight - body.scrollTop - body.clientHeight < 40;
   const muted = chatMuted();
   const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
-  body.innerHTML = (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
+  body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
       ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${esc(m.name)}</button>`}
       <span class="cm-t">${esc(chatText(m))}</span><span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div>`).join("")
     : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
