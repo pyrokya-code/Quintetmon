@@ -505,7 +505,6 @@ TEMPLATES = {
     'Write something first.': 'Escribí algo primero.',
     'Slow down a little!': '¡Más despacio!',
     'That chat is closed.': 'Ese chat ya se cerró.',
-    'Ranked battles only have quick messages.': 'En ranked solo hay mensajes rápidos.',
     '{0} sent you a message!': '¡{0} te mandó un mensaje!',
     'Not during a battle or trade.': 'No durante un combate o intercambio.',
     'Unfuse it first.': 'Primero separá la fusión.',

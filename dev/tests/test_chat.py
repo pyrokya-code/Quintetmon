@@ -1,5 +1,5 @@
-"""Chat (chat.py): friends' private chats, battle rooms (free text in trainer battles, quick chat only in ranked, a
-ranked bot answering like a person now and then) and raid rooms; unread counts, the rate limit and the API."""
+"""Chat (chat.py): friends' private chats, battle rooms (trainer and ranked battles, a ranked bot answering like a
+person now and then, typed lines included) and raid rooms; unread counts, the rate limit and the API."""
 import asyncio
 import random
 import time
@@ -92,7 +92,7 @@ assert refused(lambda: C.send(701, "Red", "battle", "hi"))
 duel = PvPBattleView((701, "Red"), (702, "Leaf"))
 show(701, duel); show(702, duel)
 s = C.summary(701)["rooms"]
-assert s == [{"room": "battle", "kind": "pvp", "title": "Leaf", "quick_only": False, "unread": 0}], s
+assert s == [{"room": "battle", "kind": "pvp", "title": "Leaf", "unread": 0}], s
 C.send(701, "Red", "battle", "good luck!")
 assert C.summary(702)["rooms"][0]["unread"] == 1 and C.summary(702)["rooms"][0]["title"] == "Red"
 assert [x["text"] for x in C.fetch(702, "battle")["messages"]] == ["good luck!"]
@@ -100,13 +100,13 @@ assert [x["text"] for x in C.fetch(702, "battle")["messages"]] == ["good luck!"]
 show(703, duel)
 assert C.fetch(703, "battle").get("gone")
 calm()
-# ranked: quick chat only
+# ranked: free text and quick messages
 ranked = RankedBattleView((701, "Red"), (703, "Gold"))
 show(701, ranked); show(703, ranked)
-assert refused(lambda: C.send(701, "Red", "battle", "you're bad"))
+C.send(701, "Red", "battle", "suerte!")
 C.send(701, "Red", "battle", quick="gl")
 r = C.fetch(703, "battle")
-assert r["quick_only"] and r["kind"] == "ranked" and r["messages"][0]["quick"] == "gl"
+assert r["kind"] == "ranked" and [(m["text"], m["quick"]) for m in r["messages"]] == [("suerte!", None), (None, "gl")]
 calm()
 
 # ---- a ranked bot: answers with quick phrases, after a human-like pause, never right away
@@ -127,8 +127,27 @@ for seed in range(40):
     calm()
 else:
     raise AssertionError("the bot never answered")
-assert refused(lambda: C.send(701, "Red", "battle", "are you a bot?"))
 calm()
+# typed lines: the bot hears the ones that mean a quick phrase, and answers only with quick phrases
+assert C.heard("GG!") == "gg" and C.heard("ggs bro") is None and C.heard("bien jugado") == "wp"
+assert C.heard("hola, suerte") == "gl" and C.heard("Buenas!") == "hi" and C.heard("jajaja") == "oops"
+assert C.heard("are you a bot?") is None and C.heard("what is this") is None
+answered = set()
+for seed in range(60):
+    C.ROOMS.clear(); calm()
+    view = RankedBotBattleView(701); show(701, view)
+    room = C.battle_room(701, now=8000)
+    room.pending, room.bot["last"] = [], 0
+    for line in ("are you a bot?", "hola"):
+        C.ROOMS[room.key].bot["last"] = 0
+        C.send(701, "Red", "battle", line, now=8000, rng=random.Random(seed))
+        got = [m for m in C.fetch(701, "battle", now=8000 + C.BOT_DELAY[1] + 0.1)["messages"] if not m["me"]]
+        assert all(m["text"] is None and m["quick"] in C.QUICK for m in got)
+        if got:
+            answered.add(line)
+        room.pending = []
+        C.ROOMS[room.key].msgs = [m for m in C.ROOMS[room.key].msgs if m[1] == 701]
+assert answered == {"hola"}, answered
 # the end of the battle: maybe a gg, decided once
 view.over = True
 C.battle_room(701, now=6000)
@@ -151,7 +170,7 @@ g = NS(id=77, members=[701, 703], state="floor")
 raids.GROUPS[77] = g
 raids.MEMBER_OF.update({701: 77, 703: 77})
 C.send(703, "Gold", "raid", "focus the boss")
-assert C.summary(701)["rooms"] == [{"room": "raid", "kind": "raid", "title": "", "quick_only": False, "unread": 1}]
+assert C.summary(701)["rooms"] == [{"room": "raid", "kind": "raid", "title": "", "unread": 1}]
 g.members.remove(703); raids.MEMBER_OF.pop(703)
 assert refused(lambda: C.send(703, "Gold", "raid", "still here?"))
 raids.GROUPS.pop(77); raids.MEMBER_OF.clear()
