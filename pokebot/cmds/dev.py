@@ -54,6 +54,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!rankreset` - wipe every ranked rating, match and season (asks first)
 **The bot**
 `!status` - uptime, servers, battles, queue, next boss, version
+`!players [page | name]` - every trainer: who's playing now, last seen, Pokemon, coins (20 a page; a name searches)
 `!battles` / `!battles cancel <n>` - battles in progress / end a stuck one
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now
@@ -73,8 +74,13 @@ def registered(user_id):
         return conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone() is not None
 
 
+DEV_NAMES = set()                       # every command made with dev_command (the Activity's console runs these)
+
+
 def dev_command(name, **kw):
     """A prefix-only, hidden, developer-only command."""
+    DEV_NAMES.add(name)
+
     def wrap(fn):
         return bot.command(name=name, hidden=True, **kw)(is_dev()(fn))
     return wrap
@@ -421,6 +427,61 @@ async def status(ctx):
         f"**Version:** {version if code == 0 else 'unknown'}",
     ]
     await ctx.send("\n".join(lines))
+
+
+PLAYERS_PAGE = 20
+
+
+def player_rows(search=None):
+    """Every trainer, playing now first, then by when they were last seen (this run) and newest first."""
+    from pokebot.activity_api import LAST_SEEN
+    from pokebot.activity_versus import LOBBY, LOBBY_TTL
+    now = time.time()
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT t.user_id, t.name, t.coins, t.registration_date, "
+            "(SELECT COUNT(*) FROM pokedex p WHERE p.user_id = t.user_id) AS mons FROM trainers t WHERE t.user_id > 0"
+            + (" AND LOWER(t.name) LIKE ?" if search else ""), ((f"%{search.lower()}%",) if search else ())).fetchall()
+    out = []
+    for r in rows:
+        here = LOBBY.get(r["user_id"])
+        out.append({"id": r["user_id"], "name": r["name"], "coins": r["coins"] or 0, "mons": r["mons"],
+                    "since": str(r["registration_date"] or "")[:10], "online": bool(here and now - here["seen"] <= LOBBY_TTL),
+                    "seen": LAST_SEEN.get(r["user_id"])})
+    out.sort(key=lambda p: (not p["online"], -(p["seen"] or 0), p["since"] == "", [-ord(c) for c in p["since"]]))
+    return out
+
+
+@dev_command("players")
+async def players(ctx, *args):
+    arg = " ".join(args).strip()
+    page = int(arg) if arg.isdigit() else 1
+    rows = player_rows(None if arg.isdigit() or not arg else arg[:40])
+    if not rows:
+        await ctx.send(f"No trainer matches `{arg}`." if arg and not arg.isdigit() else "No trainers yet.")
+        return
+    pages = (len(rows) + PLAYERS_PAGE - 1) // PLAYERS_PAGE
+    page = max(1, min(page, pages))
+    online = sum(p["online"] for p in rows)
+    lines = [f"**{len(rows)} trainer{'s' if len(rows) != 1 else ''}**" + (f" matching `{arg}`" if arg and not arg.isdigit() else "")
+             + f" - {online} playing now - page {page}/{pages}"]
+    for i, p in enumerate(rows[(page - 1) * PLAYERS_PAGE: page * PLAYERS_PAGE], start=(page - 1) * PLAYERS_PAGE + 1):
+        when = "🟢 now" if p["online"] else (f"seen {ago(time.time() - p['seen'])} ago" if p["seen"] else f"since {p['since'] or '?'}")
+        lines.append(f"`{i}.` **{plain(p['name'])}** `{p['id']}` - {when} - "
+                     f"{p['mons']} Pokemon, {p['coins']:,} coins")
+    if pages > 1:
+        lines.append(f"`!players <page>` for more, `!players <name>` to search.")
+    await ctx.send("\n".join(lines)[:1990], **no_pings())
+
+
+def plain(name):
+    """A player's name with Discord's markdown characters escaped."""
+    return re.sub(r"([*_`~|>\\])", r"\\\1", str(name))
+
+
+def no_pings():
+    quiet = getattr(discord, "AllowedMentions", None)
+    return {"allowed_mentions": quiet.none()} if quiet else {}
 
 
 def who(user_id):
