@@ -169,8 +169,9 @@ register_pokemon(
 # Born to Rule is several abilities in one. Most of it lives in the engine (it checks for "born-to-rule"):
 #   Mold Breaker (MOLD_BREAKERS) · every hit a critical hit (restrictions.crit_chance_for) doing Sniper's x2.25 (damage)
 #   · Queenly Majesty: foes' priority moves fail (execution.priority_blocked) · Good as Gold: status moves fail (avoids_move)
-#   · Royal Winds on entry: a primal weather like Delta Stream, but Water-type weaknesses are neutralised; it ends when no
-#     Pokemon with Born to Rule is on the field (gamedata.PRIMAL_ABILITIES).
+#   · Royal Winds on entry: a primal weather like Delta Stream, but Water-type weaknesses are neutralised and no other
+#     weather - not even a primal one - can replace it (core.set_weather); it ends when no Pokemon with Born to Rule
+#     is on the field (gamedata.PRIMAL_ABILITIES).
 def _royal_entry(att, dfn, log, field):
     set_weather(field, "royal", log, f"{att['label']}'s Born to Rule summoned the royal winds!", turns=999, primal="royal")
 
@@ -180,12 +181,13 @@ define_ability(
     "It ignores the foe's abilities when it attacks (like Mold Breaker). "
     "Foes' priority moves (Quick Attack, Sucker Punch...) and status moves (Toxic, Thunder Wave...) fail against it. "
     "When it enters battle it summons Royal Winds: moves that are super effective on Water types do normal damage "
-    "instead. The winds last while it stays in battle.",
+    "instead. The winds last while it stays in battle, and no other weather can replace them, not even a primal one.",
     desc_es="Cada golpe que da es crítico, y sus críticos hacen 2.25x de daño en vez de 1.5x. "
             "Ignora las habilidades del rival al atacar (como Mold Breaker). "
             "Los movimientos con prioridad del rival (Quick Attack, Sucker Punch...) y los de estado (Toxic, Thunder "
             "Wave...) fallan contra él. Al entrar en combate invoca Royal Winds: los movimientos supereficaces contra el "
-            "tipo Water hacen daño normal. Los vientos duran mientras siga en combate.",
+            "tipo Water hacen daño normal. Los vientos duran mientras siga en combate, y ningún otro clima puede "
+            "reemplazarlos, ni siquiera uno primigenio.",
     on_entry=_royal_entry,
 )
 
