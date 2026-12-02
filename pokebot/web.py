@@ -74,6 +74,17 @@ async def privacy_page(request):
     return web.FileResponse(os.path.join(ACTIVITY_DIR, "privacy.html"), headers={"Content-Type": "text/html; charset=utf-8"})
 
 
+APK_PATH = os.path.join(ACTIVITY_DIR, "downloads", "quintetmon.apk")
+
+
+async def app_download(request):
+    """GET /app: the Android app (android-app/, built with `npm run apk`; copy it to activity/downloads/)."""
+    if not os.path.exists(APK_PATH):
+        return web.Response(status=404, text="The Android app isn't available yet.")
+    return web.FileResponse(APK_PATH, headers={"Content-Type": "application/vnd.android.package-archive",
+                                               "Content-Disposition": 'attachment; filename="Quintetmon.apk"'})
+
+
 async def health(request):
     return web.json_response({"ok": True, "uptime": int(time.time() - STARTED)})
 
@@ -111,6 +122,7 @@ def make_app():
     app.router.add_get("/", activity_page)
     app.router.add_get("/status", status_page)
     app.router.add_get("/privacy", privacy_page)
+    app.router.add_get("/app", app_download)
     app.router.add_get("/health", health)
     app.router.add_static("/static/", ACTIVITY_DIR)
     activity_api.add_routes(app)

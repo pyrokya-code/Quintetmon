@@ -83,4 +83,8 @@ assert ("GET", "/privacy") in srv.router.routes
 page = run(W.privacy_page(Req()))
 html = open(page.path, encoding="utf-8").read()
 assert "Política de privacidad" in html and "Privacy policy" in html and "email" in html
+# ---- the Android app, served by the bot at /app ----
+assert ("GET", "/app") in srv.router.routes
+apk = run(W.app_download(Req()))
+assert apk.path.endswith("quintetmon.apk") and apk.headers["Content-Type"] == "application/vnd.android.package-archive"
 print("WEB AUTH TESTS PASSED")
