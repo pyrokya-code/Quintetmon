@@ -257,7 +257,7 @@ random.seed(4); _plain = _cd(_pk, _tgt, _tk2, False, {})[0]
 _pk["held_item"] = "light-ball"; random.seed(4); assert _cd(_pk, _tgt, _tk2, False, {})[0] > 1.8 * _plain, _plain
 _h["held_item"] = "light-ball"; _h["ability"] = "Guts"; random.seed(4); _x1 = _cd(_h, _tgt, _tk2, False, {})[0]
 _h["held_item"] = None; random.seed(4); assert _cd(_h, _tgt, _tk2, False, {})[0] == _x1
-# Born to Rule (custom): always crits (x2.25), blocks priority and status moves, Royal Winds neutralise Water weaknesses;
+# Born to Rule (custom): always crits (x2.25), blocks priority and status moves, the Royal Aura neutralises Water weaknesses;
 # Twin Magnum: 2 hits, each critical hit lowers Sp. Def by 2
 from pokebot.engine.core import apply_on_entry_abilities as _entry, avoids_move as _avoid
 from pokebot.engine.execution import use_attack as _ua, priority_blocked as _pb2
@@ -277,7 +277,7 @@ _twin = make_move(slug="twin-magnum", name="Twin Magnum", power=100, type="Water
 assert _ccf(_q, _w, _twin, _fr) == 1.0
 _lg = []; _ua(_q, _w, _twin, _lg, _fr); assert _w["stat_stages"]["spd"] == -4, _lg
 _bolt = make_move(slug="thunderbolt", name="Thunderbolt", power=90, type="Electric", **{"class": "special"})
-assert move_hint(_w, _q, _bolt, _fr)["mult"] == 1.0                  # Electric on Water: neutral in the Royal Winds
+assert move_hint(_w, _q, _bolt, _fr)["mult"] == 1.0                  # Electric on Water: neutral in the Royal Aura
 _qa = make_move(slug="quick-attack", name="Quick Attack", power=40, type="Normal", **{"class": "physical"}, priority=1)
 _tw = make_move(slug="thunder-wave", name="Thunder Wave", type="Electric", **{"class": "status"}, effect="ailment", arg="par")
 assert _pb2(_w, _q, _qa, _fr) == "Born to Rule" and _avoid(_w, _q, _tw, _fr)

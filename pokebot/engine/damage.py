@@ -164,7 +164,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if field.get("primal") == "royal" and "Water" in d_types:
         wat = TYPE_CHART.get(mtype, {}).get("Water", 1.0)
         if wat > 1:
-            type_mult /= wat                # (custom) Royal Winds: Water-type weaknesses are neutralised
+            type_mult /= wat                # (custom) Royal Aura: Water-type weaknesses are neutralised
     if type_mult == 0:
         return 0, 0.0, 1.0
     if d_hab == "tera-shell" and dfn["current_hp"] == dfn["max_hp"]:
