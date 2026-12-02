@@ -124,6 +124,7 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
+    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvPow: "Pot.",
     nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", tileExplore: "Salvajes por tipo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
@@ -259,6 +260,7 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
+    bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvPow: "Pow",
     nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", tileExplore: "Wild ones by type", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
@@ -906,12 +908,16 @@ function rbControlsHtml(b, g) {
       <button class="btn ds-danger" id="rb-cancel">✕</button></div>`;
   }
   const zOn = RB.z && me.z_ready;
-  const moves = me.moves.map((m, i) => `<button class="move pick rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"}
-      style="border-left-color:${TYPE_COLORS[m.type] || "#777"}"><b>${esc(zOn && m.z ? m.z : m.name)}</b>
-      <span class="dim" style="font-size:12px">${esc(m.type || "")}${m.power ? ` · ${m.power}` : ""} · PP ${m.pp}/${m.max_pp}${
-        m.immune ? ` · <b style="color:#ff6b6b">🚫 ${esc(m.immune === "type" ? "x0" : m.immune)}</b>` : m.mult != null && m.mult !== 1
-          ? ` · <b style="color:${m.mult > 1 ? "#51cf66" : "#adb5bd"}">${MULT_TEXT[m.mult] || `x${m.mult}`}</b>` : ""}${
-        m.target === "ally" || m.target === "self_or_ally" || m.target === "team" || m.target === "allies" ? " · 🤝" : ""}</span></button>`).join("");
+  const moves = me.moves.map((m, i) => {
+    const eff = m.immune ? `<span class="eff e0">${m.immune === "type" ? "x0" : `🚫 ${esc(m.immune)}`}</span>`
+      : m.mult != null && m.mult !== 1 ? `<span class="eff ${m.mult > 1 ? "eup" : "edown"}">${MULT_TEXT[m.mult] || `x${m.mult}`}</span>` : "";
+    const ally = ["ally", "self_or_ally", "team", "allies"].includes(m.target);
+    const low = m.max_pp && m.pp <= m.max_pp / 4 ? (m.pp ? " low" : " none") : "";
+    return `<button class="btn mvb mv2 rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"} style="--mt:${typeColor(m.type)}">
+      <span class="mvn">${esc(zOn && m.z ? m.z : m.name)}</span>${eff}
+      <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type || "")}</span>${m.power ? `<span>${t("mvPow")} ${m.power}</span>` : ""}
+        <span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span>${ally ? "<span>🤝</span>" : ""}</span></button>`;
+  }).join("");
   // who a move aimed at one Pokemon hits: the boss, or (as in doubles) a teammate
   const others = b.seats.filter((s) => !s.out && !s.me);
   if (RB.target && !others.some((s) => s.key === RB.target)) RB.target = null;
@@ -2511,23 +2517,42 @@ const pctText = (v) => `${v > 0 ? Math.max(1, Math.round(v)) : 0}%`;          //
 const BALL_TITLE = { ok: "", status: "status", fainted: "fainted" };
 
 function hudHtml(m, side) {
+  // Showdown's box: name, gender, level; the HP bar with its number; types, status, stat changes and timed effects
   const own = side === "me";
   const sex = m.gender === "M" || m.gender === "♂" ? "♂" : m.gender === "F" || m.gender === "♀" ? "♀" : "";   // ("M"/"F" from the server)
   const gender = sex ? `<span class="g ${sex === "♂" ? "m" : "f"}">${sex}</span>` : "";
   const hpText = own && m.max_hp ? `${m.hp}/${m.max_hp}` : pctText(m.pct);
-  const types = m.types.map((ty) => `<span class="ty" style="background:${TYPE_COLORS[ty] || "#555"}">${esc(ty)}</span>`).join("");
+  const types = m.types.map((ty) => `<span class="ty" style="background:${typeColor(ty)}">${esc(ty)}</span>`).join("");
   const tags = m.tags.map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
-  const info = [m.ability, m.item].filter(Boolean);                 // the rival's: only once revealed (server side)
+  const chips = (m.chips || []).map((c) => `<span class="tg side">${esc(c)}</span>`).join("");
   return `<div class="hud ${side}">
     <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
-    <div class="hts">${types}</div>
-    <div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
-    <div class="hrow"><span class="hpt" data-hpt="${side}">${hpText}</span><span class="balls">${m.balls.map((b) => `<i class="ball ${b}" title="${BALL_TITLE[b]}"></i>`).join("")}</span></div>
+    <div class="hrow"><div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
+      <span class="hpt" data-hpt="${side}">${hpText}</span></div>
     ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}
-    ${info.length ? `<div class="hab">${info.map(esc).join(" · ")}</div>` : ""}
-    ${!own && m.known && m.known.length ? `<div class="hmv">${m.known.map((k) => `<span class="${k.pp ? "" : "out"}">${esc(k.name)} <b>${k.pp}/${k.max}</b></span>`).join("")}</div>` : ""}
-    ${tags || m.chips.length ? `<div class="tags">${tags}${m.chips.map((c) => `<span class="tg side">${esc(c)}</span>`).join("")}</div>` : ""}
+    <div class="hts">${types}${tags}${chips}</div>
   </div>`;
+}
+
+// under the field (Showdown keeps this around the field): each side's team as icons, and what is known of the two
+// Pokemon out: ability, item, the rival's moves seen with their PP. Hidden while a turn plays (it would spoil it).
+function teamHtml(team) {
+  return `<div class="bteam">${(team || []).map((m) => m.hidden
+    ? `<span class="tmi hid" title="?"><i class="tball"></i></span>`
+    : `<span class="tmi${m.fainted ? " ko" : ""}${m.active ? " on" : ""}" title="${esc(m.name)} · ${pctText(m.pct)}">
+        <img src="${esc(m.sprite || "")}" alt="" loading="lazy"><i class="tbar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>
+        ${m.status ? `<em style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</span>`).join("")}</div>`;
+}
+function intelHtml(s) {
+  const side = (m, own) => {
+    const facts = [m.ability ? `<span><small>${t("bAbility")}</small>${esc(m.ability)}</span>` : "",
+                   m.item ? `<span><small>${t("bItem")}</small>${esc(m.item)}</span>` : ""].join("");
+    const known = !own && m.known && m.known.length ? `<div class="bknown">${m.known.map((k) =>
+      `<span class="${k.pp ? "" : "out"}">${esc(k.name)} <b>${k.pp}/${k.max}</b></span>`).join("")}</div>` : "";
+    return `<div class="bside ${own ? "me" : "foe"}"><div class="bs-h"><b>${esc(own ? t("bYours") : t("bRival"))}</b>${teamHtml(m.team)}</div>
+      ${facts ? `<div class="bfacts">${facts}</div>` : ""}${known}</div>`;
+  };
+  return `<div class="binfo">${side(s.foe, false)}${side(s.me, true)}</div>`;
 }
 
 // ---- the field's drawings (the same ones the battle picture had): hazards, screens, the Substitute doll ----
@@ -2609,13 +2634,14 @@ function sceneHtml(s) {
     ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}${m.low ? " low" : ""}" data-spr="${side}">${auraHtml(m.aura)}<img src="${m.sprite}" alt="">` +
       `<img class="doll" src="/api/play/art/sub-${side === "me" ? "back" : "front"}.png" alt=""></div>` : "";
   return `<div class="bscene${s.weather ? " w-" + s.weather : ""}" style="background-image:url('${s.background}')">
+    <div class="bterr${s.terrain ? ` tr-${esc(s.terrain)}` : ""}"></div><div class="bwx"><i></i></div>
     <div class="fxl under"></div>
     ${(s.trainers || {}).foe ? `<img class="btrainer foe" src="${s.trainers.foe}" alt="">` : ""}${(s.trainers || {}).me ? `<img class="btrainer me" src="${s.trainers.me}" alt="">` : ""}
     ${spr(s.foe, "foe")}${spr(s.me, "me")}
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
-    ${s.field.length ? `<div class="bfield">${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
     <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;
@@ -2821,6 +2847,8 @@ function playScene(root, msg) {
   sceneEl.classList.add("playing");
   const comps = root.querySelector(".comps");          // the choices wait for the turn to finish (no spoilers)
   if (comps) comps.classList.add("waiting");
+  const intel = root.querySelector(".binfo");
+  if (intel) intel.classList.add("waiting");
   let i = 0;
   const finish = () => {
     clearTimeout(animTimer);
@@ -2833,6 +2861,7 @@ function playScene(root, msg) {
     setWeather(s.weather);
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
+    if (intel) intel.classList.remove("waiting");
     box.classList.add("hidden");
     lines.forEach((l) => l.classList.remove("pending"));
     ["me", "foe"].forEach((side) => { setHp(side, side === "me" && s.me.max_hp ? s.me.hp : s[side].pct);
@@ -2942,11 +2971,17 @@ function playScene(root, msg) {
 // a move button: its type as a badge, then the name, then how well it does against the foe on the field
 const MULT_TEXT = { 0: "x0", 0.25: "x¼", 0.5: "x½", 2: "x2", 4: "x4" };
 function moveHintHtml(c) {
-  const m = c.move, color = TYPE_COLORS[m.type] || "#666";
+  // Showdown's move button: the name big; type, category, power and PP under it; how well it does on the foe
+  const m = c.move;
   let eff = "";
   if (m.immune) eff = `<span class="eff e0" title="${esc(m.immune === "type" ? t("effNone") : `${t("effBlocked")} ${m.immune}`)}">${m.immune === "type" ? "x0" : `🚫 ${esc(m.immune)}`}</span>`;
   else if (m.mult != null && m.mult !== 1) eff = `<span class="eff ${m.mult > 1 ? "eup" : "edown"}" title="${t(m.mult > 1 ? "effSuper" : "effWeak")}">${MULT_TEXT[m.mult] || `x${m.mult}`}</span>`;
-  return `<span class="mty" style="background:${color}">${esc(m.type)}</span><span class="mvl">${esc(c.label)}</span>${eff}`;
+  if (!m.name) return `<span class="mty" style="background:${typeColor(m.type)}">${esc(m.type)}</span><span class="mvl">${esc(c.label)}</span>${eff}`;
+  const low = m.max_pp && m.pp <= m.max_pp / 4 ? (m.pp ? " low" : " none") : "";
+  const cat = { physical: "catPhys", special: "catSpec", status: "catStat" }[m.cls];
+  return `<span class="mvn">${esc(m.name)}</span>${eff}
+    <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type)}</span>${cat ? `<span class="mcat c-${m.cls}">${t(cat)}</span>` : ""}
+      ${m.power ? `<span>${t("mvPow")} ${m.power}</span>` : ""}${m.acc ? `<span class="macc">${m.acc}%</span>` : ""}<span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span></span>`;
 }
 
 function messageHtml(msg) {
@@ -2955,14 +2990,14 @@ function messageHtml(msg) {
   const rows = {};
   for (const c of msg.components) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
   const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
-      ? `<button class="btn ds-${c.style}${c.move ? " mvb" : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
+      ? `<button class="btn ds-${c.style}${c.move ? ` mvb${c.move.name ? " mv2" : ""}` : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}${c.move ? ` style="--mt:${typeColor(c.move.type)}"` : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
       : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
           `<option value="${esc(o.value)}">${esc(o.label)}${o.description ? ` — ${esc(o.description)}` : ""}</option>`).join("")}</select>`).join("")}</div>`).join("");
   return `${msg.content ? `<div class="content">${fmt(msg.content)}</div>` : ""}
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
     ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
-      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}</div>
+      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}${intelHtml(msg.scene)}</div>
           <div class="pright"><div class="comps">${comps}</div>${battleLogHtml(msg.scene)}</div></div>`
       : msg.image                       // a battle picture (team preview...): the picture, then the moves, then the log
       ? `<div class="pbody"><div class="pleft"><img class="scene" src="${msg.image}" alt=""></div>

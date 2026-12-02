@@ -299,6 +299,13 @@ def _embed_json(embed, lang):
             "color": embed.color.value if getattr(embed, "color", None) is not None and hasattr(embed.color, "value") else None}
 
 
+def _move_facts(attacker, move, lang):
+    """What a move button shows besides its type (Showdown style): its name, category, power, accuracy and PP."""
+    from pokebot.movedata import max_pp, pp_left
+    return {"name": tr(move.get("name") or "", lang), "cls": move.get("class"), "power": move.get("power") or None,
+            "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
+
+
 def _components_json(view, lang):
     out = []
     for item in getattr(view, "children", []) if view is not None else []:
@@ -309,7 +316,7 @@ def _components_json(view, lang):
             if hint:                                  # a move: its type now, its effectiveness, a known immunity
                 try:
                     from pokebot.engine.hints import move_hint
-                    out[-1]["move"] = move_hint(*hint)
+                    out[-1]["move"] = {**move_hint(*hint), **_move_facts(hint[0], hint[2], lang)}
                 except Exception as e:                # a hint never breaks the screen
                     LOGGER.warning("Activity: move hint failed (%s)", e)
         elif isinstance(item, discord.ui.Select):
