@@ -56,7 +56,37 @@ def activity_html():
     return html
 
 
+GAME_QUERY = ("frame_id", "instance_id", "token", "error", "dev")       # Discord, a sign-in coming back, tests
+
+
+def wants_game(request):
+    """The game, or the download page? Discord's Activity (frame_id...), the Android app (its web view says "; wv)")
+    and the Windows app (Electron) get the game; a plain browser gets the download page."""
+    query = getattr(request, "query", {}) or {}
+    if any(k in query for k in GAME_QUERY):
+        return True
+    agent = (getattr(request, "headers", {}) or {}).get("User-Agent", "")
+    return "; wv)" in agent or "Electron/" in agent or "Quintetmon" in agent
+
+
+def landing_html():
+    try:
+        with open(os.path.join(ACTIVITY_DIR, "downloads", "version.json"), encoding="utf-8") as f:
+            name = json.load(f).get("version_name")
+    except (OSError, ValueError):
+        name = None
+    with open(os.path.join(ACTIVITY_DIR, "landing.html"), encoding="utf-8") as f:
+        return f.read().replace("{android}", f"APK {name}" if name else "APK")
+
+
 async def activity_page(request):
+    """/: the game for Discord and the apps; for anyone else opening the address in a browser, the download page."""
+    html = activity_html() if wants_game(request) else landing_html()
+    return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+
+
+async def play_page(request):
+    """/play: the game in a plain browser (testing; not linked anywhere)."""
     return web.Response(text=activity_html(), content_type="text/html",
                         headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
@@ -144,6 +174,7 @@ def make_app():
     except TypeError:                                     # (the tests' stand-in aiohttp)
         app = web.Application(middlewares=[rate_limits, fresh_static])
     app.router.add_get("/", activity_page)
+    app.router.add_get("/play", play_page)
     app.router.add_get("/status", status_page)
     app.router.add_get("/privacy", privacy_page)
     app.router.add_get("/app", app_download)
