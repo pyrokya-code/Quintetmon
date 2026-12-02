@@ -1,0 +1,30 @@
+{
+  "name": "quintetmon-desktop",
+  "productName": "Quintetmon",
+  "version": "1.0.0",
+  "description": "Quintetmon for Windows: the game's web app (served by the bot) in a desktop window, crossplay with Discord and Android.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.quintetmon.app",
+    "productName": "Quintetmon",
+    "artifactName": "Quintetmon-Portable-${version}.exe",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "config.json", "build/icon.png", "build/offline.html"],
+    "protocols": [{ "name": "Quintetmon", "schemes": ["quintetmon"] }],
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": { "requestExecutionLevel": "user" }
+  }
+}
