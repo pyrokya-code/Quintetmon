@@ -182,6 +182,11 @@ OTHER_SCHEMAS = (
         kind TEXT NOT NULL, arg TEXT, goal INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (user_id, period, slot))""",
     "CREATE TABLE IF NOT EXISTS cosmetics (user_id INTEGER NOT NULL, key TEXT NOT NULL, PRIMARY KEY (user_id, key))",
+    # chat.py: private chats between friends (a < b) and how far each one has read
+    """CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL,
+        sender INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT, quick TEXT)""",
+    "CREATE INDEX IF NOT EXISTS chat_messages_pair ON chat_messages (a, b, id)",
+    "CREATE TABLE IF NOT EXISTS chat_reads (user_id INTEGER NOT NULL, peer_id INTEGER NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (user_id, peer_id))",
     # security.py: gifts and odd trades, for the developers (!abuselog)
     """CREATE TABLE IF NOT EXISTS security_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL,
         user_id INTEGER, other_id INTEGER, detail TEXT)""",

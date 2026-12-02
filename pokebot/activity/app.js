@@ -142,6 +142,13 @@ const TEXT = {
     alertsApp: "Notificaciones", alertsDescApp: "Te llegan al celular como notificación (y por MD si entrás con Discord). Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
+    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatPick: "Elegí un amigo para chatear.",
+    chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
+    chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatQuickOnly: "En ranked solo hay mensajes rápidos.", chatGone: "Este chat se cerró.",
+    chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
+    chatMutedNote: "Tocá un nombre para silenciarlo.",
+    qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
+    qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
   en: {
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
@@ -266,6 +273,13 @@ const TEXT = {
     alertsApp: "Notifications", alertsDescApp: "They reach your phone as notifications (and as Discord DMs if you sign in with Discord). All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
+    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatPick: "Pick a friend to chat with.",
+    chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
+    chatSay: "Write a message…", chatSend: "Send", chatQuickOnly: "Ranked battles only have quick messages.", chatGone: "This chat is closed.",
+    chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
+    chatMutedNote: "Tap a name to mute them.",
+    qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
+    qc_oops: "Oops!", qc_thanks: "Thanks!", qc_sorry: "Sorry!", qc_go: "Let's go!",
   },
 };
 const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -2108,6 +2122,7 @@ async function lobbyPing() {
                                       body: JSON.stringify({ instance: state.instance || "", channel: (state.sdk && state.sdk.channelId) || "", guild: (state.sdk && state.sdk.guildId) || "" }) }).catch(() => null);
   if (!r) return;
   state.lobby = r.players;
+  onChatSummary(r.chat);
   if (state.tab === "friends" && $("#vs-players")) renderPlayers();
   if (state.tab === "friends" && $("#vs-friends") && (state.frTick = (state.frTick || 0) + 1) % 2 === 0) loadFriends().then(renderFriends);
   let note = null;
@@ -2184,7 +2199,8 @@ function renderFriends() {
   el.innerHTML = `${incoming.length ? `<div class="dim" style="font-size:13px">${t("frIncoming")}</div>${incoming.map((f) => `<div class="vs-player"><b>${esc(f.name)}</b>
         <span class="row"><button class="btn small primary" data-facc="${f.id}">${t("frAccept")}</button><button class="btn small" data-fdec="${f.id}">${t("frDecline")}</button></span></div>`).join("")}` : ""}
     ${friends.length ? friends.map((f) => `<div class="vs-player"><span>${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b> ${titleHtml(f.title)} ${friendStatus(f)}</span>
-        <span class="row"><button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
+        <span class="row"><button class="btn small" data-fchat="${f.id}" title="${t("chat")}">💬${chatUnread(`f:${f.id}`) ? ` <span class="chat-dot">${chatUnread(`f:${f.id}`)}</span>` : ""}</button>
+        <button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
         <button class="btn small" data-ftr="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsTrade")}</button>
         <button class="btn small" data-fgift="${f.id}" data-fname="${esc(f.name)}">🎁 ${t("frGift")}</button>
         <button class="btn small ds-danger" data-frem="${f.id}" data-fname="${esc(f.name)}" title="${t("frRemove")}">✕</button></span></div>`).join("")
@@ -2197,6 +2213,7 @@ function renderFriends() {
   el.querySelectorAll("[data-frem]").forEach((b) => (b.onclick = async () => { if (await askConfirm(`${t("frRemoveAsk")} ${b.dataset.fname}?`)) friendAct("remove", b.dataset.frem); }));
   el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
   el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
+  el.querySelectorAll("[data-fchat]").forEach((b) => (b.onclick = () => openChat(`f:${b.dataset.fchat}`)));
   el.querySelectorAll("[data-fgift]").forEach((b) => (b.onclick = () => giftPicker(b.dataset.fgift, b.dataset.fname)));
 }
 
@@ -3047,6 +3064,206 @@ async function showDev() {
 }
 
 // ---------------------------------------------------------------------------------------------- shell
+// ---- chat (chat.py): private chats with friends, and the battle / raid you're in. A floating button shows the unread
+// lines (the lobby ping brings the counts); the panel polls its room while open. Ranked has quick messages only.
+const QUICK = ["hi", "gl", "gg", "wp", "nice", "wow", "oops", "thanks", "sorry", "go"];
+const CHAT = { open: false, room: null, last: 0, lines: [], gone: false, quickOnly: false, title: "", timer: null,
+               summary: null, peekTimer: null, friendsSig: "" };
+const MUTE_KEY = "qm_chat_muted";
+function chatMuted() { try { return new Set(JSON.parse(localStorage.getItem(MUTE_KEY) || "[]")); } catch { return new Set(); } }
+function setChatMuted(set) { try { localStorage.setItem(MUTE_KEY, JSON.stringify([...set])); } catch { /* private window */ } }
+const chatText = (m) => (m.quick ? t(`qc_${m.quick}`) : m.text);
+const chatUnread = (room) => {
+  const s = CHAT.summary;
+  if (!s) return 0;
+  if (room.startsWith("f:")) return s.friends[room.slice(2)] || 0;
+  const r = s.rooms.find((x) => x.room === room);
+  return r ? r.unread : 0;
+};
+
+function chatButton() {
+  let b = $("#chat-btn");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "chat-btn"; b.className = "chat-btn"; b.title = t("chat"); b.setAttribute("aria-label", t("chat"));
+    b.innerHTML = `💬<span class="chat-n hidden"></span>`;
+    b.onclick = () => (CHAT.open ? closeChat() : openChat());
+    document.body.appendChild(b);
+  }
+  const s = CHAT.summary, n = s ? s.unread : 0, badge = b.querySelector(".chat-n");
+  badge.textContent = n > 99 ? "99+" : String(n);
+  badge.classList.toggle("hidden", !n || CHAT.open);
+  b.classList.toggle("live", !!(s && s.rooms.length));          // a battle or raid to talk in
+  b.classList.toggle("on", CHAT.open);
+}
+
+function onChatSummary(s) {
+  // every lobby ping: the counts for the button, the room chips, a peek at a new battle / raid line, the friends' dots
+  if (!s) return;
+  const before = CHAT.summary;
+  CHAT.summary = s;
+  chatButton();
+  if (CHAT.open) renderChatRooms();
+  else peekChat(s, before);
+  const sig = JSON.stringify(s.friends);
+  if (sig !== CHAT.friendsSig) { CHAT.friendsSig = sig; if (state.tab === "friends" && $("#vs-friends")) renderFriends(); }
+}
+
+async function peekChat(s, before) {
+  // a new line in your battle or raid while the panel is closed: a little bubble over the button
+  const room = s.rooms.find((r) => r.unread && r.unread !== ((before && before.rooms.find((x) => x.room === r.room)) || {}).unread);
+  if (!room) return;
+  const r = await api(`/api/chat?room=${room.room}&after=0`).catch(() => null);
+  const muted = chatMuted();
+  const m = r && (r.messages || []).filter((x) => !x.me && !muted.has(x.sid)).pop();
+  if (!m || CHAT.open) return;
+  CHAT.summary.unread = Math.max(0, CHAT.summary.unread - room.unread); room.unread = 0;
+  chatButton();
+  let el = $("#chat-peek");
+  if (!el) { el = document.createElement("button"); el.id = "chat-peek"; el.className = "chat-peek"; document.body.appendChild(el); }
+  el.innerHTML = `<b>${esc(m.name)}</b> ${esc(chatText(m))}`;
+  el.onclick = () => { el.remove(); openChat(room.room); };
+  clearTimeout(CHAT.peekTimer);
+  CHAT.peekTimer = setTimeout(() => el.remove(), 5000);
+}
+
+function openChat(room = null) {
+  const s = CHAT.summary || { rooms: [], friends: {} };
+  if (!room) {
+    const fr = Object.keys(s.friends).find((id) => s.friends[id]);
+    room = (s.rooms.find((r) => r.unread) || {}).room || (fr ? `f:${fr}` : null) || (s.rooms[0] || {}).room || "list";
+  }
+  const p = $("#chat-peek"); if (p) p.remove();
+  let el = $("#chat");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "chat"; el.className = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", t("chat"));
+    el.innerHTML = `<div class="chat-head"><div class="chat-rooms" id="chat-rooms"></div><button class="chat-x" aria-label="✕">✕</button></div>
+      <div class="chat-body" id="chat-body"></div><div class="chat-foot" id="chat-foot"></div>`;
+    el.querySelector(".chat-x").onclick = closeChat;
+    document.body.appendChild(el);
+  }
+  CHAT.open = true;
+  chatButton();
+  chatRoom(room);
+}
+
+function closeChat() {
+  CHAT.open = false;
+  clearInterval(CHAT.timer);
+  const el = $("#chat"); if (el) el.remove();
+  chatButton();
+}
+
+function renderChatRooms() {
+  const el = $("#chat-rooms");
+  if (!el) return;
+  const s = CHAT.summary || { rooms: [] };
+  const dot = (n) => (n ? ` <span class="chat-dot">${n}</span>` : "");
+  const chips = s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
+      ? `🛡 ${t("chatRaid")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`);
+  const friendRoom = CHAT.room && CHAT.room.startsWith("f:");
+  const friendsUnread = Object.entries(s.friends || {}).reduce((a, [id, n]) => a + (CHAT.room === `f:${id}` ? 0 : n), 0);
+  chips.push(`<button class="pill ${CHAT.room === "list" || friendRoom ? "on" : ""}" data-croom="list">👥 ${friendRoom ? esc(CHAT.title) : t("chatFriends")}${dot(friendsUnread)}</button>`);
+  el.innerHTML = chips.join("");
+  el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => chatRoom(b.dataset.croom)));
+}
+
+async function chatRoom(room) {
+  clearInterval(CHAT.timer);
+  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, quickOnly: false, title: "" });
+  renderChatRooms();
+  if (room === "list") return renderChatList();
+  $("#chat-body").innerHTML = `<div class="muted chat-note">${t("loading")}</div>`;
+  $("#chat-foot").innerHTML = "";
+  await pullChat(true);
+  if (CHAT.room === room) CHAT.timer = setInterval(() => pullChat(false), 2000);
+}
+
+async function renderChatList() {
+  // which friend to talk to: unread first, then who's playing now (the Friends tab's order)
+  const body = $("#chat-body");
+  $("#chat-foot").innerHTML = "";
+  if (!state.friends) await loadFriends();
+  if (CHAT.room !== "list") return;
+  const unread = (CHAT.summary && CHAT.summary.friends) || {};
+  const list = [...((state.friends && state.friends.friends) || [])].sort((a, b) => (unread[b.id] || 0) - (unread[a.id] || 0));
+  body.innerHTML = list.length ? `<div class="dim chat-note">${t("chatPick")}</div>` + list.map((f) => `<button class="chat-friend" data-cf="${f.id}" data-cn="${esc(f.name)}">
+      ${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b>${f.doing !== "offline" ? `<span class="fr-dot on"></span>` : ""}
+      ${unread[f.id] ? `<span class="chat-dot">${unread[f.id]}</span>` : ""}</button>`).join("")
+    : `<div class="muted chat-note">${t("chatNoFriends")}</div>`;
+  body.querySelectorAll("[data-cf]").forEach((b) => (b.onclick = () => chatRoom(`f:${b.dataset.cf}`)));
+}
+
+async function pullChat(first) {
+  const room = CHAT.room;
+  const r = await api(`/api/chat?room=${encodeURIComponent(room)}&after=${CHAT.last}`).catch(() => null);
+  if (!r || CHAT.room !== room || !CHAT.open) return;
+  if (first) { CHAT.quickOnly = !!r.quick_only; CHAT.title = r.title || ""; renderChatRooms(); }
+  if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
+  const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
+  if (fresh.length) { CHAT.lines.push(...fresh); CHAT.lines = CHAT.lines.slice(-150); CHAT.last = fresh[fresh.length - 1].id; }
+  if (first || fresh.length || r.gone) renderChatBody(first);
+  if (first) renderChatFoot();
+  if (CHAT.summary) {                                            // read now: off the button's count
+    const n = chatUnread(room);
+    if (n) {
+      CHAT.summary.unread = Math.max(0, CHAT.summary.unread - n);
+      if (room.startsWith("f:")) CHAT.summary.friends[room.slice(2)] = 0;
+      else (CHAT.summary.rooms.find((x) => x.room === room) || {}).unread = 0;
+      chatButton();
+    }
+  }
+}
+
+function renderChatBody(scroll) {
+  const body = $("#chat-body");
+  if (!body) return;
+  const atEnd = scroll || body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+  const muted = chatMuted();
+  const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
+  body.innerHTML = (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
+      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${esc(m.name)}</button>`}
+      <span class="cm-t">${esc(chatText(m))}</span><span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div>`).join("")
+    : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
+    + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
+  body.querySelectorAll("[data-sid]").forEach((b) => (b.onclick = async () => {
+    const set = chatMuted(), on = set.has(b.dataset.sid);
+    if (!(await askConfirm(t(on ? "chatUnmute" : "chatMute").replace("{n}", b.dataset.name)))) return;
+    on ? set.delete(b.dataset.sid) : set.add(b.dataset.sid);
+    setChatMuted(set);
+    renderChatBody(false);
+  }));
+  if (atEnd) body.scrollTop = body.scrollHeight;
+}
+
+function renderChatFoot() {
+  const foot = $("#chat-foot");
+  if (!foot) return;
+  if (CHAT.gone) { foot.innerHTML = ""; return; }
+  foot.innerHTML = `<div class="chat-quick">${QUICK.map((q) => `<button class="pill" data-q="${q}">${t(`qc_${q}`)}</button>`).join("")}</div>
+    ${CHAT.quickOnly ? `<div class="dim chat-note">${t("chatQuickOnly")}</div>`
+      : `<form class="chat-form" id="chat-form"><input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
+         <button class="btn primary">${t("chatSend")}</button></form>`}`;
+  foot.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => sendChat({ quick: b.dataset.q })));
+  const form = $("#chat-form");
+  if (form) form.onsubmit = (e) => {
+    e.preventDefault();
+    const input = $("#chat-in"), text = input.value.trim();
+    if (!text) return;
+    sendChat({ text }).then((ok) => { if (ok) input.value = ""; });
+  };
+}
+
+async function sendChat(what) {
+  const room = CHAT.room;
+  const r = await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+                                     body: JSON.stringify({ room, ...what }) }).catch(() => null);
+  if (!r || !r.message) { toast((r && r.notes) || []); return false; }
+  if (CHAT.room === room) await pullChat(false);
+  return true;
+}
+
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
@@ -3103,7 +3320,10 @@ async function go(tab) {
 
 async function main() {
   $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("#sheet-card .close").click(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("#sheet").classList.contains("hidden")) closeSheet(); else if (CHAT.open) closeChat();
+  });
   let ok = false;
   try { ok = await login(); } catch (e) { console.error(e); $("#boot").textContent = t("loginFailed"); return; }
   if (!ok) return showSignIn();
@@ -3115,6 +3335,7 @@ async function main() {
   if (state.me.needs_starter) return showStarters();
   await go("profile");
   checkAppUpdate();               // the Android app: a newer APK at /app? (after the first screen: changing tabs closes panels)
+  chatButton();
   setInterval(lobbyPing, 6000); lobbyPing();
   setInterval(pollPlay, 2500);
 }

@@ -1036,7 +1036,17 @@ async def lobby(request, user_id):
         "pvp": bool(screen and play.in_battle(screen) and type(main.battle).__name__ in ("PvPBattleView", "RankedBattleView")),
         "main": {"id": main.id, "version": main.version} if main is not None and not main.deleted else None,
         "busy": versus.busy(user_id),
+        "chat": _chat_summary(user_id),
     })
+
+
+def _chat_summary(user_id):
+    from pokebot.chat import summary
+    try:
+        return summary(user_id)
+    except Exception as e:                             # the chat button never breaks the ping
+        LOGGER.warning("Chat summary failed: %s", e)
+        return None
 
 
 async def _versus(request, user_id, starter):
@@ -1269,6 +1279,31 @@ async def friends_act(request, user_id):
     except F.FriendError as e:
         return web.json_response({"messages": [tr(str(e), lang)], "failed": True, **F.overview(user_id)}, status=400)
     return web.json_response({"messages": [tr(text, lang)], **F.overview(user_id)})
+
+
+# ---------------------------------------------------------------------------------------------- chat
+@need_user
+async def chat_view(request, user_id):
+    """GET /api/chat?room=<battle | raid | f:<friend id>>&after=<id>: the room's newest lines (chat.py)."""
+    from pokebot import chat
+    try:
+        data = chat.fetch(user_id, str(request.query.get("room", ""))[:40], _int_field(request.query, "after", low=0) or 0)
+    except chat.ChatError as e:
+        return web.json_response({"messages": [], "gone": True, "notes": [tr(str(e), lang_of(user_id))]}, status=403)
+    return web.json_response(data)
+
+
+@need_user
+async def chat_send(request, user_id):
+    """POST /api/chat {"room", "text"} or {"room", "quick"}."""
+    from pokebot import chat
+    body = await _body(request)
+    try:
+        line = chat.send(user_id, actions.trainer_name(user_id), str(body.get("room") or "")[:40],
+                         text=body.get("text"), quick=str(body.get("quick") or "") or None)
+    except chat.ChatError as e:
+        return web.json_response({"notes": [tr(str(e), lang_of(user_id))]}, status=400)
+    return web.json_response({"message": line})
 
 
 # ---------------------------------------------------------------------------------------------- phase 4: lookups
@@ -1714,6 +1749,8 @@ def add_routes(app):
     app.router.add_get("/api/fight-status", fight_status)
     app.router.add_post("/api/teams/{what}", teams_act)
     app.router.add_post("/api/friends/{what}", friends_act)
+    app.router.add_get("/api/chat", chat_view)
+    app.router.add_post("/api/chat", chat_send)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/dex", dex)
     app.router.add_get("/api/dex/all", dex_all)
