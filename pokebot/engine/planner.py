@@ -408,6 +408,15 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
         return None
     if len(choices) == 1:
         return choices[0]
+    return score_actions(field, player_move, allow_switch, allow_tera, samples, turns, allow_z, choices)[0][1]
+
+
+def score_actions(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS,
+                  allow_z=False, choices=None):
+    """Every option of the AI ("opp") with its simulated value, best first: [(value, action)]."""
+    choices = choices if choices is not None else options(field, allow_switch, allow_tera, allow_z)
+    if not choices:
+        return []
     streak = field.get("ai_switch_streak", 0)
     token = _ANALYSIS.set(analyze(field) if turns > 2 else None)
     try:
@@ -423,7 +432,7 @@ def _choose(field, choices, player_move, samples, turns, streak):
         cost = SWITCH_COST * (1 + streak) if action["kind"] == "switch" else 0.0
         scored.append((total / samples - cost, random.random(), action))  # random: ties broken at random
     scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
-    return scored[0][2]
+    return [(value, action) for value, _r, action in scored]
 
 
 def best_switch_in(field, samples=4, turns=TURNS):
@@ -432,13 +441,21 @@ def best_switch_in(field, samples=4, turns=TURNS):
     candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
     if len(candidates) <= 1:
         return candidates[0] if candidates else None
+    return max(switch_in_scores(field, samples, turns, candidates))[2]
+
+
+def switch_in_scores(field, samples=4, turns=TURNS, candidates=None):
+    """[(value, tiebreak, party index)] of each replacement the AI could send in now."""
+    me = field["active"]["opp"]
+    if candidates is None:
+        candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
     token = _ANALYSIS.set(analyze(field) if turns > 2 else None)
     try:
         scored = []
         for idx in candidates:
             total = sum(simulate(field, {"kind": "switch", "idx": idx}, None, turns) for _ in range(samples))
             scored.append((total / samples, random.random(), idx))
-        return max(scored)[2]
+        return scored
     finally:
         _ANALYSIS.reset(token)
 

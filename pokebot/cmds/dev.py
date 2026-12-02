@@ -45,7 +45,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
 `!testraid [stars]` - a test raid straight into floor 1 with your lead and bots (no rewards; nobody's raid spent)
 `!spawnraid [stars]` - a new raid for this window right now, open 2 h 50 min, everyone can do it again
-`!botstats [bot]` - ranked bots' results: best / worst bots, formats, Pokemon win rates; or one bot's record and matchups
+`!botstats [bot | @player]` - ranked bots' results: best / worst bots, formats, Pokemon win rates; one bot's record, matchups and what it learned; or the bots' scouting report on a player
 **Bosses, legendaries, ranked**
 `!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
 `!resetboss` - give back the try against the current boss
@@ -289,8 +289,12 @@ async def testraid(ctx, *args):
 async def botstats(ctx, *args):
     """`!botstats [bot username]`: the ranked bots' results (kept for good): best and worst bots, formats against
     formats, Pokemon win rates; with a username, that bot's record, leads and best / worst matchups."""
-    from pokebot.ranked_bots import stats_for, stats_overview
-    lines = stats_for(" ".join(args)) if args else stats_overview()
+    from pokebot.ranked_bots import scout_lines, stats_for, stats_overview
+    target = getattr(getattr(ctx, "message", None), "mentions", None)
+    if target:                                       # !botstats @player: what the bots know about that player
+        lines = [f"**Scouting report on {target[0].display_name}**"] + scout_lines(target[0].id)
+    else:
+        lines = stats_for(" ".join(args)) if args else stats_overview()
     text = "\n".join(lines)
     for i in range(0, len(text), 1900):
         await ctx.send(text[i:i + 1900])

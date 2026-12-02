@@ -74,43 +74,78 @@ print("queue ok")
 from pokebot.views.ranked_bot_battle import RankedBotBattleView
 v = RankedBotBattleView.__new__(RankedBotBattleView)
 v.bot, v.rated, v.over, v.won, v.lead, v.boss_key = 5, False, False, False, "garchomp", "rankedbot"
+v.player_lead, v.steps, v.field = "pikachu", [], None
 v.owner = Obj(id=902)
 log = []
 v.pay_victory(log)
 assert v.won and v.rated and log[0] == f"You defeated {T[5]['bot']}!"
 assert "rating:" in log[1] and "bot" not in " ".join(log).lower()                # nothing says it's a bot
-assert RB.memory(5)["lead:garchomp"] == (1, 0.0)                             # its lead lost: it remembers
+assert RB.memory(5)["L:garchomp|pikachu"] == (1, -1.0)                       # its lead lost there: it remembers
 before = RK.get_rating(902)["rating"]
 v.rate(False, [])                                                              # already rated: nothing changes
 assert RK.get_rating(902)["rating"] == before
 from pokebot.activity_scene import _trainers
 assert _trainers(v, 902, "player")["foe"] == f"/api/trainer/{T[5]['avatar']}.png"   # the battle shows its sprite
 
-# ---- learning: running averages, the learned lead first, learned values steer the move ----
-RB.learn(7, [("lead:a", 1.0), ("lead:a", 0.0), ("lead:b", 1.0)])
+# ---- learning: running averages (recent lessons keep counting: MIN_RATE) ----
+RB.learn(7, [("L:a", 1.0), ("L:a", 0.0), ("L:b", 1.0)])
 mem = RB.memory(7)
-assert mem["lead:a"] == (2, 0.5) and mem["lead:b"] == (1, 1.0)
-team = [{"species": "A", "name": "A"}, {"species": "B", "name": "B"}, {"species": "C", "name": "C"}]
-assert RB.lead_first(7, team)[0]["species"] == "B" and len(RB.lead_first(7, team)) == 3
-assert RB.lead_first(8, team)[0]["species"] == "A"                            # nothing learned yet: as written
+assert mem["L:a"] == (2, 0.5) and mem["L:b"] == (1, 1.0)
+RB.learn(7, [("x", 1.0)] * 100 + [("x", 0.0)])
+assert RB.memory(7)["x"][1] <= 1 - RB.MIN_RATE + 1e-9                          # the 101st lesson still moved it
+# ---- scouting reports ----
+RB.observe(902, ["lead:pikachu", "lead:pikachu", "mv:pikachu|gengar|thunderbolt"])
+assert RB.report(902) == {"lead:pikachu": 2, "mv:pikachu|gengar|thunderbolt": 1}
+assert "pikachu x2" in "\n".join(RB.scout_lines(902)) and RB.scout_lines(1) == ["No scouting report."]
 
-# ---- a headless bot-vs-bot battle with real Pokemon ends with a winner and lessons ----
+# ---- the brain: a full battle between two bots, with lessons and what each was seen doing ----
+from pokebot import bot_brain as BB
 from pokebot.builder import build_pokemon
 def mon(n): return run(build_pokemon(n, level=100))
-a_team, b_team = [mon("pikachu"), mon("hariyama")], [mon("hariyama"), mon("pikachu")]
-lessons = {}
-res = RB.simulate(a_team, b_team, 150, {}, {}, random.Random(2), lessons)
-assert res in ("a", "b") and lessons["a"] and lessons["b"] and all(k.startswith("move:") for k, _ in lessons["a"])
-loser = a_team if res == "b" else b_team
-assert all(p["current_hp"] <= 0 for p in loser) or len(lessons["a"]) >= 150
-# ---- against players: a clearly better learned move replaces the AI's pick (only when both were tried enough) ----
-me, foe = {"species": "Garchomp"}, {"species": "Toxapex"}
-eq, sd = {"slug": "earthquake"}, {"slug": "swords-dance"}
-assert RB.learned_choice(9, me, foe, [eq, sd], sd) is sd                       # nothing learned: the AI's pick
-RB.learn(9, [(RB.move_key(me, foe, eq), 0.6)] * 3 + [(RB.move_key(me, foe, sd), 0.1)] * 3)
-assert RB.learned_choice(9, me, foe, [eq, sd], sd) is eq
-RB.learn(9, [(RB.move_key(me, foe, sd), 0.9)] * 20)
-assert RB.learned_choice(9, me, foe, [eq, sd], sd) is sd                       # it learned otherwise later
+def teams2(): return [mon("pikachu"), mon("hariyama"), mon("gengar")], [mon("hariyama"), mon("alakazam"), mon("pikachu")]
+a_team, b_team = teams2()
+res = BB.play(a_team, b_team, {}, {}, rng=random.Random(2), samples=1)
+assert res["result"] in ("a", "b") and res["turns"] >= 1
+keys = [k for k, _ in res["lessons"]["a"]]
+assert any(k.startswith("m:") for k in keys) and any("#" in k for k in keys)      # matchup + situation keys
+assert any(k.startswith("L:") and "|" in k for k in keys) and res["seen"]["a"][0].startswith("lead:")
+won = res["result"]
+assert dict(res["lessons"][won])[f"L:{res['lead_' + won]}"] == 1.0
+# credit: the result counts more for the last decisions than the first
+ls = BB.lessons_from([(("k1",), 0.0), (("k2",), 0.0)], 0.0, True)
+assert ls[1][1] > ls[0][1] > 0
+# mirror: a bot on the "player" side picks among its own Pokemon's moves and switches
+f = __import__("pokebot.engine.ai", fromlist=["new_field"]).new_field
+a_team, b_team = teams2()
+for p in a_team: p["side"] = "player"
+for p in b_team: p["side"] = "opp"
+field = f(a_team, b_team[0]); field["parties"]["opp"] = b_team; field["trainer"] = True
+act, k = BB.decide(field, "player", samples=1)
+assert act and (act["kind"] == "switch" and 1 <= act["idx"] < 3 or act["move"] in a_team[0]["moves"]), act
+assert k[0].startswith(("m:pikachu|hariyama", "s:pikachu|hariyama"))
+assert field["active"]["player"] is a_team[0] and a_team[0]["side"] == "player"   # the real battle wasn't touched
+# a learned value steers the decision
+best = {}
+for m in a_team[0]["moves"]:
+    best[BB.action_keys(a_team[0], b_team[0], {"kind": "move", "move": m}, a_team)[0]] = (50, -3.0)
+good = next(m for m in a_team[0]["moves"] if m["slug"] == "tackle")
+best[BB.action_keys(a_team[0], b_team[0], {"kind": "move", "move": good}, a_team)[0]] = (50, 3.0)
+act, _ = BB.decide(field, "player", mem=best, samples=1, allow_switch=False)
+assert act["move"]["slug"] == "tackle", act
+# leads: what it learned against the rival's likely lead
+lead_mem = {f"L:hariyama|{BB.sp(b_team[0])}": (20, 1.0), f"L:pikachu|{BB.sp(b_team[0])}": (20, -1.0)}
+assert BB.choose_lead(a_team, b_team, lead_mem, {"hariyama": 5}) == 1
+# the league plays with the brain (in a thread here: no worker process in the tests)
+assert not RB.USE_WORKER
+# the pre-season training (bot_seed.json) loads once, never over what was learned live
+import json as _json, tempfile as _tf
+seed_path = os.path.join(_tf.gettempdir(), "test_bot_seed.json")
+RB.learn(3, [("m:a|b|c", 0.9)])
+_json.dump({"version": 5, "memory": {T[3]["bot"]: {"m:a|b|c": [9, -1.0], "m:a|b|d": [4, 0.5]}},
+            "scout": {T[3]["bot"]: {"lead:a": 7}}}, open(seed_path, "w"))
+assert RB.apply_seed(seed_path) == 1 and RB.memory(3)["m:a|b|c"] == (1, 0.9) and RB.memory(3)["m:a|b|d"] == (4, 0.5)
+assert RB.report(RB.bot_id(3))["lead:a"] == 7 and RB.apply_seed(seed_path) == 0          # once per version
+print("brain ok")
 
 # ---- results kept for good: !botstats ----
 assert any(r["opp_player"] == 902 and r["bot"] == 5 and r["won"] == 0 and r["lead"] == "garchomp" for r in RB.results())
@@ -134,7 +169,8 @@ RB.BUSY.clear()
 pair = []
 async def fake_play(i, j, rng):
     pair.append((i, j)); assert {i, j} <= RB.BUSY
-    return {"i": i, "j": j, "result": "a", "lessons_a": [], "lessons_b": [], "lead_a": "x", "lead_b": "y", "turns": 12}
+    return {"i": i, "j": j, "result": "a", "lessons_a": [("L:x", 1.0)], "lessons_b": [], "lead_a": "x", "lead_b": "y",
+            "seen_a": ["lead:x"], "seen_b": ["lead:y"], "turns": 12}
 RB._play_bots = fake_play
 t0 = time.time()
 m = run(RB.bot_vs_bot(random.Random(3)))
@@ -144,7 +180,8 @@ assert t0 + RB.BATTLE_SPAN[0] <= m["ends"] <= t0 + RB.BATTLE_SPAN[1] + 1
 assert RB.settle_bot_battles(now=m["ends"] - 1) == [] and {i, j} <= RB.BUSY   # not over yet: nothing counts
 before = RK.get_rating(RB.bot_id(i))["rating"]
 assert RB.settle_bot_battles(now=m["ends"]) == [m] and not RB.BUSY and not RB.PENDING
-assert RK.get_rating(RB.bot_id(i))["rating"] > before and RB.memory(i)["lead:x"] == (1, 1.0)   # it counts when it "ends"
+assert RK.get_rating(RB.bot_id(i))["rating"] > before and RB.memory(i)["L:x"] == (1, 1.0)   # it counts when it "ends"
+assert RB.report(RB.bot_id(i))["lead:x"] == 1 and RB.report(RB.bot_id(j))["lead:y"] == 1
 assert {i, j}.isdisjoint(RB.BUSY)                                               # free: they queue again at once
 
 # ---- the league: every free bot queues at once (up to MAX_NEW a tick), RESERVE stay free for players ----

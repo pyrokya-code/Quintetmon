@@ -362,11 +362,15 @@ class BattleView(LocalizedView):
         if scripted:
             return {"kind": "move", "move": scripted, "tera": False}
         try:
-            action = await asyncio.to_thread(best_action, self.field, player_move, **self.ai_options())
+            action = await self.planner_action(player_move)
         except Exception as e:                                              # never lose a turn to the brain
             LOGGER.warning("AI planner failed, using the simple AI: %s", e)
             action = None
         return action or {"kind": "move", "move": choose_ai_move(self.opp, self.player, self.field), "tera": False}
+
+    async def planner_action(self, player_move):
+        """The planning AI's choice (ranked bots think with their own brain: views/ranked_bot_battle.py)."""
+        return await asyncio.to_thread(best_action, self.field, player_move, **self.ai_options())
 
     def play_ai_turn(self, action, player_move, log):
         """Plays the turn on the real battle: the opponent's planned action against the player's move (or alone)."""

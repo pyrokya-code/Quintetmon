@@ -2,6 +2,7 @@
 import asyncio, os, sys, json
 import os as _os; _here = _os.path.dirname(_os.path.abspath(__file__)); sys.path.insert(0, _os.path.join(_here, "..", "stubs")); sys.path.insert(0, _os.path.join(_here, "..", ".."))
 os.environ.setdefault("NEW_ACCOUNT_DAYS", "0")      # test trainers are brand new: no new-account rule (test_security sets it)
+os.environ["BOT_WORKER"] = "0"                       # ranked bot battles in a thread (no worker process in the tests)
 os.environ["POKEMON_DB"] = _os.path.join(__import__("tempfile").gettempdir(), "test_pokebot.db")
 if os.path.exists(_os.path.join(__import__("tempfile").gettempdir(), "test_pokebot.db")): os.remove(_os.path.join(__import__("tempfile").gettempdir(), "test_pokebot.db"))
 
