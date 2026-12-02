@@ -117,3 +117,89 @@ class RankedBotBattleView(BossBattleView):
         if not self.rated:                             # left it unplayed: a loss
             self.rate(False, [])
         await super().on_timeout()
+
+
+class BotLeadPreview:
+    """Team preview before a ranked battle against a bot, like the one against a trainer: both teams in a picture and
+    the lead menu (the bot already picked its own). Nobody choosing within PVP_TURN_SECONDS leads with the first."""
+
+    def __init__(self, owner, party, team, bot, ctx):
+        self.owner, self.party, self.team, self.bot, self.ctx = owner, party, team, bot, ctx
+        self.message, self.started = None, False
+        from pokebot.ranked_bots import BUSY
+        BUSY.add(bot)                                # matched: no other battle for it meanwhile
+
+    def make_view(self):
+        import discord
+        from pokebot.i18n import LocalizedView
+        from pokebot.pvp import PVP_TURN_SECONDS
+        preview = self
+
+        class _View(LocalizedView):
+            async def on_timeout(self):
+                await preview.begin(0)
+
+        view = _View(timeout=PVP_TURN_SECONDS)
+        options = [discord.SelectOption(label=f"{i + 1}. {p['name']} Lv.{p['level']}", value=str(i))
+                   for i, p in enumerate(self.party) if p["current_hp"] > 0]
+        select = discord.ui.Select(placeholder="Choose your lead!", options=options, row=0)
+
+        async def chosen(interaction):
+            if interaction.user.id != self.owner.id:
+                await interaction.response.send_message("This isn't your battle.")
+                return
+            await interaction.response.defer()
+            view.stop()
+            await self.begin(int(interaction.data["values"][0]))
+
+        select.callback = chosen
+        view.add_item(select)
+        return view
+
+    async def send(self):
+        import asyncio
+        import discord
+        from pokebot.i18n import tr
+        from pokebot.ranked_bots import bot_name, teams
+        from pokebot.rendering import load_sprite, render_team_preview
+        from pokebot.pvp import plain_text
+        rival = bot_name(teams()[self.bot])
+        mine = [{**m, "label": plain_text(m.get("label") or m["name"])} for m in self.party]
+        theirs = [{**m, "label": plain_text(m.get("label") or m["name"])} for m in self.team]
+        sprites = await asyncio.gather(*(load_sprite(m["front_sprite"]) for m in mine + theirs))
+        buf = await asyncio.to_thread(render_team_preview, mine, theirs, sprites[:len(mine)], sprites[len(mine):],
+                                      0, tr("Your team"), tr(f"{rival}'s team"))
+        name = getattr(self.owner, "display_name", None) or getattr(self.owner, "name", "You")
+        embed = discord.Embed(title=f"{name} vs {rival}", color=discord.Color.red(),
+                              description="Team preview: both teams are shown. Choose your lead below - your rival "
+                                          "can't see it.")
+        embed.set_author(name=f"{name} vs {rival}")
+        embed.set_image(url="attachment://preview.png")
+        self.message = await self.ctx.send(embed=embed, view=self.make_view(), file=discord.File(buf, "preview.png"))
+
+    async def begin(self, lead):
+        """Starts the battle with party[lead] out first."""
+        if self.started:
+            return
+        self.started = True
+        from pokebot.checks import ACTIVE_BATTLES
+        from pokebot.ranked_bots import BUSY
+        if self.message is not None:
+            try:
+                await self.message.edit(view=None)
+            except Exception:
+                pass
+        if not 0 <= lead < len(self.party) or self.party[lead]["current_hp"] <= 0:
+            lead = 0
+        party = [self.party[lead]] + [p for i, p in enumerate(self.party) if i != lead]
+        try:
+            view = RankedBotBattleView(self.owner, party, self.team, self.bot, route_name="Ranked")
+            await view.send_initial(self.ctx)
+        except Exception as e:
+            ACTIVE_BATTLES.discard(self.owner.id)
+            BUSY.discard(self.bot)
+            LOGGER.error("Ranked bot battle start failed", exc_info=e)
+            try:
+                await self.ctx.send("Error starting the ranked battle. Please try again.")
+            except Exception:
+                pass
