@@ -78,8 +78,11 @@ class RankedBattleView(PvPBattleView):
 
 class RankedBotBattleView:
     def __init__(self, owner):
-        self.owner, self.bot, self.over = NS(id=owner), 0, False
+        self.owner, self.bot, self.over, self.won = NS(id=owner), 0, False, False
         self.boss = {"name": "xXmiloXx"}
+        self.party = [{"label": "Gengar", "current_hp": 100}, {"label": "Snorlax", "current_hp": 100}]
+        self.team = [{"label": "Gengar (rival)", "current_hp": 100}, {"label": "Mew", "current_hp": 100}]
+        self.log = []
 
 
 def show(uid, view):
@@ -157,10 +160,37 @@ assert len(C.ROOMS[room.key].pending) <= 1
 C.ROOMS.clear()
 view = RankedBotBattleView(701); show(701, view)
 room = C.battle_room(701, now=7000)
-room.pending = [(7005, "xXmiloXx", "hi")]
+room.pending = []; room.later(7005, room.bot["id"], "xXmiloXx", quick="hi")
 C.send(701, "Red", "battle", quick="hi", now=7001, rng=random.Random(1))
 seen = C.fetch(701, "battle", now=7002)["messages"][-1]["id"]
 assert [m["quick"] for m in C.fetch(701, "battle", after=seen, now=7006)["messages"]] == ["hi"]
+calm()
+
+# ---- a ranked bot talks about the battle: KOs, crits, its last Pokemon, the end (in the reader's language)
+ev = C.battle_events(["Gengar used Shadow Ball for 80 DMG! A critical hit!", "Gengar (rival) fainted!",
+                      "Gengar (rival) used Hex for 50 DMG! A critical hit! It's super effective!", "Snorlax fainted!",
+                      "The sun is shining."], ["Gengar (rival)", "Mew"], ["Gengar", "Snorlax"])
+assert ev == ["crit_me", "ko_me", "crit_them", "ko_them"], ev
+C.ROOMS.clear(); calm()
+view = RankedBotBattleView(701); show(701, view)
+rng = random.Random(3)
+room = C.battle_room(701, now=9000)
+room.pending, room.bot["chatty"], room.bot["last"] = [], 1.0, 0
+view.team[0]["current_hp"] = 0
+view.log = ["Gengar used Shadow Ball for 80 DMG!", "Gengar (rival) fainted!"]
+C._bot_watch(room, view, 9001, rng)
+said = [m for m in C.fetch(701, "battle", now=9001 + C.BOT_DELAY[1] + 0.1)["messages"] if not m["me"]]
+es_lines = {"¡Siguiente!", "Auch.", "Bueno, esa dolió", "Qué suerte...", "No lo vi venir", "Tranqui, tengo más",
+            "Último, a ver", "Me queda uno solo...", "Todavía no terminó"}
+assert len(said) == 1 and said[0]["text"] in es_lines and said[0]["name"] == "xXmiloXx", said
+C._bot_watch(room, view, 9100, rng)                    # the same log again: nothing new to say
+assert not room.pending
+view.over = True                                       # it won (view.won False): a gg of some kind
+room.bot["chatty"] = 1.0
+C._bot_watch(room, view, 9200, rng)
+end = [m for m in C.fetch(701, "battle", now=9220)["messages"] if not m["me"]][-1]
+assert end["quick"] in ("gg", "wp") or end["text"] in ("gg, estuvo parejo", "gg wp", "gg! buena batalla"), end
+assert 0.15 <= C.chattiness(3) <= 0.7 and C.chattiness(3) == C.chattiness(3)
 calm()
 
 # ---- raid rooms: the group's members
@@ -174,6 +204,57 @@ assert C.summary(701)["rooms"] == [{"room": "raid", "kind": "raid", "title": "",
 g.members.remove(703); raids.MEMBER_OF.pop(703)
 assert refused(lambda: C.send(703, "Gold", "raid", "still here?"))
 raids.GROUPS.pop(77); raids.MEMBER_OF.clear()
+# ---- raid bots take orders in the raid chat
+import asyncio as _a
+from pokebot.builder import build_pokemon
+from pokebot.raid_combat import RaidCombat, Seat
+_run = lambda c: _a.new_event_loop().run_until_complete(c)
+raid = {"window": 0, "stars": 1, "floors": [{"level": 50, "tier": "common", "stars": 1}]}
+g = R_ = raids.Group(701, "Red", raid)
+g.members.append(703); g.names[703] = "Gold"; g.bots = 2
+raids.GROUPS[g.id] = g; raids.MEMBER_OF.update({701: g.id, 703: g.id})
+assert C.raid_order(g, 701, "Ace earthquake") == [("Bot Ace", "We're not fighting yet.")]
+mons = [_run(build_pokemon(n, level=50)) for n in ("pikachu", "hariyama", "pikachu", "hariyama", "hariyama")]
+boss = mons.pop()
+g.pool = g.pool_max = boss["max_hp"] * 5
+g.state = "floor"
+seats = [Seat("a0", mons[0], "Red", 701), Seat("a1", mons[1], "Gold", 703), Seat("a2", mons[2], "Bot Ace"), Seat("a3", mons[3], "Bot Rex")]
+g.combat = c = RaidCombat(g, boss, seats)
+ace, rex = seats[2], seats[3]
+ace_moves = [m["name"] for m in ace.mon["moves"]]
+first = ace.mon["moves"][0]
+# a move order, typo included; the bot answers in the chat (in the reader's language)
+assert C.raid_order(g, 701, f"Ace {first['name'].lower()}") == [("Bot Ace", f"On it! I'll use {first['name']}.")]
+assert g.orders["Bot Ace"]["move"] == first["slug"]
+got = c.bot_order(ace)
+assert got["move"]["slug"] == first["slug"] and c.bot_order(ace)["move"]["slug"] == first["slug"]   # it stands
+assert c.bot_order(rex) is None and c.bot_order(seats[0]) is None
+assert C.raid_order(g, 701, "Ace moves") == [("Bot Ace", "My moves: " + ", ".join(ace_moves))]
+assert C.raid_order(g, 701, "Ace splash dance")[0][1].startswith("I don't know splash dance.")
+assert C.raid_order(g, 701, "hello everyone") == []
+# a cheer: once, then back to the standing move; bots have their own cheers
+assert C.raid_order(g, 703, "bot rex cheer heal") == [("Bot Rex", "Next turn I'll cheer: Heal up!")]
+assert c.bot_order(rex) == {"cheer": "heal"} and c.bot_order(rex) is None
+C.raid_order(g, 701, "Ace cheer defensa")
+assert c.bot_order(ace) == {"cheer": "defense"} and c.bot_order(ace)["move"]["slug"] == first["slug"]
+# everyone at once, and back to deciding by themselves
+replies = C.raid_order(g, 701, "bots libre")
+assert sorted(replies) == [("Bot Ace", "Okay, I'll decide myself."), ("Bot Rex", "Okay, I'll decide myself.")]
+assert not g.orders and c.bot_order(ace) is None
+# a turn with an order plays it; the cheer uses the bot's own cheers
+C.raid_order(g, 701, "Rex cheer attack")
+c.choices = {"a0": c.auto_pick(seats[0]), "a1": c.auto_pick(seats[1])}
+events = c.play_turn()
+assert any("Bot Rex cheered" in l for e in events for l in e["lines"]), [l for e in events for l in e["lines"]]
+assert g.cheers.get("a3") == raids.CHEERS - 1 and None not in g.cheers
+# through the chat: the order and the bot's answer show up (Spanish for a Spanish reader)
+C.ROOMS.clear(); calm()
+C.send(701, "Red", "raid", f"Ace {first['name']}", now=9500, rng=random.Random(2))
+lines = C.fetch(703, "raid", now=9505)["messages"]
+assert [l["name"] for l in lines] == ["Red", "Bot Ace"] and lines[1]["text"] == f"¡Dale! Uso {first['name']}.", lines
+raids.GROUPS.pop(g.id); raids.MEMBER_OF.clear()
+calm()
+
 # old rooms are forgotten
 C.cleanup(now=time.time() + C.ROOM_TTL + 5)
 assert not C.ROOMS
