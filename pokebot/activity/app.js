@@ -397,6 +397,7 @@ if (NATIVE && window.Capacitor.Plugins.App) {
     if (window.Capacitor.Plugins.Browser) window.Capacitor.Plugins.Browser.close().catch(() => {});
     location.replace(`${location.pathname}?${q}`);                 // signs in with the new token (or shows the error)
   });
+  window.Capacitor.Plugins.App.addListener("resume", () => { if (state.session) checkAppUpdate(); });   // back from the background
   window.Capacitor.Plugins.App.addListener("backButton", () => {   // Android's back: close a panel, else go back a tab
     if (!$("#sheet").classList.contains("hidden")) closeSheet();
     else history.back();
@@ -405,12 +406,14 @@ if (NATIVE && window.Capacitor.Plugins.App) {
 
 // The Android app can't update itself (no Play Store): when /app serves a newer version, offer it once per launch.
 // The game itself is always current (the app loads it from the bot); only the app shell needs this.
+let updateShownAt = 0;
 async function checkAppUpdate() {
   const A = NATIVE && window.Capacitor.Plugins.App;
-  if (!A) return;
+  if (!A || Date.now() - updateShownAt < 3600 * 1000) return;   // (at most once an hour while it stays open)
   try {
     const [info, latest] = await Promise.all([A.getInfo(), api("/api/app-version")]);
     if (!latest.version_code || Number(info.build) >= latest.version_code) return;
+    updateShownAt = Date.now();
     openSheet(`<h2 style="margin-top:0">${t("appUpdate")}</h2>
       <div class="muted" style="font-size:13px">${t("appUpdateDesc")} (${esc(info.version)} → ${esc(latest.version_name || "")})</div>
       <div class="row" style="margin-top:12px"><button class="btn primary" id="upd-go">${t("appUpdateGo")}</button></div>`);
