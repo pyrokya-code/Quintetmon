@@ -124,6 +124,9 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
+    nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
+    playNow: "Jugar ahora", tileExplore: "Salvajes por tipo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
+    themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
     training: "Entrenamiento",
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerIv: "Bajar IV", lowerEvs: "Editar EVs",
     lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
@@ -256,6 +259,9 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
+    nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
+    playNow: "Play now", tileExplore: "Wild ones by type", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
+    themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
     training: "Training",
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerIv: "Lower IV", lowerEvs: "Edit EVs",
     lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
@@ -296,6 +302,20 @@ const t = (key) => {                                       // "{h}": the legenda
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// themes: the whole look (colors, fonts, shapes) comes from html[data-theme] in style.css; kept on this device
+const THEMES = ["aurora", "sakura", "neon", "forest"];
+const THEME_KEY = "qm_theme";
+function theme() {
+  try { const v = localStorage.getItem(THEME_KEY); return THEMES.includes(v) ? v : "aurora"; } catch { return "aurora"; }
+}
+function setTheme(k) {
+  document.documentElement.dataset.theme = k;
+  try { localStorage.setItem(THEME_KEY, k); } catch { /* private window: this session only */ }
+}
+document.documentElement.dataset.theme = theme();
+// a species' picture by its number (the menus' decorations): PokeAPI's address through /api/sprite, Showdown's Gen 5 style
+const art = (dex) => `/api/sprite?u=https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png&s=gen5`;
+
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (state.session) headers.Authorization = `Bearer ${state.session}`;
@@ -314,6 +334,7 @@ async function act(action, data = {}) {
                                           body: JSON.stringify({ action, ...data }) });
   toast(res.messages || []);
   state.me = await api("/api/me");
+  renderTop();
   return res;
 }
 
@@ -477,6 +498,7 @@ async function showSignIn() {
 }
 
 // ---------------------------------------------------------------------------------------------- pieces
+const typeColor = (ty) => { const k = String(ty || ""); return TYPE_COLORS[k] || TYPE_COLORS[k.charAt(0).toUpperCase() + k.slice(1).toLowerCase()] || "#888"; };
 const chip = (type) => `<span class="chip" style="background:${TYPE_COLORS[type] || "#777"}">${esc(type)}</span>`;
 const gender = (g) => (g === "♂" || g === "M") ? `<span style="color:#6ea8ff">♂</span>` : (g === "♀" || g === "F") ? `<span style="color:#ff85b4">♀</span>` : "";
 const heldIcon = (m) => m.item ? `<img class="held" src="${esc(m.item_icon || "")}" alt="" title="${esc(m.item)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'held held-dot',title:this.title,textContent:'🎒'}))">` : "";
@@ -502,40 +524,66 @@ async function showProfile() {
 
 async function profilePage() {
   const me = state.me;
+  const sw = (attrs, on, label, desc = "") => `<label class="srow"><span class="grow">${label}${desc ? `<small>${desc}</small>` : ""}</span>
+    <input type="checkbox" ${attrs} ${on ? "checked" : ""}></label>`;
+  const line = (label, control) => `<div class="srow"><span class="grow">${label}</span>${control}</div>`;
+  const tile = (to, cls, title, sub, dex) => `<button class="tile ${cls}" data-go="${to}"><b>${title}</b><span>${sub}</span>
+    <img src="${art(dex)}" alt="" loading="lazy"></button>`;
+  const now = Date.now() / 1000, cur = theme();
   $("#view").innerHTML = `
-    <div class="card row" style="gap:12px;align-items:center">
-      <button class="avatar-btn" id="pick-avatar" title="${t("avatarPick")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span>👤</span>`}</button>
-      <div><div style="font-size:20px;font-weight:700">${esc(me.name)} <button class="btn small" id="rename" title="${t("renameBtn")}">✏️</button> <span id="my-title">${titleHtml(me.title)}</span></div>
-        <div class="muted" style="font-size:12px">${t("avatarHint")}</div>
-        ${me.google_only ? "" : me.google_linked ? `<div class="muted" style="font-size:12px;margin-top:4px">${t("googleLinked")}</div>`
-          : `<button class="btn small" id="link-google" style="margin-top:6px" title="${t("linkGoogleDesc")}">${t("linkGoogle")}</button>`}
-        ${state.appToken ? `<button class="btn small" id="app-logout" style="margin-top:6px">${t("logout")}</button>` : ""}
-        ${(me.titles || []).length ? `<div class="field" style="margin-top:6px"><label>🏷️ ${t("titleLabel")}</label><select id="set-title">
-          <option value="">${t("titleNone")}</option>${me.titles.map((x) => `<option value="${esc(x.key)}" ${me.title && me.title.key === x.key ? "selected" : ""}>${esc(x.icon)} ${esc(x.name)}</option>`).join("")}</select></div>` : ""}</div></div>
-    <div class="grid two" style="margin-top:10px">
-      <div class="card"><div class="m">${t("settings")}</div>
-        <label class="toggle"><input type="checkbox" id="set-exp" ${me.exp_share ? "checked" : ""}>
-          <span><b>${t("expShare")}</b><br><span class="muted" style="font-size:13px">${t("expShareDesc")}</span></span></label>
-        <div class="m" style="margin-top:14px">${t("soundTitle")}</div><div class="muted" style="font-size:13px">${t("soundDesc")}</div>
-        <label class="toggle"><input type="checkbox" id="set-fx" ${sfx.fx ? "checked" : ""}><span>${t("soundFx")}</span></label>
-        <div class="field"><label>${t("soundVol")}</label><input type="range" id="set-fx-vol" min="0" max="1" step="0.05" value="${sfx.fxVol}"></div>
-        <label class="toggle"><input type="checkbox" id="set-cries" ${sfx.cries ? "checked" : ""}><span>${t("soundCries")}</span></label>
-        <div class="field"><label>${t("soundVol")}</label><input type="range" id="set-cry-vol" min="0" max="1" step="0.05" value="${sfx.cryVol}"></div>
-        <label class="toggle"><input type="checkbox" id="set-music" ${me.music ? "checked" : ""}>
-          <span><b>${t("musicOn")}</b><br><span class="muted" style="font-size:13px">${t("musicDesc")}</span></span></label>
-        <div class="field"><label>${t("musicGen")}</label><select id="set-music-gen">
-          <option value="auto" ${me.music_gen === "auto" ? "selected" : ""}>${t("musicAuto")}</option>
-          ${[["1", "Gen 1 · HGSS Kanto"], ["2", "Gen 2 · HGSS Johto"], ["3", "Gen 3 · ORAS"], ["4", "Gen 4 · DPP"], ["5", "Gen 5 · BW"],
-             ["6", "Gen 6 · XY"], ["7", "Gen 7 · SM"]].map(([v, l]) => `<option value="${v}" ${me.music_gen === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="field"><label>${t("musicVol")}</label><input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}"></div>
-        <div class="field"><label>${t("language")}</label><select id="set-lang">
+    <div class="hero">
+      <button class="hero-av" id="pick-avatar" title="${t("avatarHint")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span class="hero-pick"><i>👤</i>${t("avatarPick")}</span>`}</button>
+      <div class="hero-name">${esc(me.name)} <button class="icon-btn" id="rename" title="${t("renameBtn")}">✏️</button></div>
+      <div id="my-title">${titleHtml(me.title)}</div>
+      <div class="hero-stats">
+        <button class="hstat" data-go="dex"><b>${(me.counts && me.counts.species) || 0}</b><span>${t("dex")}</span></button>
+        <button class="hstat" data-go="badges"><b>${me.badges}/${me.badges_total}</b><span>${t("badges")}</span></button>
+        <button class="hstat" data-go="versus"><b>${me.rank ? me.rank.rating : "-"}</b><span>${t("versus")}</span></button></div>
+    </div>
+    <div class="sect"><h3>${t("playNow")}</h3></div>
+    <div class="tiles">
+      ${tile("fight", "t-explore", t("explore"), t("tileExplore"), 470)}
+      ${tile("raid", "t-raid", t("raid"), t("tileRaid"), 383)}
+      ${tile("versus", "t-ranked", t("versus"), me.rank ? `Elo ${me.rank.rating}` : t("tileRanked"), 445)}
+      ${tile("missions", "t-missions", t("missions"), !me.daily_next || me.daily_next <= now ? `🎁 ${t("dailyClaim")}` : t("tileMissions"), 25)}
+    </div>
+    <div class="sect"><h3>${t("themeTitle")}</h3></div>
+    <div class="themes">${THEMES.map((k) => `<button class="theme-opt th-${k} ${k === cur ? "on" : ""}" data-theme-pick="${k}">
+      <span class="sw"><i></i><i></i><i></i></span><b>${t("th_" + k)}</b></button>`).join("")}</div>
+    <div class="sect"><h3>${t("settings")}</h3></div>
+    <div class="card set">
+      ${sw('id="set-exp"', me.exp_share, t("expShare"), t("expShareDesc"))}
+      ${line(t("language"), `<select id="set-lang">
           <option value="auto" ${!me.lang_manual ? "selected" : ""}>${t("langAuto")}</option>
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
-          <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select></div>
-        <div class="m" style="margin-top:14px">${t("alerts")}</div><div class="muted" style="font-size:13px">${t("alertsDesc")}</div>
-        ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => `<label class="toggle"><input type="checkbox" data-alert="${k}" ${me.alerts && me.alerts[k] ? "checked" : ""}>
-          <span>${t("alert_" + k)}</span></label>`).join("")}</div>
-    </div>`;
+          <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select>`)}
+      ${(me.titles || []).length ? line(`🏷️ ${t("titleLabel")}`, `<select id="set-title">
+          <option value="">${t("titleNone")}</option>${me.titles.map((x) => `<option value="${esc(x.key)}" ${me.title && me.title.key === x.key ? "selected" : ""}>${esc(x.icon)} ${esc(x.name)}</option>`).join("")}</select>`) : ""}
+      ${me.google_only ? "" : me.google_linked ? line(t("googleLinked"), "")
+        : line(`<span title="${t("linkGoogleDesc")}">${t("linkGoogle")}</span>`, `<button class="btn small" id="link-google">${t("linkGoogle")}</button>`)}
+      ${state.appToken ? line("", `<button class="btn small" id="app-logout">${t("logout")}</button>`) : ""}
+    </div>
+    <details class="card set"><summary>🔊 ${t("soundTitle")}<small>${t("soundDesc")}</small></summary>
+      ${sw('id="set-fx"', sfx.fx, t("soundFx"))}
+      ${line(t("soundVol"), `<input type="range" id="set-fx-vol" min="0" max="1" step="0.05" value="${sfx.fxVol}">`)}
+      ${sw('id="set-cries"', sfx.cries, t("soundCries"))}
+      ${line(t("soundVol"), `<input type="range" id="set-cry-vol" min="0" max="1" step="0.05" value="${sfx.cryVol}">`)}
+      ${sw('id="set-music"', me.music, t("musicOn"), t("musicDesc"))}
+      ${line(t("musicGen"), `<select id="set-music-gen">
+          <option value="auto" ${me.music_gen === "auto" ? "selected" : ""}>${t("musicAuto")}</option>
+          ${[["1", "Gen 1 · HGSS Kanto"], ["2", "Gen 2 · HGSS Johto"], ["3", "Gen 3 · ORAS"], ["4", "Gen 4 · DPP"], ["5", "Gen 5 · BW"],
+             ["6", "Gen 6 · XY"], ["7", "Gen 7 · SM"]].map(([v, l]) => `<option value="${v}" ${me.music_gen === v ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
+      ${line(t("musicVol"), `<input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}">`)}
+    </details>
+    <details class="card set"><summary>🔔 ${t("alerts")}<small>${t("alertsDesc")}</small></summary>
+      ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, me.alerts && me.alerts[k], t("alert_" + k))).join("")}
+    </details>`;
+  $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+  $("#view").querySelectorAll("[data-theme-pick]").forEach((b) => (b.onclick = () => {
+    setTheme(b.dataset.themePick);
+    $("#view").querySelectorAll("[data-theme-pick]").forEach((x) => x.classList.toggle("on", x === b));
+    sfx.play("click");
+  }));
   $("#set-exp").onchange = async () => { await act("expshare", { on: $("#set-exp").checked }); };
   $("#rename").onclick = () => {
     const wait = me.rename_at && me.rename_at * 1000 > Date.now();
@@ -640,19 +688,25 @@ async function renderTeams() {
 }
 
 async function showParty() {
-  if (!$("#view .party-row")) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  if (!$("#view .pslot")) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const { party } = await api("/api/party");
   if (!party.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyParty")}</div>`; return; }
-  // each Pokemon with ▲ / ▼ to change its place right here (the first one leads in battle)
-  $("#view").innerHTML = `<div class="grid party">${party.map((p, i) => `<div class="party-row">${monCard(p)}
-    <div class="order"><button class="btn small" data-up="${p.slot}" title="${esc(t("moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
-      <button class="btn small" data-down="${p.slot}" title="${esc(t("moveDown"))}" ${i === party.length - 1 ? "disabled" : ""}>▼</button></div></div>`).join("")}</div>
+  // two columns of cards, a glow of the Pokemon's first type behind it; ◀ / ▶ change its place (the first one leads)
+  $("#view").innerHTML = `<div class="pgrid">${party.map((p, i) => `<div class="pslot" style="--tc:${typeColor(p.types[0])}">
+    <button class="pmon" data-id="${p.id}"><span class="pn">${i + 1}</span><span class="plv">${t("level")} ${p.level}</span>
+      ${p.shiny ? `<span class="psh">✨</span>` : ""}${sprite(p.sprite, "pimg")}
+      <div class="pname">${esc(p.name)} ${gender(p.gender)}${p.fav ? ' <span class="fav">♥</span>' : ""}</div>
+      <div class="ptypes">${p.types.map(chip).join("")}</div>
+      ${p.battle_level ? `<div class="pbl">${t("battleAt")} ${p.battle_level}</div>` : ""}
+      ${p.item ? `<span class="pitem" title="${esc(p.item)}">${p.item_icon ? `<img src="${esc(p.item_icon)}" alt="">` : "•"}</span>` : ""}</button>
+    <div class="porder"><button class="icon-btn" data-up="${p.slot}" title="${esc(t("moveUp"))}" ${i === 0 ? "disabled" : ""}>◀</button>
+      <button class="icon-btn" data-down="${p.slot}" title="${esc(t("moveDown"))}" ${i === party.length - 1 ? "disabled" : ""}>▶</button></div></div>`).join("")}</div>
     ${state.me.busy ? `<div class="muted" style="margin-top:8px">${t("busy")}</div>` : ""}
     <div class="card" id="teams" style="margin-top:12px"></div>`;
   bindMons($("#view"));
   renderTeams();
   const move = async (a, b) => {
-    $("#view").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
+    $("#view").querySelectorAll(".porder .icon-btn").forEach((x) => (x.disabled = true));
     const res = await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
                                            body: JSON.stringify({ action: "reorder", a, b }) });
     if (res.messages && res.messages.length && !/swapped|cambiaste/i.test(res.messages.join(" "))) toast(res.messages);   // only problems
@@ -684,11 +738,11 @@ async function showBox() {
 }
 
 // Box pages are whole rows: about 30 Pokemon, rounded up to fill the last row of the grid at this width
-// (.box cells: minmax(96px, 1fr), 10px gap).
+// (.box cells: minmax(84px, 1fr), 8px gap).
 function boxPerPage() {
   const body = $("#box-body");
   const width = (body && body.clientWidth) || 300;
-  const cols = Math.max(1, Math.floor((width + 10) / (96 + 10)));
+  const cols = Math.max(1, Math.floor((width + 8) / (84 + 8)));
   return Math.min(60, cols * Math.max(1, Math.ceil(30 / cols)));
 }
 
@@ -1683,22 +1737,33 @@ async function showFight(menu = false) {
     `<option value="${p.slot}">${p.slot}. ${esc(p.name)} (${t("level")} ${p.battle_level || p.level})</option>`).join("")}</select>`;
   const readyGyms = badges.filter((b) => b.won && b.rematch_at === 0);
   const pickGym = (readyGyms[0] || badges.find((b) => !b.won && !b.locked) || {}).key;   // a rematch that's ready, else the next one
-  const card = (id, title, desc, extra = "", until = null) => `<div class="card fight"><div><div class="m">${title}</div><div class="d">${desc}</div></div>
-    <div class="row">${extra}${until ? wait(until) : `<button class="btn primary" id="${id}">${t("start")}</button>`}</div></div>`;
+  const card = (id, title, desc, extra = "", until = null, pic = null, cls = "") => `<div class="card fight mode">
+    ${pic ? `<div class="mart ${cls}"><img src="${pic}" alt="" loading="lazy"></div>` : ""}
+    <div class="minfo"><div class="m">${title}</div><div class="d">${desc}</div></div>
+    <div class="mgo">${until ? wait(until) : `<button class="btn primary go-btn" id="${id}" title="${t("start")}" aria-label="${t("start")}">▶</button>`}</div>
+    ${extra ? `<div class="mextra">${extra}</div>` : ""}</div>`;
+  const route = types.some((ty) => ty.key === state.route) ? state.route : (types[0] || {}).key;
+  const medals = badges.filter((b) => !b.elite).map((b) => `<span class="medal ${b.won ? "got" : ""}" title="${esc(b.leader)} · ${esc(b.badge || "")}"
+    style="--mc:${typeColor(b.type)}"></span>`).join("");
   $("#view").innerHTML = `
-    <div class="field" style="margin-bottom:12px"><label>${t("lead")}</label>${leadSel}</div>
+    <div class="field lead-row"><label>${t("lead")}</label>${leadSel}</div>
     <div class="grid list">
-      ${card("f-explore", t("explore"), t("exploreDesc"), `<select id="route">${types.map((ty) =>
-        `<option value="${ty.key}">${esc(ty.name)}</option>`).join("")}</select>`)}
-      ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary)}
-      ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss)}
+      ${card("f-explore", t("explore"), t("exploreDesc"), `<input type="hidden" id="route" value="${esc(route || "")}">
+        <div class="type-pick">${types.map((ty) => `<button class="chip tpick ${ty.key === route ? "on" : ""}" data-route="${esc(ty.key)}"
+          style="background:${typeColor(ty.key)}">${esc(ty.name)}</button>`).join("")}</div>`, null, art(133), "g-explore")}
+      ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary, art(151), "g-legend")}
+      ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss, art(150), "g-boss")}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
         ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
-        `<select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""} ${b.locked ? "disabled" : ""}>${
+        `<div class="medals">${medals}</div><select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""} ${b.locked ? "disabled" : ""}>${
           b.elite ? `${esc(t(b.title === "Champion" ? "champion" : "eliteFour"))} · ` : ""}${b.locked ? "🔒 " : ""}${esc(b.leader)}
           (${esc(b.type === "Mixed" ? t("mixedType") : b.type)}) · ${t("level")} ${b.level}${!b.won ? "" : b.rematch_at == null ? " ✓" : b.rematch_at ? ` ✓ · ${t("rematchNext")} ${relTime(b.rematch_at)}`
-          : ` ✓ · ⚔ ${t("rematchReady")}`}</option>`).join("")}</select>`)}
+          : ` ✓ · ⚔ ${t("rematchReady")}`}</option>`).join("")}</select>`, null, art(95), "g-gym")}
     </div>`;
+  $("#view").querySelectorAll("[data-route]").forEach((b) => (b.onclick = () => {
+    state.route = $("#route").value = b.dataset.route;
+    $("#view").querySelectorAll("[data-route]").forEach((x) => x.classList.toggle("on", x === b));
+  }));
   const lead = () => $("#lead").value || null;
   const begin = async (command, args = {}) => {
     $("#view").querySelectorAll("button").forEach((b) => (b.disabled = true));
@@ -3308,42 +3373,58 @@ async function sendChat(what) {
 const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
-// the tab bar: "Player" holds everything of the trainer's own (a second row: Profile · Party · Box · Bag · Training ·
-// Badges); then the things to do
-const TAB_ORDER = ["player", "fight", "raid", "missions", "pass", "shop", "versus", "friends", "dex", "info", "assistant", "dev"];
-const TAB_GROUPS = { player: ["profile", "party", "box", "bag", "training", "badges"] };
-const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(tab));
+// the bottom bar: five sections; a section with more than one page shows its pages as a row under the top bar
+const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
+                     goals: ["missions", "pass", "shop"], more: ["friends", "info", "assistant", "dev"] };
+const TAB_ORDER = Object.keys(TAB_GROUPS);
+const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", goals: "📜", more: "✨" };
+const groupOf = (tab) => TAB_ORDER.find((g) => TAB_GROUPS[g].includes(tab));
+const pagesOf = (g) => TAB_GROUPS[g].filter((k) => k !== "dev" || (state.me && state.me.dev));
 
-// the countdown to point zero (the bot's official start: everything is reset then)
+// the countdown to point zero (the bot's official start: everything is reset then): one line under the top bar
 function resetBanner() {
-  let el = $("#reset-banner");
+  const el = $("#season");
+  if (!el) return;
   const at = state.me && state.me.reset_at;
-  if (!at || at <= Date.now() / 1000) { if (el) el.remove(); return; }
-  if (!el) {
-    el = document.createElement("div"); el.id = "reset-banner";
-    const tabs = $("#tabs"); tabs.parentNode.insertBefore(el, tabs);
-  }
+  if (!at || at <= Date.now() / 1000) { el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  if (!el.onclick) el.onclick = () => el.classList.toggle("open");      // the explanation, cut to one line, opens on a tap
   const left = Math.max(0, at - Date.now() / 1000), d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
     m = Math.floor(left % 3600 / 60), s = Math.floor(left % 60);
-  el.innerHTML = `⏳ ${t("resetIn")} <b>${d ? `${d}d ` : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}</b>
-    <span class="dim">${t("resetWhat")}</span>`;
+  el.innerHTML = `<span class="sdot"></span><span class="stx">${t("resetIn")} <b>${d ? `${d}d ` : ""}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}</b>
+    <span class="dim">· ${t("resetWhat")}</span></span>`;
 }
 setInterval(resetBanner, 1000);
 
+// the top bar: the trainer (a tap: Home), their coins
+function renderTop() {
+  const me = state.me, el = $("#topbar");
+  if (!el || !me || !me.registered) return;
+  el.innerHTML = `<button class="tb-av" id="tb-av" title="${t("nav_home")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : "<span>👤</span>"}</button>
+    <div class="tb-who"><b>${esc(me.name)}</b><span>${me.rank ? `Elo ${me.rank.rating} · ` : ""}${(me.counts && me.counts.species) || 0} ${t("speciesShort")}</span></div>
+    <div class="tb-coins" title="${t("coinsWord")}"><i></i>${Number(me.coins || 0).toLocaleString(state.lang)}</div>`;
+  $("#tb-av").onclick = () => { music.stop(); go("profile"); };
+}
+
 function renderTabs() {
-  const current = groupOf(state.tab) || state.tab;
-  $("#tabs").innerHTML = TAB_ORDER.filter((k) => k !== "dev" || (state.me && state.me.dev))
-    .map((k) => `<button data-tab="${k}" class="${k === current ? "on" : ""}">${t(k)}</button>`).join("");
+  const current = groupOf(state.tab) || state.tab, me = state.me || {}, now = Date.now() / 1000;
+  const dots = { goals: (me.daily_next !== undefined && (!me.daily_next || me.daily_next <= now)) || !!(me.vote && (!me.vote.next || me.vote.next <= now)),
+                 more: ((state.friends && state.friends.incoming) || []).length };
+  $("#tabs").innerHTML = TAB_ORDER.map((g) => `<button data-tab="${g}" class="${g === current ? "on" : ""}"><span class="ni">${NAV_ICON[g]}</span>
+    <span class="nl">${t("nav_" + g)}</span>${dots[g] ? `<span class="nd">${dots[g] === true ? "" : dots[g]}</span>` : ""}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     music.stop();
-    const g = TAB_GROUPS[b.dataset.tab];
-    go(g ? ((state.lastSub || {})[b.dataset.tab] || g[0]) : b.dataset.tab);
+    const g = b.dataset.tab;
+    go(pagesOf(g).includes((state.lastSub || {})[g]) ? state.lastSub[g] : pagesOf(g)[0]);
   }));
-  const sub = $("#subtabs"), group = groupOf(state.tab);
+  const sub = $("#subtabs"), group = groupOf(state.tab), pages = group ? pagesOf(group) : [];
+  renderTop();
   if (!sub) return;
-  sub.classList.toggle("hidden", !group);
-  sub.innerHTML = group ? TAB_GROUPS[group].map((k) => `<button data-sub="${k}" class="pill ${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("") : "";
+  sub.classList.toggle("hidden", pages.length < 2);
+  sub.innerHTML = pages.length < 2 ? "" : pages.map((k) => `<button data-sub="${k}" class="${k === state.tab ? "on" : ""}">${t(k)}</button>`).join("");
   sub.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => go(b.dataset.sub)));
+  const on = sub.querySelector(".on");
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function refreshView() { VIEWS[state.tab]().catch((e) => console.error(e)); }
