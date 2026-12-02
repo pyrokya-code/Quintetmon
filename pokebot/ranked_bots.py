@@ -38,7 +38,7 @@ TURN_SECONDS = (18, 45)            # a bot battle "lasts" its turns x this many 
 BATTLE_SPAN = (3 * 60, 25 * 60)    # ...but never shorter or longer than this
 SIM_TURNS = 150                    # a bot-vs-bot battle still going after this many turns: the side with more HP left wins
 MIN_RATE = 0.04                    # the least a new lesson moves a learned value (recent battles keep counting)
-BRAIN_SAMPLES = 3                  # simulations per option in bot-vs-bot battles (each battle ~2-3 s of CPU)
+BRAIN_SAMPLES = 8                  # simulations per option in bot-vs-bot battles (each battle ~6-10 s of CPU, in the worker)
 USE_WORKER = os.getenv("BOT_WORKER", "1") != "0"   # bot-vs-bot battles in their own process (bot_worker.py)
 _TEAMS = []
 BUSY = set()                       # bots in a battle now (against a player or another bot): not available
