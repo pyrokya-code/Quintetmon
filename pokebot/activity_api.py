@@ -1208,6 +1208,14 @@ async def set_title(request, user_id):
     return web.json_response({"ok": not err, "messages": [tr(err, lang)] if err else []}, status=400 if err else 200)
 
 
+@need_user
+async def push_register(request, user_id):
+    """POST /api/push/register {"token"}: the Android app's device token for push notifications (push.py)."""
+    from pokebot import push
+    body = await _body(request)
+    return web.json_response({"ok": push.register(user_id, body.get("token"), body.get("platform") or "android")})
+
+
 # ---------------------------------------------------------------------------------------------- friends
 @need_user
 async def friends_view(request, user_id):
@@ -1694,6 +1702,7 @@ def add_routes(app):
     app.router.add_post("/api/pass/claim", pass_claim)
     app.router.add_post("/api/aura", set_aura)
     app.router.add_post("/api/title", set_title)
+    app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)
     app.router.add_get("/api/trainer/{name}.png", trainer_png)

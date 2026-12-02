@@ -77,11 +77,29 @@ TOO_FAST = 40003                 # Discord: "You are opening direct messages too
 TOO_FAST_WAIT = (5, 20)          # seconds before trying again, then again
 
 
+async def _push(user_id, title, text):
+    """The alert as a push notification, in the player's language (0 when they have no app or push isn't set up)."""
+    try:
+        from pokebot import push
+        if not push.tokens_of(user_id):
+            return 0
+        from pokebot.i18n import tr
+        use_user(user_id)
+        return await push.send(user_id, tr(title, None), tr(text, None))
+    except Exception as e:
+        LOGGER.info("Push alert to %s failed: %s", user_id, e)
+        return 0
+
+
 async def send_alert(user_id, title, text):
     """One DM, in the player's language. False when it couldn't be sent (DMs closed, unknown user). Every DM of the
     bot's alerts goes through one queue, DM_PAUSE apart, so two alerts at once (a boss and a legendary) never trip
     Discord's limit; if it does say "too fast", it waits and tries again."""
     global _DM_LOCK
+    pushed = await _push(user_id, title, text)          # the Android app's phones (push.py), if any
+    from pokebot.web_auth import is_google_only
+    if is_google_only(user_id):                          # no Discord account behind it: no DM to send
+        return pushed > 0
     if _DM_LOCK is None:
         _DM_LOCK = asyncio.Lock()
     async with _DM_LOCK:
@@ -99,11 +117,11 @@ async def send_alert(user_id, title, text):
                     await asyncio.sleep(TOO_FAST_WAIT[attempt])
                     continue
                 LOGGER.info("Alert DM to %s failed: %s", user_id, e)
-                return False
+                return pushed > 0
             except AttributeError as e:
                 LOGGER.info("Alert DM to %s failed: %s", user_id, e)
-                return False
-        return False
+                return pushed > 0
+        return pushed > 0
 
 
 async def broadcast(kind, title, text):
