@@ -15,12 +15,15 @@ def run(c): return LOOP.run_until_complete(c)
 
 # ---- the teams: 100+, every format, power levels by rating ----
 T = RB.teams()
-assert len(T) >= 100 and {t["format"] for t in T} >= {"National Dex Ubers", "Anything Goes", "Champions OU",
-                                                        "National Dex OU", "National Dex Monotype"}
+assert len(T) >= 70 and {t["format"] for t in T} == {"National Dex Ubers", "Anything Goes", "Champions OU", "Ubers",
+                                                       "National Dex OU", "National Dex UU"}           # no Monotype
 assert all(t["team"].count("\n\n") == 5 for t in T)                          # six Pokemon each
-assert RB.powers_for(900) == (1,) and RB.powers_for(1200) == (1, 2) and RB.powers_for(1400) == (2, 3) and RB.powers_for(1600) == (3,)
-assert {T[i]["power"] for i in RB.candidates(1600, random.Random(1))} == {3}
-assert {T[i]["power"] for i in RB.candidates(1000, random.Random(1))} == {1}
+assert len(RB.candidates(1000, random.Random(1))) == len(T)                    # any format: by rating only
+with db() as c:
+    c.execute("INSERT OR REPLACE INTO ranked (user_id, rating, peak) VALUES (?, 1400, 1400)", (RB.bot_id(4),))
+assert RB.candidates(1400, random.Random(1))[0] == 4 and RB.candidates(1000, random.Random(1))[0] != 4
+with db() as c:
+    c.execute("DELETE FROM ranked WHERE user_id = ?", (RB.bot_id(4),))
 assert len({t["bot"] for t in T}) == len(T) and RB.bot_name(T[0]) == T[0]["bot"]              # one username each
 assert RB.BOT_WAIT == 10
 assert RB.bot_of(RB.bot_id(3)) is T[3] and RB.is_bot(-1) and not RB.is_bot(5) and RB.bot_of(7) is None
@@ -32,7 +35,7 @@ with db() as c:
 start = RK.get_rating(901)["rating"]
 full = RK.rating_delta(start, RK.get_rating(RB.bot_id(0))["rating"], 1.0, 0)
 old, new = RB.record_bot_result(901, 0, True)
-assert old == start and new - old == round(full * RB.BOT_ELO) and new > old
+assert old == start and new - old == full and new > old                       # the usual Elo
 assert RK.get_rating(RB.bot_id(0))["rating"] < 1000                          # the bot lost rating too
 old2, new2 = RB.record_bot_result(901, 0, False)
 assert new2 < old2
@@ -41,7 +44,8 @@ assert row["wins"] == 1 and row["losses"] == 1
 with db() as c:
     m = c.execute("SELECT * FROM ranked_matches WHERE user_a = 901 ORDER BY id").fetchall()
 assert len(m) == 2 and m[0]["user_b"] == RB.bot_id(0) and m[0]["winner"] == 901 and m[1]["winner"] == RB.bot_id(0)
-assert all(r["user_id"] > 0 for r in RK.leaderboard()) and RK.position_of(901) == 1            # bots off the ladder
+board = RK.leaderboard()
+assert any(r["user_id"] == RB.bot_id(0) and r["name"] == T[0]["bot"] for r in board)        # bots on the ladder, by name
 print("elo ok")
 
 # ---- the queue: a human first; after BOT_WAIT a bot ----
@@ -93,4 +97,25 @@ res = RB.simulate(a_team, b_team, 150, {}, {}, random.Random(2), lessons)
 assert res in ("a", "b") and lessons["a"] and lessons["b"] and all(k.startswith("move:") for k, _ in lessons["a"])
 loser = a_team if res == "b" else b_team
 assert all(p["current_hp"] <= 0 for p in loser) or len(lessons["a"]) >= 150
+# ---- against players: a clearly better learned move replaces the AI's pick (only when both were tried enough) ----
+me, foe = {"species": "Garchomp"}, {"species": "Toxapex"}
+eq, sd = {"slug": "earthquake"}, {"slug": "swords-dance"}
+assert RB.learned_choice(9, me, foe, [eq, sd], sd) is sd                       # nothing learned: the AI's pick
+RB.learn(9, [(RB.move_key(me, foe, eq), 0.6)] * 3 + [(RB.move_key(me, foe, sd), 0.1)] * 3)
+assert RB.learned_choice(9, me, foe, [eq, sd], sd) is eq
+RB.learn(9, [(RB.move_key(me, foe, sd), 0.9)] * 20)
+assert RB.learned_choice(9, me, foe, [eq, sd], sd) is sd                       # it learned otherwise later
+assert RB.BOT_MATCH_EVERY == 300
+
+# ---- availability: a bot in a battle isn't offered to anyone, and bots only meet free bots ----
+RB.BUSY.clear(); RB.BUSY.add(2)
+assert 2 not in RB.candidates(1000, random.Random(1))
+RB.BUSY.update(range(len(T)))
+assert RB.candidates(1000) == [] and run(RB.bot_vs_bot()) is None and run(RB.build_bot_team(1000)) == (None, None)
+RB.BUSY.clear()
+pair = []
+async def fake_play(i, j, rng):
+    pair.append((i, j)); assert {i, j} <= RB.BUSY; return "ok"
+RB._play_bots = fake_play
+assert run(RB.bot_vs_bot(random.Random(3))) == "ok" and not RB.BUSY and pair[0][0] != pair[0][1]   # free again after
 print("RANKED BOT TESTS PASSED")

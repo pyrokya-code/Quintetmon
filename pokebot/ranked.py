@@ -138,9 +138,17 @@ def leaderboard(limit=10):
     """This season's top trainers (only those who played), best first, with their trainer name."""
     ensure_season()
     with db() as conn:
-        return conn.execute("SELECT r.*, COALESCE(t.name, '?') AS name FROM ranked r LEFT JOIN trainers t ON t.user_id = r.user_id "
-                            "WHERE r.wins + r.losses + r.draws > 0 AND r.user_id > 0 ORDER BY r.rating DESC, r.wins DESC, r.user_id "
+        rows = conn.execute("SELECT r.*, COALESCE(t.name, '?') AS name FROM ranked r LEFT JOIN trainers t ON t.user_id = r.user_id "
+                            "WHERE r.wins + r.losses + r.draws > 0 ORDER BY r.rating DESC, r.wins DESC, r.user_id "
                             "LIMIT ?", (limit,)).fetchall()
+    from pokebot.ranked_bots import bot_of                # ranked bots are on the ladder under their usernames
+    out = []
+    for r in rows:
+        d = dict(r)
+        if d["user_id"] < 0 and bot_of(d["user_id"]):
+            d["name"] = bot_of(d["user_id"])["bot"]
+        out.append(d)
+    return out
 
 
 def position_of(user_id):
@@ -149,7 +157,7 @@ def position_of(user_id):
     if not games_of(row):
         return None
     with db() as conn:
-        better = conn.execute("SELECT COUNT(*) AS n FROM ranked WHERE wins + losses + draws > 0 AND user_id > 0 AND "
+        better = conn.execute("SELECT COUNT(*) AS n FROM ranked WHERE wins + losses + draws > 0 AND "
                               "(rating > ? OR (rating = ? AND (wins > ? OR (wins = ? AND user_id < ?))))",
                               (row["rating"], row["rating"], row["wins"], row["wins"], user_id)).fetchone()["n"]
     return better + 1

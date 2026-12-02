@@ -2,18 +2,18 @@
 The match looks like any ranked match (the bot's username and rating, the same messages): only the developers know.
 
 Each bot is a named AI trainer with one Smogon sample team (data/ranked_bot_teams.json, dev/tools/build_ranked_bots.py:
-National Dex Ubers, Anything Goes, Ubers, National Dex OU / UU / Monotype, Champions OU) at level 100, played by the
-world boss's planning AI (views/boss_battle.py). Bots have their own ratings (ranked rows with negative ids:
-bot_id), off the trainers' ladder:
-  * against a player, the bot brings a team whose power fits the player's rating (BOT_POWER) and is the closest-rated
-    of those bots; the result moves both ratings at half the usual Elo (BOT_ELO);
-  * bots play each other in the background (bot_vs_bot, every BOT_MATCH_EVERY): a quick headless battle between two
-    bots of the same power, full Elo between them - so their ratings mean something when a player meets them.
-Each bot learns its team (bot_memory): after every battle it remembers how each move of each of its Pokemon worked
-against each foe (damage dealt minus damage taken, a knockout counts extra) and how each lead did. In its battles
-against other bots it picks moves by the engine's score plus what it learned (and now and then tries something else,
-EXPLORE), and against players it leads with the Pokemon that won it the most. The memory survives point zero.
-No coins or items: the rating is the reward, like every ranked battle.
+National Dex Ubers, Anything Goes, Ubers, National Dex OU / UU, Champions OU) at level 100. Bots are ranked like
+trainers (ranked rows with negative ids: bot_id) and are on the ladder:
+  * a player meets the bot with the closest rating (any format: the teams sort themselves out by rating) and the
+    result counts the usual Elo for both;
+  * bots play each other all the time (bot_vs_bot, one battle every BOT_MATCH_EVERY): a headless battle against a
+    bot of close rating, usual Elo.
+Each bot learns its team (bot_memory): after every battle - against bots or players - it remembers how each move of
+each of its Pokemon worked against each foe (damage dealt minus damage taken, a knockout counts extra) and how each
+lead did. It picks moves by the engine's score plus what it learned (now and then trying something else, EXPLORE),
+and leads with the Pokemon that won it the most. Against players the planning AI (views/boss_battle.py) decides,
+and the bot swaps its move for the one it learned is clearly better there (LEARNED_EDGE). The memory survives point
+zero. No coins or items: the rating is the reward, like every ranked battle.
 """
 from __future__ import annotations
 
@@ -27,14 +27,14 @@ from pokebot.database import db
 
 BOT_WAIT = 10                      # seconds in the queue without a human match before a bot takes it (short while
                                    # there are few players; raise it as the player base grows)
-BOT_ELO = 0.5                      # a player-vs-bot match counts this much of a normal match's Elo change
-BOT_MATCH_EVERY = 10 * 60          # a bot-vs-bot match this often
+BOT_MATCH_EVERY = 5 * 60           # a bot-vs-bot battle this often
+LEARNED_EDGE = 0.15                # against a player: a learned move this much better than the AI's pick replaces it
+LEARNED_MIN = 3                    # ...when the bot tried both at least this many times there
 SIM_TURNS = 150                    # a bot-vs-bot battle still going after this many turns: the side with more HP left wins
 EXPLORE = 0.12                     # how often a bot tries a move other than its best one (to learn)
 LEARN_WEIGHT = 60.0                # how much a learned move value (about -1..1.5) weighs against the engine's score
-# rating -> the team power levels a bot may bring (1: UU / Monotype / Champions, 2: National Dex OU, 3: Ubers / AG)
-BOT_POWER = ((1500, (3,)), (1300, (2, 3)), (1100, (1, 2)), (0, (1,)))
 _TEAMS = []
+BUSY = set()                       # bots in a battle now (against a player or another bot): not available
 
 
 def teams():
@@ -66,15 +66,12 @@ def bot_name(entry):
     return entry["bot"]
 
 
-def powers_for(rating):
-    return next(p for floor, p in BOT_POWER if rating >= floor)
-
-
-def candidates(rating, rng=random):
-    """Bot indexes for a player of this rating: the fitting power levels, closest ratings first (a little shuffled)."""
+def candidates(rating, rng=random, exclude=()):
+    """Available bot indexes (not in a battle), the closest ratings first (a little shuffled, so it's not always the
+    same bot)."""
     from pokebot.ranked import get_rating
-    pool = [i for i, t in enumerate(teams()) if t.get("power", 2) in powers_for(rating)] or list(range(len(teams())))
-    rated = [(abs(get_rating(bot_id(i))["rating"] - rating) + rng.random() * 60, i) for i in pool]
+    rated = [(abs(get_rating(bot_id(i))["rating"] - rating) + rng.random() * 60, i)
+             for i in range(len(teams())) if i not in exclude and i not in BUSY]
     return [i for _, i in sorted(rated)]
 
 
@@ -102,28 +99,25 @@ async def build_bot_team(rating, rng=random):
     return None, None
 
 
-def record_bot_result(user_id, index, won, now=None):
-    """A player against a bot: both ratings move at BOT_ELO of the usual Elo. Returns the player's (old, new)."""
-    from pokebot.ranked import RATING_FLOOR, ensure_season, games_of, get_rating, rating_delta
-    season = ensure_season()
-    me, bot = get_rating(user_id), get_rating(bot_id(index))
-    score = 1.0 if won else 0.0
-    d_me = round(rating_delta(me["rating"], bot["rating"], score, games_of(me)) * BOT_ELO)
-    d_bot = round(rating_delta(bot["rating"], me["rating"], 1 - score, games_of(bot)) * BOT_ELO)
-    now = int(now or time.time())
-    out = {}
-    with db() as conn:
-        for row, delta, sc in ((me, d_me, score), (bot, d_bot, 1 - score)):
-            new = max(RATING_FLOOR, row["rating"] + delta)
-            column = "wins" if sc == 1 else "losses"
-            conn.execute(f"UPDATE ranked SET rating = ?, peak = MAX(peak, ?), {column} = {column} + 1, last_played = ? "
-                         "WHERE user_id = ?", (new, new, now, row["user_id"]))
-            out[row["user_id"]] = (row["rating"], new)
-        conn.execute("INSERT INTO ranked_matches (season, user_a, user_b, winner, rating_a, rating_b, delta_a, delta_b, "
-                     "ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                     (season, user_id, bot_id(index), user_id if won else bot_id(index), me["rating"], bot["rating"],
-                      out[user_id][1] - me["rating"], out[bot_id(index)][1] - bot["rating"], now))
-    return out[user_id]
+def record_bot_result(user_id, index, won):
+    """A player against a bot: the usual Elo for both (the bot earns or loses its points like anyone). Returns the
+    player's (old, new)."""
+    from pokebot.ranked import record_result
+    return record_result(user_id, bot_id(index), user_id if won else bot_id(index))[user_id]
+
+
+def learned_choice(index, me, foe, moves, chosen):
+    """Against a player: the move the bot learned is clearly better here (by LEARNED_EDGE, both tried LEARNED_MIN
+    times), or `chosen` (the planning AI's pick)."""
+    mem = memory(index)
+    def known(m):
+        n, v = mem.get(move_key(me, foe, m), (0, 0.0))
+        return v if n >= LEARNED_MIN else None
+    mine = known(chosen)
+    best = max((m for m in moves if known(m) is not None), key=known, default=None)
+    if best is None or best is chosen or mine is None or known(best) < mine + LEARNED_EDGE:
+        return chosen
+    return best
 
 
 # ---- what each bot learns ---------------------------------------------------------------------------------------------
@@ -257,16 +251,29 @@ def simulate(team_a, team_b, turns=SIM_TURNS, mem_a=None, mem_b=None, rng=random
 
 
 async def bot_vs_bot(rng=random):
-    """Two bots of the same power play each other; full Elo between them. Returns (winner id, loser id) or None."""
+    """An available bot plays one of the closest-rated available bots (both busy meanwhile); the usual Elo. Returns
+    (winner id, loser id) or None."""
+    from pokebot.ranked import get_rating
+    if len(teams()) < 2:
+        return None
+    free = [k for k in range(len(teams())) if k not in BUSY]
+    if len(free) < 2:
+        return None
+    i = rng.choice(free)                                # an available bot, against one of the closest-rated free ones
+    near = candidates(get_rating(bot_id(i))["rating"], rng, exclude=(i,))[:6]
+    if not near:
+        return None
+    j = rng.choice(near)
+    BUSY.update((i, j))
+    try:
+        return await _play_bots(i, j, rng)
+    finally:
+        BUSY.difference_update((i, j))
+
+
+async def _play_bots(i, j, rng):
     import asyncio
     from pokebot.ranked import record_result
-    by_power = {}
-    for i, t in enumerate(teams()):
-        by_power.setdefault(t.get("power", 2), []).append(i)
-    pools = [p for p in by_power.values() if len(p) >= 2]
-    if not pools:
-        return None
-    i, j = rng.sample(rng.choice(pools), 2)
     team_a, team_b = await build_team(i), await build_team(j)
     if not team_a or not team_b:
         return None
