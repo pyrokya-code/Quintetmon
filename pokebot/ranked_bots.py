@@ -6,8 +6,10 @@ National Dex Ubers, Anything Goes, Ubers, National Dex OU / UU, Champions OU) at
 trainers (ranked rows with negative ids: bot_id) and are on the ladder:
   * a player meets the bot with the closest rating (any format: the teams sort themselves out by rating) and the
     result counts the usual Elo for both;
-  * bots play each other all the time (bot_vs_bot, one battle every BOT_MATCH_EVERY): a headless battle against a
-    bot of close rating, usual Elo.
+  * bots play each other all the time (bot_vs_bot, about one new battle every BOT_MATCH_EVERY, at irregular
+    times): a headless battle against a bot of close rating, usual Elo. It is simulated at once but looks like a
+    real one: both bots stay busy for as long as such a battle would take, the result lands when it "ends", and
+    each bot rests a random while (REST) before its next bot battle.
 Each bot learns its team (bot_memory): after every battle - against bots or players - it remembers how each move of
 each of its Pokemon worked against each foe (damage dealt minus damage taken, a knockout counts extra) and how each
 lead did. It picks moves by the engine's score plus what it learned (now and then trying something else, EXPLORE),
@@ -27,7 +29,10 @@ from pokebot.database import db
 
 BOT_WAIT = 10                      # seconds in the queue without a human match before a bot takes it (short while
                                    # there are few players; raise it as the player base grows)
-BOT_MATCH_EVERY = 5 * 60           # a bot-vs-bot battle this often
+BOT_MATCH_EVERY = 5 * 60           # on average a new bot-vs-bot battle this often (started at irregular times)
+TURN_SECONDS = (18, 45)            # a bot battle "lasts" its turns x this many seconds each (it's simulated at once)
+BATTLE_SPAN = (3 * 60, 25 * 60)    # ...but never shorter or longer than this
+REST = (2 * 60, 20 * 60)           # after a battle a bot rests this long before another bot battle
 LEARNED_EDGE = 0.15                # against a player: a learned move this much better than the AI's pick replaces it
 LEARNED_MIN = 3                    # ...when the bot tried both at least this many times there
 SIM_TURNS = 150                    # a bot-vs-bot battle still going after this many turns: the side with more HP left wins
@@ -35,6 +40,8 @@ EXPLORE = 0.12                     # how often a bot tries a move other than its
 LEARN_WEIGHT = 60.0                # how much a learned move value (about -1..1.5) weighs against the engine's score
 _TEAMS = []
 BUSY = set()                       # bots in a battle now (against a player or another bot): not available
+PENDING = []                       # bot battles already simulated, "still being fought": {i, j, ends, ...}
+RESTING = {}                       # bot index -> until when it won't start another bot battle
 
 
 def teams():
@@ -251,29 +258,59 @@ def simulate(team_a, team_b, turns=SIM_TURNS, mem_a=None, mem_b=None, rng=random
 
 
 async def bot_vs_bot(rng=random):
-    """An available bot plays one of the closest-rated available bots (both busy meanwhile); the usual Elo. Returns
-    (winner id, loser id) or None."""
+    """An available, rested bot starts a battle against one of the closest-rated available, rested bots. It is
+    simulated at once but "lasts" a while (its turns x TURN_SECONDS): both stay busy and the result (the usual Elo,
+    the lessons) only counts when settle_bot_battles finds its time is up. Returns the pending battle or None."""
     from pokebot.ranked import get_rating
     if len(teams()) < 2:
         return None
-    free = [k for k in range(len(teams())) if k not in BUSY]
+    now = time.time()
+    free = [k for k in range(len(teams())) if k not in BUSY and RESTING.get(k, 0) <= now]
     if len(free) < 2:
         return None
     i = rng.choice(free)                                # an available bot, against one of the closest-rated free ones
-    near = candidates(get_rating(bot_id(i))["rating"], rng, exclude=(i,))[:6]
+    near = [k for k in candidates(get_rating(bot_id(i))["rating"], rng, exclude=(i,)) if RESTING.get(k, 0) <= now][:6]
     if not near:
         return None
     j = rng.choice(near)
     BUSY.update((i, j))
     try:
-        return await _play_bots(i, j, rng)
-    finally:
+        match = await _play_bots(i, j, rng)
+    except Exception:
+        match = None
+    if match is None:
         BUSY.difference_update((i, j))
+        return None
+    turns = max(1, match.pop("turns", 30))              # simulated at once, "fought" for a believable while
+    match["ends"] = now + min(BATTLE_SPAN[1], max(BATTLE_SPAN[0], turns * rng.uniform(*TURN_SECONDS)))
+    PENDING.append(match)
+    return match
+
+
+def settle_bot_battles(now=None, rng=random):
+    """Bot battles whose time is up: the ratings and the lessons count now, both bots rest a random while and are
+    free again. Returns the finished ones."""
+    from pokebot.ranked import record_result
+    now = time.time() if now is None else now
+    done = [m for m in PENDING if m["ends"] <= now]
+    for m in done:
+        PENDING.remove(m)
+        i, j, result = m["i"], m["j"], m["result"]
+        try:
+            learn(i, [tuple(x) for x in m["lessons_a"]] + [(f"lead:{m['lead_a']}", 1.0 if result == "a" else 0.0)])
+            learn(j, [tuple(x) for x in m["lessons_b"]] + [(f"lead:{m['lead_b']}", 1.0 if result == "b" else 0.0)])
+            record_result(bot_id(i), bot_id(j), bot_id(i) if result == "a" else bot_id(j))
+        except Exception as e:
+            LOGGER.warning("Settling a bot battle failed: %s", e)
+        BUSY.difference_update((i, j))
+        for k in (i, j):
+            RESTING[k] = now + rng.uniform(*REST)
+    return done
 
 
 async def _play_bots(i, j, rng):
+    """Simulates a battle between bots i and j. Returns {i, j, result, lessons_a/b, lead_a/b, turns} or None."""
     import asyncio
-    from pokebot.ranked import record_result
     team_a, team_b = await build_team(i), await build_team(j)
     if not team_a or not team_b:
         return None
@@ -286,8 +323,5 @@ async def _play_bots(i, j, rng):
     result = await asyncio.to_thread(simulate, team_a, team_b, SIM_TURNS, mem_a, mem_b, rng, lessons)
     if result is None:
         return None
-    learn(i, lessons.get("a", []) + [(f"lead:{lead_a}", 1.0 if result == "a" else 0.0)])
-    learn(j, lessons.get("b", []) + [(f"lead:{lead_b}", 1.0 if result == "b" else 0.0)])
-    winner, loser = (bot_id(i), bot_id(j)) if result == "a" else (bot_id(j), bot_id(i))
-    record_result(bot_id(i), bot_id(j), winner)
-    return winner, loser
+    return {"i": i, "j": j, "result": result, "lessons_a": lessons.get("a", []), "lessons_b": lessons.get("b", []),
+            "lead_a": lead_a, "lead_b": lead_b, "turns": len(lessons.get("a", []))}
