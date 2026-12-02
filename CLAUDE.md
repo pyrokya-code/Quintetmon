@@ -64,7 +64,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
   - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of five
     sections (`TAB_GROUPS`: home, team, play, goals, more). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
-    localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`. Fonts are
+    localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
+  - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
+    teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
+    power, accuracy, PP from `activity_play._move_facts`). The scene draws animated weather (`.bwx`) and terrain
+    (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),

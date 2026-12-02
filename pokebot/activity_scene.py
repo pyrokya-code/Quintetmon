@@ -181,6 +181,32 @@ def _mon(p, own, lang, pvp):
     }
 
 
+def _team(party, active, own, seen, lang):
+    """A side's Pokemon as small icons (Showdown's team bar): sprite, HP, status. The rival's stay a closed ball until
+    they have been on the field (`seen`: labels); an Illusion keeps its disguise."""
+    from pokebot.activity_api import sprite_url
+    from pokebot.pvp import plain_text
+    from pokebot.rendering import STATUS_COLORS, STATUS_LABELS
+    out = []
+    for m in party or []:
+        if not m:
+            continue
+        if not own and m is not active and m.get("label") not in seen:
+            out.append({"hidden": True})
+            continue
+        look = (m.get("illusion") or {}) if not own else {}
+        shown = {**m, **{k: v for k, v in look.items() if v is not None}}
+        st = m.get("status") if m.get("current_hp", 0) > 0 else None
+        skin = m.get("skin") if not look and not m.get("transform_backup") else None
+        out.append({"name": plain_text(shown.get("name") or shown.get("label") or "?"),
+                    "sprite": skin_sprite(skin) if skin else sprite_url(shown.get("front_sprite")),
+                    "pct": round(100 * max(0, m.get("current_hp", 0)) / max(1, m.get("max_hp", 1)), 1),
+                    "status": STATUS_LABELS.get(st, st.upper()) if st else None,
+                    "status_color": _hex(STATUS_COLORS[st]) if st in STATUS_COLORS else None,
+                    "fainted": m.get("current_hp", 0) <= 0, "active": m is active})
+    return out
+
+
 def _balls(party):
     return [("fainted" if m["current_hp"] <= 0 else "status" if m.get("status") else "ok") for m in party]
 
@@ -652,11 +678,13 @@ def scene_json(msg, viewer_id, lang):
             exp = None
     sides = field.get("sides") or {}
     dex = _dex_mark(view, foe)
+    seen = view.__dict__.setdefault("_web_seen", set())           # the rival Pokemon that have been on the field
+    seen.add(foe.get("label"))
     return {
         "me": {**_mon(me, True, lang, pvp), "balls": _balls(my_party), "chips": _side_chips(sides.get("player"), lang),
-               "exp": None if exp is None else round(exp * 100, 1)},
+               "exp": None if exp is None else round(exp * 100, 1), "team": _team(my_party, me, True, seen, lang)},
         "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang),
-                "dex": dex},
+                "dex": dex, "team": _team(their_party, foe, False, seen, lang)},
         "field": [tr(t, lang) for t in field_lines(field)],
         "fx": {"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
         "weather": wx(field), "terrain": field.get("terrain"),
