@@ -13,7 +13,7 @@ from pokebot.battle_store import resumable
 from pokebot.config import LOGGER
 from pokebot.views.boss_battle import BossBattleView
 
-BRAIN_SAMPLES = 6           # simulations per option against a player (one battle: it can think longer than in the league)
+BRAIN_SAMPLES = 16          # simulations per option against a player (~2-3 s a turn: one battle, it can think long)
 
 
 @resumable("rankedbot")

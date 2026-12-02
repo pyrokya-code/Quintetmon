@@ -95,4 +95,19 @@ class User:
 from pokebot.bot import bot as _bot
 _bot.get_user = lambda uid: User()
 assert run(AL2.send_alert(1, "t", "x")) and len(tries) == 2
+# the developers hear about everyone coming online, every time (their friends switch on), friends or not
+from pokebot.config import DEV_IDS
+dev = next(iter(DEV_IDS))
+got = []
+AL.send_alert = lambda to, title, text: got.append((to, title)) or asyncio.sleep(0)
+AL._spawn = lambda coro: run(coro) if asyncio.iscoroutine(coro) else None
+AL.set_pref(dev, "friends", True)
+AL.friend_online(4242, "Stranger", now=1000)
+AL.friend_online(4242, "Stranger", now=1001)                     # no gap for the developers
+assert got.count((dev, "Stranger is playing Quintetmon!")) == 2, got
+AL.friend_online(dev, "Me", now=1002)                            # not about themselves
+assert all(t != "Me is playing Quintetmon!" for _, t in got)
+AL.set_pref(dev, "friends", False); got.clear()
+AL.friend_online(4242, "Stranger", now=1003)
+assert got == []                                                 # their switch still turns it off
 print("ALERTS TESTS PASSED")

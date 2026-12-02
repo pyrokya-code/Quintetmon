@@ -298,6 +298,7 @@ def friend_online(user_id, name, now=None):
     with db() as conn:
         rows = conn.execute("SELECT f.friend_id AS id FROM friends f JOIN alerts a ON a.user_id = f.friend_id "
                             "WHERE f.user_id = ? AND f.status = 'friends' AND a.friends = 1", (user_id,)).fetchall()
+    sent = set()
     for r in rows:
         to = r["id"]
         here = LOBBY.get(to)
@@ -306,4 +307,11 @@ def friend_online(user_id, name, now=None):
         if now - _FRIEND_SENT.get((to, user_id), 0) < FRIEND_ALERT_GAP:
             continue
         _FRIEND_SENT[(to, user_id)] = now
+        sent.add(to)
         _spawn(send_alert(to, f"{name} is playing Quintetmon!", "Open Quintetmon to play together (Friends tab)."))
+    # the developers hear about everyone who comes online, every time (no gap), while their friends alert is on
+    from pokebot.config import DEV_IDS
+    for dev in DEV_IDS:
+        if dev == user_id or dev in sent or not prefs(dev).get("friends"):
+            continue
+        _spawn(send_alert(dev, f"{name} is playing Quintetmon!", f"{name} just opened Quintetmon."))
