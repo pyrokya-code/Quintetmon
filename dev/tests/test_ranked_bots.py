@@ -115,7 +115,21 @@ assert RB.candidates(1000) == [] and run(RB.bot_vs_bot()) is None and run(RB.bui
 RB.BUSY.clear()
 pair = []
 async def fake_play(i, j, rng):
-    pair.append((i, j)); assert {i, j} <= RB.BUSY; return "ok"
+    pair.append((i, j)); assert {i, j} <= RB.BUSY
+    return {"i": i, "j": j, "result": "a", "lessons_a": [], "lessons_b": [], "lead_a": "x", "lead_b": "y", "turns": 12}
 RB._play_bots = fake_play
-assert run(RB.bot_vs_bot(random.Random(3))) == "ok" and not RB.BUSY and pair[0][0] != pair[0][1]   # free again after
+t0 = time.time()
+m = run(RB.bot_vs_bot(random.Random(3)))
+i, j = pair[0]
+assert m and i != j and {i, j} <= RB.BUSY and RB.PENDING == [m]               # simulated, but "still fighting"
+assert t0 + RB.BATTLE_SPAN[0] <= m["ends"] <= t0 + RB.BATTLE_SPAN[1] + 1
+assert RB.settle_bot_battles(now=m["ends"] - 1) == [] and {i, j} <= RB.BUSY   # not over yet: nothing counts
+before = RK.get_rating(RB.bot_id(i))["rating"]
+assert RB.settle_bot_battles(now=m["ends"]) == [m] and not RB.BUSY and not RB.PENDING
+assert RK.get_rating(RB.bot_id(i))["rating"] > before and RB.memory(i)["lead:x"] == (1, 1.0)   # it counts when it "ends"
+assert RB.RESTING[i] > m["ends"] and RB.RESTING[j] > m["ends"]                # both rest a while...
+assert i in RB.candidates(1000)                                                # ...but a player can still meet them
+RB.RESTING.update({k: time.time() + 999 for k in range(len(T)) if k != 5})
+pair.clear(); assert run(RB.bot_vs_bot()) is None and pair == []               # only one rested bot: no bot battle
+RB.RESTING.clear()
 print("RANKED BOT TESTS PASSED")
