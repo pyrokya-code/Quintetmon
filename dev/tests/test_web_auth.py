@@ -71,7 +71,7 @@ state = url.split("state=")[1].split("&")[0]
 async def fake_identify2(request, provider, code): return ("sub-F", "Leo")
 WA._identify = fake_identify2
 back = redirect(WA.callback(Req("google", {"state": state, "code": "y"})))
-assert back.startswith("/?token=") and "linked=1" in back and WA.google_user("sub-F") == (555, None)
+assert back.startswith("/play?token=") and "linked=1" in back and WA.google_user("sub-F") == (555, None)
 # Discord: the Discord account itself
 url = redirect(WA.start(Req("discord", {"app": "1"}))) if WA.configured("discord") else None
 os.environ.pop("GOOGLE_CLIENT_ID")
@@ -87,4 +87,17 @@ assert "Política de privacidad" in html and "Privacy policy" in html and "email
 assert ("GET", "/app") in srv.router.routes
 apk = run(W.app_download(Req()))
 assert apk.path.endswith("quintetmon.apk") and apk.headers["Content-Type"] == "application/vnd.android.package-archive"
+# ---- / : the download page in a browser; the game for Discord, the Android app and the Windows app ----
+class PageReq:
+    def __init__(self, query=None, agent=""): self.query, self.headers = query or {}, {"User-Agent": agent}
+CHROME = "Mozilla/5.0 (Linux; Android 12; moto g42) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
+WEBVIEW = "Mozilla/5.0 (Linux; Android 12; moto g42 Build/S2RUB; wv) AppleWebKit/537.36 Version/4.0 Chrome/131.0 Mobile Safari/537.36"
+ELECTRON = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Quintetmon/1.0.0 Chrome/140.0 Electron/45.4.1 Safari/537.36"
+assert not W.wants_game(PageReq(agent=CHROME))                                    # a browser: downloads
+assert W.wants_game(PageReq(agent=WEBVIEW)) and W.wants_game(PageReq(agent=ELECTRON))
+assert W.wants_game(PageReq({"frame_id": "x", "instance_id": "y"}, CHROME))       # Discord's Activity
+landing = run(W.activity_page(PageReq(agent=CHROME))).text
+assert 'href="/app"' in landing and 'href="/windows"' in landing and "app.js" not in landing and "{android}" not in landing
+assert "app.js" in run(W.activity_page(PageReq(agent=WEBVIEW))).text and "app.js" in run(W.play_page(PageReq())).text
+assert ("GET", "/play") in srv.router.routes
 print("WEB AUTH TESTS PASSED")

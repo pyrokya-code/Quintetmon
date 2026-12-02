@@ -198,7 +198,7 @@ async def _identify(request, provider, code):
 
 def _back(app, **params):
     query = urlencode(params)
-    return f"{APP_SCHEME}://auth?{query}" if app else f"/?{query}"
+    return f"{APP_SCHEME}://auth?{query}" if app else f"/play?{query}"      # (/ in a browser is the download page)
 
 
 async def callback(request):

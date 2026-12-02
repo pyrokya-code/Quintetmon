@@ -10,7 +10,7 @@ app = Wb.make_app()
 assert {("GET", "/"), ("GET", "/status"), ("GET", "/health"), ("STATIC", "/static/"), ("POST", "/api/token")} <= set(app.router.routes)
 page = run(app.router.routes[("GET", "/status")](None))
 assert page.content_type == "text/html" and "Quintetmon" in page.text
-home = run(app.router.routes[("GET", "/")](None))           # the Activity, its files addressed by version
+home = run(app.router.routes[("GET", "/")](Obj(query={"frame_id": "f"}, headers={})))   # the Activity (Discord)
 assert re.search(r'/static/app\.js\?v=[0-9a-f]{10}"', home.text) and re.search(r'/static/style\.css\?v=[0-9a-f]{10}"', home.text)
 assert "no-store" in home.headers["Cache-Control"] and Wb.fresh_static in app.middlewares
 health = json.loads(run(app.router.routes[("GET", "/health")](None)).text)
