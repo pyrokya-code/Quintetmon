@@ -130,10 +130,10 @@ def _tell(target_id, kind, from_name):
     from pokebot.alerts import _spawn, send_alert
     if kind == "challenge":
         _spawn(send_alert(target_id, f"{from_name} challenges you to a battle!",
-                          "Open the Activity within 10 minutes to accept it (Versus)."))
+                          "Open Quintetmon within 10 minutes to accept it (Friends tab)."))
     else:
         _spawn(send_alert(target_id, f"{from_name} wants to trade with you!",
-                          "Open the Activity within 10 minutes to answer (Versus)."))
+                          "Open Quintetmon within 10 minutes to answer (Friends tab)."))
 
 
 async def challenge(user_id, name, target_id, lang, remote=False):
