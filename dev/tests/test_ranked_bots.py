@@ -26,6 +26,9 @@ with db() as c:
     c.execute("DELETE FROM ranked WHERE user_id = ?", (RB.bot_id(4),))
 assert len({t["bot"] for t in T}) == len(T) and RB.bot_name(T[0]) == T[0]["bot"]              # one username each
 assert RB.BOT_WAIT == 10
+import os
+SPRITES = set(open(os.path.join(os.path.dirname(RB.__file__), "trainer_sprites.txt")).read().split())
+assert all(t["avatar"] in SPRITES for t in T) and len({t["avatar"] for t in T}) == len(T)        # a sprite each
 assert RB.bot_of(RB.bot_id(3)) is T[3] and RB.is_bot(-1) and not RB.is_bot(5) and RB.bot_of(7) is None
 print("teams ok")
 
@@ -70,7 +73,7 @@ print("queue ok")
 # ---- the battle: a win or a loss rates once ----
 from pokebot.views.ranked_bot_battle import RankedBotBattleView
 v = RankedBotBattleView.__new__(RankedBotBattleView)
-v.bot, v.rated, v.over, v.won, v.lead = 5, False, False, False, "garchomp"
+v.bot, v.rated, v.over, v.won, v.lead, v.boss_key = 5, False, False, False, "garchomp", "rankedbot"
 v.owner = Obj(id=902)
 log = []
 v.pay_victory(log)
@@ -80,6 +83,9 @@ assert RB.memory(5)["lead:garchomp"] == (1, 0.0)                             # i
 before = RK.get_rating(902)["rating"]
 v.rate(False, [])                                                              # already rated: nothing changes
 assert RK.get_rating(902)["rating"] == before
+from pokebot.activity_scene import _trainers
+assert _trainers(v, 902, "player")["foe"] == f"/api/trainer/{T[5]['avatar']}.png"   # the battle shows its sprite
+
 # ---- learning: running averages, the learned lead first, learned values steer the move ----
 RB.learn(7, [("lead:a", 1.0), ("lead:a", 0.0), ("lead:b", 1.0)])
 mem = RB.memory(7)
