@@ -131,6 +131,19 @@ ctx = Ctx(); run(cmd("status")(ctx)); text = ctx.last()
 assert "**Uptime:**" in text and "**Ranked queue:** 0" in text and "abc1234" in text and "next one <t:" in text, text
 print("status ok")
 
+# ---- !players: every trainer, playing now first, paged, searchable ----
+from pokebot.activity_versus import LOBBY
+import time as _time
+LOBBY[20] = {"name": "Ana", "instance": "x", "seen": _time.time()}
+ctx = Ctx(); run(cmd("players")(ctx)); text = ctx.last()
+assert text.startswith("**2 trainers** - 1 playing now - page 1/1"), text
+assert text.index("**Ana** `20` - 🟢 now") < text.index("**Dev** `10`"), text
+ctx = Ctx(); run(cmd("players")(ctx, "an")); assert "**1 trainer** matching `an`" in ctx.last() and "Dev" not in ctx.last()
+ctx = Ctx(); run(cmd("players")(ctx, "zzz")); assert ctx.last() == "No trainer matches `zzz`."
+LOBBY.clear()
+assert bot.get_command("players").hidden
+print("players ok")
+
 # ---- !battles and !battles cancel: a stuck battle is ended and its trainers freed ----
 class FakeView:
     PERSIST, PERSIST_KIND = ("over",), "pvp"

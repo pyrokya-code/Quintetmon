@@ -31,4 +31,23 @@ assert run(D.run(DEV, "Dev", "nope", "", "", "en"))[0] == 400
 status, msgs = run(D.run(DEV, "Dev", "rankreset", "", "", "en"))
 assert status == 200 and msgs[0].startswith("Ranked wiped"), msgs
 assert {c["key"] for c in D.commands_json()} >= {"devmon", "spawnboss", "reload", "status", "rankreset"}
+# ---- the console: a typed command line, @name for a mention
+assert run(D.console(5, "Juli", "!players", "en"))[0] == 403                        # not a developer
+status, msgs = run(D.console(DEV, "Dev", "!players", "en"))
+assert status == 200 and "**2 trainers**" in msgs[0] and "**Juli** `5`" in msgs[0], msgs
+status, msgs = run(D.console(DEV, "Dev", "devcoins 25 @juli", "en"))               # no "!" is fine too
+assert status == 200, msgs
+with db() as c:
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = 5").fetchone()["coins"] == 625
+assert run(D.console(DEV, "Dev", "!devcoins 5 @nobody", "en"))[0] == 404
+assert run(D.console(DEV, "Dev", "!sudo rm -rf", "en"))[0] == 404                  # only dev commands
+assert run(D.console(DEV, "Dev", "!explore fire", "en"))[0] == 404                 # players' commands aren't dev ones
+assert run(D.console(DEV, "Dev", "!devbattle pikachu", "en"))[0] == 400            # opens a battle: its button
+assert run(D.console(DEV, "Dev", "   ", "en"))[0] == 400
+status, msgs = run(D.console(DEV, "Dev", "help", "en"))
+assert status == 200 and "!players" in msgs[0] and "!devmon" in msgs[0], msgs
+status, msgs = run(D.console(DEV, "Dev", 'players "unclosed', "en"))               # a broken quote still runs
+assert status == 200 and "No trainer matches" in msgs[0], msgs
+assert {"players", "status", "give", "spawnboss", "battles"} <= set(D.console_names())
+assert "devbattle" not in D.console_names()
 print("ACTIVITY DEV TESTS PASSED")

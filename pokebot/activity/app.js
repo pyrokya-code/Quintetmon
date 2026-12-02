@@ -137,7 +137,7 @@ const TEXT = {
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
-    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado",
+    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Limpiar",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado (y al celular si tenés la app). Todas vienen apagadas.",
     alertsApp: "Notificaciones", alertsDescApp: "Te llegan al celular como notificación (y por MD si entrás con Discord). Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
@@ -269,7 +269,7 @@ const TEXT = {
     boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. Kanto Pokémon only (#1-151 and their forms), on both sides.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
-    dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output",
+    dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output", devConsole: "Console", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Clear",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message (and to your phone if you have the app). All of them start off.",
     alertsApp: "Notifications", alertsDescApp: "They reach your phone as notifications (and as Discord DMs if you sign in with Discord). All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
@@ -3020,8 +3020,14 @@ function renderPlay(st) {
 // Only a developer sees this tab, and the server checks every request again (activity_dev.py).
 async function showDev() {
   if (!state.me || !state.me.dev) { go("profile"); return; }
-  const { commands } = await api("/api/dev");
-  $("#view").innerHTML = `<div class="card"><div class="m">${t("dev")}</div>
+  const { commands, console: consoleNames } = await api("/api/dev");
+  $("#view").innerHTML = `<div class="card devcon"><div class="row" style="justify-content:space-between"><div class="m">${t("devConsole")}</div>
+      <button class="btn small" id="con-clear">${t("devConsoleClear")}</button></div>
+      <pre class="log con-out" id="con-out"></pre>
+      <form class="con-form" id="con-form"><span class="con-p">&gt;</span><input id="con-in" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="${esc(t("devConsoleHint"))}"><button class="btn primary">${t("devRun")}</button></form>
+      <div class="dim" style="font-size:12px;margin-top:6px">${(consoleNames || []).map((n) => `<code data-con="${esc(n)}">!${esc(n)}</code>`).join(" ")}</div></div>
+    <div class="card" style="margin-top:10px"><div class="m">${t("dev")}</div>
       <div class="muted" style="font-size:13px">${t("devDesc")}</div>
       <div class="field" style="margin-top:10px"><label>${t("devPlayer")}</label><input id="dev-player" placeholder="${t("devPlayerHint")}"></div></div>
     <div class="card" style="margin-top:10px"><div class="m">devbattle</div>
@@ -3037,6 +3043,40 @@ async function showDev() {
         <button class="btn ${c.confirm ? "ds-danger" : ""}" data-run="${esc(c.key)}" data-confirm="${c.confirm ? 1 : ""}" data-player="${c.player ? 1 : ""}">${t("devRun")}</button></div></div>`).join("")}</div>
     <h2>${t("devOutput")}</h2><pre class="log" id="dev-out"></pre>`;
   const out = (lines) => { $("#dev-out").innerHTML = lines.map(fmt).join("\n\n"); };
+  // the console: a command line like Discord's, its output kept for this session; ↑ / ↓ go through what you typed
+  const confirmFirst = new Set(commands.filter((c) => c.confirm).map((c) => c.key));
+  state.devLog = state.devLog || []; state.devHist = state.devHist || [];
+  const conOut = () => {
+    const el = $("#con-out");
+    if (!el) return;
+    el.innerHTML = state.devLog.map((e) => e.cmd ? `<span class="con-cmd">&gt; ${esc(e.cmd)}</span>` : `<span class="${e.err ? "con-err" : ""}">${e.lines.map(fmt).join("\n")}</span>`).join("\n");
+    el.scrollTop = el.scrollHeight;
+  };
+  let histAt = state.devHist.length;
+  const conRun = async (line) => {
+    line = line.trim();
+    if (!line) return;
+    state.devHist = state.devHist.filter((h) => h !== line).concat(line).slice(-50); histAt = state.devHist.length;
+    const word = line.split(/\s+/)[0].replace(/^[!/]/, "").toLowerCase();
+    if (confirmFirst.has(word) && !(await askConfirm(`!${word}?`))) return;
+    state.devLog.push({ cmd: line }); conOut();
+    const input = $("#con-in"); input.value = ""; input.disabled = true;
+    const r = await fetch("/api/dev/console", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.session}` },
+      body: JSON.stringify({ line }) }).then(async (x) => ({ ok: x.ok, body: await x.json().catch(() => ({})) })).catch(() => ({ ok: false, body: {} }));
+    state.devLog.push({ lines: r.body.messages || ["Error"], err: !r.ok }); state.devLog = state.devLog.slice(-200);
+    input.disabled = false; input.focus(); conOut();
+    state.me = await api("/api/me").catch(() => state.me);
+  };
+  conOut();
+  $("#con-form").onsubmit = (e) => { e.preventDefault(); conRun($("#con-in").value); };
+  $("#con-in").onkeydown = (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    histAt = Math.max(0, Math.min(state.devHist.length, histAt + (e.key === "ArrowUp" ? -1 : 1)));
+    $("#con-in").value = state.devHist[histAt] || "";
+  };
+  $("#con-clear").onclick = () => { state.devLog = []; conOut(); };
+  document.querySelectorAll("[data-con]").forEach((c) => (c.onclick = () => { $("#con-in").value = `!${c.dataset.con} `; $("#con-in").focus(); }));
   const runDev = async (b) => {
     const key = b.dataset.run;
     const input = document.querySelector(`[data-args="${key}"]`);

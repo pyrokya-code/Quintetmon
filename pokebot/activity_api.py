@@ -1682,7 +1682,7 @@ async def dev_panel(request, user_id):
     from pokebot import activity_dev as dev
     if not dev.is_dev(user_id):
         return web.json_response({"error": "forbidden"}, status=403)
-    return web.json_response({"commands": dev.commands_json()})
+    return web.json_response({"commands": dev.commands_json(), "console": dev.console_names()})
 
 
 @need_user
@@ -1693,6 +1693,15 @@ async def dev_run(request, user_id):
         return web.json_response({"messages": ["Bad request."]}, status=400)
     status, messages = await dev.run(user_id, session_name(request), str(body.get("command") or ""),
                                      str(body.get("args") or "")[:200], str(body.get("player") or "")[:60], lang_of(user_id))
+    return web.json_response({"messages": messages}, status=status)
+
+
+@need_user
+async def dev_console(request, user_id):
+    """POST /api/dev/console {"line"}: one typed dev command (activity_dev.console)."""
+    from pokebot import activity_dev as dev
+    body = await _body(request)
+    status, messages = await dev.console(user_id, session_name(request), str(body.get("line") or ""), lang_of(user_id))
     return web.json_response({"messages": messages}, status=status)
 
 
@@ -1769,3 +1778,4 @@ def add_routes(app):
     app.router.add_get("/api/play/art/{name}.png", play_art)
     app.router.add_get("/api/dev", dev_panel)
     app.router.add_post("/api/dev", dev_run)
+    app.router.add_post("/api/dev/console", dev_console)
