@@ -66,6 +66,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Support: `music.py`, `alerts.py` (DM / push alerts; devs get every "friend online" alert), `assistant.py`.
+  - `chat.py`: chat rooms (`f:<id>` friends, kept in SQLite; `battle` and `raid`, in memory). Ranked (PvP and vs bots)
+    is quick-chat only so bots can't be told apart; a ranked bot answers some quick phrases with human timing.
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
 - Apps: `android-app/` (Capacitor), `desktop-app/` (Electron launcher). `windows_build.py` / `updater.py` deal with the

@@ -97,6 +97,8 @@ def cancel(a, b):
 def remove(a, b):
     with db() as conn:
         conn.execute("DELETE FROM friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)", (a, b, b, a))
+    from pokebot.chat import forget_pair
+    forget_pair(a, b)                                   # their private chat goes with the friendship
 
 
 def is_friend(a, b):
