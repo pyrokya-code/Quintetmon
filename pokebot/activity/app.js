@@ -329,6 +329,7 @@ function toast(messages) {
 function openLink(url) {
   if (state.sdk) state.sdk.commands.openExternalLink({ url }).catch(() => {});
   else if (NATIVE && window.Capacitor.Plugins.Browser) window.Capacitor.Plugins.Browser.open({ url });
+  else if (DESKTOP) DESKTOP.openExternal(url);
   else window.open(url, "_blank", "noopener");
 }
 
@@ -358,6 +359,7 @@ async function login() {
 // ---- outside Discord: the Android app and browsers (web_auth.py). A sign-in in the browser (Discord or Google) comes
 // back with an app token, kept on this device; each time the game opens it trades it for a session.
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const DESKTOP = window.QuintetmonDesktop || null;           // the Windows app (desktop-app/): same sign-in through the browser
 const TOKEN_KEY = "qm_app_token";
 const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
 const kept = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -379,7 +381,7 @@ async function appLogin(params) {
 
 function signInUrl(provider, link) {
   const q = new URLSearchParams();
-  if (NATIVE) q.set("app", "1");                                   // back to the app: quintetmon://auth?token=...
+  if (NATIVE || DESKTOP) q.set("app", "1");                       // back to the app: quintetmon://auth?token=...
   if (link) q.set("link", state.session);
   return `${location.origin}/auth/${provider}/start?${q}`;
 }
@@ -387,8 +389,14 @@ function signInUrl(provider, link) {
 function openSignIn(url) {
   // Google doesn't allow signing in inside an app's web view: the app opens the phone's browser and comes back
   if (NATIVE && window.Capacitor.Plugins.Browser) window.Capacitor.Plugins.Browser.open({ url });
+  else if (DESKTOP) DESKTOP.openExternal(url);
   else location.href = url;
 }
+
+if (DESKTOP) DESKTOP.onDeepLink((url) => {                     // the browser sign-in came back to the Windows app
+  if (!url || !url.startsWith("quintetmon://auth")) return;
+  location.replace(`${location.pathname}?${url.split("?")[1] || ""}`);
+});
 
 if (NATIVE && window.Capacitor.Plugins.App) {
   window.Capacitor.Plugins.App.addListener("appUrlOpen", ({ url }) => {

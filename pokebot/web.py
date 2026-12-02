@@ -86,6 +86,18 @@ async def app_download(request):
                                                "Content-Disposition": 'attachment; filename="Quintetmon.apk"'})
 
 
+WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon-Portable.exe")
+
+
+async def windows_download(request):
+    """GET /windows: the portable Windows app (desktop-app/, `npm run dist`). Too big for git (about 110 MB): copy
+    the built .exe into activity/downloads/ as Quintetmon-Portable.exe on the bot's computer."""
+    if not os.path.exists(WINDOWS_PATH):
+        return web.Response(status=404, text="The Windows app isn't available yet.")
+    return web.FileResponse(WINDOWS_PATH, headers={"Content-Type": "application/vnd.microsoft.portable-executable",
+                                                   "Content-Disposition": 'attachment; filename="Quintetmon.exe"'})
+
+
 async def app_version(request):
     """GET /api/app-version: the app version /app serves (an older install offers to download it)."""
     try:
@@ -136,6 +148,7 @@ def make_app():
     app.router.add_get("/privacy", privacy_page)
     app.router.add_get("/app", app_download)
     app.router.add_get("/api/app-version", app_version)
+    app.router.add_get("/windows", windows_download)
     app.router.add_get("/health", health)
     app.router.add_static("/static/", ACTIVITY_DIR)
     activity_api.add_routes(app)
