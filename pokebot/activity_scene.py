@@ -220,6 +220,8 @@ def _snapshot(battle):
             out[side] = {**mon, "stat_stages": dict(mon.get("stat_stages") or {})}
     sides = (getattr(battle, "field", None) or {}).get("sides") or {}
     out["_fx"] = {key: field_fx(sides.get(key)) for key in ("player", "opp")}     # hazards / screens then
+    from pokebot.engine.core import wx
+    out["_wx"] = wx(getattr(battle, "field", None) or {})                          # and the weather then
     return out
 
 
@@ -379,8 +381,33 @@ SUB_ON = re.compile(r"(?:put up a substitute|is protected by the decoy)")
 SUB_OFF = re.compile(r"'s substitute faded!")
 
 
+def weather_change(line):
+    """The weather a log line starts ("Drizzle made it rain!", "Rain began! (...)"), "" for one that ends it, or None
+    for a line that does neither."""
+    from pokebot.gamedata import WEATHER_END, WEATHER_NAMES
+    text = line.strip()
+    began = re.match(r"(.+?) began! \(", text)
+    if began:
+        for key, name in WEATHER_NAMES.items():
+            if name == began.group(1):
+                return key
+    for key, pattern in WEATHER_STARTS:
+        if pattern.search(text):
+            return key
+    if text in WEATHER_END.values() or text in ("The extreme weather faded.", "The weather cleared.") \
+            or "cleared the weather" in text:
+        return ""
+    return None
+
+
+WEATHER_STARTS = [(key, re.compile(pat)) for key, pat in (
+    ("rain", r"made it rain!|made a heavy rain fall!"), ("sun", r"made the sunlight (fierce|extremely harsh)!"),
+    ("sand", r"whipped up a sandstorm!"), ("snow", r"made it snow!"), ("wind", r"created mysterious strong winds!"),
+    ("royal", r"summoned the royal aura!"))]
+
+
 def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, party=None, mon_json=None,
-              tags_json=None, fx=None, fx_start=None):
+              tags_json=None, fx=None, fx_start=None, weather=None):
     """The newest turn, line by line: {"steps": [{"text", "actor", "kind", "target", "me", "foe", "mon"?}], "start":
     {"me", "foe"}}. "me" / "foe" are the HP bars after that line (my exact HP, the rival's percentage) when they can be
     worked out; a switch step that brings a Pokemon in carries it as "mon" (drawn with `mon_json(side, mon)`), so one
@@ -514,6 +541,16 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         step.pop("enter", None)
         step.pop("stages", None)
     out = {"steps": steps, "start": start}
+    if weather is not None:                                 # (weather as the turn began, weather now)
+        was, now_wx = weather
+        changes = [(st, weather_change(line)) for st, line in zip(steps, lines)] if len(steps) == len(lines) else []
+        changes = [(st, w) for st, w in changes if w is not None]
+        if changes and was != now_wx or any(w != (was or "") for _st, w in changes):
+            for st, w in changes:                        # the overlay comes in (or goes) on the line that does it
+                st["weather"] = w or None
+            out["start_weather"] = was
+        else:
+            out["start_weather"] = now_wx
     if tags_json:
         out["start_tags"] = start_tags
     if fx:                                                  # the field as the turn began: its own, unless a line changed it
@@ -609,7 +646,8 @@ def scene_json(msg, viewer_id, lang):
                 for n, lines, snap in turns],
         "turn": len(turns),
         "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now,
-                      fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))}) if turns else None,
+                      fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
+                      weather=wx(field)) if turns else None,
         "over": bool(getattr(view, "over", False)),
         "trainers": _trainers(view, viewer_id, viewer_side),
         "music": _music(view, viewer_id),
@@ -653,7 +691,7 @@ def _trainers(view, viewer_id, viewer_side):
         return {"me": None, "foe": None}
 
 
-def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None):
+def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None, weather=None):
     """The newest turn's playback, plus how each side looked when it began if another Pokemon was out then."""
     from pokebot.pvp import other_side
     _turn, lines, snap = entry
@@ -665,7 +703,8 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None):
                     party=party, mon_json=lambda side, m: _mon(m, side == "me", lang, pvp),
                     tags_json=lambda side, m, stages: _tags(m, lang, stages),
                     fx=fx, fx_start=({"me": snap["_fx"].get(viewer_side), "foe": snap["_fx"].get(other_side(viewer_side))}
-                                     if snap.get("_fx") else None))
+                                     if snap.get("_fx") else None),
+                    weather=(snap.get("_wx", weather), weather))
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)

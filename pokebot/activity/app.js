@@ -2675,6 +2675,11 @@ function playScene(root, msg) {
     if (entering) { CRY_SEEN.add(`${msg.id}:${side}:${m.name}`); later(() => playCry(m), 150); }      // and its cry
   };
   ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
+  const setWeather = (w) => {                               // the weather overlay: w-rain, w-sun...
+    [...sceneEl.classList].filter((c) => c.startsWith("w-")).forEach((c) => sceneEl.classList.remove(c));
+    if (w) sceneEl.classList.add("w-" + w);
+  };
+  if ("start_weather" in s.anim) setWeather(s.anim.start_weather);   // as the turn began, not as it ended
   ["me", "foe"].forEach((side) => {                         // hazards / screens / Substitute as the turn began
     if (s.anim.start_fx) setFx(sceneEl, side, s.anim.start_fx[side], false);
     if (s.anim.start_sub) setSub(sceneEl, side, s.anim.start_sub[side], false);
@@ -2737,6 +2742,7 @@ function playScene(root, msg) {
     ["me", "foe"].forEach((side) => { const el = spr(side); if (el) el.classList.remove("leave");
                                       if (cur[side] !== s[side]) show(side, s[side], false); });
     ["me", "foe"].forEach((side) => { if (s.fx) setFx(sceneEl, side, s.fx[side], false); setSub(sceneEl, side, !!s[side].sub, false); });
+    setWeather(s.weather);
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
     box.classList.add("hidden");
@@ -2806,6 +2812,7 @@ function playScene(root, msg) {
     if (st.kind === "protect") { pulse(tgt, "shield"); sfx.play("protect"); }
     if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => setTags(side, tags));
     if (st.fx) Object.entries(st.fx).forEach(([side, fx]) => { setFx(sceneEl, side, fx, true); sfx.play("field"); });
+    if ("weather" in st) setWeather(st.weather);              // the ability / move that sets (or ends) it, right now
     if (st.sub) Object.entries(st.sub).forEach(([side, on]) => { setSub(sceneEl, side, on, true); sfx.play(on ? "subon" : "suboff"); });
     if (st.kind === "stat" && st.dir) { pulse(tgt, st.dir === "up" ? "statup" : "statdown"); sfx.play(st.dir === "up" ? "statup" : "statdown"); }
     if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }

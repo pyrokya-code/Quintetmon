@@ -149,6 +149,22 @@ a = SC.animation(lines, mine, gen, "player", False, "en", party={"me": [mine], "
 assert a["start_fx"]["foe"]["rocks"] is False and a["steps"][1]["fx"] == {"foe": fx_end["foe"]}, a["steps"][1]
 assert a["steps"][3]["fx"] == {"foe": fx_end["foe"]} and a["steps"][5]["sub"] == {"me": True}
 assert a["start_sub"]["me"] is False
+# the weather overlay comes in on the line that sets it (Drizzle on entry, a move), not when the turn starts
+assert SC.weather_change("Kyogre's Drizzle made it rain!") == "rain"
+assert SC.weather_change("Harsh Sunlight began! (Gengar's Sunny Day)") == "sun"
+assert SC.weather_change("Piplup's Born to Rule summoned the royal aura!") == "royal"
+assert SC.weather_change("The rain stopped.") == "" and SC.weather_change("Gengar used Rain Dance!") is None
+lines = ["Makuhita used Stealth Rock!", "Stealth Rock was set on the foe's side!", "Gengar used Sunny Day!",
+         "Harsh Sunlight began! (Gengar's Sunny Day)"]
+a = SC.animation(lines, mine, gen, "player", False, "en", party={"me": [mine], "foe": [gen]}, weather=("rain", "sun"))
+assert a["start_weather"] == "rain" and a["steps"][3]["weather"] == "sun"
+assert all("weather" not in st for st in a["steps"][:3]), a["steps"]
+a = SC.animation(lines[:2] + ["The rain stopped."], mine, gen, "player", False, "en",
+                 party={"me": [mine], "foe": [gen]}, weather=("rain", None))
+assert a["start_weather"] == "rain" and a["steps"][2]["weather"] is None
+a = SC.animation(lines[:2], mine, gen, "player", False, "en", party={"me": [mine], "foe": [gen]}, weather=("sun", "sun"))
+assert a["start_weather"] == "sun" and all("weather" not in st for st in a["steps"])
+print("weather timing ok")
 # an ability at work gets the games' banner on its step (once for a run of lines about it)
 gya = run(build_pokemon("hariyama", level=50)); gya["side"] = "player"; gya["label"] = "Gyarados"; gya["ability"] = "Intimidate"
 a = SC.animation(["Go, Gyarados!", "Gyarados's Intimidate cuts Gengar's Attack!", "Gengar's Atk fell!"], gya, gen,
