@@ -62,6 +62,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     log lines by Pokémon label: a rival's Pokémon sharing a species with the player's is labelled "X (rival)"
     (`views/wild_battle.mark_rivals`). Keep any new log line consistent with labels, or the scene misattributes it.
   - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
+  - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of five
+    sections (`TAB_GROUPS`: home, team, play, goals, more). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
+    localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`. Fonts are
+    self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
