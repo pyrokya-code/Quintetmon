@@ -149,7 +149,7 @@ const TEXT = {
     lowerAllEvs: "Quitar todos los EVs", lowerIvTitle: "Bajar el IV de", lowerIvHint: "Nuevo valor (solo más bajo que el actual)",
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
-    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "EVs e IVs", lowerDesc: "Gratis. Los EVs se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs. Los IVs solo pueden bajar.",
+    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
@@ -158,7 +158,7 @@ const TEXT = {
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Limpiar",
-    qtEdit: "Editar con Quintetos", qtTitle: "Quintetos", qtDesc: "Cambia sus IVs, naturaleza, habilidad y género. Bajar un IV es gratis.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
+    qtEdit: "Entrenar (Quintetos)", qtTitle: "Quintetos", qtDesc: "Cambia sus IVs, naturaleza, habilidad y género. Bajar un IV es gratis.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado en Discord. Estas son solo para Discord: la app del celular tiene las suyas. Todas vienen apagadas.",
     alertsApp: "Notificaciones", alertsDescApp: "Te llegan a este celular como notificación. Estas son solo para la app: los MD de Discord tienen las suyas. Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
@@ -302,7 +302,7 @@ const TEXT = {
     lowerAllEvs: "Remove all EVs", lowerIvTitle: "Lower the IV of", lowerIvHint: "New value (only lower than now)",
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
-    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "EVs and IVs", lowerDesc: "Free. EVs go up and down here (252 per stat, 508 in total at most); battles give no EVs. IVs can only go down.",
+    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV is free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
@@ -311,7 +311,7 @@ const TEXT = {
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output", devConsole: "Console", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Clear",
-    qtEdit: "Edit with Quintetos", qtTitle: "Quintetos", qtDesc: "Change its IVs, nature, ability and gender. Lowering an IV is free.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
+    qtEdit: "Train (Quintetos)", qtTitle: "Quintetos", qtDesc: "Change its IVs, nature, ability and gender. Lowering an IV is free.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
     alerts: "DM alerts", alertsDesc: "The bot sends you a private message on Discord. These are for Discord only: the phone app has its own. All of them start off.",
     alertsApp: "Notifications", alertsDescApp: "They reach this phone as notifications. These are for the app only: Discord DMs have their own. All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
@@ -1772,7 +1772,7 @@ async function openPokemon(id) {
     refresh();
   };
   on("#a-sell", () => sellMonSheet(p, refreshView));
-  on("#a-qt", () => openQuintetos(p.id, refresh));
+  on("#a-qt", () => { state.trainId = p.id; state.trainExtra = inParty ? null : { id: p.id, name: p.name, box_slot: p.box_slot }; go("training"); });
   on("#a-fav", async () => {
     await api("/api/favorite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, on: !p.fav }) });
     toast([t(p.fav ? "favRemoved" : "favAdded")]);
@@ -1789,59 +1789,8 @@ async function openPokemon(id) {
 
 function closeSheet() { $("#sheet").classList.add("hidden"); }
 
-// ---------------------------------------------------------------------------------------------- Quintetos
-// a Pokemon's IVs, nature, ability and gender, paid in Quintetos (quintetos.py): the price adds up as you pick
+// a Pokemon's IVs, nature, ability and gender are paid in Quintetos (quintetos.py), on the Training page
 const QT_STATS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
-async function openQuintetos(id, done) {
-  openSheet(`<div class="muted">${t("loading")}</div>`);
-  const o = await api(`/api/quintetos?id=${id}`);
-  if (!o || o.messages || !o.costs) { if (o && o.messages) toast(o.messages); closeSheet(); return; }
-  const c = o.costs, names = { ...STAT_NAMES, hp: "HP" };
-  const abil = o.abilities.length ? `<div class="field"><label>${t("ability")}</label><select id="qt-ab">${o.abilities.map((a) =>
-      `<option value="${esc(a.name)}" ${a.name === o.ability ? "selected" : ""}>${esc(a.name)}${a.hidden ? ` (${t("qtHidden")})` : ""}</option>`).join("")}</select></div>`
-    : `<div class="muted" style="font-size:13px">${t("qtNoAbility")}</div>`;
-  const sex = o.gender_choosable ? `<div class="field"><label>${t("qtGender")}</label><select id="qt-g">
-      <option value="M" ${o.gender === "M" ? "selected" : ""}>♂ ${t("qtMale")}</option><option value="F" ${o.gender === "F" ? "selected" : ""}>♀ ${t("qtFemale")}</option></select></div>` : "";
-  openSheet(`<h2 style="margin-top:0"><img class="qt-i big" src="/static/quinteto.svg" alt=""> ${t("qtTitle")} · ${esc(o.name)}</h2>
-    <div class="muted" style="font-size:13px">${t("qtDesc")}</div>
-    <div class="qt-prices dim">${t("qtPrices").replace("{iv}", c.iv_point).replace("{nat}", c.nature).replace("{ab}", c.ability)
-      .replace("{ha}", c.hidden).replace("{g}", c.gender)}</div>
-    <h3>IVs <button class="btn small" id="qt-max">${t("qtMax")}</button></h3>
-    <div class="qt-ivs">${QT_STATS.map((k) => `<label>${names[k]}<input type="number" min="0" max="31" data-qtiv="${k}" value="${o.ivs[k]}"></label>`).join("")}</div>
-    <div class="field"><label>${t("nature")}</label><select id="qt-nat">${o.natures.map((n) => `<option ${n === o.nature ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
-    ${abil}${sex}
-    <div class="qt-bill" id="qt-bill"></div>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="qt-ok">${t("qtApply")}</button></div>`);
-  const want = () => {
-    const ivs = {};
-    document.querySelectorAll("[data-qtiv]").forEach((i) => { ivs[i.dataset.qtiv] = Math.max(0, Math.min(31, Math.round(Number(i.value) || 0))); });
-    const ab = $("#qt-ab") ? o.abilities.find((a) => a.name === $("#qt-ab").value) : null;
-    return { ivs, nature: $("#qt-nat").value, ability: ab && ab.name !== o.ability ? ab : null, gender: $("#qt-g") ? $("#qt-g").value : o.gender };
-  };
-  const price = (w) => {                    // the same rules as quintetos.plan
-    const raised = QT_STATS.reduce((n, k) => n + Math.max(0, w.ivs[k] - o.ivs[k]), 0);
-    return Math.ceil(raised * c.iv_point) + (w.nature !== o.nature ? c.nature : 0)
-      + (w.ability ? (w.ability.hidden ? c.hidden : c.ability) : 0) + (w.gender !== o.gender ? c.gender : 0);
-  };
-  const bill = () => {
-    const cost = price(want()), poor = cost > o.balance;
-    $("#qt-bill").innerHTML = `${t("qtCost")}: <b>${cost}</b> · ${t("qtHave")}: <b class="${poor ? "bad" : ""}">${o.balance}</b>`;
-    $("#qt-ok").disabled = !cost || poor;
-  };
-  document.querySelectorAll("#sheet-card input, #sheet-card select").forEach((el) => (el.oninput = el.onchange = bill));
-  $("#qt-max").onclick = () => { document.querySelectorAll("[data-qtiv]").forEach((i) => (i.value = 31)); bill(); };
-  bill();
-  $("#qt-ok").onclick = async () => {
-    const w = want(), body = { id: o.id, ivs: w.ivs };
-    if (w.nature !== o.nature) body.nature = w.nature;
-    if (w.ability) body.ability = w.ability.name;
-    if (w.gender !== o.gender) body.gender = w.gender;
-    $("#qt-ok").disabled = true;
-    const res = await api("/api/quintetos/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    toast(res.messages || []);
-    if (res.cost != null) { state.me = await api("/api/me"); renderTop(); closeSheet(); if (done) done(); } else bill();
-  };
-}
 
 // ---------------------------------------------------------------------------------------------- battles
 async function showFight(menu = false) {
@@ -2495,45 +2444,92 @@ async function showTraining(menu = false) {
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
   const { party } = await api("/api/party");
-  if (!party.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyParty")}</div>`; return; }
-  if (!party.some((p) => p.slot === state.trainSlot)) state.trainSlot = party[0].slot;
-  const p = party.find((x) => x.slot === state.trainSlot);
-  const names = t("statNames");
-  const ivs = p.ivs || {}, evs = p.evs || {};
+  const extra = state.trainExtra && !party.some((x) => x.id === state.trainExtra.id) ? state.trainExtra : null;   // a boxed one, from its page
+  const mons = extra ? [...party, extra] : party;
+  if (!mons.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyParty")}</div>`; return; }
+  if (!mons.some((x) => x.id === state.trainId)) state.trainId = mons[0].id;
+  const p = mons.find((x) => x.id === state.trainId), inParty = p !== extra;
+  const o = await api(`/api/quintetos?id=${p.id}`);
+  if (!o || !o.costs) { $("#view").innerHTML = `<div class="center muted">${esc(((o && o.messages) || []).join(" "))}</div>`; return; }
+  const c = o.costs, names = t("statNames");
+  const evs = inParty ? p.evs || {} : {};
   const total = STATS_FOR_CAP.reduce((n, k) => n + (evs[k] || 0), 0);
-  const rows = STATS_FOR_CAP.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${ivs[k] ?? 0}</td>
-      <td class="num">${evs[k] || 0}<span class="evbar"><i style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></i></span></td>
-      <td class="acts"><button class="btn small" data-iv="${k}" ${(ivs[k] ?? 0) > 0 ? "" : "disabled"}>${t("lowerIv")}</button>
-        <button class="btn small" data-ev="${k}">${t("lowerEvs")}</button></td></tr>`).join("");
+  const rows = QT_STATS.map((k) => `<tr><td>${esc(names[k])}</td>
+      <td class="num"><input type="number" class="qt-iv" min="0" max="31" data-qtiv="${k}" value="${o.ivs[k]}"></td>
+      ${inParty ? `<td class="num">${evs[k] || 0}<span class="evbar"><i style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></i></span></td>
+      <td class="acts"><button class="btn small" data-ev="${k}">${t("lowerEvs")}</button></td>` : ""}</tr>`).join("");
+  const abil = o.abilities.length ? `<div class="field"><label>${t("ability")}</label><select id="qt-ab">${o.abilities.map((a) =>
+      `<option value="${esc(a.name)}" ${a.name === o.ability ? "selected" : ""}>${esc(a.name)}${a.hidden ? ` (${t("qtHidden")})` : ""}</option>`).join("")}</select></div>`
+    : `<div class="field"><label>${t("ability")}</label><span>${esc(o.ability || "-")} <span class="dim">· ${t("qtNoAbility")}</span></span></div>`;
+  const sex = o.gender_choosable ? `<div class="field"><label>${t("qtGender")}</label><select id="qt-g">
+      <option value="M" ${o.gender === "M" ? "selected" : ""}>♂ ${t("qtMale")}</option><option value="F" ${o.gender === "F" ? "selected" : ""}>♀ ${t("qtFemale")}</option></select></div>` : "";
   $("#view").innerHTML = `
-    <div class="field" style="margin-bottom:12px"><label>${t("trainMon")}</label><select id="train-mon">${party.map((x) =>
-      `<option value="${x.slot}" ${x.slot === p.slot ? "selected" : ""}>${x.slot}. ${esc(x.name)} (${t("level")} ${x.battle_level || x.level})</option>`).join("")}</select></div>
+    <div class="field" style="margin-bottom:12px"><label>${t("trainMon")}</label><select id="train-mon">${mons.map((x) =>
+      `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${x === extra ? `${t("box_short")} #${x.box_slot}` : x.slot}. ${esc(x.name)}${x === extra ? "" : ` (${t("level")} ${x.battle_level || x.level})`}</option>`).join("")}</select></div>
     <div class="grid list">
-      <div class="card"><div class="m">${t("lowerTitle")}</div><div class="d muted">${t("lowerDesc")}</div>
+      <div class="card"><div class="m"><img class="qt-i big" src="/static/quinteto.svg" alt=""> ${t("lowerTitle")}
+          <span class="dim" style="font-weight:400;font-size:13px">· ${t("qtHave")} <b>${o.balance}</b></span></div>
+        <div class="d muted">${t("lowerDesc")}</div>
+        <div class="qt-prices dim">${t("qtPrices").replace("{iv}", c.iv_point).replace("{nat}", c.nature).replace("{ab}", c.ability)
+          .replace("{ha}", c.hidden).replace("{g}", c.gender)}</div>
         ${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
-        <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th><th class="num">${t("ev")}</th><th></th></tr></thead>
+        <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th>${inParty ? `<th class="num">${t("ev")}</th><th></th>` : ""}</tr></thead>
           <tbody>${rows}</tbody></table>
-        <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
-          <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div></div>
+        <div class="row" style="justify-content:space-between;margin-top:8px">
+          <button class="btn small" id="qt-max">${t("qtMax")}</button>
+          ${inParty ? `<span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
+          <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button>` : `<span class="muted">${t("qtBoxEvs")}</span>`}</div>
+        <div class="field" style="margin-top:10px"><label>${t("nature")}</label><select id="qt-nat">${o.natures.map((n) =>
+          `<option ${n === o.nature ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+        ${abil}${sex}
+        <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px">
+          <div class="qt-bill" id="qt-bill" style="margin:0"></div><button class="btn primary" id="qt-ok">${t("qtApply")}</button></div></div>
     </div>`;
-  $("#train-mon").onchange = () => { state.trainSlot = Number($("#train-mon").value); showTraining(true); };
+  $("#train-mon").onchange = () => { state.trainId = Number($("#train-mon").value); showTraining(true); };
+  // the price adds up as you pick (the same rules as quintetos.plan; the server prices it again)
+  const want = () => {
+    const ivs = {};
+    document.querySelectorAll("[data-qtiv]").forEach((i) => { ivs[i.dataset.qtiv] = Math.max(0, Math.min(31, Math.round(Number(i.value) || 0))); });
+    const ab = $("#qt-ab") ? o.abilities.find((a) => a.name === $("#qt-ab").value) : null;
+    return { ivs, nature: $("#qt-nat").value, ability: ab && ab.name !== o.ability ? ab : null, gender: $("#qt-g") ? $("#qt-g").value : o.gender };
+  };
+  const changed = (w) => QT_STATS.some((k) => w.ivs[k] !== o.ivs[k]) || w.nature !== o.nature || !!w.ability || w.gender !== o.gender;
+  const price = (w) => Math.ceil(QT_STATS.reduce((n, k) => n + Math.max(0, w.ivs[k] - o.ivs[k]), 0) * c.iv_point)
+    + (w.nature !== o.nature ? c.nature : 0) + (w.ability ? (w.ability.hidden ? c.hidden : c.ability) : 0) + (w.gender !== o.gender ? c.gender : 0);
+  const bill = () => {
+    const w = want(), cost = price(w), poor = cost > o.balance;
+    $("#qt-bill").innerHTML = `${t("qtCost")}: <b>${cost}</b> · ${t("qtHave")}: <b class="${poor ? "bad" : ""}">${o.balance}</b>`;
+    $("#qt-ok").disabled = !changed(w) || poor;
+  };
+  $("#view").querySelectorAll("[data-qtiv], #qt-nat, #qt-ab, #qt-g").forEach((el) => (el.oninput = el.onchange = bill));
+  $("#qt-max").onclick = () => { document.querySelectorAll("[data-qtiv]").forEach((i) => (i.value = 31)); bill(); };
+  bill();
+  $("#qt-ok").onclick = async () => {
+    const w = want(), body = { id: o.id };
+    const ivs = Object.fromEntries(QT_STATS.filter((k) => w.ivs[k] !== o.ivs[k]).map((k) => [k, w.ivs[k]]));
+    if (Object.keys(ivs).length) body.ivs = ivs;
+    if (w.nature !== o.nature) body.nature = w.nature;
+    if (w.ability) body.ability = w.ability.name;
+    if (w.gender !== o.gender) body.gender = w.gender;
+    $("#qt-ok").disabled = true;
+    const res = await api("/api/quintetos/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    toast(res.messages || []);
+    if (res.cost != null) { state.me = await api("/api/me"); renderTop(); }
+    showTraining(true);
+  };
   const ask = (title, hint, value, min, max, onOk) => {
     openSheet(`<h2 style="margin-top:0">${title}</h2><div class="field"><label>${hint} (${min}-${max})</label>
       <input type="number" id="ask-n" min="${min}" max="${max}" value="${value}"><button class="btn primary" id="ask-ok">${t("apply")}</button></div>`);
     $("#ask-ok").onclick = async () => { closeSheet(); await onOk($("#ask-n").value); showTraining(true); };
   };
-  $("#view").querySelectorAll("[data-iv]").forEach((b) => (b.onclick = () => {
-    const k = b.dataset.iv;
-    ask(`${t("lowerIvTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerIvHint"), Math.max(0, (ivs[k] || 0) - 1), 0, (ivs[k] || 0) - 1,
-        (v) => act("lower_iv", { slot: p.slot, stat: k, value: v }));
-  }));
   $("#view").querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.ev;
     const most = Math.min(252, (evs[k] || 0) + 510 - total);          // 252 a stat, 510 in all
     ask(`${t("lowerEvsTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerEvsHint"), evs[k] || 0, 0, most,
         (v) => act("set_evs", { slot: p.slot, stat: k, value: v }));
   }));
-  $("#ev-all").onclick = () => {
+  const all = $("#ev-all");
+  if (all) all.onclick = () => {
     openSheet(`<h2 style="margin-top:0">${t("lowerEvsAllConfirm")} ${esc(p.name)}?</h2>
       <div class="row"><button class="btn ds-danger" id="ask-yes">${t("yes")}</button></div>`);
     $("#ask-yes").onclick = async () => { closeSheet(); await act("lower_evs", { slot: p.slot }); showTraining(true); };

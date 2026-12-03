@@ -209,7 +209,8 @@ ADDED_COLUMNS = {
     "daily_claims": {"streak": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "vote_claims": {"streak": "INTEGER DEFAULT 0", "streak_day": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
-                 "quintetos": "INTEGER DEFAULT 0"},                          # the training currency (quintetos.py)
+                 "quintetos": "INTEGER DEFAULT 0",                           # the training currency (quintetos.py)
+                 "last_seen": "INTEGER"},                                    # the last Activity request (activity_api.mark_seen)
 }
 
 

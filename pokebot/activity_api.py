@@ -115,6 +115,32 @@ def session_user(request):
 
 
 LAST_SEEN = {}                       # user id -> the last request from their Activity (it polls while open)
+SEEN_SAVE_EVERY = 60                 # trainers.last_seen is written at most this often per player (it survives restarts)
+_SEEN_SAVED = {}
+
+
+def mark_seen(user_id, now=None):
+    now = now or time.time()
+    LAST_SEEN[user_id] = now
+    if now - _SEEN_SAVED.get(user_id, 0) >= SEEN_SAVE_EVERY:
+        _SEEN_SAVED[user_id] = now
+        try:
+            with db() as conn:
+                conn.execute("UPDATE trainers SET last_seen = ? WHERE user_id = ?", (int(now), user_id))
+        except Exception:                                         # never let this break a request
+            LOGGER.exception("last_seen not saved")
+
+
+def last_seen(user_id, saved=None):
+    """When a player last used the Activity: this run's memory, else what was saved before a restart. `saved` is the
+    trainers.last_seen already read (saves a query)."""
+    if user_id in LAST_SEEN:
+        return LAST_SEEN[user_id]
+    if saved is None:
+        with db() as conn:
+            row = conn.execute("SELECT last_seen FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+        saved = row["last_seen"] if row else None
+    return saved or None
 OPEN_CHANNELS = {}                   # channel id -> the last ping from an Activity running there (every 6 s)
 OPEN_FOR = 90                        # pinged this recently: someone is still inside
 
@@ -147,7 +173,7 @@ def need_user(handler):
         user_id = session_user(request)
         if user_id is None:
             return web.json_response({"error": "login"}, status=401)
-        LAST_SEEN[user_id] = time.time()
+        mark_seen(user_id)
         if serialized(request):
             async with user_lock(user_id):
                 return await handler(request, user_id)

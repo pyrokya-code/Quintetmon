@@ -72,6 +72,10 @@ ctx = Ctx(); run(cmd("devitem")(ctx, "firium-z", "-2")); assert "Took 2x **Firiu
 ctx = Ctx(); run(cmd("devitem")(ctx, "firium-z", "-5")); assert "doesn't have 5x" in ctx.last()
 ctx = Ctx(mentions=[ana]); run(cmd("devcoins")(ctx, "<@20>", "5000")); assert "Ana now has **5,000** coins." == ctx.last()
 ctx = Ctx(); run(cmd("devcoins")(ctx, "-999999")); assert "Dev now has **0** coins." == ctx.last()
+ctx = Ctx(mentions=[ana]); run(cmd("devquintetos")(ctx, "<@20>", "250")); assert "Ana now has **250** Quintetos." == ctx.last(), ctx.last()
+ctx = Ctx(mentions=[ana]); run(cmd("devquintetos")(ctx, "<@20>", "-1000")); assert "Ana now has **0** Quintetos." == ctx.last()
+ctx = Ctx(); run(cmd("devquintetos")(ctx, "x")); assert ctx.last().startswith("Usage: `!devquintetos")
+assert bot.get_command("devquintetos").hidden
 print("items and coins ok")
 
 # ---- !devlevel ----
@@ -141,6 +145,14 @@ assert text.index("**Ana** `20` - 🟢 now") < text.index("**Dev** `10`"), text
 ctx = Ctx(); run(cmd("players")(ctx, "an")); assert "**1 trainer** matching `an`" in ctx.last() and "Dev" not in ctx.last()
 ctx = Ctx(); run(cmd("players")(ctx, "zzz")); assert ctx.last() == "No trainer matches `zzz`."
 LOBBY.clear()
+# last seen survives a restart: saved in trainers.last_seen (at most once a minute per player)
+from pokebot import activity_api as AA
+AA.mark_seen(20, now=_time.time() - 7200)
+AA.LAST_SEEN.clear()                                                   # (a restart)
+ctx = Ctx(); run(cmd("players")(ctx)); assert "**Ana** `20` - seen 2h 0m ago - 1 Pokemon, 5,000 coins, 0 Quintetos" in ctx.last(), ctx.last()
+assert abs(AA.last_seen(20) - (_time.time() - 7200)) < 2 and AA.last_seen(10) is None
+AA.mark_seen(20, now=_time.time() - 7190)                              # 10 s later: memory only
+AA.LAST_SEEN.clear(); assert abs(AA.last_seen(20) - (_time.time() - 7200)) < 2
 assert bot.get_command("players").hidden
 print("players ok")
 
