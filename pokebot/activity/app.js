@@ -123,7 +123,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", record: "Récord",
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", spriteStyle: "Sprites", spritesDefault: "Animados (por defecto)", spritesGen5: "Gen 5 de Showdown", spritesSaved: "Sprites cambiados.", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfEgg: "Grupo huevo", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, habilidad:levitate, huevo:campo, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", spriteStyle: "Sprites", spritesDefault: "Animados (por defecto)", spritesGen5: "Gen 5 de Showdown", spritesSaved: "Sprites cambiados.", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden (hasta {n}). Al cargar uno, los demás van a la caja.", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", bfFav: "Solo favoritos ♥", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_iv: "IVs", bg_mint: "Mentas", bg_tera: "Teralitos", bg_ability: "Habilidad", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfHidden: "Solo habilidad oculta", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfItem: "Con objeto", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, !legendario, habilidad:levitate, huevo:campo, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -141,7 +141,7 @@ const TEXT = {
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvPow: "Pot.",
-    nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
+    nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", tileExplore: "Salvajes por tipo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
     training: "Entrenamiento",
@@ -275,7 +275,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", record: "Record",
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", spriteStyle: "Sprites", spritesDefault: "Animated (default)", spritesGen5: "Showdown's Gen 5", spritesSaved: "Sprites changed.", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfEgg: "Egg group", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, ability:levitate, egg:field, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", spriteStyle: "Sprites", spritesDefault: "Animated (default)", spritesGen5: "Showdown's Gen 5", spritesSaved: "Sprites changed.", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order (up to {n}). Loading one sends the others to the box.", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", bfFav: "Favorites only ♥", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_iv: "IVs", bg_mint: "Mints", bg_tera: "Tera Shards", bg_ability: "Ability", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfHidden: "Hidden ability only", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfItem: "Holding an item", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, !legendary, ability:levitate, egg:field, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -293,7 +293,7 @@ const TEXT = {
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvPow: "Pow",
-    nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
+    nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", tileExplore: "Wild ones by type", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
     training: "Training",
@@ -797,22 +797,19 @@ function boxFilters(apply, market = false) {
   openSheet(`<h2 style="margin-top:0">⚙ ${t("bfTitle")}</h2>
     <div class="field"><label>${t("bfName")}</label><input id="bf-name" placeholder="pikachu, eevee"></div>
     <div class="field"><label>${t("bfAbility")}</label><input id="bf-ability" placeholder="levitate"></div>
-    <label class="toggle"><input type="checkbox" id="bf-ha"><span>${t("bfHidden")}</span></label>
     <div class="field"><label>${t("bfNature")}</label>${sel("bf-nature", [["", t("bfAny")], ...BOX_NATURES.map((n) => [n.toLowerCase(), n])])}</div>
     <div class="field"><label>${t("bfEgg")}</label>${sel("bf-egg", [["", t("bfAny")], ...Object.entries(EGG_GROUPS[state.lang] || EGG_GROUPS.es)
       .sort((a, b) => a[1].localeCompare(b[1], state.lang)).map(([k, l]) => [k, l])])}</div>
     <div class="field"><label>${t("bfGender")}</label>${sel("bf-gender", [["", t("bfAny")], ["male", "♂"], ["female", "♀"]])}</div>
     <div class="field"><label>${t("bfPerfect")}</label>${sel("bf-perfect", [["", t("bfAny")], ...[6, 5, 4, 3, 2, 1].map((n) => [n, `${n}+`])])}</div>
     <div class="field"><label>${t("bfIvTotal")}</label><input id="bf-ivt" type="number" min="0" max="186" placeholder="150"></div>
-    <div class="field"><label>${t("bfStatIv")}</label><div class="row" style="flex-wrap:wrap">${BOX_STATS.map(([k, l]) => `<label style="font-size:12px">${l}
-      ${sel(`bf-${k}`, [["", "—"], ["31", "31"], ["0", "0"]])}</label>`).join("")}</div></div>
+    <div class="field"><label>${t("bfStatIv")} (0-31)</label><div class="bf-ivs">${BOX_STATS.map(([k, l]) => `<span>${l}</span>
+      <input id="bf-${k}-min" type="number" min="0" max="31" placeholder="min" inputmode="numeric">
+      <input id="bf-${k}-max" type="number" min="0" max="31" placeholder="max" inputmode="numeric">`).join("")}</div></div>
     <div class="field"><label>${t("bfLevel")}</label><div class="row"><input id="bf-lmin" type="number" min="1" max="100" placeholder="min" style="width:80px">
       <input id="bf-lmax" type="number" min="1" max="100" placeholder="max" style="width:80px"></div></div>
-    <div class="row" style="flex-wrap:wrap">
-      ${market ? "" : `<label class="toggle"><input type="checkbox" id="bf-fav"><span>${t("bfFav")}</span></label>`}
-      <label class="toggle"><input type="checkbox" id="bf-shiny"><span>Shiny</span></label>
-      <label class="toggle"><input type="checkbox" id="bf-legend"><span>${t("bfLegend")}</span></label>
-      ${market ? "" : `<label class="toggle"><input type="checkbox" id="bf-item"><span>${t("bfItem")}</span></label>`}</div>
+    ${[["ha", t("bfHA")], ["shiny", "Shiny"], ["legend", t("bfLegend")], ...(market ? [] : [["fav", t("bfFavs")], ["item", t("bfHeld")]])]
+      .map(([k, l]) => `<div class="field"><label>${l}</label>${sel(`bf-${k}`, [["", t("bfAny")], ["yes", t("bfOnly")], ["no", t("bfExclude")]])}</div>`).join("")}
     <div class="field"><label>${t("bfSort")}</label>${sel("bf-sort", [["", market ? t("bfSortRecent") : t("bfSlot")], ["sort:level", t("bfSortLevel")], ["sort:iv", t("bfSortIv")],
       ["sort:dex", "Pokédex"], ["sort:name", t("bfSortName")], ...(market ? [] : [["sort:recent", t("bfSortRecent")]])])}</div>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="bf-apply">${t("bfApply")}</button><button class="btn" id="bf-clear">${t("bfClear")}</button></div>`);
@@ -821,19 +818,23 @@ function boxFilters(apply, market = false) {
   $("#bf-apply").onclick = () => {
     const parts = [];
     if (v("bf-ability")) parts.push(`ability:${v("bf-ability").replace(/\s+/g, "-")}`);
-    if ($("#bf-ha").checked) parts.push("ha");
     if (v("bf-nature")) parts.push(`nature:${v("bf-nature")}`);
     if (v("bf-egg")) parts.push(`egg:${v("bf-egg")}`);
     if (v("bf-gender")) parts.push(v("bf-gender"));
     if (v("bf-perfect")) parts.push(`${v("bf-perfect")}iv`);
     if (v("bf-ivt")) parts.push(`iv>=${v("bf-ivt")}`);
-    BOX_STATS.forEach(([k]) => { if (v(`bf-${k}`)) parts.push(`${k}:${v(`bf-${k}`)}`); });
+    const iv = (x) => (x === "" ? null : Math.max(0, Math.min(31, Math.round(Number(x)))));
+    BOX_STATS.forEach(([k]) => {
+      const lo = iv(v(`bf-${k}-min`)), hi = iv(v(`bf-${k}-max`));
+      if (lo !== null && lo === hi) parts.push(`${k}:${lo}`);
+      else { if (lo) parts.push(`${k}>=${lo}`); if (hi !== null && hi < 31) parts.push(`${k}<=${hi}`); }
+    });
     if (v("bf-lmin")) parts.push(`lv>=${v("bf-lmin")}`);
     if (v("bf-lmax")) parts.push(`lv<=${v("bf-lmax")}`);
-    if (!market && $("#bf-fav").checked) parts.push("fav");
-    if ($("#bf-shiny").checked) parts.push("shiny");
-    if ($("#bf-legend").checked) parts.push("legendary");
-    if (!market && $("#bf-item").checked) parts.push("item");
+    [["ha", "ha"], ["shiny", "shiny"], ["legend", "legendary"], ["fav", "fav"], ["item", "item"]].forEach(([k, word]) => {
+      const x = $(`#bf-${k}`) ? v(`bf-${k}`) : "";                 // "yes": only those; "no": !word, all but those
+      if (x) parts.push(x === "yes" ? word : `!${word}`);
+    });
     if (v("bf-sort")) parts.push(v("bf-sort"));
     const names = v("bf-name");
     closeSheet();
@@ -1461,7 +1462,7 @@ async function showShop() {
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
-    <div class="row" style="margin-bottom:10px">${monsTab
+    <div class="row${monsTab ? " toolbar" : ""}" style="margin-bottom:10px">${monsTab
       ? `<input id="mkt-mq" placeholder="${t("search")}" value="${esc(mq)}" style="flex:1"><button class="btn" id="mkt-filters">⚙ ${t("bfTitle")}</button>`
       : `<input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">`}
       ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
@@ -3710,11 +3711,11 @@ async function brHatch(id) {
 const VIEWS = { breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
-// the bottom bar: five sections; a section with more than one page shows its pages as a row under the top bar
+// the bottom bar: six sections; a section with more than one page shows its pages as a row under the top bar
 const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
-                     goals: ["missions", "pass", "shop"], more: ["friends", "info", "assistant", "dev"] };
+                     market: ["shop"], goals: ["missions", "pass"], more: ["friends", "info", "assistant", "dev"] };
 const TAB_ORDER = Object.keys(TAB_GROUPS);
-const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", goals: "📜", more: "✨" };
+const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", market: "🛒", goals: "📜", more: "✨" };
 const groupOf = (tab) => TAB_ORDER.find((g) => TAB_GROUPS[g].includes(tab));
 const pagesOf = (g) => TAB_GROUPS[g].filter((k) => k !== "dev" || (state.me && state.me.dev));
 

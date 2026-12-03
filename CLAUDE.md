@@ -62,8 +62,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     log lines by Pokémon label: a rival's Pokémon sharing a species with the player's is labelled "X (rival)"
     (`views/wild_battle.mark_rivals`). Keep any new log line consistent with labels, or the scene misattributes it.
   - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
-  - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of five
-    sections (`TAB_GROUPS`: home, team, play, goals, more). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
+  - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of six
+    sections (`TAB_GROUPS`: home, team, play, market, goals, more). Box and market filters: `boxfilter.py` (`!word` excludes). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
