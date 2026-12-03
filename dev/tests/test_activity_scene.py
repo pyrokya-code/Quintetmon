@@ -233,7 +233,10 @@ assert all(r[0] == 1 and r[1] for r in crits)                         # one shak
 # a non-legendary is almost a sure catch (~95%) even at full HP with a hard species; legendaries keep the games' odds
 easy = sum(attempt_catch(100, 100, 3, None, 1.0)[1] for _ in range(4000))
 hard = sum(attempt_catch(100, 100, 3, None, 1.0, legendary=True)[1] for _ in range(4000))
-assert 3650 < easy < 3950 and hard < 100, (easy, hard)
+assert 3650 < easy < 3950 and 280 < hard < 520, (easy, hard)                   # legendaries: ~10% at full HP...
+best = sum(attempt_catch(1, 100, 3, "slp", 2.0, legendary=True)[1] for _ in range(4000))
+assert 2600 < best < 3050, best                                                   # ...~70% at best, never sure
+assert all(attempt_catch(100, 100, 3, None, 255.0, legendary=True)[1] for _ in range(300))   # the Master Ball still is
 # ---- a mirror match: "Pikachu" is inside "Pikachu (rival)", and a line about the rival's must never move yours ----
 from pokebot.activity_scene import _switch_side
 _L = {"me": ["Pikachu", "Gengar"], "foe": ["Pikachu (rival)", "Onix"]}
