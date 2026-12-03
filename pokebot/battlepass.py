@@ -158,6 +158,8 @@ def event(user_id, kind, amount=1, types=(), now=None):
     if kind in ("wild_win", "trainer_win", "boss", "raid"):     # a battle won: eggs get closer to hatching
         from pokebot.breeding import battle_tick
         battle_tick(user_id)
+    from pokebot.titles import track
+    track(user_id, kind, amount)                                   # titles count battles, catches, daily rewards
     try:
         return _event(user_id, kind, amount, tuple(types or ()), now)
     except Exception as e:

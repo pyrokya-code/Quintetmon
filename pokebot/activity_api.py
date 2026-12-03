@@ -470,11 +470,12 @@ def _google_only(user_id):
 
 @need_user
 async def me(request, user_id):
-    from pokebot.titles import TITLES, badge as title_badge, grant_beta, owned as titles_owned
+    from pokebot.titles import badge as title_badge, check as check_titles, grant_beta, owned as titles_owned, shown
     try:
         grant_beta(user_id)                                # registered before point zero: Beta Tester
     except Exception:
         pass
+    new_titles = check_titles(user_id)                     # titles whose task is done now
     try:
         from pokebot.missions import prepare
         prepare(user_id)                                   # today's missions get ready in the background
@@ -503,7 +504,8 @@ async def me(request, user_id):
         "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
-        "titles": [{"key": k, **TITLES[k]} for k in titles_owned(user_id)], "title": title_badge(user_id),
+        "titles": [shown(k) for k in titles_owned(user_id)], "title": title_badge(user_id),
+        "new_titles": [shown(k) for k in new_titles],
         "google_linked": _has_google(user_id), "google_only": _google_only(user_id),
         "rename_at": actions.rename_ready_at(user_id) or None,
         "window_hours": window_hours(),
@@ -1345,6 +1347,14 @@ async def set_aura(request, user_id):
 
 
 @need_user
+async def titles_view(request, user_id):
+    """GET /api/titles: every title, owned or locked, with how to unlock it and the progress so far."""
+    from pokebot.titles import CATEGORIES, catalog, check
+    check(user_id)
+    return web.json_response({"titles": catalog(user_id, lang_of(user_id)), "categories": list(CATEGORIES)})
+
+
+@need_user
 async def set_title(request, user_id):
     """POST /api/title {"title"}: shows an owned title next to the trainer's name ("" shows none)."""
     from pokebot.titles import choose
@@ -1884,6 +1894,7 @@ def add_routes(app):
     app.router.add_post("/api/pass/claim", pass_claim)
     app.router.add_post("/api/aura", set_aura)
     app.router.add_post("/api/title", set_title)
+    app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)

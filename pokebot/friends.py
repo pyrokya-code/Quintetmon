@@ -219,4 +219,6 @@ def gift(giver, friend, poke_id):
     mark_caught(friend, row["pokemon_id"], bool(row["shiny"]))
     from pokebot.security import check_gift
     check_gift(giver, friend, row["pokemon_name"])
+    from pokebot.titles import track
+    track(giver, "gift")
     return (row["nickname"] or row["pokemon_name"]), ("party" if slot else "box")

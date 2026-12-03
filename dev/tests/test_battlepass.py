@@ -104,7 +104,7 @@ assert TT.choose(501, None) is None and TT.badge(501) is None
 # developers own every aura and title (to try them now)
 from pokebot.config import DEV_IDS
 dev = next(iter(DEV_IDS))
-assert {"aura:yerba", "aura:papeles", "title:campeon", "title:beta"} <= BP.owned_cosmetics(dev) and set(TT.owned(dev)) == {"beta", "campeon"}
+assert {"aura:yerba", "aura:papeles", "title:campeon", "title:beta"} <= BP.owned_cosmetics(dev) and set(TT.owned(dev)) == set(TT.TITLES)
 # Beta Tester: every trainer registered before point zero (shown at once); nobody after it
 from pokebot import schedule as SCH
 assert TT.grant_beta(now=SCH.RESET_AT - 10) >= 2 and TT.badge(502)["name"] == "Beta Tester"

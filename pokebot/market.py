@@ -124,6 +124,8 @@ def buy(buyer_id, listing_id, quantity, now=None):
                      (listing_id, row["seller_id"], buyer_id, row["item_slug"], quantity, row["price"], tax, now))
     from pokebot.security import check_sale
     check_sale(row["item_slug"], row["price"], row["seller_id"], buyer_id, now)
+    from pokebot.titles import track
+    track(row["seller_id"], "market_sale"), track(buyer_id, "market_buy")
     return {"slug": row["item_slug"], "quantity": quantity, "total": total, "tax": tax, "seller_id": row["seller_id"]}
 
 
@@ -270,6 +272,8 @@ def buy_pokemon(buyer_id, listing_id, now=None):
         conn.execute("INSERT INTO market_sales (listing_id, seller_id, buyer_id, item_slug, quantity, price, tax, sold_at) "
                      "VALUES (?, ?, ?, ?, 1, ?, ?, ?)", (listing_id, row["seller_id"], buyer_id,
                                                           f"pokemon:{row['pokemon_name']}", total, tax, now))
+    from pokebot.titles import track
+    track(row["seller_id"], "market_sale"), track(buyer_id, "market_buy")
     return {"name": row["pokemon_name"], "total": total, "tax": tax, "seller_id": row["seller_id"], "box_id": box_id}
 
 

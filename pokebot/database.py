@@ -191,6 +191,8 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS eggs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, species TEXT NOT NULL,
         dex_id INTEGER NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, hatch_at INTEGER NOT NULL)""",
     # security.py: gifts and odd trades, for the developers (!abuselog)
+    """CREATE TABLE IF NOT EXISTS title_stats (user_id INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+       PRIMARY KEY (user_id, key))""",
     """CREATE TABLE IF NOT EXISTS security_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL,
         user_id INTEGER, other_id INTEGER, detail TEXT)""",
 )

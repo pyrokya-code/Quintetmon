@@ -91,7 +91,7 @@ const TEXT = {
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
-    titleLabel: "Título", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
+    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
@@ -243,7 +243,7 @@ const TEXT = {
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
-    titleLabel: "Title", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
+    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
@@ -599,8 +599,7 @@ async function profilePage() {
           <option value="auto" ${!me.lang_manual ? "selected" : ""}>${t("langAuto")}</option>
           <option value="es" ${me.lang_manual && me.lang === "es" ? "selected" : ""}>Español</option>
           <option value="en" ${me.lang_manual && me.lang === "en" ? "selected" : ""}>English</option></select>`)}
-      ${(me.titles || []).length ? line(`🏷️ ${t("titleLabel")}`, `<select id="set-title">
-          <option value="">${t("titleNone")}</option>${me.titles.map((x) => `<option value="${esc(x.key)}" ${me.title && me.title.key === x.key ? "selected" : ""}>${esc(x.icon)} ${esc(x.name)}</option>`).join("")}</select>`) : ""}
+      ${line(`🏷️ ${t("titleLabel")}`, `<button class="btn small" id="set-title">${me.title ? titleHtml(me.title) : t("titleNone")} ›</button>`)}
       ${me.google_only ? "" : me.google_linked ? line(t("googleLinked"), "")
         : line(`<span title="${t("linkGoogleDesc")}">${t("linkGoogle")}</span>`, `<button class="btn small" id="link-google">${t("linkGoogle")}</button>`)}
       ${state.appToken ? line("", `<button class="btn small" id="app-logout">${t("logout")}</button>`) : ""}
@@ -648,12 +647,10 @@ async function profilePage() {
     keep(TOKEN_KEY, null);
     location.replace(location.pathname);
   };
-  if ($("#set-title")) $("#set-title").onchange = async () => {
-    const key = $("#set-title").value;
-    await api("/api/title", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: key }) });
-    me.title = (me.titles || []).find((x) => x.key === key) || null;
+  if ($("#set-title")) $("#set-title").onclick = () => pickTitle(() => {
     $("#my-title").innerHTML = titleHtml(me.title);
-  };
+    $("#set-title").innerHTML = `${me.title ? titleHtml(me.title) : t("titleNone")} ›`;
+  });
   document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => act("alerts", { kind: box.dataset.alert, on: box.checked })));
   $("#pick-avatar").onclick = async () => {
     if (!state.trainers) state.trainers = (await api("/api/trainers")).trainers;
@@ -2668,10 +2665,39 @@ const AURA_SCATTER = [[37, -0.4, 3.9, 9], [82, -2.7, 3.1, -7], [12, -1.3, 4.6, 5
   [18, -2.4, 4.0, -6], [58, -1.0, 3.2, 7], [96, -3.9, 4.4, -3], [31, -2.9, 3.6, 4], [68, -1.5, 4.1, -9], [9, -4.4, 3.8, -2]];
 
 // a trainer's title: a colored badge next to the name ({name, icon, style} or null)
+// tiers: common (plain), rare (solid color), epic (gradient + soft glow), legendary (glow, a shine sweeping over it,
+// a moving icon); `hue` colors the rare and epic ones
+const titleName = (tl) => (state.lang === "es" && tl.name_es) || tl.name;
 function titleHtml(tl) {
   if (!tl) return "";
-  const legend = tl.tier === "legendary";               // glow, a shine sweeping over it, a moving icon
-  return `<span class="ttl ttl-${esc(tl.style)}${legend ? " ttl-legendary" : ""}"><span class="ti">${esc(tl.icon)}</span> ${esc(tl.name)}</span>`;
+  const tier = tl.tier || "legendary";
+  return `<span class="ttl ttl-${esc(tl.style)} ttl-${esc(tier)}"${tl.hue != null ? ` style="--h:${Number(tl.hue)}"` : ""}><span class="ti">${esc(tl.icon)}</span> ${esc(titleName(tl))}</span>`;
+}
+
+// the title picker: every title by category; owned ones are tapped to wear, locked ones say how to get them
+async function pickTitle(done) {
+  openSheet(`<div class="muted">${t("loading")}</div>`);
+  const data = await api("/api/titles").catch(() => null);
+  if (!data || !data.titles) { closeSheet(); return; }
+  const me = state.me || {}, cur = me.title && me.title.key;
+  const card = (x) => `<button class="tl-card${x.owned ? "" : " locked"}${x.key === cur ? " on" : ""}" ${x.owned ? `data-tl="${esc(x.key)}"` : "disabled"}>
+      <div class="tl-top">${titleHtml(x)}<span class="tl-tier tl-${esc(x.tier)}">${t("tier_" + x.tier)}</span></div>
+      <div class="tl-how">${x.owned ? (x.key === cur ? `✓ ${t("titleWearing")}` : `✓ ${t("titleOwned")}`) : `🔒 ${esc(x.how)}`}</div>
+      ${!x.owned && x.goal > 1 ? `<div class="tl-bar"><i style="width:${Math.round(100 * x.progress / x.goal)}%"></i></div>
+        <div class="tl-n">${Number(x.progress).toLocaleString(state.lang)} / ${Number(x.goal).toLocaleString(state.lang)}</div>` : ""}</button>`;
+  const owned = data.titles.filter((x) => x.owned).length;
+  openSheet(`<h2 style="margin-top:0">🏷️ ${t("titleLabel")} <span class="muted" style="font-size:14px">${owned} / ${data.titles.length}</span></h2>
+    <button class="btn" data-tl="" style="margin-bottom:6px">${t("titleNone")}</button>
+    ${data.categories.map((c) => {
+      const list = data.titles.filter((x) => x.category === c);
+      return list.length ? `<h3 class="tl-cat">${t("tcat_" + c)}</h3><div class="tl-grid">${list.map(card).join("")}</div>` : "";
+    }).join("")}`);
+  $("#sheet-card").querySelectorAll("[data-tl]").forEach((b) => (b.onclick = async () => {
+    const key = b.dataset.tl;
+    await api("/api/title", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: key }) });
+    me.title = key ? data.titles.find((x) => x.key === key) : null;
+    closeSheet(); if (done) done();
+  }));
 }
 function auraHtml(aura) {
   if (!AURAS.includes(aura)) return "";
@@ -3738,6 +3764,11 @@ setInterval(resetBanner, 1000);
 function renderTop() {
   const me = state.me, el = $("#topbar");
   if (!el || !me || !me.registered) return;
+  const fresh = (me.new_titles || []).filter((x) => !(state.toldTitles = state.toldTitles || new Set()).has(x.key));
+  if (fresh.length) {                                    // a task done: tell them once
+    fresh.forEach((x) => state.toldTitles.add(x.key));
+    toast(fresh.map((x) => `🏷️ ${t("titleNew")}: ${x.icon} ${titleName(x)}`));
+  }
   el.innerHTML = `<button class="tb-av" id="tb-av" title="${t("nav_home")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : "<span>👤</span>"}</button>
     <div class="tb-who"><b>${esc(me.name)}</b><span>${me.rank ? `Elo ${me.rank.rating} · ` : ""}${(me.counts && me.counts.species) || 0} ${t("speciesShort")}</span></div>
     <div class="tb-coins" title="${t("coinsWord")}"><i></i>${Number(me.coins || 0).toLocaleString(state.lang)}</div>`;

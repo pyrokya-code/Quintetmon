@@ -73,6 +73,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
 - Systems:
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
+  - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /
+    collection / economy / social / breeding / special. Rules unlock by themselves (`check` on /api/me): counters in
+    `title_stats` (`track`, from `battlepass.event` and a few hooks) or the trainer's data (badges, dex, coins...).
+    The Profile's picker (`pickTitle`) shows locked ones with how to get them and the progress.
   - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost. Coins
     replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. Everything is rolled at breed

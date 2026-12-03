@@ -274,6 +274,12 @@ async def hatch(user_id, egg_id, now=None):
             raise BreedError("That egg isn't yours.")                # (opened twice at once)
         new_id, slot, box_slot = add_pokemon(conn, user_id, poke)
     dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
+    from pokebot.titles import track
+    track(user_id, "hatch")
+    if len(data["ivs"]) == 6 and all(v == 31 for v in data["ivs"].values()):
+        track(user_id, "hatch_6iv")
+    if data["shiny"]:
+        track(user_id, "hatch_shiny")
     return {"id": new_id, "name": poke["name"], "dex": poke["id"], "shiny": bool(poke["shiny"]), "slot": slot,
             "box_slot": box_slot, "ivs": data["ivs"], "nature": data["nature"], "gender": data["gender"],
             "ability": data["ability"], "hidden": data["hidden"]}
