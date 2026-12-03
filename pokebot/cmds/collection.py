@@ -118,7 +118,7 @@ async def box(ctx, *, args: str = None):
         await ctx.send(f"I don't know the egg group **{flt.bad_egg}**. Groups: "
                        f"{', '.join(f'`{g}`' for g in EGG_GROUPS)}, e.g. `!box egg:field`.")
         return
-    if flt.egg:
+    if flt.needs_eggs:
         rows = await attach_egg_groups(rows)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]

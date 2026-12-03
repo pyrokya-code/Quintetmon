@@ -130,4 +130,20 @@ assert _f("6iv") == ["gengar"] and _f("5iv") == ["gastly", "gengar"] and _f("iv>
 assert _f("atk:0") == ["gastly"] and _f("spe<=10") == ["pikachu"] and _f("lv>=30") == ["gastly", "gengar"] and _f("nv<20") == ["pikachu"]
 assert _f("ha 6iv lv>=50 gengar") == ["gengar"] and _pb("atk:0").active
 print("box filters ok")
+# "!word": the opposite of any filter word
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET as _LEG
+_leg = next(iter(_LEG))
+_R = [{"pokemon_id": 25, "pokemon_name": "pikachu", "shiny": 1, "is_hidden_ability": 0, "gender": "F", "favorite": 1,
+       "held_item": "leftovers", "nature": "Jolly", "ivs": json.dumps({"attack": 0, "speed": 31}), "level": 5},
+      {"pokemon_id": _leg, "pokemon_name": "legend", "shiny": 0, "is_hidden_ability": 1, "gender": "M", "favorite": 0,
+       "held_item": None, "nature": "Timid", "ivs": json.dumps({"attack": 31, "speed": 12}), "level": 70}]
+_M = lambda q: [r["pokemon_name"] for r in _R if matches(r, parse_box_args(q))]
+assert _M("!legendary") == ["pikachu"] and _M("!legendario") == ["pikachu"] and _M("!shiny") == ["legend"]
+assert _M("!ha") == ["pikachu"] and _M("!fav") == ["legend"] and _M("!item") == ["legend"] and _M("!female") == ["legend"]
+assert _M("!nature:jolly") == ["legend"] and _M("!pikachu") == ["legend"] and _M("!atk:0") == ["legend"]
+assert _M("shiny !legendary") == ["pikachu"] and _M("!shiny !legendary") == [] and _M("!5") == ["pikachu", "legend"]
+f = parse_box_args("!egg:field !legendary sort:level")
+assert f.needs_eggs and len(f.nots) == 2 and f.sort == "level" and "not legendary" in f.describe()
+assert parse_box_args("!egg:wat").bad_egg == "wat"
+print("not filters ok")
 print("BOX TESTS PASSED")

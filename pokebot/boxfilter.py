@@ -18,6 +18,8 @@
     !box iv>=150              IV total compared (>=, <=, >, <, =)
     !box atk:0  spe>=30       one stat's IV (hp atk def spa spd spe)
     !box lv>=50               level compared (lv, nivel)
+    !box !legendary  !shiny   a leading ! excludes whatever the word means (`!egg:field`, `!nature:jolly`, `!ha`,
+                              `!female`, `!6iv`, `!pikachu`...); `-name` excludes a name too
     !box sort:level           sorted (see SORTS): level, dex, name, nature, ability, iv, ev, shiny, item, recent
     !box sort:level:asc       ... in the other direction (asc / desc); Spanish: `orden:nivel`, `orden:nivel:asc`
 
@@ -161,12 +163,17 @@ class BoxFilter:
     sort: str = None                                  # key of SORTS, or None for the Box Slot order
     descending: bool = None                           # None = that sort's natural direction
     bad_sort: str = None                              # the text of an unknown sort, to tell the player
+    nots: list = field(default_factory=list)          # "!word": BoxFilters a row must NOT match
+
+    @property
+    def needs_eggs(self):
+        return bool(self.egg or any(n.egg for n in self.nots))
 
     @property
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
                     or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.gender
-                    or self.perfect or self.checks or self.favorite)
+                    or self.perfect or self.checks or self.favorite or self.nots)
 
     def describe(self):
         parts = []
@@ -196,6 +203,8 @@ class BoxFilter:
             parts.append(f"{self.perfect}+ perfect IVs")
         for what, op, n in self.checks:
             parts.append(f"{what}{'=' if op == ':' else op}{n}")
+        for n in self.nots:
+            parts.append("not " + n.describe())
         return " | ".join(parts)
 
     @property
@@ -227,6 +236,14 @@ def parse_box_args(text):
         words, negate = [], False
         for tok in group.split():
             low = tok.lower()
+            if low.startswith("!") and len(low) > 1:                 # !legendary, !egg:field...: the opposite
+                sub = parse_box_args(tok[1:])
+                sub.page, sub.sort = 1, None
+                if sub.bad_egg:
+                    flt.bad_egg = sub.bad_egg
+                if sub.active:
+                    flt.nots.append(sub)
+                continue
             if low.startswith(ITEM_PREFIXES):
                 wanted = normalize_name(low.split(":", 1)[1])
                 if wanted:
@@ -333,6 +350,8 @@ def matches(row, flt):
             if not OPS[op](value, n):
                 return False
     if any(term in name for term in flt.exclude):
+        return False
+    if any(matches(row, n) for n in flt.nots):
         return False
     if flt.include or flt.numbers:
         by_name = any(term in name for term in flt.include)

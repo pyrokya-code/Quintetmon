@@ -543,7 +543,7 @@ async def box(request, user_id):
                             "is_hidden_ability, gender, ivs, evs, held_item, favorite FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
     total = len(rows)
-    if flt.egg:
+    if flt.needs_eggs:
         rows = await attach_egg_groups(rows)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
@@ -686,11 +686,13 @@ async def _filter_mon_listings(listings, text):
     """The box's filters on the market's Pokemon (`!box` syntax: names, shiny, egg:field, 6iv, nature:, sort:iv...),
     except favorites and held items, which listed Pokemon don't have. Newest first unless a sort is asked for."""
     flt = parse_box_args(text)
-    flt.favorite, flt.held, flt.item = False, None, None
+    for f in (flt, *flt.nots):
+        f.favorite, f.held, f.item = False, None, None
+    flt.nots = [n for n in flt.nots if n.active]
     if not (flt.active or flt.sort):
         return listings
     rows = [{**l["data"], "box_slot": 0, "_listing": l} for l in listings]
-    if flt.egg:
+    if flt.needs_eggs:
         rows = await attach_egg_groups(rows)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
