@@ -166,22 +166,43 @@ def avatar_of(user_id):
     return trainer_sprite(user_setting(user_id, "avatar"))
 
 
+TRAINER_CACHE = {}                     # name -> png bytes, or b"" when Showdown says it doesn't exist (~1500 small files)
+TRAINER_GATE = asyncio.Semaphore(6)    # the picker asks for 60 at once: a few at a time to Showdown, the rest wait
+TRAINER_INFLIGHT = {}
+
+
+async def _fetch_trainer(name):
+    """The sprite's bytes; b"" when Showdown has no such file; None when it couldn't be reached (busy, timed out): that
+    is never remembered, so the next request tries again (it used to stay broken until a restart)."""
+    async with TRAINER_GATE:
+        try:
+            session = await get_session()
+            async with session.get(f"{SHOWDOWN_TRAINERS}{name}.png") as r:
+                if r.status == 404:
+                    return b""
+                if r.status != 200:
+                    return None
+                data = await r.read()
+        except Exception:
+            return None
+    return data if len(data) <= SPRITE_MAX_BYTES else b""
+
+
 async def trainer_png(request):
     """GET /api/trainer/{name}.png: a Showdown trainer sprite, through the bot (cached)."""
     name = request.match_info["name"]
     if not TRAINER_NAME.match(name):
         return web.Response(status=404)
-    key = "trainer:" + name
-    data = SPRITE_CACHE.get(key)
+    data = TRAINER_CACHE.get(name)
     if data is None:
-        session = await get_session()
-        try:
-            async with session.get(f"{SHOWDOWN_TRAINERS}{name}.png") as r:
-                data = await r.read() if r.status == 200 else b""
-        except Exception:
-            data = b""
-        data = data if len(data) <= SPRITE_MAX_BYTES else b""
-        SPRITE_CACHE[key] = data
+        task = TRAINER_INFLIGHT.get(name)
+        if task is None:
+            task = TRAINER_INFLIGHT[name] = asyncio.ensure_future(_fetch_trainer(name))
+            task.add_done_callback(lambda _t: TRAINER_INFLIGHT.pop(name, None))
+        data = await asyncio.shield(task)
+        if data is None:
+            return web.Response(status=503, headers={"Cache-Control": "no-store", "Retry-After": "2"})
+        TRAINER_CACHE[name] = data
     if not data:
         return web.Response(status=404)
     return web.Response(body=data, content_type="image/png",
