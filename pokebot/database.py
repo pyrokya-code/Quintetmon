@@ -187,6 +187,9 @@ OTHER_SCHEMAS = (
         sender INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT, quick TEXT)""",
     "CREATE INDEX IF NOT EXISTS chat_messages_pair ON chat_messages (a, b, id)",
     "CREATE TABLE IF NOT EXISTS chat_reads (user_id INTEGER NOT NULL, peer_id INTEGER NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (user_id, peer_id))",
+    # breeding.py: eggs waiting in a trainer's incubators (everything about the baby is already rolled, in data)
+    """CREATE TABLE IF NOT EXISTS eggs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, species TEXT NOT NULL,
+        dex_id INTEGER NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, hatch_at INTEGER NOT NULL)""",
     # security.py: gifts and odd trades, for the developers (!abuselog)
     """CREATE TABLE IF NOT EXISTS security_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL,
         user_id INTEGER, other_id INTEGER, detail TEXT)""",

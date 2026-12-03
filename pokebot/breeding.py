@@ -1,0 +1,279 @@
+"""Breeding, PokeMMO style: two Pokemon go in, both are lost, one egg comes out. Coins buy what items do in the games.
+
+  * Parents: a shared egg group and opposite genders, or one Ditto (genderless species only with Ditto). Never two
+    Dittos, legendaries / mythicals, the "no-eggs" group (babies too), custom or fused Pokemon, favorites.
+  * The baby is the first stage of the mother's line (the non-Ditto parent's), level 1.
+  * IVs (PokeMMO's rule): DIRECT stats come unchanged from one parent or the other, the rest are the parents' average
+    (rounded down). Locks (LOCK_COST each; one per parent, on different stats) pick which stat a parent passes, and
+    count toward DIRECT. The Destiny Knot (KNOT_COST) makes it KNOT_DIRECT, with at most one lock. So two parents
+    with the same IV in a stat always pass it.
+  * Nature: random, or a parent's (NATURE_COST). Gender: random by species, or chosen (GENDER_COST) when the species
+    has both. Hidden ability: HIDDEN_CHANCE when the mother has hers. Shiny: SHINY_ODDS like the wild; parents
+    don't change it.
+  * Every coin spent is gone (the economy's sink): nothing goes to the lottery or to other players.
+  * The egg waits in an incubator (INCUBATORS per trainer) for a time set by the species (hatch_hours), shortened by
+    BATTLE_MINUTES per battle won (battle_tick, called from battlepass.event), then it is opened (hatch) into the party
+    or the box.
+Everything about the baby is rolled when the parents go in (stored with the egg), so it can't be re-rolled.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+
+from pokebot.config import LOGGER, SHINY_ODDS
+from pokebot.database import db
+from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_KEYS
+
+BASE_COST = 1_000
+LOCK_COST = 2_000
+NATURE_COST = 3_000
+GENDER_COST = 2_000
+KNOT_COST = 40_000
+DIRECT, KNOT_DIRECT = 3, 5
+HIDDEN_CHANCE = 0.6
+INCUBATORS = 2
+BATTLE_MINUTES = 5
+MIN_HOURS, MAX_HOURS = 2, 8
+DITTO = 132
+NO_EGGS = "no-eggs"
+
+
+
+class BreedError(Exception):
+    """A refused breeding; the message is shown to the player (translated)."""
+
+
+# ---- pure rules (unit tested) ---------------------------------------------------------------------------------------
+def cost(locks=0, nature=False, gender=False, knot=False):
+    return BASE_COST + LOCK_COST * locks + NATURE_COST * bool(nature) + GENDER_COST * bool(gender) + KNOT_COST * bool(knot)
+
+
+def child_ivs(ivs_a, ivs_b, locks=None, knot=False, rng=random):
+    """The baby's IVs. ivs_a / ivs_b: {stat: value}; locks: {stat: "a" | "b"}."""
+    locks = dict(locks or {})
+    out = {s: (ivs_a if p == "a" else ivs_b).get(s, 0) for s, p in locks.items()}
+    free = [s for s in STAT_KEYS if s not in locks]
+    for s in rng.sample(free, max(0, (KNOT_DIRECT if knot else DIRECT) - len(locks))):
+        out[s] = rng.choice((ivs_a, ivs_b)).get(s, 0)
+    for s in STAT_KEYS:
+        out.setdefault(s, (ivs_a.get(s, 0) + ivs_b.get(s, 0)) // 2)
+    return out
+
+
+def iv_odds(ivs_a, ivs_b, locks=None, knot=False):
+    """What each stat can come out as: {stat: [(iv, chance), ...]} (the preview)."""
+    locks = dict(locks or {})
+    free = 6 - len(locks)
+    direct = ((KNOT_DIRECT if knot else DIRECT) - len(locks)) / free if free else 0
+    out = {}
+    for s in STAT_KEYS:
+        if s in locks:
+            out[s] = [((ivs_a if locks[s] == "a" else ivs_b).get(s, 0), 1.0)]
+            continue
+        a, b = ivs_a.get(s, 0), ivs_b.get(s, 0)
+        odds = {}
+        for iv, p in ((min(a, b), direct / 2), ((a + b) // 2, 1 - direct), (max(a, b), direct / 2)):
+            odds[iv] = odds.get(iv, 0) + p
+        out[s] = sorted(odds.items())
+    return out
+
+
+def hatch_hours(hatch_counter):
+    return max(MIN_HOURS, min(MAX_HOURS, round((hatch_counter or 20) / 10)))
+
+
+def roll_gender(gender_rate, rng=random):
+    if gender_rate == -1:
+        return GENDER_NONE
+    return GENDER_FEMALE if rng.randint(1, 8) <= gender_rate else GENDER_MALE
+
+
+def gender_choosable(gender_rate):
+    return 0 < (gender_rate if gender_rate is not None else -1) < 8
+
+
+def compatible(a, b):
+    """None when the two can breed, else the reason. a / b: {"dex", "gender", "groups"}."""
+    if a["dex"] == DITTO and b["dex"] == DITTO:
+        return "Two Ditto can't breed."
+    for m in (a, b):
+        if NO_EGGS in m["groups"]:
+            return "That Pokemon can't breed."
+    if DITTO in (a["dex"], b["dex"]):
+        return None
+    if GENDER_NONE in (a["gender"], b["gender"]):
+        return "A genderless Pokemon can only breed with Ditto."
+    if a["gender"] == b["gender"]:
+        return "The parents need opposite genders."
+    if not set(a["groups"]) & set(b["groups"]):
+        return "They don't share an egg group."
+    return None
+
+
+def mother_of(a, b):
+    """The parent whose species the baby takes: the non-Ditto one, else the female."""
+    if a["dex"] == DITTO:
+        return "b"
+    if b["dex"] == DITTO:
+        return "a"
+    return "a" if a["gender"] == GENDER_FEMALE else "b"
+
+
+# ---- species data ---------------------------------------------------------------------------------------------------
+async def egg_facts(row):
+    """Breeding facts of a stored Pokemon (a pokedex row): None when it can never breed."""
+    from pokebot.api import get_egg_info, get_pokemon_base
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+    from pokebot.market import _is_custom
+    if _is_custom(row) or row["fused_with"]:
+        return None
+    base = await get_pokemon_base(row["pokemon_id"])
+    info = await get_egg_info(base["species"]) if base else None
+    if not info:
+        return None
+    groups = list(info["egg_groups"]) or [NO_EGGS]
+    if info["legendary"] or row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET:
+        groups = [NO_EGGS]
+    return {"dex": row["pokemon_id"], "gender": row["gender"] or GENDER_NONE, "groups": groups, "species": base["species"],
+            "chain": info["chain"]}
+
+
+async def baby_species(species, chain_url):
+    """The first stage of a line (Pichu for Raichu)."""
+    from pokebot.api import get_evolution_chain
+    chain = await get_evolution_chain(chain_url) if chain_url else None
+    return (chain or {}).get("species", {}).get("name") or species
+
+
+# ---- the database ---------------------------------------------------------------------------------------------------
+def eggs_of(user_id, now=None):
+    now = int(time.time() if now is None else now)
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM eggs WHERE user_id = ? ORDER BY id", (user_id,)).fetchall()
+    out = []
+    for r in rows:
+        data = json.loads(r["data"])
+        out.append({"id": r["id"], "species": r["species"], "dex": r["dex_id"], "created_at": r["created_at"],
+                    "hatch_at": r["hatch_at"], "ready": r["hatch_at"] <= now, "total": data.get("hours", MIN_HOURS) * 3600})
+    return out
+
+
+def battle_tick(user_id, now=None):
+    """A battle won: every egg in an incubator gets BATTLE_MINUTES closer. Never raises."""
+    try:
+        with db() as conn:
+            conn.execute("UPDATE eggs SET hatch_at = hatch_at - ? WHERE user_id = ?", (BATTLE_MINUTES * 60, user_id))
+    except Exception as e:
+        LOGGER.warning("breeding battle tick for %s: %s", user_id, e)
+
+
+async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=False, rng=random, now=None):
+    """Puts two of the trainer's Pokemon in: they are gone, the coins are spent, an egg waits. Returns the egg's id.
+    locks: {"a": stat or None, "b": stat or None}; nature: "a" / "b" / None; gender: "M" / "F" / None."""
+    from pokebot.checks import ACTIVE_BATTLES, TRADES
+    from pokebot.api import get_egg_info, get_pokemon_base
+    from pokebot.ownership import close_party_gaps
+    from pokebot.items import add_item
+    now = int(time.time() if now is None else now)
+    if user_id in ACTIVE_BATTLES or user_id in TRADES:
+        raise BreedError("Finish your current battle or trade first!")
+    if id_a == id_b:
+        raise BreedError("Pick two different Pokemon.")
+    locks = {k: v for k, v in (locks or {}).items() if v}
+    if any(k not in ("a", "b") or v not in STAT_KEYS for k, v in locks.items()):
+        raise BreedError("That doesn't look right. Check the values and try again.")
+    if len(locks) == 2 and locks["a"] == locks["b"]:
+        raise BreedError("Each parent has to pass a different stat.")
+    if knot and len(locks) > 1:
+        raise BreedError("With the Destiny Knot only one stat can be locked.")
+    if nature not in (None, "a", "b") or gender not in (None, GENDER_MALE, GENDER_FEMALE):
+        raise BreedError("That doesn't look right. Check the values and try again.")
+    with db() as conn:
+        rows = {k: conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (user_id, i)).fetchone()
+                for k, i in (("a", id_a), ("b", id_b))}
+    if not rows["a"] or not rows["b"]:
+        raise BreedError("That Pokemon isn't yours.")
+    if rows["a"]["favorite"] or rows["b"]["favorite"]:
+        raise BreedError("Favorites can't be used for breeding (unmark the ♥ first).")
+    facts = {k: await egg_facts(r) for k, r in rows.items()}
+    if not facts["a"] or not facts["b"]:
+        raise BreedError("That Pokemon can't breed.")
+    why = compatible(facts["a"], facts["b"])
+    if why:
+        raise BreedError(why)
+    mom = mother_of(facts["a"], facts["b"])
+    species = await baby_species(facts[mom]["species"], facts[mom]["chain"])
+    base = await get_pokemon_base(species)
+    info = await get_egg_info(species)
+    if not base or not info:
+        raise BreedError("That Pokemon can't breed.")
+    if gender and not gender_choosable(info["gender_rate"]):
+        raise BreedError("This species' gender can't be chosen.")
+    price = cost(len(locks), nature, gender, knot)
+    ivs = {k: json.loads(rows[k]["ivs"] or "{}") for k in ("a", "b")}
+    by_stat = {stat: who for who, stat in locks.items()}
+    baby_ivs = child_ivs(ivs["a"], ivs["b"], by_stat, knot, rng)
+    hidden = bool(rows[mom]["is_hidden_ability"]) and bool(base.get("hidden_abilities")) and rng.random() < HIDDEN_CHANCE
+    from pokebot.gamedata import EVENT_ABILITIES
+    from pokebot.api import normalize_name
+    std = [a for a in base.get("std_abilities") or [] if normalize_name(a) not in EVENT_ABILITIES] or base.get("std_abilities") or ["Overgrow"]
+    data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(list(NATURES)),
+            "gender": gender or roll_gender(info["gender_rate"], rng),
+            "ability": base["hidden_abilities"][0] if hidden else rng.choice(std), "hidden": hidden,
+            "shiny": rng.randint(1, SHINY_ODDS) == 1, "hours": hatch_hours(info["hatch_counter"]),
+            "parents": [rows["a"]["pokemon_name"], rows["b"]["pokemon_name"]], "paid": price}
+    with db() as conn:
+        if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:
+            raise BreedError("Both incubators are busy: hatch an egg first.")
+        party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
+        if party - sum(r["slot"] is not None for r in rows.values()) < 1:
+            raise BreedError("Keep at least one Pokemon in your party.")
+        paid = conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ? AND coins >= ?", (price, user_id, price)).rowcount
+        if not paid:
+            raise BreedError("You don't have enough coins.")
+        for r in rows.values():                                       # the parents are gone; their items stay
+            if r["held_item"]:
+                add_item(conn, user_id, r["held_item"], 1)
+            gone = conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (user_id, r["id"])).rowcount
+            if not gone:
+                raise BreedError("That Pokemon isn't yours.")       # (the transaction rolls back: coins too)
+        if any(r["slot"] is not None for r in rows.values()):
+            close_party_gaps(conn, user_id)
+        cur = conn.execute("INSERT INTO eggs (user_id, species, dex_id, data, created_at, hatch_at) VALUES (?, ?, ?, ?, ?, ?)",
+                           (user_id, species, base["id"], json.dumps(data), now, now + data["hours"] * 3600))
+        egg_id = cur.lastrowid
+    from pokebot import security
+    security.log("breed", user_id, detail=f"{data['parents'][0]} + {data['parents'][1]} -> {species} egg "
+                                          f"({sum(v == 31 for v in baby_ivs.values())}x31, {price} coins)")
+    return egg_id
+
+
+async def hatch(user_id, egg_id, now=None):
+    """Opens a ready egg: the baby goes to the party (or the box). Returns its pokedex row id and name."""
+    from pokebot.builder import build_pokemon
+    from pokebot.ownership import add_pokemon
+    from pokebot import dex_registry
+    now = int(time.time() if now is None else now)
+    with db() as conn:
+        row = conn.execute("SELECT * FROM eggs WHERE user_id = ? AND id = ?", (user_id, egg_id)).fetchone()
+    if not row:
+        raise BreedError("That egg isn't yours.")
+    if row["hatch_at"] > now:
+        raise BreedError("That egg isn't ready yet.")
+    data = json.loads(row["data"])
+    poke = await build_pokemon(row["species"], level=1, ivs=data["ivs"], nature=data["nature"], shiny=data["shiny"],
+                               ability=data["ability"], is_hidden_ability=data["hidden"], gender=data["gender"])
+    if not poke:
+        raise BreedError("Something went wrong. Please try again.")
+    poke["caught_ball"] = None
+    with db() as conn:
+        if not conn.execute("DELETE FROM eggs WHERE user_id = ? AND id = ?", (user_id, egg_id)).rowcount:
+            raise BreedError("That egg isn't yours.")                # (opened twice at once)
+        new_id, slot, box_slot = add_pokemon(conn, user_id, poke)
+    dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
+    return {"id": new_id, "name": poke["name"], "dex": poke["id"], "shiny": bool(poke["shiny"]), "slot": slot,
+            "box_slot": box_slot, "ivs": data["ivs"], "nature": data["nature"], "gender": data["gender"],
+            "ability": data["ability"], "hidden": data["hidden"]}
