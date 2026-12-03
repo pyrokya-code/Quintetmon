@@ -1232,10 +1232,13 @@ async def breed_view(request, user_id):
     known = dict(zip(firsts, await asyncio.gather(*(one(r) for r in firsts.values()))))
     mons = [m for m in (_breed_candidate(r, None if r["fused_with"] else known.get((r["pokemon_id"], r["pokemon_name"], r["form"] or "")), lang) for r in rows) if m]
     now = int(_time.time())
+    with db() as conn:                                     # what a battle won takes off now (Flame Body: twice)
+        warm = BR.warm_party(conn, user_id)
+        minutes, ranked_minutes = BR.battle_minutes(conn, user_id), BR.battle_minutes(conn, user_id, ranked=True)
     eggs = [{**e, "name": tr(species_label(e["species"]), lang), "left": max(0, e["hatch_at"] - now),
              "sprite": dex_sprite(e["dex"])} for e in BR.eggs_of(user_id, now)]
     return web.json_response({"mons": mons, "eggs": eggs, "coins": coins, "incubators": BR.INCUBATORS,
-                              "battle_minutes": BR.BATTLE_MINUTES,
+                              "battle_minutes": minutes, "ranked_minutes": ranked_minutes, "warm": warm,
                               "costs": {"base": BR.BASE_COST, "lock": BR.LOCK_COST, "nature": BR.NATURE_COST,
                                         "gender": BR.GENDER_COST, "knot": BR.KNOT_COST},
                               "direct": BR.DIRECT, "knot_direct": BR.KNOT_DIRECT, "hidden_chance": BR.HIDDEN_CHANCE})

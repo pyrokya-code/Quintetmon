@@ -131,9 +131,11 @@ def record_result(user_a, user_b, winner_id):
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      (season, user_a, user_b, winner_id, a["rating"], b["rating"],
                       out[user_a][1] - a["rating"], out[user_b][1] - b["rating"], now))
-    if winner_id is not None:
+    if winner_id is not None and winner_id > 0:                    # (a ranked bot's win counts for nothing here)
         from pokebot.titles import track
+        from pokebot.breeding import battle_tick
         track(winner_id, "ranked_win")
+        battle_tick(winner_id, ranked=True)                       # eggs: a ranked win counts triple
     return out
 
 

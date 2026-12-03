@@ -139,6 +139,24 @@ assert len(eggs) == 1 and not eggs[0]["ready"]
 from pokebot import battlepass
 battlepass.event(UID, "wild_win")
 assert B.eggs_of(UID, now=1000)[0]["hatch_at"] == 1000 + 4 * 3600 - 300
+# a ranked win: 15 minutes; Flame Body (or Magma Armor) in the party doubles both
+from pokebot import ranked
+ranked.ensure_season()
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO ranked (user_id) VALUES (?)", (UID,)); c.execute("INSERT OR IGNORE INTO ranked (user_id) VALUES (9)")
+ranked.record_result(UID, 9, UID)
+assert B.eggs_of(UID, now=1000)[0]["hatch_at"] == 1000 + 4 * 3600 - 300 - 900
+with db() as c:
+    assert not B.warm_party(c, UID)
+    c.execute("UPDATE pokedex SET ability = 'Flame Body' WHERE user_id = ? AND slot IS NOT NULL", (UID,))
+    assert B.warm_party(c, UID) and B.battle_minutes(c, UID) == 10 and B.battle_minutes(c, UID, ranked=True) == 30
+battlepass.event(UID, "trainer_win")
+ranked.record_result(UID, 9, UID)
+assert B.eggs_of(UID, now=1000)[0]["hatch_at"] == 1000 + 4 * 3600 - 300 - 900 - 600 - 1800
+with db() as c:
+    c.execute("UPDATE pokedex SET ability = 'Adaptability' WHERE user_id = ? AND slot IS NOT NULL", (UID,))
+    c.execute("UPDATE eggs SET hatch_at = ? WHERE user_id = ?", (1000 + 4 * 3600, UID))
+B.battle_tick(12345)                                                   # no eggs: nothing to do, no error
 
 # not ready yet; then hatched into the party
 try:
