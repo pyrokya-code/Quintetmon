@@ -166,7 +166,8 @@ def _mon(p, own, lang, pvp):
     return {
         "name": plain_text(p.get("name") or p.get("label") or "?"), "level": p.get("level"),
         "gender": p.get("gender"), "shiny": bool(p.get("shiny")),
-        "types": list(p.get("types") or []), "pct": round(pct * 100, 1),
+        # a Terastallized one shows only its "Tera <type>" tag (its original types no longer count)
+        "types": [] if p.get("terastallized") else list(p.get("types") or []), "pct": round(pct * 100, 1),
         "hp": p["current_hp"] if own else None, "max_hp": p["max_hp"] if own else None,
         "status": p.get("status"), "tags": tags, "ability": ability,
         "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
