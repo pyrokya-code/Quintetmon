@@ -198,4 +198,18 @@ with db() as c:
     c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (555, 'Gary', 0)")
 _aio.new_event_loop().run_until_complete(AA._tell_seller({"slug": "leftovers", "quantity": 2, "total": 1000, "tax": 50, "seller_id": 1}, 555))
 assert sent[-1] == (1, "Market sale", "Gary bought 2x Leftovers from you for 950 coins (after the 50 coin tax)."), sent
+
+# the box's filters on the market's Pokemon (Activity: /api/market?mq=...), favorites and items left out
+def lst(i, name, dex, ivs, level, shiny=0, nature="Jolly", gender="M"):
+    return {"id": i, "data": {"pokemon_id": dex, "pokemon_name": name, "level": level, "shiny": shiny, "nature": nature,
+                              "gender": gender, "ability": "static", "is_hidden_ability": 0,
+                              "ivs": json.dumps(dict(zip(["hp", "attack", "defense", "special-attack", "special-defense", "speed"], ivs)))}}
+L3 = [lst(1, "pikachu", 25, [31] * 6, 10), lst(2, "eevee", 133, [0] * 6, 50, shiny=1, gender="F"),
+      lst(3, "pikachu", 25, [20] * 6, 30, nature="Timid")]
+F = lambda q: [l["id"] for l in _aio.new_event_loop().run_until_complete(AA._filter_mon_listings(L3, q))]
+assert F("") == [1, 2, 3] and F("pikachu") == [1, 3] and F("shiny") == [2] and F("6iv") == [1]
+assert F("nature:timid") == [3] and F("hembra") == [2] and F("sort:iv") == [1, 3, 2] and F("sort:level:asc") == [1, 3, 2]
+assert F("fav") == [1, 2, 3] and F("item") == [1, 2, 3]                  # not market filters: ignored
+assert F("pikachu sort:recent:asc") == [3, 1] and F("lv>=30 sort:level") == [2, 3]
+print("market filters ok")
 print("MARKET TESTS PASSED")

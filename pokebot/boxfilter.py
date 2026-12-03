@@ -39,6 +39,8 @@ ASC_WORDS, DESC_WORDS = {"asc", "up", "ascendente", "menor"}, {"desc", "down", "
 
 
 def _json_total(text):
+    if isinstance(text, dict):
+        return sum(text.values())
     try:
         return sum((json.loads(text or "{}") or {}).values())
     except (TypeError, ValueError, AttributeError):
@@ -128,8 +130,11 @@ OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a
 
 
 def _ivs(row):
+    value = row.get("ivs")
+    if isinstance(value, dict):                       # (market listings keep the row as JSON: already a dict there)
+        return value
     try:
-        return json.loads(row.get("ivs") or "{}") or {}
+        return json.loads(value or "{}") or {}
     except (TypeError, ValueError, AttributeError):
         return {}
 
