@@ -20,7 +20,7 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 
 const TEXT = {
   es: {
-    breed: "Crianza", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
+    breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
     brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min", brOpen: "Abrir",
     brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brKnotOneLock: "con el Lazo, solo 1 asegurado", brTapLock: "tocá uno para asegurarlo",
     brFrom: "de", brSure: "seguro", brBabyIvs: "IVs del bebé", brOutcomes: "resultados posibles y probabilidad",
@@ -172,7 +172,7 @@ const TEXT = {
     qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
   en: {
-    breed: "Breeding", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
+    breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
     brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off", brOpen: "Open",
     brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brKnotOneLock: "with the Knot, only 1 lock", brTapLock: "tap one to lock it",
     brFrom: "from", brSure: "sure", brBabyIvs: "Baby's IVs", brOutcomes: "possible outcomes and odds",
@@ -3496,7 +3496,14 @@ function brCost() {
 
 async function showBreed() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  BR.data = await api("/api/breed");
+  const d = await api("/api/breed").catch(() => null);
+  if (state.tab !== "breed") return;
+  if (!d || !Array.isArray(d.mons)) {        // never stuck on "loading": say so and offer to try again
+    $("#view").innerHTML = `<div class="card"><p>${t("brFailed")}</p><button class="btn primary" id="br-retry">${t("brRetry")}</button></div>`;
+    $("#br-retry").onclick = showBreed;
+    return;
+  }
+  BR.data = d;
   for (const k of ["a", "b"]) if (BR[k] && !brMon(BR[k])) BR[k] = null;      // gone (bred, sold...) since
   brDraw();
 }

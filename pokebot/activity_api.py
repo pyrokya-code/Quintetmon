@@ -1130,22 +1130,35 @@ async def teams_act(request, user_id):
 
 
 # ---------------------------------------------------------------------------------------------- breeding
-async def _breed_candidate(row, lang):
-    """One of the trainer's Pokemon as the breeding page shows it, or None when it can never breed."""
-    import json as _json
+async def _breed_species(row, lang):
+    """What breeding needs to know about a species (its egg groups, its baby): None when it can never breed. Never
+    raises: one species PokeAPI can't answer for leaves that Pokemon out instead of breaking the whole page."""
     from pokebot import breeding as BR
     from pokebot.api import get_egg_info, get_pokemon_base
-    facts = await BR.egg_facts(row)
-    if not facts or BR.NO_EGGS in facts["groups"]:
+    try:
+        facts = await BR.egg_facts(row)
+        if not facts or BR.NO_EGGS in facts["groups"]:
+            return None
+        baby = None
+        if facts["dex"] != BR.DITTO:
+            name = await BR.baby_species(facts["species"], facts["chain"])
+            base, info = await get_pokemon_base(name), await get_egg_info(name)
+            if base and info:
+                baby = {"species": name, "dex": base["id"], "name": tr(species_label(name), lang), "stats": base["stats"],
+                        "gender_rate": info["gender_rate"], "hidden": bool(base.get("hidden_abilities")),
+                        "hours": BR.hatch_hours(info["hatch_counter"])}
+        return {"facts": facts, "baby": baby}
+    except Exception as e:
+        LOGGER.warning("Breeding: no data for %s (%s): %s", row["pokemon_name"], row["pokemon_id"], e)
         return None
-    baby = None
-    if facts["dex"] != BR.DITTO:
-        name = await BR.baby_species(facts["species"], facts["chain"])
-        base, info = await get_pokemon_base(name), await get_egg_info(name)
-        if base and info:
-            baby = {"species": name, "dex": base["id"], "name": tr(species_label(name), lang), "stats": base["stats"],
-                    "gender_rate": info["gender_rate"], "hidden": bool(base.get("hidden_abilities")),
-                    "hours": BR.hatch_hours(info["hatch_counter"])}
+
+
+def _breed_candidate(row, known, lang):
+    """One of the trainer's Pokemon as the breeding page shows it, or None when it can never breed."""
+    import json as _json
+    if not known:
+        return None
+    facts, baby = known["facts"], known["baby"]
     return {"id": row["id"], "dex": row["pokemon_id"], "name": row["nickname"] or species_label(row["pokemon_name"]),
             "species": tr(species_label(facts["species"]), lang), "sprite": dex_sprite(row["pokemon_id"], bool(row["shiny"])),
             "level": row["level"], "gender": row["gender"] or "-", "nature": row["nature"], "ability": row["ability"],
@@ -1162,7 +1175,16 @@ async def breed_view(request, user_id):
     with db() as conn:
         rows = conn.execute("SELECT * FROM pokedex WHERE user_id = ? ORDER BY slot IS NULL, slot, box_slot", (user_id,)).fetchall()
         coins = (conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone() or {"coins": 0})["coins"]
-    mons = [m for m in [await _breed_candidate(r, lang) for r in rows] if m]
+    # one lookup per species (not per Pokemon), a few at a time: a big collection on a cold cache stays quick
+    gate, firsts = asyncio.Semaphore(8), {}
+    for r in rows:
+        if not r["fused_with"]:
+            firsts.setdefault((r["pokemon_id"], r["pokemon_name"], r["form"] or ""), r)
+    async def one(r):
+        async with gate:
+            return await _breed_species(r, lang)
+    known = dict(zip(firsts, await asyncio.gather(*(one(r) for r in firsts.values()))))
+    mons = [m for m in (_breed_candidate(r, None if r["fused_with"] else known.get((r["pokemon_id"], r["pokemon_name"], r["form"] or "")), lang) for r in rows) if m]
     now = int(_time.time())
     eggs = [{**e, "name": tr(species_label(e["species"]), lang), "left": max(0, e["hatch_at"] - now),
              "sprite": dex_sprite(e["dex"])} for e in BR.eggs_of(user_id, now)]
