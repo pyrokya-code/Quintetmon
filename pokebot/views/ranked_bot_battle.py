@@ -246,6 +246,8 @@ class BotLeadPreview:
             pass
         try:
             view = RankedBotBattleView(self.owner, party, self.team, self.bot, route_name="Ranked")
+            from pokebot.views.wild_battle import leads_enter
+            leads_enter(view)                        # the leads' entry abilities and items (Intimidate, Born to Rule...)
             await view.send_initial(self.ctx)
         except Exception as e:
             ACTIVE_BATTLES.discard(self.owner.id)
