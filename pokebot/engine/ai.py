@@ -84,16 +84,24 @@ def critical_multiplier(species_caught):
 
 
 # A non-legendary is almost a sure catch: its catch value never goes under this (about 95% per throw, any HP, any
-# ball). Legendaries and mythicals keep the main games' odds.
+# ball). Legendaries and mythicals use the main games' formula, made easier but never sure: their capture rate is at
+# least LEGEND_MIN_RATE (most are 3) and the catch value at most LEGEND_CAP (~70% per throw at best). Per throw, about:
+# full HP 10%, 1 HP 29%, 1 HP + Ultra Ball 59%, 1 HP asleep 70%.
 COMMON_CATCH_FLOOR = 243
+LEGEND_MIN_RATE = 75
+LEGEND_CAP = 180
 
 
 def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0, species_caught=0, legendary=False):
     """(shakes shown, caught, critical). A critical capture shakes once: one check catches it or not."""
     bonus = {"slp": 2.5, "frz": 2.5, "tox": 1.5, "psn": 1.5, "brn": 1.5, "par": 1.5}.get(status, 1.0) * ball_bonus
+    if legendary:
+        rate = max(rate, LEGEND_MIN_RATE)
     a = math.floor(((3 * max_hp - 2 * hp) * rate * bonus) / (3 * max_hp))
     value = min(255, a)                      # the main games' catch rate (Gen 5+)
-    if not legendary:
+    if legendary and ball_bonus < 255:       # (the Master Ball still catches anything)
+        value = min(value, LEGEND_CAP)
+    elif not legendary:
         value = max(value, COMMON_CATCH_FLOOR)
     critical = random.randint(0, 255) < math.floor(value * critical_multiplier(species_caught) / 6)
     if value >= 255:
