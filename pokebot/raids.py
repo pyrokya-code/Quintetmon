@@ -79,7 +79,7 @@ class RaidError(Exception):
 
 # ---- the window's raid ----------------------------------------------------------------------------------------------
 def raid_window(now=None):
-    """3-hour windows until point zero, then 04:00 / 16:00 Argentina time (schedule.py)."""
+    """3-hour windows until Dec 3, then 04:00 / 16:00 Argentina time (schedule.py)."""
     return schedule.window("raid", now)
 
 

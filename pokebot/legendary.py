@@ -30,7 +30,7 @@ LEGEND_ROUTE = {"name": "Legendary Encounter"}
 
 
 def legend_window(now=None):
-    """3-hour windows until point zero, then 10:00 / 22:00 Argentina time (schedule.py)."""
+    """3-hour windows until Dec 3, then 10:00 / 22:00 Argentina time (schedule.py)."""
     from pokebot import schedule
     return schedule.window("legend", now)
 
