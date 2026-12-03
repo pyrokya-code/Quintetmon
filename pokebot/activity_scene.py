@@ -181,9 +181,10 @@ def _mon(p, own, lang, pvp):
     }
 
 
-def _team(party, active, own, seen, lang):
+def _team(party, active, own, seen, lang, preview=False):
     """A side's Pokemon as small icons (Showdown's team bar): sprite, HP, status. The rival's stay a closed ball until
-    they have been on the field (`seen`: labels); an Illusion keeps its disguise."""
+    they have been on the field (`seen`: labels), unless the battle had a team preview (ranked, PvP), where both teams
+    were already shown; an Illusion keeps its disguise."""
     from pokebot.activity_api import sprite_url
     from pokebot.pvp import plain_text
     from pokebot.rendering import STATUS_COLORS, STATUS_LABELS
@@ -191,7 +192,7 @@ def _team(party, active, own, seen, lang):
     for m in party or []:
         if not m:
             continue
-        if not own and m is not active and m.get("label") not in seen:
+        if not own and not preview and m is not active and m.get("label") not in seen:
             out.append({"hidden": True})
             continue
         look = (m.get("illusion") or {}) if not own else {}
@@ -709,7 +710,8 @@ def scene_json(msg, viewer_id, lang):
         "me": {**_mon(me, True, lang, pvp), "balls": _balls(my_party), "chips": _side_chips(sides.get("player"), lang),
                "exp": None if exp is None else round(exp * 100, 1), "team": _team(my_party, me, True, seen, lang)},
         "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang),
-                "dex": dex, "team": _team(their_party, foe, False, seen, lang)},
+                "dex": dex, "team": _team(their_party, foe, False, seen, lang,
+                                                     preview=pvp or getattr(view, "TEAM_PREVIEW", False))},
         "field": [tr(t, lang) for t in field_lines(field)],
         "fx": {"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
         "weather": wx(field), "terrain": field.get("terrain"),

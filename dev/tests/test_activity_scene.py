@@ -271,3 +271,10 @@ assert _switch_side("It doesn't affect Pikachu (rival)...", _L) == "foe"
 assert _switch_side("Go, Pikachu!", _L) == "me" and _switch_side("Pointed stones dug into Pikachu! (-12 HP)", _L) == "me"
 print("mirror names ok")
 print("ACTIVITY SCENE TESTS PASSED")
+# team preview (ranked / PvP): the rival's whole team is shown, not closed balls for the ones not seen yet
+_a, _b = dict(vs, label="Pikachu (rival)"), dict(vs, label="Gengar (rival)")
+assert SC._team([_a, _b], _a, False, set(), "en")[1] == {"hidden": True}
+assert "sprite" in SC._team([_a, _b], _a, False, set(), "en", preview=True)[1]
+from pokebot.views.ranked_bot_battle import RankedBotBattleView
+assert RankedBotBattleView.TEAM_PREVIEW
+print("TEAM PREVIEW OK")

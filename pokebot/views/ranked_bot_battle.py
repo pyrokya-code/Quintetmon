@@ -19,6 +19,7 @@ BRAIN_SAMPLES = 16          # simulations per option against a player (~2-3 s a 
 @resumable("rankedbot")
 class RankedBotBattleView(BossBattleView):
     FOOTER_LABEL, SIDE_NAME = "Rival", "the rival's"
+    TEAM_PREVIEW = True                              # both teams were shown before the lead pick (BotLeadPreview)
     PERSIST = BossBattleView.PERSIST + ("bot", "rated", "lead", "player_lead", "steps", "scout_prev", "_music")
 
     def __init__(self, owner, party, team, bot, route_name=None):
