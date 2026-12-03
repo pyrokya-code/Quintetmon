@@ -87,6 +87,8 @@ def purge_sessions(now=None):
     old = [token for token, entry in SESSIONS.items() if entry[1] < now]
     for token in old:
         SESSIONS.pop(token, None)
+    for uid in [uid for uid, lock in USER_LOCKS.items() if not lock.locked()]:      # (made again on the next request)
+        USER_LOCKS.pop(uid, None)
     return len(old)
 
 
@@ -120,12 +122,34 @@ def channel_open(channel_id, now=None):
     return (now or time.time()) - OPEN_CHANNELS.get(int(channel_id or 0), 0) < OPEN_FOR
 
 
+# One player's requests that change something run one at a time, whatever device or window sent them: two devices
+# (or a double tap) can't interleave two actions halfway through each other. Chat and the assistant (which can wait on a
+# language model) and the dev tools stay outside, so they never hold up a battle.
+USER_LOCKS = {}
+UNLOCKED_PATHS = ("/api/chat", "/api/assistant", "/api/dev", "/api/lobby", "/api/push/")
+
+
+def user_lock(user_id):
+    lock = USER_LOCKS.get(user_id)
+    if lock is None:
+        lock = USER_LOCKS[user_id] = asyncio.Lock()
+    return lock
+
+
+def serialized(request):
+    path = str(getattr(request, "path", "") or "")
+    return getattr(request, "method", "GET") == "POST" and not path.startswith(UNLOCKED_PATHS)
+
+
 def need_user(handler):
     async def wrapped(request):
         user_id = session_user(request)
         if user_id is None:
             return web.json_response({"error": "login"}, status=401)
         LAST_SEEN[user_id] = time.time()
+        if serialized(request):
+            async with user_lock(user_id):
+                return await handler(request, user_id)
         return await handler(request, user_id)
     return wrapped
 
@@ -516,7 +540,7 @@ async def me(request, user_id):
         "lang_manual": bool(get_pref(user_id)[1]), "sprites": "gen5",              # everyone sees Showdown's Gen 5 sprites
         "avatar": user_setting(user_id, "avatar"),
         "music": user_setting(user_id, "music") != "off", "music_gen": user_setting(user_id, "music_gen") or "auto",
-        "alerts": alert_prefs(user_id),
+        "alerts": alert_prefs(user_id), "alerts_push": alert_prefs(user_id, "push"),     # each platform its own
         "dev": user_id in DEV_IDS,
     })
 
@@ -1051,6 +1075,14 @@ async def action(request, user_id):
         status, messages = actions.rename(user_id, body.get("name"), lang)
     elif kind == "release":
         status, messages = await actions.release(user_id, body, lang)
+    elif kind == "alerts" and body.get("channel") == "push":    # the app's own switches (Discord DMs keep theirs)
+        from pokebot.alerts import KINDS, set_pref
+        which = body.get("kind")
+        if which not in KINDS + ("all",):
+            return web.json_response({"messages": ["Bad request."]}, status=400)
+        for k in (KINDS if which == "all" else (which,)):
+            set_pref(user_id, k, bool(body.get("on")), "push")
+        status, messages = 200, [tr("Done!", lang)]
     elif kind == "language":
         status, messages = await actions.run_action(user_id, kind, body, "en")    # English, then in the NEW language
         messages = [tr(m, lang_of(user_id)) for m in messages]

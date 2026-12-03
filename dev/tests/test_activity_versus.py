@@ -109,7 +109,7 @@ assert get_pref(2)[0] == "es"
 # ---- someone who isn't in the Activity: found by name, invited by DM, the invitation waits REMOTE_TTL
 import pokebot.alerts as AL
 told = []
-async def fake_alert(uid, title, text): told.append((uid, title)); return True
+async def fake_alert(uid, title, text, kind=None): told.append((uid, title)); return True
 AL.send_alert = fake_alert
 with db() as c:
     c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (9, 'Zed', 0)")

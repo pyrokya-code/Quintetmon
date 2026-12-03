@@ -24,18 +24,44 @@ DM_PAUSE = 1.0
 PLAY_ID = "quintetmon:play"
 
 
-def prefs(user_id):
+# Each platform has its own switches: "dm" (Discord DMs: the Activity in Discord, the browser / PC app and !alerts) and
+# "push" (the Android app's notifications). Turning one off never touches the other. A push switch never set (NULL)
+# follows the Discord one, as before they were split.
+CHANNELS = ("dm", "push")
+
+
+def _col(kind, channel):
+    return f"push_{kind}" if channel == "push" else kind
+
+
+def _want(kind, channel):
+    """SQL for "this channel wants `kind`" (on the alerts table, aliased `a`)."""
+    return f"COALESCE(a.push_{kind}, a.{kind}) = 1" if channel == "push" else f"a.{kind} = 1"
+
+
+def _any(kind):
+    return f"({_want(kind, 'dm')} OR {_want(kind, 'push')})"
+
+
+def prefs(user_id, channel="dm"):
     with db() as conn:
-        row = conn.execute(f"SELECT {', '.join(KINDS)} FROM alerts WHERE user_id = ?", (user_id,)).fetchone()
-    return {k: bool(row[k]) if row else False for k in KINDS}
+        row = conn.execute(f"SELECT {', '.join(KINDS)}, {', '.join('push_' + k for k in KINDS)} FROM alerts "
+                           "WHERE user_id = ?", (user_id,)).fetchone()
+    if not row:
+        return {k: False for k in KINDS}
+    if channel == "push":
+        return {k: bool(row["push_" + k] if row["push_" + k] is not None else row[k]) for k in KINDS}
+    return {k: bool(row[k]) for k in KINDS}
 
 
-def set_pref(user_id, kind, on):
-    if kind not in KINDS:
+def set_pref(user_id, kind, on, channel="dm"):
+    if kind not in KINDS or channel not in CHANNELS:
         raise ValueError(kind)
     with db() as conn:
         conn.execute("INSERT OR IGNORE INTO alerts (user_id) VALUES (?)", (user_id,))
-        conn.execute(f"UPDATE alerts SET {kind} = ? WHERE user_id = ?", (int(bool(on)), user_id))
+        if channel == "dm":           # the app's switch keeps the value it had (it followed this one until now)
+            conn.execute(f"UPDATE alerts SET push_{kind} = {kind} WHERE user_id = ? AND push_{kind} IS NULL", (user_id,))
+        conn.execute(f"UPDATE alerts SET {_col(kind, channel)} = ? WHERE user_id = ?", (int(bool(on)), user_id))
         if kind == "daily" and on:              # don't announce a reward that was already waiting before switching on
             row = conn.execute("SELECT last_claim FROM daily_claims WHERE user_id = ?", (user_id,)).fetchone()
             conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"] if row else -1, user_id))
@@ -44,8 +70,9 @@ def set_pref(user_id, kind, on):
 
 
 def subscribers(kind):
+    """Everyone who wants `kind` on at least one platform."""
     with db() as conn:
-        return [r["user_id"] for r in conn.execute(f"SELECT user_id FROM alerts WHERE {kind} = 1")]
+        return [r["user_id"] for r in conn.execute(f"SELECT a.user_id FROM alerts a WHERE {_any(kind)}")]
 
 
 class PlayButton(discord.ui.View):
@@ -109,12 +136,17 @@ async def _push(user_id, title, text):
         return 0
 
 
-async def send_alert(user_id, title, text):
+async def send_alert(user_id, title, text, kind=None):
     """One DM, in the player's language. False when it couldn't be sent (DMs closed, unknown user). Every DM of the
     bot's alerts goes through one queue, DM_PAUSE apart, so two alerts at once (a boss and a legendary) never trip
-    Discord's limit; if it does say "too fast", it waits and tries again."""
+    Discord's limit; if it does say "too fast", it waits and tries again. With `kind` (one of KINDS), only the platforms
+    whose switch for it is on get it (the DM, the app's push, or both); without it (a sale, a gift...) both do."""
     global _DM_LOCK
-    pushed = await _push(user_id, title, text)          # the Android app's phones (push.py), if any
+    want = {"dm": True, "push": True} if kind is None else \
+        {ch: prefs(user_id, ch).get(kind, False) for ch in CHANNELS}
+    pushed = await _push(user_id, title, text) if want["push"] else 0      # the Android app's phones (push.py), if any
+    if not want["dm"]:
+        return pushed > 0
     from pokebot.web_auth import is_google_only
     if is_google_only(user_id):                          # no Discord account behind it: no DM to send
         return pushed > 0
@@ -146,7 +178,7 @@ async def broadcast(kind, title, text):
     """The same alert to every player who switched `kind` on, one at a time."""
     sent = 0
     for user_id in subscribers(kind):
-        if await send_alert(user_id, title, text):            # (send_alert spaces the DMs out itself)
+        if await send_alert(user_id, title, text, kind=kind):            # (send_alert spaces the DMs out itself)
             sent += 1
     if sent:
         LOGGER.info("Alert '%s' sent to %d player(s)", kind, sent)
@@ -184,13 +216,13 @@ async def check_daily(now=None):
     with db() as conn:
         due = conn.execute(
             "SELECT a.user_id, d.last_claim FROM alerts a JOIN daily_claims d ON d.user_id = a.user_id "
-            "WHERE a.daily = 1 AND d.last_claim + ? <= ? AND COALESCE(a.daily_sent_for, 0) != d.last_claim",
+            f"WHERE {_any('daily')} AND d.last_claim + ? <= ? AND COALESCE(a.daily_sent_for, 0) != d.last_claim",
             (DAILY_COOLDOWN, now)).fetchall()
         for row in due:                                   # mark first: never sent twice
             conn.execute("UPDATE alerts SET daily_sent_for = ? WHERE user_id = ?", (row["last_claim"], row["user_id"]))
     for row in due:
         await send_alert(row["user_id"], "Your daily reward is ready!",
-                         "Claim your coins, Poke Balls and item in Quintetmon (Missions tab).")
+                         "Claim your coins, Poke Balls and item in Quintetmon (Missions tab).", kind="daily")
     return len(due)
 
 
@@ -202,7 +234,7 @@ async def check_rematches(now=None):
     with db() as conn:
         due = conn.execute(
             "SELECT g.user_id, g.gym_key FROM gym_rematches g JOIN alerts a ON a.user_id = g.user_id "
-            "WHERE a.rematch = 1 AND g.last_at + ? <= ? AND COALESCE(g.alerted, 0) = 0",
+            f"WHERE {_any('rematch')} AND g.last_at + ? <= ? AND COALESCE(g.alerted, 0) = 0",
             (REMATCH_COOLDOWN, now)).fetchall()
         for row in due:                                   # mark first: never sent twice
             conn.execute("UPDATE gym_rematches SET alerted = 1 WHERE user_id = ? AND gym_key = ?",
@@ -213,7 +245,7 @@ async def check_rematches(now=None):
             by_user.setdefault(row["user_id"], []).append(GYMS[row["gym_key"]]["name"])
     for user_id, leaders in by_user.items():
         await send_alert(user_id, "A gym rematch is ready!",
-                         f"Ready again: **{', '.join(leaders)}**. Fight them in Quintetmon (Fight > Gyms).")
+                         f"Ready again: **{', '.join(leaders)}**. Fight them in Quintetmon (Fight > Gyms).", kind="rematch")
     return len(by_user)
 
 
@@ -297,7 +329,7 @@ def friend_online(user_id, name, now=None):
     now = now or _t.time()
     with db() as conn:
         rows = conn.execute("SELECT f.friend_id AS id FROM friends f JOIN alerts a ON a.user_id = f.friend_id "
-                            "WHERE f.user_id = ? AND f.status = 'friends' AND a.friends = 1", (user_id,)).fetchall()
+                            f"WHERE f.user_id = ? AND f.status = 'friends' AND {_any('friends')}", (user_id,)).fetchall()
     sent = set()
     for r in rows:
         to = r["id"]
@@ -308,10 +340,11 @@ def friend_online(user_id, name, now=None):
             continue
         _FRIEND_SENT[(to, user_id)] = now
         sent.add(to)
-        _spawn(send_alert(to, f"{name} is playing Quintetmon!", "Open Quintetmon to play together (Friends tab)."))
+        _spawn(send_alert(to, f"{name} is playing Quintetmon!", "Open Quintetmon to play together (Friends tab).",
+                          kind="friends"))
     # the developers hear about everyone who comes online, every time (no gap), while their friends alert is on
     from pokebot.config import DEV_IDS
     for dev in DEV_IDS:
-        if dev == user_id or dev in sent or not prefs(dev).get("friends"):
+        if dev == user_id or dev in sent or not any(prefs(dev, ch).get("friends") for ch in CHANNELS):
             continue
-        _spawn(send_alert(dev, f"{name} is playing Quintetmon!", f"{name} just opened Quintetmon."))
+        _spawn(send_alert(dev, f"{name} is playing Quintetmon!", f"{name} just opened Quintetmon.", kind="friends"))
