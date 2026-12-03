@@ -1,60 +1,12 @@
 {
   "name": "quintetmon-desktop",
-  "productName": "Quintetmon",
-  "version": "1.1.0",
-  "description": "Quintetmon for Windows: the game's web app (served by the bot) in a desktop window, crossplay with Discord and Android.",
-  "main": "main.js",
+  "version": "2.0.0",
   "private": true,
+  "description": "Quintetmon for Windows: the game's web app (served by the bot) in its own window. Tauri: it uses the WebView2 that comes with Windows instead of shipping a browser, so the installer is a few MB.",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win portable --x64"
+    "dist": "tauri build --target x86_64-pc-windows-gnu --bundles nsis"
   },
   "devDependencies": {
-    "electron": "45.4.1",
-    "electron-builder": "26.18.1"
-  },
-  "build": {
-    "appId": "com.quintetmon.app",
-    "productName": "Quintetmon",
-    "artifactName": "Quintetmon-Portable-${version}.exe",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "config.json",
-      "build/icon.png",
-      "build/offline.html"
-    ],
-    "protocols": [
-      {
-        "name": "Quintetmon",
-        "schemes": [
-          "quintetmon"
-        ]
-      }
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "build/icon.png",
-      "signAndEditExecutable": false
-    },
-    "portable": {
-      "requestExecutionLevel": "user"
-    },
-    "compression": "maximum",
-    "electronLanguages": [
-      "es",
-      "es-419",
-      "en-US"
-    ]
+    "@tauri-apps/cli": "2.13.0"
   }
 }

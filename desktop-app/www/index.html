@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quintetmon</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: radial-gradient(80% 60% at 50% 30%, #1d2340, #0f1218); color: #e8ecf8;
+         font: 16px "Segoe UI", system-ui, sans-serif; text-align: center; }
+  img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 8px 30px rgba(110, 140, 255, .35); }
+  h1 { font-size: 22px; margin: 18px 0 6px; letter-spacing: .5px; }
+  p { color: #9aa3bd; margin: 0 0 18px; max-width: 320px; }
+  .dot { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: #7c8cff; animation: b 1s infinite ease-in-out; }
+  .dot:nth-child(2) { animation-delay: .15s; } .dot:nth-child(3) { animation-delay: .3s; }
+  @keyframes b { 50% { transform: translateY(-6px); opacity: .5; } }
+  button { font: inherit; font-weight: 700; color: #fff; background: linear-gradient(135deg, #7c8cff, #4fd1ff); border: 0;
+           border-radius: 12px; padding: 10px 22px; cursor: pointer; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div>
+  <img src="icon.png" alt="">
+  <h1>Quintetmon</h1>
+  <div id="wait"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  <div id="off" class="hidden">
+    <p id="msg">The server is off right now. Try again in a moment.</p>
+    <button id="retry">Retry</button>
+  </div>
+</div>
+<script src="start.js"></script>
+</body>
+</html>

@@ -82,7 +82,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     quick answers (`BOT_HEARS`).
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
-- Apps: `android-app/` (Capacitor), `desktop-app/` (Electron launcher). `windows_build.py` / `updater.py` deal with the
+- Apps: `android-app/` (Capacitor), `desktop-app/` (Tauri: WebView2 window + NSIS installer; build it here with
+  `npm run dist` (mingw, nsis); the installer ships as `activity/downloads/Quintetmon-Setup.exe`). `updater.py` deals with the
   Windows host.
 
 ## Pending

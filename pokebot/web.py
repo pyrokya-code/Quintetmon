@@ -61,7 +61,7 @@ GAME_QUERY = ("frame_id", "instance_id", "token", "error", "dev")       # Discor
 
 def wants_game(request):
     """The game, or the download page? Discord's Activity (frame_id...), the Android app (its web view says "; wv)")
-    and the Windows app (Electron) get the game; a plain browser gets the download page."""
+    and the Windows app ("Quintetmon" in its user agent) get the game; a plain browser gets the download page."""
     query = getattr(request, "query", {}) or {}
     if any(k in query for k in GAME_QUERY):
         return True
@@ -116,22 +116,26 @@ async def app_download(request):
                                                "Content-Disposition": 'attachment; filename="Quintetmon.apk"'})
 
 
-WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon.exe")      # the light launcher (Edge app mode)
+WINDOWS_PATH = os.path.join(ACTIVITY_DIR, "downloads", "Quintetmon-Setup.exe")   # desktop-app/ (Tauri), a few MB
+# earlier Windows builds a bot may still keep in downloads/ (the updates don't delete files): removed at startup
+OLD_WINDOWS = ("Quintetmon-Portable.exe", "Quintetmon-Portable.exe.part", "Quintetmon.exe")
+
+
+def drop_old_windows_builds():
+    for name in OLD_WINDOWS:
+        try:
+            os.remove(os.path.join(ACTIVITY_DIR, "downloads", name))
+            LOGGER.info("Removed the old Windows build %s", name)
+        except OSError:
+            pass
 
 
 async def windows_download(request):
-    """GET /windows: the Windows app (Electron, from the windows-build branch: windows_build.py). Until the bot has
-    its copy (it fetches it at startup), the light launcher instead, so the button always works."""
-    from pokebot import windows_build
-    full = windows_build.ready()
-    if full:
-        return web.FileResponse(full, headers={"Content-Type": "application/vnd.microsoft.portable-executable",
-                                               "Content-Disposition": 'attachment; filename="Quintetmon.exe"'})
-    windows_build.fetch_in_background()
+    """GET /windows: the Windows app's installer (desktop-app/, built with `npm run dist`; it ships with the code)."""
     if not os.path.exists(WINDOWS_PATH):
-        return web.Response(status=404, text="The Windows app isn't available yet. Try again in a few minutes.")
+        return web.Response(status=404, text="The Windows app isn't available yet.")
     return web.FileResponse(WINDOWS_PATH, headers={"Content-Type": "application/vnd.microsoft.portable-executable",
-                                                   "Content-Disposition": 'attachment; filename="Quintetmon.exe"'})
+                                                   "Content-Disposition": 'attachment; filename="Quintetmon-Setup.exe"'})
 
 
 async def app_version(request):
@@ -204,8 +208,7 @@ class WebServer:
             await self.runner.setup()
             await web.TCPSite(self.runner, self.host, self.port).start()
             LOGGER.info("Web server on http://%s:%s", self.host, self.port)
-            from pokebot import windows_build                  # the Windows app: fetched once from its branch
-            windows_build.fetch_in_background()
+            drop_old_windows_builds()
             from pokebot.activity_play import sweeper          # ends Activity battles left alone
             self.sweeper = asyncio.create_task(sweeper())
         except OSError as e:                     # port taken: the bot keeps working without it
