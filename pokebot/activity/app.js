@@ -792,7 +792,7 @@ function boxPerPage() {
 const BOX_NATURES = ["Adamant", "Bashful", "Bold", "Brave", "Calm", "Careful", "Docile", "Gentle", "Hardy", "Hasty", "Impish", "Jolly",
   "Lax", "Lonely", "Mild", "Modest", "Naive", "Naughty", "Quiet", "Quirky", "Rash", "Relaxed", "Sassy", "Serious", "Timid"];
 const BOX_STATS = [["hp", "HP"], ["atk", "Atk"], ["def", "Def"], ["spa", "SpA"], ["spd", "SpD"], ["spe", "Spe"]];
-function boxFilters(apply) {
+function boxFilters(apply, market = false) {
   const sel = (id, opts) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>`;
   openSheet(`<h2 style="margin-top:0">⚙ ${t("bfTitle")}</h2>
     <div class="field"><label>${t("bfName")}</label><input id="bf-name" placeholder="pikachu, eevee"></div>
@@ -809,12 +809,12 @@ function boxFilters(apply) {
     <div class="field"><label>${t("bfLevel")}</label><div class="row"><input id="bf-lmin" type="number" min="1" max="100" placeholder="min" style="width:80px">
       <input id="bf-lmax" type="number" min="1" max="100" placeholder="max" style="width:80px"></div></div>
     <div class="row" style="flex-wrap:wrap">
-      <label class="toggle"><input type="checkbox" id="bf-fav"><span>${t("bfFav")}</span></label>
+      ${market ? "" : `<label class="toggle"><input type="checkbox" id="bf-fav"><span>${t("bfFav")}</span></label>`}
       <label class="toggle"><input type="checkbox" id="bf-shiny"><span>Shiny</span></label>
       <label class="toggle"><input type="checkbox" id="bf-legend"><span>${t("bfLegend")}</span></label>
-      <label class="toggle"><input type="checkbox" id="bf-item"><span>${t("bfItem")}</span></label></div>
-    <div class="field"><label>${t("bfSort")}</label>${sel("bf-sort", [["", t("bfSlot")], ["sort:level", t("bfSortLevel")], ["sort:iv", t("bfSortIv")],
-      ["sort:dex", "Pokédex"], ["sort:name", t("bfSortName")], ["sort:recent", t("bfSortRecent")]])}</div>
+      ${market ? "" : `<label class="toggle"><input type="checkbox" id="bf-item"><span>${t("bfItem")}</span></label>`}</div>
+    <div class="field"><label>${t("bfSort")}</label>${sel("bf-sort", [["", market ? t("bfSortRecent") : t("bfSlot")], ["sort:level", t("bfSortLevel")], ["sort:iv", t("bfSortIv")],
+      ["sort:dex", "Pokédex"], ["sort:name", t("bfSortName")], ...(market ? [] : [["sort:recent", t("bfSortRecent")]])])}</div>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="bf-apply">${t("bfApply")}</button><button class="btn" id="bf-clear">${t("bfClear")}</button></div>`);
   const v = (id) => ($(`#${id}`).value || "").trim();
   $("#bf-clear").onclick = () => { closeSheet(); apply(""); };
@@ -830,10 +830,10 @@ function boxFilters(apply) {
     BOX_STATS.forEach(([k]) => { if (v(`bf-${k}`)) parts.push(`${k}:${v(`bf-${k}`)}`); });
     if (v("bf-lmin")) parts.push(`lv>=${v("bf-lmin")}`);
     if (v("bf-lmax")) parts.push(`lv<=${v("bf-lmax")}`);
-    if ($("#bf-fav").checked) parts.push("fav");
+    if (!market && $("#bf-fav").checked) parts.push("fav");
     if ($("#bf-shiny").checked) parts.push("shiny");
     if ($("#bf-legend").checked) parts.push("legendary");
-    if ($("#bf-item").checked) parts.push("item");
+    if (!market && $("#bf-item").checked) parts.push("item");
     if (v("bf-sort")) parts.push(v("bf-sort"));
     const names = v("bf-name");
     closeSheet();
@@ -1425,7 +1425,8 @@ const itemPic = (i) => i.icon
 async function showShop() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const q = state.mktQ || "", rar = state.mktRarity || "";
-  const data = await api(`/api/market?q=${encodeURIComponent(q)}&rarity=${rar}`);
+  const mq = state.mktMonQ || "";
+  const data = await api(`/api/market?q=${encodeURIComponent(q)}&rarity=${rar}&mq=${encodeURIComponent(mq)}`);
   const last = (slug) => data.last_prices[slug] != null ? `<div class="dim" style="font-size:12px">${t("mktLast")}: ${data.last_prices[slug].toLocaleString()}</div>` : "";
   const row = (l, mine) => `<div class="card item"><div class="item-main"><div class="m">${itemPic(l)}${esc(l.name)} ${rarityTag(l)}</div>
       <div class="d">${esc(l.desc)}</div>
@@ -1452,7 +1453,7 @@ async function showShop() {
   const monsHtml = `${data.my_pokemon.length ? `<h2>${t("mktMine")}</h2><div class="grid list">${data.my_pokemon.map((p) => monRow(p, true)).join("")}</div>` : ""}
     <h2>${t("mktForSale")}</h2>
     ${data.pokemon.length ? `<div class="grid list">${data.pokemon.map((p) => monRow(p, false)).join("")}</div>`
-      : `<div class="center muted" style="min-height:20vh">${t("mktMonsEmpty")}</div>`}`;
+      : `<div class="center muted" style="min-height:20vh">${mq ? t("noMatch") : t("mktMonsEmpty")}</div>`}`;
   $("#view").innerHTML = `
     <div class="row" style="margin-bottom:10px"><button class="pill ${monsTab ? "" : "on"}" data-kind="items">${t("mktItems")}</button>
       <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button></div>
@@ -1460,7 +1461,9 @@ async function showShop() {
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
-    <div class="row" style="margin-bottom:10px"><input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">
+    <div class="row" style="margin-bottom:10px">${monsTab
+      ? `<input id="mkt-mq" placeholder="${t("search")}" value="${esc(mq)}" style="flex:1"><button class="btn" id="mkt-filters">⚙ ${t("bfTitle")}</button>`
+      : `<input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">`}
       ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
       ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>
     ${monsTab ? monsHtml : itemsHtml}`;
@@ -1468,7 +1471,11 @@ async function showShop() {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
   };
-  $("#mkt-q").onchange = () => { state.mktQ = $("#mkt-q").value.trim(); showShop(); };
+  if ($("#mkt-q")) $("#mkt-q").onchange = () => { state.mktQ = $("#mkt-q").value.trim(); showShop(); };
+  if ($("#mkt-mq")) {
+    $("#mkt-mq").onchange = () => { state.mktMonQ = $("#mkt-mq").value.trim(); showShop(); };
+    $("#mkt-filters").onclick = () => boxFilters((f) => { state.mktMonQ = f; showShop(); }, true);
+  }
   $("#view").querySelectorAll("[data-rar]").forEach((b) => (b.onclick = () => { state.mktRarity = b.dataset.rar; showShop(); }));
   $("#view").querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => {
     const qty = Number($(`[data-qty="${b.dataset.buy}"]`).value) || 1;

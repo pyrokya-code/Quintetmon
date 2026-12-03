@@ -676,10 +676,29 @@ async def market_view(request, user_id):
         "listings": [_listing_json(r, lang, names) for r in found[:200]],
         "mine": [_listing_json(r, lang, {}) for r in mine],
         "last_prices": market.last_prices(),
-        "pokemon": await _mon_listings(market.pokemon_listings(exclude_seller=user_id, search=request.query.get("q")),
-                                       names),
+        "pokemon": await _mon_listings(await _filter_mon_listings(market.pokemon_listings(exclude_seller=user_id),
+                                                                  request.query.get("mq", "")), names),
         "my_pokemon": await _mon_listings(market.pokemon_listings(seller_id=user_id), {}),
     })
+
+
+async def _filter_mon_listings(listings, text):
+    """The box's filters on the market's Pokemon (`!box` syntax: names, shiny, egg:field, 6iv, nature:, sort:iv...),
+    except favorites and held items, which listed Pokemon don't have. Newest first unless a sort is asked for."""
+    flt = parse_box_args(text)
+    flt.favorite, flt.held, flt.item = False, None, None
+    if not (flt.active or flt.sort):
+        return listings
+    rows = [{**l["data"], "box_slot": 0, "_listing": l} for l in listings]
+    if flt.egg:
+        rows = await attach_egg_groups(rows)
+    if flt.active:
+        rows = [r for r in rows if matches(r, flt)]
+    if flt.sort and flt.sort not in ("recent", "slot", "item"):
+        rows = sort_rows(rows, flt)
+    elif flt.sort == "recent" and flt.descending is False:
+        rows.reverse()
+    return [r["_listing"] for r in rows]
 
 
 async def _mon_listings(rows, names):
