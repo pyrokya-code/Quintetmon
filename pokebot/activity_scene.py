@@ -267,12 +267,25 @@ def _text(line, viewer_side, pvp, lang):
     return tr(pov_text(line, viewer_side) if pvp else line, lang)
 
 
+def _cut(line, label, start):
+    """True when `label` at `start` is only the front of a longer rival name: "Groudon" in "Groudon (rival)" is never your
+    own Groudon, even when the rival's is now known by another name (Primal Groudon (rival))."""
+    return not label.endswith(")") and line.startswith(" (rival)", start + len(label))
+
+
+def _finds(line, label):
+    i = line.find(label)
+    while i != -1:
+        yield i
+        i = line.find(label, i + 1)
+
+
 def _subject(line, labels):
     """"me" / "foe" when the line starts with one of that side's Pokemon's names (as the log writes them), else None."""
     best, best_len = None, 0
     for who, names_ in labels.items():
         for label in names_:
-            if label and line.startswith(label) and len(label) > best_len:
+            if label and line.startswith(label) and len(label) > best_len and not _cut(line, label, 0):
                 best, best_len = who, len(label)
     return best
 
@@ -288,7 +301,8 @@ def _switch_side(line, labels):
                 continue
             start = line.find(label)
             while start != -1:
-                spans.append((start, start + len(label), who))
+                if not _cut(line, label, start):
+                    spans.append((start, start + len(label), who))
                 start = line.find(label, start + 1)
     kept = [s_ for s_ in spans if not any(o[0] <= s_[0] and s_[1] <= o[1] and (o[1] - o[0]) > (s_[1] - s_[0])
                                           for o in spans)]
@@ -376,7 +390,8 @@ def _entering(line, side_labels):
         return None
     best = None
     for label in side_labels:
-        if label and label in line and (best is None or len(label) > len(best)):
+        if label and label in line and (best is None or len(label) > len(best)) \
+                and not all(_cut(line, label, i) for i in _finds(line, label)):
             best = label
     return best
 
