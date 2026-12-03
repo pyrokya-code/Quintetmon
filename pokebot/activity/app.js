@@ -21,7 +21,7 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 const TEXT = {
   es: {
     breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
-    brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min", brOpen: "Abrir",
+    brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min ({1} si es clasificatorio; Flame Body en el equipo lo duplica)", brBattleTipWarm: "🔥 Flame Body en el equipo: cada combate ganado resta {0} min ({1} si es clasificatorio)", brOpen: "Abrir",
     brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brKnotOneLock: "con el Lazo, solo 1 asegurado", brTapLock: "tocá uno para asegurarlo",
     brFrom: "de", brSure: "seguro", brBabyIvs: "IVs del bebé", brOutcomes: "resultados posibles y probabilidad",
     brRule: "3 stats vienen tal cual de un padre al azar (los asegurados cuentan) y el resto es el promedio de los dos.",
@@ -173,7 +173,7 @@ const TEXT = {
   },
   en: {
     breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
-    brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off", brOpen: "Open",
+    brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off ({1} if ranked; Flame Body in the party doubles it)", brBattleTipWarm: "🔥 Flame Body in the party: each battle won takes {0} min off ({1} if ranked)", brOpen: "Open",
     brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brKnotOneLock: "with the Knot, only 1 lock", brTapLock: "tap one to lock it",
     brFrom: "from", brSure: "sure", brBabyIvs: "Baby's IVs", brOutcomes: "possible outcomes and odds",
     brRule: "3 stats come unchanged from a random parent (locks count) and the rest are the average of both.",
@@ -3498,6 +3498,8 @@ const EGG_GROUPS = {
         humanshape: "Human-Like", water3: "Water 3", mineral: "Mineral", indeterminate: "Amorphous", water2: "Water 2", ditto: "Ditto", dragon: "Dragon", "no-eggs": "Undiscovered" },
 };
 const BR = { data: null, a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null, knot: false, timer: null };
+// what a battle won takes off the eggs' time (a ranked win more; Flame Body in the party doubles both)
+const brTip = (d) => t(d.warm ? "brBattleTipWarm" : "brBattleTip").replace("{0}", d.battle_minutes).replace("{1}", d.ranked_minutes || d.battle_minutes);
 const brNum = (n) => Number(n || 0).toLocaleString(state.lang);
 const brMon = (id) => (BR.data.mons || []).find((m) => m.id === id) || null;
 const brGender = (g) => (g === "F" ? ` <span class="g f">♀</span>` : g === "M" ? ` <span class="g m">♂</span>` : "");
@@ -3562,7 +3564,7 @@ function brEggs() {
     const left = Math.max(0, e.hatch_at - now), done = left <= 0, pct = Math.min(100, Math.round((1 - left / e.total) * 100));
     const h = Math.floor(left / 3600), m = Math.ceil((left % 3600) / 60);
     cards.push(`<div class="inc"><div class="egg${done ? " ready" : ""}"></div><div class="inc-t"><b>${t("brEggOf").replace("{0}", esc(e.name))}</b>
-      <small>${done ? t("brReady") : `${t("brHatchesIn")} ${h ? `${h} h ` : ""}${m} min · ${t("brBattleTip").replace("{0}", d.battle_minutes)}`}</small>
+      <small>${done ? t("brReady") : `${t("brHatchesIn")} ${h ? `${h} h ` : ""}${m} min · ${brTip(d)}`}</small>
       ${done ? "" : `<div class="bar"><i style="width:${pct}%"></i></div>`}</div>
       ${done ? `<button class="btn primary go" data-hatch="${e.id}">${t("brOpen")}</button>` : ""}</div>`);
   }
@@ -3637,7 +3639,7 @@ function brDraw() {
                         [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature], ["✨ 1/4096", false]] : [];
   const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
       <div class="pvx">${chips.map(([x, lk]) => `<span class="${lk ? "lk" : ""}">${x}</span>`).join("")}</div>
-      <div class="dim" style="font-size:12px;margin-top:6px">⏳ ${baby.hours} h · ${t("brBattleTip").replace("{0}", d.battle_minutes)}</div></div></div>
+      <div class="dim" style="font-size:12px;margin-top:6px">⏳ ${baby.hours} h · ${brTip(d)}</div></div></div>
       ${brPreview(a, b, baby)}
       <div class="bill">${bill.lines.map(([x, v]) => `<span>${x}</span><span>${brNum(v)}</span>`).join("")}<span class="tot">${t("brTotal")}</span><span class="tot c">${brNum(bill.total)}</span></div>
       <div class="warn">⚠️ ${t("brGone").replace("{0}", esc(a.name)).replace("{1}", esc(b.name))}</div>

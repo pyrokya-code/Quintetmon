@@ -36,6 +36,8 @@ DIRECT, KNOT_DIRECT = 3, 5
 HIDDEN_CHANCE = 0.6
 INCUBATORS = 2
 BATTLE_MINUTES = 5
+RANKED_MINUTES = 15                 # a ranked win: more progress than any other battle
+WARM_ABILITIES = ("flame body", "magma armor")   # one in the party (like in the games) doubles what a battle gives
 MIN_HOURS, MAX_HOURS = 2, 8
 DITTO = 132
 NO_EGGS = "no-eggs"
@@ -161,11 +163,26 @@ def eggs_of(user_id, now=None):
     return out
 
 
-def battle_tick(user_id, now=None):
-    """A battle won: every egg in an incubator gets BATTLE_MINUTES closer. Never raises."""
+def warm_party(conn, user_id):
+    """True when a party Pokemon has Flame Body (or Magma Armor): eggs hatch twice as fast from battles."""
+    marks = ",".join("?" * len(WARM_ABILITIES))
+    return bool(conn.execute(f"SELECT 1 FROM pokedex WHERE user_id = ? AND slot IS NOT NULL AND "
+                             f"lower(replace(ability, '-', ' ')) IN ({marks}) LIMIT 1", (user_id, *WARM_ABILITIES)).fetchone())
+
+
+def battle_minutes(conn, user_id, ranked=False):
+    return (RANKED_MINUTES if ranked else BATTLE_MINUTES) * (2 if warm_party(conn, user_id) else 1)
+
+
+def battle_tick(user_id, ranked=False, now=None):
+    """A battle won: every egg in an incubator gets closer (BATTLE_MINUTES, RANKED_MINUTES for a ranked win; twice that
+    with Flame Body in the party). Never raises."""
     try:
         with db() as conn:
-            conn.execute("UPDATE eggs SET hatch_at = hatch_at - ? WHERE user_id = ?", (BATTLE_MINUTES * 60, user_id))
+            if not conn.execute("SELECT 1 FROM eggs WHERE user_id = ? LIMIT 1", (user_id,)).fetchone():
+                return
+            conn.execute("UPDATE eggs SET hatch_at = hatch_at - ? WHERE user_id = ?",
+                         (battle_minutes(conn, user_id, ranked) * 60, user_id))
     except Exception as e:
         LOGGER.warning("breeding battle tick for %s: %s", user_id, e)
 
