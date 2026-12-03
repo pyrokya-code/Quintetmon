@@ -28,7 +28,7 @@ BACKUP_NAME = "before_point_zero.db.gz"
 WIPED = ("pokedex", "trainers", "items", "legend_spawns", "open_battles", "ranked", "ranked_history", "ranked_matches",
          "vote_claims", "boss_attempts", "gym_badges", "gym_rematches", "daily_claims", "loot_pity", "market_listings",
          "market_sales", "market_pokemon", "raid_windows", "raid_runs", "missions", "lottery_tickets", "lottery_draws",
-         "elite_runs", "dex_entries", "saved_teams", "pass_progress", "pass_missions", "cosmetics")
+         "elite_runs", "dex_entries", "saved_teams", "pass_progress", "pass_missions", "cosmetics", "eggs")
 PLAYER_SETTINGS_WIPED = ("assistant_day",)          # (a per-day counter, not a setting)
 
 

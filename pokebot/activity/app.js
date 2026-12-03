@@ -20,6 +20,22 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 
 const TEXT = {
   es: {
+    breed: "Crianza", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
+    brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min", brOpen: "Abrir",
+    brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brKnotOneLock: "con el Lazo, solo 1 asegurado", brTapLock: "tocá uno para asegurarlo",
+    brFrom: "de", brSure: "seguro", brBabyIvs: "IVs del bebé", brOutcomes: "resultados posibles y probabilidad",
+    brRule: "3 stats vienen tal cual de un padre al azar (los asegurados cuentan) y el resto es el promedio de los dos.",
+    brRuleKnot: "Con el Lazo Destino, 5 stats vienen tal cual de un padre al azar y el otro es el promedio.",
+    brNatureRandomNote: "La naturaleza es al azar: las stats pueden variar ±10%.", brNature: "Mantener naturaleza", brNatureDesc: "El bebé hereda la naturaleza del padre que elijas.",
+    brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
+    brMale: "Macho", brFemale: "Hembra", brKnot: "Lazo Destino", brKnotDesc: "5 stats directas en vez de 3 (máximo 1 asegurada).",
+    brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
+    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.",
+    brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
+    brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
+    brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
+    brBase: "Crianza", brFav: "Favorito: quitalo de favoritos para criarlo", brNone: "No tenés Pokémon que puedan criar.",
+    brConfirm: "¿Criar a {0} y {1} por {2} monedas? Los dos se van para siempre.", brHatched: "¡Nació {0}!", brToParty: "Se unió a tu equipo.", brToBox: "Fue a tu caja.",
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     raid: "Raid", raidDesc: "Una dungeon de pisos en equipo de 4 (los lugares vacíos los llenan bots), estilo Gen 9. Una nueva cada {h} horas.",
     rdNext: "Nueva raid", rdNextIn: "Próxima raid en", rdClosesIn: "¡Raid abierta! Cierra en",
@@ -156,6 +172,22 @@ const TEXT = {
     qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
   en: {
+    breed: "Breeding", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
+    brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off", brOpen: "Open",
+    brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brKnotOneLock: "with the Knot, only 1 lock", brTapLock: "tap one to lock it",
+    brFrom: "from", brSure: "sure", brBabyIvs: "Baby's IVs", brOutcomes: "possible outcomes and odds",
+    brRule: "3 stats come unchanged from a random parent (locks count) and the rest are the average of both.",
+    brRuleKnot: "With the Destiny Knot, 5 stats come unchanged from a random parent and the other is the average.",
+    brNatureRandomNote: "The nature is random: stats can vary ±10%.", brNature: "Keep nature", brNatureDesc: "The baby gets the nature of the parent you pick.",
+    brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
+    brMale: "Male", brFemale: "Female", brKnot: "Destiny Knot", brKnotDesc: "5 direct stats instead of 3 (at most 1 lock).",
+    brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.",
+    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.",
+    brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
+    brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
+    brGenderless: "A genderless Pokémon only breeds with Ditto.", brSameGender: "They need different genders.", brNoGroup: "They share no egg group.",
+    brBase: "Breeding", brFav: "Favorite: unfavorite it to breed it", brNone: "You have no Pokémon that can breed.",
+    brConfirm: "Breed {0} and {1} for {2} coins? Both leave forever.", brHatched: "{0} hatched!", brToParty: "It joined your party.", brToBox: "It went to your box.",
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     raid: "Raid", raidDesc: "A dungeon of floors for a team of 4 (bots fill empty seats), Gen 9 style. A new one every {h} hours.",
     rdNext: "New raid", rdNextIn: "Next raid in", rdClosesIn: "Raid open! Closes in",
@@ -3405,11 +3437,256 @@ async function sendChat(what) {
   return true;
 }
 
-const VIEWS = { profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
+// ---------------------------------------------------------------------------------------------- breeding
+// PokeMMO style (breeding.py): two Pokemon in, both lost, one egg out; coins buy what items do in the games. The page:
+// the incubators, the two parents (tap an IV to lock it), the options as checks, and a preview of the baby's IVs (each
+// stat: its 3 possible outcomes and their odds) with the bill. The server rolls everything; the preview uses its rules.
+const BR_STATS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
+const BR_SHORT = { es: ["PS", "Ata", "Def", "AtE", "DfE", "Vel"], en: ["HP", "Atk", "Def", "SpA", "SpD", "Spe"] };
+const NATURE_FX = { Lonely: [1, 2], Brave: [1, 5], Adamant: [1, 3], Naughty: [1, 4], Bold: [2, 1], Relaxed: [2, 5], Impish: [2, 3],
+  Lax: [2, 4], Timid: [5, 1], Hasty: [5, 2], Jolly: [5, 3], Naive: [5, 4], Modest: [3, 1], Mild: [3, 2], Quiet: [3, 5], Rash: [3, 4],
+  Calm: [4, 1], Gentle: [4, 2], Sassy: [4, 5], Careful: [4, 3] };
+const EGG_GROUPS = {
+  es: { monster: "Monstruo", water1: "Agua 1", bug: "Bicho", flying: "Volador", ground: "Campo", fairy: "Hada", plant: "Planta",
+        humanshape: "Humanoide", water3: "Agua 3", mineral: "Mineral", indeterminate: "Amorfo", water2: "Agua 2", ditto: "Ditto", dragon: "Dragón" },
+  en: { monster: "Monster", water1: "Water 1", bug: "Bug", flying: "Flying", ground: "Field", fairy: "Fairy", plant: "Grass",
+        humanshape: "Human-Like", water3: "Water 3", mineral: "Mineral", indeterminate: "Amorphous", water2: "Water 2", ditto: "Ditto", dragon: "Dragon" },
+};
+const BR = { data: null, a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null, knot: false, timer: null };
+const brNum = (n) => Number(n || 0).toLocaleString(state.lang);
+const brMon = (id) => (BR.data.mons || []).find((m) => m.id === id) || null;
+const brGender = (g) => (g === "F" ? ` <span class="g f">♀</span>` : g === "M" ? ` <span class="g m">♂</span>` : "");
+
+function brCompat(a, b) {          // the same rules as breeding.compatible: null, or why not
+  if (!a || !b) return null;
+  if (a.dex === 132 && b.dex === 132) return t("brTwoDitto");
+  if (a.dex === 132 || b.dex === 132) return null;
+  if (a.gender === "-" || b.gender === "-") return t("brGenderless");
+  if (a.gender === b.gender) return t("brSameGender");
+  if (!a.groups.some((g) => b.groups.includes(g))) return t("brNoGroup");
+  return null;
+}
+const brMotherKey = (a, b) => (a.dex === 132 ? "b" : b.dex === 132 ? "a" : a.gender === "F" ? "a" : "b");
+
+function brOdds(a, b) {            // {stat: [[iv, chance], ...]} (breeding.iv_odds)
+  const locks = {};
+  if (BR.locks.a) locks[BR.locks.a] = a.ivs;
+  if (BR.locks.b) locks[BR.locks.b] = b.ivs;
+  const n = Object.keys(locks).length, free = 6 - n;
+  const direct = ((BR.knot ? BR.data.knot_direct : BR.data.direct) - n) / free;
+  const out = {};
+  for (const s of BR_STATS) {
+    if (locks[s]) { out[s] = [[locks[s][s] ?? 0, 1]]; continue; }
+    const x = a.ivs[s] ?? 0, y = b.ivs[s] ?? 0, m = {};
+    for (const [iv, p] of [[Math.min(x, y), direct / 2], [Math.floor((x + y) / 2), 1 - direct], [Math.max(x, y), direct / 2]]) m[iv] = (m[iv] || 0) + p;
+    out[s] = Object.entries(m).map(([iv, p]) => [Number(iv), p]).sort((p, q) => p[0] - q[0]);
+  }
+  return out;
+}
+
+function brCost() {
+  const c = BR.data.costs, locks = (BR.locks.a ? 1 : 0) + (BR.locks.b ? 1 : 0);
+  const lines = [[t("brBase"), c.base]];
+  if (locks) lines.push([`🔒 ${locks} IV${locks > 1 ? "s" : ""}`, c.lock * locks]);
+  if (BR.nature) lines.push([t("brNature"), c.nature]);
+  if (BR.gender) lines.push([t("brGenderOpt"), c.gender]);
+  if (BR.knot) lines.push([t("brKnot"), c.knot]);
+  return { lines, total: lines.reduce((s, [, v]) => s + v, 0) };
+}
+
+async function showBreed() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  BR.data = await api("/api/breed");
+  for (const k of ["a", "b"]) if (BR[k] && !brMon(BR[k])) BR[k] = null;      // gone (bred, sold...) since
+  brDraw();
+}
+
+function brEggs() {
+  const d = BR.data, now = Date.now() / 1000;
+  const cards = [];
+  for (let i = 0; i < d.incubators; i++) {
+    const e = d.eggs[i];
+    if (!e) { cards.push(`<div class="inc free">${t("brFree")}</div>`); continue; }
+    const left = Math.max(0, e.hatch_at - now), done = left <= 0, pct = Math.min(100, Math.round((1 - left / e.total) * 100));
+    const h = Math.floor(left / 3600), m = Math.ceil((left % 3600) / 60);
+    cards.push(`<div class="inc"><div class="egg${done ? " ready" : ""}"></div><div class="inc-t"><b>${t("brEggOf").replace("{0}", esc(e.name))}</b>
+      <small>${done ? t("brReady") : `${t("brHatchesIn")} ${h ? `${h} h ` : ""}${m} min · ${t("brBattleTip").replace("{0}", d.battle_minutes)}`}</small>
+      ${done ? "" : `<div class="bar"><i style="width:${pct}%"></i></div>`}</div>
+      ${done ? `<button class="btn primary go" data-hatch="${e.id}">${t("brOpen")}</button>` : ""}</div>`);
+  }
+  return `<div class="incs">${cards.join("")}</div>`;
+}
+
+function brParent(k) {
+  const m = brMon(BR[k]), other = brMon(BR[k === "a" ? "b" : "a"]), short = BR_SHORT[state.lang] || BR_SHORT.es;
+  if (!m) return `<button class="par empty" data-pick="${k}"><span class="plus">＋</span><b>${t("brPickParent")}</b></button>`;
+  const otherLock = BR.locks[k === "a" ? "b" : "a"];
+  const blocked = (s) => s === otherLock || (BR.knot && otherLock && BR.locks[k] !== s);
+  const groups = m.groups.map((g) => (EGG_GROUPS[state.lang] || EGG_GROUPS.es)[g] || g).join(", ");
+  return `<div class="par"><button class="btn swap" data-pick="${k}" title="${t("brChange")}">⇄</button>
+    <div class="ptop">${sprite(m.sprite)}<div><div class="nm">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
+      <div class="meta">${t("level")} ${m.level} · ${esc(m.nature)} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
+    <div class="ivh">IVs <span>${BR.knot && otherLock && !BR.locks[k] ? t("brKnotOneLock") : t("brTapLock")}</span></div>
+    <div class="ivs">${BR_STATS.map((s, i) => `<button class="iv${m.ivs[s] === 31 ? " max" : ""}${BR.locks[k] === s ? " lock" : ""}${blocked(s) ? " off" : ""}"
+      data-lock="${k}" data-stat="${s}" ${blocked(s) ? "disabled" : ""}>${short[i]}<b>${m.ivs[s] ?? 0}</b></button>`).join("")}</div>
+    ${other ? "" : ""}</div>`;
+}
+
+function brOpt(key, on, title, desc, price, extra = "", disabled = false) {
+  return `<div class="opt${on ? " on" : ""}${disabled ? " dis" : ""}" ${disabled ? "" : `data-opt="${key}"`}><div class="ck">${on ? "✓" : ""}</div>
+    <div class="t"><b>${title}</b><small>${desc}</small>${extra}</div><div class="pr">${price}</div></div>`;
+}
+
+function brPreview(a, b, baby) {
+  const short = BR_SHORT[state.lang] || BR_SHORT.es, odds = brOdds(a, b);
+  const nat = BR.nature ? (BR.nature === "a" ? a : b).nature : null, fx = nat ? NATURE_FX[nat] : null;
+  const stat = (i, iv) => {
+    const base = (baby.stats || {})[BR_STATS[i]] || 50;
+    if (!i) return 2 * base + iv + 110;
+    const m = fx ? (fx[0] === i ? 1.1 : fx[1] === i ? 0.9 : 1) : 1;
+    return Math.floor((2 * base + iv + 5) * m);
+  };
+  const lockedFrom = (s) => (BR.locks.a === s ? a : BR.locks.b === s ? b : null);
+  const rows = BR_STATS.map((s, i) => {
+    const o = odds[s], src = lockedFrom(s);
+    let outs;
+    if (src) outs = `<div class="out lockd"><b>${o[0][0]} 🔒</b><small>${t("brFrom")} ${esc(src.name)}</small></div>`;
+    else if (o.length === 1) outs = `<div class="out same${o[0][0] === 31 ? " max" : ""}"><b>${o[0][0]}</b><small>${t("brSure")}</small></div>`;
+    else outs = o.map(([iv, p]) => `<div class="out${iv === 31 ? " max" : ""}"><i class="fill" style="width:${Math.round(p * 100)}%"></i><b>${iv}</b><small>${+(p * 100).toFixed(1)}%</small></div>`).join("");
+    const st = o.map(([iv]) => stat(i, iv));
+    const mark = fx && i ? (fx[0] === i ? " ▲" : fx[1] === i ? " ▼" : "") : "";
+    return `<div class="pvr2"><span class="s">${short[i]}${mark}</span><div class="outs">${outs}</div>
+      <span class="v">${st.length > 1 ? `${st[0]}–${st[st.length - 1]}` : st[0]}<small>${t("level")} 100</small></span></div>`;
+  }).join("");
+  return `<div class="pv"><div class="pv-h">${t("brBabyIvs")} <span>${t("brOutcomes")}</span></div>${rows}
+    <div class="pvnote">${(BR.knot ? t("brRuleKnot") : t("brRule"))}${nat ? "" : ` ${t("brNatureRandomNote")}`}</div></div>`;
+}
+
+function brDraw() {
+  const d = BR.data, a = brMon(BR.a), b = brMon(BR.b);
+  const why = a && b ? brCompat(a, b) : null;
+  const ok = a && b && !why;
+  const mom = ok ? (brMotherKey(a, b) === "a" ? a : b) : null, baby = mom && mom.baby;
+  const genders = baby && baby.gender_rate > 0 && baby.gender_rate < 8;
+  if (BR.gender && !genders) BR.gender = null;
+  const fem = baby ? (baby.gender_rate / 8 * 100) : 0;
+  const bill = brCost(), full = d.eggs.length >= d.incubators, poor = bill.total > d.coins;
+  const opts = `<div class="opts">
+    ${brOpt("nature", !!BR.nature, t("brNature"), t("brNatureDesc"), brNum(d.costs.nature),
+      a && b ? `<div class="seg">${["a", "b"].map((k) => { const m = k === "a" ? a : b;
+        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${esc(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
+    ${brOpt("gender", !!BR.gender, t("brGenderOpt"), baby ? (genders ? `${esc(baby.name)}: ${+(100 - fem).toFixed(1)}% ♂ · ${+fem.toFixed(1)}% ♀` : t("brGenderFixed")) : t("brGenderDesc"),
+      brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
+    ${brOpt("knot", BR.knot, t("brKnot"), t("brKnotDesc"), brNum(d.costs.knot))}
+    ${brOpt("ha", false, t("brHidden"), mom ? (mom.hidden && baby && baby.hidden ? t("brHiddenYes").replace("{0}", esc(mom.name)).replace("{1}", Math.round(d.hidden_chance * 100))
+      : t("brHiddenNo").replace("{0}", esc(mom.name))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom && mom.hidden && baby && baby.hidden ? `${Math.round(d.hidden_chance * 100)}%` : "—", "", true)}
+  </div>`;
+  const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
+                        [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature], ["✨ 1/4096", false]] : [];
+  const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
+      <div class="pvx">${chips.map(([x, lk]) => `<span class="${lk ? "lk" : ""}">${x}</span>`).join("")}</div>
+      <div class="dim" style="font-size:12px;margin-top:6px">⏳ ${baby.hours} h · ${t("brBattleTip").replace("{0}", d.battle_minutes)}</div></div></div>
+      ${brPreview(a, b, baby)}
+      <div class="bill">${bill.lines.map(([x, v]) => `<span>${x}</span><span>${brNum(v)}</span>`).join("")}<span class="tot">${t("brTotal")}</span><span class="tot c">${brNum(bill.total)}</span></div>
+      <div class="warn">⚠️ ${t("brGone").replace("{0}", esc(a.name)).replace("{1}", esc(b.name))}</div>
+      <button class="btn primary bigbtn" id="br-go" ${full || poor ? "disabled" : ""}>🥚 ${t("brBreed")} · ${brNum(bill.total)}</button>
+      <div class="b-tip">${full ? t("brFull") : poor ? t("brPoor") : t("brLeft").replace("{0}", brNum(d.coins)).replace("{1}", brNum(d.coins - bill.total))}</div></div>`
+    : `<div class="sum hint"><div class="egg big"></div><div>${why ? `<b>✗ ${esc(why)}</b>` : t("brPickBoth")}</div></div>`;
+  $("#view").innerHTML = `<div class="breed"><div class="br-wrap">
+    <div class="br-h"><div><h2>${t("breed")}</h2><div class="sub">${t("brSub")}</div></div></div>
+    ${brEggs()}
+    <div class="cols"><div class="br-wrap"><div class="pair">${brParent("a")}
+      <div class="heart">${a && b ? (why ? `<b style="color:var(--bad);font-size:20px">✗</b>` : `<div class="egg eggi"></div>${t("brCompatible")} <b style="color:var(--good)">✓</b>`) : `<b style="font-size:20px">♥</b>`}</div>
+      ${brParent("b")}</div>${opts}</div>
+    <div class="side">${side}</div></div></div></div>`;
+  brBind();
+}
+
+function brBind() {
+  const v = $("#view");
+  v.querySelectorAll("[data-pick]").forEach((x) => (x.onclick = () => brPick(x.dataset.pick)));
+  v.querySelectorAll("[data-lock]").forEach((x) => (x.onclick = () => {
+    const k = x.dataset.lock, s = x.dataset.stat;
+    BR.locks[k] = BR.locks[k] === s ? null : s;
+    brDraw();
+  }));
+  v.querySelectorAll("[data-opt]").forEach((x) => (x.onclick = (e) => {
+    if (e.target.closest("[data-nat],[data-gen]")) return;
+    const k = x.dataset.opt;
+    if (k === "nature") BR.nature = BR.nature ? null : "a";
+    if (k === "gender") BR.gender = BR.gender ? null : "F";
+    if (k === "knot") { BR.knot = !BR.knot; if (BR.knot && BR.locks.a && BR.locks.b) BR.locks.b = null; }
+    brDraw();
+  }));
+  v.querySelectorAll("[data-nat]").forEach((x) => (x.onclick = () => { BR.nature = x.dataset.nat; brDraw(); }));
+  v.querySelectorAll("[data-gen]").forEach((x) => (x.onclick = () => { BR.gender = x.dataset.gen; brDraw(); }));
+  v.querySelectorAll("[data-hatch]").forEach((x) => (x.onclick = () => brHatch(Number(x.dataset.hatch))));
+  const go = $("#br-go");
+  if (go) go.onclick = brStart;
+  clearInterval(BR.timer);
+  if (BR.data.eggs.length) BR.timer = setInterval(() => {
+    if (state.tab !== "breed") { clearInterval(BR.timer); return; }
+    const box = v.querySelector(".incs");
+    if (box) { box.outerHTML = brEggs(); v.querySelectorAll("[data-hatch]").forEach((x) => (x.onclick = () => brHatch(Number(x.dataset.hatch)))); }
+  }, 30000);
+}
+
+function brPick(k) {
+  const other = brMon(BR[k === "a" ? "b" : "a"]);
+  const list = BR.data.mons.filter((m) => m.id !== (other && other.id))
+    .map((m) => ({ m, why: other ? brCompat(m, other) : null }))
+    .sort((p, q) => (!!p.why - !!q.why) || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
+  const card = ({ m, why }) => `<button class="card mon br-pick${why || m.fav ? " off" : ""}" data-id="${m.id}" ${why || m.fav ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
+      <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
+      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(m.nature)} · ${Object.values(m.ivs).filter((x) => x === 31).length}×31${m.party ? ` · ${t("party")}` : ""}</div>
+      ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : m.fav ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
+  openSheet(`<h2 style="margin-top:0">${t("brPickParent")}</h2>
+    <div class="toolbar" style="margin:6px 0"><input id="br-q" placeholder="${t("brSearch")}" style="flex:1"></div>
+    <div class="grid" id="br-list">${list.length ? list.map(card).join("") : `<div class="muted">${t("brNone")}</div>`}</div>`);
+  const bind = () => $("#br-list").querySelectorAll("[data-id]").forEach((x) => (x.onclick = () => {
+    BR[k] = Number(x.dataset.id); BR.locks[k] = null; if (BR.nature === k) BR.nature = null;
+    closeSheet(); brDraw();
+  }));
+  bind();
+  $("#br-q").oninput = () => {
+    const q = $("#br-q").value.trim().toLowerCase();
+    $("#br-list").innerHTML = list.filter(({ m }) => !q || m.name.toLowerCase().includes(q) || m.species.toLowerCase().includes(q)).map(card).join("");
+    bind();
+  };
+}
+
+async function brStart() {
+  const a = brMon(BR.a), b = brMon(BR.b);
+  if (!(await askConfirm(t("brConfirm").replace("{0}", a.name).replace("{1}", b.name).replace("{2}", brNum(brCost().total))))) return;
+  const res = await api("/api/breed/start", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ a: BR.a, b: BR.b, locks: BR.locks, nature: BR.nature, gender: BR.gender, knot: BR.knot }) }).catch(() => null);
+  toast((res && res.messages) || []);
+  if (res && res.egg) {
+    Object.assign(BR, { a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null, knot: false });
+    state.me = await api("/api/me"); renderTop();
+  }
+  await showBreed();
+}
+
+async function brHatch(id) {
+  const res = await api("/api/breed/hatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ egg: id }) }).catch(() => null);
+  if (!res || !res.baby) { toast((res && res.messages) || []); return; }
+  const p = res.baby, short = BR_SHORT[state.lang] || BR_SHORT.es;
+  openSheet(`<div class="breed hatch"><div class="egg big crack"></div>
+    <div class="born">${sprite(p.sprite)}</div>
+    <h2>${t("brHatched").replace("{0}", esc(p.name))}${p.shiny ? " ✨" : ""}</h2>
+    <div class="muted">${brGender(p.gender)} · ${esc(p.nature)} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
+    <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${p.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${p.ivs[s]}</b></div>`).join("")}</div>
+    <div class="dim" style="margin-top:8px">${p.slot ? t("brToParty") : t("brToBox")}</div></div>`);
+  await showBreed();
+}
+
+
+const VIEWS = { breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the bottom bar: five sections; a section with more than one page shows its pages as a row under the top bar
-const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
+const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
                      goals: ["missions", "pass", "shop"], more: ["friends", "info", "assistant", "dev"] };
 const TAB_ORDER = Object.keys(TAB_GROUPS);
 const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", goals: "📜", more: "✨" };

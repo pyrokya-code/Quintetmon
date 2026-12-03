@@ -1,0 +1,196 @@
+"""Breeding (breeding.py): PokeMMO's IV rule (3 direct, the rest averaged; locks count), the Destiny Knot, costs that are
+burned, compatibility, the parents leaving, the egg's incubator / hatch time / battle tick, and hatching into the party."""
+import asyncio, json, random
+from collections import Counter
+from fakes import *  # noqa: F401,F403
+from pokebot import api
+from pokebot.database import db, init_db
+init_db()
+from pokebot import breeding as B
+from pokebot.gamedata import STAT_KEYS
+
+run = asyncio.run
+S = STAT_KEYS
+A = dict(zip(S, [31, 18, 31, 7, 24, 31]))
+Bv = dict(zip(S, [12, 31, 9, 31, 31, 3]))
+
+# ---- the IV rule: 25/50/25 with no locks, 20/60/20 with one, 12.5/75/12.5 with two (PokeMMO's table) ------------------
+def dist(locks, knot=False, n=40000):
+    rng = random.Random(7)
+    c = {s: Counter() for s in S}
+    for _ in range(n):
+        for s, v in B.child_ivs(A, Bv, locks, knot, rng).items():
+            c[s][v] += 1
+    return {s: {v: k / n for v, k in c[s].items()} for s in S}
+
+d = dist({})
+assert abs(d["hp"][12] - .25) < .015 and abs(d["hp"][21] - .5) < .015 and abs(d["hp"][31] - .25) < .015, d["hp"]
+d = dist({"speed": "a"})
+assert d["speed"] == {31: 1.0} and abs(d["hp"][21] - .6) < .015 and abs(d["hp"][31] - .2) < .015
+d = dist({"speed": "a", "attack": "b"})
+assert d["attack"] == {31: 1.0} and abs(d["defense"][20] - .75) < .015 and abs(d["defense"][31] - .125) < .015
+d = dist({"speed": "a"}, knot=True)                                   # the knot: 5 direct (the lock counts)
+assert abs(d["hp"][21] - .2) < .015 and abs(d["hp"][31] - .4) < .015
+# exactly 3 stats come unchanged (or 5 with the knot) every time
+rng = random.Random(3)
+X, Y = dict.fromkeys(S, 0), dict.fromkeys(S, 30)                       # 0 / 30: unchanged ones are 0 or 30, averages 15
+for _ in range(500):
+    kid = B.child_ivs(X, Y, {}, False, rng)
+    assert sum(v != 15 for v in kid.values()) == 3
+    assert sum(v != 15 for v in B.child_ivs(X, Y, {}, True, rng).values()) == 5
+# the same IV in both parents always passes (the pyramid)
+same = dict(A, attack=31)
+for _ in range(300):
+    assert B.child_ivs(same, dict(Bv, speed=31), {}, False, rng)["attack"] == 31
+    assert B.child_ivs(same, dict(Bv, speed=31), {}, False, rng)["speed"] == 31
+# the preview's odds match
+odds = B.iv_odds(A, Bv, {"speed": "a", "attack": "b"})
+assert odds["speed"] == [(31, 1.0)] and odds["attack"] == [(31, 1.0)]
+assert odds["hp"] == [(12, .125), (21, .75), (31, .125)]
+assert B.iv_odds(A, dict(A), {})["hp"] == [(31, 1.0)]                 # equal parents: one sure outcome
+print("iv rule ok")
+
+# ---- costs, hatch hours, gender -------------------------------------------------------------------------------------
+assert B.cost() == 1000 and B.cost(2, False, True) == 7000 and B.cost(1, True, True, True) == 48000
+assert B.hatch_hours(20) == 2 and B.hatch_hours(40) == 4 and B.hatch_hours(120) == 8 and B.hatch_hours(5) == 2
+assert B.gender_choosable(1) and not B.gender_choosable(0) and not B.gender_choosable(8) and not B.gender_choosable(-1)
+g = Counter(B.roll_gender(1, random.Random(i)) for i in range(4000))
+assert 0.09 < g["F"] / 4000 < 0.16
+print("costs ok")
+
+# ---- compatibility --------------------------------------------------------------------------------------------------
+P = lambda dex, gender, *groups: {"dex": dex, "gender": gender, "groups": list(groups)}
+assert B.compatible(P(133, "F", "ground"), P(25, "M", "ground", "fairy")) is None
+assert B.compatible(P(133, "F", "ground"), P(25, "F", "ground")) == "The parents need opposite genders."
+assert B.compatible(P(133, "F", "ground"), P(81, "M", "mineral")) == "They don't share an egg group."
+assert B.compatible(P(81, "-", "mineral"), P(132, "-", "ditto")) is None
+assert B.compatible(P(81, "-", "mineral"), P(82, "M", "mineral")) == "A genderless Pokemon can only breed with Ditto."
+assert B.compatible(P(132, "-", "ditto"), P(132, "-", "ditto")) == "Two Ditto can't breed."
+assert B.compatible(P(150, "-", "no-eggs"), P(132, "-", "ditto")) == "That Pokemon can't breed."
+assert B.mother_of(P(132, "-", "ditto"), P(25, "M", "x")) == "b" and B.mother_of(P(25, "M", "x"), P(26, "F", "x")) == "b"
+print("compatibility ok")
+
+# ---- the whole flow -------------------------------------------------------------------------------------------------
+species(133, "eevee", ["Normal"], [55, 55, 50, 45, 65, 55], abil=("Run Away", "Adaptability"))
+api.POKEMON_CACHE["eevee"]["hidden_abilities"] = ["Anticipation"]
+species(134, "vaporeon", ["Water"], [130, 65, 60, 110, 95, 65])
+species(132, "ditto", ["Normal"], [48, 48, 48, 48, 48, 48], abil=("Limber",))
+species(150, "mewtwo", ["Psychic"], [106, 110, 90, 154, 90, 130])
+CHAIN = "https://pokeapi.co/api/v2/evolution-chain/67/"
+api.CHAIN_CACHE[CHAIN] = {"species": {"name": "eevee"}, "evolves_to": [{"species": {"name": "vaporeon"}, "evolves_to": []}]}
+for name, groups, gr, legend, chain in (("eevee", ["ground"], 1, False, CHAIN), ("vaporeon", ["ground"], 1, False, CHAIN),
+                                        ("ditto", ["ditto"], -1, False, None), ("mewtwo", ["no-eggs"], -1, True, None)):
+    api.EGG_CACHE[name] = {"egg_groups": groups, "hatch_counter": 35, "gender_rate": gr, "legendary": legend,
+                           "chain": chain, "name": name}
+
+UID = 501
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (?, 'Breeder', 100000)", (UID,))
+
+def put(id_, dex, name, gender, ivs, slot=None, box=None, nature="Jolly", hidden=0, item=None, fav=0):
+    with db() as c:
+        c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, ivs, evs, nature, slot, box_slot, gender, "
+                  "is_hidden_ability, ability, held_item, favorite, moves) VALUES (?,?,?,?,30,?,'{}',?,?,?,?,?,?,?,?,'[]')",
+                  (UID, id_, dex, name, json.dumps(ivs), nature, slot, box, gender, hidden, "Adaptability", item, fav))
+
+def coins():
+    with db() as c:
+        return c.execute("SELECT coins FROM trainers WHERE user_id = ?", (UID,)).fetchone()["coins"]
+
+put(1, 134, "Vaporeon", "F", A, slot=1, nature="Modest", hidden=1, item="leftovers")
+put(2, 132, "Ditto", "-", Bv, box=1, nature="Adamant")
+put(3, 150, "Mewtwo", "-", Bv, box=2)
+put(4, 133, "Eevee", "F", A, box=3, fav=1)
+put(5, 134, "Vaporeon", "F", A, slot=2)
+
+def refused(msg, *a, **k):
+    try:
+        run(B.breed(UID, *a, **k))
+    except B.BreedError as e:
+        assert str(e) == msg, (str(e), msg)
+    else:
+        raise AssertionError("not refused: " + msg)
+
+refused("That Pokemon can't breed.", 3, 2)                        # legendary
+refused("Favorites can't be used for breeding (unmark the ♥ first).", 4, 2)
+refused("The parents need opposite genders.", 1, 5)
+refused("Each parent has to pass a different stat.", 1, 2, locks={"a": "speed", "b": "speed"})
+refused("With the Destiny Knot only one stat can be locked.", 1, 2, locks={"a": "speed", "b": "attack"}, knot=True)
+assert coins() == 100000
+
+# Vaporeon (F, hidden ability, Leftovers) x Ditto: locks Spe from a, Atk from b, her nature, a female baby
+egg = run(B.breed(UID, 1, 2, locks={"a": "speed", "b": "attack"}, nature="a", gender="F", rng=random.Random(5), now=1000))
+assert coins() == 100000 - 10000                                    # 1000 + 2x2000 + 3000 + 2000, all gone
+with db() as c:
+    left = {r["id"] for r in c.execute("SELECT id FROM pokedex WHERE user_id = ?", (UID,))}
+    party = [r["id"] for r in c.execute("SELECT id FROM pokedex WHERE user_id = ? AND slot IS NOT NULL ORDER BY slot", (UID,))]
+    from pokebot.items import get_inventory
+    assert get_inventory(UID).get("leftovers") == 1               # her item came back to the bag
+    row = c.execute("SELECT * FROM eggs WHERE id = ?", (egg,)).fetchone()
+assert left == {3, 4, 5} and party == [5]                         # both parents gone; the party closed its gap
+data = json.loads(row["data"])
+assert row["species"] == "eevee" and row["dex_id"] == 133           # the first stage of her line
+assert data["ivs"]["speed"] == 31 and data["ivs"]["attack"] == 31 and data["nature"] == "Modest" and data["gender"] == "F"
+assert row["hatch_at"] == 1000 + 4 * 3600                          # hatch_counter 35 -> 4 h
+eggs = B.eggs_of(UID, now=1000)
+assert len(eggs) == 1 and not eggs[0]["ready"]
+
+# a battle won: 5 minutes closer
+from pokebot import battlepass
+battlepass.event(UID, "wild_win")
+assert B.eggs_of(UID, now=1000)[0]["hatch_at"] == 1000 + 4 * 3600 - 300
+
+# not ready yet; then hatched into the party
+try:
+    run(B.hatch(UID, egg, now=2000)); raise AssertionError("hatched early")
+except B.BreedError as e:
+    assert str(e) == "That egg isn't ready yet."
+baby = run(B.hatch(UID, egg, now=1000 + 4 * 3600))
+assert baby["name"] == "Eevee" and baby["slot"] == 2 and baby["ivs"]["speed"] == 31
+with db() as c:
+    r = c.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (UID, baby["id"])).fetchone()
+    assert r["level"] == 1 and r["gender"] == "F" and r["nature"] == "Modest" and json.loads(r["ivs"])["attack"] == 31
+    assert c.execute("SELECT COUNT(*) FROM eggs").fetchone()[0] == 0
+    assert c.execute("SELECT 1 FROM dex_entries WHERE user_id = ? AND pokemon_id = 133 AND caught = 1", (UID,)).fetchone()
+try:
+    run(B.hatch(UID, egg, now=10 ** 9)); raise AssertionError("hatched twice")
+except B.BreedError:
+    pass
+
+# two incubators at most; the last party Pokemon stays; no coins, no egg
+put(6, 132, "Ditto", "-", Bv, box=4); put(7, 132, "Ditto", "-", Bv, box=5); put(8, 133, "Eevee", "M", A, box=6)
+put(9, 133, "Eevee", "F", A, box=7)
+run(B.breed(UID, 6, 8, now=1)); run(B.breed(UID, 7, 9, now=1))
+put(10, 132, "Ditto", "-", Bv, box=8); put(11, 133, "Eevee", "M", A, box=9)
+refused("Both incubators are busy: hatch an egg first.", 10, 11)
+with db() as c:
+    c.execute("DELETE FROM eggs")
+    c.execute("UPDATE pokedex SET box_slot = 1000 + id, slot = NULL WHERE user_id = ? AND slot IS NOT NULL", (UID,))
+    c.execute("UPDATE pokedex SET slot = 1, box_slot = NULL WHERE user_id = ? AND id = 11", (UID,))
+refused("Keep at least one Pokemon in your party.", 10, 11)
+with db() as c:
+    c.execute("UPDATE trainers SET coins = 500 WHERE user_id = ?", (UID,))
+    c.execute("UPDATE pokedex SET slot = 2, box_slot = NULL WHERE user_id = ? AND id = 5", (UID,))
+refused("You don't have enough coins.", 10, 11)
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND id IN (10, 11)", (UID,)).fetchone()[0] == 2
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = ?", (UID,)).fetchone()["coins"] == 500
+
+# the hidden ability: about 60% when the mother has hers, never otherwise
+with db() as c:
+    c.execute("UPDATE trainers SET coins = 10000000 WHERE user_id = ?", (UID,))
+hits = n = 0
+for i in range(120):
+    put(100 + 2 * i, 133, "Eevee", "F", A, box=200 + 2 * i, hidden=1); put(101 + 2 * i, 132, "Ditto", "-", Bv, box=201 + 2 * i)
+    e = run(B.breed(UID, 100 + 2 * i, 101 + 2 * i, rng=random.Random(i)))
+    with db() as c:
+        hits += json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (e,)).fetchone()["data"])["hidden"]
+        c.execute("DELETE FROM eggs")
+    n += 1
+assert 0.45 < hits / n < 0.75, hits / n
+print("flow ok")
+
+# the point-zero wipe takes eggs with it
+from pokebot import point_zero
+assert "eggs" in point_zero.WIPED
+print("BREEDING TESTS PASSED")

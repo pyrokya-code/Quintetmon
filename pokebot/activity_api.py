@@ -1129,6 +1129,76 @@ async def teams_act(request, user_id):
     return web.json_response({"messages": [text]})
 
 
+# ---------------------------------------------------------------------------------------------- breeding
+async def _breed_candidate(row, lang):
+    """One of the trainer's Pokemon as the breeding page shows it, or None when it can never breed."""
+    import json as _json
+    from pokebot import breeding as BR
+    from pokebot.api import get_egg_info, get_pokemon_base
+    facts = await BR.egg_facts(row)
+    if not facts or BR.NO_EGGS in facts["groups"]:
+        return None
+    baby = None
+    if facts["dex"] != BR.DITTO:
+        name = await BR.baby_species(facts["species"], facts["chain"])
+        base, info = await get_pokemon_base(name), await get_egg_info(name)
+        if base and info:
+            baby = {"species": name, "dex": base["id"], "name": tr(species_label(name), lang), "stats": base["stats"],
+                    "gender_rate": info["gender_rate"], "hidden": bool(base.get("hidden_abilities")),
+                    "hours": BR.hatch_hours(info["hatch_counter"])}
+    return {"id": row["id"], "dex": row["pokemon_id"], "name": row["nickname"] or species_label(row["pokemon_name"]),
+            "species": tr(species_label(facts["species"]), lang), "sprite": dex_sprite(row["pokemon_id"], bool(row["shiny"])),
+            "level": row["level"], "gender": row["gender"] or "-", "nature": row["nature"], "ability": row["ability"],
+            "hidden": bool(row["is_hidden_ability"]), "shiny": bool(row["shiny"]), "ivs": _json.loads(row["ivs"] or "{}"),
+            "groups": facts["groups"], "fav": bool(row["favorite"]), "party": row["slot"] is not None, "baby": baby}
+
+
+@need_user
+async def breed_view(request, user_id):
+    """GET /api/breed: the incubators, the Pokemon that can breed, the prices."""
+    import time as _time
+    from pokebot import breeding as BR
+    lang = lang_of(user_id)
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM pokedex WHERE user_id = ? ORDER BY slot IS NULL, slot, box_slot", (user_id,)).fetchall()
+        coins = (conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone() or {"coins": 0})["coins"]
+    mons = [m for m in [await _breed_candidate(r, lang) for r in rows] if m]
+    now = int(_time.time())
+    eggs = [{**e, "name": tr(species_label(e["species"]), lang), "left": max(0, e["hatch_at"] - now),
+             "sprite": dex_sprite(e["dex"])} for e in BR.eggs_of(user_id, now)]
+    return web.json_response({"mons": mons, "eggs": eggs, "coins": coins, "incubators": BR.INCUBATORS,
+                              "battle_minutes": BR.BATTLE_MINUTES,
+                              "costs": {"base": BR.BASE_COST, "lock": BR.LOCK_COST, "nature": BR.NATURE_COST,
+                                        "gender": BR.GENDER_COST, "knot": BR.KNOT_COST},
+                              "direct": BR.DIRECT, "knot_direct": BR.KNOT_DIRECT, "hidden_chance": BR.HIDDEN_CHANCE})
+
+
+@need_user
+async def breed_act(request, user_id):
+    """POST /api/breed/start {"a", "b", "locks": {"a", "b"}, "nature", "gender", "knot"} -> the egg;
+    POST /api/breed/hatch {"egg"} -> the baby."""
+    from pokebot import breeding as BR
+    what, lang = request.match_info["what"], lang_of(user_id)
+    body = await _body(request)
+    try:
+        if what == "start":
+            locks = body.get("locks") if isinstance(body.get("locks"), dict) else {}
+            egg = await BR.breed(user_id, _int_field(body, "a"), _int_field(body, "b"),
+                                 locks={k: locks.get(k) for k in ("a", "b")}, nature=body.get("nature") or None,
+                                 gender=body.get("gender") or None, knot=bool(body.get("knot")))
+            return web.json_response({"egg": egg, "messages": [tr("The egg is in the incubator!", lang)]})
+        if what == "hatch":
+            baby = await BR.hatch(user_id, _int_field(body, "egg"))
+            baby["sprite"] = dex_sprite(baby["dex"], baby["shiny"])
+            baby["name"] = tr(baby["name"], lang)
+            return web.json_response({"baby": baby})
+    except BR.BreedError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    except ValueError:
+        return web.json_response({"messages": [tr("That doesn't look right. Check the values and try again.", lang)]}, status=400)
+    return web.json_response({"error": "unknown"}, status=404)
+
+
 @need_user
 async def favorite(request, user_id):
     """POST /api/favorite {"id", "on"}: marks (or unmarks) a Pokemon as a ★ favorite: it can't be released, sold or given."""
@@ -1739,6 +1809,8 @@ def add_routes(app):
     app.router.add_get("/api/versus/find", versus_find)
     app.router.add_get("/api/friends", friends_view)
     app.router.add_post("/api/favorite", favorite)
+    app.router.add_get("/api/breed", breed_view)
+    app.router.add_post("/api/breed/{what}", breed_act)
     app.router.add_get("/api/pass", pass_view)
     app.router.add_get("/api/assistant", assistant_view)
     app.router.add_post("/api/assistant", assistant_ask)

@@ -450,6 +450,21 @@ async def get_species(name):
     return await cached_lookup(SPECIES_CACHE, "species", name, f"{API}/pokemon-species/{name}", slim_species)
 
 
+def slim_egg(d):
+    """What breeding needs of a species (breeding.py): egg groups, hatch steps, gender rate, legendary, its chain."""
+    return {"egg_groups": [g["name"] for g in d.get("egg_groups") or []], "hatch_counter": d.get("hatch_counter") or 20,
+            "gender_rate": d.get("gender_rate", 4), "legendary": bool(d.get("is_legendary") or d.get("is_mythical")),
+            "chain": (d.get("evolution_chain") or {}).get("url"), "name": d.get("name")}
+
+
+EGG_CACHE = OrderedDict()
+
+
+async def get_egg_info(name):
+    name = normalize_name(name)
+    return await cached_lookup(EGG_CACHE, "egg1", name, f"{API}/pokemon-species/{name}", slim_egg)
+
+
 ABILITY_CACHE = OrderedDict()
 
 

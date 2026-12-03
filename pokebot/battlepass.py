@@ -155,6 +155,9 @@ def mission_text(row):
 def event(user_id, kind, amount=1, types=(), now=None):
     """Something happened in the game: moves the matching pass missions on. Returns the lines to show (a finished
     mission and the XP it gave). Never raises: a pass problem must not break a battle."""
+    if kind in ("wild_win", "trainer_win", "boss", "raid"):     # a battle won: eggs get closer to hatching
+        from pokebot.breeding import battle_tick
+        battle_tick(user_id)
     try:
         return _event(user_id, kind, amount, tuple(types or ()), now)
     except Exception as e:
