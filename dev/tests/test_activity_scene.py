@@ -213,6 +213,19 @@ st = a["steps"]
 assert [x["kind"] for x in st] == ["attack", "faint", "switch", None, "form"], st
 assert st[2]["target"] == "foe" and st[4]["mon"] == {"name": "Primal Kyogre"}, st
 assert SC._by_label({"opp": [prim]})["Kyogre"][1] is prim
+# a mirror species: the rival's Groudon Primal Reverts on entry while the player also has a Groudon. "sent out Groudon
+# (rival)!" must never redraw the player's side as their own Groudon (with or without the remembered base_label)
+mygro = dict(mine, label="Groudon")
+for base in (True, False):
+    rg = dict(vs, label="Primal Groudon (rival)", current_hp=vs["max_hp"], **({"base_label": "Groudon (rival)"} if base else {}))
+    a = SC.animation(["Bot withdrew Kyogre!", "Bot sent out Groudon (rival)!", "Groudon (rival)'s Red Orb is reacting!",
+                      "Groudon (rival) reverted to Primal Groudon!"], mine, rg, "player", False, "en",
+                     {"me": dict(mine), "foe": dict(vs, label="Kyogre (rival)")},
+                     party={"me": [mine, mygro], "foe": [dict(vs, label="Kyogre (rival)"), rg]},
+                     mon_json=lambda side, m: {"name": m["label"]})
+    assert all(x["target"] != "me" for x in a["steps"]), a["steps"]
+    if base:
+        assert a["steps"][1]["target"] == "foe" and a["steps"][3]["mon"] == {"name": "Primal Groudon (rival)"}, a["steps"]
 # a throw shown shake by shake: one step (one wobble) per line
 a = SC.animation(["Ash threw a Great Ball!", "Shake... ", "Shake... ", "Aww! Gengar broke free!"], mine, mega, "player",
                  False, "en")
