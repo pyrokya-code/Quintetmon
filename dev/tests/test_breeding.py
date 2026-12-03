@@ -190,6 +190,21 @@ for i in range(120):
 assert 0.45 < hits / n < 0.75, hits / n
 print("flow ok")
 
+# ---- the box's egg group filter (egg:field, huevo:campo) ------------------------------------------------------------
+from pokebot import boxfilter as BF
+f = BF.parse_box_args("huevo:campo 2")
+assert f.egg == "ground" and f.page == 2 and f.active and "egg group ground" in f.describe()
+assert BF.parse_box_args("egg:Human-Like").egg == "humanshape" and BF.parse_box_args("egg:water 1").egg is None
+assert BF.parse_box_args("egg:agua1").egg == "water1" and BF.parse_box_args("egg:wat").bad_egg == "wat"
+rows = [{"pokemon_id": 133, "pokemon_name": "eevee", "shiny": 0}, {"pokemon_id": 132, "pokemon_name": "ditto", "shiny": 0},
+        {"pokemon_id": 150, "pokemon_name": "mewtwo", "shiny": 0}]
+rows = run(BF.attach_egg_groups(rows))
+assert [r["egg_groups"] for r in rows] == [("ground",), ("ditto",), ("no-eggs",)]
+assert [r["pokemon_name"] for r in rows if BF.matches(r, BF.parse_box_args("egg:field"))] == ["eevee"]
+assert [r["pokemon_name"] for r in rows if BF.matches(r, BF.parse_box_args("huevo:desconocido"))] == ["mewtwo"]
+assert not BF.matches({"pokemon_id": 1, "pokemon_name": "x", "shiny": 0}, BF.parse_box_args("egg:monster"))   # no groups attached
+print("egg group filter ok")
+
 # the point-zero wipe takes eggs with it
 from pokebot import point_zero
 assert "eggs" in point_zero.WIPED

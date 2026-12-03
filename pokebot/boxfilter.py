@@ -12,6 +12,7 @@
     !box item:leftovers       holding that item (partial names work: `item:orb`); Spanish `objeto:leftovers`
     !box ability:levitate     that ability (partial names work); Spanish `habilidad:`; `ha` / `oculta`: hidden ability only
     !box nature:adamant       that nature; Spanish `naturaleza:`
+    !box egg:field            that egg group (field, monster, water1, human-like...); Spanish `huevo:campo`
     !box male / female        by gender; Spanish `macho` / `hembra`
     !box 6iv                  at least 6 (5, 4...) IVs at 31
     !box iv>=150              IV total compared (>=, <=, >, <, =)
@@ -94,6 +95,26 @@ NO_HELD_WORDS = {"noitem", "no-item", "sinobjeto", "sin-objeto", "unheld"}
 ITEM_PREFIXES = ("item:", "objeto:", "held:")
 ABILITY_PREFIXES = ("ability:", "habilidad:", "hab:")
 NATURE_PREFIXES = ("nature:", "naturaleza:", "nat:")
+EGG_PREFIXES = ("egg:", "huevo:", "eggs:", "huevos:")
+# PokeAPI's egg group slugs, by every name a player may type (English and Spanish, as normalize_name leaves them)
+EGG_GROUPS = ("monster", "water1", "bug", "flying", "ground", "fairy", "plant", "humanshape", "water3", "mineral",
+              "indeterminate", "water2", "ditto", "dragon", "no-eggs")
+EGG_ALIASES = {
+    "water-1": "water1", "water-2": "water2", "water-3": "water3", "agua1": "water1", "agua-1": "water1",
+    "agua2": "water2", "agua-2": "water2", "agua3": "water3", "agua-3": "water3",
+    "field": "ground", "campo": "ground", "grass": "plant", "planta": "plant", "human-like": "humanshape",
+    "humanlike": "humanshape", "human": "humanshape", "humanoide": "humanshape", "amorphous": "indeterminate",
+    "amorfo": "indeterminate", "monstruo": "monster", "bicho": "bug", "volador": "flying", "hada": "fairy",
+    "dragon": "dragon", "undiscovered": "no-eggs", "none": "no-eggs", "desconocido": "no-eggs", "ninguno": "no-eggs",
+    "noeggs": "no-eggs", "sin-huevos": "no-eggs",
+}
+
+
+def egg_group_of(word):
+    word = normalize_name(word)
+    return word if word in EGG_GROUPS else EGG_ALIASES.get(word)
+
+
 HIDDEN_WORDS = {"ha", "hidden", "oculta", "hiddenability"}
 FAV_WORDS = {"fav", "favs", "favorite", "favorites", "favorito", "favoritos", "♥"}
 MALE_WORDS, FEMALE_WORDS = {"male", "macho", "♂"}, {"female", "hembra", "♀"}
@@ -127,6 +148,8 @@ class BoxFilter:
     hidden: bool = False                              # hidden ability only
     favorite: bool = False                            # ♥ favorites only
     nature: str = None
+    egg: str = None                                   # an egg group (PokeAPI slug); rows need "egg_groups" (attach_egg_groups)
+    bad_egg: str = None                               # the text of an unknown egg group
     gender: str = None                                # "M" / "F"
     perfect: int = 0                                  # at least this many IVs at 31
     checks: list = field(default_factory=list)        # [(what, op, n)]: "iv" (total), "level", or a stat's IV
@@ -137,7 +160,7 @@ class BoxFilter:
     @property
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
-                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.gender
+                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.gender
                     or self.perfect or self.checks or self.favorite)
 
     def describe(self):
@@ -160,6 +183,8 @@ class BoxFilter:
             parts.append("hidden ability")
         if self.nature:
             parts.append(f"{self.nature} nature")
+        if self.egg:
+            parts.append(f"egg group {self.egg}")
         if self.gender:
             parts.append("male" if self.gender == "M" else "female")
         if self.perfect:
@@ -209,6 +234,12 @@ def parse_box_args(text):
                 continue
             if low.startswith(NATURE_PREFIXES):
                 flt.nature = normalize_name(low.split(":", 1)[1]) or None
+                continue
+            if low.startswith(EGG_PREFIXES):
+                word = low.split(":", 1)[1]
+                flt.egg = egg_group_of(word) if word else None
+                if word and not flt.egg:
+                    flt.bad_egg = word
                 continue
             if low in HIDDEN_WORDS:
                 flt.hidden = True
@@ -284,6 +315,8 @@ def matches(row, flt):
         return False
     if flt.nature and flt.nature not in normalize_name(row.get("nature") or ""):
         return False
+    if flt.egg and flt.egg not in (row.get("egg_groups") or ()):
+        return False
     if flt.gender and (row.get("gender") or "") not in ((flt.gender, "♂") if flt.gender == "M" else (flt.gender, "♀")):
         return False
     if flt.perfect or flt.checks:
@@ -311,3 +344,27 @@ def sort_rows(rows, flt):
         return rows
     value = SORTS[flt.sort][0]
     return sorted(rows, key=value, reverse=flt.sort_descending)          # stable: ties stay in Box Slot order
+
+
+async def attach_egg_groups(rows):
+    """Copies of the rows with their species' egg groups ("egg_groups"), for `egg:` filters. One lookup per species, a
+    few at a time (cached after the first time); legendaries are "no-eggs" like breeding sees them."""
+    import asyncio
+    from pokebot.api import get_egg_info, get_pokemon_base
+    gate = asyncio.Semaphore(8)
+
+    async def groups(dex):
+        async with gate:
+            try:
+                base = await get_pokemon_base(dex)
+                info = await get_egg_info(base["species"]) if base else None
+            except Exception:
+                return ()
+            if not info:
+                return ()
+            if info.get("legendary") or dex in ALL_LEGENDARY_MYTHICAL_SET:
+                return ("no-eggs",)
+            return tuple(info["egg_groups"]) or ("no-eggs",)
+    dexes = list(dict.fromkeys(r["pokemon_id"] for r in rows))
+    known = dict(zip(dexes, await asyncio.gather(*(groups(d) for d in dexes))))
+    return [{**r, "egg_groups": known.get(r["pokemon_id"], ())} for r in rows]
