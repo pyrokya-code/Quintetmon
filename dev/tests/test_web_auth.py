@@ -100,20 +100,15 @@ landing = run(W.activity_page(PageReq(agent=CHROME))).text
 assert 'href="/app"' in landing and 'href="/windows"' in landing and "app.js" not in landing and "{android}" not in landing
 assert "app.js" in run(W.activity_page(PageReq(agent=WEBVIEW))).text and "app.js" in run(W.play_page(PageReq())).text
 assert ("GET", "/play") in srv.router.routes
-# ---- /windows: the Electron build from the windows-build branch once the bot has its copy; the light launcher until then ----
-from pokebot import windows_build as WB
-info = WB.wanted()
-assert info["branch"] == "windows-build" and info["size"] > 50_000_000
-started = []
-WB.fetch_in_background = lambda: started.append(1)
-WB.LOCAL = os.path.join(os.path.dirname(os.environ.get("POKEMON_DB", "./x.db")) or ".", "QP.exe")
-win = run(W.windows_download(Req()))                                             # no copy yet: the launcher, and it fetches
-assert win.path.endswith("Quintetmon.exe") and os.path.getsize(win.path) < 1_000_000 and started
-with open(WB.LOCAL, "wb") as f:                                                  # a partial copy doesn't count
-    f.write(b"x" * 10)
-assert WB.ready() is None
-with open(WB.LOCAL, "wb") as f:
-    f.truncate(info["size"])
-assert WB.ready() == WB.LOCAL and run(W.windows_download(Req())).path == WB.LOCAL
-os.remove(WB.LOCAL)
+# ---- /windows: the installer that ships with the code (desktop-app/, Tauri: a few MB); old builds are cleaned up ----
+TAURI = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0 Quintetmon/2.0.0"
+assert W.wants_game(PageReq(agent=TAURI))
+win = run(W.windows_download(Req()))
+assert win.path.endswith("Quintetmon-Setup.exe") and 500_000 < os.path.getsize(win.path) < 20_000_000
+assert 'Quintetmon-Setup.exe' in win.headers["Content-Disposition"]
+old = os.path.join(W.ACTIVITY_DIR, "downloads", "Quintetmon-Portable.exe")
+with open(old, "wb") as f:
+    f.write(b"x")
+W.drop_old_windows_builds()
+assert not os.path.exists(old) and os.path.exists(W.WINDOWS_PATH)
 print("WEB AUTH TESTS PASSED")
