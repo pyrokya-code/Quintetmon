@@ -1058,6 +1058,9 @@ html[data-theme="neon"] .mart { background: rgba(0, 240, 255, .08); border: 1px 
 .mextra select { width: 100%; }
 .type-pick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; }
 .type-pick::-webkit-scrollbar { display: none; }
+/* a PC has no easy way to scroll sideways: all the types in rows; a phone keeps the swipe, with a fade at the edge */
+@media (min-width: 600px) { .type-pick { flex-wrap: wrap; overflow: visible; } }
+@media (max-width: 599px) { .type-pick { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; } }
 .chip.tpick { flex: none; border: 0; padding: 6px 11px; font-size: 11px; cursor: pointer; opacity: .62; transition: opacity .15s, box-shadow .15s; }
 .chip.tpick.on { opacity: 1; box-shadow: 0 0 0 2px var(--text); }
 .medals { display: flex; flex-wrap: wrap; gap: 6px; }
