@@ -230,6 +230,10 @@ rolls = [attempt_catch(1, 100, 255, "slp", 1.0, species_caught=700) for _ in ran
 crits = [r for r in rolls if r[2]]
 assert 650 < len(crits) < 1000, len(crits)                          # ~106/256 of the throws
 assert all(r[0] == 1 and r[1] for r in crits)                         # one shake, and a sure catch stays sure
+# a non-legendary is almost a sure catch (~95%) even at full HP with a hard species; legendaries keep the games' odds
+easy = sum(attempt_catch(100, 100, 3, None, 1.0)[1] for _ in range(4000))
+hard = sum(attempt_catch(100, 100, 3, None, 1.0, legendary=True)[1] for _ in range(4000))
+assert 3650 < easy < 3950 and hard < 100, (easy, hard)
 # ---- a mirror match: "Pikachu" is inside "Pikachu (rival)", and a line about the rival's must never move yours ----
 from pokebot.activity_scene import _switch_side
 _L = {"me": ["Pikachu", "Gengar"], "foe": ["Pikachu (rival)", "Onix"]}
