@@ -28,7 +28,8 @@ MANY_GIFTS = 5                     # this many gifts to one trainer within a day
 # bucket name -> (capacity, refill per second)
 LIMITS = {
     "session": (60, 8.0),          # a logged-in player: bursts of 60, 8 a second after that
-    "ip": (40, 3.0),               # not logged in (page, files, config): per IP
+    "ip": (40, 3.0),               # not logged in (page, config): per IP
+    "media": (400, 40.0),          # pictures, sounds, the client's files: per IP (an <img> carries no session), never blocks
     "login": (10, 0.2),            # /api/token: 10 at once, then one every 5 s
     "assistant": (3, 1 / 3),       # asking the assistant: one every 3 s
 }
@@ -55,10 +56,11 @@ def _prune(now):
 
 
 def allow(name, key, now=None):
-    """True if the request may go on (and takes a token). A key over its limit too often gets blocked for a while."""
+    """True if the request may go on (and takes a token). A key over its limit too often gets blocked for a while
+    (not for "media": a page full of pictures is normal, and one IP may be many players behind Discord's proxy)."""
     now = time.monotonic() if now is None else now
     _prune(now)
-    if _BLOCKED.get(key, 0) > now:
+    if name != "media" and _BLOCKED.get(key, 0) > now:
         return False
     capacity, rate = LIMITS[name]
     tokens, last = _BUCKETS.get((name, key), (capacity, now))
@@ -67,6 +69,8 @@ def allow(name, key, now=None):
         _BUCKETS[(name, key)] = [tokens - 1, now]
         return True
     _BUCKETS[(name, key)] = [tokens, now]
+    if name == "media":
+        return False
     count, start = _STRIKES.get(key, (0, now))
     if now - start > STRIKE_WINDOW:
         count, start = 0, now
