@@ -65,8 +65,17 @@ async def starter(ctx, *, starter_name: str = None):
         return
 
     with db() as conn:
-        conn.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (?, ?, 100)", (ctx.author.id, ctx.author.name))
-        add_pokemon(conn, ctx.author.id, {**poke, "level": 5})
+        # checked again here: a second !starter sent at the same time (another device, a double tap) passed the first
+        # check while this one was loading, and must not give a second starter
+        if conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? LIMIT 1", (ctx.author.id,)).fetchone():
+            already = True
+        else:
+            already = False
+            conn.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (?, ?, 100)", (ctx.author.id, ctx.author.name))
+            add_pokemon(conn, ctx.author.id, {**poke, "level": 5})
+    if already:
+        await ctx.send(f"**{ctx.author.name}**, you have already chosen your starter Pokemon!")
+        return
 
     shiny = " **It's shiny!**" if poke["shiny"] else ""
     nature_line = f"\n**Nature:** {poke['nature']}"

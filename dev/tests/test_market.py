@@ -192,7 +192,7 @@ import asyncio as _aio
 import pokebot.alerts as AL
 from pokebot import activity_api as AA
 sent = []
-async def fake_alert(uid, title, text): sent.append((uid, title, text))
+async def fake_alert(uid, title, text, kind=None): sent.append((uid, title, text))
 AL.send_alert = fake_alert
 with db() as c:
     c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (555, 'Gary', 0)")

@@ -183,7 +183,10 @@ def release_partner(conn, user_id, fused_row):
     """Unfusing: the partner comes back (first free box slot), as it was. Returns its name, or None when there was
     none kept (Pokemon fused before partners were kept)."""
     import json
-    raw = fused_row["fused_with"] if "fused_with" in fused_row.keys() else None
+    # read from the database, not from `fused_row`: a row read before an await may be stale, and giving the partner
+    # back from it twice (two unfuse requests at once) would duplicate it
+    now = conn.execute("SELECT fused_with FROM pokedex WHERE user_id = ? AND id = ?", (user_id, fused_row["id"])).fetchone()
+    raw = now["fused_with"] if now else None
     if not raw:
         return None
     keep = json.loads(raw)

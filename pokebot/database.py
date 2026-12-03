@@ -202,7 +202,9 @@ OTHER_SCHEMAS = (
 ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT",
                 "extra_moves": "TEXT", "skin": "TEXT", "aura": "TEXT"},
-    "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0"},
+    "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0",
+               # the app's push switches (alerts.CHANNELS): NULL = the same as the Discord one, until it is changed
+               **{f"push_{k}": "INTEGER" for k in ("legendary", "boss", "daily", "rematch", "raid", "friends")}},
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "daily_claims": {"streak": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "vote_claims": {"streak": "INTEGER DEFAULT 0", "streak_day": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},

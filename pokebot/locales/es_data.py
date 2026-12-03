@@ -1113,6 +1113,7 @@ TEMPLATES = {
     "{0}\nIt waits for you until your next `!daily`. You only get **one** fight: fleeing or fainting means it's gone.": '{0}\nTe espera hasta tu próximo `!daily`. Solo tienes **un** combate: si huyes o te debilitan, se va.',
     'This legendary belongs to someone else - use `!daily` to find yours.': 'Este legendario es de otra persona: usa `!daily` para encontrar el tuyo.',
     'Finish your current battle or trade first!': '¡Termina primero tu combate o intercambio actual!',
+    'That Pokemon changed meanwhile. Try again.': 'Ese Pokémon cambió mientras tanto. Intenta de nuevo.',
     "That doesn't look right. Check the values and try again.": 'Algo no está bien. Revisa los valores e inténtalo de nuevo.',
     'Done!': '¡Listo!',
     'Your **{0}** is now called **{1}**!': '¡Tu **{0}** ahora se llama **{1}**!',

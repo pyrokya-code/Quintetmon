@@ -12,7 +12,7 @@ from pokebot.activity_actions import CapturedCtx, run_action
 
 def run(c): return asyncio.new_event_loop().run_until_complete(c)
 sent = []
-async def fake_send(uid, title, text): sent.append((uid, title)); return True
+async def fake_send(uid, title, text, kind=None): sent.append((uid, title)); return True
 AL.send_alert, AL.DM_PAUSE = fake_send, 0
 
 assert AL.prefs(1) == {"legendary": False, "boss": False, "daily": False, "rematch": False, "raid": False, "friends": False}          # off by default
@@ -99,7 +99,7 @@ assert run(AL2.send_alert(1, "t", "x")) and len(tries) == 2
 from pokebot.config import DEV_IDS
 dev = next(iter(DEV_IDS))
 got = []
-AL.send_alert = lambda to, title, text: got.append((to, title)) or asyncio.sleep(0)
+AL.send_alert = lambda to, title, text, kind=None: got.append((to, title)) or asyncio.sleep(0)
 AL._spawn = lambda coro: run(coro) if asyncio.iscoroutine(coro) else None
 AL.set_pref(dev, "friends", True)
 AL.friend_online(4242, "Stranger", now=1000)
@@ -111,3 +111,46 @@ AL.set_pref(dev, "friends", False); got.clear()
 AL.friend_online(4242, "Stranger", now=1003)
 assert got == []                                                 # their switch still turns it off
 print("ALERTS TESTS PASSED")
+
+# ---- each platform its own switches: the app's push ones and the Discord DM ones never change each other ----
+with db() as c:                                       # set before the split (push column empty): the app follows it
+    c.execute("INSERT INTO alerts (user_id, raid) VALUES (950, 1)")
+assert AL.prefs(950)["raid"] and AL.prefs(950, "push")["raid"]
+AL.set_pref(950, "raid", False, "push")                                  # off in the app only
+assert AL.prefs(950)["raid"] and not AL.prefs(950, "push")["raid"]
+AL.set_pref(954, "raid", True)                                           # on in Discord now: the app's stays off
+assert AL.prefs(954)["raid"] and not AL.prefs(954, "push")["raid"]
+AL.set_pref(951, "boss", True, "push")                                   # on in the app only
+assert AL.prefs(951, "push")["boss"] and not AL.prefs(951)["boss"]
+with db() as c:
+    c.execute("INSERT INTO alerts (user_id, friends) VALUES (952, 1)")    # both on from before the split
+AL.set_pref(952, "friends", False)                                       # off in Discord: the app keeps "on"
+assert not AL.prefs(952)["friends"] and AL.prefs(952, "push")["friends"]
+assert {950, 951}.issubset(set(AL.subscribers("raid")) | set(AL.subscribers("boss")))
+assert 951 in AL.subscribers("boss") and 950 in AL.subscribers("raid") and 952 in AL.subscribers("friends")
+# the Activity's toggle: from the app (channel "push") it changes only the app's
+assert run(run_action(953, "alerts", {"kind": "daily", "on": True}, "en"))[0] == 200
+import pokebot.activity_api as A
+class _R:
+    method, path = "POST", "/api/action"
+    def __init__(self, s, body): self.headers, self._b = {"Authorization": f"Bearer {s}"}, body
+    async def json(self): return self._b
+r = run(A.action(_R(A.new_session(953, "x"), {"action": "alerts", "kind": "daily", "on": False, "channel": "push"})))
+assert r.status == 200 and AL.prefs(953)["daily"] and not AL.prefs(953, "push")["daily"]
+# delivery follows each platform's switch (the real send_alert, with the DM and push stubbed)
+from importlib import reload
+REAL = reload(AL)
+dms, pushes = [], []
+async def _p(uid, title, text): pushes.append(uid); return 1
+REAL._push = _p
+class _U:
+    async def send(self, **kw): dms.append(1)
+REAL.bot.get_user = lambda uid: _U()
+REAL.DM_PAUSE = 0
+run(REAL.send_alert(950, "t", "x", kind="raid"))                         # Discord on, app off
+assert dms == [1] and pushes == [], (dms, pushes)
+run(REAL.send_alert(951, "t", "x", kind="boss"))                         # app on, Discord off
+assert dms == [1] and pushes == [951], (dms, pushes)
+run(REAL.send_alert(951, "t", "x"))                                       # no kind (a sale, a gift): both
+assert dms == [1, 1] and pushes == [951, 951]
+print("ALERT PLATFORMS OK")

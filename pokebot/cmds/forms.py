@@ -62,6 +62,10 @@ async def form_cmd(ctx, *, args: str = ""):
     new_need = (forms.get(target) or {}).get("needs") if target else None
     back = taken = None
     with db() as conn:
+        still = conn.execute("SELECT form FROM pokedex WHERE user_id = ? AND id = ?", (ctx.author.id, row["id"])).fetchone()
+        if not still or still["form"] != current:      # changed meanwhile (the same request from another device)
+            await ctx.send("That Pokemon changed meanwhile. Try again.")
+            return
         if new_need:                                   # the partner leaves the party / box while they are fused
             partner = find_fusion_partner(conn, ctx.author.id, new_need[0], row["id"])
             if partner is None:

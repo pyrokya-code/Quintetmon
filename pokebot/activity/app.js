@@ -158,8 +158,8 @@ const TEXT = {
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Limpiar",
-    alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado (y al celular si tenés la app). Todas vienen apagadas.",
-    alertsApp: "Notificaciones", alertsDescApp: "Te llegan al celular como notificación (y por MD si entrás con Discord). Todas vienen apagadas.",
+    alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado en Discord. Estas son solo para Discord: la app del celular tiene las suyas. Todas vienen apagadas.",
+    alertsApp: "Notificaciones", alertsDescApp: "Te llegan a este celular como notificación. Estas son solo para la app: los MD de Discord tienen las suyas. Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
     chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatPick: "Elegí un amigo para chatear.",
@@ -310,8 +310,8 @@ const TEXT = {
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", working: "…",
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output", devConsole: "Console", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Clear",
-    alerts: "DM alerts", alertsDesc: "The bot sends you a private message (and to your phone if you have the app). All of them start off.",
-    alertsApp: "Notifications", alertsDescApp: "They reach your phone as notifications (and as Discord DMs if you sign in with Discord). All of them start off.",
+    alerts: "DM alerts", alertsDesc: "The bot sends you a private message on Discord. These are for Discord only: the phone app has its own. All of them start off.",
+    alertsApp: "Notifications", alertsDescApp: "They reach this phone as notifications. These are for the app only: Discord DMs have their own. All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
     chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatPick: "Pick a friend to chat with.",
@@ -509,6 +509,11 @@ async function checkAppUpdate() {
 }
 
 // Push notifications (the Android app): ask once, register the phone with the bot (push.py), tap one to open the game.
+function alertPrefs(me) {          // this platform's alert switches: the app's push ones, or the Discord DM ones
+  const key = NATIVE ? "alerts_push" : "alerts";
+  return (me[key] = me[key] || {});
+}
+
 async function setupPush() {
   const P = NATIVE && window.Capacitor.Plugins.PushNotifications;
   if (!P) return;
@@ -616,8 +621,8 @@ async function profilePage() {
              ["6", "Gen 6 · XY"], ["7", "Gen 7 · SM"]].map(([v, l]) => `<option value="${v}" ${me.music_gen === v ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
       ${line(t("musicVol"), `<input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}">`)}
     </details>
-    <details class="card set"><summary>🔔 ${t("alerts")}<small>${t("alertsDesc")}</small></summary>
-      ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, me.alerts && me.alerts[k], t("alert_" + k))).join("")}
+    <details class="card set"><summary>🔔 ${t(NATIVE ? "alertsApp" : "alerts")}<small>${t(NATIVE ? "alertsDescApp" : "alertsDesc")}</small></summary>
+      ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
   $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   $("#view").querySelectorAll("[data-theme-pick]").forEach((b) => (b.onclick = () => {
@@ -651,7 +656,11 @@ async function profilePage() {
     $("#my-title").innerHTML = titleHtml(me.title);
     $("#set-title").innerHTML = `${me.title ? titleHtml(me.title) : t("titleNone")} ›`;
   });
-  document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => act("alerts", { kind: box.dataset.alert, on: box.checked })));
+  // the app's switches are its push notifications; everywhere else they are the Discord DMs (each keeps its own)
+  document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => {
+    alertPrefs(me)[box.dataset.alert] = box.checked;
+    act("alerts", { kind: box.dataset.alert, on: box.checked, channel: NATIVE ? "push" : "dm" });
+  }));
   $("#pick-avatar").onclick = async () => {
     if (!state.trainers) state.trainers = (await api("/api/trainers")).trainers;
     // ~1500 of Showdown's trainers: the well-known ones first, a search box, and more as you go

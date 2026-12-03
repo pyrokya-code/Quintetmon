@@ -81,7 +81,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. Everything is rolled at breed
     time and stored in `eggs`; 2 incubators, 2-8 h, each battle won takes 5 min off (`battlepass.event`).
-  - Support: `music.py`, `alerts.py` (DM / push alerts; devs get every "friend online" alert), `assistant.py`.
+  - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the
+    app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`.
+  - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
+    lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
+    (`test_multidevice.py`).
   - `chat.py`: chat rooms (`f:<id>` friends, kept in SQLite; `battle` and `raid`, in memory). Free text everywhere.
     Ranked bots talk too (`TALK`: KOs, crits, last Pokemon, gg; per-bot chattiness; English lines translated per
     reader). With the assistant's model on (`assistant.complete_json`, Ollama or Claude), every typed line goes to it:
