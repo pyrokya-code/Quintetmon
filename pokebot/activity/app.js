@@ -336,6 +336,14 @@ const t = (key) => {                                       // "{h}": the legenda
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// a trainer picture that didn't load (Showdown busy): try again a few times, a bit later each time
+function avRetry(img) {
+  const n = Number(img.dataset.tries || 0) + 1;
+  if (n > 4) { img.style.visibility = "hidden"; return; }
+  img.dataset.tries = n;
+  setTimeout(() => { img.src = img.src.replace(/\?.*$/, "") + `?r=${n}`; }, 1200 * n);
+}
+
 // themes: the whole look (colors, fonts, shapes) comes from html[data-theme] in style.css; kept on this device
 const THEMES = ["aurora", "sakura", "neon", "forest"];
 const THEME_KEY = "qm_theme";
@@ -660,7 +668,7 @@ async function profilePage() {
       if (reset) { shown = 0; $("#av-grid").innerHTML = `<button class="avatar-opt" data-av=""><span>✕</span></button>`; }
       const next = list.slice(shown, shown + 60);
       $("#av-grid").insertAdjacentHTML("beforeend", next.map((a) => `<button class="avatar-opt ${a === me.avatar ? "on" : ""}" data-av="${a}" title="${a}">
-        <img src="/api/trainer/${a}.png" alt="" loading="lazy"></button>`).join(""));
+        <img src="/api/trainer/${a}.png" alt="" loading="lazy" onerror="avRetry(this)"></button>`).join(""));
       shown += next.length;
       $("#av-n").textContent = `${list.length} ${t("avatarCount")}`;
       $("#av-more").style.display = shown < list.length ? "" : "none";
