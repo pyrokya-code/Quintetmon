@@ -25,6 +25,15 @@ for _ in range(SEC.STRIKES_TO_BLOCK):
 assert not SEC.allow("session", "s:b", now=t + 30)                     # blocked even after the bucket refilled
 assert SEC.allow("session", "s:b", now=t + SEC.BLOCK_SECONDS + 1)
 print("limits ok")
+# pictures and sounds: a roomy bucket per IP that never blocks (the trainer picker asks for 60+ at once)
+SEC.reset_limits()
+assert all(SEC.allow("media", "ip:1", now=t) for _ in range(400)) and not SEC.allow("media", "ip:1", now=t)
+for _ in range(500):
+    SEC.allow("media", "ip:1", now=t + 0.0001)
+assert SEC.allow("media", "ip:1", now=t + 1) and SEC.allow("ip", "ip:1", now=t + 1)     # never blocked for it
+import pokebot.web as W
+assert "/api/trainer/".startswith(W.MEDIA_PATHS) and not "/api/breed".startswith(W.MEDIA_PATHS)
+print("media limits ok")
 
 # ---- new accounts can't give, sell or trade ----
 with db() as c:

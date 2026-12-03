@@ -159,6 +159,9 @@ def client_ip(request):
     return (fwd.split(",")[0].strip() if fwd else "") or (request.remote or "?")
 
 
+MEDIA_PATHS = ("/static/", "/api/sprite", "/api/trainer/", "/api/cry/", "/api/music/", "/api/play/bg/", "/api/play/art/")
+
+
 @web.middleware
 async def rate_limits(request, handler):
     """security.py's request limits: per session when logged in, per IP otherwise; stricter for logging in and for
@@ -167,7 +170,10 @@ async def rate_limits(request, handler):
     path, ip = request.path, client_ip(request)
     auth = request.headers.get("Authorization", "")
     key = f"s:{auth[7:]}" if auth.startswith("Bearer ") and len(auth) > 20 else f"ip:{ip}"
-    checks = [("session" if key.startswith("s:") else "ip", key)]
+    if request.method == "GET" and path.startswith(MEDIA_PATHS):
+        checks = [("media", f"ip:{ip}")]          # pictures and sounds: their own roomy bucket, never a block
+    else:
+        checks = [("session" if key.startswith("s:") else "ip", key)]
     if path == "/api/token":
         checks.append(("login", f"ip:{ip}"))
     elif path == "/api/assistant" and request.method == "POST":
