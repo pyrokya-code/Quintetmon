@@ -896,7 +896,7 @@ html[data-theme="neon"] .tb-av { border-radius: 8px; }
             border: 1px solid var(--line); font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
 .tb-coins i, .coin-i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none;
                        background: radial-gradient(circle at 35% 35%, #fff6c4, var(--gold) 55%, #a87400); box-shadow: 0 0 8px rgba(255, 209, 102, .4); }
-.tb-q img, .qt-i { width: 16px; height: 16px; flex: none; vertical-align: -3px; filter: drop-shadow(0 0 6px rgba(165, 108, 240, .45)); }
+.tb-q img, .qt-i { width: 16px; height: 16px; flex: none; vertical-align: -3px; filter: drop-shadow(0 0 6px rgba(255, 120, 190, .45)); }
 .qt-i.big { width: 22px; height: 22px; vertical-align: -4px; }
 .qt-prices { font-size: 12px; margin: 6px 0 4px; }
 .qt-ivs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
