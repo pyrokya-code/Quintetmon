@@ -328,7 +328,7 @@ const STATS_FOR_CAP = ["hp", "attack", "defense", "special-attack", "special-def
 
 const state = { session: null, sdk: null, lang: "es", tab: "profile", me: null, boxQuery: "", boxPage: 1 };
 const $ = (sel) => document.querySelector(sel);
-const t = (key) => {                                       // "{h}": the legendary / raid window (3 h, 12 h after point zero)
+const t = (key) => {                                       // "{h}": the legendary / raid window (3 h, 12 h from Dec 3: schedule.SWITCH_AT)
   const texts = TEXT[state.lang] || TEXT.es;
   // outside Discord (the Android app, a browser) a text that only makes sense in Discord has its own "<key>App" version
   const v = (!state.sdk && state.session && texts[key + "App"]) || texts[key] || key;

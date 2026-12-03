@@ -8,8 +8,8 @@ app.load_features()
 from pokebot import point_zero as PZ, schedule as S
 from pokebot import raids as RD, legendary as LG
 
-R = S.RESET_AT
-# ---- the windows: 3 h before, 12 h after at fixed Argentina times ----
+R = S.SWITCH_AT
+# ---- the windows: 3 h before Dec 3 (SWITCH_AT), 12 h after at fixed Argentina times ----
 assert RD.raid_window(R - 1) == LG.legend_window(R - 1) == int((R - 1) // 10800)
 assert LG.legend_window_end(LG.legend_window(R - 1)) == R
 lw = LG.legend_window(R)
@@ -21,6 +21,7 @@ assert RD.closes_at(R + 5 * 3600) == R + 16 * 3600 - 600
 assert S.hours(R - 1) == 3 and S.hours(R) == 12
 assert LG.legend_window(R + 13 * 3600) == lw + 1 and lw > S.NEW_BASE
 print("windows ok")
+R = S.RESET_AT
 
 # ---- the wipe ----
 with db() as c:
