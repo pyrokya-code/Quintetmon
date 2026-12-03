@@ -126,10 +126,10 @@ ORDER = {"online": 0, "raid": 1, "busy": 2, "offline": 3}
 
 
 def overview(user_id, now=None):
-    from pokebot.activity_api import LAST_SEEN
+    from pokebot.activity_api import last_seen
     with db() as conn:
         rows = conn.execute(
-            "SELECT f.friend_id AS id, f.status AS status, t.name AS name, "
+            "SELECT f.friend_id AS id, f.status AS status, t.name AS name, t.last_seen AS last_seen, "
             "(SELECT status FROM friends g WHERE g.user_id = f.friend_id AND g.friend_id = f.user_id) AS back "
             "FROM friends f JOIN trainers t ON t.user_id = f.friend_id WHERE f.user_id = ?", (user_id,)).fetchall()
         incoming = conn.execute(
@@ -142,7 +142,7 @@ def overview(user_id, now=None):
         d = doing(r["id"], now)
         from pokebot.activity_api import avatar_of
         from pokebot.titles import badge
-        friends.append({"id": str(r["id"]), "name": r["name"], "doing": d, "seen": LAST_SEEN.get(r["id"]),
+        friends.append({"id": str(r["id"]), "name": r["name"], "doing": d, "seen": last_seen(r["id"], r["last_seen"]),
                         "avatar": avatar_of(r["id"]), "title": badge(r["id"])})
     friends.sort(key=lambda f: (ORDER[f["doing"]], -(f["seen"] or 0), f["name"].lower()))
     return {"friends": friends,

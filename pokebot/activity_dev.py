@@ -24,6 +24,7 @@ COMMANDS = {
     "devmon": ("devmon", True, False, "<pokemon> [level] [item] [shiny] [nature] [ivs:31] [evs:252/0/0/0/4/252] [ability:<name>] [tera:<type>] [moves...]"),
     "devitem": ("devitem", True, False, "<item> [amount]"),
     "devcoins": ("devcoins", True, False, "<amount>"),
+    "devquintetos": ("devquintetos", True, False, "<amount>"),
     "devlevel": ("devlevel", True, False, "<party slot> <level>"),
     "give": ("give", True, False, "<preset>"),
     "spawnboss": ("spawnboss", False, False, "[boss key] / end"),

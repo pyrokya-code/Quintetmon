@@ -40,6 +40,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!devmon <pokemon> [level] [item] [shiny] [nature] [ivs:31] [evs:252/0/0/0/4/252] [ability:<name>] [tera:<type>] [moves...]` - a Pokemon exactly as you want it
 `!devitem <item> [amount]` - give items (a negative amount takes them away)
 `!devcoins <amount>` - add (or remove) coins
+`!devquintetos <amount>` - add (or remove) Quintetos
 `!devlevel <party slot> <level>` - set a party Pokemon's level
 `!devbattle <pokemon> [level]` - a wild battle against that Pokemon
 `!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
@@ -54,7 +55,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!rankreset` - wipe every ranked rating, match and season (asks first)
 **The bot**
 `!status` - uptime, servers, battles, queue, next boss, version
-`!players [page | name]` - every trainer: who's playing now, last seen, Pokemon, coins (20 a page; a name searches)
+`!players [page | name]` - every trainer: who's playing now, last seen (kept through restarts), Pokemon, coins, Quintetos (20 a page; a name searches)
 `!battles` / `!battles cancel <n>` - battles in progress / end a stuck one
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now
@@ -205,6 +206,22 @@ async def devcoins(ctx, *args):
         await ctx.send(f"**{target.display_name}** isn't registered yet.")
         return
     await ctx.send(f"{target.display_name} now has **{row['coins']:,}** coins.")
+
+
+@dev_command("devquintetos")
+async def devquintetos(ctx, *args):
+    target, args = split_target(ctx, args)
+    if not args or not re.fullmatch(r"-?\d+", args[0]):
+        await ctx.send("Usage: `!devquintetos <amount>` (negative to remove).")
+        return
+    with db() as conn:
+        cur = conn.execute("UPDATE trainers SET quintetos = MAX(0, COALESCE(quintetos, 0) + ?) WHERE user_id = ?",
+                           (int(args[0]), target.id))
+        row = conn.execute("SELECT quintetos FROM trainers WHERE user_id = ?", (target.id,)).fetchone()
+    if not cur.rowcount:
+        await ctx.send(f"**{target.display_name}** isn't registered yet.")
+        return
+    await ctx.send(f"{target.display_name} now has **{row['quintetos']:,}** Quintetos.")
 
 
 @dev_command("devlevel")
@@ -433,13 +450,13 @@ PLAYERS_PAGE = 20
 
 
 def player_rows(search=None):
-    """Every trainer, playing now first, then by when they were last seen (this run) and newest first."""
-    from pokebot.activity_api import LAST_SEEN
+    """Every trainer, playing now first, then by when they were last seen (kept through restarts) and newest first."""
+    from pokebot.activity_api import last_seen
     from pokebot.activity_versus import LOBBY, LOBBY_TTL
     now = time.time()
     with db() as conn:
         rows = conn.execute(
-            "SELECT t.user_id, t.name, t.coins, t.registration_date, "
+            "SELECT t.user_id, t.name, t.coins, t.quintetos, t.last_seen, t.registration_date, "
             "(SELECT COUNT(*) FROM pokedex p WHERE p.user_id = t.user_id) AS mons FROM trainers t WHERE t.user_id > 0"
             + (" AND LOWER(t.name) LIKE ?" if search else ""), ((f"%{search.lower()}%",) if search else ())).fetchall()
     out = []
@@ -447,7 +464,7 @@ def player_rows(search=None):
         here = LOBBY.get(r["user_id"])
         out.append({"id": r["user_id"], "name": r["name"], "coins": r["coins"] or 0, "mons": r["mons"],
                     "since": str(r["registration_date"] or "")[:10], "online": bool(here and now - here["seen"] <= LOBBY_TTL),
-                    "seen": LAST_SEEN.get(r["user_id"])})
+                    "seen": last_seen(r["user_id"], r["last_seen"]), "quintetos": r["quintetos"] or 0})
     out.sort(key=lambda p: (not p["online"], -(p["seen"] or 0), p["since"] == "", [-ord(c) for c in p["since"]]))
     return out
 
@@ -468,7 +485,7 @@ async def players(ctx, *args):
     for i, p in enumerate(rows[(page - 1) * PLAYERS_PAGE: page * PLAYERS_PAGE], start=(page - 1) * PLAYERS_PAGE + 1):
         when = "🟢 now" if p["online"] else (f"seen {ago(time.time() - p['seen'])} ago" if p["seen"] else f"since {p['since'] or '?'}")
         lines.append(f"`{i}.` **{plain(p['name'])}** `{p['id']}` - {when} - "
-                     f"{p['mons']} Pokemon, {p['coins']:,} coins")
+                     f"{p['mons']} Pokemon, {p['coins']:,} coins, {p['quintetos']:,} Quintetos")
     if pages > 1:
         lines.append(f"`!players <page>` for more, `!players <name>` to search.")
     await ctx.send("\n".join(lines)[:1990], **no_pings())
