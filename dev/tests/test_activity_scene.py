@@ -201,6 +201,18 @@ a = SC.animation(["Necrozma (rival) regained its true power through Ultra Burst!
 assert a["steps"][0]["kind"] == "form" and "mon" not in a["steps"][0], a["steps"][0]
 assert SC.animation(["Pikachu regained its true power through Ultra Burst!"], mine, dict(vs), "player", False, "en",
                     mon_json=lambda side, m: {"name": m["label"]})["steps"][0]["kind"] == "form"
+# a replacement that Primal Reverts on entry, the turn its teammate fainted: the log calls it by its old name first
+# ("sent out Kyogre!"), so the turn starts with the fainted one drawn, never with the end-of-turn Primal Kyogre
+lun = dict(vs, label="Lunala", current_hp=0)
+prim = dict(vs, label="Primal Kyogre", base_label="Kyogre", current_hp=vs["max_hp"])
+a = SC.animation([f"Makuhita used Close Combat for {vs['max_hp']} DMG!", "Lunala fainted!", "Bot sent out Kyogre!",
+                  "Kyogre's Blue Orb is reacting!", "Kyogre reverted to Primal Kyogre!"], mine, prim, "player", False, "en",
+                 {"me": dict(mine), "foe": dict(vs, label="Lunala")}, party={"me": [mine], "foe": [lun, prim]},
+                 mon_json=lambda side, m: {"name": m["label"]})
+st = a["steps"]
+assert [x["kind"] for x in st] == ["attack", "faint", "switch", None, "form"], st
+assert st[2]["target"] == "foe" and st[4]["mon"] == {"name": "Primal Kyogre"}, st
+assert SC._by_label({"opp": [prim]})["Kyogre"][1] is prim
 # a throw shown shake by shake: one step (one wobble) per line
 a = SC.animation(["Ash threw a Great Ball!", "Shake... ", "Shake... ", "Aww! Gengar broke free!"], mine, mega, "player",
                  False, "en")

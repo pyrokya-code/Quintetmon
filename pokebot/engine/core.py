@@ -465,6 +465,7 @@ def mega_label_for(p, info):
 def _apply_mega_form(p, log):
     """Swaps in the Mega / Primal form (permanent for the rest of the battle). Entry abilities are NOT run here."""
     info, old, data = p["mega_info"], p["label"], p["forms"]["mega"]
+    p.setdefault("base_label", old)     # the Activity's scene still finds it by this name in the turn's earlier lines
     if info["kind"] == "ultra":
         log.append(f"Bright light is about to burst out of {old}!")
         change_form(p, "mega", permanent=True)
