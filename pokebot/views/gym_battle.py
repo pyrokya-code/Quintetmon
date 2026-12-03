@@ -42,6 +42,8 @@ class GymBattleView(BossBattleView):
             self.elite_win(log)
             return
         if self.rematch:
+            from pokebot.titles import track
+            track(self.owner.id, "rematch")
             coins = rematch_rewards(self.boss_key)
             with db() as conn:
                 conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
@@ -70,6 +72,11 @@ class GymBattleView(BossBattleView):
             log.append(f"You got {coins:,} coins!")
             self.drop_item(log)
         nxt = elite.won_member(self.owner.id, key, self.party)
+        if self.rematch:
+            from pokebot.titles import track
+            track(self.owner.id, "rematch")
+            if nxt is None:                               # the whole rematch run, Champion included
+                track(self.owner.id, "champion_rematch")
         if nxt is not None:
             log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored and half "
                        f"their HP back (fainted ones revived).")

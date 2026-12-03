@@ -131,6 +131,9 @@ def record_result(user_a, user_b, winner_id):
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      (season, user_a, user_b, winner_id, a["rating"], b["rating"],
                       out[user_a][1] - a["rating"], out[user_b][1] - b["rating"], now))
+    if winner_id is not None:
+        from pokebot.titles import track
+        track(winner_id, "ranked_win")
     return out
 
 

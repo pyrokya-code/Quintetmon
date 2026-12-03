@@ -1,26 +1,147 @@
-"""Trainer titles: a colored badge next to a trainer's name (profile, friends, raid groups). Owned titles are
-cosmetics ("title:<key>"); the one shown is the user setting "title" (settings survive point zero).
+"""Trainer titles: a badge next to a trainer's name (profile, friends, raid groups). Owned titles are cosmetics
+("title:<key>"); the one shown is the user setting "title" (settings survive point zero).
 
-  beta        every trainer registered before point zero (it survives the reset): pink, with a heart
-  campeon   the Argentina battle pass (level 25): the Argentine flag's colours, with the Sun of May
-Each battle pass gives one title. Developers own every title and aura (to try them out).
+Tiers, from the easiest tasks to the hardest (the badge gets fancier with each one):
+    common      a plain badge                          (beat Brock, 10 catches, a first friend...)
+    rare        a solid colored badge                  (4 badges, 25 raids, a shiny...)
+    epic        a gradient with a soft glow             (the 8 badges, the Champion, 1,000,000 coins...)
+    legendary   animated: a glow, a shine sweeping over it, a moving icon (the Champion's rematch, 1800 rating,
+                Beta Tester, each battle pass's title...)
+
+Most titles unlock by themselves: `check` (run on /api/me) compares each rule with the trainer's numbers. A rule is
+(stat, goal); a stat is either a counter kept in title_stats (`track`, called by battlepass.event for every battle won /
+catch / daily reward, and by a few other places: rematches, ranked wins, market sales, gifts, hatched eggs) or worked
+out from the trainer's data (badges, Pokedex, shinies, coins, friends, ranked peak). Titles with no rule (Beta Tester,
+the battle pass ones) are given by their own feature. Developers own every title (to try them out).
 """
 from __future__ import annotations
 
 import time
 
-from pokebot.config import DEV_IDS
+from pokebot.config import DEV_IDS, LOGGER
 from pokebot.database import db
 
-# tier: "legendary" (an animated badge: glow, a shine sweeping over it, a moving icon) for the big ones - Beta
-# Tester, each battle pass's title; "normal" (a plain colored badge) for titles of simpler tasks, later on
+CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "special")
+TIERS = ("common", "rare", "epic", "legendary")
+
+
+def _t(name, es, icon, tier, cat, rule, how, how_es, style=None, hue=None):
+    return {"name": name, "name_es": es, "icon": icon, "tier": tier, "category": cat, "rule": rule,
+            "how": how, "how_es": how_es, "style": style or tier, "hue": hue}
+
+
 TITLES = {
-    "beta": {"name": "Beta Tester", "icon": "💗", "style": "beta", "tier": "legendary"},
-    "campeon": {"name": "Campeón", "icon": "☀️", "style": "argentina", "tier": "legendary"},
+    # ---- special: given by their own feature ----
+    "beta": _t("Beta Tester", "Beta Tester", "💗", "legendary", "special", None,
+               "Play before point zero (Dec 7, 2026).", "Jugar antes del punto cero (7 de dic. de 2026).", style="beta"),
+    "campeon": _t("Campeón", "Campeón", "☀️", "legendary", "special", None,
+                  "Reach level 25 of the Argentina battle pass.", "Llegar al nivel 25 del pase Argentina.", style="argentina"),
+
+    # ---- battle ----
+    "rookie": _t("Rookie", "Novato", "🌱", "common", "battle", ("wild_win", 25),
+                 "Win 25 wild battles.", "Ganar 25 combates salvajes.", hue=120),
+    "rock-breaker": _t("Rock Breaker", "Rompe Rocas", "🪨", "common", "battle", ("badge:brock", 1),
+                       "Defeat Brock, the Pewter City leader.", "Vencer a Brock, el líder de Ciudad Plateada.", hue=30),
+    "contender": _t("Contender", "Contendiente", "⚔️", "common", "battle", ("ranked_win", 1),
+                    "Win a ranked battle.", "Ganar un combate clasificatorio.", hue=0),
+    "raider": _t("Raider", "Asaltante", "🛡️", "common", "battle", ("raid", 1),
+                 "Clear a raid.", "Completar una raid.", hue=200),
+    "boss-hunter": _t("Boss Hunter", "Cazajefes", "💥", "common", "battle", ("boss", 1),
+                      "Defeat a world boss.", "Derrotar a un jefe mundial.", hue=15),
+    "route-ranger": _t("Route Ranger", "Guardabosques", "🌿", "rare", "battle", ("wild_win", 500),
+                       "Win 500 wild battles.", "Ganar 500 combates salvajes.", hue=140),
+    "badge-collector": _t("Badge Collector", "Coleccionista de Medallas", "🎖️", "rare", "battle", ("badges", 4),
+                          "Win 4 gym badges.", "Ganar 4 medallas de gimnasio.", hue=45),
+    "rematch-veteran": _t("Rematch Veteran", "Veterano de Revanchas", "🔁", "rare", "battle", ("rematch", 10),
+                          "Win 10 gym rematches.", "Ganar 10 revanchas de gimnasio.", hue=260),
+    "gladiator": _t("Gladiator", "Gladiador", "🏛️", "rare", "battle", ("ranked_win", 50),
+                    "Win 50 ranked battles.", "Ganar 50 combates clasificatorios.", hue=350),
+    "raid-captain": _t("Raid Captain", "Capitán de Raid", "🧭", "rare", "battle", ("raid", 25),
+                       "Clear 25 raids.", "Completar 25 raids.", hue=190),
+    "kanto-ace": _t("Kanto Ace", "As de Kanto", "🏅", "epic", "battle", ("badges", 8),
+                    "Win all 8 Kanto gym badges.", "Ganar las 8 medallas de Kanto.", hue=40),
+    "indigo-champion": _t("Indigo Champion", "Campeón Índigo", "👑", "epic", "battle", ("badge:blue", 1),
+                          "Defeat the Elite Four and Champion Blue.", "Vencer al Alto Mando y al Campeón Azul.", hue=275),
+    "leader-slayer": _t("Leader Slayer", "Cazalíderes", "🗡️", "epic", "battle", ("rematch", 50),
+                        "Win 50 gym rematches.", "Ganar 50 revanchas de gimnasio.", hue=300),
+    "wild-tamer": _t("Wild Tamer", "Domador Salvaje", "🐾", "epic", "battle", ("wild_win", 2500),
+                     "Win 2,500 wild battles.", "Ganar 2.500 combates salvajes.", hue=100),
+    "ace-trainer": _t("Ace Trainer", "Entrenador As", "💠", "epic", "battle", ("ranked_peak", 1500),
+                      "Reach a ranked rating of 1500 (Master Ball).", "Llegar a 1500 de puntaje clasificatorio (Master Ball).",
+                      hue=285),
+    "titan-slayer": _t("Titan Slayer", "Matatitanes", "🌋", "epic", "battle", ("boss", 25),
+                       "Defeat 25 world bosses.", "Derrotar a 25 jefes mundiales.", hue=10),
+    "dungeon-master": _t("Dungeon Master", "Amo del Calabozo", "🗝️", "epic", "battle", ("raid", 100),
+                         "Clear 100 raids.", "Completar 100 raids.", hue=210),
+    "indigo-legend": _t("Indigo Legend", "Leyenda Índigo", "🏆", "legendary", "battle", ("champion_rematch", 1),
+                        "Win the Elite Four rematch: Champion Blue's legendary team at level 100.",
+                        "Ganar la revancha del Alto Mando: el equipo legendario del Campeón Azul a nivel 100.", style="indigo"),
+    "grandmaster": _t("Grandmaster", "Gran Maestro", "🐉", "legendary", "battle", ("ranked_peak", 1800),
+                      "Reach a ranked rating of 1800.", "Llegar a 1800 de puntaje clasificatorio.", style="grandmaster"),
+
+    # ---- collection ----
+    "catcher": _t("Catcher", "Atrapador", "🎯", "common", "collection", ("catch", 10),
+                  "Catch 10 Pokémon.", "Atrapar 10 Pokémon.", hue=0),
+    "researcher": _t("Researcher", "Investigador", "📖", "common", "collection", ("species", 50),
+                     "Register 50 species as caught in your Pokédex.", "Registrar 50 especies atrapadas en tu Pokédex.", hue=180),
+    "shiny-hunter": _t("Shiny Hunter", "Cazashiny", "✨", "rare", "collection", ("shinies", 1),
+                       "Own a shiny Pokémon.", "Tener un Pokémon shiny.", hue=50),
+    "myth-seeker": _t("Myth Seeker", "Buscamitos", "🔮", "rare", "collection", ("legends", 1),
+                      "Own a legendary or mythical Pokémon.", "Tener un Pokémon legendario o mítico.", hue=265),
+    "poke-collector": _t("Poké Collector", "Coleccionista", "🎒", "rare", "collection", ("catch", 500),
+                         "Catch 500 Pokémon.", "Atrapar 500 Pokémon.", hue=20),
+    "professor": _t("Professor", "Profesor", "🔬", "epic", "collection", ("species", 151),
+                    "Register 151 species as caught.", "Registrar 151 especies atrapadas.", hue=170),
+    "sparkle": _t("Sparkle Collector", "Brillo Eterno", "🌟", "epic", "collection", ("shinies", 10),
+                  "Own 10 shiny Pokémon.", "Tener 10 Pokémon shiny.", hue=48),
+    "legend-keeper": _t("Legend Keeper", "Guardián de Leyendas", "🏺", "epic", "collection", ("legends", 10),
+                        "Own 10 different legendary or mythical species.", "Tener 10 especies legendarias o míticas distintas.",
+                        hue=255),
+    "living-dex": _t("Living Pokédex", "Pokédex Viviente", "📚", "legendary", "collection", ("species", 500),
+                     "Register 500 species as caught.", "Registrar 500 especies atrapadas.", style="prism"),
+
+    # ---- economy ----
+    "saver": _t("Saver", "Ahorrista", "🪙", "common", "economy", ("coins", 100_000),
+                "Have 100,000 coins.", "Tener 100.000 monedas.", hue=45),
+    "merchant": _t("Merchant", "Comerciante", "🏪", "common", "economy", ("market_sale", 1),
+                   "Sell something on the market.", "Vender algo en el mercado.", hue=30),
+    "shopper": _t("Shopper", "Comprador", "🛍️", "common", "economy", ("market_buy", 10),
+                  "Buy 10 times on the market.", "Comprar 10 veces en el mercado.", hue=330),
+    "regular": _t("Regular", "Habitué", "📅", "common", "economy", ("daily", 7),
+                  "Claim 7 daily rewards.", "Reclamar 7 recompensas diarias.", hue=210),
+    "devoted": _t("Devoted", "Fiel", "🗓️", "rare", "economy", ("daily", 30),
+                  "Claim 30 daily rewards.", "Reclamar 30 recompensas diarias.", hue=220),
+    "market-mogul": _t("Market Mogul", "Rey del Mercado", "📈", "rare", "economy", ("market_sale", 50),
+                       "Make 50 market sales.", "Hacer 50 ventas en el mercado.", hue=150),
+    "tycoon": _t("Tycoon", "Magnate", "💰", "epic", "economy", ("coins", 1_000_000),
+                 "Have 1,000,000 coins.", "Tener 1.000.000 de monedas.", hue=42),
+
+    # ---- social ----
+    "friendly": _t("Friendly", "Amigable", "🤝", "common", "social", ("friends", 1),
+                   "Make a friend.", "Hacer un amigo.", hue=190),
+    "popular": _t("Popular", "Popular", "🎉", "rare", "social", ("friends", 10),
+                  "Have 10 friends.", "Tener 10 amigos.", hue=320),
+    "generous": _t("Generous", "Generoso", "🎁", "rare", "social", ("gift", 5),
+                   "Give 5 Pokémon to friends.", "Regalar 5 Pokémon a amigos.", hue=0),
+    "beloved": _t("Beloved", "Querido por Todos", "💞", "epic", "social", ("friends", 30),
+                  "Have 30 friends.", "Tener 30 amigos.", hue=335),
+
+    # ---- breeding ----
+    "egg-sitter": _t("Egg Sitter", "Niñera de Huevos", "🥚", "common", "breeding", ("hatch", 1),
+                     "Hatch an egg.", "Abrir un huevo.", hue=40),
+    "breeder": _t("Breeder", "Criador", "🐣", "rare", "breeding", ("hatch", 25),
+                  "Hatch 25 eggs.", "Abrir 25 huevos.", hue=55),
+    "perfectionist": _t("Perfectionist", "Perfeccionista", "💎", "epic", "breeding", ("hatch_6iv", 1),
+                        "Hatch a baby with all six IVs at 31.", "Que nazca un bebé con los seis IVs en 31.", hue=195),
+    "golden-hatch": _t("Golden Hatch", "Eclosión Dorada", "🌈", "legendary", "breeding", ("hatch_shiny", 1),
+                       "Hatch a shiny baby.", "Que nazca un bebé shiny.", style="lucky"),
 }
 KEPT_AT_RESET = ("title:beta",)
+TRACKED = {"wild_win", "trainer_win", "boss", "raid", "catch", "daily", "rematch", "champion_rematch", "ranked_win",
+           "market_sale", "market_buy", "gift", "hatch", "hatch_6iv", "hatch_shiny"}
 
 
+# ---- owning and showing ---------------------------------------------------------------------------------------------
 def owned(user_id):
     if user_id in DEV_IDS:
         return list(TITLES)
@@ -47,10 +168,17 @@ def choose(user_id, key):
     return None
 
 
+def shown(key):
+    """A title as the screens draw it: {key, name, name_es, icon, style, tier, hue} (the client picks the name)."""
+    t = TITLES[key]
+    return {"key": key, "name": t["name"], "name_es": t["name_es"], "icon": t["icon"], "style": t["style"],
+            "tier": t["tier"], "hue": t["hue"]}
+
+
 def badge(user_id):
-    """The shown title as the screens draw it ({key, name, icon, style}) or None."""
+    """The shown title or None."""
     key = active(user_id)
-    return {"key": key, **TITLES[key]} if key else None
+    return shown(key) if key else None
 
 
 def give(conn, user_id, key, show=True):
@@ -73,3 +201,76 @@ def grant_beta(user_id=None, now=None):
         for uid in ids:
             give(conn, uid, "beta")
     return len(ids)
+
+
+# ---- progress -------------------------------------------------------------------------------------------------------
+def track(user_id, key, amount=1):
+    """Counts something towards titles. Never raises (a title problem must not break a battle or a sale)."""
+    if key not in TRACKED or not user_id or amount <= 0:
+        return
+    try:
+        with db() as conn:
+            conn.execute("INSERT INTO title_stats (user_id, key, n) VALUES (?, ?, ?) "
+                         "ON CONFLICT(user_id, key) DO UPDATE SET n = n + excluded.n", (user_id, key, int(amount)))
+    except Exception as e:
+        LOGGER.warning("title stat %s for %s: %s", key, user_id, e)
+
+
+def stats(user_id):
+    """Every number the rules look at."""
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+    from pokebot.gyms import GYM_KEYS, badges_of
+    out = {}
+    with db() as conn:
+        for r in conn.execute("SELECT key, n FROM title_stats WHERE user_id = ?", (user_id,)):
+            out[r["key"]] = r["n"]
+        out["species"] = conn.execute("SELECT COUNT(*) FROM dex_entries WHERE user_id = ? AND caught = 1",
+                                      (user_id,)).fetchone()[0]
+        out["shinies"] = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND shiny = 1", (user_id,)).fetchone()[0]
+        dexes = {r[0] for r in conn.execute("SELECT DISTINCT pokemon_id FROM pokedex WHERE user_id = ?", (user_id,))}
+        out["legends"] = len(dexes & set(ALL_LEGENDARY_MYTHICAL_SET))
+        row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+        out["coins"] = row["coins"] if row else 0
+        out["friends"] = conn.execute("SELECT COUNT(*) FROM friends WHERE user_id = ? AND status = 'friends'",
+                                      (user_id,)).fetchone()[0]
+        row = conn.execute("SELECT peak, rating FROM ranked WHERE user_id = ?", (user_id,)).fetchone()
+        out["ranked_peak"] = max(row["peak"] or 0, row["rating"] or 0) if row else 0
+    won = badges_of(user_id)
+    out["badges"] = len(won & set(GYM_KEYS))
+    for key in won:
+        out[f"badge:{key}"] = 1
+    return out
+
+
+def check(user_id):
+    """Gives every title whose rule is met now. Returns the new keys (to tell the player). Never raises."""
+    try:
+        with db() as conn:                               # (what they really hold: developers get the rest for free)
+            have = {r["key"][6:] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ? AND key LIKE 'title:%'",
+                                                         (user_id,))}
+        todo = [k for k, t in TITLES.items() if t["rule"] and k not in have]
+        if not todo:
+            return []
+        numbers = stats(user_id)
+        new = [k for k in todo if numbers.get(TITLES[k]["rule"][0], 0) >= TITLES[k]["rule"][1]]
+        if new:
+            with db() as conn:
+                for k in new:
+                    give(conn, user_id, k, show=False)
+        return new
+    except Exception as e:
+        LOGGER.warning("title check for %s: %s", user_id, e)
+        return []
+
+
+def catalog(user_id, lang="en"):
+    """Every title for the selector: owned or not, how to unlock it and the progress so far."""
+    have = set(owned(user_id))
+    numbers = stats(user_id)
+    es = lang == "es"
+    out = []
+    for k, t in TITLES.items():
+        rule = t["rule"]
+        out.append({**shown(k), "category": t["category"], "owned": k in have, "how": t["how_es"] if es else t["how"],
+                    "goal": rule[1] if rule else None, "progress": min(numbers.get(rule[0], 0), rule[1]) if rule else None})
+    return out
