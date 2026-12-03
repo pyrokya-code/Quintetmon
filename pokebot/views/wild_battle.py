@@ -786,6 +786,17 @@ class BattleView(LocalizedView):
         return callback
 
 
+def leads_enter(view):
+    """Both leads come out at once: their abilities (then items) act fastest first, a speed tie is a coin flip."""
+    pair = [(view.player, view.opp), (view.opp, view.player)]
+    random.shuffle(pair)
+    pair.sort(key=lambda mf: effective_speed(mf[0], view.field), reverse=True)
+    for mon, foe in pair:
+        apply_on_entry_abilities(mon, foe, view.log, view.field)
+    for mon, _ in pair:
+        apply_on_entry_item(mon, view.field, view.log)
+
+
 async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None):
     """Shared by !battle, !explore and !legendary: loads the party, rolls a wild Pokemon for the route (or awaits
     `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
@@ -840,14 +851,7 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
         view = (view_factory or BattleView)(ctx.author, party_pokes, opp, route_name=route["name"])
         if opp.get("mission_target"):
             view.log.append("This Pokemon is on your missions! It's easier to catch.")
-        # both come out at once: their abilities (then items) act fastest first, a speed tie is a coin flip
-        pair = [(view.player, view.opp), (view.opp, view.player)]
-        random.shuffle(pair)
-        pair.sort(key=lambda mf: effective_speed(mf[0], view.field), reverse=True)
-        for mon, foe in pair:
-            apply_on_entry_abilities(mon, foe, view.log, view.field)
-        for mon, _ in pair:
-            apply_on_entry_item(mon, view.field, view.log)
+        leads_enter(view)
         await view.send_initial(ctx)
         return True
     except Exception as e:
