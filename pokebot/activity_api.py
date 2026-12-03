@@ -24,7 +24,7 @@ from collections import OrderedDict
 from aiohttp import web
 
 from pokebot.api import get_pokemon_base, get_session, species_label
-from pokebot.boxfilter import matches, parse_box_args, sort_rows
+from pokebot.boxfilter import attach_egg_groups, matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
@@ -522,6 +522,8 @@ async def box(request, user_id):
                             "is_hidden_ability, gender, ivs, evs, held_item, favorite FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
     total = len(rows)
+    if flt.egg:
+        rows = await attach_egg_groups(rows)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
     rows = sort_rows(rows, flt)

@@ -1053,6 +1053,7 @@ TEMPLATES = {
     "I couldn't DM you: check that your DMs are open.": 'No pude mandarte un mensaje directo: revisa que tengas los MD abiertos.',
     '<< First': '<< Primera',
     'Last >>': 'Última >>',
+    "I don't know the egg group **{0}**. Groups: {1}, e.g. `!box egg:field`.": 'No conozco el grupo huevo **{0}**. Grupos: {1}, p. ej. `!box huevo:campo`.',
     "I can't sort by **{0}**. Orders: {1} (add `:asc` or `:desc`), e.g. `!box sort:level`.": 'No puedo ordenar por **{0}**. Criterios: {1} (añade `:asc` o `:desc`), p. ej. `!box orden:nivel`.',
     'Battle at a lower level: `!set 50 2` makes party slot 2 fight at Lv.50 (only below its real level). `!set off 2` undoes it. It keeps its real level and gains no EXP while set.': 'Combate a un nivel menor: `!set 50 2` hace que el espacio 2 luche a nivel 50 (solo por debajo de su nivel real). `!set off 2` lo deshace. Conserva su nivel real y no gana EXP mientras está fijado.',
     '{0} (Lv.{1}) will battle at **Lv.{2}**. It keeps its real level and gains no EXP while set. `!set off {3}` undoes it.': '{0} (Nv. {1}) combatirá a **nivel {2}**. Conserva su nivel real y no gana EXP mientras está fijado. `!set off {3}` lo deshace.',
