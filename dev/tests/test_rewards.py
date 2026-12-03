@@ -46,14 +46,16 @@ ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000
 text = ctx.sent[0][0]
 assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!\nTraining roulette: **") and "Daily streak: **1** days" in text, text
+from pokebot.quintetos import balance as _qt
 won = [s for s, q in get_inventory(201).items() if q and ITEMS[s]["category"] == "training"]
-assert len(won) == 1 and ITEMS[won[0]]["category"] == "training", won
+assert len(won) + bool(_qt(201)) == 1, (won, _qt(201))                     # a Tera Shard, or Quintetos
 import random as _rd
 picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
 picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
 share = lambda x: picks.count(x) / len(picks)
 assert {L.RARITY.get(x) for x in picks} == {"uncommon", "rare", "epic", "legendary"}
-assert 0.13 < share("silver-bottle-cap") < 0.21 and 0.01 < share("ability-capsule") < 0.04 and share("ability-patch") < 0.01
+assert 0.13 < share("quintetos-3") < 0.21 and 0.01 < share("quintetos-5") < 0.04 and share("quintetos-12") < 0.01
+assert 0.40 < share("quintetos-1") < 0.50                                    # where the Mints were
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
@@ -103,8 +105,8 @@ answer[0] = None
 ctx = Ctx(202); run(vote(ctx)); assert ctx.sent[0][0].startswith("I couldn't reach top.gg")
 answer[0] = True
 ctx = Ctx(202); run(vote(ctx))
-won = [s for s, q in get_inventory(202).items() if q and ITEMS[s]["category"] == "training"]
-assert coins(202) == 0 and len(won) == 1, (coins(202), get_inventory(202))
+assert coins(202) == 0 and not get_inventory(202) and _qt(202) in (5, 12, 15), (coins(202), get_inventory(202), _qt(202))
+won = ["quintetos-%d" % _qt(202)]
 def votes(uid):
     with db() as c:
         return c.execute("SELECT total FROM vote_claims WHERE user_id = ?", (uid,)).fetchone()["total"]
@@ -134,11 +136,11 @@ DAY = 86400; t0 = 1_000_000 * DAY + 3600
 got = [V.grant_reward(209, t0 + d * DAY, rng=_r.Random(d)) for d in range(14)]
 assert [g["streak"] for g in got] == list(range(1, 15)), [g["streak"] for g in got]
 assert [len(g["pack"]) for g in got] == [0, 0, 1, 0, 0, 1, 2, 0, 1, 0, 0, 1, 0, 2], [g["pack"] for g in got]
-assert all(ITEMS[x]["category"] == "training" for g in got for x in [g["spin"], *g["pack"]])
+assert all(ITEMS[x]["category"] == "currency" for g in got for x in [g["spin"], *g["pack"]])
 spins = [V.spin(_r.Random(i)) for i in range(2000)]
 share = lambda pred: sum(map(pred, spins)) / len(spins)
-assert set(spins) == {"ability-capsule", "gold-bottle-cap", "ability-patch"}
-assert 0.80 < share(lambda x: x == "ability-capsule") < 0.90 and 0.02 < share(lambda x: x == "ability-patch") < 0.08
+assert set(spins) == {"quintetos-5", "quintetos-15", "quintetos-12"}
+assert 0.80 < share(lambda x: x == "quintetos-5") < 0.90 and 0.02 < share(lambda x: x == "quintetos-12") < 0.08
 second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no pack
 assert second["streak"] == 14 and second["pack"] == []
 assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...

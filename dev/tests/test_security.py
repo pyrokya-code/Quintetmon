@@ -39,7 +39,7 @@ print("media limits ok")
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins, registration_date) VALUES (801, 'Nuevo', 0, datetime('now')), "
               "(802, 'Viejo', 5000, datetime('now', '-10 days')), (803, 'Otro', 500000, datetime('now', '-10 days')), (804, 'Rico', 500000, datetime('now', '-10 days'))")
-    add_item(c, 801, "poke-ball", 5); add_item(c, 802, "ability-capsule", 5)
+    add_item(c, 801, "poke-ball", 5); add_item(c, 802, "leftovers", 5)
 assert SEC.account_age_days(801) < 0.1 and SEC.account_age_days(802) > 9
 assert SEC.transfer_block(802) is None and SEC.transfer_block(801).startswith("New accounts can't give, sell or trade")
 with db() as c:                                     # a Beta Tester (registered before point zero) isn't held back,
@@ -69,8 +69,8 @@ FR.gift(802, 801, 2)
 log = SEC.recent()
 assert log[0]["kind"] == "gift" and log[0]["user_id"] == 802 and log[0]["other_id"] == 801 and log[0]["detail"] == "Charmander"
 for price in (30000, 32000, 28000):                                    # the usual price
-    lid = MK.create_listing(802, "ability-capsule", 1, price); MK.buy(804, lid, 1)   # (another buyer)
-lid = MK.create_listing(802, "ability-capsule", 1, 500); MK.buy(803, lid, 1)
+    lid = MK.create_listing(802, "leftovers", 1, price); MK.buy(804, lid, 1)   # (another buyer)
+lid = MK.create_listing(802, "leftovers", 1, 500); MK.buy(803, lid, 1)
 cheap = SEC.recent()[0]
 assert cheap["kind"] == "cheap_sale" and cheap["user_id"] == 802 and cheap["other_id"] == 803 and "500" in cheap["detail"]
 print("abuse log ok")

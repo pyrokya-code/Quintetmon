@@ -11,11 +11,13 @@ from pokebot.items import ITEMS, add_item, get_inventory
 
 # ---- every item but the custom Mega Stone has exactly one rarity -------------------------------------------------------
 all_slugs = [s for pool in L.POOLS.values() for s in pool]
-assert len(all_slugs) == len(set(all_slugs)) == 337, (len(all_slugs), len(set(all_slugs)))
+assert len(all_slugs) == 337 and len(set(all_slugs)) == 317, (len(all_slugs), len(set(all_slugs)))   # (21x "quintetos-1": the Mints' odds)
+assert all_slugs.count("quintetos-1") == 21 and len(set(all_slugs) - {"quintetos-1"}) == len(all_slugs) - 21
 assert set(all_slugs) == set(ITEMS) - {"zuper-ampharosite"}, set(ITEMS) ^ set(all_slugs)
 assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 45, "uncommon": 118, "rare": 109, "epic": 44, "legendary": 21}
 assert L.RARITY["leftovers"] == "epic" and L.RARITY["gengarite"] == "legendary" and L.RARITY["audinite"] == "uncommon"
-assert L.RARITY["jolly-mint"] == "uncommon" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["gold-bottle-cap"] == "legendary"
+assert L.RARITY["quintetos-1"] == "uncommon" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["quintetos-15"] == "legendary"
+assert not M.sellable("quintetos-5") and M.sellable("charcoal")             # Quintetos are never sold
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"
 for source, (_, weights) in L.SOURCES.items():
     assert abs(sum(weights.values()) - 100) < 1e-6, source
@@ -30,7 +32,9 @@ rng = random.Random(1)
 drops = [L.roll(1, "wild", rng=rng) for _ in range(2000)]
 got = [d for d in drops if d]
 assert 430 < len(got) < 570, len(got)                                 # about a quarter of the wins (25%)
-assert sum(get_inventory(1).values()) == sum(q for _, _, q in got)
+from pokebot.quintetos import balance as _qt
+assert sum(get_inventory(1).values()) == sum(q for s, _, q in got if not s.startswith("quintetos-"))
+assert _qt(1) == sum(ITEMS[s]["amount"] * q for s, _, q in got if s.startswith("quintetos-")) > 0   # paid, never bagged
 # bad luck: never 20 rolls in a row without a rare or better
 streak, worst = 0, 0
 for slug, tier, _qty in got:
@@ -77,7 +81,7 @@ print("rolls ok")
 with db() as c:
     c.execute("DELETE FROM items")
     add_item(c, 1, "leftovers", 3)
-    add_item(c, 1, "jolly-mint", 1)
+    add_item(c, 1, "mystic-water", 1)
 for bad in (lambda: M.create_listing(1, "leftovers", 5, 100),            # more than owned
             lambda: M.create_listing(1, "leftovers", 1, 0),              # free
             lambda: M.create_listing(1, "zuper-ampharosite", 1, 10)):     # not sellable
@@ -107,12 +111,12 @@ try:
 except M.MarketError:
     pass
 # cancel gives the rest back; nobody else can cancel it
-lid2 = M.create_listing(1, "jolly-mint", 1, 300, now=1000)
+lid2 = M.create_listing(1, "mystic-water", 1, 300, now=1000)
 try:
     M.cancel_listing(2, lid2); raise AssertionError("not theirs")
 except M.MarketError:
     pass
-assert M.cancel_listing(1, lid2) == ("jolly-mint", 1) and get_inventory(1)["jolly-mint"] == 1
+assert M.cancel_listing(1, lid2) == ("mystic-water", 1) and get_inventory(1)["mystic-water"] == 1
 # search and rarity filters, and expiry gives the items back
 assert [l["item_slug"] for l in M.listings(search="left", now=1002)] == ["leftovers"]
 assert M.listings(rarity="common", now=1002) == [] and len(M.listings(rarity="epic", now=1002)) == 1

@@ -1,6 +1,5 @@
 """!daily: once every 24 hours, DAILY_COINS coins, a pack of Poke Balls and a spin of the daily training roulette
-(mostly uncommon and rare training items: a Mint, a Tera Shard or a Silver Bottle Cap; a small chance of the epic and
-legendary ones the vote's roulette gives). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
+(mostly a few Quintetos or a Tera Shard; a small chance of the bigger Quinteto prizes the vote's roulette gives). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
 """
 
 from __future__ import annotations
@@ -15,24 +14,24 @@ from pokebot.items import BASIC_BALL, add_item
 DAILY_COINS = 10_000
 DAILY_BALLS = (20, 20)         # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
-# (what to get, weight): a Mint / a Tera Shard is a random one of them
-DAILY_ROULETTE = (("mint", 45), ("tera-shard", 35), ("silver-bottle-cap", 17),          # uncommon / rare
-                  ("ability-capsule", 2.5), ("gold-bottle-cap", 0.3), ("ability-patch", 0.2))     # epic / legendary: rare
+# (what to get, weight): a Tera Shard is a random one; Quintetos where the training items used to be (quintetos.py:
+# a Mint's slot 1, a Silver Bottle Cap's 3, the Ability Capsule's 5, the Patch's 12, the Gold Bottle Cap's 15)
+DAILY_ROULETTE = (("quintetos-1", 45), ("tera-shard", 35), ("quintetos-3", 17),          # uncommon / rare
+                  ("quintetos-5", 2.5), ("quintetos-15", 0.3), ("quintetos-12", 0.2))     # epic / legendary: rare
 
 
 def daily_spin(rng=random):
     from pokebot.items import ITEMS
     key = rng.choices([k for k, _ in DAILY_ROULETTE], weights=[w for _, w in DAILY_ROULETTE])[0]
-    if key in ("mint", "tera-shard"):
+    if key == "tera-shard":
         return rng.choice(sorted(s for s, m in ITEMS.items() if m.get("kind") == key and m["category"] == "training"))
     return key
 
 
 def daily_reel():
     """A sample of what the daily roulette holds, for the Activity's reel."""
-    return ["adamant-mint", "jolly-mint", "timid-mint", "modest-mint", "fire-tera-shard", "water-tera-shard",
-            "fairy-tera-shard", "ground-tera-shard", "silver-bottle-cap", "ability-capsule", "gold-bottle-cap",
-            "ability-patch"]
+    return ["quintetos-1", "fire-tera-shard", "quintetos-3", "water-tera-shard", "quintetos-1", "fairy-tera-shard",
+            "quintetos-5", "ground-tera-shard", "quintetos-1", "quintetos-3", "quintetos-15", "quintetos-12"]
 
 
 # ---- daily streak: a claim within DAILY_STREAK_WINDOW of the previous one keeps it going. Its packs are spins of the
@@ -122,7 +121,7 @@ def daily_text(user_id, now=None):
 
 @bot.hybrid_command(name="daily")
 async def daily_cmd(ctx):
-    """Every 24 hours: 10,000 coins, Poke Balls and a training roulette spin (Mint, Tera Shard, Bottle Caps...)."""
+    """Every 24 hours: 10,000 coins, Poke Balls and a training roulette spin (Quintetos or a Tera Shard)."""
     uid = ctx.author.id
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (uid,)).fetchone():

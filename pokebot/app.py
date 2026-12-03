@@ -83,6 +83,8 @@ def main():
         LOGGER.info("Gave the starter Poke Balls to %d existing trainer(s)", granted)
     from pokebot.economy_reset import reset_economy_once
     reset_economy_once()
+    from pokebot.quintetos import convert_retired_once
+    convert_retired_once()                    # Mints / Bottle Caps / Capsules / Patches in bags -> Quintetos, once
     from pokebot.point_zero import run_if_due
     from pokebot.titles import grant_beta
     grant_beta()                              # before point zero: every trainer gets the Beta Tester title

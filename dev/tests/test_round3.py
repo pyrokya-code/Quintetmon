@@ -11,8 +11,8 @@ from pokebot import api
 from pokebot.builder import build_pokemon
 from pokebot.views import wild_battle as WB
 from pokebot.items import (ITEMS, ITEM_CATEGORIES, add_item, get_inventory, shop_sort_key, refund_removed_items,
-                           REMOVED_ITEM_PRICES, MINT_POPULARITY)
-from pokebot.training import use_ability_patch
+                           REMOVED_ITEM_PRICES)
+from pokebot import quintetos as QT
 from pokebot.ownership import find_owned
 from pokebot.cmds.shop import chunk_lines
 
@@ -113,37 +113,32 @@ async def main():
     assert held[:4] == ["leftovers", "life-orb", "choice-scarf", "choice-band"], held[:6]
     assert held.index("sitrus-berry") < held.index("oran-berry") < held.index("charcoal") < held.index("yache-berry")
     train = [m["slug"] for m in shop_items("training")]
-    mints = [s for s in train if s.endswith("-mint")]
-    assert train[:4] == ["ability-capsule", "ability-patch", "gold-bottle-cap", "silver-bottle-cap"], train[:5]
     shards = [s for s in train if s.endswith("-tera-shard")]
-    assert train[4:4 + len(mints)] == mints and mints[0] == "jolly-mint" and mints[1] == "adamant-mint" and mints[-1] == "serious-mint", mints
-    assert train[4 + len(mints):] == shards and len(shards) == 19 and shards[0] == "normal-tera-shard" and shards[-1] == "stellar-tera-shard", shards
-    assert [s[:-5].title() for s in mints] == list(MINT_POPULARITY), mints
+    assert train == shards and len(shards) == 19 and shards[0] == "normal-tera-shard" and shards[-1] == "stellar-tera-shard", train
+    assert not set(ITEMS) & {"ability-capsule", "ability-patch", "bottle-cap", "gold-bottle-cap", "jolly-mint", "adamant-mint"}
     for cat in ITEM_CATEGORIES:                                        # every item is listed in its category, nothing twice
         slugs = [m["slug"] for m in shop_items(cat)]
         assert len(slugs) == len(set(slugs)) and slugs, cat
     print("bag order ok")
 
-    # ---- Ability Patch (pure rules) --------------------------------------------------------------------------------
+    # ---- Quintetos: ability rules (what the Ability Capsule / Patch used to do) ------------------------------------
     base = {"hidden_abilities": ["Lightning Rod"], "std_abilities": ["Static"]}
-    ok, msg, ch = use_ability_patch(base, "Static", False, "Pikachu")
-    assert ok and ch == {"ability": "Lightning Rod", "is_hidden_ability": 1} and "Hidden Ability" in msg, (msg, ch)
-    assert not use_ability_patch(base, "Lightning Rod", True, "Pikachu")[0]
-    assert not use_ability_patch({"hidden_abilities": []}, "Guts", False, "Hariyama")[0]
-    assert not use_ability_patch(None, "Guts", False, "Hariyama")[0]
-    print("patch rules ok")
-
-    # ---- Ability Patch (command) ------------------------------------------------------------------------------------
-    with db() as c: add_item(c, 55, "ability-patch", 2)
-    ctx = Ctx(); await call("use", ctx, item="ability-patch", options="2"); assert "no Hidden Ability" in ctx.text(), ctx.text()
-    assert get_inventory(55)["ability-patch"] == 2, "a refused patch must not be spent"
-    ctx = Ctx(); await call("use", ctx, item="ability", options="patch"); assert "Hidden Ability, **Lightning Rod**" in ctx.text(), ctx.text()
-    r = find_owned(55, "1"); assert r["ability"] == "Lightning Rod" and r["is_hidden_ability"] == 1, dict(r)
-    assert get_inventory(55)["ability-patch"] == 1
-    ctx = Ctx(); await call("use", ctx, item="ability-patch"); assert "already has its Hidden Ability" in ctx.text(), ctx.text()
-    assert get_inventory(55)["ability-patch"] == 1
+    row = {"ivs": "{}", "nature": "Hardy", "ability": "Static", "is_hidden_ability": 0, "gender": "M"}
+    cost, up, _ = QT.plan(row, base, 4, {"ability": "Lightning Rod"})
+    assert cost == QT.HIDDEN_ABILITY_COST and up == {"ability": "Lightning Rod", "is_hidden_ability": 1}, (cost, up)
+    cost, up, _ = QT.plan({**row, "ability": "Lightning Rod", "is_hidden_ability": 1}, base, 4, {"ability": "Static"})
+    assert cost == QT.ABILITY_COST and up == {"ability": "Static", "is_hidden_ability": 0}     # back from the hidden one
+    for bad in ({"ability": "Guts"}, {"gender": "F"}, {"nature": "Nope"}, {"ivs": {"speed": 32}}, {}):
+        try:
+            QT.plan(row, base, 0 if "gender" in bad else 4, bad); raise AssertionError(bad)
+        except QT.EditError:
+            pass
+    assert QT.plan(row, base, 4, {"gender": "F"})[0] == QT.GENDER_COST
+    assert QT.plan(row, base, -1, {"nature": "Adamant", "ivs": {"speed": 10}})[0] == QT.NATURE_COST + 15   # 10 points x 1.5
+    assert QT.plan({**row, "ivs": json.dumps({"speed": 31})}, base, -1, {"ivs": {"speed": 0}})[0] == 0      # lowering is free (Trick Room)
+    ctx = Ctx(); await call("use", ctx, item="ability-patch"); assert "can't be used here" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("use", ctx, item="pomeg-berry"); assert "can't be used here" in ctx.text(), ctx.text()
-    print("patch command ok")
+    print("quinteto ability rules ok")
 
     # ---- !lowerevs - ----------------------------------------------------------------------------------------------------
     def evs(slot="1"): return json.loads(find_owned(55, slot)["evs"])

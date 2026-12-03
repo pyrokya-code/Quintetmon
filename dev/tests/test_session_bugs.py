@@ -242,10 +242,14 @@ from pokebot.api import ABILITY_FIXES as _AF
 from pokebot.gamedata import BATTLE_FORMS as _BF
 assert _AF["greninja"] == ("Torrent", "Battle Bond") and _BF["greninja"] == {"ash": "greninja-ash"}
 # Battle Bond is the event Greninja's: never rolled, always male and not shiny, no Capsule / Patch into or out of it
-from pokebot.training import use_ability_capsule as _cap, use_ability_patch as _pat
+from pokebot import quintetos as _QT
 _base = {"std_abilities": ["Torrent", "Battle Bond"], "hidden_abilities": ["Protean"]}
-assert not _cap(_base, "Battle Bond", False, "Greninja")[0] and not _pat(_base, "Battle Bond", False, "Greninja")[0]
-assert not _cap(_base, "Torrent", False, "Greninja")[0]           # (Torrent has no regular partner left)
+_row = {"ivs": "{}", "nature": "Hardy", "ability": "Battle Bond", "is_hidden_ability": 0, "gender": "M"}
+for _to in ("Torrent", "Protean"):                                  # (Quintetos: never out of Battle Bond...)
+    try: _QT.plan(_row, _base, 0, {"ability": _to}); raise AssertionError(_to)
+    except _QT.EditError: pass
+try: _QT.plan({**_row, "ability": "Torrent"}, _base, 0, {"ability": "Battle Bond"}); raise AssertionError("into")
+except _QT.EditError: pass                                           # ...nor into it
 # Battle Bond Greninja never Mega Evolves (a Greninjite does nothing on it)
 from pokebot.engine.core import mega_info as _mi2
 assert _mi2({"species": "greninja", "held_item": "greninjite", "ability": "Battle Bond", "moves": []}) is None

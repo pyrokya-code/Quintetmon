@@ -208,7 +208,8 @@ ADDED_COLUMNS = {
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "daily_claims": {"streak": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "vote_claims": {"streak": "INTEGER DEFAULT 0", "streak_day": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
-    "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT"},
+    "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
+                 "quintetos": "INTEGER DEFAULT 0"},                          # the training currency (quintetos.py)
 }
 
 

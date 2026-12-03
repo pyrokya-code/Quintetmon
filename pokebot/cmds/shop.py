@@ -25,10 +25,7 @@ from pokebot.items import (
     shop_sort_key,
 )
 from pokebot.ownership import party_target
-from pokebot.training import (
-    fold_word, lower_iv, split_stat_arg, use_ability_capsule, use_ability_patch, use_gold_cap, use_mint, use_silver_cap,
-    use_tera_shard,
-)
+from pokebot.training import fold_word, lower_iv, split_stat_arg, use_tera_shard
 
 
 def split_item_words(words):
@@ -172,37 +169,16 @@ def current_form_key(row):
 
 
 async def use_training_item(ctx, slug, meta, rest):
-    """Mints, Ability Capsule, Ability Patch and Bottle Caps. The pure rules live in pokebot/training.py."""
-    kind, stat, slot = meta["kind"], None, rest
-    if kind == "silver-cap":
-        stat, slot = split_stat_arg(rest)
-        if not stat:
-            await ctx.send("Pick the stat to max out: `!use silver-bottle-cap <stat> [party slot]` "
-                           "(hp, attack, defense, special-attack, special-defense or speed).")
-            return
-    row = await party_target(ctx, slot)
+    """Tera Shards (the pure rule lives in pokebot/training.py). IVs, nature, ability and gender: Quintetos (quintetos.py)."""
+    row = await party_target(ctx, rest)
     if not row:
         return
     name = row["pokemon_name"]
     if not get_inventory(ctx.author.id).get(slug):
         await ctx.send(f"You don't have any {item_name(slug)}.")
         return
-    if kind == "mint":
-        ok, msg, changes = use_mint(row["nature"], meta["nature"], name)
-    elif kind == "capsule":
-        ability, hidden = row["ability"], bool(row["is_hidden_ability"])
-        base = await get_pokemon_base(current_form_key(row))      # the abilities of the form it is in now
-        ok, msg, changes = use_ability_capsule(base, ability, hidden, name)
-    elif kind == "patch":
-        base = await get_pokemon_base(current_form_key(row))      # the abilities of the form it is in now
-        ok, msg, changes = use_ability_patch(base, row["ability"], bool(row["is_hidden_ability"]), name)
-    elif kind == "silver-cap":
-        ok, msg, changes = use_silver_cap(safe_json(row["ivs"]), stat, name)
-    elif kind == "tera-shard":
-        base = await get_pokemon_base(row["pokemon_id"])
-        ok, msg, changes = use_tera_shard(row.get("tera_type"), meta["tera_type"], name, (base or {}).get("species"))
-    else:
-        ok, msg, changes = use_gold_cap(safe_json(row["ivs"]), name)
+    base = await get_pokemon_base(row["pokemon_id"])
+    ok, msg, changes = use_tera_shard(row.get("tera_type"), meta["tera_type"], name, (base or {}).get("species"))
     if not ok:
         await ctx.send(msg)
         return
@@ -219,8 +195,8 @@ async def use_training_item(ctx, slug, meta, rest):
 @bot.hybrid_command(name="use")
 @not_busy()
 async def use_item(ctx, item: str, *, options: str = None):
-    """Uses a training item (mint, Ability Capsule, Ability Patch, Bottle Cap): `!use adamant-mint 2`, `!use ability-patch`,
-    `!use silver-bottle-cap speed 2`. EVs are removed for free with `!lowerevs`."""
+    """Uses a Tera Shard: `!use fire-tera-shard 2`. IVs, nature, ability and gender are changed with Quintetos (the
+    Activity: a Pokemon's page, Edit). EVs are removed for free with `!lowerevs`."""
     slug, rest = split_item_words([item] + (options or "").split())
     meta = ITEMS.get(slug) if slug else None
     if not meta or meta["category"] != "training":

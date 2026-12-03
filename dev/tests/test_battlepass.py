@@ -72,7 +72,9 @@ print("missions ok")
 ok, lines, won = run(BP.claim(501, 2, now=IN))
 assert not ok and lines == ["You haven't reached that level yet."]
 ok, lines, won = run(BP.claim(501, 1, now=IN, rng=random.Random(3)))
-assert ok and len(won) == 1 and ITEMS[won[0]]["category"] == "training" and get_inventory(501).get(won[0]) == 1
+from pokebot.quintetos import balance as _qt
+assert ok and len(won) == 1 and ITEMS[won[0]]["category"] in ("training", "currency")
+assert (get_inventory(501).get(won[0]) == 1) if ITEMS[won[0]]["category"] == "training" else _qt(501) == ITEMS[won[0]]["amount"]
 assert lines[0].startswith("Level 1: **")
 assert run(BP.claim(501, 1, now=IN))[:2] == (False, ["You already claimed that reward."])
 assert run(BP.claim(501, 99, now=IN))[1] == ["That level doesn't exist."]
@@ -81,9 +83,10 @@ BP.add_xp(501, "argentina", 30 * BP.LEVEL_XP)
 ok, lines, won = run(BP.claim(501, 2, now=IN, rng=random.Random(4)))          # a Tera Shard
 assert ok and ITEMS[won[0]].get("kind") == "tera-shard"
 ok, lines, won = run(BP.claim(501, 12, now=IN))
-assert ok and won == ["ability-capsule"] and get_inventory(501)["ability-capsule"] == 1
+_before = _qt(501)
+assert ok and won == ["quintetos-5"] and not get_inventory(501).get("quintetos-5")          # (where the Ability Capsule was)
 ok, lines, won = run(BP.claim(501, 29, now=IN, rng=random.Random(5)))          # a vote-roulette spin
-assert ok and won[0] in ("ability-capsule", "gold-bottle-cap", "ability-patch")
+assert ok and won[0] in ("quintetos-5", "quintetos-15", "quintetos-12")
 # an aura: a cosmetic, then put on a Pokemon
 ok, lines, won = run(BP.claim(501, 5, now=IN))
 assert ok and won == [] and "aura:yerba" in BP.owned_cosmetics(501)
