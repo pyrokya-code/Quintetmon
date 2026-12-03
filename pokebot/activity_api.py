@@ -26,6 +26,7 @@ from aiohttp import web
 from pokebot.api import get_pokemon_base, get_session, species_label
 from pokebot.boxfilter import attach_egg_groups, matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
+from pokebot import quintetos as QT
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
 from pokebot.battlepass import owned_cosmetics
@@ -541,6 +542,7 @@ async def me(request, user_id):
         "avatar": user_setting(user_id, "avatar"),
         "music": user_setting(user_id, "music") != "off", "music_gen": user_setting(user_id, "music_gen") or "auto",
         "alerts": alert_prefs(user_id), "alerts_push": alert_prefs(user_id, "push"),     # each platform its own
+        "quintetos": QT.balance(user_id), "quinteto_costs": QT.costs(),
         "dev": user_id in DEV_IDS,
     })
 
@@ -665,7 +667,8 @@ def item_json(slug, lang, owned=0):
     tier = RARITY.get(slug)
     return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
             "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_src(item_icon_url(slug)),
-            "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None, "sellable": tier is not None}
+            "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None,
+            "sellable": tier is not None and meta["category"] != "currency", "amount": meta.get("amount")}
 
 
 # ---------------------------------------------------------------------------------------------- the market
@@ -998,8 +1001,7 @@ async def raid_act(request, user_id):
     return web.json_response({"messages": [tr(text, lang)]})
 
 
-TRAINING_GROUPS = {"mint": "mint", "tera-shard": "tera", "silver-cap": "iv", "gold-cap": "iv", "capsule": "ability",
-                   "patch": "ability"}
+TRAINING_GROUPS = {"tera-shard": "tera"}
 FIELD_ITEMS = {"damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender", "room-service"}
 LEGEND_ITEMS = {"adamant-orb", "lustrous-orb", "griseous-orb", "adamant-crystal", "lustrous-globe", "griseous-core",
                 "rusted-sword", "rusted-shield", "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "red-orb", "blue-orb"}
@@ -1300,6 +1302,36 @@ async def breed_act(request, user_id):
     except ValueError:
         return web.json_response({"messages": [tr("That doesn't look right. Check the values and try again.", lang)]}, status=400)
     return web.json_response({"error": "unknown"}, status=404)
+
+
+@need_user
+async def quintetos_options(request, user_id):
+    """GET /api/quintetos?id=: the editor's options for one Pokemon (quintetos.options)."""
+    lang = lang_of(user_id)
+    try:
+        return web.json_response(await QT.options(user_id, int(request.query.get("id") or 0)))
+    except QT.EditError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    except ValueError:
+        return web.json_response({"messages": ["Bad request."]}, status=400)
+
+
+@need_user
+async def quintetos_edit(request, user_id):
+    """POST /api/quintetos/edit {"id", "ivs": {stat: 0-31}, "nature", "ability", "gender"}: spends Quintetos."""
+    lang = lang_of(user_id)
+    body = await _body(request)
+    mon = _int_field(body, "id")
+    changes = {k: body.get(k) for k in ("nature", "ability", "gender") if body.get(k)}
+    if isinstance(body.get("ivs"), dict):
+        changes["ivs"] = body["ivs"]
+    try:
+        if mon is None:
+            raise QT.EditError("That Pokemon isn't yours.")
+        done = await QT.edit(user_id, mon, changes)
+    except QT.EditError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({**done, "messages": [tr(f"Done! It cost {done['cost']} Quintetos.", lang)]})
 
 
 @need_user
@@ -1922,6 +1954,8 @@ def add_routes(app):
     app.router.add_post("/api/favorite", favorite)
     app.router.add_get("/api/breed", breed_view)
     app.router.add_post("/api/breed/{what}", breed_act)
+    app.router.add_get("/api/quintetos", quintetos_options)
+    app.router.add_post("/api/quintetos/edit", quintetos_edit)
     app.router.add_get("/api/pass", pass_view)
     app.router.add_get("/api/assistant", assistant_view)
     app.router.add_post("/api/assistant", assistant_ask)

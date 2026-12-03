@@ -37,7 +37,7 @@ def vote_url():
 
 # ---- the training roulette: every vote spins it once; streak days give packs of several spins --------------------------
 # (what to get, weight): only the epic and legendary training items
-ROULETTE = (("ability-capsule", 85), ("gold-bottle-cap", 10), ("ability-patch", 5))
+ROULETTE = (("quintetos-5", 85), ("quintetos-15", 10), ("quintetos-12", 5))     # (where the Capsule / Gold Cap / Patch were)
 STREAK_EPIC_EVERY, STREAK_LEGENDARY_EVERY = 3, 7
 SMALL_PACK, BIG_PACK = 1, 2                     # spins in the 3-day pack and in the 7-day one
 
@@ -81,10 +81,6 @@ def streak_of(user_id, now=None):
     if not row or not row["streak"] or utc_day(now) - (row["streak_day"] or 0) > 1:
         return {"streak": 0, "best": row["best_streak"] if row else 0}
     return {"streak": row["streak"], "best": row["best_streak"] or row["streak"]}
-
-
-def mint_slugs():
-    return sorted(slug for slug, meta in ITEMS.items() if meta.get("kind") == "mint")
 
 
 async def has_voted(user_id):
@@ -175,8 +171,7 @@ def streak_reward_label(day):
 
 def vote_embed():
     embed = discord.Embed(title="Vote for the bot", color=discord.Color.green(), url=vote_url())
-    embed.description = (f"Vote on top.gg every 12 hours and spin the **training roulette** (Ability Capsule, Gold "
-                         f"Bottle Cap, Ability Patch)!\n"
+    embed.description = (f"Vote on top.gg every 12 hours and spin the **training roulette** (5, 12 or 15 Quintetos)!\n"
                          f"Vote every day to build a streak: every {STREAK_EPIC_EVERY} days a pack of {SMALL_PACK} spins, "
                          f"every {STREAK_LEGENDARY_EVERY} days a pack of {BIG_PACK}.\n"
                          f"[Vote here]({vote_url()}), then press **Claim reward** (or use `!vote` again).")

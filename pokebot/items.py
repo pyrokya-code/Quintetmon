@@ -74,43 +74,15 @@ HELD_ITEMS = {
 
 
 # Training items (expensive on purpose). Effects live in pokebot/training.py and are used with !use.
-#   mints            change a Pokemon's nature
-#   ability-capsule  swaps between the two regular (non-hidden) abilities
-#   ability-patch    turns the ability into the species' Hidden Ability
-#   bottle caps      silver: one IV of your choice to 31, gold: every IV to 31
 #   tera shards      change a Pokemon's Tera Type (one shard per type)
+# (IVs, nature, ability and gender are changed with Quintetos: quintetos.py)
 TERA_SHARD_PRICE = 10000
-MINT_PRICE, ABILITY_CAPSULE_PRICE, ABILITY_PATCH_PRICE, SILVER_CAP_PRICE, GOLD_CAP_PRICE = 15000, 40000, 75000, 25000, 100000
 
 
 TRAINING_ITEMS = {}
 
 
-for _nature, _nat in NATURES.items():
-    _plus, _minus = _nat["plus"], _nat["minus"]
-    _effect = f"+{STAT_LABELS[_plus]} / -{STAT_LABELS[_minus]}" if _plus else "no stat change"
-    TRAINING_ITEMS[f"{_nature.lower()}-mint"] = {
-        "name": f"{_nature} Mint", "price": MINT_PRICE, "kind": "mint", "nature": _nature,
-        "desc": f"Changes a Pokemon's nature to {_nature} ({_effect}). Use with !use."}
-    if not _plus and _nature != "Serious":      # like the games: one neutral mint (Serious) is enough
-        del TRAINING_ITEMS[f"{_nature.lower()}-mint"]
-
-
-del _nature, _nat, _plus, _minus, _effect
-
-
-TRAINING_ITEMS["ability-capsule"] = {
-    "name": "Ability Capsule", "price": ABILITY_CAPSULE_PRICE, "kind": "capsule",
-    "desc": "Switches a Pokemon between its two regular abilities (not Hidden Abilities). Use with !use."}
-TRAINING_ITEMS["ability-patch"] = {
-    "name": "Ability Patch", "price": ABILITY_PATCH_PRICE, "kind": "patch",
-    "desc": "Turns a Pokemon's ability into its Hidden Ability. Use with !use."}
-TRAINING_ITEMS["silver-bottle-cap"] = {
-    "name": "Silver Bottle Cap", "price": SILVER_CAP_PRICE, "kind": "silver-cap",
-    "desc": "Maxes one IV of your choice to 31: !use silver-bottle-cap <stat> [party slot]."}
-TRAINING_ITEMS["gold-bottle-cap"] = {
-    "name": "Gold Bottle Cap", "price": GOLD_CAP_PRICE, "kind": "gold-cap",
-    "desc": "Maxes every IV to 31. Use with !use."}
+# Mints, Bottle Caps, the Ability Capsule and the Ability Patch are gone: Quintetos (quintetos.py) replaced them.
 for _type in ALL_TYPE_NAMES + ["Stellar"]:
     TRAINING_ITEMS[f"{_type.lower()}-tera-shard"] = {
         "name": f"{_type} Tera Shard", "price": TERA_SHARD_PRICE, "kind": "tera-shard", "tera_type": _type,
@@ -153,6 +125,15 @@ for _slug, _d in TRAINING_ITEMS.items():
     ITEMS[_slug] = {**_d, "slug": _slug, "category": "training"}
 
 
+# Quintetos as a prize (roulettes, loot, the battle pass): never in a bag - add_item pays them out (quintetos.py)
+from pokebot.quintetos import PRIZES as _PRIZES  # noqa: E402
+for _n in _PRIZES:
+    ITEMS[f"quintetos-{_n}"] = {"name": f"{_n} Quinteto" + ("s" if _n != 1 else ""), "slug": f"quintetos-{_n}",
+                                "category": "currency", "kind": "quintetos", "amount": _n, "icon": "/static/quinteto.svg",
+                                "desc": "Quintetos change a Pokemon's IVs, nature, ability and gender (its page: Edit)."}
+del _n
+
+
 # Sinnoh's legendary orbs (sold): only their own Pokemon gets the boost
 for _slug, (_species, _types) in LEGEND_ORBS.items():
     HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": LEGEND_ORB_PRICE,
@@ -191,8 +172,8 @@ del _slug, _d
 
 # ---- shop order -----------------------------------------------------------------------------------------
 # Most used first. Held and training items are listed by how much players want them (competitive staples first, niche items
-# last); anything not named here keeps going by price. Evolution stones lead the Evolution Items menu, and in the training
-# menu every mint comes last, the most used natures first.
+# last); anything not named here keeps going by price. Evolution stones lead the Evolution Items menu; the training menu is Tera Shards
+# only.
 HELD_POPULARITY = (
     "leftovers", "life-orb", "choice-scarf", "choice-band", "choice-specs", "focus-sash", "assault-vest", "rocky-helmet",
     "sitrus-berry", "lum-berry", "heavy-duty-boots", "expert-belt", "eviolite", "weakness-policy", "booster-energy",
@@ -211,13 +192,7 @@ HELD_POPULARITY = (
 )
 
 
-MINT_POPULARITY = ("Jolly", "Adamant", "Timid", "Modest", "Bold", "Impish", "Calm", "Careful", "Relaxed", "Brave", "Quiet",
-                   "Sassy", "Naive", "Hasty", "Mild", "Lax", "Gentle", "Rash", "Naughty", "Lonely", "Serious")
-
-
-TRAINING_POPULARITY = ("ability-capsule", "ability-patch", "gold-bottle-cap", "silver-bottle-cap") \
-    + tuple(f"{nature.lower()}-mint" for nature in MINT_POPULARITY) \
-    + tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES + ["Stellar"])
+TRAINING_POPULARITY = tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES + ["Stellar"])
 
 
 SHOP_ORDER = {"held": HELD_POPULARITY, "training": TRAINING_POPULARITY}
@@ -261,7 +236,7 @@ def item_name(slug):
 ITEM_ICON_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/"
 
 
-ICON_NAMES = {"silver-bottle-cap": "bottle-cap"}      # PokeAPI's own name for the picture
+ICON_NAMES = {}                                         # PokeAPI's own name for a picture, when it differs
 NO_ICON = {"stellar-tera-shard"}                        # PokeAPI has no picture of these
 CUSTOM_MEGA_ICON = "/api/play/art/custom-mega-stone.png"  # drawn by the bot (field_art.mega_stone)
 
@@ -272,6 +247,8 @@ def item_icon_url(slug):
     if not slug or slug in NO_ICON:
         return None
     meta = ITEMS.get(slug) or {}
+    if meta.get("icon"):
+        return meta["icon"]
     if meta.get("custom_mega"):
         if not meta.get("icon_of"):
             return CUSTOM_MEGA_ICON
@@ -298,6 +275,11 @@ def get_inventory(user_id):
 
 
 def add_item(conn, user_id, slug, qty):
+    meta = ITEMS.get(slug) or {}
+    if meta.get("kind") == "quintetos":                 # a Quinteto prize: straight to the balance, never the bag
+        from pokebot.quintetos import add
+        add(conn, user_id, meta["amount"] * qty)
+        return
     conn.execute(
         "INSERT INTO items (user_id, item_slug, quantity) VALUES (?, ?, ?) "
         "ON CONFLICT(user_id, item_slug) DO UPDATE SET quantity = quantity + excluded.quantity",

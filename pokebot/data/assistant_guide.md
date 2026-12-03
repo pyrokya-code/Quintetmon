@@ -13,7 +13,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## The Activity's tabs
 - **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sounds/music
   with volume sliders, DM alerts; sprites are Gen 5 style for everyone), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
-  *Bag* (items sorted by rarity, with filters), *Training* (mints, ability items, bottle caps, Tera Shards), *Badges*.
+  *Bag* (items sorted by rarity, with filters), *Training* (Tera Shards), *Badges*.
 - **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
 - **Raid**: the current raid and its groups.
 - **Missions**: the daily reward, the top.gg vote, daily/weekly missions and the weekly lottery.
@@ -55,9 +55,11 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   needs no item).
 - **Forms** (Rotom, etc.) can be switched from the Pokémon's page; some forms come from held items (Origin forms,
   Crowned Zacian/Zamazenta, Ogerpon masks, Arceus plates).
-- **Training items**: Mints change the nature; Ability Capsule switches between the two regular abilities; Ability
-  Patch gives the Hidden Ability; Silver Bottle Cap maxes one IV; Gold Bottle Cap maxes every IV; Tera Shards change
-  the Tera Type. EVs can be lowered too.
+- **Quintetos** (the purple coin next to the coins at the top): the training currency. On a Pokémon's page, "Edit with
+  Quintetos" changes its IVs (1.5 per IV point raised; lowering is free), nature (30), ability (15 for a regular one, 40
+  for the Hidden Ability) and gender (10). They can't be bought, sold or traded: they come from the daily and vote
+  roulettes, battle loot and the battle pass. Mints, Bottle Caps and the Ability Capsule / Patch no longer exist.
+- **Tera Shards** change the Tera Type. EVs can be lowered too.
 - **Held items**: equip from the Pokémon's page or the Bag. Mega Stones, Z-Crystals and Tera are once per battle each,
   on different Pokémon; a Pokémon holding a Mega Stone or Z-Crystal can't Terastallize.
 
@@ -95,11 +97,11 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   can still join to help, without catches or items.
 
 ## Missions, daily reward, vote
-- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: Mint 45%, Tera Shard 35%,
-  Silver Bottle Cap 17%, Ability Capsule 2.5%, Gold Bottle Cap 0.3%, Ability Patch 0.2%. Claiming it within 48 h of the
+- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 45%, a Tera Shard 35%,
+  3 Quintetos 17%, 5 Quintetos 2.5%, 15 Quintetos 0.3%, 12 Quintetos 0.2%. Claiming it within 48 h of the
   previous one keeps a **daily streak**: every 3 days 1 spin of the vote roulette, every 7 days 2.
-- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (Ability Capsule 85%, Gold
-  Bottle Cap 10%, Ability Patch 5%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
+- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 15
+  Quintetos 10%, 12 Quintetos 5%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
   every 7 days 2.
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).
@@ -117,8 +119,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Pass missions: 3 daily (100 XP each) and 5 weekly (400 XP each), done by playing: catching Pokémon (sometimes of a
   given type), defeating wild Pokémon, clearing raids, beating the world boss, winning gym / Elite Four battles,
   claiming the daily reward.
-- 30 levels, 250 XP each; each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Ability
-  Capsules, Bottle Caps, an Ability Patch, two **auras** (particles around a Pokemon in battle, chosen on its page:
+- 30 levels, 250 XP each; each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Quintetos,
+  two **auras** (particles around a Pokemon in battle, chosen on its page:
   yerba mate at level 5, sky-blue and white confetti at 15), the legendary title **Campeón** at level 25 (in the
   Argentine colours) and three Pokémon: **Primarina** with Liquid Voice and Boomburst (level 10), **Cinderace Messi**
   with its own look (level 20) and **Corviknight Gaucho** with Parting Shot and its own look (level 30). Rewards not

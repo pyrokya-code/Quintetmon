@@ -58,25 +58,26 @@ async def main():
     # ---- no shop: the items come from battles (here, straight into the bag)
     assert bot.get_command("buy") is None and bot.get_command("shop") is None
     from pokebot.items import add_item
-    with db() as c:
-        for slug, n in (("adamant-mint", 3), ("ability-capsule", 1), ("silver-bottle-cap", 1), ("gold-bottle-cap", 1)):
+    with db() as c:                    # Quinteto prizes go to the balance, never the bag
+        for slug, n in (("quintetos-15", 20), ("quintetos-1", 3)):
             add_item(c, 42, slug, n)
+    from pokebot import quintetos as QT
+    assert QT.balance(42) == 303
 
-    # ---- !use mint / capsule / caps
-    ctx = Ctx(); await call("use", ctx, item="adamant", options="mint"); print(ctx.text()); assert "changed from Timid to **Adamant**" in ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="adamant-mint"); assert "already has a Adamant nature" in ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="ability-capsule"); print(ctx.text()); assert "Lightning Rod" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="ability-capsule"); assert "don't have any Ability Capsule" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="silver-bottle-cap"); assert "Pick the stat" in ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="silver-bottle-cap", options="velocidad"); print(ctx.text()); assert "IV rose from 10 to **31**" in ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="gold-bottle-cap"); print(ctx.text()); assert "all raised to **31**" in ctx.text()
-    ctx = Ctx(); await call("use", ctx, item="gold-bottle-cap"); assert "don't have any Gold Bottle Cap" in ctx.text(), ctx.text()
+    # ---- the old training items are gone; Quintetos do their job (nature, ability, IVs)
+    ctx = Ctx(); await call("use", ctx, item="adamant", options="mint"); assert "can't be used here" in ctx.text(), ctx.text()
     with db() as c:
-        r = c.execute("SELECT nature, ability, ivs FROM pokedex WHERE slot=1").fetchone()
-        inv = {x["item_slug"]: x["quantity"] for x in c.execute("SELECT * FROM items")}
+        mon = c.execute("SELECT id FROM pokedex WHERE user_id = 42 AND slot = 1").fetchone()["id"]
+    done = await QT.edit(42, mon, {"nature": "Adamant", "ability": "Lightning Rod"})
+    assert done["cost"] == QT.NATURE_COST + QT.ABILITY_COST, done
+    done = await QT.edit(42, mon, {"ivs": {k: 31 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")}})
+    with db() as c:
+        r = c.execute("SELECT nature, ability, ivs FROM pokedex WHERE user_id = 42 AND slot=1").fetchone()
+        inv = {x["item_slug"]: x["quantity"] for x in c.execute("SELECT * FROM items WHERE user_id = 42")}
     assert r["nature"] == "Adamant" and r["ability"] == "Lightning Rod" and all(v == 31 for v in json.loads(r["ivs"]).values()), dict(r)
-    assert inv.get("adamant-mint") == 2 and inv.get("gold-bottle-cap", 0) == 0, inv
-    print("training items ok", inv)
+    assert not any(k.startswith("quintetos") for k in inv), inv
+    assert QT.balance(42) == 303 - 45 - done["cost"], (QT.balance(42), done)
+    print("quintetos ok", inv)
 
     # ---- exp share
     ctx = Ctx(); await call("expshare", ctx, mode="on"); assert "ON" in ctx.text()

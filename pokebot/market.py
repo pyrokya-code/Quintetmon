@@ -31,7 +31,7 @@ class MarketError(Exception):
 
 def sellable(slug):
     """Only items with a rarity (every item that drops, balls included) can be sold."""
-    return slug in RARITY and slug in ITEMS
+    return slug in RARITY and slug in ITEMS and ITEMS[slug]["category"] != "currency"      # (Quintetos: never)
 
 
 def tax_of(total):

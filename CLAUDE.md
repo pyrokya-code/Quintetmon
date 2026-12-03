@@ -81,6 +81,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. Everything is rolled at breed
     time and stored in `eggs`; 2 incubators, 2-8 h, each battle won takes 5 min off (`battlepass.event`).
+  - Quintetos (`quintetos.py`): the training currency (`trainers.quintetos`) that replaced Mints, Bottle Caps and the
+    Ability Capsule / Patch. Rewards hand out `quintetos-N` pseudo items (category currency; `add_item` turns them into
+    balance). Spent in the Activity (a Pokemon's page, `openQuintetos`) on IVs (1.5 per point raised), nature 30,
+    ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Tuned for 2-3 perfect Pokemon a month.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the
     app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,

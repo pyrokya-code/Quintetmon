@@ -58,11 +58,11 @@ MISSION_TEXT = {
 REWARDS = {
     1: ("spin", 1), 2: ("tera", 1), 3: ("spin", 1), 4: ("tera", 1), 5: ("aura", "yerba"),
     6: ("spin", 1), 7: ("tera", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
-    11: ("tera", 1), 12: ("item", "ability-capsule"), 13: ("spin", 1), 14: ("tera", 1), 15: ("aura", "papeles"),
-    16: ("spin", 1), 17: ("item", "silver-bottle-cap"), 18: ("item", "ability-capsule"), 19: ("spin", 1),
-    20: ("pokemon", "cinderace-messi"), 21: ("tera", 1), 22: ("item", "gold-bottle-cap"), 23: ("spin", 1),
-    24: ("item", "ability-capsule"), 25: ("title", "campeon"), 26: ("item", "silver-bottle-cap"), 27: ("spin", 2),
-    28: ("item", "ability-patch"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
+    11: ("tera", 1), 12: ("item", "quintetos-5"), 13: ("spin", 1), 14: ("tera", 1), 15: ("aura", "papeles"),
+    16: ("spin", 1), 17: ("item", "quintetos-3"), 18: ("item", "quintetos-5"), 19: ("spin", 1),
+    20: ("pokemon", "cinderace-messi"), 21: ("tera", 1), 22: ("item", "quintetos-15"), 23: ("spin", 1),
+    24: ("item", "quintetos-5"), 25: ("title", "campeon"), 26: ("item", "quintetos-3"), 27: ("spin", 2),
+    28: ("item", "quintetos-12"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
 }
 
 from pokebot.titles import TITLES  # noqa: E402
