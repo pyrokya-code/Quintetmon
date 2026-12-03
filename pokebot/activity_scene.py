@@ -305,7 +305,14 @@ def _parties(view):
 
 
 def _by_label(parties):
-    return {m["label"]: (side, m) for side, party in parties.items() for m in party if m and m.get("label")}
+    """label -> (side, Pokemon), also under the name it had before a Mega Evolution / Primal Reversion this battle (the
+    turn's lines before the change call it that: "... sent out Kyogre!", then "Kyogre reverted to Primal Kyogre!")."""
+    out = {m["label"]: (side, m) for side, party in parties.items() for m in party if m and m.get("label")}
+    for side, party in parties.items():
+        for m in party:
+            if m and m.get("base_label"):
+                out.setdefault(m["base_label"], (side, m))
+    return out
 
 
 def _starting(line, by_label):
@@ -468,6 +475,9 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         for m in list(party.get(side) or []) + [now[side]] + ([before[side]] if before.get(side) else []):
             if m and (m.get("label") or m.get("name")):
                 by_label[side].setdefault(m.get("label") or m.get("name"), m)
+        for m in list(party.get(side) or []) + [now[side]]:
+            if m and m.get("base_label"):             # its name before a Mega / Primal form this battle (see _by_label)
+                by_label[side].setdefault(m["base_label"], m)
     by_label = {side: {lab: (now[side] if lab == (now[side].get("label") or now[side].get("name")) else m)
                        for lab, m in labs.items()} for side, labs in by_label.items()}
     labels = {side: list(labs) for side, labs in by_label.items()}
