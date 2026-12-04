@@ -238,6 +238,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         elif ability and normalize_name(ability) not in {normalize_name(a) for a in
                                                          (base.get("std_abilities") or []) + (base.get("hidden_abilities") or [])}:
             ability, is_hidden_ability = (base.get("std_abilities") or [ability])[0], False   # Giratina: Pressure / Levitate
+    base, moves = form_moves(base, moves)               # Crowned Zacian: Iron Head -> Behemoth Blade
     species = await get_species(base["species"]) or {}
     growth = species.get("growth", "medium")
     level = max(1, min(level_cap, level))        # players stop at MAX_LEVEL; bosses pass a higher cap
@@ -322,6 +323,35 @@ ITEM_FORMS = {
     "dialga": ({"adamant-crystal"}, "dialga-origin", "dialga"),
     "palkia": ({"lustrous-globe"}, "palkia-origin", "palkia"),
 }
+
+
+# Moves a form turns into, as in the games: Crowned Zacian's Iron Head is Behemoth Blade, Crowned Zamazenta's is Behemoth
+# Bash (nobody learns those two in PokeAPI). Without the Rusted Sword / Shield they are Iron Head again.
+FORM_MOVES = {"zacian-crowned": ("iron-head", "behemoth-blade"), "zamazenta-crowned": ("iron-head", "behemoth-bash")}
+
+
+def form_moves(base, moves):
+    """(base, moves) with a form's own moves swapped in (FORM_MOVES): in its learnset and its moves when the form has
+    them, the plain move back when it doesn't."""
+    name = normalize_name(base.get("name") or "")
+    swap = FORM_MOVES.get(name)
+    if swap:
+        old, new = swap
+        levelup = {(new if k == old else k): v for k, v in (base.get("levelup") or {}).items()}
+        other = [new if m == old else m for m in base.get("other") or []]
+        if new not in levelup and new not in other:
+            other.append(new)
+        base = {**base, "levelup": levelup, "other": other}
+    else:
+        back = {new: old for form, (old, new) in FORM_MOVES.items() if form.split("-")[0] == normalize_name(base.get("species") or "")}
+        if not back:
+            return base, moves
+        old, new = None, None
+    def fix(entry):
+        slug = entry.get("slug") if isinstance(entry, dict) else entry
+        to = (new if slug == old else slug) if swap else back.get(slug, slug)
+        return to if not isinstance(entry, dict) else {**entry, "slug": to}
+    return base, [fix(e) for e in moves] if moves else moves
 
 
 def held_item_form(base, held_item, ability=None):
