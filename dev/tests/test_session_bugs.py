@@ -327,4 +327,16 @@ from pokebot.activity_scene import _cries
 assert _cries({"species": "charizard", "form": "mega", "forms": {"mega": {"name": "charizard-mega-x"}}}) == \
     {"cry": "/api/cry/charizard-megax.mp3", "cry_base": "/api/cry/charizard.mp3"}
 assert _cries({"species": "mr-mime", "forms": {"base": {"name": "mr-mime"}}})["cry"] == "/api/cry/mrmime.mp3"
+# Crowned Zacian / Zamazenta: Iron Head is Behemoth Blade / Bash (learnset and moves), and back without the item
+from pokebot.builder import form_moves
+_crown = {"name": "zacian-crowned", "species": "zacian", "levelup": {"iron-head": 1, "slash": 7}, "other": ["close-combat"]}
+_b, _m = form_moves(_crown, ["iron-head", {"slug": "close-combat"}])
+assert _m == ["behemoth-blade", {"slug": "close-combat"}] and _b["levelup"] == {"behemoth-blade": 1, "slash": 7} and "iron-head" not in _b["other"]
+_b, _m = form_moves({**_crown, "levelup": {}}, [])
+assert "behemoth-blade" in _b["other"]                                 # even when PokeAPI's list lacks Iron Head
+_b, _m = form_moves({"name": "zacian", "species": "zacian", "levelup": {}, "other": []}, ["behemoth-blade", "crunch"])
+assert _m == ["iron-head", "crunch"]
+_b, _m = form_moves({"name": "zamazenta-crowned", "species": "zamazenta", "levelup": {}, "other": ["iron-head"]}, ["iron-head"])
+assert _m == ["behemoth-bash"] and _b["other"] == ["behemoth-bash"]
+assert form_moves({"name": "pikachu", "species": "pikachu"}, ["iron-head"])[1] == ["iron-head"]
 print("SESSION BUG TESTS PASSED")
