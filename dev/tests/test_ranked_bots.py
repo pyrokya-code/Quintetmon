@@ -192,6 +192,15 @@ for _ in range(20):
 free = [k for k in range(len(T)) if k not in RB.BUSY]
 assert RB.RESERVE <= len(free) < RB.RESERVE + 2                                  # all the others are fighting
 assert RB.candidates(1000) and set(RB.candidates(1000)) == set(free)              # players meet the free ones
+# the league settles in a thread (the database writes never hold up the event loop / Discord's heartbeat)
+import threading
+seen_threads = []
+_orig_record = RB._record_finished
+RB._record_finished = lambda done, now: (seen_threads.append(threading.current_thread() is threading.main_thread()), _orig_record(done, now))[1]
+first = min(m["ends"] for m in RB.PENDING)
+assert run(RB.settle_bot_battles_async(now=first)) and seen_threads == [False]
+assert run(RB.settle_bot_battles_async(now=0)) == [] and seen_threads == [False]          # nothing due: no thread
+RB._record_finished = _orig_record
 far = max(m["ends"] for m in RB.PENDING)
 RB.settle_bot_battles(now=far)
 assert not RB.PENDING and not RB.BUSY

@@ -21,6 +21,7 @@ battle.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import random
@@ -372,14 +373,18 @@ async def bot_vs_bot(rng=random):
     return match
 
 
-def settle_bot_battles(now=None, rng=random):
-    """Bot battles whose time is up: the ratings and the lessons count now, both bots rest a random while and are
-    free again. Returns the finished ones."""
-    from pokebot.ranked import record_result
-    now = time.time() if now is None else now
+def _take_finished(now):
     done = [m for m in PENDING if m["ends"] <= now]
     for m in done:
         PENDING.remove(m)
+    return done
+
+
+def _record_finished(done, now):
+    """The database side of finished bot battles (ratings, lessons, scouting, results). league_tick runs it in a thread:
+    it is many small writes, and on the event loop they could hold up Discord's heartbeat."""
+    from pokebot.ranked import record_result
+    for m in done:
         i, j, result = m["i"], m["j"], m["result"]
         try:
             learn(i, [tuple(x) for x in m["lessons_a"]])
@@ -392,7 +397,35 @@ def settle_bot_battles(now=None, rng=random):
             log_result(j, result == "b", opp_bot=i, turns=turns, lead=m["lead_b"], opp_lead=m["lead_a"], now=now)
         except Exception as e:
             LOGGER.warning("Settling a bot battle failed: %s", e)
-        BUSY.difference_update((i, j))                  # free again: back in the queue at once
+
+
+def _free(done):
+    for m in done:
+        BUSY.difference_update((m["i"], m["j"]))        # free again: back in the queue at once
+
+
+def settle_bot_battles(now=None, rng=random):
+    """Bot battles whose time is up: the ratings and the lessons count now, both bots rest a random while and are
+    free again. Returns the finished ones."""
+    now = time.time() if now is None else now
+    done = _take_finished(now)
+    try:
+        _record_finished(done, now)
+    finally:
+        _free(done)
+    return done
+
+
+async def settle_bot_battles_async(now=None):
+    """settle_bot_battles with the database work in a thread (the event loop stays free)."""
+    now = time.time() if now is None else now
+    done = _take_finished(now)
+    if not done:
+        return done
+    try:
+        await asyncio.to_thread(_record_finished, done, now)
+    finally:
+        _free(done)
     return done
 
 
@@ -405,7 +438,7 @@ async def league_tick(rng=random, now=None):
             apply_seed()
         except Exception as e:
             LOGGER.warning("Loading the bots' pre-season training failed: %s", e)
-    settle_bot_battles(now, rng)
+    await settle_bot_battles_async(now)
     started = 0
     while started < MAX_NEW and len([k for k in range(len(teams())) if k not in BUSY]) >= RESERVE + 2:
         if await bot_vs_bot(rng) is None:

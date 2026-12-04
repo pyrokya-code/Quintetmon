@@ -26,7 +26,8 @@ def _row_factory(cursor, row):
 def db():
     """Short-lived SQLite connection manager with auto-commit / rollback."""
     conn = sqlite3.connect(DB_NAME, timeout=10)
-    conn.row_factory = _row_factory
+    conn.execute("PRAGMA synchronous=NORMAL")      # with WAL: one disk flush per checkpoint, not per commit (much faster
+    conn.row_factory = _row_factory                # on Windows); safe, a power cut can only lose the last commits
     try:
         yield conn
         conn.commit()
