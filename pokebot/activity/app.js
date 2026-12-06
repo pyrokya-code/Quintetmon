@@ -70,7 +70,7 @@ const TEXT = {
     signInTitle: "Iniciá sesión para jugar", signInHint: "Con Discord usás la misma cuenta que en el bot. Con Google podés jugar sin Discord.",
     signInDiscord: "Entrar con Discord", signInGoogle: "Entrar con Google", signInErr: "No se pudo iniciar sesión. Probá de nuevo.",
     signInLink: "Esa cuenta de Google ya está vinculada a otro entrenador.", linkGoogle: "Vincular Google",
-    linkGoogleDesc: "Para entrar con Google en el celular a esta misma cuenta.", googleLinked: "Google vinculado ✓", logout: "Cerrar sesión",
+    linkGoogleDesc: "Para entrar con Google a esta misma cuenta, desde cualquier dispositivo.", googleLinked: "Google vinculado ✓", logout: "Cerrar sesión",
     loginFailed: "No se pudo iniciar sesión con Discord. Cerrá y volvé a abrir la actividad.",
     versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Cola global: rivales de todos lados con puntaje parecido. Nivel 100, sin especies repetidas.",
     fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frRecord: "Desafíos", dailyClaim: "Reclamar", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frEmptyApp: "Todavía no tenés amigos. Buscalos por su nombre de entrenador abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frInviteRaid: "Invitar a la raid", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFar: "Invitar a alguien que no está acá", vsFarDesc: "Le llega un MD y tiene 10 minutos para abrir la Actividad y aceptar.", vsFarDescApp: "Le llega un aviso (MD o notificación) y tiene 10 minutos para abrir Quintetmon y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsSentApp: "Invitación enviada.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
@@ -151,7 +151,7 @@ const TEXT = {
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
-    msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar por tipo", exploreDesc: "Salvajes de un solo tipo, uno tras otro hasta que huyas.",
+    msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada {h} horas, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.",
@@ -159,8 +159,8 @@ const TEXT = {
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Limpiar",
     qtEdit: "Entrenar (Quintetos)", qtTitle: "Quintetos", qtDesc: "Cambia sus IVs, naturaleza, habilidad y género. Bajar un IV es gratis.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
-    alerts: "Alertas por MD", alertsDesc: "El bot te escribe por mensaje privado en Discord. Estas son solo para Discord: la app del celular tiene las suyas. Todas vienen apagadas.",
-    alertsApp: "Notificaciones", alertsDescApp: "Te llegan a este celular como notificación. Estas son solo para la app: los MD de Discord tienen las suyas. Todas vienen apagadas.",
+    alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
+    alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
     chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatPick: "Elegí un amigo para chatear.",
@@ -223,7 +223,7 @@ const TEXT = {
     signInTitle: "Sign in to play", signInHint: "With Discord you use the same account as in the bot. With Google you can play without Discord.",
     signInDiscord: "Sign in with Discord", signInGoogle: "Sign in with Google", signInErr: "Couldn't sign in. Try again.",
     signInLink: "That Google account is already linked to another trainer.", linkGoogle: "Link Google",
-    linkGoogleDesc: "To sign in with Google on your phone to this same account.", googleLinked: "Google linked ✓", logout: "Log out",
+    linkGoogleDesc: "To sign in with Google to this same account, from any device.", googleLinked: "Google linked ✓", logout: "Log out",
     loginFailed: "Could not log in with Discord. Close the activity and open it again.",
     versus: "Ranked", vsRanked: "Ranked", vsRankedDesc: "Global queue: opponents from everywhere with a similar rating. Level 100, no repeated species.",
     fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frRecord: "Challenges", dailyClaim: "Claim", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frEmptyApp: "No friends yet. Find them by trainer name below.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frInviteRaid: "Invite to the raid", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFar: "Invite someone who isn't here", vsFarDesc: "They get a DM and have 10 minutes to open the Activity and accept.", vsFarDescApp: "They get a notice (DM or notification) and have 10 minutes to open Quintetmon and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsSentApp: "Invitation sent.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
@@ -304,7 +304,7 @@ const TEXT = {
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV is free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
-    msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore by type", exploreDesc: "Wild Pokémon of one type, one after another until you flee.",
+    msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon of one type, region or egg group, one after another until you flee.", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every {h} hours, one fight.",
     boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. Kanto Pokémon only (#1-151 and their forms), on both sides.",
@@ -312,8 +312,8 @@ const TEXT = {
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output", devConsole: "Console", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Clear",
     qtEdit: "Train (Quintetos)", qtTitle: "Quintetos", qtDesc: "Change its IVs, nature, ability and gender. Lowering an IV is free.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
-    alerts: "DM alerts", alertsDesc: "The bot sends you a private message on Discord. These are for Discord only: the phone app has its own. All of them start off.",
-    alertsApp: "Notifications", alertsDescApp: "They reach this phone as notifications. These are for the app only: Discord DMs have their own. All of them start off.",
+    alerts: "DM alerts", alertsDesc: "We let you know by Discord private message. All of them start off.",
+    alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
     chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatPick: "Pick a friend to chat with.",
@@ -623,7 +623,7 @@ async function profilePage() {
              ["6", "Gen 6 · XY"], ["7", "Gen 7 · SM"]].map(([v, l]) => `<option value="${v}" ${me.music_gen === v ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
       ${line(t("musicVol"), `<input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}">`)}
     </details>
-    <details class="card set"><summary>🔔 ${t(NATIVE ? "alertsApp" : "alerts")}<small>${t(NATIVE ? "alertsDescApp" : "alertsDesc")}</small></summary>
+    <details class="card set"><summary>🔔 ${t(NATIVE ? "alertsPush" : "alerts")}<small>${t(NATIVE ? "alertsPushDesc" : "alertsDesc")}</small></summary>
       ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
   $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
@@ -1797,7 +1797,7 @@ async function showFight(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
-  const [{ party }, { types }, { badges }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
+  const [{ party }, { types, regions = [], eggs = [] }, { badges }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
     api("/api/fight-status").catch(() => ({}))]);
   // on cooldown: a live countdown instead of the Start button
   const wait = (until) => until ? `<span class="tag cd">⏳ <span data-cd="${until}">${clock(until)}</span></span>` : "";
@@ -1810,15 +1810,23 @@ async function showFight(menu = false) {
     <div class="minfo"><div class="m">${title}</div><div class="d">${desc}</div></div>
     <div class="mgo">${until ? wait(until) : `<button class="btn primary go-btn" id="${id}" title="${t("start")}" aria-label="${t("start")}">▶</button>`}</div>
     ${extra ? `<div class="mextra">${extra}</div>` : ""}</div>`;
-  const route = types.some((ty) => ty.key === state.route) ? state.route : (types[0] || {}).key;
+  // explore by type, by region or by egg group: one row of chips per mode
+  const ROUTE_MODES = { type: types, region: regions, egg: eggs };
+  const modeOf = (key) => Object.keys(ROUTE_MODES).find((m) => ROUTE_MODES[m].some((r) => r.key === key));
+  if (!ROUTE_MODES[state.routeMode] || !ROUTE_MODES[state.routeMode].length) state.routeMode = modeOf(state.route) || "type";
+  const inMode = (m) => ROUTE_MODES[m].some((r) => r.key === state.route) ? state.route : (ROUTE_MODES[m][0] || {}).key;
+  const route = inMode(state.routeMode);
+  const chips = (m, on) => ROUTE_MODES[m].map((r) => `<button class="chip tpick ${m !== "type" ? "rpick" : ""} ${r.key === on ? "on" : ""}"
+    data-route="${esc(r.key)}" ${m === "type" ? `style="background:${typeColor(r.key)}"` : ""}>${esc(r.name)}</button>`).join("");
   const medals = badges.filter((b) => !b.elite).map((b) => `<span class="medal ${b.won ? "got" : ""}" title="${esc(b.leader)} · ${esc(b.badge || "")}"
     style="--mc:${typeColor(b.type)}"></span>`).join("");
   $("#view").innerHTML = `
     <div class="field lead-row"><label>${t("lead")}</label>${leadSel}</div>
     <div class="grid list">
       ${card("f-explore", t("explore"), t("exploreDesc"), `<input type="hidden" id="route" value="${esc(route || "")}">
-        <div class="type-pick">${types.map((ty) => `<button class="chip tpick ${ty.key === route ? "on" : ""}" data-route="${esc(ty.key)}"
-          style="background:${typeColor(ty.key)}">${esc(ty.name)}</button>`).join("")}</div>`, null, art(133), "g-explore")}
+        <div class="route-mode">${Object.keys(ROUTE_MODES).filter((m) => ROUTE_MODES[m].length).map((m) =>
+          `<button class="${m === state.routeMode ? "on" : ""}" data-rmode="${m}">${t("explore_" + m)}</button>`).join("")}</div>
+        <div class="type-pick" id="route-chips">${chips(state.routeMode, route)}</div>`, null, art(133), "g-explore")}
       ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary, art(151), "g-legend")}
       ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss, art(150), "g-boss")}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
@@ -1828,9 +1836,17 @@ async function showFight(menu = false) {
           (${esc(b.type === "Mixed" ? t("mixedType") : b.type)}) · ${t("level")} ${b.level}${!b.won ? "" : b.rematch_at == null ? " ✓" : b.rematch_at ? ` ✓ · ${t("rematchNext")} ${relTime(b.rematch_at)}`
           : ` ✓ · ⚔ ${t("rematchReady")}`}</option>`).join("")}</select>`, null, art(95), "g-gym")}
     </div>`;
-  $("#view").querySelectorAll("[data-route]").forEach((b) => (b.onclick = () => {
+  const bindChips = () => $("#view").querySelectorAll("[data-route]").forEach((b) => (b.onclick = () => {
     state.route = $("#route").value = b.dataset.route;
     $("#view").querySelectorAll("[data-route]").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+  bindChips();
+  $("#view").querySelectorAll("[data-rmode]").forEach((b) => (b.onclick = () => {
+    state.routeMode = b.dataset.rmode;
+    $("#view").querySelectorAll("[data-rmode]").forEach((x) => x.classList.toggle("on", x === b));
+    state.route = $("#route").value = inMode(state.routeMode);
+    $("#route-chips").innerHTML = chips(state.routeMode, state.route);
+    bindChips();
   }));
   const lead = () => $("#lead").value || null;
   const begin = async (command, args = {}) => {

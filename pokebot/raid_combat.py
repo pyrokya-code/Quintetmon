@@ -728,6 +728,11 @@ class RaidCombat:
                 g.floor_drops()
         elif self.turn >= self.turn_limit():                # only the clock loses a floor (faints cost turns)
             self.over = "failed"
+            if g.state != "failed" and not g.test:            # the battle pass: a raid taken part in counts, too
+                from pokebot import battlepass
+                for uid in g.members:
+                    if uid not in g.helpers:
+                        battlepass.event(uid, "raid_fought")
             g.state = "failed"
 
     def turn_limit(self):

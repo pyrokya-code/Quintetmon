@@ -1825,11 +1825,15 @@ async def _body(request):
 
 @need_user
 async def routes(request, user_id):
-    """The types !explore takes (one type per battle)."""
+    """What !explore takes: a type, a region or an egg-group route (wild.REGION_ROUTES / EGG_ROUTES)."""
     from pokebot.gamedata import ALL_TYPE_NAMES
     from pokebot.locales.aliases_es import type_name
+    from pokebot.wild import EGG_ROUTE_NAMES_ES, EGG_ROUTES, REGION_ROUTES
     lang = lang_of(user_id)
-    return web.json_response({"types": [{"key": t.lower(), "name": type_name(t, lang)} for t in ALL_TYPE_NAMES]})
+    return web.json_response({"types": [{"key": t.lower(), "name": type_name(t, lang)} for t in ALL_TYPE_NAMES],
+                              "regions": [{"key": f"region-{k}", "name": name, "dex": [lo, hi]} for k, name, lo, hi in REGION_ROUTES],
+                              "eggs": [{"key": f"egg-{k}", "name": EGG_ROUTE_NAMES_ES[k] if lang == "es" else name}
+                                       for k, name, _g in EGG_ROUTES]})
 
 
 async def play_art(request):

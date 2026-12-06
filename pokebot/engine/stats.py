@@ -113,15 +113,21 @@ def level_from_exp(growth, exp, current_level=1):
     return MAX_LEVEL
 
 
-EXP_RATE = 3                 # this bot's pace: three times the games' EXP
+# This bot's pace: about one level per battle won, from level 1 to 100. The EXP of a win is a share of the EXP the
+# Pokemon's current level takes (its growth curve's step), so the pace is the same at any level and on any curve:
+# LEVELS_PER_WIN of a level against a foe of its own level, more against stronger ones (up to MOST_PER_WIN), less
+# against much weaker ones (but never under LEAST_PER_WIN: weak foes still move it on).
+LEVELS_PER_WIN, LEAST_PER_WIN, MOST_PER_WIN = 1.15, 0.6, 1.6
 
 
-def calc_exp_yield(base_exp, wild_level, player_level):
-    """EXP for fainting a Pokemon: the games' scaled formula (Gen 5+: more for beating higher levels, less for lower
-    ones) times EXP_RATE."""
-    scale = ((2 * wild_level + 10) / (wild_level + player_level + 10)) ** 2.5
-    raw = base_exp * wild_level / 5 * scale
-    return max(1, math.floor(raw * EXP_RATE) + 1)
+def calc_exp_yield(base_exp, wild_level, player_level, growth="medium-fast"):
+    """EXP for fainting a Pokemon (base_exp is no longer used: every species is worth the same)."""
+    if player_level >= MAX_LEVEL:
+        return 1
+    step = exp_for_level(growth, player_level + 1) - exp_for_level(growth, player_level)
+    ratio = (2 * wild_level + 10) / (wild_level + player_level + 10)        # 1 at the same level, ~2 far above, ~0 far below
+    share = min(MOST_PER_WIN, max(LEAST_PER_WIN, LEVELS_PER_WIN * ratio))
+    return max(1, math.ceil(step * share))
 
 
 def get_stage_multiplier(stage):

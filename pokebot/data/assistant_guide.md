@@ -117,9 +117,9 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   everyone. It is open now as a preview: everything earned in it before point zero (levels, rewards, auras, titles)
   is wiped at point zero and the pass starts over on 7 December.
 - Pass missions: 3 daily (100 XP each) and 5 weekly (400 XP each), done by playing: catching Pokémon (sometimes of a
-  given type), defeating wild Pokémon, clearing raids, beating the world boss, winning gym / Elite Four battles,
-  claiming the daily reward.
-- 30 levels, 250 XP each; each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Quintetos,
+  given type), defeating wild Pokémon, taking part in raids, fighting the world boss, battling Gym Leaders / the Elite
+  Four (raids, the boss and gyms count won or lost, but not when you give up), claiming the daily reward.
+- 30 levels, 200 XP each (about 3/4 of all the season's missions, so you can skip some and still finish); each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Quintetos,
   two **auras** (particles around a Pokemon in battle, chosen on its page:
   yerba mate at level 5, sky-blue and white confetti at 15), the legendary title **Campeón** at level 25 (in the
   Argentine colours) and three Pokémon: **Primarina** with Liquid Voice and Boomburst (level 10), **Cinderace Messi**

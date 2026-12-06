@@ -6,7 +6,8 @@ a weekly one WEEKLY_XP; every LEVEL_XP of XP is a level (LEVELS of them). Each l
 claims in the Activity's Pass tab. When the season ends whatever was not claimed is lost (the claims are per season).
 
 Progress comes from the game itself: battlepass.event(user_id, kind, ...) is called where things happen (a catch, a
-wild win, a raid cleared, the world boss beaten, a gym or Elite Four win, the daily reward claimed).
+wild win, a raid, the world boss or a gym / Elite Four battle fought to the end, won or lost (COUNTS_AS), the daily
+reward claimed).
 """
 
 from __future__ import annotations
@@ -32,7 +33,8 @@ def _opens(s):
     return s.get("open", s["start"])
 
 LEVELS = 30
-LEVEL_XP = 250
+LEVEL_XP = 200                     # 6,000 XP for level 30: ~3/4 of a season's missions (8,200), so a player who
+                                   # skips some days, or a hard mission, still finishes the pass
 DAILY_XP, WEEKLY_XP = 100, 400
 PASS_DAILY, PASS_WEEKLY = 3, 5
 
@@ -47,11 +49,14 @@ MISSION_TEXT = {
     "catch": "Catch {goal} Pokemon",
     "catch_type": "Catch {goal} {arg}-type Pokemon",
     "wild_win": "Defeat {goal} wild Pokemon",
-    "raid": "Clear {goal} raid(s)",
-    "boss": "Beat the world boss {goal} time(s)",
+    "raid": "Take part in {goal} raid(s)",
+    "boss": "Fight the world boss {goal} time(s)",
     "daily": "Claim the daily reward",
-    "trainer_win": "Win {goal} battle(s) against Gym Leaders or the Elite Four",
+    "trainer_win": "Battle Gym Leaders or the Elite Four {goal} time(s)",
 }
+# Missions anyone can finish: a raid, the world boss or a gym battle counts when it's fought to the end, won or lost
+# (giving up doesn't count). The game sends the "...fought" events on a loss.
+COUNTS_AS = {"raid_fought": "raid", "boss_fought": "boss", "trainer_fought": "trainer_win"}
 
 # Level -> reward. kinds: spin (the daily roulette), vote_spin (the vote's), tera (random Tera Shards),
 # item (slug), aura (particles), title (titles.TITLES key), pokemon (PASS_POKEMON key). Each pass: two auras, one title.
@@ -177,7 +182,7 @@ def _event(user_id, kind, amount, types, now):
     for row, xp in [(r, DAILY_XP) for r in daily] + [(r, WEEKLY_XP) for r in weekly]:
         if row["done"]:
             continue
-        hit = row["kind"] == kind or (row["kind"] == "catch_type" and kind == "catch" and row["arg"] in types)
+        hit = row["kind"] == COUNTS_AS.get(kind, kind) or (row["kind"] == "catch_type" and kind == "catch" and row["arg"] in types)
         if not hit:
             continue
         new = min(row["goal"], row["progress"] + amount)

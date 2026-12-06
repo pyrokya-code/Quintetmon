@@ -16,6 +16,7 @@ from pokebot.views.boss_battle import BossBattleView
 @resumable("gym")
 class GymBattleView(BossBattleView):
     FOOTER_LABEL, SIDE_NAME = "Leader", "the leader's"
+    PASS_FOUGHT = "trainer_fought"
     PERSIST = BossBattleView.PERSIST + ("rematch", "test")
 
     def __init__(self, owner, party, team, gym_key, rematch=False, route_name=None, test=False):

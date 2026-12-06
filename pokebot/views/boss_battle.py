@@ -34,6 +34,7 @@ from pokebot.views.wild_battle import BattleView, mark_rivals
 @resumable("boss")
 class BossBattleView(BattleView):
     FOOTER_LABEL, SIDE_NAME = "Boss", "the boss's"          # gym leaders (views/gym_battle.py) change these
+    PASS_FOUGHT = "boss_fought"                               # the battle pass event of a lost fight (COUNTS_AS)
     PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "ai_mega_used", "won")
 
     def __init__(self, owner, party, team, boss_key, spawn_id, route_name=None):
@@ -200,6 +201,9 @@ class BossBattleView(BattleView):
                 else:
                     self.over = True
                     log.append(f"You have no more Pokemon able to battle... {self.boss['name']} wins this time.")
+                    if not getattr(self, "test", False):            # the battle pass counts a fight lost, too
+                        from pokebot import battlepass
+                        log.extend(battlepass.event(self.owner.id, self.PASS_FOUGHT))
             elif PIVOT_EVENT["player"] in self.field["events"]:
                 self.must_switch = True
                 log.append("Choose the Pokemon to switch in!")

@@ -29,7 +29,7 @@ async def share_exp(owner_id, party, active, base_exp, foe_level, log):
             continue                        # (a Pokemon fighting at a !set battle level gains no EXP)
         if mon["level"] >= MAX_LEVEL:
             continue                        # already at the top: nothing to gain, so it isn't listed either
-        gain = max(1, int(calc_exp_yield(base_exp, foe_level, mon["level"]) * EXP_SHARE_RATE))
+        gain = max(1, int(calc_exp_yield(base_exp, foe_level, mon["level"], mon["growth"]) * EXP_SHARE_RATE))
         old = mon["level"]
         mon["exp"] += gain
         new = level_from_exp(mon["growth"], mon["exp"], old)
