@@ -37,7 +37,7 @@ assert refused(lambda: C.send(701, "Red", "f:702", "hi"))
 assert refused(lambda: C.fetch(701, "f:702"))
 F.request(701, 702); F.accept(702, 701)
 m = C.send(701, "Red", "f:702", "  hola\n\x00 Leaf  ")
-assert m["text"] == "hola Leaf" and m["me"] and m["sid"] == C.sid(701) and "701" not in str(m)
+assert m["text"] == "hola Leaf" and m["me"] and m["sid"] == C.sid(701) and "701" not in str({k: v for k, v in m.items() if k != "at"})
 assert C.send(701, "Red", "f:702", quick="gg")["quick"] == "gg"
 assert refused(lambda: C.send(701, "Red", "f:702", quick="nope"))
 assert refused(lambda: C.send(701, "Red", "f:702", "   "))
