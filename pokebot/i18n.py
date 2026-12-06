@@ -161,6 +161,11 @@ class _Catalog:
         from pokebot.locales.aliases_es import TYPE_NAMES_ES          # !explore's one-type trails: "Fire Trail"
         for english, spanish in TYPE_NAMES_ES.items():
             self.exact.setdefault(f"{english} Trail", f"Sendero {spanish}")
+        from pokebot.route_data import EGG_ROUTES, EGG_ROUTE_NAMES_ES, REGION_ROUTES   # the region / egg group routes
+        for _k, name, *_ in REGION_ROUTES:
+            self.exact.setdefault(f"{name} Region", f"Región de {name}")
+        for k, name, _g in EGG_ROUTES:
+            self.exact.setdefault(f"{name} Egg Group", f"Grupo Huevo {EGG_ROUTE_NAMES_ES[k]}")
 
 
 CATALOG = _Catalog()

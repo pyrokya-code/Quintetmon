@@ -555,7 +555,7 @@ class BattleView(LocalizedView):
             if give_exp and p.get("true_level"):       # fighting at a !set battle level: no EXP (its real level is kept)
                 give_exp = False
             if give_exp and p["level"] < MAX_LEVEL:     # at level 100 there's nothing to gain (and nothing to say)
-                gained = calc_exp_yield(o["base_exp"], o["level"], p["level"])
+                gained = calc_exp_yield(o["base_exp"], o["level"], p["level"], p["growth"])
                 p["exp"] += gained
                 log.append(f"{p['name']} gained {gained} EXP!")
                 new = level_from_exp(p["growth"], p["exp"], old)

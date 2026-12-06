@@ -163,6 +163,26 @@ async def main():
     from pokebot.config import RARITY_WEIGHTS
     total = sum(RARITY_WEIGHTS.values())
     assert 0.10 <= RARITY_WEIGHTS["very_rare"] / total <= 0.15 and RARITY_WEIGHTS["legendary"] / total <= 0.01
+    # regions (National Dex ranges, every species in exactly one) and egg-group routes (prefixed: "water" stays the type)
+    from pokebot import wild as W
+    kanto = find_route("kanto"); assert kanto == find_route("region-kanto") and kanto["dex"] == (1, 151)
+    assert tr(kanto["name"], "es") == "Región de Kanto"
+    covered = [i for _k, _n, lo, hi in W.REGION_ROUTES for i in range(lo, hi + 1)]
+    assert covered == list(range(1, 1026))
+    assert await W.route_pool(find_route("paldea")) == list(range(906, 1026))
+    assert find_route("water")["types"] == ["Water"] and find_route("egg-water")["egg_groups"] == ("water1", "water2", "water3")
+    assert sorted(g for _k, _n, gs in W.EGG_ROUTES for g in gs) == sorted(("monster", "water1", "bug", "flying", "ground", "fairy",
+        "plant", "humanshape", "water3", "mineral", "indeterminate", "water2", "ditto", "dragon", "no-eggs"))   # all 15, once
+    assert tr(find_route("egg-bug-grass")["name"], "es") == "Grupo Huevo Bicho y Planta"
+    eggs_fake = {"bug": [10, 11], "plant": [1, 2, 11]}
+    async def fake_pool(g): return eggs_fake.get(g, [])
+    real, W.egg_group_pool = W.egg_group_pool, fake_pool
+    assert await W.route_pool(find_route("egg-bug-grass")) == [1, 2, 10, 11]
+    try:
+        await W.route_pool(find_route("egg-field")); raise AssertionError("an egg group that didn't load must not widen the pool")
+    except RuntimeError:
+        pass
+    W.egg_group_pool = real
     print("routes + rarity ok")
 
 

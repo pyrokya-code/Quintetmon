@@ -23,8 +23,8 @@ assert BP.season_at(S["open"] - 1) is None and BP.season_at(IN) is S and BP.seas
 assert BP.season_at(S["start"] - 1) is S and S["open"] < S["start"]          # open now as a preview (point zero resets it)
 assert BP.next_season(S["open"] - 10) is S
 assert BP.status(501, now=S["start"] - 100)["season"]["preview_until"] == S["start"] and BP.status(501, now=IN)["season"]["preview_until"] is None
-assert len(BP.REWARDS) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)
-assert BP.level_of(0) == 0 and BP.level_of(249) == 0 and BP.level_of(250) == 1 and BP.level_of(10**6) == 30
+assert len(BP.REWARDS) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= 0.75 * (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)   # skip a quarter, still finish
+assert BP.level_of(0) == 0 and BP.level_of(199) == 0 and BP.level_of(200) == 1 and BP.level_of(10**6) == 30
 assert BP.REWARDS[10] == ("pokemon", "primarina") and BP.REWARDS[20] == ("pokemon", "cinderace-messi")
 assert BP.REWARDS[30] == ("pokemon", "corviknight-gaucho")
 assert [BP.REWARDS[l] for l in (5, 15, 25)] == [("aura", "yerba"), ("aura", "papeles"), ("title", "campeon")]
@@ -60,11 +60,14 @@ for i in range(5):
     lines = BP.event(501, "catch", types=["Water"], now=IN)
 assert lines == ["Battle pass mission done: Catch 8 Pokemon (+100 XP)"], lines
 assert BP.event(501, "catch", types=["Fire"], now=IN) == []               # done missions don't move (nor pay twice)
-assert BP.event(501, "raid", now=IN) == ["Battle pass mission done: Clear 1 raid(s) (+100 XP)"]
+assert BP.event(501, "raid_fought", now=IN) == ["Battle pass mission done: Take part in 1 raid(s) (+100 XP)"]   # a failed raid counts
 assert BP.progress(501, "argentina")[0] == 300
 d2, w2 = BP.missions(501, IN)
 assert [m["done"] for m in d2] == [1, 1, 1] and w2[0]["progress"] == 9 and w2[2]["progress"] == 1
 assert BP.event(501, "nonsense", now=IN) == []
+BP.event(501, "boss_fought", now=IN); BP.event(501, "boss", now=IN); BP.event(501, "trainer_fought", now=IN)   # lost fights count
+_, w3 = BP.missions(501, IN)
+assert w3[3]["progress"] == 2 and w3[4]["progress"] == 1, w3
 assert tr("Battle pass mission done: Catch 8 Pokemon (+100 XP)", "es") == "¡Misión del pase cumplida: Atrapa 8 Pokémon (+100 XP)!"
 print("missions ok")
 

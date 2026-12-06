@@ -29,6 +29,7 @@ from pokebot.config import (
     WILD_MIN_LEVEL,
 )
 from pokebot.gamedata import ALL_TYPE_NAMES, GENDER_FEMALE, GENDER_MALE
+from pokebot.route_data import EGG_ROUTE_NAMES_ES, EGG_ROUTES, REGION_ROUTES  # noqa: F401  (re-exported)
 
 
 def wild_level_range(chain, species_name, bst, ceiling=WILD_MAX_LEVEL):
@@ -84,13 +85,52 @@ async def type_pool(type_name):
     return await cached_lookup(TYPE_POOL_CACHE, "typepool1", key, f"{API}/type/{key}", _slim_type_pool) or []
 
 
+# ---- explore by region (National Dex ranges) and by egg group --------------------------------------------------------
+EGG_POOL_CACHE = {}
+
+
+def _slim_egg_pool(data):
+    ids = set()
+    for entry in data.get("pokemon_species", []):
+        try:
+            sid = int(entry["url"].rstrip("/").rsplit("/", 1)[-1])
+        except (KeyError, ValueError):
+            continue
+        if sid <= MAX_POKEDEX_ID:
+            ids.add(sid)
+    return sorted(ids)
+
+
+async def egg_group_pool(group):
+    return await cached_lookup(EGG_POOL_CACHE, "eggpool1", group, f"{API}/egg-group/{group}", _slim_egg_pool) or []
+
+
+def region_route(key):
+    for k, name, lo, hi in REGION_ROUTES:
+        if key in (k, f"region-{k}"):
+            return {"key": f"region-{k}", "name": f"{name} Region", "desc": f"Pokemon from {name}.", "types": None, "dex": (lo, hi)}
+    return None
+
+
+def egg_route(key):
+    for k, name, groups in EGG_ROUTES:
+        if key == f"egg-{k}":
+            return {"key": f"egg-{k}", "name": f"{name} Egg Group", "desc": f"Pokemon of the {name} egg group(s).",
+                    "types": None, "egg_groups": groups}
+    return None
+
+
 def find_route(text):
-    """The Wild Area (no text), or the trail of one type named in English or Spanish (`fire`, `fuego`); None otherwise."""
+    """The Wild Area (no text), the trail of one type named in English or Spanish (`fire`, `fuego`), a region (`kanto`,
+    `region-kanto`) or an egg-group route (`egg-field`: EGG_ROUTES); None otherwise."""
     key = normalize_name(text or DEFAULT_ROUTE)
     from pokebot.locales.aliases_es import TYPE_ALIASES as TYPE_ALIASES_ES
     folded = key.replace("-", "")
     if key in ROUTES:
         return {"key": key, **ROUTES[key]}
+    special = region_route(key) or egg_route(key)
+    if special:
+        return special
     type_name = next((t for t in ALL_TYPE_NAMES if t.lower() == key), None) or TYPE_ALIASES_ES.get(folded)
     if type_name:
         return {"key": type_name.lower(), "name": f"{type_name} Trail", "desc": f"{type_name} types.", "types": [type_name]}
@@ -100,6 +140,15 @@ def find_route(text):
 async def route_pool(route):
     """Species ids that can appear on the route. A type list that fails to load raises instead of quietly widening the
     pool to every species (which is how off-type Pokemon could show up on a typed route)."""
+    if route.get("dex"):
+        lo, hi = route["dex"]
+        return list(range(lo, hi + 1))
+    if route.get("egg_groups"):
+        lists = await asyncio.gather(*(egg_group_pool(g) for g in route["egg_groups"]))
+        for g, ids in zip(route["egg_groups"], lists):
+            if not ids:
+                raise RuntimeError(f"Could not load the {g} egg group for route {route.get('key')}")
+        return sorted(set().union(*lists))
     types = route.get("types")
     if not types:
         return list(range(1, MAX_POKEDEX_ID + 1))
