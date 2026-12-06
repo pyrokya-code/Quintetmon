@@ -89,6 +89,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Tuned for 2-3 perfect Pokemon a month.
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
+  - Casino (`casino.py`, Play > Casino `showCasino` in `app.js`): roulette (European), slots, blackjack (6 decks, H17,
+    3:2, double, no split) for coins. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
+    2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
+    `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
     carries a private link instead (`/api/backup/<token>`, 24 h). The dev panel's "Download backup" does the same now.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the

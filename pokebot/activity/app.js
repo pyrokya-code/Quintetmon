@@ -20,6 +20,7 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 
 const TEXT = {
   es: {
+    casino: "Casino", czFailed: "No se pudo cargar el casino.", czBank: "Banca del casino", czDebt: "Deuda con el servidor", czRepayAt: "se paga cuando la banca llegue a {0}", czRepaid: "Deuda pagada: el casino se queda con todo lo que gana", cz_roulette: "Ruleta", cz_slots: "Tragamonedas", cz_blackjack: "Blackjack", czChip: "Ficha", czOdds: "Probabilidades", czOddsRoulette: "Ruleta europea, un solo cero (37 casilleros). Número 35:1 · Docena y columna 2:1 · Rojo/negro, par/impar, 1-18/19-36 1:1. El cero le gana a todas las apuestas de afuera: la casa se queda con el {0}%.", czOddsSlots: "Devuelve el {0}% de lo apostado (la casa se queda con el {1}%). Paga por tres iguales en la línea, o dos cerezas.", czOddsBlackjack: "{0} mazos mezclados en cada mano. El crupier pide con 17 blando y mira si tiene blackjack. Blackjack paga 3:2; doblás con las dos primeras cartas; no se divide. Jugando perfecto, la casa se queda con ~{1}%.", czWon: "Ganaste {0}", czLost: "Perdiste {0}", czBack: "recuperaste tu apuesta", czTotal: "Apostado", czClear: "Borrar", czAgain: "Repetir", czSpin: "Girar", czEven: "Par", czOdd: "Impar", czBet: "Apuesta", czPull: "Tirar", czDealer: "Crupier", czYou: "Vos", czBjHint: "Elegí tu ficha y repartí.", czHit: "Pedir", czStand: "Plantarse", czDouble: "Doblar", czDeal: "Repartir", czBj_blackjack: "¡Blackjack!", czBj_win: "¡Ganaste la mano!", czBj_push: "Empate", czBj_lose: "Gana el crupier", czBj_bust: "Te pasaste", 
     breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
     brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min ({1} si es clasificatorio; Flame Body en el equipo lo duplica)", brBattleTipWarm: "🔥 Flame Body en el equipo: cada combate ganado resta {0} min ({1} si es clasificatorio)", brOpen: "Abrir",
     brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brKnotOneLock: "con el Lazo, solo 1 asegurado", brTapLock: "tocá uno para asegurarlo",
@@ -173,6 +174,7 @@ const TEXT = {
     qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
   en: {
+    casino: "Casino", czFailed: "Couldn't load the casino.", czBank: "Casino bank", czDebt: "Debt to the server", czRepayAt: "repaid when the bank reaches {0}", czRepaid: "Debt repaid: the casino keeps everything it makes", cz_roulette: "Roulette", cz_slots: "Slots", cz_blackjack: "Blackjack", czChip: "Chip", czOdds: "Odds", czOddsRoulette: "European roulette, one zero (37 pockets). Number 35:1 · Dozen and column 2:1 · Red/black, even/odd, 1-18/19-36 1:1. The zero beats every outside bet: the house keeps {0}%.", czOddsSlots: "Pays back {0}% of what's bet (the house keeps {1}%). Three of a kind on the line pays, or two cherries.", czOddsBlackjack: "{0} decks shuffled every hand. The dealer hits soft 17 and peeks for blackjack. Blackjack pays 3:2; double on your first two cards; no splitting. With perfect play the house keeps ~{1}%.", czWon: "You won {0}", czLost: "You lost {0}", czBack: "your bet back", czTotal: "Bet", czClear: "Clear", czAgain: "Repeat", czSpin: "Spin", czEven: "Even", czOdd: "Odd", czBet: "Bet", czPull: "Pull", czDealer: "Dealer", czYou: "You", czBjHint: "Pick your chip and deal.", czHit: "Hit", czStand: "Stand", czDouble: "Double", czDeal: "Deal", czBj_blackjack: "Blackjack!", czBj_win: "You win the hand!", czBj_push: "Push", czBj_lose: "Dealer wins", czBj_bust: "Bust", 
     breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
     brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off ({1} if ranked; Flame Body in the party doubles it)", brBattleTipWarm: "🔥 Flame Body in the party: each battle won takes {0} min off ({1} if ranked)", brOpen: "Open",
     brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brKnotOneLock: "with the Knot, only 1 lock", brTapLock: "tap one to lock it",
@@ -3572,6 +3574,190 @@ async function sendChat(what) {
   return true;
 }
 
+// ---------------------------------------------------------------------------------------------- casino
+// Roulette, slots and blackjack for coins (casino.py), against the casino's own bank (a 1,000,000 loan from the server,
+// paid back when the bank doubles; only developers see the bank). The odds of every game are shown under it.
+const CZ = { game: "roulette", chip: 100, bets: {}, lastBets: null, spinning: false, turn: 0 };
+const SLOT_ICON = { cherry: "🍒", lemon: "🍋", grape: "🍇", bell: "🔔", star: "⭐", gem: "💎", seven: "7️⃣" };
+const SUIT_ICON = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const CZ_CHIPS = [10, 100, 1000, 10000];
+const czNum = (n) => Number(n || 0).toLocaleString(state.lang);
+
+async function showCasino() {
+  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+  const d = await api("/api/casino").catch(() => null);
+  if (state.tab !== "casino") return;
+  if (!d || !d.odds) { $("#view").innerHTML = `<div class="card"><p>${t("czFailed")}</p></div>`; return; }
+  CZ.data = d;
+  if (d.hand) CZ.game = "blackjack";
+  czDraw();
+}
+
+// the bank and its debt: only developers see them (the API sends them only to them)
+function czBank() {
+  const d = CZ.data.dev;
+  if (!d) return "";
+  const debt = d.debt > 0
+    ? `${t("czDebt")}: <b>${czNum(d.debt)}</b> · ${t("czRepayAt").replace("{0}", czNum(d.repay_at))}`
+    : `✓ ${t("czRepaid")}`;
+  return `<div class="cz-bank"><div><div class="k">${t("czBank")} · dev</div><div class="v">${czNum(d.bank)}</div></div>
+    <div class="cz-debt">${debt}</div></div>`;
+}
+
+function czDraw() {
+  const games = ["roulette", "slots", "blackjack"];
+  $("#view").innerHTML = `<div class="card casino">${czBank()}
+      <div class="route-mode cz-games">${games.map((g) => `<button class="${g === CZ.game ? "on" : ""}" data-czg="${g}">${t("cz_" + g)}</button>`).join("")}</div>
+      <div class="cz-chips"><span class="dim">${t("czChip")}</span>${CZ_CHIPS.map((c) => `<button class="cz-chip c${c} ${c === CZ.chip ? "on" : ""}" data-chip="${c}">${c >= 1000 ? c / 1000 + "k" : c}</button>`).join("")}</div>
+      <div id="cz-game"></div></div>
+    <div class="card cz-odds"><div class="m">${t("czOdds")}</div><div id="cz-odds"></div></div>`;
+  $("#view").querySelectorAll("[data-czg]").forEach((b) => (b.onclick = () => {
+    if (CZ.spinning || (CZ.data.hand && !CZ.data.hand.over && b.dataset.czg !== "blackjack")) return;
+    CZ.game = b.dataset.czg; czDraw();
+  }));
+  $("#view").querySelectorAll("[data-chip]").forEach((b) => (b.onclick = () => {
+    CZ.chip = Number(b.dataset.chip);
+    $("#view").querySelectorAll("[data-chip]").forEach((x) => x.classList.toggle("on", x === b));
+    if (CZ.game !== "roulette") czGame();
+  }));
+  czGame();
+}
+
+function czGame() {
+  ({ roulette: czRoulette, slots: czSlots, blackjack: czBlackjack })[CZ.game]();
+  const o = CZ.data.odds;
+  $("#cz-odds").innerHTML = CZ.game === "roulette" ? t("czOddsRoulette").replace("{0}", o.roulette.edge.toLocaleString(state.lang, { minimumFractionDigits: 2 }))
+    : CZ.game === "slots" ? `${t("czOddsSlots").replace("{0}", o.slots.rtp.toLocaleString(state.lang)).replace("{1}", (100 - o.slots.rtp).toLocaleString(state.lang, { maximumFractionDigits: 1 }))}
+      <div class="cz-pay">${Object.entries(o.slots.pay3).reverse().map(([s, m]) => `<span>${SLOT_ICON[s].repeat(3)} <b>×${m}</b></span>`).join("")}
+      <span>🍒🍒 <b>×${o.slots.two_cherries}</b></span></div>`
+    : t("czOddsBlackjack").replace("{0}", o.blackjack.decks).replace("{1}", o.blackjack.edge.toLocaleString(state.lang));
+}
+
+// after a game: the player's coins in the top bar
+function czAfter(res) {
+  if (res.coins != null && state.me) { state.me.coins = res.coins; renderTop(); }
+}
+
+async function czPost(game, body) {
+  const res = await api(`/api/casino/${game}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => ({ messages: [t("czFailed")] }));
+  if (res.messages) { toast(res.messages); return null; }
+  czAfter(res);
+  return res;
+}
+
+const czResult = (won, bet) => won > 0
+  ? `<span class="cz-win">${t("czWon").replace("{0}", czNum(won))}</span>${won === bet ? ` · ${t("czBack")}` : ""}`
+  : `<span class="cz-lose">${t("czLost").replace("{0}", czNum(bet))}</span>`;
+
+// ---- roulette: the wheel (European order) and a vertical table (fits a phone)
+function czRoulette() {
+  const d = CZ.data, red = new Set(d.red), seg = 360 / 37;
+  const color = (n) => n === 0 ? "green" : red.has(n) ? "red" : "black";
+  const grad = d.wheel.map((n, i) => `var(--cz-${color(n)}) ${i * seg}deg ${(i + 1) * seg}deg`).join(",");
+  const labels = d.wheel.map((n, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg)">${n}</span>`).join("");
+  const cell = (kind, label, cls = "") => `<button class="rc ${cls}" data-bet="${kind}">${label}${CZ.bets[kind] ? `<i>${CZ.bets[kind] >= 1000 ? +(CZ.bets[kind] / 1000).toFixed(1) + "k" : CZ.bets[kind]}</i>` : ""}</button>`;
+  let nums = "";
+  for (let row = 0; row < 12; row++) for (let c = 1; c <= 3; c++) { const n = row * 3 + c; nums += cell("n" + n, n, color(n)); }
+  const total = Object.values(CZ.bets).reduce((a, b) => a + b, 0);
+  $("#cz-game").innerHTML = `<div class="cz-roul">
+      <div class="cz-wheelbox"><div class="cz-pointer"></div><div class="cz-wheel" id="cz-wheel" style="background:conic-gradient(${grad});transform:rotate(${CZ.turn}deg)">${labels}<div class="cz-hub" id="cz-hub"></div></div></div>
+      <div class="cz-table">
+        <div class="cz-zero">${cell("n0", 0, "green")}</div>
+        <div class="cz-nums">${nums}</div>
+        <div class="cz-dozens">${cell("dozen1", "1-12")}${cell("dozen2", "13-24")}${cell("dozen3", "25-36")}</div>
+        <div class="cz-cols">${cell("col1", "2:1")}${cell("col2", "2:1")}${cell("col3", "2:1")}</div>
+        <div class="cz-out">${cell("low", "1-18")}${cell("even", t("czEven"))}${cell("red", "◆", "red")}${cell("black", "◆", "black")}${cell("odd", t("czOdd"))}${cell("high", "19-36")}</div>
+      </div></div>
+    <div class="row cz-actions"><span>${t("czTotal")}: <b>${czNum(total)}</b></span>
+      <button class="btn small" id="cz-clear">${t("czClear")}</button>
+      ${CZ.lastBets ? `<button class="btn small" id="cz-again">${t("czAgain")}</button>` : ""}
+      <button class="btn primary" id="cz-spin" ${total ? "" : "disabled"}>${t("czSpin")}</button></div>
+    <div class="cz-msg" id="cz-msg">${CZ.msg || ""}</div>`;
+  $("#cz-game").querySelectorAll("[data-bet]").forEach((b) => (b.onclick = () => {
+    if (CZ.spinning) return;
+    CZ.bets[b.dataset.bet] = (CZ.bets[b.dataset.bet] || 0) + CZ.chip; CZ.msg = ""; czRoulette();
+  }));
+  $("#cz-clear").onclick = () => { if (!CZ.spinning) { CZ.bets = {}; CZ.msg = ""; czRoulette(); } };
+  if ($("#cz-again")) $("#cz-again").onclick = () => { if (!CZ.spinning) { CZ.bets = { ...CZ.lastBets }; CZ.msg = ""; czRoulette(); } };
+  $("#cz-spin").onclick = async () => {
+    if (CZ.spinning) return;
+    CZ.spinning = true; $("#cz-spin").disabled = true;
+    const bets = Object.entries(CZ.bets).map(([kind, amount]) => ({ kind, amount }));
+    const res = await czPost("roulette", { bets });
+    if (!res) { CZ.spinning = false; $("#cz-spin").disabled = false; return; }
+    const i = d.wheel.indexOf(res.number);
+    CZ.turn = CZ.turn - (CZ.turn % 360) - 360 * 5 - (i * seg + seg / 2);    // five turns, then the number under the pointer
+    const wheel = $("#cz-wheel");
+    wheel.style.transition = "transform 4s cubic-bezier(.17,.67,.2,1)";
+    wheel.style.transform = `rotate(${CZ.turn}deg)`;
+    await new Promise((r) => setTimeout(r, 4100));
+    CZ.lastBets = { ...CZ.bets }; CZ.bets = {}; CZ.spinning = false;
+    CZ.msg = `<span class="cz-ball ${color(res.number)}">${res.number}</span> ${czResult(res.won, res.bet)}`;
+    if (state.tab === "casino" && CZ.game === "roulette") czRoulette();
+  };
+}
+
+// ---- slots: three reels that stop one after the other
+function czSlots() {
+  const reels = CZ.reels || ["seven", "seven", "seven"];
+  $("#cz-game").innerHTML = `<div class="cz-slots"><div class="cz-reels">${reels.map((s, i) => `<div class="cz-reel" id="cz-r${i}">${SLOT_ICON[s]}</div>`).join("")}</div></div>
+    <div class="row cz-actions"><span>${t("czBet")}: <b>${czNum(CZ.chip)}</b></span><button class="btn primary" id="cz-pull">${t("czPull")}</button></div>
+    <div class="cz-msg" id="cz-msg">${CZ.msg || ""}</div>`;
+  $("#cz-pull").onclick = async () => {
+    if (CZ.spinning) return;
+    CZ.spinning = true; $("#cz-pull").disabled = true; $("#cz-msg").innerHTML = "";
+    const icons = Object.values(SLOT_ICON);
+    const timers = [0, 1, 2].map((i) => setInterval(() => { $(`#cz-r${i}`).textContent = icons[Math.floor(Math.random() * icons.length)]; }, 70));
+    $("#view").querySelectorAll(".cz-reel").forEach((r) => r.classList.add("spin"));
+    const res = await czPost("slots", { bet: CZ.chip });
+    const stopAt = res ? [700, 1100, 1500] : [0, 0, 0];
+    await Promise.all(timers.map((tm, i) => new Promise((r) => setTimeout(() => {
+      clearInterval(tm);
+      const el = $(`#cz-r${i}`);
+      if (el) { el.classList.remove("spin"); if (res) el.textContent = SLOT_ICON[res.reels[i]]; }
+      r();
+    }, stopAt[i]))));
+    CZ.spinning = false;
+    if (!res) { czSlots(); return; }
+    CZ.reels = res.reels;
+    CZ.msg = czResult(res.won, res.bet);
+    if (state.tab === "casino" && CZ.game === "slots") czSlots();
+  };
+}
+
+// ---- blackjack
+function czCard(c) {
+  if (c === "??") return `<div class="pcard back"></div>`;
+  const rank = c.slice(0, -1), suit = c.slice(-1);
+  return `<div class="pcard ${suit === "H" || suit === "D" ? "red" : ""}">${rank}<small>${SUIT_ICON[suit]}</small></div>`;
+}
+
+function czBlackjack() {
+  const h = CZ.data.hand;
+  const live = h && !h.over;
+  const result = h && h.over ? `<span class="${h.won > 0 ? "cz-win" : "cz-lose"}">${t("czBj_" + h.result)}</span> · ${czResult(h.won, h.bet)}` : "";
+  $("#cz-game").innerHTML = `<div class="cz-bj">
+      ${h ? `<div class="cz-hand"><div class="dim">${t("czDealer")} · ${h.dealer_total}</div><div class="cards">${h.dealer.map(czCard).join("")}</div></div>
+      <div class="cz-hand"><div class="dim">${t("czYou")} · ${h.total}</div><div class="cards">${h.player.map(czCard).join("")}</div></div>`
+      : `<div class="cz-hand empty dim">${t("czBjHint")}</div>`}</div>
+    <div class="row cz-actions">${live
+      ? `<span>${t("czBet")}: <b>${czNum(h.bet)}</b></span><button class="btn" id="cz-hit">${t("czHit")}</button>
+         <button class="btn" id="cz-stand">${t("czStand")}</button>${h.can_double ? `<button class="btn" id="cz-double">${t("czDouble")}</button>` : ""}`
+      : `<span>${t("czBet")}: <b>${czNum(CZ.chip)}</b></span><button class="btn primary" id="cz-deal">${t("czDeal")}</button>`}</div>
+    <div class="cz-msg">${result}</div>`;
+  const play = (action) => async () => {
+    if (CZ.spinning) return;
+    CZ.spinning = true;
+    $("#cz-game").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const res = await czPost("blackjack", { action, bet: CZ.chip });
+    CZ.spinning = false;
+    if (res) CZ.data.hand = res;
+    if (state.tab === "casino" && CZ.game === "blackjack") czBlackjack();
+  };
+  for (const a of ["deal", "hit", "stand", "double"]) if ($(`#cz-${a}`)) $(`#cz-${a}`).onclick = play(a);
+}
+
 // ---------------------------------------------------------------------------------------------- breeding
 // PokeMMO style (breeding.py): two Pokemon in, both lost, one egg out; coins buy what items do in the games. The page:
 // the incubators, the two parents (tap an IV to lock it), the options as checks, and a preview of the baby's IVs (each
@@ -3826,11 +4012,11 @@ async function brHatch(id) {
 }
 
 
-const VIEWS = { breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
+const VIEWS = { casino: showCasino, breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the bottom bar: six sections; a section with more than one page shows its pages as a row under the top bar
-const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
+const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus", "casino"],
                      market: ["shop"], goals: ["missions", "pass"], more: ["friends", "info", "assistant", "dev"] };
 const TAB_ORDER = Object.keys(TAB_GROUPS);
 const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", market: "🛒", goals: "📜", more: "✨" };
