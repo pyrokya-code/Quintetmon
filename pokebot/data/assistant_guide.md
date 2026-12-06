@@ -16,6 +16,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   *Bag* (items sorted by rarity, with filters), *Training* (Tera Shards), *Badges*.
 - **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
 - **Raid**: the current raid and its groups.
+- **Casino** (in Fight / Combatir): roulette, slots and blackjack for coins.
 - **Missions**: the daily reward, the top.gg vote, daily/weekly missions and the weekly lottery.
 - **Pass**: the battle pass.
 - **Market**: buying and selling items and Pokémon with other players.
@@ -136,6 +137,19 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   players in the **Market**, where prices are set by players. A listing lasts 48 hours; each sale pays a 5% tax (it goes
   to the lottery pool). Pokémon can be sold too (not custom ones, not your last party Pokémon).
 - Item rarities: common, uncommon, rare, epic, legendary.
+
+## Casino
+- In the Fight section's **Casino** page: roulette, slots and blackjack, played with coins against the casino's bank.
+  Bets go from 10 to 10,000 coins (a roulette spin can hold several bets, 10,000 in total).
+- How much the casino has is private: you don't know it, so don't guess. Very rarely a big bet can be refused when the
+  casino can't cover it right now.
+- The odds (shown on the page): **roulette** is European with one zero (37 pockets): a number pays 35:1, dozens and
+  columns 2:1, red/black, even/odd, 1-18/19-36 1:1; the zero makes every outside bet lose, so the house keeps 2.70%.
+  **Slots**: three reels; three of a kind pays (cherries 8x, lemons 10x, grapes 15x, bells 30x, stars 50x, gems 100x,
+  sevens 300x) and two cherries 3x; they pay back 95.3%. **Blackjack**: 6 decks shuffled every hand, the dealer hits
+  soft 17 and checks for blackjack, blackjack pays 3:2, double on your first two cards, no splitting, no insurance;
+  with perfect play the house keeps about 1.2%. An open blackjack hand stays until you finish it.
+- The house always has the edge: over time the casino wins. Play for fun.
 
 ## Ranked and battles with players
 - **Ranked**: a global matchmaking queue, Elo rating, tiers named after balls (Poké Ball, Great Ball, Ultra Ball,

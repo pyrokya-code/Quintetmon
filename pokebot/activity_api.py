@@ -1949,6 +1949,43 @@ async def dev_console(request, user_id):
 
 
 @need_user
+async def casino_view(request, user_id):
+    """GET /api/casino: the odds, the player's coins and their open blackjack hand (the bank: developers only)."""
+    from pokebot import casino as CA
+    with db() as conn:
+        row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    from pokebot.activity_dev import is_dev
+    info = CA.bank_info()
+    out = {"min_bet": info["min_bet"], "max_bet": info["max_bet"], "odds": CA.odds(), "coins": row["coins"] if row else 0,
+           "hand": CA.blackjack_state(user_id), "wheel": list(CA.WHEEL), "red": sorted(CA.RED)}
+    if is_dev(user_id):                       # the bank and its debt: developers only (players never see them)
+        out["dev"] = {k: info[k] for k in ("bank", "debt", "repay_at", "repaid_at", "wagered", "paid", "games")}
+    return web.json_response(out)
+
+
+@need_user
+async def casino_play(request, user_id):
+    """POST /api/casino/roulette {"bets": [{"kind", "amount"}]}, /slots {"bet"}, /blackjack {"action", "bet"}."""
+    from pokebot import casino as CA
+    game, lang = request.match_info["game"], lang_of(user_id)
+    body = await _body(request)
+    if not isinstance(body, dict):
+        body = {}
+    try:
+        if game == "roulette":
+            out = CA.roulette(user_id, body.get("bets"))
+        elif game == "slots":
+            out = CA.slots(user_id, body.get("bet"))
+        elif game == "blackjack":
+            out = CA.blackjack(user_id, str(body.get("action") or ""), body.get("bet"))
+        else:
+            return web.json_response({"error": "unknown"}, status=404)
+    except CA.CasinoError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response(out)
+
+
+@need_user
 async def dev_backup(request, user_id):
     """POST /api/dev/backup: a database backup right now (developers only), kept in backups/ with a private download
     link (backup.backup_with_link), so it never depends on Discord's 10 MB limit."""
@@ -2052,4 +2089,6 @@ def add_routes(app):
     app.router.add_post("/api/dev", dev_run)
     app.router.add_post("/api/dev/console", dev_console)
     app.router.add_post("/api/dev/backup", dev_backup)
+    app.router.add_get("/api/casino", casino_view)
+    app.router.add_post("/api/casino/{game}", casino_play)
     app.router.add_get("/api/backup/{token}", backup_download)

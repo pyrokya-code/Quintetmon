@@ -1477,3 +1477,60 @@ html[data-theme="neon"] .mv2 .mvn { font-size: 10px; }
 .bf-ivs { flex: 1; display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 8px; align-items: center; min-width: 200px; }
 .bf-ivs span { font-size: 12px; font-weight: 800; color: var(--muted); }
 .bf-ivs input { min-width: 0; width: 100%; }
+
+/* ---- casino (app.js showCasino): roulette, slots, blackjack */
+.casino { --cz-red: #d8344a; --cz-black: #1b1d26; --cz-green: #1f9d55; }
+.cz-bank { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.cz-bank .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.cz-bank .v { font-size: 22px; font-weight: 800; color: var(--gold, var(--warn)); }
+.cz-debt { font-size: 12px; color: var(--muted); max-width: 60%; text-align: right; }
+.cz-chips { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12px; }
+.cz-chip { width: 40px; height: 40px; border-radius: 50%; border: 3px dashed rgba(255,255,255,.55); color: #fff; font: inherit;
+  font-weight: 800; font-size: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); opacity: .7; }
+.cz-chip.on { opacity: 1; transform: translateY(-2px); outline: 2px solid var(--accent); outline-offset: 2px; }
+.cz-chip.c10 { background: #6c7686; } .cz-chip.c100 { background: #d8344a; } .cz-chip.c1000 { background: #2f7de1; } .cz-chip.c10000 { background: #111; border-color: var(--gold, #ffd166); color: var(--gold, #ffd166); }
+.cz-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.cz-actions > span { margin-right: auto; font-size: 13px; color: var(--muted); }
+.cz-msg { min-height: 22px; margin-top: 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cz-win { color: var(--good); font-weight: 800; } .cz-lose { color: var(--bad); font-weight: 700; }
+.cz-odds { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.cz-pay { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; color: var(--text); }
+/* roulette */
+.cz-roul { display: flex; gap: 10px; align-items: flex-start; justify-content: center; }
+.cz-wheelbox { position: relative; width: 150px; height: 150px; flex: none; margin-top: 8px; }
+@media (min-width: 560px) { .cz-wheelbox { width: 220px; height: 220px; } .cz-wheel span { font-size: 10px; } }
+.cz-pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; z-index: 2;
+  border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 14px solid var(--gold, #ffd166); }
+.cz-wheel { position: absolute; inset: 0; border-radius: 50%; border: 5px solid #6b4a1f; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.cz-wheel span { position: absolute; left: 50%; top: 0; height: 50%; width: 16px; margin-left: -8px; transform-origin: 50% 100%;
+  color: #fff; font-size: 7px; font-weight: 700; text-align: center; padding-top: 1px; }
+.cz-hub { position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(#d9b46a, #6b4a1f); box-shadow: inset 0 0 8px rgba(0,0,0,.5); }
+.cz-table { display: grid; grid-template-columns: repeat(3, 30px) 38px; gap: 3px; flex: none; }
+.cz-zero { grid-column: 1 / 4; display: grid; } .cz-nums { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(3, 30px); gap: 3px; }
+.cz-dozens { grid-column: 4; grid-row: 2; display: grid; grid-template-rows: repeat(3, 1fr); gap: 3px; }
+.cz-cols { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(3, 30px); gap: 3px; }
+.cz-out { grid-column: 1 / 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.rc { position: relative; min-height: 25px; border: 1px solid rgba(255,255,255,.18); border-radius: 4px; background: #14643a; color: #fff;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px; }
+.rc.red { background: var(--cz-red); } .rc.black { background: var(--cz-black); } .rc.green { background: var(--cz-green); }
+.cz-out .rc.red, .cz-out .rc.black { font-size: 16px; }
+.cz-dozens .rc { writing-mode: vertical-rl; }
+.rc i { position: absolute; right: -4px; top: -6px; min-width: 18px; padding: 1px 3px; border-radius: 9px; background: var(--gold, #ffd166);
+  color: #222; font-size: 9px; font-style: normal; z-index: 1; writing-mode: horizontal-tb; }
+.cz-ball { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; border: 2px solid #fff; }
+.cz-ball.red { background: #d8344a; } .cz-ball.black { background: #1b1d26; } .cz-ball.green { background: #1f9d55; }
+/* slots */
+.cz-slots { display: flex; justify-content: center; }
+.cz-reels { display: flex; gap: 8px; padding: 12px; border-radius: 14px; background: linear-gradient(#3a1c4d, #1b0e26); border: 3px solid var(--gold, #ffd166);
+  box-shadow: 0 6px 20px rgba(0,0,0,.45), inset 0 0 18px rgba(0,0,0,.6); }
+.cz-reel { width: 74px; height: 86px; display: grid; place-items: center; font-size: 44px; border-radius: 8px; background: linear-gradient(#fff, #e9e3f2 50%, #fff); }
+.cz-reel.spin { filter: blur(1.5px); }
+/* blackjack */
+.cz-bj { padding: 12px; border-radius: 14px; background: radial-gradient(ellipse at top, #1f7a47, #0f4a2a); min-height: 200px; }
+.cz-hand { margin: 6px 0 12px; } .cz-hand .dim { color: rgba(255,255,255,.75); font-size: 12px; margin-bottom: 4px; }
+.cz-hand.empty { display: grid; place-items: center; min-height: 160px; }
+.cz-hand .cards { display: flex; gap: 6px; flex-wrap: wrap; }
+.pcard { width: 46px; height: 66px; border-radius: 6px; background: #fff; color: #1b1d26; font-weight: 800; font-size: 18px; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); line-height: 1; }
+.pcard small { font-size: 20px; } .pcard.red { color: #d8344a; }
+.pcard.back { background: repeating-linear-gradient(45deg, #8b2232 0 6px, #a8304a 6px 12px); border: 3px solid #fff; }
