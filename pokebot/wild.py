@@ -29,7 +29,7 @@ from pokebot.config import (
     WILD_MIN_LEVEL,
 )
 from pokebot.gamedata import ALL_TYPE_NAMES, GENDER_FEMALE, GENDER_MALE
-from pokebot.route_data import EGG_ROUTE_NAMES_ES, EGG_ROUTES, REGION_ROUTES  # noqa: F401  (re-exported)
+from pokebot.route_data import EGG_ROUTES, REGION_ROUTES, egg_route_label, egg_route_name  # noqa: F401  (re-exported)
 
 
 def wild_level_range(chain, species_name, bst, ceiling=WILD_MAX_LEVEL):
@@ -113,9 +113,9 @@ def region_route(key):
 
 
 def egg_route(key):
-    for k, name, groups in EGG_ROUTES:
+    for k, groups in EGG_ROUTES:
         if key == f"egg-{k}":
-            return {"key": f"egg-{k}", "name": f"{name} Egg Group", "desc": f"Pokemon of the {name} egg group(s).",
+            return {"key": f"egg-{k}", "name": egg_route_name(groups), "desc": f"Pokemon of the {egg_route_label(groups)} egg group(s).",
                     "types": None, "egg_groups": groups}
     return None
 
