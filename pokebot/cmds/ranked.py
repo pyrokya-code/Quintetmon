@@ -25,7 +25,6 @@ from pokebot.ranked import (
     position_of, tier_of,
 )
 from pokebot.views.ranked_battle import RankedBattleView
-from pokebot.views.ranked_bot_battle import RankedBotBattleView  # noqa: F401  (registers it for resuming)
 
 QUEUE = {}                                    # user_id -> {"user_id", "user", "channel", "rating", "joined", "message"}
 RANK_LABELS_EN = {"rating": "Rating", "peak": "Peak", "position": "Position", "record": "Record"}
@@ -85,24 +84,11 @@ async def matchmaker():
         QUEUE.pop(a["user_id"], None)
         QUEUE.pop(b["user_id"], None)
         await start_ranked(a, b)
-    from pokebot.ranked_bots import BOT_WAIT
-    for uid, entry in list(QUEUE.items()):              # nobody for BOT_WAIT seconds: a bot takes the match
-        if now - entry["joined"] >= BOT_WAIT and uid not in ACTIVE_BATTLES:
-            QUEUE.pop(uid, None)
-            await start_bot_ranked(entry)
 
 
-@tasks.loop(seconds=30)
-async def bot_league():
-    """The bots' own ranked life (ranked_bots.league_tick): finished battles count, free bots queue again at once."""
-    from pokebot.ranked_bots import league_tick
-    try:
-        await league_tick()
-    except Exception as e:
-        LOGGER.warning("Bot league tick failed: %s", e)
-
-
-bot.bot_league = bot_league
+if getattr(bot, "bot_league", None) is not None:      # (a hot reload from before the ranked bots were removed)
+    bot.bot_league.cancel()
+    bot.bot_league = None
 
 
 @matchmaker.error
@@ -149,58 +135,6 @@ async def start_ranked(a, b):
         LOGGER.error("Ranked battle setup failed", exc_info=e)
         for entry in (a, b):
             await tell(entry, content="Error starting the ranked battle. Please try again.", view=None)
-        return False
-
-
-class _EntryCtx:
-    """What BattleView.send_initial needs, for a battle started from the queue (no command running)."""
-
-    def __init__(self, entry):
-        self.author, self.channel = entry["user"], entry["channel"]
-
-    async def send(self, *args, **kwargs):
-        return await self.channel.send(*args, **kwargs)
-
-
-async def start_bot_ranked(entry):
-    """A ranked match against a bot (ranked_bots.py), in the channel (or Activity) where the player queued."""
-    from pokebot.ranked_bots import bot_name, build_bot_team, teams
-    uid = entry["user_id"]
-    problem = party_problem(party_rows(uid))
-    if problem:
-        await tell(entry, content=problem, view=None)
-        return False
-    ACTIVE_BATTLES.add(uid)
-    try:
-        index, team = await build_bot_team(entry["rating"])
-        if team is None:                                    # every bot busy (or none builds): keep looking
-            ACTIVE_BATTLES.discard(uid)
-            requeue(entry)
-            return False
-        party = level_for_ranked(await load_pvp_party(entry["user"]))
-        from pokebot import bot_brain
-        from pokebot.ranked_bots import memory, report
-        try:                                                # its lead against this player's team (bot_brain.choose_lead)
-            scouted = {k[5:]: n for k, n in report(uid).items() if k.startswith("lead:")}
-            lead = bot_brain.choose_lead(team, party, memory(index), scouted)
-        except Exception as e:
-            LOGGER.warning("Ranked bot lead choice failed: %s", e)
-            lead = 0
-        team = [team[lead]] + [p for i, p in enumerate(team) if i != lead]
-        from pokebot.views.ranked_bot_battle import BotLeadPreview
-        preview = BotLeadPreview(entry["user"], party, team, index, _EntryCtx(entry))
-        from pokebot.ranked_bots import bot_id
-        rating = get_rating(bot_id(index))["rating"]          # the same message as a match against a trainer
-        await tell(entry, content=f"Opponent found: **{bot_name(teams()[index])}** ({rating}, {tier_of(rating)})!",
-                   view=None)
-        await preview.send()                                # team preview + lead menu, like against a trainer
-        return True
-    except Exception as e:
-        ACTIVE_BATTLES.discard(uid)
-        from pokebot.ranked_bots import BUSY
-        BUSY.discard(locals().get("index"))
-        LOGGER.error("Ranked bot battle setup failed", exc_info=e)
-        await tell(entry, content="Error starting the ranked battle. Please try again.", view=None)
         return False
 
 

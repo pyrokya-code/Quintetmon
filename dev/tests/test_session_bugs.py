@@ -317,10 +317,6 @@ _gv.boss_key = "blue"; assert _MU.track_for(_gv, 1) == "bw2-rival"
 _bv = _BossBattleView(); _bv.boss_key = "ash"; assert _MU.track_for(_bv, 1) == "xy-rival"
 class _Wild: pass
 _wv = _Wild(); _wv.opp = {"id": 393}; assert _MU.track_for(_wv, 999123) == "dpp-trainer"          # Piplup: gen 4
-class RankedBotBattleView: pass
-_rb = RankedBotBattleView(); _rb.opp = {"id": 393}
-_t = _MU.track_for(_rb, 1); _rb.opp = {"id": 25}
-assert _t in _MU.RIVALS and _MU.track_for(_rb, 1) == _t                       # ranked vs a bot: one theme, any Pokemon out
 _wv.opp = {"id": 25}; assert _MU.music_url(_wv, 999123) == "/api/music/hgss-kanto-trainer.mp3"
 # cries (Showdown's): the form's own, and the species' as a fallback
 from pokebot.activity_scene import _cries

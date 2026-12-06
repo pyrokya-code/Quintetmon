@@ -27,8 +27,6 @@ class PokeBot(commands.AutoShardedBot):
             self.boss_spawner.start()
         if getattr(self, "daily_checker", None) is not None:
             self.daily_checker.start()
-        if getattr(self, "bot_league", None) is not None:
-            self.bot_league.start()                        # ranked bots play each other and learn (ranked_bots.py)
         from pokebot.web import WebServer
         self.web = WebServer()                              # the Activity's web server
         await self.web.start()
@@ -44,8 +42,6 @@ class PokeBot(commands.AutoShardedBot):
             self.daily_backup.cancel()
         if getattr(self, "boss_spawner", None) is not None:
             self.boss_spawner.cancel()
-        if getattr(self, "bot_league", None) is not None:
-            self.bot_league.cancel()
         if getattr(self, "daily_checker", None) is not None:
             self.daily_checker.cancel()
         if getattr(self, "web", None) is not None:

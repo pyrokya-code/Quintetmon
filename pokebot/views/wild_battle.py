@@ -369,7 +369,7 @@ class BattleView(LocalizedView):
         return action or {"kind": "move", "move": choose_ai_move(self.opp, self.player, self.field), "tera": False}
 
     async def planner_action(self, player_move):
-        """The planning AI's choice (ranked bots think with their own brain: views/ranked_bot_battle.py)."""
+        """The planning AI's choice (with what the old ranked bots learned: ai_brain.py)."""
         return await asyncio.to_thread(best_action, self.field, player_move, **self.ai_options())
 
     def play_ai_turn(self, action, player_move, log):
