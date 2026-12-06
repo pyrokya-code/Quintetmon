@@ -364,6 +364,57 @@ document.documentElement.dataset.theme = theme();
 // a species' picture by its number (the menus' decorations): PokeAPI's address through /api/sprite, Showdown's Gen 5 style
 const art = (dex) => `/api/sprite?u=https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png&s=gen5`;
 
+// A sprite centered in its tile: the Gen 5 pictures leave empty room around the Pokemon (more below the feet), so the
+// picture is cut to the Pokemon itself (its non-transparent pixels) and squared. Same-origin sprites only (/api/sprite).
+function centerArt(img) {
+  if (img.dataset.fit && img.dataset.fit === img.src) { img.classList.add("fit"); return; }
+  try {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) { img.classList.add("fit"); return; }
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, w, h).data;
+    let l = w, r = -1, top = h, bot = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 16) {
+      if (x < l) l = x; if (x > r) r = x; if (y < top) top = y; if (y > bot) bot = y;
+    }
+    if (r < 0) { img.classList.add("fit"); return; }
+    const bw = r - l + 1, bh = bot - top + 1, side = Math.max(bw, bh) + 2;
+    const out = document.createElement("canvas"); out.width = out.height = side;
+    out.getContext("2d").drawImage(c, l, top, bw, bh, Math.floor((side - bw) / 2), Math.floor((side - bh) / 2), bw, bh);
+    img.dataset.fit = out.toDataURL();
+    img.src = img.dataset.fit;                       // (loads again: the guard above just shows it)
+  } catch (e) { img.classList.add("fit"); }
+}
+
+// Explore's picture follows the route: a few Pokemon of that type / region / egg group, taking turns every few seconds
+const ROUTE_ART = {
+  "wild-area": [133, 25, 143, 448, 6, 94], normal: [143, 133, 128], fire: [6, 59, 157], water: [9, 130, 260],
+  electric: [25, 135, 405], grass: [3, 154, 470], ice: [471, 131, 478], fighting: [68, 448, 107], poison: [89, 110, 452],
+  ground: [51, 445, 450], flying: [18, 663, 142], psychic: [65, 196, 282], bug: [123, 212, 637], rock: [76, 248, 142],
+  ghost: [94, 778, 609], dragon: [149, 445, 373], dark: [197, 248, 461], steel: [208, 376, 303], fairy: [700, 36, 282],
+  "region-kanto": [4, 25, 1, 7], "region-johto": [158, 155, 152], "region-hoenn": [252, 255, 258], "region-sinnoh": [393, 387, 390],
+  "region-unova": [495, 498, 501], "region-kalos": [653, 650, 656], "region-alola": [722, 725, 728], "region-galar": [813, 810, 816],
+  "region-paldea": [906, 909, 912], "egg-field": [58, 133, 37], "egg-water": [131, 7, 129], "egg-bug-grass": [46, 123, 43],
+  "egg-monster-dragon": [248, 1, 95], "egg-flying-fairy": [35, 16, 175], "egg-human-amorphous": [92, 66, 122],
+};
+const routeArt = (key) => ROUTE_ART[key] || ROUTE_ART["wild-area"];
+
+function exploreArt(changed = false) {
+  clearInterval(state.exploreArtTimer);
+  const show = (dex) => {
+    const img = $("#explore-art");
+    if (!img) { clearInterval(state.exploreArtTimer); return false; }
+    img.classList.remove("fit");
+    setTimeout(() => { img.dataset.fit = ""; img.src = art(dex); }, 180);
+    return true;
+  };
+  let i = 0;
+  const list = () => routeArt(state.route);
+  if (changed && !show(list()[0])) return;
+  state.exploreArtTimer = setInterval(() => { i = (i + 1) % list().length; show(list()[i]); }, 3500);
+}
+
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (state.session) headers.Authorization = `Bearer ${state.session}`;
@@ -1810,7 +1861,7 @@ async function showFight(menu = false) {
   const readyGyms = badges.filter((b) => b.won && b.rematch_at === 0);
   const pickGym = (readyGyms[0] || badges.find((b) => !b.won && !b.locked) || {}).key;   // a rematch that's ready, else the next one
   const card = (id, title, desc, extra = "", until = null, pic = null, cls = "") => `<div class="card fight mode">
-    ${pic ? `<div class="mart ${cls}"><img src="${pic}" alt="" loading="lazy"></div>` : ""}
+    ${pic ? `<div class="mart ${cls}"><img src="${pic}" alt="" ${id === "f-explore" ? 'id="explore-art"' : ""}></div>` : ""}
     <div class="minfo"><div class="m">${title}</div><div class="d">${desc}</div></div>
     <div class="mgo">${until ? wait(until) : `<button class="btn primary go-btn" id="${id}" title="${t("start")}" aria-label="${t("start")}">▶</button>`}</div>
     ${extra ? `<div class="mextra">${extra}</div>` : ""}</div>`;
@@ -1830,7 +1881,7 @@ async function showFight(menu = false) {
       ${card("f-explore", t("explore"), t("exploreDesc"), `<input type="hidden" id="route" value="${esc(route || "")}">
         <div class="route-mode">${Object.keys(ROUTE_MODES).filter((m) => ROUTE_MODES[m].length).map((m) =>
           `<button class="${m === state.routeMode ? "on" : ""}" data-rmode="${m}">${t("explore_" + m)}</button>`).join("")}</div>
-        <div class="type-pick" id="route-chips">${chips(state.routeMode, route)}</div>`, null, art(133), "g-explore")}
+        <div class="type-pick" id="route-chips">${chips(state.routeMode, route)}</div>`, null, art(routeArt(route)[0]), "g-explore")}
       ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary, art(151), "g-legend")}
       ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss, art(150), "g-boss")}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
@@ -1843,7 +1894,9 @@ async function showFight(menu = false) {
   const bindChips = () => $("#view").querySelectorAll("[data-route]").forEach((b) => (b.onclick = () => {
     state.route = $("#route").value = b.dataset.route;
     $("#view").querySelectorAll("[data-route]").forEach((x) => x.classList.toggle("on", x === b));
+    exploreArt(true);
   }));
+  exploreArt();
   bindChips();
   $("#view").querySelectorAll("[data-rmode]").forEach((b) => (b.onclick = () => {
     state.routeMode = b.dataset.rmode;
@@ -1851,6 +1904,7 @@ async function showFight(menu = false) {
     state.route = $("#route").value = inMode(state.routeMode);
     $("#route-chips").innerHTML = chips(state.routeMode, state.route);
     bindChips();
+    exploreArt(true);
   }));
   const lead = () => $("#lead").value || null;
   const begin = async (command, args = {}) => {
@@ -2857,7 +2911,11 @@ function fitSprite(img) {
   img.classList.add("sized");
   img.style.width = `${(img.naturalWidth * k).toFixed(2)}cqw`;
 }
-document.addEventListener("load", (e) => { if (e.target && e.target.tagName === "IMG") fitSprite(e.target); }, true);
+document.addEventListener("load", (e) => {
+  if (!e.target || e.target.tagName !== "IMG") return;
+  if (e.target.closest(".mart")) centerArt(e.target); else fitSprite(e.target);
+}, true);
+document.addEventListener("error", (e) => { if (e.target && e.target.tagName === "IMG" && e.target.closest(".mart")) e.target.classList.add("fit"); }, true);
 
 // ---- cries (Showdown's): when a Pokemon appears or is sent out, and lower and slower when it faints, as in the games ----
 const CRY_SEEN = new Set();
