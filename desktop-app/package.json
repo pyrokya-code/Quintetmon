@@ -1,6 +1,6 @@
 {
   "name": "quintetmon-desktop",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Quintetmon for Windows: the game's web app (served by the bot) in its own window. Tauri: it uses the WebView2 that comes with Windows instead of shipping a browser, so the installer is a few MB.",
   "scripts": {

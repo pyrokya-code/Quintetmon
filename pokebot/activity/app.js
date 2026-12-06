@@ -162,7 +162,7 @@ const TEXT = {
     dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", devConsoleClear: "Limpiar",
     qtEdit: "Entrenar (Quintetos)", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
-    alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.",
+    alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
     chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatPick: "Elegí un amigo para chatear.",
@@ -317,7 +317,7 @@ const TEXT = {
     dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output", devConsole: "Console", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Clear", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.",
     qtEdit: "Train (Quintetos)", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
     alerts: "DM alerts", alertsDesc: "We let you know by Discord private message. All of them start off.",
-    alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.",
+    alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
     chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatPick: "Pick a friend to chat with.",
@@ -497,6 +497,7 @@ async function login() {
 // back with an app token, kept on this device; each time the game opens it trades it for a session.
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DESKTOP = window.QuintetmonDesktop || null;           // the Windows app (desktop-app/): same sign-in through the browser
+const APP_PUSH = NATIVE || !!(DESKTOP && DESKTOP.notify);  // an app with its own notifications (Android, Windows 2.1+)
 const TOKEN_KEY = "qm_app_token";
 const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
 const kept = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -568,7 +569,7 @@ async function checkAppUpdate() {
 
 // Push notifications (the Android app): ask once, register the phone with the bot (push.py), tap one to open the game.
 function alertPrefs(me) {          // this platform's alert switches: the app's push ones, or the Discord DM ones
-  const key = NATIVE ? "alerts_push" : "alerts";
+  const key = APP_PUSH ? "alerts_push" : "alerts";
   return (me[key] = me[key] || {});
 }
 
@@ -587,6 +588,42 @@ async function setupPush() {
     });
     await P.register();
   } catch (e) { console.warn("push", e); }
+}
+
+// The Windows app (2.1+): it registers an id of its own, then checks the bot's inbox every minute (also from the tray)
+// and shows each alert as a Windows notification (push.py). An older Windows app is offered the new installer once a day.
+async function setupDesktopAlerts() {
+  if (!DESKTOP || state.deskAlerts) return;
+  state.deskAlerts = true;
+  if (!DESKTOP.notify) {
+    let asked = 0;
+    try { asked = Number(localStorage.getItem("qm_desk_upd")) || 0; } catch (e) {}
+    if (Date.now() - asked < 86400 * 1000) return;
+    try { localStorage.setItem("qm_desk_upd", String(Date.now())); } catch (e) {}
+    openSheet(`<h2 style="margin-top:0">${t("deskUpdate")}</h2>
+      <div class="muted" style="font-size:13px">${t("deskUpdateDesc")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="desk-upd">${t("appUpdateGo")}</button></div>`);
+    $("#desk-upd").onclick = () => { closeSheet(); DESKTOP.openExternal(location.origin + "/windows"); };
+    return;
+  }
+  let id = "";
+  try { id = localStorage.getItem("qm_desk_id") || ""; } catch (e) {}
+  if (!id) {
+    id = "desk-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("qm_desk_id", id); } catch (e) {}
+  }
+  await api("/api/push/register", { method: "POST", headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ token: id, platform: "desktop" }) }).catch(() => {});
+  let last = null;
+  const check = async () => {
+    try {
+      const r = await api(`/api/push/inbox?token=${encodeURIComponent(id)}${last == null ? "" : `&after=${last}`}`);
+      (r.items || []).forEach((n, i) => setTimeout(() => DESKTOP.notify(n.title, n.body), i * 400));
+      if (r.last != null) last = r.last;
+    } catch (e) { /* offline for a moment: the next check catches up */ }
+  };
+  await check();
+  setInterval(check, 60 * 1000);
 }
 
 async function showSignIn() {
@@ -679,7 +716,7 @@ async function profilePage() {
              ["6", "Gen 6 · XY"], ["7", "Gen 7 · SM"]].map(([v, l]) => `<option value="${v}" ${me.music_gen === v ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
       ${line(t("musicVol"), `<input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}">`)}
     </details>
-    <details class="card set"><summary>🔔 ${t(NATIVE ? "alertsPush" : "alerts")}<small>${t(NATIVE ? "alertsPushDesc" : "alertsDesc")}</small></summary>
+    <details class="card set"><summary>🔔 ${t(APP_PUSH ? "alertsPush" : "alerts")}<small>${t(NATIVE ? "alertsPushDesc" : APP_PUSH ? "alertsPushDescPC" : "alertsDesc")}</small></summary>
       ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
   $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
@@ -717,7 +754,7 @@ async function profilePage() {
   // the app's switches are its push notifications; everywhere else they are the Discord DMs (each keeps its own)
   document.querySelectorAll("[data-alert]").forEach((box) => (box.onchange = () => {
     alertPrefs(me)[box.dataset.alert] = box.checked;
-    act("alerts", { kind: box.dataset.alert, on: box.checked, channel: NATIVE ? "push" : "dm" });
+    act("alerts", { kind: box.dataset.alert, on: box.checked, channel: APP_PUSH ? "push" : "dm" });
   }));
   $("#pick-avatar").onclick = async () => {
     if (!state.trainers) state.trainers = (await api("/api/trainers")).trainers;
@@ -4220,6 +4257,7 @@ async function main() {
   state.me = await api("/api/me");
   state.lang = state.me.lang === "en" ? "en" : "es";
   document.documentElement.lang = state.lang;
+  setupDesktopAlerts();                                    // the Windows app: alerts as Windows notifications
   if (!state.me.registered) return showWelcome();
   if (state.me.needs_starter) return showStarters();
   await go("profile");

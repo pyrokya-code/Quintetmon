@@ -69,4 +69,41 @@ assert v["url"] == "/app" and isinstance(v["version_code"], int) and v["version_
 now = 1_800_000_000
 assert AL.plain_for_push("Ready again: **Brock**. It leaves <t:1800007200:R>.", "en", now) == "Ready again: Brock. It leaves in 2 h."
 assert AL.plain_for_push("Cierra <t:1800000900:R> `/jugar`", "es", now) == "Cierra en 15 min /jugar"
+
+# ---- the Windows app: alerts queued in an inbox it checks; no Firebase needed ----
+assert P.register(601, "desk-1", "desktop")
+assert P.tokens_of(601) == ["desk-1"] and P.tokens_of(601, "android") == []
+assert P.inbox(601, "desk-1") == {"last": 0, "items": []}                      # the app starts: where to begin
+posted.clear()
+assert run(P.send(601, "Your legendary is here!", "Mewtwo, for 3 h")) == 1 and posted == []
+box = P.inbox(601, "desk-1", 0)
+assert [(i["title"], i["body"]) for i in box["items"]] == [("Your legendary is here!", "Mewtwo, for 3 h")]
+assert P.inbox(601, "desk-1", box["last"])["items"] == []                      # shown once
+assert P.inbox(601, "desk-1")["items"] == [] and P.inbox(601, "desk-1")["last"] == box["last"]   # a restart replays nothing
+assert P.inbox(602, "desk-1", 0)["items"] == []                                # someone else's inbox: nothing
+# old alerts don't pop up, and an app not seen for two weeks gets nothing queued
+t0 = 1_900_000_000
+P.queue(601, "old", "x", now=t0)
+assert P.inbox(601, "desk-1", box["last"], now=t0 + P.INBOX_FRESH + 5)["items"] == []
+assert P.tokens_of(601, now=t0 + P.INBOX_FRESH + 5 + P.DESKTOP_STALE + 1) == []
+# through the alerts, with the app's switches, in the player's language
+from pokebot.activity_api import push_inbox
+AL.set_pref(601, "raid", True, "push")
+before = P.inbox(601, "desk-1")["last"]
+run(AL.send_alert(601, "A raid opened!", "Join it in the Activity.", kind="raid"))
+assert [i["title"] for i in P.inbox(601, "desk-1", before)["items"]] == ["A raid opened!"]
+# the route: needs a session; polling doesn't count as being online
+import pokebot.activity_api as API2
+class Req:
+    def __init__(self, q): self.query = q
+API2.session_user = lambda r: 601
+seen = []
+API2.mark_seen = lambda uid: seen.append(uid)
+r = json.loads(run(push_inbox(Req({"token": "desk-1", "after": str(before)}))).text)
+assert [i["title"] for i in r["items"]] == ["A raid opened!"] and seen == []
+assert run(push_inbox(Req({"token": "desk-1", "after": "x"}))).status == 400
+API2.session_user = lambda r: None
+assert run(push_inbox(Req({}))).status == 401
+assert ("GET", "/api/push/inbox") in W.make_app().router.routes
+print("desktop ok")
 print("PUSH TESTS PASSED")
