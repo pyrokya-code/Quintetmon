@@ -118,5 +118,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
 - **Next battle pass**: it must be ready by **Dec 14, 2026**. The current "Argentina" pass ends Dec 21 00:00 ART.
   Waiting on the owner to choose the theme, name, two auras, title and three Pokémon. `ROADMAP.md` §0 lists what a
   pass needs.
-- **Bug: ranked battle stuck, no points awarded.** Waiting for a log from the owner.
+- **Bug: ranked battle stuck, no points awarded.** Likely cause fixed (Dec 6): `pvp.single_move_turn` used `FLEE_EVENTS`
+  without importing it, so every PvP turn where one side switched and the other attacked crashed (`test_pvp_turn.py`).
+  Confirm with the owner that ranked battles finish now.
 - Other ideas (more world bosses, other regions...) are in `ROADMAP.md`.
