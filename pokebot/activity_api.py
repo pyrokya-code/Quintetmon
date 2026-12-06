@@ -1956,8 +1956,12 @@ async def casino_view(request, user_id):
         row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
     from pokebot.activity_dev import is_dev
     info = CA.bank_info()
+    from pokebot import titles as TT
+    mine = TT.stats(user_id)
     out = {"min_bet": info["min_bet"], "max_bet": info["max_bet"], "odds": CA.odds(), "coins": row["coins"] if row else 0,
-           "hand": CA.blackjack_state(user_id), "wheel": list(CA.WHEEL), "red": sorted(CA.RED)}
+           "hand": CA.blackjack_state(user_id), "poker": CA.poker_state(user_id), "wheel": list(CA.WHEEL),
+           "red": sorted(CA.RED), "me": {k: mine.get(f"casino_{k}", 0) for k in ("game", "bet", "won")},
+           "titles": [x for x in TT.catalog(user_id, lang_of(user_id)) if x["category"] == "casino"]}
     if is_dev(user_id):                       # the bank and its debt: developers only (players never see them)
         out["dev"] = {k: info[k] for k in ("bank", "debt", "repay_at", "repaid_at", "wagered", "paid", "games")}
     return web.json_response(out)
@@ -1965,7 +1969,8 @@ async def casino_view(request, user_id):
 
 @need_user
 async def casino_play(request, user_id):
-    """POST /api/casino/roulette {"bets": [{"kind", "amount"}]}, /slots {"bet"}, /blackjack {"action", "bet"}."""
+    """POST /api/casino/roulette {"bets": [{"kind", "amount"}]}, /slots {"bet"}, /blackjack {"action", "bet"},
+    /poker {"action": "deal" | "call" | "fold", "bet": the ante}."""
     from pokebot import casino as CA
     game, lang = request.match_info["game"], lang_of(user_id)
     body = await _body(request)
@@ -1978,6 +1983,8 @@ async def casino_play(request, user_id):
             out = CA.slots(user_id, body.get("bet"))
         elif game == "blackjack":
             out = CA.blackjack(user_id, str(body.get("action") or ""), body.get("bet"))
+        elif game == "poker":
+            out = CA.poker(user_id, str(body.get("action") or ""), body.get("bet"))
         else:
             return web.json_response({"error": "unknown"}, status=404)
     except CA.CasinoError as e:

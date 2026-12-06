@@ -20,6 +20,7 @@ const IV_KEYS = { max_hp: "hp", attack: "attack", defense: "defense", "special-a
 
 const TEXT = {
   es: {
+    nav_casino: "Casino", czLobby: "Salón", czRoulette: "Ruleta", czSlots: "Tragamonedas", czBlackjack: "Blackjack", czPoker: "Póker", cz_poker: "Texas Hold'em", czDoor_roulette: "Europea, un solo cero", czDoor_slots: "Tres rodillos, jackpot ×300", czDoor_blackjack: "6 mazos, blackjack paga 3:2", czDoor_poker: "Hold'em contra la banca", czEdge: "Ventaja de la casa {0}%", czGames: "Partidas", czWagered: "Apostado", czPrizes: "Ganancias", czTitles: "Títulos del casino", czFine: "La casa siempre tiene ventaja: a la larga, el casino gana. Jugá por diversión.", czOddsPoker: "Casino Hold'em con un mazo. Ponés la apuesta inicial y ves tus dos cartas y el flop: te retirás (perdés la inicial) o vas (el doble de la inicial). Salen turn y river y gana la mejor mano de cinco cartas. El crupier califica con par de 4 o mejor: si no califica, la inicial cobra su premio y te devuelven el ir; si califica, la mejor mano gana (premio de la inicial + ir 1:1) y el empate devuelve todo. Apuesta inicial hasta {1}. Jugando perfecto, la casa se queda con ~{0}% de la inicial.", czPayRest: "Escalera o menos", czH_royal_flush: "Escalera real", czH_straight_flush: "Escalera de color", czH_four_kind: "Póker", czH_full_house: "Full", czH_flush: "Color", czH_straight: "Escalera", czH_three_kind: "Trío", czH_two_pair: "Doble par", czH_pair: "Par", czH_high_card: "Carta alta", czNoQualify: "no califica", czBoard: "Mesa", czAnte: "Inicial", czFold: "Retirarse", czCall: "Ir ({0})", czPkHint: "Elegí tu ficha (la apuesta inicial) y repartí.", czPk_fold: "Te retiraste", czPk_win: "¡Ganaste la mano!", czPk_no_qualify: "El crupier no califica: cobrás la inicial", czPk_push: "Empate", czPk_lose: "Gana el crupier", 
     casino: "Casino", czFailed: "No se pudo cargar el casino.", czBank: "Banca del casino", czDebt: "Deuda con el servidor", czRepayAt: "se paga cuando la banca llegue a {0}", czRepaid: "Deuda pagada: el casino se queda con todo lo que gana", cz_roulette: "Ruleta", cz_slots: "Tragamonedas", cz_blackjack: "Blackjack", czChip: "Ficha", czOdds: "Probabilidades", czOddsRoulette: "Ruleta europea, un solo cero (37 casilleros). Número 35:1 · Docena y columna 2:1 · Rojo/negro, par/impar, 1-18/19-36 1:1. El cero le gana a todas las apuestas de afuera: la casa se queda con el {0}%.", czOddsSlots: "Devuelve el {0}% de lo apostado (la casa se queda con el {1}%). Paga por tres iguales en la línea, o dos cerezas.", czOddsBlackjack: "{0} mazos mezclados en cada mano. El crupier pide con 17 blando y mira si tiene blackjack. Blackjack paga 3:2; doblás con las dos primeras cartas; no se divide. Jugando perfecto, la casa se queda con ~{1}%.", czWon: "Ganaste {0}", czLost: "Perdiste {0}", czBack: "recuperaste tu apuesta", czTotal: "Apostado", czClear: "Borrar", czAgain: "Repetir", czSpin: "Girar", czEven: "Par", czOdd: "Impar", czBet: "Apuesta", czPull: "Tirar", czDealer: "Crupier", czYou: "Vos", czBjHint: "Elegí tu ficha y repartí.", czHit: "Pedir", czStand: "Plantarse", czDouble: "Doblar", czDeal: "Repartir", czBj_blackjack: "¡Blackjack!", czBj_win: "¡Ganaste la mano!", czBj_push: "Empate", czBj_lose: "Gana el crupier", czBj_bust: "Te pasaste", 
     breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
     brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min ({1} si es clasificatorio; Flame Body en el equipo lo duplica)", brBattleTipWarm: "🔥 Flame Body en el equipo: cada combate ganado resta {0} min ({1} si es clasificatorio)", brOpen: "Abrir",
@@ -92,7 +93,7 @@ const TEXT = {
     passLocked: "Bloqueado", passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
-    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
+    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
@@ -174,6 +175,7 @@ const TEXT = {
     qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
   en: {
+    nav_casino: "Casino", czLobby: "Lobby", czRoulette: "Roulette", czSlots: "Slots", czBlackjack: "Blackjack", czPoker: "Poker", cz_poker: "Texas Hold'em", czDoor_roulette: "European, one zero", czDoor_slots: "Three reels, ×300 jackpot", czDoor_blackjack: "6 decks, blackjack pays 3:2", czDoor_poker: "Hold'em against the house", czEdge: "House edge {0}%", czGames: "Games", czWagered: "Wagered", czPrizes: "Winnings", czTitles: "Casino titles", czFine: "The house always has the edge: in the long run, the casino wins. Play for fun.", czOddsPoker: "Casino Hold'em with one deck. Place the ante and see your two cards and the flop: fold (lose the ante) or call (twice the ante). The turn and river come and the best five-card hand wins. The dealer qualifies with a pair of 4s or better: if not, the ante gets its prize and the call comes back; if it does, the better hand wins (ante prize + call 1:1) and a tie gives everything back. Ante up to {1}. With perfect play the house keeps ~{0}% of the ante.", czPayRest: "Straight or less", czH_royal_flush: "Royal flush", czH_straight_flush: "Straight flush", czH_four_kind: "Four of a kind", czH_full_house: "Full house", czH_flush: "Flush", czH_straight: "Straight", czH_three_kind: "Three of a kind", czH_two_pair: "Two pair", czH_pair: "Pair", czH_high_card: "High card", czNoQualify: "doesn't qualify", czBoard: "Board", czAnte: "Ante", czFold: "Fold", czCall: "Call ({0})", czPkHint: "Pick your chip (the ante) and deal.", czPk_fold: "You folded", czPk_win: "You win the hand!", czPk_no_qualify: "The dealer doesn't qualify: your ante is paid", czPk_push: "Push", czPk_lose: "Dealer wins", 
     casino: "Casino", czFailed: "Couldn't load the casino.", czBank: "Casino bank", czDebt: "Debt to the server", czRepayAt: "repaid when the bank reaches {0}", czRepaid: "Debt repaid: the casino keeps everything it makes", cz_roulette: "Roulette", cz_slots: "Slots", cz_blackjack: "Blackjack", czChip: "Chip", czOdds: "Odds", czOddsRoulette: "European roulette, one zero (37 pockets). Number 35:1 · Dozen and column 2:1 · Red/black, even/odd, 1-18/19-36 1:1. The zero beats every outside bet: the house keeps {0}%.", czOddsSlots: "Pays back {0}% of what's bet (the house keeps {1}%). Three of a kind on the line pays, or two cherries.", czOddsBlackjack: "{0} decks shuffled every hand. The dealer hits soft 17 and peeks for blackjack. Blackjack pays 3:2; double on your first two cards; no splitting. With perfect play the house keeps ~{1}%.", czWon: "You won {0}", czLost: "You lost {0}", czBack: "your bet back", czTotal: "Bet", czClear: "Clear", czAgain: "Repeat", czSpin: "Spin", czEven: "Even", czOdd: "Odd", czBet: "Bet", czPull: "Pull", czDealer: "Dealer", czYou: "You", czBjHint: "Pick your chip and deal.", czHit: "Hit", czStand: "Stand", czDouble: "Double", czDeal: "Deal", czBj_blackjack: "Blackjack!", czBj_win: "You win the hand!", czBj_push: "Push", czBj_lose: "Dealer wins", czBj_bust: "Bust", 
     breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
     brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off ({1} if ranked; Flame Body in the party doubles it)", brBattleTipWarm: "🔥 Flame Body in the party: each battle won takes {0} min off ({1} if ranked)", brOpen: "Open",
@@ -246,7 +248,7 @@ const TEXT = {
     passLocked: "Locked", passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
-    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
+    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
@@ -3577,20 +3579,47 @@ async function sendChat(what) {
 // ---------------------------------------------------------------------------------------------- casino
 // Roulette, slots and blackjack for coins (casino.py), against the casino's own bank (a 1,000,000 loan from the server,
 // paid back when the bank doubles; only developers see the bank). The odds of every game are shown under it.
+// Its own section of the bottom bar: a lobby (your numbers, the games, the casino titles) and a page per game.
 const CZ = { game: "roulette", chip: 100, bets: {}, lastBets: null, spinning: false, turn: 0 };
+const CZ_PAGES = { czRoulette: "roulette", czSlots: "slots", czBlackjack: "blackjack", czPoker: "poker" };
+const CZ_ICON = { roulette: "🎡", slots: "🎰", blackjack: "🃏", poker: "♠️" };
 const SLOT_ICON = { cherry: "🍒", lemon: "🍋", grape: "🍇", bell: "🔔", star: "⭐", gem: "💎", seven: "7️⃣" };
 const SUIT_ICON = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const CZ_CHIPS = [10, 100, 1000, 10000];
 const czNum = (n) => Number(n || 0).toLocaleString(state.lang);
 
 async function showCasino() {
+  const page = state.tab;
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const d = await api("/api/casino").catch(() => null);
-  if (state.tab !== "casino") return;
+  if (state.tab !== page) return;
   if (!d || !d.odds) { $("#view").innerHTML = `<div class="card"><p>${t("czFailed")}</p></div>`; return; }
   CZ.data = d;
-  if (d.hand) CZ.game = "blackjack";
+  if (page === "czLobby") { czLobby(); return; }
+  CZ.game = CZ_PAGES[page];
   czDraw();
+}
+const czLive = () => state.tab === `cz${CZ.game[0].toUpperCase()}${CZ.game.slice(1)}`;     // still on this game's page
+
+// the lobby: a marquee, your casino numbers, a door to each game and the casino titles
+function czLobby() {
+  const d = CZ.data, me = d.me || {}, o = d.odds;
+  const net = (me.won || 0);
+  const edge = { roulette: o.roulette.edge, slots: +(100 - o.slots.rtp).toFixed(1), blackjack: o.blackjack.edge, poker: o.poker.edge };
+  const door = (g) => `<button class="cz-door g-${g}" data-czgo="cz${g[0].toUpperCase()}${g.slice(1)}">
+      <span class="ic">${CZ_ICON[g]}</span><span class="nm">${t("cz_" + g)}</span><span class="ds">${t("czDoor_" + g)}</span>
+      <span class="ed">${t("czEdge").replace("{0}", edge[g].toLocaleString(state.lang))}</span></button>`;
+  const title = (x) => `<div class="cz-ttl ${x.owned ? "got" : ""}">${titleHtml(x)}
+      <div class="dim">${esc(x.how)}</div>${!x.owned && x.goal > 1 ? `<div class="tl-bar"><i style="width:${Math.round(100 * x.progress / x.goal)}%"></i></div>` : ""}</div>`;
+  $("#view").innerHTML = `<div class="cz-marquee"><div class="lights"></div><h1>QUINTETMON <b>CASINO</b></h1><div class="lights"></div></div>
+    ${czBank()}
+    <div class="cz-stats"><div><div class="k">${t("czGames")}</div><div class="v">${czNum(me.game)}</div></div>
+      <div><div class="k">${t("czWagered")}</div><div class="v">${czNum(me.bet)}</div></div>
+      <div><div class="k">${t("czPrizes")}</div><div class="v cz-win">${czNum(net)}</div></div></div>
+    <div class="cz-doors">${["roulette", "slots", "blackjack", "poker"].map(door).join("")}</div>
+    <div class="card"><div class="m">🏷️ ${t("czTitles")}</div><div class="cz-ttls">${(d.titles || []).map(title).join("")}</div></div>
+    <div class="dim cz-fine">${t("czFine")}</div>`;
+  $("#view").querySelectorAll("[data-czgo]").forEach((b) => (b.onclick = () => go(b.dataset.czgo)));
 }
 
 // the bank and its debt: only developers see them (the API sends them only to them)
@@ -3605,16 +3634,10 @@ function czBank() {
 }
 
 function czDraw() {
-  const games = ["roulette", "slots", "blackjack"];
-  $("#view").innerHTML = `<div class="card casino">${czBank()}
-      <div class="route-mode cz-games">${games.map((g) => `<button class="${g === CZ.game ? "on" : ""}" data-czg="${g}">${t("cz_" + g)}</button>`).join("")}</div>
+  $("#view").innerHTML = `<div class="card casino"><div class="cz-head">${CZ_ICON[CZ.game]} ${t("cz_" + CZ.game)}</div>
       <div class="cz-chips"><span class="dim">${t("czChip")}</span>${CZ_CHIPS.map((c) => `<button class="cz-chip c${c} ${c === CZ.chip ? "on" : ""}" data-chip="${c}">${c >= 1000 ? c / 1000 + "k" : c}</button>`).join("")}</div>
       <div id="cz-game"></div></div>
     <div class="card cz-odds"><div class="m">${t("czOdds")}</div><div id="cz-odds"></div></div>`;
-  $("#view").querySelectorAll("[data-czg]").forEach((b) => (b.onclick = () => {
-    if (CZ.spinning || (CZ.data.hand && !CZ.data.hand.over && b.dataset.czg !== "blackjack")) return;
-    CZ.game = b.dataset.czg; czDraw();
-  }));
   $("#view").querySelectorAll("[data-chip]").forEach((b) => (b.onclick = () => {
     CZ.chip = Number(b.dataset.chip);
     $("#view").querySelectorAll("[data-chip]").forEach((x) => x.classList.toggle("on", x === b));
@@ -3624,13 +3647,15 @@ function czDraw() {
 }
 
 function czGame() {
-  ({ roulette: czRoulette, slots: czSlots, blackjack: czBlackjack })[CZ.game]();
+  ({ roulette: czRoulette, slots: czSlots, blackjack: czBlackjack, poker: czPoker })[CZ.game]();
   const o = CZ.data.odds;
   $("#cz-odds").innerHTML = CZ.game === "roulette" ? t("czOddsRoulette").replace("{0}", o.roulette.edge.toLocaleString(state.lang, { minimumFractionDigits: 2 }))
     : CZ.game === "slots" ? `${t("czOddsSlots").replace("{0}", o.slots.rtp.toLocaleString(state.lang)).replace("{1}", (100 - o.slots.rtp).toLocaleString(state.lang, { maximumFractionDigits: 1 }))}
       <div class="cz-pay">${Object.entries(o.slots.pay3).reverse().map(([s, m]) => `<span>${SLOT_ICON[s].repeat(3)} <b>×${m}</b></span>`).join("")}
       <span>🍒🍒 <b>×${o.slots.two_cherries}</b></span></div>`
-    : t("czOddsBlackjack").replace("{0}", o.blackjack.decks).replace("{1}", o.blackjack.edge.toLocaleString(state.lang));
+    : CZ.game === "blackjack" ? t("czOddsBlackjack").replace("{0}", o.blackjack.decks).replace("{1}", o.blackjack.edge.toLocaleString(state.lang))
+    : `${t("czOddsPoker").replace("{0}", o.poker.edge.toLocaleString(state.lang)).replace("{1}", czNum(o.poker.max_ante))}
+      <div class="cz-pay">${Object.entries(o.poker.pays).map(([h, m]) => `<span>${t("czH_" + h)} <b>${m}:1</b></span>`).join("")}<span>${t("czPayRest")} <b>1:1</b></span></div>`;
 }
 
 // after a game: the player's coins in the top bar
@@ -3694,7 +3719,7 @@ function czRoulette() {
     await new Promise((r) => setTimeout(r, 4100));
     CZ.lastBets = { ...CZ.bets }; CZ.bets = {}; CZ.spinning = false;
     CZ.msg = `<span class="cz-ball ${color(res.number)}">${res.number}</span> ${czResult(res.won, res.bet)}`;
-    if (state.tab === "casino" && CZ.game === "roulette") czRoulette();
+    if (czLive()) czRoulette();
   };
 }
 
@@ -3722,7 +3747,7 @@ function czSlots() {
     if (!res) { czSlots(); return; }
     CZ.reels = res.reels;
     CZ.msg = czResult(res.won, res.bet);
-    if (state.tab === "casino" && CZ.game === "slots") czSlots();
+    if (czLive()) czSlots();
   };
 }
 
@@ -3753,9 +3778,41 @@ function czBlackjack() {
     const res = await czPost("blackjack", { action, bet: CZ.chip });
     CZ.spinning = false;
     if (res) CZ.data.hand = res;
-    if (state.tab === "casino" && CZ.game === "blackjack") czBlackjack();
+    if (czLive()) czBlackjack();
   };
   for (const a of ["deal", "hit", "stand", "double"]) if ($(`#cz-${a}`)) $(`#cz-${a}`).onclick = play(a);
+}
+
+// ---- Texas Hold'em against the house (Casino Hold'em): ante, flop, call (2x) or fold, then turn, river and showdown
+function czPoker() {
+  const h = CZ.data.poker;
+  const live = h && !h.over;
+  const ante = Math.min(CZ.chip, CZ.data.odds.poker.max_ante);
+  const row = (label, cards, best = []) => `<div class="cz-hand"><div class="dim">${label}</div><div class="cards">${cards.map((c) =>
+    czCard(c).replace('class="pcard', `class="pcard ${h && h.over && best.includes(c) ? "best" : ""}`)).join("")}</div></div>`;
+  const board = h ? h.board.concat(Array(5 - h.board.length).fill("")) : [];
+  const result = h && h.over ? `<span class="${h.won > (h.bet || 0) ? "cz-win" : h.won ? "" : "cz-lose"}">${t("czPk_" + h.result)}</span>
+      ${h.result === "fold" ? "" : `· ${czResult(h.won, h.bet)}`}` : "";
+  $("#cz-game").innerHTML = `<div class="cz-bj cz-pk">
+      ${h ? `${row(`${t("czDealer")}${h.over ? ` · ${t("czH_" + h.dealer_hand)}${h.qualifies ? "" : ` (${t("czNoQualify")})`}` : ""}`, h.dealer, h.dealer_best || [])}
+      <div class="cz-hand"><div class="dim">${t("czBoard")}</div><div class="cards">${board.map((c) => c ? czCard(c).replace('class="pcard', `class="pcard ${h.over && h.best.includes(c) ? "best" : ""}`) : `<div class="pcard slot"></div>`).join("")}</div></div>
+      ${row(`${t("czYou")} · ${t("czH_" + h.hand)}`, h.player, h.best)}`
+      : `<div class="cz-hand empty dim">${t("czPkHint")}</div>`}</div>
+    <div class="row cz-actions">${live
+      ? `<span>${t("czAnte")}: <b>${czNum(h.ante)}</b></span><button class="btn" id="cz-fold">${t("czFold")}</button>
+         <button class="btn primary" id="cz-call">${t("czCall").replace("{0}", czNum(2 * h.ante))}</button>`
+      : `<span>${t("czAnte")}: <b>${czNum(ante)}</b></span><button class="btn primary" id="cz-deal">${t("czDeal")}</button>`}</div>
+    <div class="cz-msg">${result}</div>`;
+  const play = (action) => async () => {
+    if (CZ.spinning) return;
+    CZ.spinning = true;
+    $("#cz-game").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const res = await czPost("poker", { action, bet: ante });
+    CZ.spinning = false;
+    if (res) CZ.data.poker = res;
+    if (czLive()) czPoker();
+  };
+  for (const a of ["deal", "call", "fold"]) if ($(`#cz-${a}`)) $(`#cz-${a}`).onclick = play(a);
 }
 
 // ---------------------------------------------------------------------------------------------- breeding
@@ -4012,14 +4069,15 @@ async function brHatch(id) {
 }
 
 
-const VIEWS = { casino: showCasino, breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
+const VIEWS = { czLobby: showCasino, czRoulette: showCasino, czSlots: showCasino, czBlackjack: showCasino, czPoker: showCasino, breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the bottom bar: six sections; a section with more than one page shows its pages as a row under the top bar
-const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus", "casino"],
+const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
+                     casino: ["czLobby", "czRoulette", "czSlots", "czBlackjack", "czPoker"],
                      market: ["shop"], goals: ["missions", "pass"], more: ["friends", "info", "assistant", "dev"] };
 const TAB_ORDER = Object.keys(TAB_GROUPS);
-const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", market: "🛒", goals: "📜", more: "✨" };
+const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", casino: "🎰", market: "🛒", goals: "📜", more: "✨" };
 const groupOf = (tab) => TAB_ORDER.find((g) => TAB_GROUPS[g].includes(tab));
 const pagesOf = (g) => TAB_GROUPS[g].filter((k) => k !== "dev" || (state.me && state.me.dev));
 

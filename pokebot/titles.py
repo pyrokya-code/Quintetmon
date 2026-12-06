@@ -21,7 +21,7 @@ import time
 from pokebot.config import DEV_IDS, LOGGER
 from pokebot.database import db
 
-CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "special")
+CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "casino", "special")
 TIERS = ("common", "rare", "epic", "legendary")
 
 
@@ -135,10 +135,30 @@ TITLES = {
                         "Hatch a baby with all six IVs at 31.", "Que nazca un bebé con los seis IVs en 31.", hue=195),
     "golden-hatch": _t("Golden Hatch", "Eclosión Dorada", "🌈", "legendary", "breeding", ("hatch_shiny", 1),
                        "Hatch a shiny baby.", "Que nazca un bebé shiny.", style="lucky"),
+
+    # ---- casino (casino.py) ----
+    "lucky-chip": _t("Lucky Chip", "Ficha de la Suerte", "🎲", "common", "casino", ("casino_game", 10),
+                     "Play 10 casino games.", "Jugar 10 partidas en el casino.", hue=280),
+    "natural": _t("Natural", "Natural", "🃏", "common", "casino", ("bj_natural", 1),
+                  "Get a blackjack.", "Sacar un blackjack.", hue=0),
+    "on-the-number": _t("On the Number", "Pleno", "🎯", "common", "casino", ("roulette_straight", 1),
+                        "Win a bet on a single roulette number.", "Ganar una apuesta a un número de la ruleta.", hue=140),
+    "casino-regular": _t("Casino Regular", "Cliente de la Casa", "🎰", "rare", "casino", ("casino_game", 250),
+                         "Play 250 casino games.", "Jugar 250 partidas en el casino.", hue=300),
+    "card-shark": _t("Card Shark", "Tiburón de las Cartas", "🦈", "rare", "casino", ("poker_win", 50),
+                     "Win 50 hands of Texas Hold'em.", "Ganar 50 manos de Texas Hold'em.", hue=200),
+    "high-roller": _t("High Roller", "Gran Apostador", "💸", "epic", "casino", ("casino_bet", 1_000_000),
+                      "Bet 1,000,000 coins at the casino.", "Apostar 1.000.000 de monedas en el casino.", hue=48),
+    "jackpot": _t("Jackpot", "Jackpot", "7️⃣", "legendary", "casino", ("slots_jackpot", 1),
+                  "Line up 7️⃣7️⃣7️⃣ on the slots.", "Sacar 7️⃣7️⃣7️⃣ en el tragamonedas.", style="casino"),
+    "royal-flush": _t("Royal Flush", "Escalera Real", "👑", "legendary", "casino", ("poker_royal", 1),
+                      "Make a royal flush in Texas Hold'em.", "Hacer una escalera real en Texas Hold'em.", style="casino"),
 }
 KEPT_AT_RESET = ("title:beta",)
 TRACKED = {"wild_win", "trainer_win", "boss", "raid", "catch", "daily", "rematch", "champion_rematch", "ranked_win",
-           "market_sale", "market_buy", "gift", "hatch", "hatch_6iv", "hatch_shiny"}
+           "market_sale", "market_buy", "gift", "hatch", "hatch_6iv", "hatch_shiny",
+           "casino_game", "casino_bet", "casino_won", "bj_natural", "roulette_straight", "slots_jackpot", "poker_win",
+           "poker_royal"}
 
 
 # ---- owning and showing ---------------------------------------------------------------------------------------------

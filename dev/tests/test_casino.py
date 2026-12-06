@@ -102,6 +102,56 @@ except CA.CasinoError: pass
 assert coins(901) + bank()["bank"] == before
 print("blackjack ok")
 
+# ---- Texas Hold'em: hands, the dealer's qualifying pair, the payouts
+R = CA.rank5
+assert R(["AS", "KS", "QS", "JS", "10S"]) > R(["9H", "KH", "QH", "JH", "10H"]) > R(["2C", "2D", "2H", "2S", "AS"])
+assert R(["AS", "2D", "3H", "4S", "5C"]) == (4, 5) and R(["AS", "2D", "3H", "4S", "5C"]) < R(["2D", "3H", "4S", "5C", "6D"])
+assert R(["KS", "KH", "3C", "3D", "9S"]) > R(["KS", "KH", "2C", "2D", "AS"])                    # two pair: kings and threes
+assert CA.hand_name(CA.best_hand(["AS", "KS", "QS", "JS", "10S", "2D", "3C"])[0]) == "royal_flush"
+assert CA.hand_name(CA.best_hand(["2S", "2H", "9D", "9C", "9S", "KD", "3C"])[0]) == "full_house"
+assert CA.dealer_qualifies(R(["4S", "4H", "9D", "JC", "2S"])) and not CA.dealer_qualifies(R(["3S", "3H", "9D", "JC", "AS"]))
+board = ["KD", "8C", "5H", "2S", "JD"]
+assert CA.poker_settle(["AS", "AH"], ["3C", "7D"], board, 100) == ("no_qualify", 200 + 200)    # ante 1:1, the call back
+assert CA.poker_settle(["AS", "AH"], ["KC", "7D"], board, 100) == ("win", 200 + 400)           # aces beat kings
+assert CA.poker_settle(["KC", "7D"], ["AS", "AH"], board, 100) == ("lose", 0)
+assert CA.poker_settle(["9S", "9H"], ["9C", "9D"], board, 100) == ("push", 300)
+assert CA.poker_settle(["KS", "KH"], ["5C", "5D"], ["KD", "5H", "2S", "2C", "9D"], 100) == ("win", 400 + 400)  # full: 3:1
+c0, b0 = coins(901), bank()["bank"]
+deal = ["AS", "AH", "3C", "7D", "KD", "8C", "5H", "2S", "JD"]          # player, dealer, then the five on the board
+
+
+def poker_deck():
+    class R(Fixed):
+        def shuffle(self, x): x[:] = ["2C"] * 40 + list(reversed(deal))
+    return R()
+
+
+h = CA.poker(901, "deal", 100, rng=poker_deck())
+assert h["player"] == ["AS", "AH"] and h["board"] == ["KD", "8C", "5H"] and h["dealer"] == ["??", "??"] and h["hand"] == "pair", h
+assert CA.poker_state(901)["board"] == ["KD", "8C", "5H"]                           # kept (survives a restart)
+try: CA.poker(901, "deal", 100); raise AssertionError("two hands")
+except CA.CasinoError: pass
+h = CA.poker(901, "call")
+assert h["over"] and h["result"] == "no_qualify" and h["won"] == 400 and h["bet"] == 300 and not h["qualifies"], h
+assert coins(901) == c0 + 100 and coins(901) + bank()["bank"] == c0 + b0
+h = CA.poker(901, "deal", 100, rng=poker_deck()); h = CA.poker(901, "fold")
+assert h["result"] == "fold" and h["won"] == 0 and coins(901) == c0
+try: CA.poker(901, "deal", CA.POKER_MAX_ANTE + 1); raise AssertionError("ante cap")
+except CA.CasinoError: pass
+with db() as c:
+    assert c.execute("SELECT reserved FROM casino").fetchone()["reserved"] == 0
+print("poker ok")
+
+# ---- titles: casino counters unlock them
+from pokebot import titles as TT
+st = TT.stats(901)
+assert st["casino_game"] >= 8 and st["slots_jackpot"] == 1 and st["bj_natural"] == 1 and st["roulette_straight"] == 1, st
+assert st["poker_win"] == 1 and st["casino_bet"] > 0 and st["casino_won"] > 0
+new = TT.check(901)
+assert {"jackpot", "natural", "on-the-number"} <= set(new) and "royal-flush" not in new, new
+assert all(TT.TITLES[k]["category"] == "casino" for k in ("jackpot", "royal-flush", "high-roller", "card-shark"))
+print("titles ok")
+
 # ---- the bank can't be overdrawn, and it repays the loan when it doubles
 with db() as c:
     c.execute("UPDATE casino SET bank = 5000")
@@ -121,7 +171,7 @@ print("bank ok")
 
 # ---- point zero starts the casino again (with the loan)
 from pokebot import point_zero as PZ
-assert "casino" in PZ.WIPED and "casino_hands" in PZ.WIPED
+assert {"casino", "casino_hands", "casino_poker"} <= set(PZ.WIPED)
 with db() as c:
     c.execute("DELETE FROM casino")
 assert bank()["bank"] == CA.LOAN and bank()["debt"] == CA.LOAN
@@ -142,8 +192,9 @@ class Req:
 
 run = asyncio.new_event_loop().run_until_complete
 d = json.loads(run(AA.casino_view(Req(901))).text)
-assert d["odds"]["roulette"]["edge"] == 2.7 and len(d["wheel"]) == 37 and d["hand"] is None
-assert "dev" not in d and "bank" not in d and "debt" not in d and "1000000" not in run(AA.casino_view(Req(901))).text   # private
+assert d["odds"]["roulette"]["edge"] == 2.7 and len(d["wheel"]) == 37 and d["hand"] is None and d["poker"] is None
+assert d["me"]["game"] >= 8 and {x["key"] for x in d["titles"]} >= {"jackpot", "royal-flush"}
+assert "dev" not in d and "bank" not in d and "debt" not in d   # private
 import pokebot.activity_dev as AD
 _is_dev, AD.is_dev = AD.is_dev, (lambda uid: uid == 901)
 assert json.loads(run(AA.casino_view(Req(901))).text)["dev"]["bank"] == CA.LOAN                  # developers see the bank
