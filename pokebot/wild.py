@@ -120,12 +120,17 @@ def egg_route(key):
     return None
 
 
+ALL_ROUTE_WORDS = ("all", "everything", "any", "todo", "todos", "cualquiera")
+
+
 def find_route(text):
     """The Wild Area (no text), the trail of one type named in English or Spanish (`fire`, `fuego`), a region (`kanto`,
     `region-kanto`) or an egg-group route (`egg-field`: EGG_ROUTES); None otherwise."""
     key = normalize_name(text or DEFAULT_ROUTE)
     from pokebot.locales.aliases_es import TYPE_ALIASES as TYPE_ALIASES_ES
     folded = key.replace("-", "")
+    if key in ALL_ROUTE_WORDS:
+        key = DEFAULT_ROUTE
     if key in ROUTES:
         return {"key": key, **ROUTES[key]}
     special = region_route(key) or egg_route(key)
