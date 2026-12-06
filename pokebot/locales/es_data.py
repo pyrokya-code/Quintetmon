@@ -509,6 +509,8 @@ TEMPLATES = {
     'Bets go from {0} to {1} coins.': 'Las apuestas van de {0} a {1} monedas.',
     'Place at least one bet on the table.': 'Poné al menos una apuesta en la mesa.',
     'Finish this hand first.': 'Terminá esta mano primero.',
+    'The ante goes up to {0} coins (calling costs twice the ante).': 'La apuesta inicial llega hasta {0} monedas (ir cuesta el doble).',
+    "You don't have enough coins to call (twice the ante). You can fold.": 'No tenés monedas para ir (el doble de la apuesta inicial). Podés retirarte.',
     'Deal a new hand first.': 'Repartí una mano nueva primero.',
     'You can only double on your first two cards.': 'Solo podés doblar con tus dos primeras cartas.',
     '{0} sent you a message!': '¡{0} te mandó un mensaje!',

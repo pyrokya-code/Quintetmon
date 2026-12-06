@@ -58,8 +58,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     log lines by Pokémon label: a rival's Pokémon sharing a species with the player's is labelled "X (rival)"
     (`views/wild_battle.mark_rivals`). Keep any new log line consistent with labels, or the scene misattributes it.
   - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
-  - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of six
-    sections (`TAB_GROUPS`: home, team, play, market, goals, more). Box and market filters: `boxfilter.py` (`!word` excludes). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
+  - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of seven
+    sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`!word` excludes). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
@@ -89,8 +89,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Tuned for 2-3 perfect Pokemon a month.
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
-  - Casino (`casino.py`, Play > Casino `showCasino` in `app.js`): roulette (European), slots, blackjack (6 decks, H17,
-    3:2, double, no split) for coins. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
+  - Casino (`casino.py`; its own bottom-bar section `casino`: lobby `czLobby` + `czRoulette` / `czSlots` / `czBlackjack` /
+    `czPoker`, all `showCasino` in `app.js`): roulette (European), slots, blackjack (6 decks, H17, 3:2, double, no split)
+    and Casino Hold'em (one deck, ante + 2x call, dealer qualifies with 4s, ante paytable) for coins. Casino titles
+    (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
     2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM

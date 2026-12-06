@@ -708,7 +708,13 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .ttl-lucky { background: radial-gradient(circle at 30% 30%, #fff6c2, #ffd34d 45%, #ff9f1c); color: #5a3300; font-weight: 800;
              border: 1px solid #fff0a6; --ttl-glow: rgba(255, 211, 77, .95); --ttl-ring: rgba(255, 255, 255, .7); }
 .ttl-lucky .ti { animation: ttl-sun 4s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .ttl-legendary, .ttl-legendary::after, .ttl .ti, .ttl-prism { animation: none; } }
+/* casino legends: black felt, a gold rim and a flashing marquee */
+.ttl-casino { background: linear-gradient(120deg, #0d0d12, #2a0f3a 50%, #0d0d12); color: #ffd84d; font-weight: 800;
+              border: 1px solid #ffd84d; text-shadow: 0 0 6px rgba(255, 216, 77, .9), 0 0 2px #ff3ec8;
+              animation: ttl-marquee 1.2s steps(2) infinite; --ttl-glow: rgba(255, 62, 200, .85); --ttl-ring: rgba(255, 216, 77, .8); }
+.ttl-casino .ti { animation: ttl-beat 1.6s ease-in-out infinite; }
+@keyframes ttl-marquee { 50% { box-shadow: 0 0 10px rgba(255, 62, 200, .9), inset 0 0 6px rgba(255, 216, 77, .6); } }
+@media (prefers-reduced-motion: reduce) { .ttl-legendary, .ttl-legendary::after, .ttl .ti, .ttl-prism, .ttl-casino { animation: none; } }
 /* the title picker */
 .tl-cat { margin: 14px 0 6px; font-size: 15px; }
 .tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -1534,3 +1540,32 @@ html[data-theme="neon"] .mv2 .mvn { font-size: 10px; }
   flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); line-height: 1; }
 .pcard small { font-size: 20px; } .pcard.red { color: #d8344a; }
 .pcard.back { background: repeating-linear-gradient(45deg, #8b2232 0 6px, #a8304a 6px 12px); border: 3px solid #fff; }
+/* casino section: the lobby's marquee, doors and titles; poker's board */
+.cz-head { font-weight: 800; font-size: 18px; margin-bottom: 6px; }
+.cz-marquee { position: relative; text-align: center; padding: 14px 10px; margin-bottom: 12px; border-radius: 16px;
+  background: radial-gradient(ellipse at center, #3a0f4d, #120818 70%); border: 2px solid #ffd84d; box-shadow: 0 0 18px rgba(255, 62, 200, .35); overflow: hidden; }
+.cz-marquee h1 { margin: 6px 0; font-size: 22px; letter-spacing: .12em; color: #fff; text-shadow: 0 0 8px #ff3ec8; }
+.cz-marquee h1 b { color: #ffd84d; text-shadow: 0 0 10px rgba(255, 216, 77, .9); }
+.cz-marquee .lights { height: 8px; background: radial-gradient(circle, #ffd84d 2px, transparent 3px) 0 0 / 16px 8px repeat-x;
+  animation: cz-lights 0.8s steps(2) infinite; }
+@keyframes cz-lights { 50% { background-position: 8px 0; } }
+@media (prefers-reduced-motion: reduce) { .cz-marquee .lights { animation: none; } }
+.cz-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.cz-stats > div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.cz-stats .k { font-size: 11px; color: var(--muted); } .cz-stats .v { font-size: 17px; font-weight: 800; }
+.cz-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.cz-door { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14);
+  color: #fff; font: inherit; text-align: left; cursor: pointer; min-height: 118px; box-shadow: 0 4px 14px rgba(0,0,0,.3); transition: transform .15s; }
+.cz-door:hover { transform: translateY(-2px); }
+.cz-door .ic { font-size: 30px; } .cz-door .nm { font-weight: 800; font-size: 16px; }
+.cz-door .ds { font-size: 12px; opacity: .85; } .cz-door .ed { margin-top: auto; font-size: 11px; opacity: .75; }
+.cz-door.g-roulette { background: linear-gradient(135deg, #8b1a2b, #1b1d26); }
+.cz-door.g-slots { background: linear-gradient(135deg, #5b1d8a, #1a0b2a); }
+.cz-door.g-blackjack { background: linear-gradient(135deg, #1f7a47, #0b3320); }
+.cz-door.g-poker { background: linear-gradient(135deg, #1d4f9a, #0b1a33); }
+.cz-ttls { display: grid; gap: 8px; margin-top: 8px; }
+.cz-ttl { padding: 8px; border-radius: 10px; background: var(--panel-2); opacity: .7; }
+.cz-ttl.got { opacity: 1; } .cz-ttl .dim { font-size: 12px; margin-top: 4px; }
+.cz-fine { font-size: 12px; text-align: center; margin: 12px 0; }
+.cz-pk .pcard.slot { background: rgba(255,255,255,.08); box-shadow: none; border: 1px dashed rgba(255,255,255,.25); }
+.cz-pk .pcard.best { outline: 3px solid #ffd84d; outline-offset: -1px; }

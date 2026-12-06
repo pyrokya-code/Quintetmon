@@ -16,7 +16,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   *Bag* (items sorted by rarity, with filters), *Training* (Tera Shards), *Badges*.
 - **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
 - **Raid**: the current raid and its groups.
-- **Casino** (in Fight / Combatir): roulette, slots and blackjack for coins.
+- **Casino** (its own section, 🎰): a lobby plus roulette, slots, blackjack and Texas Hold'em for coins.
 - **Missions**: the daily reward, the top.gg vote, daily/weekly missions and the weekly lottery.
 - **Pass**: the battle pass.
 - **Market**: buying and selling items and Pokémon with other players.
@@ -139,7 +139,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Item rarities: common, uncommon, rare, epic, legendary.
 
 ## Casino
-- In the Fight section's **Casino** page: roulette, slots and blackjack, played with coins against the casino's bank.
+- The **Casino** section (🎰 in the bottom bar): a lobby (your games, wagers and winnings, the casino titles) and roulette,
+  slots, blackjack and Texas Hold'em, played with coins against the casino.
   Bets go from 10 to 10,000 coins (a roulette spin can hold several bets, 10,000 in total).
 - How much the casino has is private: you don't know it, so don't guess. Very rarely a big bet can be refused when the
   casino can't cover it right now.
@@ -149,6 +150,14 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   sevens 300x) and two cherries 3x; they pay back 95.3%. **Blackjack**: 6 decks shuffled every hand, the dealer hits
   soft 17 and checks for blackjack, blackjack pays 3:2, double on your first two cards, no splitting, no insurance;
   with perfect play the house keeps about 1.2%. An open blackjack hand stays until you finish it.
+  **Texas Hold'em** (Casino Hold'em, one deck): you place an ante (up to 1,000) and see your two cards and the flop; fold
+  (lose the ante) or call (twice the ante). Then the turn and river; best five of seven. The dealer qualifies with a pair
+  of 4s or better: if not, your ante is paid by its table (1:1 up to a straight, flush 2:1, full house 3:1, four of a kind
+  10:1, straight flush 20:1, royal flush 100:1) and the call comes back; if it does, the better hand wins (ante by the
+  table + call 1:1), a tie gives everything back. With perfect play the house keeps about 2.2% of the ante.
+- Casino titles: Lucky Chip (10 games), Natural (a blackjack), On the Number (a single roulette number), Casino Regular
+  (250 games), Card Shark (50 Hold'em hands won), High Roller (1,000,000 coins bet), Jackpot (7-7-7 on the slots) and
+  Royal Flush (a royal flush in Hold'em).
 - The house always has the edge: over time the casino wins. Play for fun.
 
 ## Ranked and battles with players
