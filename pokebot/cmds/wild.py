@@ -24,7 +24,7 @@ async def battle(ctx, *, slot: str = None):
 @not_busy()
 async def explore(ctx, route_name: str = None, *, slot: str = None):
     """Wild battle with only Pokemon of one type, e.g. `!explore fire` or `!explore water 2`."""
-    if not route_name or not find_route(route_name) or find_route(route_name)["key"] == DEFAULT_ROUTE:
+    if not route_name or not find_route(route_name):                # (the Wild Area by name: "wild-area", "all", "todos")
         lang = current_lang()
         types = ", ".join(f"`{type_name(t, lang).lower()}`" for t in ALL_TYPE_NAMES)       # in the reader's language
         await ctx.send(f"Pick a type: `!explore <type> [party slot]`. Types: {types}.")

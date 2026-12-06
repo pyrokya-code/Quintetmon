@@ -151,13 +151,13 @@ const TEXT = {
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
-    msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
+    msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada {h} horas, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
-    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Limpiar",
+    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.", devConsoleClear: "Limpiar",
     qtEdit: "Entrenar (Quintetos)", qtTitle: "Quintetos", qtDesc: "Cambia sus IVs, naturaleza, habilidad y género. Bajar un IV es gratis.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.",
@@ -304,7 +304,7 @@ const TEXT = {
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV is free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
-    msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon of one type, region or egg group, one after another until you flee.", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
+    msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every {h} hours, one fight.",
     boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. Kanto Pokémon only (#1-151 and their forms), on both sides.",
@@ -1797,7 +1797,7 @@ async function showFight(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
-  const [{ party }, { types, regions = [], eggs = [] }, { badges }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
+  const [{ party }, { types, regions = [], eggs = [], all = [] }, { badges }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
     api("/api/fight-status").catch(() => ({}))]);
   // on cooldown: a live countdown instead of the Start button
   const wait = (until) => until ? `<span class="tag cd">⏳ <span data-cd="${until}">${clock(until)}</span></span>` : "";
@@ -1810,8 +1810,8 @@ async function showFight(menu = false) {
     <div class="minfo"><div class="m">${title}</div><div class="d">${desc}</div></div>
     <div class="mgo">${until ? wait(until) : `<button class="btn primary go-btn" id="${id}" title="${t("start")}" aria-label="${t("start")}">▶</button>`}</div>
     ${extra ? `<div class="mextra">${extra}</div>` : ""}</div>`;
-  // explore by type, by region or by egg group: one row of chips per mode
-  const ROUTE_MODES = { type: types, region: regions, egg: eggs };
+  // explore everything, or by type, region or egg group: one row of chips per mode
+  const ROUTE_MODES = { all, type: types, region: regions, egg: eggs };
   const modeOf = (key) => Object.keys(ROUTE_MODES).find((m) => ROUTE_MODES[m].some((r) => r.key === key));
   if (!ROUTE_MODES[state.routeMode] || !ROUTE_MODES[state.routeMode].length) state.routeMode = modeOf(state.route) || "type";
   const inMode = (m) => ROUTE_MODES[m].some((r) => r.key === state.route) ? state.route : (ROUTE_MODES[m][0] || {}).key;
@@ -3284,6 +3284,9 @@ async function showDev() {
     <div class="card" style="margin-top:10px"><div class="m">${t("dev")}</div>
       <div class="muted" style="font-size:13px">${t("devDesc")}</div>
       <div class="field" style="margin-top:10px"><label>${t("devPlayer")}</label><input id="dev-player" placeholder="${t("devPlayerHint")}"></div></div>
+    <div class="card" style="margin-top:10px"><div class="m">${t("devBackup")}</div>
+      <div class="muted" style="font-size:13px">${t("devBackupDesc")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="dev-backup">${t("devBackupGo")}</button></div></div>
     <div class="card" style="margin-top:10px"><div class="m">devbattle</div>
       <div class="row"><input id="dev-bmon" placeholder="pokemon"><input id="dev-blvl" placeholder="level" style="width:80px">
       <button class="btn primary" id="dev-battle">${t("devRun")}</button></div></div>
@@ -3297,6 +3300,16 @@ async function showDev() {
         <button class="btn ${c.confirm ? "ds-danger" : ""}" data-run="${esc(c.key)}" data-confirm="${c.confirm ? 1 : ""}" data-player="${c.player ? 1 : ""}">${t("devRun")}</button></div></div>`).join("")}</div>
     <h2>${t("devOutput")}</h2><pre class="log" id="dev-out"></pre>`;
   const out = (lines) => { $("#dev-out").innerHTML = lines.map(fmt).join("\n\n"); };
+  $("#dev-backup").onclick = async () => {
+    const btn = $("#dev-backup"); btn.disabled = true;
+    try {
+      const r = await api("/api/dev/backup", { method: "POST" });
+      if (!r.url) throw new Error(r.error || "error");
+      $("#dev-out").innerHTML = `${esc(t("devBackupReady"))} (${esc(r.size)}, ${r.trainers} · ${r.pokemon})\n<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>`;
+      openLink(r.url);
+    } catch (e) { $("#dev-out").textContent = t("devBackupFail"); }
+    btn.disabled = false;
+  };
   // the console: a command line like Discord's, its output kept for this session; ↑ / ↓ go through what you typed
   const confirmFirst = new Set(commands.filter((c) => c.confirm).map((c) => c.key));
   state.devLog = state.devLog || []; state.devHist = state.devHist || [];

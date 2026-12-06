@@ -757,8 +757,6 @@ def _trainers(view, viewer_id, viewer_side):
             kind = type(view).__name__
             if kind == "GymBattleView":
                 foe = trainer_sprite(GYM_TRAINERS.get(view.boss_key, view.boss_key))
-            elif kind == "RankedBotBattleView":          # a ranked rival: the sprite it "chose"
-                foe = trainer_sprite(view.bot_entry.get("avatar"))
             else:
                 from pokebot.bosses import BOSSES
                 foe = trainer_sprite((BOSSES.get(view.boss_key) or {}).get("trainer"))

@@ -2,15 +2,12 @@
 
 Rooms (what the Activity asks for; the server works out who is in each, the player never names a battle or a group):
     f:<id>    a private chat with a friend. Kept in the database (the last KEEP_DM lines per pair), read marks too.
-    battle    the battle on the player's screen: a trainer battle, a ranked battle or a ranked battle against a bot (the
-              bot answers now and then, like a person would).
+    battle    the battle on the player's screen against another player (PvP or ranked).
     raid      the player's raid group (free text).
 Battle and raid rooms live in memory and are forgotten ROOM_TTL after their last line.
 
 Quick chat: a fixed set of phrases (QUICK) sent as keys, so each player reads them in their own language; free text
-everywhere too. A ranked bot (product rule: it never reveals it's a bot) only ever "says" quick phrases, so it can't
-write in the wrong language: it answers a quick phrase, or a typed line it recognises as one (BOT_HEARS: "hola",
-"gg", "bien jugado"...), now and then and with human timing, and ignores the rest, as plenty of players do.
+everywhere too. Raid bots read the raid chat and take orders (with the assistant's model, or plain keyword orders).
 
 Senders are shown by name and an opaque key (`sid`, for muting someone on the client); real user ids aren't sent.
 """
@@ -32,21 +29,6 @@ ROOM_TTL = 3600                   # a battle / raid room with no new line for th
 FETCH_MAX = 50
 RATE_COUNT, RATE_WINDOW = 5, 10   # at most this many lines per this many seconds, per player
 QUICK = ("hi", "gl", "gg", "wp", "nice", "wow", "oops", "thanks", "sorry", "go")
-
-# a ranked bot's answers: quick phrase received -> (chance to answer, phrases it may answer with)
-BOT_REPLIES = {"hi": (0.6, ("hi", "gl")), "gl": (0.6, ("gl", "thanks")), "gg": (0.75, ("gg", "wp")),
-               "wp": (0.6, ("thanks", "gg")), "nice": (0.35, ("thanks",)), "wow": (0.2, ("oops", "nice")),
-               "oops": (0.2, ("nice",)), "thanks": (0.1, ("nice",)), "sorry": (0.3, ("gg", "nice")), "go": (0.15, ("go",))}
-# a typed line -> the quick phrase it means, for a ranked bot (first match wins; Spanish and English)
-BOT_HEARS = (("gg", r"\bg+ ?g+\b|good game|buena partida|buen juego"), ("wp", r"\bwp\b|well played|bien jugado"),
-             ("gl", r"\bgl\b|good luck|suerte|\bglhf\b"), ("thanks", r"thank|\bty\b|\bthx\b|gracias"),
-             ("sorry", r"sorry|\bsry\b|perd[oó]n|disculpa"), ("nice", r"\bnice\b|\bbuena\b|genial|crack|\bgod\b"),
-             ("wow", r"\bwow+\b|\bguau\b|\bomg\b|no puede ser"), ("oops", r"\boops\b|\bups\b|\bxd+\b|\blol\b|jaja"),
-             ("hi", r"\bhi\b|\bhello\b|\bhey\b|\bhola\b|\bbuenas\b|\bholi\b"))
-BOT_DELAY = (2.5, 7.0)            # seconds before a bot "types" its answer
-BOT_GAP = 15                      # a bot says at most one thing per this many seconds
-BOT_OPEN = 0.3                    # chance it greets at the start of the battle
-BOT_CLOSE = 0.5                   # chance it says gg when the battle ends
 
 ROOMS = {}                        # room key -> Room (battles and raids)
 _RATE = {}                        # user id -> [times of their recent lines]
@@ -111,16 +93,14 @@ def _lang(user_id):
 
 # ---------------------------------------------------------------------------------------------- battle / raid rooms
 class Room:
-    def __init__(self, key, kind, members, bot=None):
+    def __init__(self, key, kind, members):
         self.key, self.kind = key, kind
         self.members = set(members)                 # user ids who may read and write (humans only)
         self.msgs = []                              # [(id, sender, name, at, text, quick, bot)]
         self.pending = []                           # bots' lines still being "typed": [(due, n, sender, name, text, quick)]
         self.read = {}                              # user id -> last id read
         self.touched = time.time()
-        self.bot = bot                              # a ranked bot: {"name", "id", "opened", "closed", "last", "chatty", "seen"}
         self.titles = {}                            # user id -> what their chat header says (the rival's name)
-        self.view = None                            # a ranked bot's battle (what it talks about)
         self.thinking = False                       # a model is reading the chat for this room's bots
         self.again = None                           # a line that came in meanwhile: (user id, name) to read next
 
@@ -183,18 +163,6 @@ def battle_room(user_id, now=None):
         rival = users["opp"] if users["player"].id == user_id else users["player"]
         room.titles[user_id] = rival.display_name
         return room
-    if kind == "RankedBotBattleView" and getattr(view, "owner", None) is not None and view.owner.id == user_id:
-        key = f"rankedbot:{user_id}:{id(view)}"
-        room = ROOMS.get(key)
-        if room is None:
-            from pokebot.ranked_bots import bot_id
-            room = ROOMS[key] = Room(key, "ranked", [user_id],
-                                     bot={"name": view.boss["name"], "id": bot_id(view.bot), "opened": False,
-                                          "closed": False, "last": 0, "chatty": chattiness(view.bot), "seen": (None, 0)})
-        room.titles = {user_id: room.bot["name"]}
-        room.view = view
-        _bot_watch(room, view, now)
-        return room
     return None
 
 
@@ -218,110 +186,6 @@ def _room_for(user_id, name, now):
     if name == "raid":
         return raid_room(user_id, now)
     return None
-
-
-# ---------------------------------------------------------------------------------------------- a ranked bot talks
-# What it says about the battle, by what just happened (English; locales/es_data.py has them in Spanish). Each bot
-# has its own chattiness: some barely talk, some comment on everything.
-TALK = {
-    "ko_them": ("Next!", "Too easy.", "That's what I was waiting for", "Sorry not sorry", "Down it goes"),
-    "ko_me": ("Ouch.", "Okay, that one hurt", "Lucky...", "Didn't see that coming", "Fine, I have more"),
-    "crit_me": ("A crit? Really?", "Of course it crits", "That crit was rigged"),
-    "crit_them": ("Crit lol", "Sorry about that crit", "Heh, crit"),
-    "last": ("Last one, let's see", "Down to my last one...", "It's not over yet"),
-    "won": ("gg, close one", "gg wp", "gg! fun battle"),
-    "lost": ("gg, you got me", "gg wp, well deserved", "gg, I'll get you next time"),
-}
-CHATTY = (0.15, 0.7)              # each bot's chance to comment on something, from this range (fixed per bot)
-
-
-def chattiness(bot_index):
-    return random.Random(f"chatty:{bot_index}").uniform(*CHATTY)
-
-
-def _bot_say(room, now, quick=None, text=None, rng=random, wait=BOT_DELAY):
-    bot = room.bot
-    if now - bot["last"] < BOT_GAP or room.pending:
-        return False
-    bot["last"] = now
-    room.later(now + rng.uniform(*wait), bot["id"], bot["name"], text, quick)
-    return True
-
-
-def _labels(mons):
-    return sorted({(p.get("label") or p.get("name") or "") for p in mons or [] if p}, key=len, reverse=True)
-
-
-def battle_events(lines, mine, theirs):
-    """What happened in these log lines, from the bot's side: "ko_them" (it knocked out one of the player's), "ko_me",
-    "crit_me" (the player landed a critical hit on it), "crit_them". `mine` / `theirs`: the bot's / player's labels."""
-    out = []
-    sides = sorted([(l, "me") for l in mine if l] + [(l, "them") for l in theirs if l], key=lambda x: -len(x[0]))
-
-    def owner(line):                                # the longest label the line starts with ("Gengar (rival)" first)
-        return next((side for label, side in sides if line.startswith(f"{label} ")), None)
-
-    for line in lines or []:
-        if not isinstance(line, str):
-            continue
-        if line.endswith(" fainted!"):
-            who = owner(line)
-            if who:
-                out.append("ko_me" if who == "me" else "ko_them")
-        elif "A critical hit!" in line:
-            who = owner(line)
-            if who:
-                out.append("crit_them" if who == "me" else "crit_me")
-    return out
-
-
-def _bot_watch(room, view, now, rng=random):
-    """The bot's side of the chat as the battle goes: a greeting now and then, a comment on a KO or a critical hit (as
-    chatty as this bot is), its last Pokemon, and a gg at the end."""
-    bot = room.bot
-    if not bot["opened"]:
-        bot["opened"] = True
-        if rng.random() < BOT_OPEN:
-            bot["last"] = 0
-            room.later(now + rng.uniform(4, 12), bot["id"], bot["name"], quick=rng.choice(("hi", "gl")))
-    log = view.log if isinstance(getattr(view, "log", None), list) else []
-    seen_id, seen_n = bot["seen"]
-    fresh = log[seen_n:] if seen_id == id(log) else log
-    bot["seen"] = (id(log), len(log))
-    if fresh and not getattr(view, "over", False):
-        team = getattr(view, "team", None) or []
-        events = battle_events(fresh, _labels(team), _labels(getattr(view, "party", None)))
-        alive = [p for p in team if p and p.get("current_hp", 1) > 0]
-        if "ko_me" in events and len(alive) == 1 and len(team) > 1 and not bot.get("said_last"):
-            bot["said_last"] = True
-            events.append("last")
-        for event in reversed(events):              # the latest thing first; at most one comment at a time
-            if rng.random() < bot["chatty"]:
-                _bot_say(room, now, text=rng.choice(TALK[event]), rng=rng)
-                break
-    if getattr(view, "over", False) and not bot["closed"]:
-        bot["closed"] = True
-        if rng.random() < max(BOT_CLOSE, bot["chatty"]):
-            bot["last"] = 0
-            room.pending = []
-            bot_won = not getattr(view, "won", False)
-            if rng.random() < 0.4:
-                room.later(now + rng.uniform(3, 9), bot["id"], bot["name"], quick=rng.choice(("gg", "gg", "wp")))
-            else:
-                room.later(now + rng.uniform(3, 9), bot["id"], bot["name"], text=rng.choice(TALK["won" if bot_won else "lost"]))
-    room.due(now)
-
-
-def heard(text):
-    """The quick phrase a typed line means (for a ranked bot), or None."""
-    low = (text or "").lower()
-    return next((key for key, pattern in BOT_HEARS if re.search(pattern, low)), None)
-
-
-def _bot_answer(room, quick, now, rng=random):
-    chance, answers = BOT_REPLIES.get(quick, (0, ()))
-    if answers and rng.random() < chance:
-        _bot_say(room, now, quick=rng.choice(answers), rng=rng)
 
 
 # ---------------------------------------------------------------------------------------------- raid bots take orders
@@ -441,8 +305,8 @@ def _raid_orders(room, user_id, text, now, rng=random):
 # ---------------------------------------------------------------------------------------------- the bots read the chat
 # With the assistant's model on (assistant.py: Ollama or Claude), every typed line goes to it: the raid's bots read it
 # and decide whether it asks them for something (a move, healing a teammate, a cheer, playing on their own) and what
-# to answer; a ranked bot answers its opponent in character. One model call at a time per room: lines that come in
-# meanwhile are read together right after. Without the model, the keyword orders and quick answers above stay.
+# to answer. One model call at a time per room: lines that come in
+# meanwhile are read together right after. Without the model, the keyword orders above stay.
 _TASKS = set()
 
 RAID_SYSTEM = """You control the bot teammates in a Pokemon raid in the game Quintetmon. Up to four Pokemon fight one
@@ -470,28 +334,10 @@ RAID_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["or
     "replies": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["bot", "text"],
                                            "properties": {"bot": {"type": "string"}, "text": {"type": "string"}}}}}}
 
-RANKED_SYSTEM = """You are a Pokemon player in an online ranked battle in the game Quintetmon, chatting with your
-opponent in the battle chat. You get your name and personality, the battle so far, the chat and their newest message.
-Write what you'd type back: short (usually under 15 words), casual, like a real player in a game chat; lowercase and
-slang are fine, emojis rarely. Match their language. Stay in character as a player; if asked whether you're a bot,
-answer however feels natural and playful. Be a good sport: banter is fine, insults and anything unrelated to a friendly
-game are not. Don't reveal your moves or plans. If the message needs no answer, or you'd rather ignore it, reply ""."""
-
-RANKED_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["reply"],
-                 "properties": {"reply": {"type": "string"}}}
-
-PERSONAS = ("friendly and chill", "cocky but good-natured", "quiet, few words", "hyped, uses lots of exclamations",
-            "competitive tryhard", "sarcastic jokester", "polite and a bit formal")
-
-
-def persona(bot_index):
-    return random.Random(f"persona:{bot_index}").choice(PERSONAS)
-
-
 def _model_on():
     try:
-        from pokebot.assistant import llm_ready
-        return llm_ready()
+        from pokebot.assistant import chat_model_on
+        return chat_model_on()
     except Exception:
         return False
 
@@ -511,7 +357,7 @@ def _spawn(coro):
 def _think_soon(room, user_id, name):
     """Hands the room's newest line to the model (now, or right after the call already running). False when the model
     can't read it (off, or no bots here to read it)."""
-    if room.bot is None and room.kind != "raid":
+    if room.kind != "raid":
         return False
     if not _model_on() or (room.kind == "raid" and not _raid_bots(user_id)):
         return False
@@ -529,10 +375,7 @@ async def _think(room, user_id, name):
     try:
         while True:
             try:
-                if room.kind == "raid":
-                    await think_raid(room, user_id, name)
-                else:
-                    await think_ranked(room, user_id, name)
+                await think_raid(room, user_id, name)
             except Exception as e:
                 from pokebot.config import LOGGER
                 LOGGER.warning("Chat bots: thinking failed: %s", e)
@@ -658,37 +501,6 @@ async def think_raid(room, user_id, name, rng=random):
             room.later(at, f"raidbot:{bot}", bot, text=text, translate=False)
 
 
-def ranked_context(view):
-    """The battle so far, from the bot's side."""
-    mine = getattr(view, "opp", None) or {}
-    team = getattr(view, "team", None) or []
-    party = getattr(view, "party", None) or []
-    left = lambda mons: sum(1 for p in mons if p and p.get("current_hp", 1) > 0)
-    log = [l for l in (view.log if isinstance(getattr(view, "log", None), list) else []) if isinstance(l, str)][-8:]
-    state = "the battle is over: " + ("you lost" if getattr(view, "won", False) else "you won") \
-        if getattr(view, "over", False) else f"in progress, turn {getattr(view, 'turn', '?')}"
-    return (f"Battle {state}. Your Pokemon left: {left(team)}/{len(team)}; theirs: {left(party)}/{len(party)}.\n"
-            f"Your active Pokemon: {mine.get('name', '?')} ({_pct(mine) if mine else '?'}% HP).\n"
-            f"Last turn:\n" + ("\n".join(log) or "(nothing yet)"))
-
-
-async def think_ranked(room, user_id, name, rng=random):
-    from pokebot.assistant import complete_json
-    view, bot = room.view, room.bot
-    if view is None or bot is None:
-        return
-    newest = next((m for m in reversed(room.msgs) if m[1] == user_id and m[4]), None)
-    index = getattr(view, "bot", 0)
-    prompt = (f"You are {bot['name']}; personality: {persona(index)}. Your opponent is {name}.\n\n{ranked_context(view)}\n\n"
-              f"Chat so far:\n{_chat_lines(room)}\n\nTheir newest message: {newest[4] if newest else ''}")
-    answer = await complete_json(RANKED_SYSTEM, prompt, RANKED_SCHEMA)
-    text = clean((answer or {}).get("reply")) if isinstance(answer, dict) else ""
-    if text:
-        now = time.time()
-        bot["last"] = now
-        room.later(now + _typing(text, rng), bot["id"], bot["name"], text=text, translate=False)
-
-
 # ---------------------------------------------------------------------------------------------- friends (database)
 def _pair(a, b):
     return (a, b) if a < b else (b, a)
@@ -796,11 +608,6 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
     room.due(now)
     mid = room.add(user_id, name, text, quick, now)
     room.read[user_id] = mid
-    if room.bot is not None:
-        if not (text and _think_soon(room, user_id, name)):      # no model: the quick-phrase answers
-            meant = quick or heard(text)
-            if meant:
-                _bot_answer(room, meant, now, rng)
     if room.kind == "raid" and text and not _think_soon(room, user_id, name):
         _raid_orders(room, user_id, text, now, rng)              # no model: the plain orders ("Ace earthquake")
     return _msg(mid, user_id, name, now, text, quick, viewer=user_id)

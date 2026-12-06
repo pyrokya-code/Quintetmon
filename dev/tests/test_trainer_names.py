@@ -1,5 +1,5 @@
-"""Trainer names: chosen when registering (the Discord / Google name by default), 3-20 characters, unique (trainers
-and ranked bots, any capitalization); changed from Profile once every 30 days."""
+"""Trainer names: chosen when registering (the Discord / Google name by default), 3-20 characters, unique (any
+capitalization); changed from Profile once every 30 days."""
 import asyncio, time
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import db, init_db
@@ -7,7 +7,6 @@ init_db()
 import pokebot.app as app
 app.load_features()
 from pokebot import activity_actions as A
-from pokebot.ranked_bots import teams
 
 LOOP = asyncio.new_event_loop()
 def run(c): return LOOP.run_until_complete(c)
@@ -20,7 +19,6 @@ assert A.name_problem("Al") == "Your name must be 3 to 20 characters long."
 assert A.name_problem("x" * 21) == "Your name must be 3 to 20 characters long."
 assert A.name_problem("Ash<script>") == "Use only letters, numbers, spaces and . _ - in your name."
 assert A.name_problem("Ñandú Rojo") is None and A.name_problem("ash.ketchum_99") is None
-assert A.name_problem(teams()[0]["bot"].upper()) == "That name is already taken. Try another one."   # a bot's
 print("rules ok")
 
 # ---- registering with a chosen name (or the account's name), never a taken one ----

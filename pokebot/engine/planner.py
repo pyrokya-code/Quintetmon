@@ -426,11 +426,13 @@ def score_actions(field, player_move=None, allow_switch=False, allow_tera=False,
 
 
 def _choose(field, choices, player_move, samples, turns, streak):
+    from pokebot.ai_brain import action_bonuses
+    learned = action_bonuses(field, choices)          # what the old ranked bots learned in this matchup (ai_brain.py)
     scored = []
-    for action in choices:
+    for action, bonus in zip(choices, learned):
         total = sum(simulate(field, action, player_move, turns) for _ in range(samples))
         cost = SWITCH_COST * (1 + streak) if action["kind"] == "switch" else 0.0
-        scored.append((total / samples - cost, random.random(), action))  # random: ties broken at random
+        scored.append((total / samples - cost + bonus, random.random(), action))  # random: ties broken at random
     scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
     return [(value, action) for value, _r, action in scored]
 
@@ -441,7 +443,9 @@ def best_switch_in(field, samples=4, turns=TURNS):
     candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
     if len(candidates) <= 1:
         return candidates[0] if candidates else None
-    return max(switch_in_scores(field, samples, turns, candidates))[2]
+    from pokebot.ai_brain import replacement_bonus
+    party, foe = field["parties"]["opp"], field["active"]["player"]
+    return max((v + replacement_bonus(party[i], foe), r, i) for v, r, i in switch_in_scores(field, samples, turns, candidates))[2]
 
 
 def switch_in_scores(field, samples=4, turns=TURNS, candidates=None):
@@ -467,6 +471,7 @@ def best_lead(field, samples=2):
     party, theirs = field["parties"]["opp"], field["parties"]["player"]
     if len(party) <= 1:
         return 0
+    from pokebot.ai_brain import lead_bonus as brain_lead_bonus
     scored = []
     for i in range(len(party)):
         total = 0.0
@@ -488,7 +493,8 @@ def best_lead(field, samples=2):
                         break
                     run_turn(sim, {"kind": "move", "move": mine, "tera": False}, player_follow_up(sim, None))
                 total += evaluate(sim)
-        scored.append((total + hazard_lead_bonus(party[i], len(theirs)) * len(theirs) * samples, random.random(), i))
+        bonus = hazard_lead_bonus(party[i], len(theirs)) + brain_lead_bonus(party[i], theirs)
+        scored.append((total + bonus * len(theirs) * samples, random.random(), i))
     return max(scored)[2]
 
 

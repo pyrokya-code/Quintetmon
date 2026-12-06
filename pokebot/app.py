@@ -85,6 +85,8 @@ def main():
     reset_economy_once()
     from pokebot.quintetos import convert_retired_once
     convert_retired_once()                    # Mints / Bottle Caps / Capsules / Patches in bags -> Quintetos, once
+    from pokebot.ai_brain import merge_bots_once
+    merge_bots_once()                         # the old ranked bots' memory -> the AI brain, their tables dropped, once
     from pokebot.point_zero import run_if_due
     from pokebot.titles import grant_beta
     grant_beta()                              # before point zero: every trainer gets the Beta Tester title

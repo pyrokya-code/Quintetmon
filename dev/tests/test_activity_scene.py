@@ -275,8 +275,6 @@ print("ACTIVITY SCENE TESTS PASSED")
 _a, _b = dict(vs, label="Pikachu (rival)"), dict(vs, label="Gengar (rival)")
 assert SC._team([_a, _b], _a, False, set(), "en")[1] == {"hidden": True}
 assert "sprite" in SC._team([_a, _b], _a, False, set(), "en", preview=True)[1]
-from pokebot.views.ranked_bot_battle import RankedBotBattleView
-assert RankedBotBattleView.TEAM_PREVIEW
 print("TEAM PREVIEW OK")
 # a Terastallized Pokemon: only its "Tera <type>" tag, not its original types too
 _t = SC._mon(dict(vs, terastallized=True, tera_type="Water"), True, "en", False)

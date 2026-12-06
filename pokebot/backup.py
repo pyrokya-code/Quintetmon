@@ -1,7 +1,10 @@
 """Daily database backup, sent by direct message to the bot's owner, and an easy restore.
 
   * Every day at BACKUP_HOUR_UTC the bot copies the database (SQLite's backup API: safe while the bot is writing), drops
-    the PokeAPI cache from the copy (it downloads itself again), compresses it and DMs it to the owner.
+    the PokeAPI cache from the copy (it downloads itself again), compresses it, keeps it in `backups/` next to the
+    database (the last KEEP_LOCAL) and DMs it to the owner: as a file while it fits Discord's 10 MB, else as a private
+    download link on the bot's own address (/api/backup/<token>, valid LINK_TTL).
+  * The Activity's dev panel has a "Download backup" button (the same link, right away).
   * Who gets it: the bot's developers (config.DEV_IDS).
   * `!backup` (developers only) sends one right away.
   * Restoring: upload the file as `restore.db.gz` next to the database (the folder with `pokebot`) and restart the bot. The
@@ -16,9 +19,11 @@ import datetime
 import gzip
 import io
 import os
+import secrets
 import shutil
 import sqlite3
 import tempfile
+import time
 
 import discord
 from discord.ext import tasks
@@ -28,6 +33,10 @@ from pokebot.config import BACKUP_HOUR_UTC, DB_NAME, DEV_IDS, LOGGER
 
 DM_FILE_LIMIT = 10 * 1024 * 1024 - 256 * 1024       # Discord's 10 MB upload limit, with some room for the message
 NOT_BACKED_UP = ("api_cache", "open_battles")       # rebuilt by themselves: no need to keep them
+KEEP_LOCAL = 7                                      # backups kept in backups/ next to the database
+LINK_TTL = 24 * 3600                                # a download link works this long
+DEFAULT_PUBLIC_URL = "https://quintetmon.baryonyx-sun.ts.net"
+LINKS = {}                                          # token -> (path, expires at)
 
 
 def _db_dir():
@@ -68,6 +77,56 @@ def human_size(n):
     return f"{n / 1024:.0f} KB" if n < 1024 * 1024 else f"{n / 1024 / 1024:.1f} MB"
 
 
+def backup_dir():
+    return os.path.join(_db_dir(), "backups")
+
+
+def save_local(data, filename):
+    """Writes the backup into backups/ and keeps only the newest KEEP_LOCAL there. Returns its path."""
+    folder = backup_dir()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, filename)
+    with open(path, "wb") as f:
+        f.write(data)
+    olds = sorted(n for n in os.listdir(folder) if n.startswith("quintetmon-") and n.endswith(".db.gz"))
+    for name in olds[:-KEEP_LOCAL]:
+        try:
+            os.remove(os.path.join(folder, name))
+        except OSError:
+            pass
+    return path
+
+
+def share_link(path, base=None, now=None):
+    """A private download link for a backup file (an unguessable token, valid LINK_TTL)."""
+    now = now or time.time()
+    for token in [t for t, (_p, until) in LINKS.items() if until <= now]:
+        LINKS.pop(token, None)
+    token = secrets.token_urlsafe(32)
+    LINKS[token] = (path, now + LINK_TTL)
+    base = (base or os.getenv("PUBLIC_URL", "").strip() or DEFAULT_PUBLIC_URL).rstrip("/")
+    return f"{base}/api/backup/{token}"
+
+
+def linked_file(token, now=None):
+    """The backup file a link points to, or None (unknown, expired or deleted)."""
+    path, until = LINKS.get(str(token), (None, 0))
+    if path is None or until <= (now or time.time()) or not os.path.exists(path):
+        return None
+    return path
+
+
+def stamp_name():
+    return f"quintetmon-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d-%H%M')}.db.gz"
+
+
+async def backup_with_link(base=None):
+    """A fresh backup, saved locally, with its download link: (link, size in bytes, stats)."""
+    data, stats = await asyncio.to_thread(make_backup)
+    path = await asyncio.to_thread(save_local, data, stamp_name())
+    return share_link(path, base), len(data), stats
+
+
 def recipient_ids():
     return sorted(DEV_IDS)
 
@@ -76,16 +135,27 @@ async def send_backup(bot):
     """Makes a backup and DMs it to every recipient. Returns how many received it."""
     from pokebot.i18n import use_user
     data, stats = await asyncio.to_thread(make_backup)
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d-%H%M")
-    filename = f"quintetmon-{stamp}.db.gz"
+    filename = stamp_name()
+    path = None
+    try:
+        path = await asyncio.to_thread(save_local, data, filename)
+    except OSError as e:
+        LOGGER.warning("Could not keep the backup in %s: %s", backup_dir(), e)
     delivered = 0
     for uid in recipient_ids():
         try:
             user = bot.get_user(uid) or await bot.fetch_user(uid)
             use_user(uid)                                     # the DM goes out in the owner's language
             if len(data) > DM_FILE_LIMIT:
-                await user.send(f"The database backup is {human_size(len(data))}, more than Discord lets a bot send "
-                                f"(10 MB). Download `{os.path.basename(DB_NAME)}` from your host's file manager instead.")
+                if path is None:
+                    await user.send(f"The database backup is {human_size(len(data))}, more than Discord lets a bot send "
+                                    f"(10 MB), and it couldn't be saved on the host.")
+                    continue
+                await user.send(f"Database backup: {stats['trainers']} trainers, {stats['pokemon']} Pokemon "
+                                f"({human_size(len(data))}, too big for Discord). Download it here (valid 24 hours): "
+                                f"{share_link(path)}\nA copy is also kept on the host in `backups/`. To restore it, upload "
+                                f"it as `restore.db.gz` next to the `pokebot` folder and restart the bot.")
+                delivered += 1
                 continue
             await user.send(f"Database backup: {stats['trainers']} trainers, {stats['pokemon']} Pokemon "
                             f"({human_size(len(data))}).\nTo restore it, upload it as `restore.db.gz` next to the "

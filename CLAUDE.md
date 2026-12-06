@@ -23,7 +23,6 @@ favor: be careful, be honest about what's verified and what isn't, and take prid
 - The owner is a dev (`DEV_IDS` in `pokebot/config.py`): dev commands live in `pokebot/cmds/dev.py` and the Activity's
   dev panel in `activity_dev.py`.
 - Product rules:
-  - Ranked bots must never reveal they are bots: human-like names, avatars, ratings and timing.
   - Don't use official art. Skin sprites in `activity/skins/` come from the owner.
   - Everything player-facing exists in English and Spanish (see i18n below).
 
@@ -33,7 +32,7 @@ favor: be careful, be honest about what's verified and what isn't, and take prid
 cd dev/tests && python3 test_activity_scene.py                         # one file
 cd dev/tests && for f in test_*.py; do timeout 300 python3 $f >/dev/null 2>&1 || echo "FAIL $f"; done   # all
 ```
-Plain scripts with asserts, no pytest. `fakes.py` stubs Discord, uses a temporary database and sets `BOT_WORKER=0`.
+Plain scripts with asserts, no pytest. `fakes.py` stubs Discord, uses a temporary database.
 It also stubs network data, so `build_pokemon` returns None for species not in the test cache. To test with real
 Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `aiohttp.ClientSession` with
 `trust_env=True` (behind the proxy). Chromium + Playwright are preinstalled for checking the Activity client: serve
@@ -44,17 +43,14 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
 
 - `pokebot/engine/`: battle engine. `core.py` (labels, faints, forms, Illusion), `turn.py`, `damage.py`, `ai.py`,
   `planner.py` (simulation AI: `best_action`, `score_actions`, `switch_in_scores`, `clone`).
-- `pokebot/views/`: battle views. `wild_battle.BattleView` is the base; then `boss_battle`, `gym_battle`,
-  `ranked_bot_battle` (vs a bot; also `BotLeadPreview`) and `ranked_battle` (PvP). `battle_store.resumable` lets
+- `pokebot/views/`: battle views. `wild_battle.BattleView` is the base; then `boss_battle`, `gym_battle` and
+  `ranked_battle` (PvP). `battle_store.resumable` lets
   battles survive restarts through `PERSIST` fields.
-- Ranked bots:
-  - `ranked_bots.py`: teams from `data/ranked_bot_teams.json`, the league, Elo, memory/learning (`learn`, `MIN_RATE`)
-    and scouting (`observe` / `report`, `bot_scout` table).
-  - `bot_brain.py`: decisions, `mirror`, `replacement`, `choose_lead`, `lessons_from`. It combines Smogon knowledge
-    (`data/bot_knowledge.json`, built by `dev/tools/build_bot_knowledge.py`) with learned keys `m:` / `s:` / `r:` / `L:`.
-  - `bot_worker.py`: bot-vs-bot battles in a low-priority subprocess.
-  - `dev/tools/pretrain_bots.py`: offline training. Its output `bot_seed.json` is not shipped: the gains weren't
-    significant.
+- AI brain (`ai_brain.py`): the ranked bots (removed) left their learned memory merged into the `ai_brain` table
+  (`merge_bots_once` at startup: n-weighted average per key, then the bot tables, bot ladder rows and VACUUM go).
+  Keys `m:` / `s:` / `r:` / `L:`, plus Smogon knowledge (`data/bot_knowledge.json`, `dev/tools/build_bot_knowledge.py`).
+  The planner adds it read-only: `_choose` (`action_bonuses`), `best_switch_in` (`replacement_bonus`), `best_lead`
+  (`lead_bonus`). Nothing learns any more. Ranked is players only.
 - Activity:
   - `activity_api.py`: routes and auth. `activity_play.py`: screens and messages; `record_log` runs on each message
     edit. `activity_versus.py`, `activity_actions.py`.
@@ -71,7 +67,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
-  - Explore (`wild.find_route` / `route_pool`): type trails, regions (`region-<name>`, dex ranges) and egg-group routes
+  - Explore (`wild.find_route` / `route_pool`): everything (`wild-area`, the "All" mode), type trails, regions (`region-<name>`, dex ranges) and egg-group routes
     (`egg-<key>`, 6 balanced routes named by their real egg groups, no legends / paradox / UBs, `egg_route_label`); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
     the current level's step, ~1 level per win from 1 to 100 on every growth curve.
   - Battle pass: 200 XP a level (~3/4 of the season's missions). Raids, the world boss and gyms count when fought to
@@ -93,17 +89,18 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Tuned for 2-3 perfect Pokemon a month.
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
+  - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
+    carries a private link instead (`/api/backup/<token>`, 24 h). The dev panel's "Download backup" does the same now.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the
     app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
   - `chat.py`: chat rooms (`f:<id>` friends, kept in SQLite; `battle` and `raid`, in memory). Free text everywhere.
-    Ranked bots talk too (`TALK`: KOs, crits, last Pokemon, gg; per-bot chattiness; English lines translated per
-    reader). With the assistant's model on (`assistant.complete_json`, Ollama or Claude), every typed line goes to it:
-    raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders` -> `RaidCombat.bot_order`)
-    and ranked bots answer in character (`think_ranked`, `PERSONAS`). Model off: keyword orders (`raid_order`) and
-    quick answers (`BOT_HEARS`).
+    With Claude as the assistant's model (`assistant.chat_model_on`; not with Ollama, too weak for a real chat), every
+    typed raid line goes to it: raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders`
+    -> `RaidCombat.bot_order`). Otherwise: keyword orders (`raid_order`). With Ollama the assistant also only explains
+    the game and suggests nothing (`assistant.NO_ADVICE`).
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
 - Apps: `android-app/` (Capacitor), `desktop-app/` (Tauri: WebView2 window + NSIS installer; build it here with

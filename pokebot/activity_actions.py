@@ -227,9 +227,6 @@ def name_problem(name, user_id=None):
     with db() as conn:
         taken = conn.execute("SELECT 1 FROM trainers WHERE LOWER(name) = LOWER(?) AND user_id != ?",
                              (name, user_id or 0)).fetchone()
-    if not taken:
-        from pokebot.ranked_bots import teams
-        taken = any(t.get("bot", "").lower() == name.lower() for t in teams())
     return "That name is already taken. Try another one." if taken else None
 
 

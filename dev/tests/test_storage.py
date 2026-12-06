@@ -153,6 +153,7 @@ async def main():
     for gone in ("ruins", "ruinas", "meadow", "lake", "volcano", "lago"):   # no named routes, no two-type routes
         assert find_route(gone) is None, gone
     assert find_route("nonsense") is None and find_route(None)["key"] == "wild-area"
+    assert all(find_route(w)["key"] == "wild-area" and find_route(w)["types"] is None for w in ("all", "Todos", "wild-area"))
     from pokebot.config import ROUTES
     assert list(ROUTES) == ["wild-area"]
     from pokebot.locales.aliases_es import TYPE_NAMES_ES
