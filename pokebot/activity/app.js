@@ -157,7 +157,7 @@ const TEXT = {
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", working: "…",
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
-    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Limpiar",
+    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.", devConsoleClear: "Limpiar",
     qtEdit: "Entrenar (Quintetos)", qtTitle: "Quintetos", qtDesc: "Cambia sus IVs, naturaleza, habilidad y género. Bajar un IV es gratis.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.",
@@ -3284,6 +3284,9 @@ async function showDev() {
     <div class="card" style="margin-top:10px"><div class="m">${t("dev")}</div>
       <div class="muted" style="font-size:13px">${t("devDesc")}</div>
       <div class="field" style="margin-top:10px"><label>${t("devPlayer")}</label><input id="dev-player" placeholder="${t("devPlayerHint")}"></div></div>
+    <div class="card" style="margin-top:10px"><div class="m">${t("devBackup")}</div>
+      <div class="muted" style="font-size:13px">${t("devBackupDesc")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="dev-backup">${t("devBackupGo")}</button></div></div>
     <div class="card" style="margin-top:10px"><div class="m">devbattle</div>
       <div class="row"><input id="dev-bmon" placeholder="pokemon"><input id="dev-blvl" placeholder="level" style="width:80px">
       <button class="btn primary" id="dev-battle">${t("devRun")}</button></div></div>
@@ -3297,6 +3300,16 @@ async function showDev() {
         <button class="btn ${c.confirm ? "ds-danger" : ""}" data-run="${esc(c.key)}" data-confirm="${c.confirm ? 1 : ""}" data-player="${c.player ? 1 : ""}">${t("devRun")}</button></div></div>`).join("")}</div>
     <h2>${t("devOutput")}</h2><pre class="log" id="dev-out"></pre>`;
   const out = (lines) => { $("#dev-out").innerHTML = lines.map(fmt).join("\n\n"); };
+  $("#dev-backup").onclick = async () => {
+    const btn = $("#dev-backup"); btn.disabled = true;
+    try {
+      const r = await api("/api/dev/backup", { method: "POST" });
+      if (!r.url) throw new Error(r.error || "error");
+      $("#dev-out").innerHTML = `${esc(t("devBackupReady"))} (${esc(r.size)}, ${r.trainers} · ${r.pokemon})\n<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>`;
+      openLink(r.url);
+    } catch (e) { $("#dev-out").textContent = t("devBackupFail"); }
+    btn.disabled = false;
+  };
   // the console: a command line like Discord's, its output kept for this session; ↑ / ↓ go through what you typed
   const confirmFirst = new Set(commands.filter((c) => c.confirm).map((c) => c.key));
   state.devLog = state.devLog || []; state.devHist = state.devHist || [];

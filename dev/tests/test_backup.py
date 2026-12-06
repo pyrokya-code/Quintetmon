@@ -1,5 +1,5 @@
 """Daily backup by DM and restore.db.gz."""
-import asyncio, gzip, os, sqlite3, tempfile
+import asyncio, gzip, json, os, sqlite3, tempfile, time
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import db, init_db
 init_db()
@@ -61,9 +61,50 @@ a, b = User(10), User(11)
 assert run(B.send_backup(Bot({10: a, 11: b}))) == 1 and b.sent == []      # only developers get it
 old_limit, B.DM_FILE_LIMIT = B.DM_FILE_LIMIT, 10
 big = User(10)
-assert run(B.send_backup(Bot({10: big}, 10))) == 0 and "10 MB" in big.sent[0][0] and big.sent[0][1] is None
+assert run(B.send_backup(Bot({10: big}, 10))) == 1 and big.sent[0][1] is None    # too big for Discord: a private link
+link = big.sent[0][0].split("valid 24 hours): ")[1].split("\n")[0]
+assert link.startswith(B.DEFAULT_PUBLIC_URL + "/api/backup/") and len(link.rsplit("/", 1)[1]) >= 40, link
+assert tr(big.sent[0][0], "es").startswith("Copia de seguridad") and link in tr(big.sent[0][0], "es")
 B.DM_FILE_LIMIT = old_limit
 print("dm ok")
+
+# ---- kept on the host (the newest KEEP_LOCAL), each with an expiring, unguessable link ----
+token = link.rsplit("/", 1)[1]
+path = B.linked_file(token)
+assert path and gzip.decompress(open(path, "rb").read())[:15] == b"SQLite format 3"
+assert B.linked_file("nope") is None and B.linked_file(token, now=time.time() + B.LINK_TTL + 1) is None
+for i in range(B.KEEP_LOCAL + 3):
+    B.save_local(b"x", f"quintetmon-2000-01-{i + 1:02d}-0000.db.gz")
+kept = sorted(os.listdir(B.backup_dir()))
+assert len(kept) == B.KEEP_LOCAL and "quintetmon-2000-01-01-0000.db.gz" not in kept, kept
+# the dev panel: developers only, and the link downloads the file
+from pokebot import activity_api as AA
+
+
+class Req:
+    def __init__(self, uid, token=None):
+        self.headers = {"Authorization": f"Bearer {AA.new_session(uid, 'Dev')}"}
+        self.match_info, self.host, self.scheme = {"token": token}, "example.test", "https"
+        self.remote = "127.0.0.1"
+    async def json(self): return {}
+    async def text(self): return "{}"
+    async def read(self): return b"{}"
+
+
+import pokebot.activity_dev as AD
+AD.is_dev = lambda uid: uid == 10
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name) VALUES (10, 'Dev'), (11, 'Not')")
+r = run(AA.dev_backup(Req(11)))
+assert r.status == 403
+r = run(AA.dev_backup(Req(10)))
+got = json.loads(r.text)
+assert got["url"].startswith("https://example.test/api/backup/") and got["trainers"] >= 1, got
+r = run(AA.backup_download(Req(10, got["url"].rsplit("/", 1)[1])))
+assert r.status == 200 and "attachment" in r.headers["Content-Disposition"], r
+assert run(AA.backup_download(Req(10, "nope"))).status == 404
+import shutil; shutil.rmtree(B.backup_dir())
+print("links ok")
 
 # ---- restore.db.gz becomes the database; the old one is kept; the file is never applied twice ----
 with db() as c:

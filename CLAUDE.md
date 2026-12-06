@@ -67,7 +67,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
-  - Explore (`wild.find_route` / `route_pool`): type trails, regions (`region-<name>`, dex ranges) and egg-group routes
+  - Explore (`wild.find_route` / `route_pool`): everything (`wild-area`, the "All" mode), type trails, regions (`region-<name>`, dex ranges) and egg-group routes
     (`egg-<key>`, 6 balanced routes named by their real egg groups, no legends / paradox / UBs, `egg_route_label`); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
     the current level's step, ~1 level per win from 1 to 100 on every growth curve.
   - Battle pass: 200 XP a level (~3/4 of the season's missions). Raids, the world boss and gyms count when fought to
@@ -89,6 +89,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Tuned for 2-3 perfect Pokemon a month.
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
+  - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
+    carries a private link instead (`/api/backup/<token>`, 24 h). The dev panel's "Download backup" does the same now.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the
     app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,

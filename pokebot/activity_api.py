@@ -1948,6 +1948,30 @@ async def dev_console(request, user_id):
     return web.json_response({"messages": messages}, status=status)
 
 
+@need_user
+async def dev_backup(request, user_id):
+    """POST /api/dev/backup: a database backup right now (developers only), kept in backups/ with a private download
+    link (backup.backup_with_link), so it never depends on Discord's 10 MB limit."""
+    from pokebot import activity_dev as dev
+    from pokebot.backup import backup_with_link, human_size
+    from pokebot.web_auth import public_url
+    if not dev.is_dev(user_id):
+        return web.json_response({"error": "forbidden"}, status=403)
+    url, size, stats = await backup_with_link(public_url(request))
+    return web.json_response({"url": url, "size": human_size(size), **stats})
+
+
+async def backup_download(request):
+    """GET /api/backup/<token>: a backup file by its private link (backup.share_link; expires, unguessable)."""
+    import os
+    from pokebot.backup import linked_file
+    path = linked_file(request.match_info["token"])
+    if path is None:
+        return web.Response(status=404, text="This link expired. Make a new backup from the dev panel.")
+    return web.FileResponse(path, headers={"Content-Disposition": f'attachment; filename="{os.path.basename(path)}"',
+                                           "Cache-Control": "no-store"})
+
+
 async def _start_warm(app):
     import asyncio
     app["warm_custom"] = asyncio.get_event_loop().create_task(warm_custom_sprites())   # in the background: no wait at boot
@@ -2027,3 +2051,5 @@ def add_routes(app):
     app.router.add_get("/api/dev", dev_panel)
     app.router.add_post("/api/dev", dev_run)
     app.router.add_post("/api/dev/console", dev_console)
+    app.router.add_post("/api/dev/backup", dev_backup)
+    app.router.add_get("/api/backup/{token}", backup_download)
