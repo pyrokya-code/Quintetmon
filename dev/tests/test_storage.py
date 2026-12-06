@@ -175,9 +175,9 @@ async def main():
         "plant", "humanshape", "water3", "mineral", "indeterminate", "water2", "ditto", "dragon", "no-eggs"))   # all 15, once
     assert find_route("egg-bug-grass")["name"] == "Bug · Grass Egg Groups" and find_route("egg-field")["name"] == "Field Egg Group"
     assert tr(find_route("egg-bug-grass")["name"], "es") == "Grupos Huevo Bicho · Planta"
-    assert tr("Undiscovered Egg Group", "es") == "Grupo Huevo Desconocido"
-    assert W.egg_route_label(find_route("egg-human-amorphous")["egg_groups"]) == "Human-Like · Amorphous · Ditto"
-    eggs_fake = {"bug": [10, 11], "plant": [1, 2, 11]}
+    assert W.egg_route_label(find_route("egg-human-amorphous")["egg_groups"]) == "Human-Like · Amorphous · Ditto · Undiscovered"
+    assert find_route("egg-undiscovered") is None
+    eggs_fake = {"bug": [10, 11, 793], "plant": [1, 2, 11, 1009, 150]}      # (Nihilego, Walking Wake, Mewtwo: never)
     async def fake_pool(g): return eggs_fake.get(g, [])
     real, W.egg_group_pool = W.egg_group_pool, fake_pool
     assert await W.route_pool(find_route("egg-bug-grass")) == [1, 2, 10, 11]

@@ -12,12 +12,14 @@ EGG_GROUP_NAMES = {
     "mineral": ("Mineral", "Mineral"), "indeterminate": ("Amorphous", "Amorfo"), "ditto": ("Ditto", "Ditto"),
     "dragon": ("Dragon", "Dragón"), "no-eggs": ("Undiscovered", "Desconocido"),
 }
-# The 15 egg groups in 7 routes of a similar size (species, Gen 9), each named by its real egg groups: Field 278 (the
-# biggest egg group, on its own), Water 1-3 167, Bug + Grass 178, Monster + Dragon + Mineral 209, Flying + Fairy 137,
-# Human-Like + Amorphous + Ditto 130, Undiscovered 151 (babies and legends).
+# The 15 egg groups in 6 routes of a similar size (species, Gen 9, without legendaries, mythicals, paradox Pokemon and
+# Ultra Beasts: wild.route_pool leaves them out), each named by its real egg groups: Field 278 (the biggest egg group,
+# on its own), Water 1-3 165, Bug + Grass 178, Monster + Dragon + Mineral 209, Flying + Fairy 135, Human-Like +
+# Amorphous + Ditto + Undiscovered 158 (Undiscovered without the legends is 28: babies, Unown, Nidorina / Nidoqueen,
+# the Galar fossils, Gimmighoul - too few alone, and many of the babies are Human-Like families).
 EGG_ROUTES = (("field", ("ground",)), ("water", ("water1", "water2", "water3")), ("bug-grass", ("bug", "plant")),
               ("monster-dragon", ("monster", "dragon", "mineral")), ("flying-fairy", ("flying", "fairy")),
-              ("human-amorphous", ("humanshape", "indeterminate", "ditto")), ("undiscovered", ("no-eggs",)))
+              ("human-amorphous", ("humanshape", "indeterminate", "ditto", "no-eggs")))
 
 
 def egg_route_label(groups, lang="en"):

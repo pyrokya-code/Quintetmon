@@ -148,7 +148,7 @@ async def route_pool(route):
         for g, ids in zip(route["egg_groups"], lists):
             if not ids:
                 raise RuntimeError(f"Could not load the {g} egg group for route {route.get('key')}")
-        return sorted(set().union(*lists))
+        return sorted(set().union(*lists) - ALL_LEGENDARY_MYTHICAL_SET)       # (the set has paradox Pokemon and Ultra Beasts too)
     types = route.get("types")
     if not types:
         return list(range(1, MAX_POKEDEX_ID + 1))
