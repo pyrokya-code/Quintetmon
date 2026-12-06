@@ -1462,7 +1462,22 @@ async def push_register(request, user_id):
     """POST /api/push/register {"token"}: the Android app's device token for push notifications (push.py)."""
     from pokebot import push
     body = await _body(request)
-    return web.json_response({"ok": push.register(user_id, body.get("token"), body.get("platform") or "android")})
+    platform = body.get("platform") if body.get("platform") in ("android", "desktop") else "android"
+    return web.json_response({"ok": push.register(user_id, body.get("token"), platform)})
+
+
+async def push_inbox(request):
+    """GET /api/push/inbox?token=<the Windows app's id>[&after=<id>]: the alerts its Windows notifications show. Not
+    need_user: an app sitting in the tray checks every minute, which must not count as the player being online."""
+    from pokebot import push
+    user_id = session_user(request)
+    if user_id is None:
+        return web.json_response({"error": "login"}, status=401)
+    try:
+        after = int(request.query["after"]) if request.query.get("after") not in (None, "") else None
+    except ValueError:
+        return web.json_response({"messages": ["Bad request."]}, status=400)
+    return web.json_response(push.inbox(user_id, request.query.get("token"), after))
 
 
 # ---------------------------------------------------------------------------------------------- friends
@@ -2063,6 +2078,7 @@ def add_routes(app):
     app.router.add_post("/api/title", set_title)
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
+    app.router.add_get("/api/push/inbox", push_inbox)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)
     app.router.add_get("/api/trainer/{name}.png", trainer_png)

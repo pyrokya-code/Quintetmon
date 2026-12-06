@@ -98,7 +98,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
     carries a private link instead (`/api/backup/<token>`, 24 h). The dev panel's "Download backup" does the same now.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the
-    app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`.
+    app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`. Push
+    (`push.py`): Android through Firebase; the Windows app (2.1+) through `push_inbox`, polled every minute by the page
+    (`setupDesktopAlerts`, `/api/push/inbox`, not `need_user` so it doesn't count as online) and shown by the app
+    (`QuintetmonDesktop.notify` -> `notify.quintetmon.invalid` -> a Windows notification). The window's X hides it to the
+    tray. Building it needs `libayatana-appindicator3-dev` on the Linux host (the CLI checks it for the tray).
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
