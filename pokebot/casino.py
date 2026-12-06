@@ -477,7 +477,6 @@ def poker_state(user_id):
 
 def poker(user_id, action, ante=None, rng=RNG):
     """deal (with `ante`), call or fold. The hand is kept in the database (it survives a restart)."""
-    tracked = None
     with db() as conn:
         _poker_table(conn)
         hand = _poker_hand(conn, user_id)

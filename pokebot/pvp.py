@@ -22,6 +22,7 @@ from pokebot.database import db
 from pokebot.engine.ai import describe_field, new_field, trim_log
 from pokebot.engine.core import (
     announce_faints,
+    FLEE_EVENTS,
     FORCE_EVENT,
     PASS_KEYS,
     PIVOT_EVENT,
