@@ -4,15 +4,30 @@ read the names without importing the wild code."""
 REGION_ROUTES = (("kanto", "Kanto", 1, 151), ("johto", "Johto", 152, 251), ("hoenn", "Hoenn", 252, 386),
                  ("sinnoh", "Sinnoh", 387, 493), ("unova", "Unova", 494, 649), ("kalos", "Kalos", 650, 721),
                  ("alola", "Alola", 722, 809), ("galar", "Galar", 810, 905), ("paldea", "Paldea", 906, 1025))
-# The 15 egg groups in 7 routes of a similar size that still make sense together (species, Gen 9): Field 278 (the
-# biggest egg group on its own), Water 1-3 167, Bug & Grass 178, Monster, Dragon & Mineral 209, Flying & Fairy 137,
-# Human-Like & Amorphous (and Ditto) 130, Undiscovered (babies and legends) 151.
-EGG_ROUTES = (("field", "Field", ("ground",)), ("water", "Water", ("water1", "water2", "water3")),
-              ("bug-grass", "Bug & Grass", ("bug", "plant")),
-              ("monster-dragon", "Monster, Dragon & Mineral", ("monster", "dragon", "mineral")),
-              ("flying-fairy", "Flying & Fairy", ("flying", "fairy")),
-              ("human-amorphous", "Human-Like & Amorphous", ("humanshape", "indeterminate", "ditto")),
-              ("undiscovered", "Undiscovered", ("no-eggs",)))
-EGG_ROUTE_NAMES_ES = {"field": "Campo", "water": "Agua", "bug-grass": "Bicho y Planta",
-                      "monster-dragon": "Monstruo, Dragón y Mineral", "flying-fairy": "Volador y Hada",
-                      "human-amorphous": "Humanoide y Amorfo", "undiscovered": "Desconocido"}
+# The egg groups' own names (the same as the Box filter's, app.js).
+EGG_GROUP_NAMES = {
+    "monster": ("Monster", "Monstruo"), "water1": ("Water 1", "Agua 1"), "water2": ("Water 2", "Agua 2"),
+    "water3": ("Water 3", "Agua 3"), "bug": ("Bug", "Bicho"), "flying": ("Flying", "Volador"), "ground": ("Field", "Campo"),
+    "fairy": ("Fairy", "Hada"), "plant": ("Grass", "Planta"), "humanshape": ("Human-Like", "Humanoide"),
+    "mineral": ("Mineral", "Mineral"), "indeterminate": ("Amorphous", "Amorfo"), "ditto": ("Ditto", "Ditto"),
+    "dragon": ("Dragon", "Dragón"), "no-eggs": ("Undiscovered", "Desconocido"),
+}
+# The 15 egg groups in 7 routes of a similar size (species, Gen 9), each named by its real egg groups: Field 278 (the
+# biggest egg group, on its own), Water 1-3 167, Bug + Grass 178, Monster + Dragon + Mineral 209, Flying + Fairy 137,
+# Human-Like + Amorphous + Ditto 130, Undiscovered 151 (babies and legends).
+EGG_ROUTES = (("field", ("ground",)), ("water", ("water1", "water2", "water3")), ("bug-grass", ("bug", "plant")),
+              ("monster-dragon", ("monster", "dragon", "mineral")), ("flying-fairy", ("flying", "fairy")),
+              ("human-amorphous", ("humanshape", "indeterminate", "ditto")), ("undiscovered", ("no-eggs",)))
+
+
+def egg_route_label(groups, lang="en"):
+    """"Water 1 · Water 2 · Water 3": the route's egg groups by their own names."""
+    return " · ".join(EGG_GROUP_NAMES[g][1 if lang == "es" else 0] for g in groups)
+
+
+def egg_route_name(groups, lang="en"):
+    """The route's name in battles: "Field Egg Group", "Bug · Grass Egg Groups" (Spanish: "Grupo(s) Huevo ...")."""
+    label = egg_route_label(groups, lang)
+    if lang == "es":
+        return f"{'Grupos' if len(groups) > 1 else 'Grupo'} Huevo {label}"
+    return f"{label} Egg Group{'s' if len(groups) > 1 else ''}"

@@ -171,9 +171,12 @@ async def main():
     assert covered == list(range(1, 1026))
     assert await W.route_pool(find_route("paldea")) == list(range(906, 1026))
     assert find_route("water")["types"] == ["Water"] and find_route("egg-water")["egg_groups"] == ("water1", "water2", "water3")
-    assert sorted(g for _k, _n, gs in W.EGG_ROUTES for g in gs) == sorted(("monster", "water1", "bug", "flying", "ground", "fairy",
+    assert sorted(g for _k, gs in W.EGG_ROUTES for g in gs) == sorted(("monster", "water1", "bug", "flying", "ground", "fairy",
         "plant", "humanshape", "water3", "mineral", "indeterminate", "water2", "ditto", "dragon", "no-eggs"))   # all 15, once
-    assert tr(find_route("egg-bug-grass")["name"], "es") == "Grupo Huevo Bicho y Planta"
+    assert find_route("egg-bug-grass")["name"] == "Bug · Grass Egg Groups" and find_route("egg-field")["name"] == "Field Egg Group"
+    assert tr(find_route("egg-bug-grass")["name"], "es") == "Grupos Huevo Bicho · Planta"
+    assert tr("Undiscovered Egg Group", "es") == "Grupo Huevo Desconocido"
+    assert W.egg_route_label(find_route("egg-human-amorphous")["egg_groups"]) == "Human-Like · Amorphous · Ditto"
     eggs_fake = {"bug": [10, 11], "plant": [1, 2, 11]}
     async def fake_pool(g): return eggs_fake.get(g, [])
     real, W.egg_group_pool = W.egg_group_pool, fake_pool
