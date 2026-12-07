@@ -4,6 +4,9 @@ Every wild Pokemon met on the same route adds 1 to the trainer's chain; explorin
 finding a shiny (caught or not) ends the hunt. Every STEP encounters add one extra shiny roll (SHINY_ODDS each), up to
 MAX_EXTRA: from 1 in 4096 to about 1 in 410 at 180 encounters. It stacks with the missions' extra rolls. Only regular
 wild Pokemon count (not legendaries or other special opponents). Kept in shiny_chains; point zero wipes it.
+
+Beta testers (the Beta Tester title, kept through point zero) carry a Shiny Charm for good: one more roll on every wild
+Pokemon, chain or not (1 in 2048 with no chain).
 """
 
 from __future__ import annotations
@@ -23,47 +26,57 @@ def _table(conn):
                  "n INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)")
 
 
+def charm(user_id):
+    """The beta testers' Shiny Charm: the Beta Tester title."""
+    with db() as conn:
+        return bool(conn.execute("SELECT 1 FROM cosmetics WHERE user_id = ? AND key = 'title:beta'", (user_id,)).fetchone())
+
+
 def extra_rolls(n):
     return min(MAX_EXTRA, max(0, n) // STEP)
 
 
-def odds(n):
-    """The chance as "1 in X" for a chain of n (X rounded)."""
-    return round(SHINY_ODDS / (1 + extra_rolls(n)))
+def odds(n, charmed=False):
+    """The chance as "1 in X" for a chain of n (X rounded), with the Shiny Charm's roll."""
+    return round(SHINY_ODDS / (1 + extra_rolls(n) + (1 if charmed else 0)))
 
 
 def chain(user_id):
-    """{"route", "n", "odds", "next"}: the trainer's chain ("next": encounters until the odds improve again, 0 at the
-    top), or None."""
+    """{"route", "n", "odds", "next", "charm"}: the trainer's chain ("next": encounters until the odds improve again, 0 at
+    the top). With no chain: None, or {"n": 0, "odds", "charm": True} for a Shiny Charm."""
     with db() as conn:
         _table(conn)
         row = conn.execute("SELECT route, n FROM shiny_chains WHERE user_id = ?", (user_id,)).fetchone()
+    charmed = charm(user_id)
     if not row or row["n"] <= 0:
-        return None
+        return {"route": None, "n": 0, "odds": odds(0, True), "next": STEP, "charm": True} if charmed else None
     n = row["n"]
     nxt = 0 if extra_rolls(n) >= MAX_EXTRA else STEP - n % STEP
-    return {"route": row["route"], "n": n, "odds": odds(n), "next": nxt}
+    return {"route": row["route"], "n": n, "odds": odds(n, charmed), "next": nxt, "charm": charmed}
 
 
 async def encounter(user_id, route_key, poke, rng=random, now=None):
-    """Counts a wild Pokemon met on `route_key` and gives it the chain's extra shiny rolls. A shiny ends the chain.
-    Returns the chain length it was met at."""
-    if not poke or not route_key:
+    """Counts a wild Pokemon met on `route_key` and gives it the chain's extra shiny rolls (and the Shiny Charm's). A
+    shiny ends the chain. Returns the chain length it was met at (0 with no route: only the charm rolls)."""
+    if not poke:
         return 0
-    with db() as conn:
-        _table(conn)
-        row = conn.execute("SELECT route, n FROM shiny_chains WHERE user_id = ?", (user_id,)).fetchone()
-        n = (row["n"] if row and row["route"] == route_key else 0) + 1
-        conn.execute("INSERT INTO shiny_chains (user_id, route, n, updated) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO "
-                     "UPDATE SET route = excluded.route, n = excluded.n, updated = excluded.updated",
-                     (user_id, route_key, n, int(now or time.time())))
-    if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(extra_rolls(n))):
+    n = 0
+    if route_key:
+        with db() as conn:
+            _table(conn)
+            row = conn.execute("SELECT route, n FROM shiny_chains WHERE user_id = ?", (user_id,)).fetchone()
+            n = (row["n"] if row and row["route"] == route_key else 0) + 1
+            conn.execute("INSERT INTO shiny_chains (user_id, route, n, updated) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) "
+                         "DO UPDATE SET route = excluded.route, n = excluded.n, updated = excluded.updated",
+                         (user_id, route_key, n, int(now or time.time())))
+    rolls = extra_rolls(n) + (1 if charm(user_id) else 0)
+    if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(rolls)):
         from pokebot.api import get_pokemon_base
         base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
         poke["shiny"] = True
         poke["front_sprite"] = base.get("front_shiny") or poke.get("front_sprite")
         poke["back_sprite"] = base.get("back_shiny") or poke.get("back_sprite")
-    if poke.get("shiny"):                                   # the hunt is over: a new one starts
+    if poke.get("shiny") and route_key:                    # the hunt is over: a new one starts
         with db() as conn:
             conn.execute("UPDATE shiny_chains SET n = 0 WHERE user_id = ?", (user_id,))
     return n

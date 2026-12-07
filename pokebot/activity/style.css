@@ -1597,4 +1597,5 @@ ol.hall-lb li { display: flex; justify-content: space-between; gap: 10px; }
 ol.hall-lb li.me { color: var(--accent); }
 .shiny-chain { margin-top: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .shiny-chain.on { color: #ffd65c; }
+.shiny-chain .charm { margin-top: 3px; color: #7fd88f; }
 .shiny-chain b { color: var(--text); }
