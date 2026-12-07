@@ -797,6 +797,14 @@ def leads_enter(view):
         apply_on_entry_item(mon, view.field, view.log)
 
 
+def overworld_reveal(party, opp):
+    """Wild encounters only (not raids, bosses, gyms or PvP): a Pokemon with Trace anywhere in the party shows the wild
+    one's ability from the start. (Synchronize, also from any slot, works in wild.generate_wild: the nature.)"""
+    from pokebot.wild import party_ability
+    if party_ability(party, "trace"):
+        opp["ability_revealed"] = True
+
+
 async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None):
     """Shared by !battle, !explore and !legendary: loads the party, rolls a wild Pokemon for the route (or awaits
     `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
@@ -850,6 +858,7 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                     opp["shiny_chain"] = {"n": n, "odds": odds(n, charm(uid))}
             if not opp:
                 raise RuntimeError("could not generate opponent")
+            overworld_reveal(party_pokes, opp)
             from pokebot.dex_registry import mark_seen
             from pokebot.dex_registry import dex_number
             mark_seen(ctx.author.id, await dex_number(opp))         # the Pokedex: seen (a form by its species)

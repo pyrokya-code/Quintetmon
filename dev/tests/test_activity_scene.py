@@ -292,3 +292,13 @@ assert "Tera Fighting" not in a["start_tags"]["me"] and "tera" not in _s, a["sta
 print("TERA STEP OK")
 # the shiny chain a wild Pokemon was met at shows on the battle screen
 assert '"chain": None if pvp else foe.get("shiny_chain")' in open("../../pokebot/activity_scene.py").read()
+# overworld abilities in wild battles: Trace anywhere in the party shows the wild ability
+from pokebot.views.wild_battle import overworld_reveal
+_wild = dict(vs, ability="Levitate")
+assert SC._mon(_wild, False, "en", False)["ability"] is None
+overworld_reveal([{"ability": "Water Absorb"}], _wild)
+assert not _wild.get("ability_revealed")
+overworld_reveal([{"ability": "Water Absorb"}, {"ability": "Synchronize"}, {"ability": "Trace"}], _wild)
+assert SC._mon(_wild, False, "en", False)["ability"] == "Levitate"
+assert "overworld_reveal(party_pokes, opp)" in open("../../pokebot/views/wild_battle.py").read()
+print("OVERWORLD REVEAL OK")
