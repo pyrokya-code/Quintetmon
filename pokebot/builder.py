@@ -199,7 +199,9 @@ async def load_moves(entries):
 
 
 def learnable_names(poke):
-    lv = [n for l, n in sorted(((l, n) for n, l in poke["levelup"].items() if 0 < l <= poke["level"]), reverse=True)]
+    # level 0 is PokeAPI's "learned on evolution" (Spirit Shackle, Bullet Punch): learnable at any level, like the games'
+    # move reminder
+    lv = [n for l, n in sorted(((l, n) for n, l in poke["levelup"].items() if 0 <= l <= poke["level"]), reverse=True)]
     return lv + [n for n in poke["other_moves"] if n not in lv]
 
 
@@ -209,8 +211,8 @@ def build_move_entries(poke, fetched):
     for m in fetched:
         if not m or m["slug"] in active:
             continue
-        lvl = poke["levelup"].get(m["slug"], 0)
-        if 0 < lvl <= poke["level"]:
+        lvl = poke["levelup"].get(m["slug"])
+        if lvl is not None and 0 <= lvl <= poke["level"]:
             levelup.append((lvl, m))
         else:
             other.append(m)
@@ -467,6 +469,12 @@ async def attach_forms(poke):
     if info and "mega" not in forms:
         poke["mega_info"] = None
     return poke
+
+
+def evolution_moves(poke):
+    """The moves its species learns on evolving (PokeAPI: level-up at level 0) that it doesn't know yet."""
+    known = {m["slug"] if isinstance(m, dict) else m for m in poke.get("moves") or []}
+    return [n for n, l in (poke.get("levelup") or {}).items() if l == 0 and n not in known]
 
 
 async def moves_learned_between(poke, old_level, new_level):
