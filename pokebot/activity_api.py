@@ -24,7 +24,7 @@ from collections import OrderedDict
 from aiohttp import web
 
 from pokebot.api import get_pokemon_base, get_session, species_label
-from pokebot.boxfilter import attach_egg_groups, matches, parse_box_args, sort_rows
+from pokebot.boxfilter import attach_needed, matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot import quintetos as QT
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
@@ -676,8 +676,7 @@ async def box(request, user_id):
                             "is_hidden_ability, gender, ivs, evs, held_item, favorite FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
     total = len(rows)
-    if flt.needs_eggs:
-        rows = await attach_egg_groups(rows)
+    rows = await attach_needed(rows, flt)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
     rows = sort_rows(rows, flt)
@@ -833,8 +832,7 @@ async def _filter_mon_listings(listings, text):
     if not (flt.active or flt.sort):
         return listings
     rows = [{**l["data"], "box_slot": 0, "_listing": l} for l in listings]
-    if flt.needs_eggs:
-        rows = await attach_egg_groups(rows)
+    rows = await attach_needed(rows, flt)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
     if flt.sort and flt.sort not in ("recent", "slot", "item"):

@@ -146,4 +146,27 @@ f = parse_box_args("!egg:field !legendary sort:level")
 assert f.needs_eggs and len(f.nots) == 2 and f.sort == "level" and "not legendary" in f.describe()
 assert parse_box_args("!egg:wat").bad_egg == "wat"
 print("not filters ok")
+# move:<name>: species that can learn it (level-up at any level, TM, tutor, egg), partial and hyphen-free names work
+import asyncio as _aio
+import pokebot.api as _api
+from pokebot.boxfilter import attach_needed as _attach
+_LEARN = {25: {"levelup": {"thunderbolt": 26, "quick-attack": 1}, "other": ["swords-dance"]},
+          94: {"levelup": {"shadow-ball": 40}, "other": ["thunderbolt", "dazzling-gleam"]}}
+_old_base = _api.get_pokemon_base
+async def _fake_base(dex, *a, **k):
+    return _LEARN.get(dex)
+_api.get_pokemon_base = _fake_base
+_MR = [{"pokemon_id": 25, "pokemon_name": "pikachu", "shiny": 0}, {"pokemon_id": 94, "pokemon_name": "gengar", "shiny": 0},
+       {"pokemon_id": 1, "pokemon_name": "bulbasaur", "shiny": 0}]
+def _MV(q):
+    f = parse_box_args(q)
+    rows = _aio.run(_attach(_MR, f))
+    return [r["pokemon_name"] for r in rows if matches(r, f)]
+assert parse_box_args("move:earthquake").move == "earthquake" and parse_box_args("aprende:earthquake").needs_moves
+assert _MV("move:thunderbolt") == ["pikachu", "gengar"] and _MV("aprende:swords-dance") == ["pikachu"]
+assert _MV("move:swordsdance") == ["pikachu"] and _MV("move:gleam") == ["gengar"] and _MV("!move:thunderbolt") == ["bulbasaur"]
+assert _MV("move:thunderbolt gengar") == ["gengar"] and "learns thunderbolt" in parse_box_args("move:thunderbolt").describe()
+assert "learnset" not in _aio.run(_attach(_MR, parse_box_args("shiny")))[0]
+_api.get_pokemon_base = _old_base
+print("move filter ok")
 print("BOX TESTS PASSED")
