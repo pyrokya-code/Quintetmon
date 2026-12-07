@@ -843,6 +843,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                                           spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
                                           party=party_pokes)                          # Synchronize, Cute Charm
                 await mark_daily_target(uid, opp)          # a mission's line: easier to catch, likelier shiny
+                from pokebot.shiny_hunt import encounter as shiny_chain
+                await shiny_chain(uid, route.get("key"), opp)   # staying on one route: a shiny chain (shiny_hunt.py)
             if not opp:
                 raise RuntimeError("could not generate opponent")
             from pokebot.dex_registry import mark_seen
