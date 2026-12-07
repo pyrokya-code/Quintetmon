@@ -639,6 +639,10 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .spr.low.me { bottom: 13.5%; }
 .aura { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .aura i { position: absolute; display: block; left: calc(8% + var(--i) * 7.5%); }
+/* the summary's sprite: its aura (or the one being previewed) falls inside the picture's box */
+.aura-prev { position: relative; flex: none; overflow: hidden; border-radius: 12px; }
+.aura-prev img { display: block; }
+.aura-prev:has(.a-yerba) img { filter: drop-shadow(0 0 3px rgba(130, 160, 50, .6)); }
 /* yerba mate: the yerba itself - little stems (palitos: tiny cylinders, pale) and ground leaf bits in olive and
    yellowish greens - drifting down and tumbling */
 .a-yerba i { top: -8%; left: var(--x); width: 3px; height: 9px; border-radius: 1.5px; background: #c9c27a;
