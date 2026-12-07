@@ -105,8 +105,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
   - Casino (`casino.py`; its own bottom-bar section `casino`: lobby `czLobby` + `czRoulette` / `czSlots` / `czBlackjack` /
-    `czPoker`, all `showCasino` in `app.js`): roulette (European), slots, blackjack (6 decks, H17, 3:2, double, no split)
-    and Casino Hold'em (one deck, ante + 2x call, dealer qualifies with 4s, ante paytable) for coins. Blackjack / poker animate
+    `czPoker`, all `showCasino` in `app.js`): roulette (European), slots, blackjack (6 decks, H17, 3:2, double, split once: DAS, split aces one card each, a 21 after a split pays 1:1; house edge 0.7% measured with `dev/tools/bj_edge.py`, 1.25% before splits)
+    and Casino Hold'em (one deck, ante + 2x call, dealer qualifies with 4s, ante paytable) for coins. A blackjack hand is `{"hands": [{"cards", "doubled", "done"}], "active"}` in `casino_hands.player` (a plain card
+    list is a hand from before splits; `_hand` reads both); each hand reserves `bet * BJ_WORST` in the bank, a split
+    reserves it again. The client shows split hands side by side (`.cz-hands`, the one in play outlined). Blackjack / poker animate
     what changed since the last screen (`czPlan`: cards fly from the shoe and turn over, hidden ones flip; `czSettle`:
     buttons wait, coins burst on a win; `czPot`: the bet's chips slide in / to you / to the dealer). Casino titles
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits

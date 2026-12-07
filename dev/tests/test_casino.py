@@ -1,3 +1,4 @@
+import json
 """The casino: its bank (a 1,000,000 loan from the server, paid back when it doubles), roulette, slots, blackjack."""
 import asyncio, json, random
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
@@ -99,6 +100,46 @@ h = CA.blackjack(901, "deal", 100, rng=stacked(["AS", "KH", "9D", "8C"]))       
 assert h["over"] and h["result"] == "blackjack" and h["won"] == 250
 try: CA.blackjack(901, "hit"); raise AssertionError("no hand")
 except CA.CasinoError: pass
+# split: a pair becomes two hands (each with the bet), played one after the other; doubling after a split is fine
+def reserved():
+    with db() as c:
+        return c.execute("SELECT reserved FROM casino").fetchone()["reserved"]
+c0 = coins(901)
+h = CA.blackjack(901, "deal", 100, rng=stacked(["8S", "8H", "10D", "7C", "3C", "10H", "10S"]))
+assert h["can_split"] and reserved() == 200, h
+h = CA.blackjack(901, "split")
+assert not h["over"] and h["split"] and h["active"] == 0 and [x["cards"] for x in h["hands"]] == [["8S", "3C"], ["8H", "10H"]], h
+assert h["bet"] == 200 and coins(901) == c0 - 200 and reserved() == 400 and h["can_double"] and not h["can_split"]
+assert CA.blackjack_state(901)["active"] == 0                                         # survives a restart
+try: CA.blackjack(901, "split"); raise AssertionError("split twice")
+except CA.CasinoError: pass
+h = CA.blackjack(901, "double")                                                       # 8+3 doubles: draws the 10 -> 21
+assert not h["over"] and h["active"] == 1 and h["hands"][0]["cards"] == ["8S", "3C", "10S"], h
+h = CA.blackjack(901, "stand")                                                        # 18 stands; the dealer has 17
+assert h["over"] and [(x["result"], x["won"]) for x in h["hands"]] == [("win", 400), ("win", 200)], h
+assert h["result"] == "win" and h["won"] == 600 and h["bet"] == 300 and coins(901) == c0 + 300 and reserved() == 0
+# split aces take one card each, and a 21 there is no blackjack (1:1)
+c0 = coins(901)
+h = CA.blackjack(901, "deal", 100, rng=stacked(["AS", "AH", "9D", "8C", "KC", "5C"]))
+assert h["can_split"] and not h["over"]
+h = CA.blackjack(901, "split")
+assert h["over"] and [(x["result"], x["won"]) for x in h["hands"]] == [("win", 200), ("lose", 0)], h
+assert h["result"] == "push" and coins(901) == c0 and reserved() == 0
+h = CA.blackjack(901, "deal", 100, rng=stacked(["10S", "7H", "9D", "8C"]))
+assert not h["can_split"]
+try: CA.blackjack(901, "split"); raise AssertionError("not a pair")
+except CA.CasinoError: pass
+CA.blackjack(901, "stand")
+# a hand saved before splits existed (player: a plain list) still plays
+with db() as c:
+    c.execute("INSERT INTO casino_hands (user_id, bet, doubled, deck, player, dealer, at) VALUES (901, 100, 0, ?, ?, ?, 0)",
+              (json.dumps(["2C"] * 20), json.dumps(["10S", "6H"]), json.dumps(["10D", "9C"])))
+    c.execute("UPDATE casino SET reserved = reserved + 200, bank = bank + 100 WHERE id = 1")
+    c.execute("UPDATE trainers SET coins = coins - 100 WHERE user_id = 901")
+assert CA.blackjack_state(901)["player"] == ["10S", "6H"]
+h = CA.blackjack(901, "hit")
+assert h["hands"][0]["cards"] == ["10S", "6H", "2C"] and not h["over"]
+assert CA.blackjack(901, "stand")["result"] == "lose" and reserved() == 0
 assert coins(901) + bank()["bank"] == before
 print("blackjack ok")
 

@@ -1553,6 +1553,12 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 /* blackjack */
 .cz-bj { padding: 12px; border-radius: 14px; background: radial-gradient(ellipse at top, #1f7a47, #0f4a2a); min-height: 200px; }
 .cz-hand { margin: 6px 0 12px; } .cz-hand .dim { color: rgba(255,255,255,.75); font-size: 12px; margin-bottom: 4px; }
+.cz-bj.split .cz-pot { top: 74px; }
+.cz-hands { display: flex; gap: 10px; flex-wrap: wrap; }
+.cz-hands .cz-hand { flex: 1 1 0; min-width: 0; }
+.cz-hand.half { padding: 6px 8px; border-radius: 10px; border: 2px solid transparent; transition: border-color .2s, opacity .2s; }
+.cz-hand.half.on { border-color: rgba(255, 215, 90, .8); background: rgba(255, 255, 255, .06); }
+.cz-bj:has(.cz-hand.on) .cz-hand.half:not(.on) { opacity: .6; }
 .cz-hand.empty { display: grid; place-items: center; min-height: 160px; }
 .cz-hand .cards { display: flex; gap: 6px; flex-wrap: wrap; }
 .pcard { width: 46px; height: 66px; border-radius: 6px; background: #fff; color: #1b1d26; font-weight: 800; font-size: 18px; display: flex;
