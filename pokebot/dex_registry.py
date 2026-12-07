@@ -39,9 +39,12 @@ def species_number(pokemon_id):
     hit, number = disk_get(f"dexno:{pid}")
     if hit:
         return number
-    hit, base = disk_get(f"pokemon3:{pid}")
+    def cached(key):                          # the current cache format, or the one before it (same id / species)
+        hit, value = disk_get(f"pokemon4:{key}")
+        return (hit, value) if hit else disk_get(f"pokemon3:{key}")
+    hit, base = cached(pid)
     species = (base or {}).get("species") if hit else None
-    hit, sbase = disk_get(f"pokemon3:{species}") if species else (False, None)
+    hit, sbase = cached(species) if species else (False, None)
     number = (sbase or {}).get("id") if hit else None
     if not _valid(number):
         return None

@@ -162,7 +162,9 @@ def dig(d, *keys):
     return d or {}
 
 
-# Newest game first: movesets are read from ONE version group so removed/old-gen moves don't leak in.
+# Newest game first: the level-up moves (and their levels) come from ONE version group; every other move the Pokemon
+# could learn in any game (an older TM like Raichu's Zap Cannon in Gold / Silver, a tutor, an egg move, an old level-up
+# move...) is in "other": it can be taught. Moves the engine doesn't know are left out later, as always.
 VERSION_GROUP_PRIORITY = ["scarlet-violet", "the-teal-mask", "the-indigo-disk", "legends-arceus",
                           "brilliant-diamond-and-shining-pearl", "sword-shield", "ultra-sun-ultra-moon",
                           "sun-moon", "omega-ruby-alpha-sapphire", "x-y", "black-2-white-2", "black-white"]
@@ -183,15 +185,13 @@ def slim_pokemon(data):
     for m in data.get("moves", []):
         lvl, extra = None, False
         for v in m.get("version_group_details", []):
-            if vg and v["version_group"]["name"] != vg:
-                continue
             method = v["move_learn_method"]["name"]
-            if method == "level-up":
+            if method == "level-up" and (not vg or v["version_group"]["name"] == vg):
                 learned = v.get("level_learned_at", 0)
                 if lvl is None or learned > 0:
                     lvl = learned
-            elif method in ("machine", "tutor", "egg"):
-                extra = True
+            else:
+                extra = True                           # any other game or way (TM, tutor, egg, Light Ball egg...)
         if lvl is not None:
             levelup[m["move"]["name"]] = lvl
         elif extra:
@@ -408,7 +408,7 @@ async def get_pokemon_base(key):
         return POKEMON_CACHE[key]
     value = await custom_pokemon_base(key)
     if value is None:
-        hit, value = disk_get(f"pokemon3:{key}")          # "pokemon3": the cache format of this data
+        hit, value = disk_get(f"pokemon4:{key}")          # "pokemon4": the cache format of this data (4: moves from every game)
         if not hit:
             data = await fetch_json(f"{API}/pokemon/{key}")
             if data is None and key and not key.isdigit():
@@ -422,7 +422,7 @@ async def get_pokemon_base(key):
                 return None
             value = slim_pokemon(data)
             for alias in {key, str(value["id"]), value["name"]}:
-                disk_set(f"pokemon3:{alias}", value)
+                disk_set(f"pokemon4:{alias}", value)
         value = apply_patch(value)
     if value.get("name") in ABILITY_FIXES:              # abilities PokeAPI leaves out
         value = {**value, "std_abilities": list(ABILITY_FIXES[value["name"]])}
