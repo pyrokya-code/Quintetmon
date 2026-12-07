@@ -267,4 +267,31 @@ assert [m["text"] for m in json.loads(res.text)["messages"]] == ["hi Gold"]
 LOBBY.clear()
 res = run(A.lobby(Req({"instance": "x"})))
 assert json.loads(res.text)["chat"]["unread"] == 0
+
+# ---- the global chat: everyone registered, a Pokemon shown in it, its own unread count, developers remove lines ----
+from pokebot.builder import build_pokemon
+from pokebot.ownership import add_pokemon
+with db() as c:
+    c.execute("DELETE FROM chat_global")
+    pid, _, _ = add_pokemon(c, 701, run(build_pokemon("pikachu", level=12)))
+res = run(A.chat_send(Req({"room": "global", "mon": pid, "text": "look"})))
+line = json.loads(res.text)["message"]
+assert res.status == 200 and line["text"] == "look" and line["mon"]["level"] == 12 and line["mon"]["ot"] == "Red", line
+assert "id" not in line["mon"] and line["mon"]["moves"]
+res = run(A.chat_send(Req({"room": "global", "mon": 9999})))
+assert res.status == 400                                          # not theirs
+res = run(A.chat_send(Req({"room": "f:703", "mon": pid})))        # to a friend too
+assert res.status == 200 and json.loads(res.text)["message"]["mon"]["name"]
+refused(lambda: C.send(701, "Red", "raid", mon={"name": "x"}))    # not in battle / raid rooms
+C.send(702, "Leaf", "global", text="hello all")
+refused(lambda: C.send(99999, "Nobody", "global", text="hi"))     # registered trainers only
+assert C.summary(703)["global"] == 2 and C.summary(701)["global"] == 1
+got = C.fetch(703, "global")
+assert [m["text"] for m in got["messages"]] == ["look", "hello all"] and got["messages"][0]["mon"]["level"] == 12
+assert C.summary(703)["global"] == 0 and not got["dev"]
+refused(lambda: C.delete_global(703, got["messages"][1]["id"]))
+from pokebot.config import DEV_IDS
+dev = next(iter(DEV_IDS))
+assert C.delete_global(dev, got["messages"][1]["id"]) and [m["text"] for m in C.fetch(703, "global")["messages"]] == ["look"]
+print("global chat ok")
 print("ok")

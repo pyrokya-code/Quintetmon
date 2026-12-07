@@ -194,18 +194,29 @@ with db() as c:
     assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND id IN (10, 11)", (UID,)).fetchone()[0] == 2
     assert c.execute("SELECT coins FROM trainers WHERE user_id = ?", (UID,)).fetchone()["coins"] == 500
 
-# the hidden ability: about 60% when the mother has hers, never otherwise
+# the hidden ability: always when the mother has hers (both parents are lost: nothing left to chance)
 with db() as c:
     c.execute("UPDATE trainers SET coins = 10000000 WHERE user_id = ?", (UID,))
 hits = n = 0
-for i in range(120):
+for i in range(20):
     put(100 + 2 * i, 133, "Eevee", "F", A, box=200 + 2 * i, hidden=1); put(101 + 2 * i, 132, "Ditto", "-", Bv, box=201 + 2 * i)
     e = run(B.breed(UID, 100 + 2 * i, 101 + 2 * i, rng=random.Random(i)))
     with db() as c:
         hits += json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (e,)).fetchone()["data"])["hidden"]
         c.execute("DELETE FROM eggs")
     n += 1
-assert 0.45 < hits / n < 0.75, hits / n
+assert hits == n, (hits, n)
+# her regular ability too: the same one, or the one in the same slot of the baby's species
+assert B.inherit_ability("Lightning Rod", ["Static", "Lightning Rod"], ["Static", "Lightning Rod"]) == "Lightning Rod"
+assert B.inherit_ability("Rough Skin", ["Sand Veil", "Rough Skin"], ["Sand Veil", "Zap"]) == "Zap"
+assert B.inherit_ability("Nope", ["A"], ["B"]) is None and B.inherit_ability("A", ["A"], []) is None
+api.POKEMON_CACHE["eevee"]["std_abilities"] = ["Run Away", "Adaptability"]
+put(400, 133, "Eevee", "F", A, box=400); put(401, 132, "Ditto", "-", Bv, box=401)
+e = run(B.breed(UID, 400, 401, rng=random.Random(5)))
+with db() as c:
+    egg = json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (e,)).fetchone()["data"])
+    c.execute("DELETE FROM eggs")
+assert egg["ability"] == "Adaptability" and not egg["hidden"], egg
 print("flow ok")
 
 # ---- the box's egg group filter (egg:field, huevo:campo) ------------------------------------------------------------

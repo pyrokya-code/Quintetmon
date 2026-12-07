@@ -192,6 +192,9 @@ OTHER_SCHEMAS = (
     """CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL,
         sender INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT, quick TEXT)""",
     "CREATE INDEX IF NOT EXISTS chat_messages_pair ON chat_messages (a, b, id)",
+    # the global chat (chat.py "global"): everyone's, the last KEEP_GLOBAL lines; `mon` a shared Pokemon's snapshot
+    """CREATE TABLE IF NOT EXISTS chat_global (id INTEGER PRIMARY KEY AUTOINCREMENT, sender INTEGER NOT NULL,
+        at INTEGER NOT NULL, text TEXT, quick TEXT, mon TEXT)""",
     "CREATE TABLE IF NOT EXISTS chat_reads (user_id INTEGER NOT NULL, peer_id INTEGER NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (user_id, peer_id))",
     # breeding.py: eggs waiting in a trainer's incubators (everything about the baby is already rolled, in data)
     """CREATE TABLE IF NOT EXISTS eggs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, species TEXT NOT NULL,
@@ -218,6 +221,7 @@ ADDED_COLUMNS = {
     # battle_store.py: who played in the Activity (their battle comes back on their screen, not in Discord) and the
     # Activity's explore loop
     "open_battles": {"web_users": "TEXT", "meta": "TEXT"},
+    "chat_messages": {"mon": "TEXT"},                                       # a shared Pokemon (chat.py)
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
                  "quintetos": "INTEGER DEFAULT 0",                           # the training currency (quintetos.py)
                  "last_seen": "INTEGER"},                                    # the last Activity request (activity_api.mark_seen)
