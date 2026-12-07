@@ -1621,3 +1621,8 @@ ol.hall-lb li.me { color: var(--accent); }
 .shiny-chain.on { color: #ffd65c; }
 .shiny-chain .charm { margin-top: 3px; color: #7fd88f; }
 .shiny-chain b { color: var(--text); }
+/* the leaderboards' season buttons (fillHall): this season and the past ones */
+.hall-seasons { display: flex; gap: 6px; flex-wrap: wrap; }
+.hall-seasons span { padding: 6px 14px; border-radius: 99px; background: var(--panel-2); font-size: 13px; font-weight: 800;
+                     border: 1px solid var(--line); cursor: pointer; }
+.hall-seasons span.on { background: var(--btn); color: var(--btn-text); border-color: transparent; }

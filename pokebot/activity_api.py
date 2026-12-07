@@ -1563,13 +1563,18 @@ async def set_title(request, user_id):
 
 @need_user
 async def hall_view(request, user_id):
-    """GET /api/hall: the beta's final standings (point_zero.save_hall), the player's own places marked."""
-    from pokebot.point_zero import HALL_SEASON, hall
-    boards = hall()
+    """GET /api/hall?season=<current | a past season>: the standings, the player's own places marked. "current" is live
+    (this season); a past one is its final top 10 (point_zero.save_hall). Developers are on the boards like everyone."""
+    from pokebot.point_zero import current_hall, hall, seasons
+    past = seasons()
+    season = str(request.query.get("season") or "current")
+    if season != "current" and season not in past:
+        season = "current"
+    boards = current_hall() if season == "current" else hall(season)
     for rows in boards.values():
         for r in rows:
             r["me"] = r.pop("user_id") == user_id               # (ids stay on the server)
-    return web.json_response({"season": HALL_SEASON, "boards": boards})
+    return web.json_response({"season": season, "seasons": ["current", *past], "boards": boards})
 
 
 @need_user
