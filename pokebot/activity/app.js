@@ -113,7 +113,7 @@ const TEXT = {
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
-    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
+    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
     rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
     manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
     all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…",
@@ -268,7 +268,7 @@ const TEXT = {
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
-    evolve: "Evolve", evolveInto: "Which evolution do you want?", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
+    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
     rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
     manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
     all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…",
@@ -989,7 +989,7 @@ async function loadBox() {
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
       <button class="card cell" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
-        <div class="n">${esc(m.name)} ${m.shiny ? "★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
+        <div class="n">${esc(m.name)}${m.gender === "M" ? ' <span class="bxg m">♂</span>' : m.gender === "F" ? ' <span class="bxg f">♀</span>' : ""}${m.shiny ? " ★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
       <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;
@@ -1825,11 +1825,18 @@ async function openPokemon(id) {
   const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
       <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
   const inParty = Boolean(p.slot);
+  // evolving: the button only when an evolution is possible now; otherwise what each one still needs (evolution_status)
+  const ev = p.evolution, g = (x) => x === "M" ? "♂" : "♀";
+  const evoLine = (e) => (e.level && e.gender ? t("evoAtGender").replace("{lv}", e.level).replace("{g}", g(e.gender))
+    : e.level ? t("evoAt").replace("{lv}", e.level) : t("evoGender").replace("{g}", g(e.gender))).replace("{name}", esc(e.target));
+  const evoNote = ev && (ev.later.length || (!inParty && ev.ready.length))
+    ? `<div class="evo-note">${[...(!inParty && ev.ready.length ? [t("evoReadyBox")] : []), ...ev.later.map(evoLine)].join("<br>")}</div>` : "";
+  const evoBtn = inParty && ev && ev.ready.length ? `<button class="btn primary" id="a-evolve">✨ ${t("evolve")}</button>` : "";
   const formSel = inParty && p.forms.length ? `<div class="field"><label>${t("form")}</label><select id="a-form">${p.forms.map((f) =>
       `<option value="${f.key}" ${(p.form || "normal") === f.key ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</select>
       <button class="btn" id="a-form-save">${t("changeForm")}</button></div>` : "";
   const partyActions = inParty ? `
-      <div class="row"><button class="btn" id="a-moves">${t("manageMoves")}</button><button class="btn" id="a-evolve">${t("evolve")}</button></div>${formSel}
+      <div class="row"><button class="btn" id="a-moves">${t("manageMoves")}</button>${evoBtn}</div>${evoNote}${formSel}
       <div class="row"><button class="btn" id="a-hold">${t("equip")}</button>${p.item ? `<button class="btn" id="a-unhold">${t("unequip")}</button>` : ""}
         <button class="btn" id="a-deposit">${t("toBox")}</button>
         ${p.slot > 1 ? `<button class="btn" id="a-up">${t("moveUp")}</button>` : ""}
@@ -1837,7 +1844,7 @@ async function openPokemon(id) {
       <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
         <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
     : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
-        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}</div>`;
+        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}</div>${evoNote}`;
   openSheet(`
     <div class="detail-head">${sprite(p.sprite)}<div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}
