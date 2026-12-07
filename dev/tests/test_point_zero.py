@@ -84,10 +84,16 @@ status, msgs = asyncio.new_event_loop().run_until_complete(AA.register(701, "Uno
 assert status == 200, msgs
 with db() as c:
     row = c.execute("SELECT name, coins, quintetos FROM trainers WHERE user_id = 701").fetchone()
-    assert row["name"] == "Uno" and row["quintetos"] == 0, dict(row)
+    G = PZ.BETA_GIFT                                    # a beta tester: the head start, once
+    assert row["name"] == "Uno" and row["coins"] == 100 + G["coins"] and row["quintetos"] == G["quintetos"], dict(row)
+    assert c.execute("SELECT quantity FROM items WHERE user_id = 701 AND item_slug = 'ultra-ball'").fetchone()[0] == G["ultra-ball"]
+    assert PZ.beta_gift(c, 701) is None
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (704, 'Nuevo', 100)")
+    assert PZ.beta_gift(c, 704) is None                 # not a beta tester
     assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 701").fetchone()[0] == 0
     assert c.execute("SELECT COUNT(*) FROM friends WHERE user_id = 701").fetchone()[0] == 1     # still friends with Dos
     assert c.execute("SELECT value FROM user_settings WHERE user_id = 701 AND key = 'title'").fetchone()[0] == "beta"
+assert any("head start" in m for m in msgs), msgs
 # a failed backup wipes nothing
 with db() as c:
     c.execute("DELETE FROM market_meta WHERE key = ?", (PZ.MARK,))
@@ -96,5 +102,5 @@ def boom(): raise OSError("disk full")
 B.make_backup = boom
 assert PZ.wipe(R + 10) is None
 with db() as c:
-    assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 2                   # (701 again and 703)
+    assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 3                   # (701 again, 704 and 703)
 print("POINT ZERO TESTS PASSED")

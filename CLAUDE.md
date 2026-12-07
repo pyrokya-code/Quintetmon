@@ -104,6 +104,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
     zero); every 20 adds one extra shiny roll (max 9, ~1/410 at 180). Another route restarts it at 1; any shiny ends it.
     Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).
+  - Beta testers (the kept `title:beta`) get `point_zero.BETA_GIFT` (25,000 coins, 30 Quintetos, 10 Ultra Balls) once,
+    when they `!register` again after point zero (`beta_gift`, marker `user_settings` `beta_gift`).
   - Hall of Fame (`point_zero.save_hall`): the wipe first saves the beta's top 10s (ranked Elo, Pokédex species, coins,
     pass XP; devs left out) in `hall_of_fame` (kept forever, season "beta"); `/api/hall`, shown on Home (`fillHall`).
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
@@ -124,7 +126,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     the game and suggests nothing (`assistant.NO_ADVICE`).
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
-- Apps: `android-app/` (Capacitor), `desktop-app/` (Tauri: WebView2 window + NSIS installer; build it here with
+- Apps: `android-app/` (Capacitor): targets SDK 35, so on Android 15+ it is edge-to-edge and the WebView reports no insets; `app.js`
+  adds `html.e2e` there (style.css `--sab` / `.top`: room for the system bars). The debug signing key of the installed
+  1.3 APK was not kept: a new APK won't install over it (players uninstall first); save a keystore before building. If a
+  build turns on Capacitor's `adjustMarginsForEdgeToEdge`, drop `e2e`. Also, `desktop-app/` (Tauri: WebView2 window + NSIS installer; build it here with
   `npm run dist` (mingw, nsis); the installer ships as `activity/downloads/Quintetmon-Setup.exe`). `updater.py` deals with the
   Windows host.
 

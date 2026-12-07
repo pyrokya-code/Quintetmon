@@ -1,3 +1,7 @@
+:root { --sab: env(safe-area-inset-bottom, 0px); }
+/* the Android app on Android 15+ draws under the system buttons and its WebView reports no inset: keep room for them */
+html.e2e { --sab: max(env(safe-area-inset-bottom, 0px), 48px); }
+html.e2e .top { padding-top: calc(10px + max(env(safe-area-inset-top, 0px), 28px)) !important; }   /* and the status bar */
 :root {
   --bg: #0f131a; --panel: #171c26; --panel-2: #1e2430; --line: #2a3140; --text: #eef0f4; --muted: #9aa4b5;
   --dim: #6c7686; --accent: #5aa2ff; --good: #3fbf6a; --warn: #e8b830; --bad: #e25050; --radius: 10px;
@@ -762,7 +766,7 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .who-mon.ha { background: rgba(123,31,162,.25); } .who-mon.note { background: rgba(201,162,39,.25); }
 
 /* chat (app.js: chatButton / openChat): a floating button, a bubble peeking at a new line, the panel */
-.chat-btn { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 9; width: 48px; height: 48px;
+.chat-btn { position: fixed; right: 16px; bottom: calc(16px + var(--sab)); z-index: 9; width: 48px; height: 48px;
             border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); font-size: 22px; cursor: pointer;
             box-shadow: 0 4px 14px rgba(0, 0, 0, .4); display: grid; place-items: center; }
 .chat-btn.live { border-color: var(--accent); }
@@ -772,11 +776,11 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .chat-dot { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff;
             font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .hidden.chat-n { display: none; }
-.chat-peek { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 9; max-width: min(300px, calc(100vw - 32px));
+.chat-peek { position: fixed; right: 16px; bottom: calc(72px + var(--sab)); z-index: 9; max-width: min(300px, calc(100vw - 32px));
              background: var(--panel-2); border: 1px solid var(--accent); border-radius: 12px 12px 2px 12px; padding: 8px 12px;
              text-align: left; cursor: pointer; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); animation: chat-in .2s ease-out; }
 @keyframes chat-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.chat { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 9; width: 360px; height: min(480px, calc(100vh - 140px));
+.chat { position: fixed; right: 16px; bottom: calc(72px + var(--sab)); z-index: 9; width: 360px; height: min(480px, calc(100vh - 140px));
         display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
         box-shadow: 0 8px 28px rgba(0, 0, 0, .5); animation: chat-in .15s ease-out; }
 .chat-head { display: flex; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); }
@@ -802,7 +806,7 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
                border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
 .chat-friend .chat-dot { margin-left: auto; }
 @media (max-width: 520px) {
-  .chat { left: 8px; right: 8px; width: auto; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); height: min(70vh, calc(100vh - 140px)); }
+  .chat { left: 8px; right: 8px; width: auto; bottom: calc(72px + var(--sab)); height: min(70vh, calc(100vh - 140px)); }
 }
 
 /* the dev tab's console (app.js: showDev) */
@@ -874,7 +878,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 h2, h3 { font-family: var(--head), var(--body), sans-serif; }
 h2 { font-size: calc(17px * var(--hs)); }
 ::selection { background: var(--accent); color: #fff; }
-main { padding: 12px 12px calc(104px + env(safe-area-inset-bottom, 0px)); }
+main { padding: 12px 12px calc(104px + var(--sab)); }
 
 /* ---- the top bar: the trainer, the coins; the point-zero line; a section's pages */
 .top { background: var(--top); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
@@ -918,7 +922,7 @@ table.train input.qt-iv { width: 56px; text-align: right; padding: 4px 6px; }
 html[data-theme="neon"] #subtabs, html[data-theme="neon"] #subtabs button { border-radius: 4px; }
 
 /* ---- the bottom bar */
-#tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 8;
+#tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sab)); z-index: 8;
         width: min(620px, calc(100% - 20px)); height: 64px; display: flex; align-items: center; gap: 0; overflow: visible;
         background: var(--nav); border: 1px solid var(--line); border-radius: 22px; backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
@@ -933,15 +937,15 @@ html[data-theme="neon"] #subtabs, html[data-theme="neon"] #subtabs button { bord
             background: var(--bad); color: #fff; font-size: 9.5px; line-height: 10px; box-shadow: 0 0 0 2px var(--nav); }
 #tabs .nd:not(:empty) { min-width: 16px; height: 16px; line-height: 16px; top: 0; }
 html[data-theme="neon"] #tabs { border-radius: 6px; border-color: var(--accent); box-shadow: 0 0 20px rgba(255, 62, 200, .3); }
-.chat-btn { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); background: var(--btn); border: 0; color: var(--btn-text);
+.chat-btn { bottom: calc(86px + var(--sab)); background: var(--btn); border: 0; color: var(--btn-text);
             box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
 .chat-btn.on { background: var(--btn); filter: brightness(1.15); }
-.chat-peek, .chat { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); }
-@media (max-width: 520px) { .chat { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); height: min(64vh, calc(100vh - 220px)); } }
+.chat-peek, .chat { bottom: calc(142px + var(--sab)); }
+@media (max-width: 520px) { .chat { bottom: calc(142px + var(--sab)); height: min(64vh, calc(100vh - 220px)); } }
 .chat, .chat-peek { background: var(--solid); }
 .cm.me { background: color-mix(in srgb, var(--accent) 30%, var(--solid)); }
-.toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); background: var(--solid); border-color: var(--line); border-radius: 14px; }
-.vs-banner { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); background: var(--solid); border-radius: 14px; }
+.toast { bottom: calc(88px + var(--sab)); background: var(--solid); border-color: var(--line); border-radius: 14px; }
+.vs-banner { bottom: calc(142px + var(--sab)); background: var(--solid); border-radius: 14px; }
 
 /* ---- shared pieces */
 .card { background: var(--panel); border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }

@@ -28,9 +28,14 @@ async def register(ctx):
             return
         conn.execute("INSERT INTO trainers (user_id, name, coins) VALUES (?, ?, 100)", (ctx.author.id, ctx.author.name))
         give_starter_balls(conn, ctx.author.id)
+        from pokebot.point_zero import beta_gift
+        gift = beta_gift(conn, ctx.author.id)
     await ctx.send(f"Congratulations **{ctx.author.name}**! You registered as a Trainer and received 100 PokeCoins "
                    f"and {STARTER_BALLS} Poke Balls!\n"
                    "Now pick your starter with `!starter <name>` (e.g. `!starter Charmander`).")
+    if gift:
+        await ctx.send(f"Thanks for testing the beta! Your head start: {gift['coins']:,} coins, "
+                       f"{gift['quintetos']} Quintetos and {gift['ultra-ball']} Ultra Balls.")
 
 
 @bot.hybrid_command(name="starter")
