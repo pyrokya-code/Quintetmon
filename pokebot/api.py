@@ -430,9 +430,25 @@ async def get_pokemon_base(key):
         sketchable = await sketchable_moves()
         if sketchable:
             value = {**value, "other": sorted(set(value["other"]) | (set(sketchable) - set(value["levelup"])))}
+    value = await inherit_prevo_moves(value)
     for alias in {key, str(value["id"]), value["name"]}:
         POKEMON_CACHE[alias] = value
     return value
+
+
+async def inherit_prevo_moves(value):
+    """Moves only a pre-evolution learns (Shroomish's Spore for Breloom) join the evolution's "other" moves, like the
+    games' move reminder from Legends Z-A on. The pre-evolution's own data already holds its ancestors' moves."""
+    try:
+        species = await get_species(value.get("species") or value["name"])
+        prevo = (species or {}).get("evolves_from")
+        before = await get_pokemon_base(prevo) if prevo and prevo != value.get("species") else None
+    except Exception:
+        return value
+    if not before:
+        return value
+    extra = (set(before.get("levelup") or ()) | set(before.get("other") or ())) - set(value["levelup"]) - set(value["other"])
+    return {**value, "other": sorted(set(value["other"]) | extra)} if extra else value
 
 
 # what Sketch can't copy: Z-Moves (and the signature ones), Max Moves and Max Guard, Shadow moves, Struggle, Chatter
