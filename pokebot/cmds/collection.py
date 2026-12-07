@@ -6,7 +6,7 @@ import discord
 
 from pokebot.i18n import LocalizedView
 from pokebot.bot import bot
-from pokebot.boxfilter import EGG_GROUPS, SORTS, attach_egg_groups, matches, parse_box_args, sort_rows
+from pokebot.boxfilter import EGG_GROUPS, SORTS, attach_needed, matches, parse_box_args, sort_rows
 from pokebot.api import normalize_name, species_label
 from pokebot.builder import OWNED_COLS, gender_tag, held_form_info, safe_json, shown_name
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
@@ -91,7 +91,7 @@ async def party(ctx):
 @bot.hybrid_command(name="box", aliases=["storage"])
 async def box(ctx, *, args: str = None):
     """Browse your Storage Box: `!box [page] [filters] [sort:<order>]`. Filters: species names or `#dex` numbers (comma
-    separated), `-name` to exclude, `shiny`, `legendary`, `item` / `noitem` / `item:leftovers` (held items), `egg:field`
+    separated), `-name` to exclude, `shiny`, `legendary`, `item` / `noitem` / `item:leftovers` (held items), `move:earthquake` (can learn it), `egg:field`
     (egg group). Orders: level,
     dex, name, nature, ability, iv, ev, shiny, item, recent (add `:asc` or `:desc` to flip it). Examples: `!box pikachu`,
     `!box #25`, `!box shiny`, `!box item:orb`, `!box sort:level`, `!box sort:iv 2`."""
@@ -118,8 +118,7 @@ async def box(ctx, *, args: str = None):
         await ctx.send(f"I don't know the egg group **{flt.bad_egg}**. Groups: "
                        f"{', '.join(f'`{g}`' for g in EGG_GROUPS)}, e.g. `!box egg:field`.")
         return
-    if flt.needs_eggs:
-        rows = await attach_egg_groups(rows)
+    rows = await attach_needed(rows, flt)
     if flt.active:
         rows = [r for r in rows if matches(r, flt)]
         if not rows:

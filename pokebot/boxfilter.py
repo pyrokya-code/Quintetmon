@@ -13,6 +13,8 @@
     !box ability:levitate     that ability (partial names work); Spanish `habilidad:`; `ha` / `oculta`: hidden ability only
     !box nature:adamant       that nature; Spanish `naturaleza:`
     !box egg:field            that egg group (field, monster, water1, human-like...); Spanish `huevo:campo`
+    !box move:earthquake      species that can learn that move (level-up at any level, TM, tutor, egg); partial names
+                              work (`move:quake`); Spanish `aprende:` / `movimiento:`
     !box male / female        by gender; Spanish `macho` / `hembra`
     !box 6iv                  at least 6 (5, 4...) IVs at 31
     !box iv>=150              IV total compared (>=, <=, >, <, =)
@@ -100,6 +102,7 @@ ITEM_PREFIXES = ("item:", "objeto:", "held:")
 ABILITY_PREFIXES = ("ability:", "habilidad:", "hab:")
 NATURE_PREFIXES = ("nature:", "naturaleza:", "nat:")
 EGG_PREFIXES = ("egg:", "huevo:", "eggs:", "huevos:")
+MOVE_PREFIXES = ("move:", "mov:", "learns:", "learn:", "aprende:", "movimiento:", "mv:")
 # PokeAPI's egg group slugs, by every name a player may type (English and Spanish, as normalize_name leaves them)
 EGG_GROUPS = ("monster", "water1", "bug", "flying", "ground", "fairy", "plant", "humanshape", "water3", "mineral",
               "indeterminate", "water2", "ditto", "dragon", "no-eggs")
@@ -157,6 +160,7 @@ class BoxFilter:
     nature: str = None
     egg: str = None                                   # an egg group (PokeAPI slug); rows need "egg_groups" (attach_egg_groups)
     bad_egg: str = None                               # the text of an unknown egg group
+    move: str = None                                  # part of a move's slug; rows need "learnset" (attach_learnsets)
     gender: str = None                                # "M" / "F"
     perfect: int = 0                                  # at least this many IVs at 31
     checks: list = field(default_factory=list)        # [(what, op, n)]: "iv" (total), "level", or a stat's IV
@@ -170,9 +174,13 @@ class BoxFilter:
         return bool(self.egg or any(n.egg for n in self.nots))
 
     @property
+    def needs_moves(self):
+        return bool(self.move or any(n.move for n in self.nots))
+
+    @property
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
-                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.gender
+                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.move or self.gender
                     or self.perfect or self.checks or self.favorite or self.nots)
 
     def describe(self):
@@ -197,6 +205,8 @@ class BoxFilter:
             parts.append(f"{self.nature} nature")
         if self.egg:
             parts.append(f"egg group {self.egg}")
+        if self.move:
+            parts.append(f"learns {self.move}")
         if self.gender:
             parts.append("male" if self.gender == "M" else "female")
         if self.perfect:
@@ -256,6 +266,9 @@ def parse_box_args(text):
                 continue
             if low.startswith(NATURE_PREFIXES):
                 flt.nature = normalize_name(low.split(":", 1)[1]) or None
+                continue
+            if low.startswith(MOVE_PREFIXES):
+                flt.move = normalize_name(low.split(":", 1)[1]) or None
                 continue
             if low.startswith(EGG_PREFIXES):
                 word = low.split(":", 1)[1]
@@ -339,6 +352,8 @@ def matches(row, flt):
         return False
     if flt.egg and flt.egg not in (row.get("egg_groups") or ()):
         return False
+    if flt.move and not _learns(row.get("learnset") or (), flt.move):
+        return False
     if flt.gender and (row.get("gender") or "") not in ((flt.gender, "♂") if flt.gender == "M" else (flt.gender, "♀")):
         return False
     if flt.perfect or flt.checks:
@@ -359,6 +374,14 @@ def matches(row, flt):
         if not (by_name or by_number):
             return False
     return True
+
+
+def _learns(learnset, wanted):
+    """The exact move when the species has it, else any move whose slug contains the text (`quake`)."""
+    if wanted in learnset:
+        return True
+    flat = wanted.replace("-", "")                    # `swordsdance` and `swords-dance` alike
+    return any(flat in m.replace("-", "") for m in learnset)
 
 
 def sort_rows(rows, flt):
@@ -392,3 +415,33 @@ async def attach_egg_groups(rows):
     dexes = list(dict.fromkeys(r["pokemon_id"] for r in rows))
     known = dict(zip(dexes, await asyncio.gather(*(groups(d) for d in dexes))))
     return [{**r, "egg_groups": known.get(r["pokemon_id"], ())} for r in rows]
+
+
+async def attach_learnsets(rows):
+    """Copies of the rows with every move their species can learn ("learnset": level-up at any level, TM, tutor, egg),
+    for `move:` filters. One lookup per species, a few at a time (cached after the first time)."""
+    import asyncio
+    from pokebot.api import get_pokemon_base
+    gate = asyncio.Semaphore(8)
+
+    async def moves(dex):
+        async with gate:
+            try:
+                base = await get_pokemon_base(dex)
+            except Exception:
+                return frozenset()
+            if not base:
+                return frozenset()
+            return frozenset(base.get("levelup") or ()) | frozenset(base.get("other") or ())
+    dexes = list(dict.fromkeys(r["pokemon_id"] for r in rows))
+    known = dict(zip(dexes, await asyncio.gather(*(moves(d) for d in dexes))))
+    return [{**r, "learnset": known.get(r["pokemon_id"], frozenset())} for r in rows]
+
+
+async def attach_needed(rows, flt):
+    """Whatever per-species data the filter needs (egg groups, learnsets)."""
+    if flt.needs_eggs:
+        rows = await attach_egg_groups(rows)
+    if flt.needs_moves:
+        rows = await attach_learnsets(rows)
+    return rows
