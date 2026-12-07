@@ -120,6 +120,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Beta testers (`title:beta`) carry a permanent Shiny Charm (`charm`): one more roll on every wild Pokemon, route or not.
   - Beta testers (the kept `title:beta`) get `point_zero.BETA_GIFT` (25,000 coins, 30 Quintetos, 10 Ultra Balls) once,
     when they `!register` again after point zero (`beta_gift`, marker `user_settings` `beta_gift`).
+  - Download banner on Home (`dlBanner` in `app.js`): "Get Quintetmon" with a button to the download page
+    (`/api/me` `site` = `activity_api.site_url()`: `PUBLIC_URL` or `backup.DEFAULT_PUBLIC_URL`, where a plain browser
+    gets `landing.html`), opened with `openLink` (Discord's `openExternalLink` inside the Activity). Not shown inside the
+    Android / Windows apps; its ✕ hides it for good on that device (localStorage `qm_dl_hidden`).
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
     season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species, coins, pass XP; devs included
     (`standings`). `/api/hall?season=`. The beta's hall was first saved without devs: `rebuild_beta_hall` (once, at

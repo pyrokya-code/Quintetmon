@@ -1016,6 +1016,13 @@ label.toggle input { width: 42px; height: 24px; margin-top: 0; }
 .sect h3 { margin: 0; font-size: calc(15px * var(--hs)); }
 
 /* ---- Home: the trainer card, what to play, the theme, the settings */
+.dl-banner { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius);
+             background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 22%, var(--panel)), var(--panel));
+             border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.dl-banner .dl-ic { font-size: 24px; }
+.dl-banner .grow { flex: 1; min-width: 0; }
+.dl-banner b { display: block; }
+.dl-banner small { display: block; color: var(--muted); font-size: 12px; }
 .hero { position: relative; overflow: hidden; min-height: 176px; padding: 16px; border-radius: calc(var(--radius) + 4px);
         background: var(--hero), var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .hero::after { content: ""; position: absolute; right: -40px; top: -60px; width: 220px; height: 220px; border-radius: 50%;

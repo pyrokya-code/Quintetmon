@@ -344,6 +344,10 @@ _dfn["forms"]["base"] = {**_dfn["forms"]["base"], "std_abilities": ["Guts"], "hi
 assert SC._mon(_dfn, False, "en", False)["ability"] == "Guts"      # only one possible: shown as known
 assert SC._mon(_dfn, False, "en", False)["abilities"] is None
 print("POWER RANGE OK")
+from pokebot.activity_api import site_url
+assert site_url() == "https://quintetmon.baryonyx-sun.ts.net/"                  # Home's download banner goes there
+_js = open("../../pokebot/activity/app.js", encoding="utf-8").read()
+assert "${dlBanner()}" in _js and "if (NATIVE || DESKTOP" in _js
 # the moves sheet: each move's effect in a few words (move_short: rules + data/move_short.json), and its max PP
 from pokebot.activity_api import move_desc, move_json, dexinfo
 from pokebot import move_short
