@@ -79,6 +79,7 @@ TEMPLATES = {
     'Trainer Profile - {0}': 'Perfil de entrenador - {0}',
     'PokeCoins': 'PokéMonedas',
     '{0} coins': '{0} monedas',
+    'Thanks for testing the beta! Your head start: {0} coins, {1} Quintetos and {2} Ultra Balls.': '¡Gracias por probar la beta! Tu ventaja inicial: {0} monedas, {1} Quintetos y {2} Ultra Balls.',
     'Pokemon Caught': 'Pokémon capturados',
     'Trainer Battles': 'Combates de entrenador',
     'Member since: {0}': 'Miembro desde: {0}',

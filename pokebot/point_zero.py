@@ -83,6 +83,27 @@ def hall(season=HALL_SEASON):
     return {b: out[b] for b in HALL_BOARDS if b in out}
 
 
+# beta testers (the kept Beta Tester title) get a small head start when they register again after point zero, once
+BETA_GIFT = {"coins": 25_000, "quintetos": 30, "ultra-ball": 10}
+
+
+def beta_gift(conn, user_id):
+    """Pays the gift inside the register write. Returns it, or None (not a beta tester, before point zero, or paid)."""
+    if not conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (MARK,)).fetchone():
+        return None
+    if not conn.execute("SELECT 1 FROM cosmetics WHERE user_id = ? AND key = 'title:beta'", (user_id,)).fetchone():
+        return None
+    if conn.execute("INSERT OR IGNORE INTO user_settings (user_id, key, value) VALUES (?, 'beta_gift', '1')",
+                    (user_id,)).rowcount == 0:
+        return None                                      # paid already (user_settings outlives a trainer row)
+    from pokebot.items import add_item
+    from pokebot.quintetos import add
+    conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (BETA_GIFT["coins"], user_id))
+    add(conn, user_id, BETA_GIFT["quintetos"])
+    add_item(conn, user_id, "ultra-ball", BETA_GIFT["ultra-ball"])
+    return BETA_GIFT
+
+
 def done():
     with db() as conn:
         return bool(conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (MARK,)).fetchone())

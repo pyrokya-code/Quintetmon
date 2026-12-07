@@ -496,6 +496,8 @@ async function login() {
 // ---- outside Discord: the Android app and browsers (web_auth.py). A sign-in in the browser (Discord or Google) comes
 // back with an app token, kept on this device; each time the game opens it trades it for a session.
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// Android 15+ makes the app edge-to-edge: the page goes under the system buttons (style.css --sab)
+if (NATIVE && +((navigator.userAgent.match(/Android (\d+)/) || [])[1] || 0) >= 15) document.documentElement.classList.add("e2e");
 const DESKTOP = window.QuintetmonDesktop || null;           // the Windows app (desktop-app/): same sign-in through the browser
 const APP_PUSH = NATIVE || !!(DESKTOP && DESKTOP.notify);  // an app with its own notifications (Android, Windows 2.1+)
 const TOKEN_KEY = "qm_app_token";
