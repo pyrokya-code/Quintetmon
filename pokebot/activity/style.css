@@ -1253,6 +1253,7 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .mv2 .mvn { font: 700 calc(15px * var(--hs)) var(--head), var(--body), sans-serif; line-height: 1.4; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv2 .eff { justify-self: end; }
 .mv2 .mvi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, .85); }
+.mv2 .mvi .mpow.up { color: #7dffa8; } .mv2 .mvi .mpow.down { color: #ffb0b0; }
 .mv2 .mty { font-size: 9.5px; padding: 1px 6px; border-radius: 99px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .mcat { font-size: 9.5px; padding: 1px 6px; border-radius: 99px; background: rgba(0, 0, 0, .3); }
 .mcat.c-physical { color: #ffb38a; } .mcat.c-special { color: #9cc4ff; } .mcat.c-status { color: #d8d8e4; }

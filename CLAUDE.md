@@ -67,7 +67,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
-    power, accuracy, PP from `activity_play._move_facts`). The scene draws animated weather (`.bwx`) and terrain
+    power, accuracy, PP from `activity_play._move_facts`; the power is the real one now, `damage.shown_power`: Gyro Ball,
+    Hex, Facade, Eruption, Technician, items..., green / red when above / below the listed one). The scene draws animated weather (`.bwx`) and terrain
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
