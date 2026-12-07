@@ -141,6 +141,68 @@ async def main():
     BS.drop_battle(dms[77].sent[0][1]["view"].battle); ACTIVE_BATTLES.clear()
     print("activity pvp resume ok")
 
+    # ---- a battle played in the Activity comes back on the player's screen, never in Discord ----
+    from pokebot import activity_play as P
+    screen = P.screen_for(90, "Web")
+    wild2 = await build_pokemon("hariyama", level=5, moves=["tackle"], db_id=None)
+    wild2["current_hp"] = wild2["max_hp"] = 9999
+    mine = await build_pokemon("pikachu", level=20, moves=["thunderbolt", "tackle"], db_id=1)
+    screen.hunt = {"command": "explore", "params": {"route_name": "fire", "slot": None}, "battled": 3}
+    view = WB.BattleView(screen.user, [mine], wild2, route_name="Fire")
+    ACTIVE_BATTLES.add(90)
+    await view.send_initial(P.WebCtx(screen))
+    row = BS.saved_battles()[0]
+    assert json.loads(row["web_users"]) == [90] and row["channel_id"] is None and json.loads(row["meta"])["hunt"]["battled"] == 3
+    msg = screen.main
+    tackle = next(c for c in msg.view.children if getattr(c, "label", "").startswith("Tackle"))
+    status, _ = await P.press(90, "Web", msg.id, tackle.custom_id, [], "en")
+    assert status == 200 and view.turn == 1
+    hp_after = view.opp["current_hp"]
+    # restart: memory is gone; the battle comes back on a fresh screen, with the explore loop
+    P.SCREENS.clear(); BS.LIVE_BATTLES.clear(); ACTIVE_BATTLES.clear()
+    channel = Channel(9)
+    assert await BS.resume_battles(FakeBot({9: channel}, {})) == 1 and channel.sent == []
+    screen = P.SCREENS[90]
+    back = screen.main.battle
+    assert back is not view and back.turn == 1 and back.opp["current_hp"] == hp_after and P.in_battle(screen)
+    assert screen.main.content is None and screen.hunt["battled"] == 3 and 90 in ACTIVE_BATTLES
+    tackle = next(c for c in screen.main.view.children if getattr(c, "label", "").startswith("Tackle"))
+    status, _ = await P.press(90, "Web", screen.main.id, tackle.custom_id, [], "en")
+    assert status == 200 and back.turn == 2                    # it plays on
+    print("activity restart ok")
+    # the app closed for a while: the battle is put away (still saved) and comes back when the player returns
+    await P.sweep(now=screen.last + P.IDLE_TIMEOUT + 1)
+    assert 90 not in P.SCREENS and 90 not in ACTIVE_BATTLES and BS.saved_battles() and back.persist_key() not in BS.LIVE_BATTLES
+    assert await P.ensure_resumed(90) and P.in_battle(P.SCREENS[90]) and P.SCREENS[90].main.battle.turn == 2
+    assert not await P.ensure_resumed(90)                       # already there: nothing twice
+    again = P.SCREENS[90].main.battle
+    again.finish()
+    assert BS.saved_battles() == [] and not await P.ensure_resumed(90)
+    print("activity disconnect ok")
+    # a day later it is gone
+    view = WB.BattleView(P.screen_for(90, "Web").user, [mine], wild2)
+    await view.send_initial(P.WebCtx(P.SCREENS[90]))
+    with db() as c: c.execute("UPDATE open_battles SET updated_at = ?", (int(time.time()) - BS.WEB_RESUME_MAX_AGE - 5,))
+    P.SCREENS.clear(); BS.LIVE_BATTLES.clear(); ACTIVE_BATTLES.clear()
+    assert not await P.ensure_resumed(90) and BS.saved_battles() == []
+    print("activity stale ok")
+
+    # ---- a trainer battle between an Activity player and a Discord player: each gets it back where they play ----
+    web = P.screen_for(91, "Webby")
+    dms[78].sent.clear()
+    pvp = PvPBattleView(web.user, foe_user, [await build_pokemon("pikachu", level=50, moves=["tackle"], db_id=1)],
+                        [await build_pokemon("hariyama", level=50, moves=["tackle"], db_id=2)])
+    await pvp.post_to_dms()
+    pvp.cancel_timer()
+    BS.save_battle(pvp)
+    assert json.loads(BS.saved_battles()[0]["web_users"]) == [91]
+    P.SCREENS.clear(); BS.LIVE_BATTLES.clear(); ACTIVE_BATTLES.clear(); dms[78].sent.clear()
+    assert await BS.resume_battles(FakeBot({}, {78: foe_user})) == 1
+    p3 = P.SCREENS[91].main.battle
+    assert p3 is not pvp and dms[78].sent and dms[78].sent[0][1]["view"].battle is p3 and {91, 78} <= ACTIVE_BATTLES
+    p3.cancel_timer(); BS.drop_battle(p3); ACTIVE_BATTLES.clear()
+    print("mixed pvp resume ok")
+
 
 BS.RESUME_PAUSE = 0
 run(main())

@@ -108,6 +108,35 @@ assert not c.ready(now=1003) and c.ready(now=1002 + CHOICE_TIME)
 assert g.tick(now=1002 + CHOICE_TIME) and c.turn == 2
 print("shared battle ok")
 
+# ---- a restart in the middle of the floor: the group comes back from raid_groups as it was ----------------------------
+import time as _t
+R.save_group(g); R.sync([g])
+c.choose(1, "tackle")                                     # a pick made before the restart
+R.save_group(g)
+saved = {"pool": g.pool, "turn": c.turn, "hp": [s.mon["current_hp"] for s in c.seats], "charges": dict(g.charges),
+         "names": dict(g.names), "turns": len(c.turns)}
+R.GROUPS.clear(); R.MEMBER_OF.clear(); R._next_id[0] = 1
+assert R.restore_groups(now=_t.time()) == 1
+g2 = R.group_of(1); c2 = g2.combat
+assert g2 is not g and g2.id == g.id and R.group_of(2) is g2 and R._next_id[0] == g.id + 1
+assert g2.names == saved["names"] and 1 in g2.names and g2.charges == saved["charges"]       # user ids stay numbers
+assert g2.pool == saved["pool"] and c2.turn == saved["turn"] and len(c2.turns) == saved["turns"]
+assert [s.mon["current_hp"] for s in c2.seats] == saved["hp"] and c2.group is g2 and c2.R is R
+assert c2.field["raid_boss"] is c2.boss and c2.field["raid_allies"][0] is c2.seats[0].mon     # still one graph
+assert "a0" in c2.choices and [s.user_id for s in c2.waiting_for()] == [2]                  # the pick survived
+assert c2.deadline > _t.time() + CHOICE_TIME - 5                                               # a fresh timer
+c2.choose(2, "close-combat")
+c2.play_turn(now=1500)
+assert c2.turn == saved["turn"] + 1 and c2.boss["current_hp"] == g2.pool
+R.disband(g2); R.sync()
+with db() as _c:
+    assert _c.execute("SELECT COUNT(*) FROM raid_groups").fetchone()[0] == 0
+R.GROUPS[g.id] = g                                        # (the rest of the tests go on with the original group)
+for uid in g.members:
+    R.MEMBER_OF[uid] = g.id
+R.save_group(g)
+print("raid restart ok")
+
 # ---- ally moves, spread moves, allies' abilities ----------------------------------------------------------------------
 hh = make_move(slug="helping-hand", name="Helping Hand", **{"class": "status"}, power=None, priority=5, pk_target="ally")
 pulse = make_move(slug="heal-pulse", name="Heal Pulse", **{"class": "status"}, power=None, pk_target="any")

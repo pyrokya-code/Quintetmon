@@ -119,8 +119,15 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     tray. Building it needs `libayatana-appindicator3-dev` on the Linux host (the CLI checks it for the tray).
   - `!reload` and open pages: `activity_api.announce_restart` sets `NOTICE` and the command waits `RESTART_NOTICE_WAIT` (7 s)
     so every page's lobby ping (6 s) shows "updating"; the new process has a new `BOOT`, and a page whose lobby ping
-    sees it changed reloads itself (then a "updated" toast). Activity battles are not resumed after a restart
-    (`activity_play.py`: no channel to post them back to); raids live in memory.
+    sees it changed reloads itself (then a "updated" toast).
+  - Saved battles (`battle_store.py`): every `@resumable` battle is stored after each turn in `open_battles`. Activity
+    players are listed in `web_users` (`meta` keeps the Explore hunt); those battles come back on the player's own
+    screen (`restore_row` -> `screen_for`), never through a Discord channel or DM, kept 24 h (`WEB_RESUME_MAX_AGE`;
+    Discord ones 2 h). At startup `resume_battles`; when a player comes back, `activity_play.ensure_resumed` (from
+    `start`, `play_state`, the lobby ping: the lobby banner shows "battle in progress"). The idle sweep `park`s a
+    battle (saved, stopped) instead of ending it. Raids: `raids.save_group` / `sync` after each raid action or played
+    turn (table `raid_groups`, one `encode` graph; dicts keyed by user ids use `$kdict`), `restore_groups` in
+    `setup_hook` (a fresh turn timer). Not saved: team preview / pre-battle screens, chat rooms, the raid queue.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).

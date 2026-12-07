@@ -17,7 +17,8 @@ battles (played in DMs) run unchanged, even against someone playing in Discord. 
 screens (Screen.mirror): a challenge or a trade both players see and answer.
 
 A battle left alone in the Activity ends like an ignored Discord battle (the view's on_timeout) after IDLE_TIMEOUT.
-Battles started here are not resumed after a bot restart (there is no channel to post them back to).
+Battles started here survive a restart and a closed app: battle_store saves them with their Activity players
+(web_users) and brings them back on the player's screen (at the start, or ensure_resumed when they come back).
 """
 
 from __future__ import annotations
@@ -253,6 +254,28 @@ def screen_for(user_id, name):
     return screen
 
 
+_RESUMING = {}                          # user id -> lock: one resume at a time per player
+
+
+async def ensure_resumed(user_id):
+    """A battle of this player that was put away (the app closed for a while, or the bot restarted) comes back on their
+    screen. Returns True when one did."""
+    screen = SCREENS.get(user_id)
+    if screen is not None and in_battle(screen):
+        return False
+    lock = _RESUMING.setdefault(user_id, asyncio.Lock())
+    async with lock:
+        screen = SCREENS.get(user_id)
+        if screen is not None and in_battle(screen):
+            return False
+        from pokebot.battle_store import resume_for
+        try:
+            return await resume_for(user_id) is not None
+        except Exception as e:
+            LOGGER.warning("Activity: bringing back the battle of %s failed: %s", user_id, e)
+            return False
+
+
 def in_battle(screen):
     battle = getattr(screen.main, "battle", None)
     return battle is not None and not battle.over
@@ -435,6 +458,7 @@ async def start(user_id, name, command, args, lang):
         from pokebot.config import DEV_IDS
         if user_id not in DEV_IDS:
             return 403, {"notes": ["Developers only."]}
+    await ensure_resumed(user_id)                       # a battle left open comes first
     screen = screen_for(user_id, name)
     async with screen.lock:
         if in_battle(screen):
@@ -543,19 +567,30 @@ async def close_panel(user_id):
 
 
 async def sweep(now=None):
-    """Ends battles left alone for IDLE_TIMEOUT (like a Discord battle nobody touches) and forgets idle screens."""
+    """Forgets screens left alone for IDLE_TIMEOUT. A battle on one isn't ended: it is put away, still saved
+    (battle_store.park), and comes back when the player opens the game again (ensure_resumed). A trainer battle stays
+    in memory: the other trainer and its turn timer go on."""
     mark_activity()
     now = now if now is not None else time.time()
     for user_id, screen in list(SCREENS.items()):
         if now - screen.last < IDLE_TIMEOUT:
             continue
         await settle_panel(screen)
-        view = getattr(screen.main, "view", None)
-        if in_battle(screen) and hasattr(view, "on_timeout"):
-            try:
-                await view.on_timeout()
-            except Exception as e:
-                LOGGER.warning("Activity: closing an idle battle failed: %s", e)
+        battle = getattr(screen.main, "battle", None)
+        if in_battle(screen):
+            if hasattr(battle, "users"):                    # a trainer battle: it decides by its own timer
+                continue
+            if hasattr(battle, "persist_key"):
+                try:
+                    from pokebot.battle_store import park
+                    park(battle)
+                except Exception as e:
+                    LOGGER.warning("Activity: putting away an idle battle failed: %s", e)
+            elif hasattr(battle, "on_timeout"):             # a battle that can't be saved ends like before
+                try:
+                    await battle.on_timeout()
+                except Exception as e:
+                    LOGGER.warning("Activity: closing an idle battle failed: %s", e)
         SCREENS.pop(user_id, None)
 
 

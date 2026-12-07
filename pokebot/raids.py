@@ -359,6 +359,92 @@ def disband(group):
             MEMBER_OF.pop(uid, None)
 
 
+# ---- surviving a restart ---------------------------------------------------------------------------------------------
+# Every group (lobby, floor battle, cleared floor...) is kept in raid_groups after each change, so a !reload or a crash
+# doesn't end a raid: restore_groups brings them all back at startup. Everything is stored as one graph
+# (battle_store.encode), so the Pokemon shared by the seats, the field and the boss stay shared.
+_GROUP_SKIP = ("lock", "combat", "_saved")
+_COMBAT_SKIP = ("R", "group", "seats")
+
+
+def _group_state(g):
+    c = g.combat
+    return {"group": {k: v for k, v in vars(g).items() if k not in _GROUP_SKIP},
+            "combat": ({k: v for k, v in vars(c).items() if k not in _COMBAT_SKIP} if c else None),
+            "seats": [dict(vars(s)) for s in c.seats] if c else None}
+
+
+def save_group(g):
+    """Stores the group (only when something changed). Never raises: a raid goes on even if it can't be saved."""
+    from pokebot.battle_store import encode
+    try:
+        data = json.dumps(encode(_group_state(g)), separators=(",", ":"))
+    except Exception as e:                                # noqa: BLE001
+        LOGGER.warning("raid group %s not saved: %s", g.id, e)
+        return
+    if getattr(g, "_saved", None) == data:
+        return
+    with db() as conn:
+        conn.execute("INSERT OR REPLACE INTO raid_groups (id, data, updated_at) VALUES (?, ?, ?)",
+                     (g.id, data, int(time.time())))
+    g._saved = data
+
+
+def sync(groups=()):
+    """Saves these groups and forgets the stored ones that are gone (disbanded, cleaned up)."""
+    for g in groups:
+        if g is not None and GROUPS.get(g.id) is g:
+            save_group(g)
+    with db() as conn:
+        stored = [r[0] for r in conn.execute("SELECT id FROM raid_groups")]
+        gone = [gid for gid in stored if gid not in GROUPS]
+        if gone:
+            conn.execute(f"DELETE FROM raid_groups WHERE id IN ({','.join('?' * len(gone))})", gone)
+
+
+def restore_groups(now=None):
+    """Startup: brings back every stored group. The turn's timer starts again (nobody gets a move picked for them
+    because of the restart). Returns how many came back."""
+    import sys
+    from pokebot.battle_store import decode
+    from pokebot.raid_combat import CHOICE_TIME, RaidCombat, Seat
+    now = now or time.time()
+    with db() as conn:
+        rows = conn.execute("SELECT id, data FROM raid_groups").fetchall()
+    back = 0
+    for row in rows:
+        gid = row[0]
+        try:
+            state = decode(json.loads(row[1]))
+            g = Group.__new__(Group)
+            vars(g).update(state["group"])
+            g.lock, g.combat = asyncio.Lock(), None
+            if state["combat"] is not None:
+                c = RaidCombat.__new__(RaidCombat)
+                vars(c).update(state["combat"])
+                c.R, c.group = sys.modules[__name__], g
+                c.seats = []
+                for sd in state["seats"]:
+                    seat = Seat.__new__(Seat)
+                    vars(seat).update(sd)
+                    c.seats.append(seat)
+                if not c.over:
+                    c.deadline = now + CHOICE_TIME
+                g.combat = c
+        except Exception as e:                            # noqa: BLE001
+            LOGGER.warning("raid group %s not restored: %s", gid, e)
+            with db() as conn:
+                conn.execute("DELETE FROM raid_groups WHERE id = ?", (gid,))
+            continue
+        g._saved = row[1]
+        GROUPS[g.id] = g
+        for uid in g.members:
+            MEMBER_OF[uid] = g.id
+        _next_id[0] = max(_next_id[0], g.id + 1)
+        back += 1
+    return back
+
+
 async def create(user_id, name, now=None, test_stars=None):
     """A group led by this trainer. `test_stars` (developers, testraid): a test raid of a fresh roll with those stars
     (or random) - open any time, the window's raid not spent, no rewards."""
