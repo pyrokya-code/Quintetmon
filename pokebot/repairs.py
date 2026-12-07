@@ -51,3 +51,9 @@ async def run_repairs():
         await repair_form_abilities()
     except Exception:
         LOGGER.exception("Ability repair failed; it will try again at the next start")
+    try:
+        import asyncio
+        from pokebot.point_zero import rebuild_beta_hall
+        await asyncio.to_thread(rebuild_beta_hall)          # (once) the beta's Hall of Fame, developers included
+    except Exception:
+        LOGGER.exception("Hall of Fame rebuild failed; it will try again at the next start")

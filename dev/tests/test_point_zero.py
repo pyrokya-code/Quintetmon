@@ -72,9 +72,23 @@ with db() as c:
     assert c.execute("SELECT value FROM market_meta WHERE key = 'lottery_pool'").fetchone()[0] == 0
 H = PZ.hall()
 assert [(r["name"], r["value"]) for r in H["ranked"]] == [("Dos", 1600), ("Uno", 1400)]
-assert [(r["name"], r["value"]) for r in H["coins"]] == [("Uno", 5000), ("Dos", 10)]       # the developer left out
+assert [(r["name"], r["value"]) for r in H["coins"]] == [("TheDev", 99999999), ("Uno", 5000), ("Dos", 10)]   # devs too
 assert H["dex"][0]["name"] == "Uno" and H["dex"][0]["value"] == 1 and H["pass"][0]["value"] == 300
-assert all(r["user_id"] != DEV for b in H.values() for r in b)
+# a beta hall saved the old way (without developers) is saved again from the copy point zero kept, once
+with db() as c:
+    c.execute("DELETE FROM hall_of_fame WHERE board = 'coins' AND user_id = ?", (DEV,))
+    c.execute("DELETE FROM market_meta WHERE key = ?", (PZ.HALL_DEVS_MARK,))
+import gzip, sqlite3, tempfile
+_tmp = tempfile.mkdtemp()
+_old = sqlite3.connect(os.path.join(_tmp, "old.db"))          # the copy point zero kept (the real one is the whole database)
+_old.executescript(f"""CREATE TABLE trainers (user_id INTEGER, name TEXT, coins INTEGER);
+    INSERT INTO trainers VALUES (701, 'Uno', 5000), (702, 'Dos', 10), ({DEV}, 'TheDev', 99999999);""")
+_old.commit(); _old.close()
+with open(os.path.join(_tmp, "old.db"), "rb") as f, open(os.path.join(B._db_dir(), PZ.BACKUP_NAME), "wb") as g:
+    g.write(gzip.compress(f.read()))
+assert PZ.rebuild_beta_hall() > 0 and PZ.rebuild_beta_hall() is None
+assert [r["name"] for r in PZ.hall()["coins"]] == ["TheDev", "Uno", "Dos"]
+assert PZ.seasons() == ["beta"]
 assert CZ.bank_info()["bank"] == CZ.LOAN and CZ.bank_info()["debt"] == CZ.LOAN        # the casino starts again with its loan
 assert PZ.done() and PZ.wipe(R + 5) is None and PZ.pending(R - 100) is None                # once
 # after it: the same player registers again (their old name is free again) and starts from scratch
@@ -103,4 +117,11 @@ B.make_backup = boom
 assert PZ.wipe(R + 10) is None
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 3                   # (701 again, 704 and 703)
+# the live boards (this season's), developers included
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (?, 'TheDev', 777)", (DEV,))
+    c.execute("UPDATE trainers SET coins = 777 WHERE user_id = ?", (DEV,))
+live = PZ.current_hall()
+assert any(r["user_id"] == DEV and r["value"] == 777 for r in live["coins"]), live
+print("leaderboards ok")
 print("POINT ZERO TESTS PASSED")

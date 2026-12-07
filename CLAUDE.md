@@ -108,8 +108,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Beta testers (`title:beta`) carry a permanent Shiny Charm (`charm`): one more roll on every wild Pokemon, route or not.
   - Beta testers (the kept `title:beta`) get `point_zero.BETA_GIFT` (25,000 coins, 30 Quintetos, 10 Ultra Balls) once,
     when they `!register` again after point zero (`beta_gift`, marker `user_settings` `beta_gift`).
-  - Hall of Fame (`point_zero.save_hall`): the wipe first saves the beta's top 10s (ranked Elo, Pokédex species, coins,
-    pass XP; devs left out) in `hall_of_fame` (kept forever, season "beta"); `/api/hall`, shown on Home (`fillHall`).
+  - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
+    season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species, coins, pass XP; devs included
+    (`standings`). `/api/hall?season=`. The beta's hall was first saved without devs: `rebuild_beta_hall` (once, at
+    startup via `repairs.run_repairs`, marker `hall_beta_devs`) saves it again from `before_point_zero.db.gz`.
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
     carries a private link instead (`/api/backup/<token>`, 24 h). The dev panel's "Download backup" does the same now.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the

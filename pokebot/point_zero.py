@@ -36,7 +36,7 @@ PLAYER_SETTINGS_WIPED = ("assistant_day",)          # (a per-day counter, not a 
 # the beta's final standings, saved by the wipe before it deletes anything (hall_of_fame is kept forever)
 HALL_SEASON = "beta"
 HALL_SIZE = 10
-HALL_BOARDS = {     # board -> the query giving (user_id, value), best first (developers and bots are left out)
+HALL_BOARDS = {     # board -> the query giving (user_id, value), best first (bots are left out; developers count too)
     "ranked": "SELECT r.user_id, r.rating AS value FROM ranked r WHERE r.wins + r.losses + r.draws > 0 "
               "ORDER BY r.rating DESC, r.wins DESC",
     "dex": "SELECT user_id, COUNT(DISTINCT pokemon_id) AS value FROM pokedex GROUP BY user_id ORDER BY value DESC",
@@ -45,29 +45,90 @@ HALL_BOARDS = {     # board -> the query giving (user_id, value), best first (de
 }
 
 
-def save_hall(conn, season=HALL_SEASON):
-    """The top HALL_SIZE of every board, with the trainers' names as they were. Returns how many rows were saved."""
-    from pokebot.config import DEV_IDS
+def _hall_table(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS hall_of_fame (season TEXT NOT NULL, board TEXT NOT NULL, place INTEGER NOT NULL, "
                  "user_id INTEGER NOT NULL, name TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (season, board, place))")
-    conn.execute("DELETE FROM hall_of_fame WHERE season = ?", (season,))
+
+
+def standings(conn, size=HALL_SIZE):
+    """{board: [{place, user_id, name, value}]}: the top `size` of every board in this database, developers included
+    (only bots and unregistered ids are left out)."""
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     names = {r["user_id"]: r["name"] for r in conn.execute("SELECT user_id, name FROM trainers")}
-    saved = 0
+    out = {}
     for board, query in HALL_BOARDS.items():
         if query.split(" FROM ")[1].split()[0] not in tables:
             continue
-        place = 0
+        rows = []
         for row in conn.execute(query).fetchall():
             uid, value = row["user_id"], row["value"]
-            if uid is None or uid <= 0 or uid in DEV_IDS or uid not in names:
+            if uid is None or uid <= 0 or uid not in names:
                 continue
-            place += 1
-            conn.execute("INSERT INTO hall_of_fame VALUES (?, ?, ?, ?, ?, ?)", (season, board, place, uid, names[uid] or "?", int(value)))
-            saved += 1
-            if place >= HALL_SIZE:
+            rows.append({"place": len(rows) + 1, "user_id": uid, "name": names[uid] or "?", "value": int(value)})
+            if len(rows) >= size:
                 break
+        if rows:
+            out[board] = rows
+    return out
+
+
+def save_hall(conn, season=HALL_SEASON, source=None):
+    """Stores a season's final top HALL_SIZE of every board (read from `source`, a database connection, or `conn`), with
+    the trainers' names as they were. Returns how many rows were saved."""
+    _hall_table(conn)
+    conn.execute("DELETE FROM hall_of_fame WHERE season = ?", (season,))
+    saved = 0
+    for board, rows in standings(source or conn).items():
+        for r in rows:
+            conn.execute("INSERT INTO hall_of_fame VALUES (?, ?, ?, ?, ?, ?)", (season, board, r["place"], r["user_id"], r["name"], r["value"]))
+            saved += 1
     return saved
+
+
+HALL_DEVS_MARK = "hall_beta_devs"
+
+
+def rebuild_beta_hall():
+    """(Once) The beta's Hall of Fame was first saved without the developers: it is saved again, with them, from the copy
+    of the database point zero kept (BACKUP_NAME). Returns the rows saved, or None (no copy, or already done)."""
+    import gzip
+    import sqlite3
+    import tempfile
+    from pokebot.backup import _db_dir
+    path = os.path.join(_db_dir(), BACKUP_NAME)
+    with db() as conn:
+        if not done() or conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (HALL_DEVS_MARK,)).fetchone():
+            return None
+    if not os.path.exists(path):
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = os.path.join(tmp, "beta.db")
+        with gzip.open(path, "rb") as src, open(copy, "wb") as dst:
+            dst.write(src.read())
+        old = sqlite3.connect(copy)
+        old.row_factory = sqlite3.Row
+        try:
+            with db() as conn:
+                saved = save_hall(conn, HALL_SEASON, source=old)
+                conn.execute("INSERT OR REPLACE INTO market_meta (key, value) VALUES (?, 1)", (HALL_DEVS_MARK,))
+        finally:
+            old.close()
+    LOGGER.info("Hall of Fame (beta) saved again with the developers: %d rows", saved)
+    return saved
+
+
+def seasons():
+    """The past seasons in the Hall of Fame, newest first."""
+    with db() as conn:
+        _hall_table(conn)
+        rows = conn.execute("SELECT season, MIN(rowid) AS n FROM hall_of_fame GROUP BY season ORDER BY n DESC").fetchall()
+    return [r["season"] for r in rows]
+
+
+def current_hall():
+    """This season's live standings (the same boards, developers included)."""
+    with db() as conn:
+        return standings(conn)
 
 
 def hall(season=HALL_SEASON):
@@ -135,6 +196,7 @@ def wipe(now=None):
     with db() as conn:
         try:
             summary["hall_of_fame"] = save_hall(conn)        # the beta's final standings, before anything goes
+            conn.execute("INSERT OR REPLACE INTO market_meta (key, value) VALUES (?, 1)", (HALL_DEVS_MARK,))   # (devs in)
         except Exception as e:                               # (never a reason not to wipe)
             LOGGER.error("Point zero: the hall of fame failed", exc_info=e)
         existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
