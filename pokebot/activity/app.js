@@ -432,8 +432,7 @@ async function api(path, options = {}) {
   // signed out by an update (the page was open while the bot restarted): load again, which signs in again
   if (r.status === 401 && state.restartWarned && !state.reloading) {
     state.reloading = true;
-    try { sessionStorage.setItem("qm_updated", "1"); } catch {}
-    location.reload();
+    updateReload();
   }
   if (!r.ok && !body.messages && !body.notes && !("main" in body)) throw new Error(`${path}: ${r.status}`);   // a refused move still answers with the screen
   return body;
@@ -481,6 +480,47 @@ function openLink(url) {
 }
 
 // ---------------------------------------------------------------------------------------------- login
+// An update (!reload) reloads the page. Inside Discord a reload must also redo the SDK handshake, which can hang in the
+// Activity's frame: the page keeps its sign-in and Discord context for that one reload (sessionStorage), opens with
+// them at once and reconnects the SDK in the background.
+const DISCORD_STASH = "qm_discord";
+function updateReload() {
+  try {
+    sessionStorage.setItem("qm_updated", "1");
+    if (state.sdk && state.session) {
+      sessionStorage.setItem(DISCORD_STASH, JSON.stringify({ session: state.session, instance: state.instance || "",
+        channel: state.sdk.channelId || "", guild: state.sdk.guildId || "", at: Date.now() }));
+    }
+  } catch {}
+  location.reload();
+}
+async function discordSdk() {
+  const { DiscordSDK } = await import("/static/vendor/discord-sdk.mjs");
+  const { client_id } = await api("/api/config");
+  const sdk = new DiscordSDK(client_id);
+  await sdk.ready();
+  const { code } = await sdk.commands.authorize({ client_id, response_type: "code", state: "", prompt: "none", scope: ["identify"] });
+  const res = await api("/api/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+  await sdk.commands.authenticate({ access_token: res.access_token });
+  return { sdk, res };
+}
+async function resumeDiscord() {
+  let stash = null;
+  try { stash = JSON.parse(sessionStorage.getItem(DISCORD_STASH) || "null"); sessionStorage.removeItem(DISCORD_STASH); } catch {}
+  if (!stash || !stash.session || Date.now() - (stash.at || 0) > 5 * 60 * 1000) return false;
+  state.session = stash.session;
+  const me = await api("/api/me").catch(() => null);
+  if (!me || me.error || !("registered" in me)) { state.session = null; return false; }
+  state.instance = stash.instance;
+  const pending = discordSdk();
+  // until the real SDK is back: the same call / channel, and links wait for it
+  state.sdk = { channelId: stash.channel, guildId: stash.guild, instanceId: stash.instance,
+                commands: { openExternalLink: (a) => pending.then(({ sdk }) => sdk.commands.openExternalLink(a)) } };
+  pending.then(({ sdk, res }) => { state.sdk = sdk; if (res && res.session) state.session = res.session; })
+         .catch((e) => console.warn("Discord SDK did not reconnect", e));
+  return true;
+}
+
 async function login() {
   const params = new URLSearchParams(location.search);
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -490,13 +530,8 @@ async function login() {
     return true;
   }
   if (!params.has("frame_id")) return appLogin(params);      // not inside Discord: the app or a browser
-  const { DiscordSDK } = await import("/static/vendor/discord-sdk.mjs");
-  const { client_id } = await api("/api/config");
-  const sdk = new DiscordSDK(client_id);
-  await sdk.ready();
-  const { code } = await sdk.commands.authorize({ client_id, response_type: "code", state: "", prompt: "none", scope: ["identify"] });
-  const res = await api("/api/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-  await sdk.commands.authenticate({ access_token: res.access_token });
+  if (await resumeDiscord()) return true;                    // back from an update: no handshake to wait for
+  const { sdk, res } = await discordSdk();
   state.session = res.session;
   state.sdk = sdk;
   state.instance = sdk.instanceId;                           // the same call / chat: who can play together
@@ -2460,8 +2495,7 @@ async function lobbyPing() {
   // !reload: a warning first, then the bot restarts with a new BOOT and every page loads the new code by itself
   if (r.notice === "restart" && !state.restartWarned) { state.restartWarned = true; toast([t("noticeRestart")], 120000); }
   if (r.boot && state.boot && r.boot !== state.boot) {
-    try { sessionStorage.setItem("qm_updated", "1"); } catch {}
-    location.reload();
+    updateReload();
     return;
   }
   state.boot = state.boot || r.boot;

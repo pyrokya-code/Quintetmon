@@ -124,7 +124,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     tray. Building it needs `libayatana-appindicator3-dev` on the Linux host (the CLI checks it for the tray).
   - `!reload` and open pages: `activity_api.announce_restart` sets `NOTICE` and the command waits `RESTART_NOTICE_WAIT` (7 s)
     so every page's lobby ping (6 s) shows "updating"; the new process has a new `BOOT`, and a page whose lobby ping
-    sees it changed reloads itself (then a "updated" toast). Sign-in sessions (`activity_api.SESSIONS`, a dict kept in
+    sees it changed reloads itself (then a "updated" toast). Inside Discord the reload keeps the session and Discord context in sessionStorage (`updateReload` /
+    `resumeDiscord`, one use, 5 min) and redoes the SDK handshake in the background, so a handshake that hangs in the
+    Activity's frame can't block the game. Sign-in sessions (`activity_api.SESSIONS`, a dict kept in
     `web_sessions` by the token's sha256) survive the restart; a page that still gets a 401 after the warning reloads.
   - Battle end: `engine/turn.end_turn` skips every end-of-turn effect once a side's whole party has fainted
     (`battle_decided`). A mid-turn Terastallization is a "tera" scene step (HUD types / tags change on that line).
