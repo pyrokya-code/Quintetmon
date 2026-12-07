@@ -3,6 +3,7 @@ with several, the player picks one."""
 
 from __future__ import annotations
 
+import json
 import random
 
 import discord
@@ -97,9 +98,25 @@ async def evolve(ctx, *, args: str = None):
     if not evolved:
         await ctx.send("Error fetching evolved Pokemon data.")
         return
+    # moves learned on evolving (Spirit Shackle, Bullet Punch...): straight in while there's room, otherwise `!learn`
+    from pokebot.api import get_move
+    from pokebot.builder import evolution_moves
+    slugs = [m["slug"] for m in evolved["moves"] if m]
+    learned, waiting = [], []
+    for name in evolution_moves(evolved):
+        mv = await get_move(name)
+        if not mv or mv["slug"] in slugs:
+            continue
+        if len(slugs) < 4:
+            slugs.append(mv["slug"])
+            learned.append(mv["name"])
+        else:
+            waiting.append(mv["name"])
     with db() as conn:
         conn.execute("UPDATE pokedex SET form = NULL, pokemon_id = ?, pokemon_name = ?, ability = ?, is_hidden_ability = ? WHERE user_id = ? AND id = ?",
                      (evolved["id"], evolved["name"], evolved["ability"], int(evolved["is_hidden_ability"]), ctx.author.id, row["id"]))
+        if learned:
+            conn.execute("UPDATE pokedex SET moves = ? WHERE user_id = ? AND id = ?", (json.dumps(slugs), ctx.author.id, row["id"]))
     embed = discord.Embed(
         title="What? Your Pokemon is evolving!",
         description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolution_label(target)}**!",
@@ -110,3 +127,8 @@ async def evolve(ctx, *, args: str = None):
     embed.add_field(name="Max HP", value=f"{evolved['max_hp']} HP", inline=True)
     embed.add_field(name="Ability", value=evolved["ability"], inline=True)
     await ctx.send(embed=embed)
+    evo_name = evolution_label(target)
+    for move in learned:
+        await ctx.send(f"**{evo_name}** learned **{move}**!")
+    for move in waiting:
+        await ctx.send(f"**{evo_name}** wants to learn **{move}**! Use `!learn` to swap it in.")

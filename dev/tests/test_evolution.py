@@ -68,4 +68,15 @@ assert _run(with_regional_forms("sneasel", "sneasel", ["weavile"], node)) == ["w
 assert evolution_label("sliggoo-hisui") == "Hisuian Sliggoo" and evolution_label("raichu-alola") == "Alolan Raichu"
 assert evolution_label("weavile") == "Weavile"
 print("regional ok")
+# moves learned on evolution (PokeAPI: level-up at level 0) can be learned at any level, and come with the evolution
+from pokebot.builder import build_move_entries, evolution_moves, learnable_names
+mon = {"level": 20, "levelup": {"spirit-shackle": 0, "leafage": 1, "razor-leaf": 9, "leaf-blade": 50},
+       "other_moves": ["toxic"], "moves": [{"slug": "leafage"}]}
+names = learnable_names(mon)
+assert "spirit-shackle" in names and "razor-leaf" in names and "leaf-blade" not in names, names
+assert evolution_moves(mon) == ["spirit-shackle"] and evolution_moves({**mon, "moves": ["spirit-shackle"]}) == []
+mv = lambda slug, power=0: {"slug": slug, "name": slug, "power": power}
+entries = build_move_entries(mon, [mv("spirit-shackle", 80), mv("razor-leaf", 55), mv("toxic")])
+assert [e["slug"] for e in entries] == ["spirit-shackle", "razor-leaf", "toxic"], entries     # level-0 first, a TM last
+print("evolution moves ok")
 print("EVOLUTION TESTS PASSED")
