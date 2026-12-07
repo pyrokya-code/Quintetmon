@@ -91,8 +91,20 @@ _real_base, _api.get_pokemon_base = _api.get_pokemon_base, _fake_base
 _L = _a.new_event_loop()
 assert _L.run_until_complete(_D.dex_number({"id": 25, "species": "pikachu"})) == 25
 assert _L.run_until_complete(_D.dex_number({"id": 10100, "species": "raichu", "name": "Raichu"})) == 26
-assert _L.run_until_complete(_D.dex_number({"id": 10100, "species": "nothing"})) is None
+assert _L.run_until_complete(_D.dex_number({"id": 10998, "species": "nothing"})) is None
 _api.get_pokemon_base = _real_base
 print("form dex number ok")
+
+# forms owned by trade / market / gift count through sync_owned, by the species number the cache knows
+from pokebot.database import db as _db, disk_set as _ds
+_ds("pokemon3:10100", {"id": 10100, "species": "raichu"}); _ds("pokemon3:raichu", {"id": 26, "species": "raichu"})
+assert _D.species_number(10100) == 26 and _D.species_number(25) == 25 and _D.species_number(10999) is None
+with _db() as c:
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves, shiny) "
+              "VALUES (9191, 1, 10100, 'raichu-alola', 30, 1, '{}', '{}', '[]', 1)")
+assert _D.dex_marks(9191).get(26) == (True, True)
+assert _D.has_caught(9191, 10100) and _D.has_caught(9191, 26)
+_D.mark_caught(9192, 10100); assert _D.dex_marks(9192).get(26) == (True, False)
+print("owned forms ok")
 
 print("DEX TESTS PASSED")

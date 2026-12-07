@@ -27,14 +27,58 @@ def _valid(pokemon_id):
         return False
 
 
+def species_number(pokemon_id):
+    """A form's National Dex number (Alolan Raichu, 10100 in PokeAPI -> 26) from the data already cached, or None."""
+    from pokebot.database import disk_get, disk_set
+    try:
+        pid = int(pokemon_id)
+    except (TypeError, ValueError):
+        return None
+    if _valid(pid):
+        return pid
+    hit, number = disk_get(f"dexno:{pid}")
+    if hit:
+        return number
+    hit, base = disk_get(f"pokemon3:{pid}")
+    species = (base or {}).get("species") if hit else None
+    hit, sbase = disk_get(f"pokemon3:{species}") if species else (False, None)
+    number = (sbase or {}).get("id") if hit else None
+    if not _valid(number):
+        return None
+    disk_set(f"dexno:{pid}", int(number))
+    return int(number)
+
+
 async def dex_number(poke):
     """A Pokemon's National Dex number: its own id, or for a form (Alolan Raichu is 10100) its species' number."""
     pid = poke.get("id")
-    if _valid(pid):
-        return int(pid)
+    number = species_number(pid)
+    if number:
+        return number
     from pokebot.api import get_pokemon_base
-    base = await get_pokemon_base(poke.get("species") or poke.get("name") or "") if (poke.get("species") or poke.get("name")) else None
-    return (base or {}).get("id")
+    name = poke.get("species") or poke.get("name")
+    base = await get_pokemon_base(name) if name else None
+    number = (base or {}).get("id")
+    if not _valid(number):
+        return None
+    if pid is not None:
+        from pokebot.database import disk_set
+        disk_set(f"dexno:{pid}", int(number))
+    return int(number)
+
+
+async def resolve_forms(user_id):
+    """Looks up (PokeAPI if needed) the species of every form the trainer owns, so sync_owned can count them."""
+    from pokebot.api import get_pokemon_base
+    with db() as conn:
+        ids = [r[0] for r in conn.execute("SELECT DISTINCT pokemon_id FROM pokedex WHERE user_id = ? AND pokemon_id > ? UNION "
+                                          "SELECT DISTINCT pokemon_id FROM market_pokemon WHERE seller_id = ? AND pokemon_id > ?",
+                                          (user_id, MAX_POKEDEX_ID, user_id, MAX_POKEDEX_ID))]
+    for pid in ids:
+        if species_number(pid) is None:
+            base = await get_pokemon_base(str(pid))
+            if base:
+                await dex_number({"id": pid, "species": base.get("species")})
 
 
 def mark_seen(user_id, pokemon_id):
@@ -45,7 +89,8 @@ def mark_seen(user_id, pokemon_id):
 
 
 def mark_caught(user_id, pokemon_id, shiny=False):
-    if _valid(pokemon_id):
+    pokemon_id = species_number(pokemon_id)                # a form counts as its species
+    if pokemon_id:
         with db() as conn:
             conn.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, ?, 1, ?) "
                          "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny)",
@@ -60,6 +105,14 @@ def sync_owned(conn, user_id):
                      f"WHERE {owner} = ? AND pokemon_id BETWEEN 1 AND ? GROUP BY pokemon_id "
                      "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny)",
                      (user_id, user_id, MAX_POKEDEX_ID))
+        # forms (ids past the National Dex): as their species, when it is known (species_number / resolve_forms)
+        for r in conn.execute(f"SELECT pokemon_id, MAX(COALESCE(shiny, 0)) AS shiny FROM {table} WHERE {owner} = ? "
+                              "AND pokemon_id > ? GROUP BY pokemon_id", (user_id, MAX_POKEDEX_ID)).fetchall():
+            number = species_number(r["pokemon_id"])
+            if number:
+                conn.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, ?, 1, ?) "
+                             "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny)",
+                             (user_id, number, int(bool(r["shiny"]))))
 
 
 def dex_state(user_id):
@@ -76,7 +129,8 @@ def dex_marks(user_id):
 
 
 def has_caught(user_id, pokemon_id):
-    if not _valid(pokemon_id):
+    pokemon_id = species_number(pokemon_id)                # a form: its species
+    if not pokemon_id:
         return False
     with db() as conn:
         row = conn.execute("SELECT caught FROM dex_entries WHERE user_id = ? AND pokemon_id = ?",
