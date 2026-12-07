@@ -518,6 +518,8 @@ TEMPLATES = {
     "You don't have enough coins to call (twice the ante). You can fold.": 'No tenés monedas para ir (el doble de la apuesta inicial). Podés retirarte.',
     'Deal a new hand first.': 'Repartí una mano nueva primero.',
     'You can only double on your first two cards.': 'Solo podés doblar con tus dos primeras cartas.',
+    'You can only split a pair, once, on your first two cards.': 'Solo podés dividir un par, una vez, con tus dos primeras cartas.',
+    "The casino can't cover a split right now.": 'El casino no puede cubrir una división ahora mismo.',
     '{0} sent you a message!': '¡{0} te mandó un mensaje!',
     "We're not fighting yet.": 'Todavía no estamos peleando.',
     'My moves: {0}': 'Mis movimientos: {0}',

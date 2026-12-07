@@ -11,8 +11,9 @@ The odds (the house edge, shown in the Activity):
                1-18 / 19-36 1:1. The zero beats every outside bet: the house keeps 1/37 = 2.70%.
     slots      3 reels of weighted symbols (REEL), three of a kind pays PAY3, two cherries 3x: pays back 95.3%.
     blackjack  6 decks shuffled for every hand, the dealer hits soft 17 and peeks for blackjack, blackjack pays 3:2,
-               double on the first two cards, no split, no insurance: the house keeps about 1.2% against perfect play
-               (measured: 600,000 simulated hands of basic strategy).
+               double on the first two cards (also after a split), split a pair once (split aces take one card each;
+               a 21 after a split pays 1:1), no insurance: the house keeps about 0.7% against perfect play (measured:
+               dev/tools/bj_edge.py, 6,000,000 hands of basic strategy; 1.25% before splits).
     poker      Casino Hold'em: an ante, two cards each and the flop; the player folds (loses the ante) or calls (2x the
                ante); turn and river, best five of seven. The dealer qualifies with a pair of 4s or better: if not, the
                ante pays its bonus (POKER_PAYS: 1:1 up to a straight, flush 2:1, full house 3:1, quads 10:1, straight
@@ -215,7 +216,7 @@ def slots(user_id, bet, rng=RNG):
 DECKS = 6
 RANKS = ("A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K")
 SUITS = ("S", "H", "D", "C")
-BJ_WORST = 2                    # the most the bank can lose on a hand, per coin staked (a doubled win)
+BJ_WORST = 2                    # the most the bank can lose per hand, per coin staked (a doubled win); a split doubles it
 
 
 def card_value(card):
@@ -252,13 +253,14 @@ def dealer_plays(dealer, deck):
         dealer.append(deck.pop())
 
 
-def settle(player, dealer, bet, doubled=False):
-    """(result, coins paid back): "blackjack" 2.5x, "win" 2x, "push" 1x, "lose" / "bust" 0 (of the whole stake)."""
+def settle(player, dealer, bet, doubled=False, split=False):
+    """(result, coins paid back): "blackjack" 2.5x, "win" 2x, "push" 1x, "lose" / "bust" 0 (of the whole stake). A 21
+    from two cards after a split is not a blackjack: it pays 1:1."""
     stake = bet * (2 if doubled else 1)
     p, d = hand_total(player)[0], hand_total(dealer)[0]
     if p > 21:
         return "bust", 0
-    if is_blackjack(player) and not doubled:
+    if is_blackjack(player) and not doubled and not split:
         return ("push", stake) if is_blackjack(dealer) else ("blackjack", bet + bet * 3 // 2)
     if is_blackjack(dealer):
         return "lose", 0
@@ -267,20 +269,52 @@ def settle(player, dealer, bet, doubled=False):
     return ("push", stake) if p == d else ("lose", 0)
 
 
+# A hand in play: {"bet", "deck", "dealer", "hands": [{"cards", "doubled", "done"}], "active": the hand being played}.
+# One hand until the player splits a pair (once: two hands, each with the original bet); split aces get one card each.
 def _hand(conn, user_id):
     row = conn.execute("SELECT * FROM casino_hands WHERE user_id = ?", (user_id,)).fetchone()
     if row is None:
         return None
-    return {"bet": row["bet"], "doubled": bool(row["doubled"]), "deck": json.loads(row["deck"]),
-            "player": json.loads(row["player"]), "dealer": json.loads(row["dealer"])}
+    player = json.loads(row["player"])
+    if isinstance(player, list):                       # a hand saved before splits existed
+        player = {"hands": [{"cards": player, "doubled": bool(row["doubled"]), "done": False}], "active": 0}
+    return {"bet": row["bet"], "deck": json.loads(row["deck"]), "dealer": json.loads(row["dealer"]),
+            "hands": player["hands"], "active": player.get("active", 0)}
+
+
+def _staked(hand):
+    return sum(hand["bet"] * (2 if x["doubled"] else 1) for x in hand["hands"])
+
+
+def _reserve(hand):
+    return hand["bet"] * BJ_WORST * len(hand["hands"])
+
+
+def _split_aces(hand):
+    return len(hand["hands"]) > 1 and hand["hands"][0]["cards"][0][:-1] == "A"
+
+
+def can_split(hand):
+    """A pair (two cards of the same value: 8-8, A-A, K-10...) on the first two cards, once per hand."""
+    if len(hand["hands"]) != 1:
+        return False
+    cards = hand["hands"][0]["cards"]
+    return len(cards) == 2 and not hand["hands"][0]["doubled"] and card_value(cards[0]) == card_value(cards[1])
 
 
 def _view(hand, over=False, result=None, won=0, coins=None):
     """What the player sees: the dealer's hole card stays hidden until the hand is over."""
     dealer = hand["dealer"] if over else hand["dealer"][:1] + ["??"]
-    out = {"player": hand["player"], "dealer": dealer, "bet": hand["bet"] * (2 if hand["doubled"] else 1),
-           "total": hand_total(hand["player"])[0], "dealer_total": hand_total(hand["dealer"] if over else hand["dealer"][:1])[0],
-           "over": over, "can_double": not over and len(hand["player"]) == 2 and not hand["doubled"]}
+    split = len(hand["hands"]) > 1
+    cur = hand["hands"][min(hand["active"], len(hand["hands"]) - 1)]
+    hands = [{"cards": x["cards"], "total": hand_total(x["cards"])[0], "bet": hand["bet"] * (2 if x["doubled"] else 1),
+              "doubled": x["doubled"], **({"result": x.get("result"), "won": x.get("won", 0)} if over else {})}
+             for x in hand["hands"]]
+    out = {"player": cur["cards"], "hands": hands, "active": None if over else hand["active"], "split": split,
+           "dealer": dealer, "bet": _staked(hand), "total": hand_total(cur["cards"])[0],
+           "dealer_total": hand_total(hand["dealer"] if over else hand["dealer"][:1])[0], "over": over,
+           "can_double": not over and len(cur["cards"]) == 2 and not cur["doubled"] and not _split_aces(hand),
+           "can_split": not over and can_split(hand)}
     if over:
         out.update(result=result, won=won, _tracked=hand.get("tracked"))
     if coins is not None:
@@ -289,21 +323,53 @@ def _view(hand, over=False, result=None, won=0, coins=None):
 
 
 def _finish(conn, user_id, hand):
-    """Ends the hand: the dealer plays (unless the player busted), the bank pays and frees what it held."""
-    if hand_total(hand["player"])[0] <= 21:
+    """Ends the hand: the dealer plays (unless every hand of the player busted), the bank pays and frees what it held."""
+    if any(hand_total(x["cards"])[0] <= 21 for x in hand["hands"]):
         dealer_plays(hand["dealer"], hand["deck"])
-    result, won = settle(hand["player"], hand["dealer"], hand["bet"], hand["doubled"])
+    split = len(hand["hands"]) > 1
+    won = 0
+    for x in hand["hands"]:
+        x["result"], x["won"] = settle(x["cards"], hand["dealer"], hand["bet"], x["doubled"], split)
+        won += x["won"]
+    staked = _staked(hand)
+    if not split:
+        result = hand["hands"][0]["result"]
+    else:
+        result = "bust" if all(x["result"] == "bust" for x in hand["hands"]) else \
+            "win" if won > staked else "push" if won == staked else "lose"
     conn.execute("DELETE FROM casino_hands WHERE user_id = ?", (user_id,))
-    conn.execute("UPDATE casino SET reserved = MAX(0, reserved - ?) WHERE id = 1", (hand["bet"] * BJ_WORST,))
+    conn.execute("UPDATE casino SET reserved = MAX(0, reserved - ?) WHERE id = 1", (_reserve(hand),))
     _pay(conn, user_id, won)
-    hand["tracked"] = (hand["bet"] * (2 if hand["doubled"] else 1), won, result == "blackjack")
+    hand["tracked"] = (staked, won, result == "blackjack")
     return _view(hand, True, result, won, _coins(conn, user_id))
 
 
 def _save(conn, user_id, hand):
     conn.execute("UPDATE casino_hands SET doubled = ?, deck = ?, player = ?, dealer = ? WHERE user_id = ?",
-                 (int(hand["doubled"]), json.dumps(hand["deck"]), json.dumps(hand["player"]), json.dumps(hand["dealer"]),
-                  user_id))
+                 (int(any(x["doubled"] for x in hand["hands"])), json.dumps(hand["deck"]),
+                  json.dumps({"hands": hand["hands"], "active": hand["active"]}), json.dumps(hand["dealer"]), user_id))
+
+
+def _next(conn, user_id, hand):
+    """Moves on past finished hands (stood, doubled, 21 or more, split aces); when none is left, the hand ends."""
+    while hand["active"] < len(hand["hands"]):
+        x = hand["hands"][hand["active"]]
+        if x["done"] or x["doubled"] or hand_total(x["cards"])[0] >= 21 or _split_aces(hand):
+            x["done"] = True
+            hand["active"] += 1
+        else:
+            break
+    if hand["active"] >= len(hand["hands"]):
+        return _finish(conn, user_id, hand)
+    _save(conn, user_id, hand)
+    return _view(hand, coins=_coins(conn, user_id))
+
+
+def _stake_more(conn, user_id, amount):
+    if not conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
+                        (amount, user_id, amount)).rowcount:
+        raise CasinoError("You don't have enough coins.")
+    conn.execute("UPDATE casino SET bank = bank + ?, wagered = wagered + ? WHERE id = 1", (amount, amount))
 
 
 def blackjack_state(user_id):
@@ -314,7 +380,7 @@ def blackjack_state(user_id):
 
 
 def blackjack(user_id, action, bet=None, rng=RNG):
-    """deal (with `bet`), hit, stand or double. The hand is kept in the database (it survives a restart)."""
+    """deal (with `bet`), hit, stand, double or split. The hand is kept in the database (it survives a restart)."""
     out = _blackjack(user_id, action, bet, rng)
     if out.get("over") and out.get("_tracked"):
         stake, won, natural = out.pop("_tracked")
@@ -335,34 +401,42 @@ def _blackjack(user_id, action, bet, rng):
             _take(conn, user_id, bet, bet * BJ_WORST)
             conn.execute("UPDATE casino SET reserved = reserved + ? WHERE id = 1", (bet * BJ_WORST,))
             deck = new_deck(rng)
-            hand = {"bet": bet, "doubled": False, "deck": deck, "player": [deck.pop(), deck.pop()],
-                    "dealer": [deck.pop(), deck.pop()]}
+            player = [deck.pop(), deck.pop()]
+            hand = {"bet": bet, "deck": deck, "dealer": [deck.pop(), deck.pop()],
+                    "hands": [{"cards": player, "doubled": False, "done": False}], "active": 0}
             conn.execute("INSERT INTO casino_hands (user_id, bet, deck, player, dealer, at) VALUES (?, ?, ?, ?, ?, ?)",
-                         (user_id, bet, json.dumps(hand["deck"]), json.dumps(hand["player"]), json.dumps(hand["dealer"]),
-                          int(time.time())))
-            if is_blackjack(hand["player"]) or is_blackjack(hand["dealer"]):     # the dealer peeks: over at once
-                return _finish(conn, user_id, hand)
-            return _view(hand, coins=_coins(conn, user_id))
-        if hand is None:
-            raise CasinoError("Deal a new hand first.")
-        if action == "hit":
-            hand["player"].append(hand["deck"].pop())
-            if hand_total(hand["player"])[0] >= 21:
+                         (user_id, bet, "[]", "[]", "[]", int(time.time())))
+            if is_blackjack(player) or is_blackjack(hand["dealer"]):     # the dealer peeks: over at once
                 return _finish(conn, user_id, hand)
             _save(conn, user_id, hand)
             return _view(hand, coins=_coins(conn, user_id))
+        if hand is None:
+            raise CasinoError("Deal a new hand first.")
+        cur = hand["hands"][hand["active"]]
+        if action == "hit":
+            cur["cards"].append(hand["deck"].pop())
+            return _next(conn, user_id, hand)
         if action == "double":
-            if len(hand["player"]) != 2 or hand["doubled"]:
+            if len(cur["cards"]) != 2 or cur["doubled"] or _split_aces(hand):
                 raise CasinoError("You can only double on your first two cards.")
-            if not conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
-                                (hand["bet"], user_id, hand["bet"])).rowcount:
-                raise CasinoError("You don't have enough coins.")
-            conn.execute("UPDATE casino SET bank = bank + ?, wagered = wagered + ? WHERE id = 1", (hand["bet"], hand["bet"]))
-            hand["doubled"] = True
-            hand["player"].append(hand["deck"].pop())
-            return _finish(conn, user_id, hand)
+            _stake_more(conn, user_id, hand["bet"])
+            cur["doubled"] = True
+            cur["cards"].append(hand["deck"].pop())
+            return _next(conn, user_id, hand)
+        if action == "split":
+            if not can_split(hand):
+                raise CasinoError("You can only split a pair, once, on your first two cards.")
+            if _free(conn) < hand["bet"] * BJ_WORST:
+                raise CasinoError("The casino can't cover a split right now.")
+            _stake_more(conn, user_id, hand["bet"])
+            conn.execute("UPDATE casino SET reserved = reserved + ? WHERE id = 1", (hand["bet"] * BJ_WORST,))
+            first, second = cur["cards"]
+            hand["hands"] = [{"cards": [first, hand["deck"].pop()], "doubled": False, "done": False},
+                             {"cards": [second, hand["deck"].pop()], "doubled": False, "done": False}]
+            return _next(conn, user_id, hand)
         if action == "stand":
-            return _finish(conn, user_id, hand)
+            cur["done"] = True
+            return _next(conn, user_id, hand)
     raise CasinoError("That doesn't look right. Check the values and try again.")
 
 
@@ -522,5 +596,5 @@ def odds():
     """The odds the Activity shows, per game."""
     return {"roulette": {"edge": round(100 / 37, 2), "pockets": 37},
             "slots": {"rtp": round(100 * slots_rtp(), 1), "reel": REEL, "pay3": PAY3, "two_cherries": TWO_CHERRIES},
-            "blackjack": {"edge": 1.2, "decks": DECKS},
+            "blackjack": {"edge": 0.7, "decks": DECKS},
             "poker": {"edge": 2.2, "pays": POKER_PAYS, "max_ante": POKER_MAX_ANTE}}
