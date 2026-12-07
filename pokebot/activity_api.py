@@ -539,6 +539,18 @@ async def dev_login(request):
 
 
 # ---------------------------------------------------------------------------------------------- reading the game
+def ot_name(row):
+    """The Pokemon's original trainer as they are called now (their stored name if they are gone), or None."""
+    keys = row.keys() if hasattr(row, "keys") else ()
+    ot_id = row["ot_id"] if "ot_id" in keys else None
+    if ot_id is not None:
+        with db() as conn:
+            found = conn.execute("SELECT name FROM trainers WHERE user_id = ?", (ot_id,)).fetchone()
+        if found and found["name"]:
+            return found["name"]
+    return row["ot_name"] if "ot_name" in keys else None
+
+
 def pokemon_json(poke, row):
     from pokebot.activity_scene import skin_sprite
     stats = {k: poke.get(k) for k in ("max_hp", "attack", "defense", "special-attack", "special-defense", "speed")}
@@ -558,6 +570,7 @@ def pokemon_json(poke, row):
         "form": row.get("form"), "forms": forms_of(row["pokemon_id"]),
         "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
         "fav": bool(row.get("favorite")),
+        "ot": ot_name(row),
     }
 
 

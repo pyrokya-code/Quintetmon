@@ -13,7 +13,7 @@ from pokebot.custom.registry import (  # noqa: F401  (define_ability is re-expor
 from pokebot.database import db
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES
 from pokebot.movedata import _MOVE_DEFAULTS, make_move
-from pokebot.ownership import allocate_id, first_free_box_slot, first_free_slot
+from pokebot.ownership import allocate_id, first_free_box_slot, first_free_slot, trainer_name_of
 
 
 # ---- moves -------------------------------------------------------------------------------------------------
@@ -168,11 +168,12 @@ async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, 
         box_slot = None if slot else first_free_box_slot(conn, user_id)
         conn.execute(
             "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-            "slot, box_slot, shiny, ability, is_hidden_ability, gender, held_item, nickname, tera_type) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "slot, box_slot, shiny, ability, is_hidden_ability, gender, held_item, nickname, tera_type, ot_id, ot_name) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
              json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
              poke["nature"], friendship, slot, box_slot, int(poke["shiny"]), poke["ability"],
-             int(poke["is_hidden_ability"]), poke["gender"], poke["held_item"], nickname, poke.get("tera_type")))
+             int(poke["is_hidden_ability"]), poke["gender"], poke["held_item"], nickname, poke.get("tera_type"),
+             user_id, trainer_name_of(conn, user_id)))
     poke["db_id"] = new_id
     return poke, slot, box_slot

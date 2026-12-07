@@ -411,6 +411,13 @@ async def get_pokemon_base(key):
         hit, value = disk_get(f"pokemon3:{key}")          # "pokemon3": the cache format of this data
         if not hit:
             data = await fetch_json(f"{API}/pokemon/{key}")
+            if data is None and key and not key.isdigit():
+                # a species PokeAPI only has with its default form ("gourgeist" -> gourgeist-average, "meowstic" ->
+                # meowstic-male): evolution chains name the species, so evolving into them needs this
+                species = await fetch_json(f"{API}/pokemon-species/{key}")
+                default = next((v["pokemon"]["name"] for v in (species or {}).get("varieties") or [] if v.get("is_default")), None)
+                if default and default != key:
+                    data = await fetch_json(f"{API}/pokemon/{default}")
             if data is None:
                 return None
             value = slim_pokemon(data)

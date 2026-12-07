@@ -207,7 +207,8 @@ OTHER_SCHEMAS = (
 # Put a new column in the CREATE TABLE statement AND here; nothing else is needed.
 ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT",
-                "extra_moves": "TEXT", "skin": "TEXT", "aura": "TEXT"},
+                "extra_moves": "TEXT", "skin": "TEXT", "aura": "TEXT",
+                "ot_id": "INTEGER", "ot_name": "TEXT"},       # the original trainer: who caught / hatched / got it first
     "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0",
                # the app's push switches (alerts.CHANNELS): NULL = the same as the Discord one, until it is changed
                **{f"push_{k}": "INTEGER" for k in ("legendary", "boss", "daily", "rematch", "raid", "friends")}},
@@ -231,11 +232,16 @@ def init_db():
         conn.execute(POKEDEX_SCHEMA)
         for statement in OTHER_SCHEMAS:
             conn.execute(statement)
+        new_ot = False
         for table, columns in ADDED_COLUMNS.items():
             existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
             for column, definition in columns.items():
                 if column not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                    new_ot = new_ot or (table, column) == ("pokedex", "ot_id")
+        if new_ot:                                   # (once) Pokemon from before the OT: their trainer now
+            conn.execute("UPDATE pokedex SET ot_id = user_id, ot_name = (SELECT name FROM trainers t "
+                         "WHERE t.user_id = pokedex.user_id)")
         # Zygarde's Complete Forme was once a form to choose: it only comes from Power Construct in battle
         conn.execute("UPDATE pokedex SET form = NULL WHERE pokemon_id = 718 AND form = 'complete'")
         # ...and Crowned / Origin / Pirouette follow the held item (or Relic Song) now, like Ogerpon's masks

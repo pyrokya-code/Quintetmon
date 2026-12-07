@@ -171,7 +171,8 @@ def rarity_label(slug):
 
 # ---- Pokemon ----------------------------------------------------------------------------------------------------------
 KEPT = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny", "ability",
-        "is_hidden_ability", "gender", "nickname", "form", "tera_type", "battle_level", "fused_with", "capture_date")
+        "is_hidden_ability", "gender", "nickname", "form", "tera_type", "battle_level", "fused_with", "capture_date",
+        "ot_id", "ot_name")
 
 
 def _is_custom(row):

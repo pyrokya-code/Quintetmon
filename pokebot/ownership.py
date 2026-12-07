@@ -40,6 +40,11 @@ def allocate_id(conn, user_id):
 
 
 # ---- adding / moving ------------------------------------------------------------------------------------
+def trainer_name_of(conn, user_id):
+    row = conn.execute("SELECT name FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
+    return row["name"] if row else None
+
+
 def add_pokemon(conn, user_id, poke, original_ability=None):
     """Stores a freshly built Pokemon dict for a trainer: first free party slot, otherwise first free box slot.
     Returns (id, party_slot or None, box_slot or None)."""
@@ -49,12 +54,14 @@ def add_pokemon(conn, user_id, poke, original_ability=None):
     box_slot = None if slot else first_free_box_slot(conn, user_id)
     conn.execute(
         "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball, ot_id, ot_name) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
          json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
          poke["nature"], 70, slot, box_slot, int(poke["shiny"]),
          original_ability or poke["ability"], int(poke["is_hidden_ability"]), poke["gender"], poke.get("tera_type"),
-         poke.get("caught_ball")))                       # the ball it was caught in (its send-out animation)
+         poke.get("caught_ball"),                        # the ball it was caught in (its send-out animation)
+         user_id, trainer_name_of(conn, user_id)))       # its original trainer (OT): trades and gifts keep it
     return new_id, slot, box_slot
 
 
@@ -159,7 +166,8 @@ async def party_target(ctx, target=None):
 # fused Pokemon's `fused_with` column, and comes back to the box, exactly as it was, when they are unfused. A trade
 # moves the fused Pokemon with its partner inside.
 FUSION_KEEP = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny",
-               "ability", "is_hidden_ability", "gender", "held_item", "nickname", "form", "tera_type", "battle_level")
+               "ability", "is_hidden_ability", "gender", "held_item", "nickname", "form", "tera_type", "battle_level",
+               "ot_id", "ot_name")
 
 
 def find_fusion_partner(conn, user_id, partner_dex, exclude_id):
