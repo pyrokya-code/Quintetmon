@@ -119,7 +119,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     tray. Building it needs `libayatana-appindicator3-dev` on the Linux host (the CLI checks it for the tray).
   - `!reload` and open pages: `activity_api.announce_restart` sets `NOTICE` and the command waits `RESTART_NOTICE_WAIT` (7 s)
     so every page's lobby ping (6 s) shows "updating"; the new process has a new `BOOT`, and a page whose lobby ping
-    sees it changed reloads itself (then a "updated" toast).
+    sees it changed reloads itself (then a "updated" toast). Sign-in sessions (`activity_api.SESSIONS`, a dict kept in
+    `web_sessions` by the token's sha256) survive the restart; a page that still gets a 401 after the warning reloads.
+  - Battle end: `engine/turn.end_turn` skips every end-of-turn effect once a side's whole party has fainted
+    (`battle_decided`). A mid-turn Terastallization is a "tera" scene step (HUD types / tags change on that line).
+    A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
   - Saved battles (`battle_store.py`): every `@resumable` battle is stored after each turn in `open_battles`. Activity
     players are listed in `web_users` (`meta` keeps the Explore hunt); those battles come back on the player's own
     screen (`restore_row` -> `screen_for`), never through a Discord channel or DM, kept 24 h (`WEB_RESUME_MAX_AGE`;

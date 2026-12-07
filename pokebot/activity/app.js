@@ -425,6 +425,12 @@ async function api(path, options = {}) {
   document.body.classList.toggle("gen5", !!gen5);         // (their 96x96 pictures have room under the feet: CSS lowers them)
   const body = await r.text().then((txt) => JSON.parse(txt, (k, v) =>
     gen5 && typeof v === "string" && v.startsWith("/api/sprite?u=") && !v.includes("&s=") ? `${v}&s=gen5` : v)).catch(() => ({}));
+  // signed out by an update (the page was open while the bot restarted): load again, which signs in again
+  if (r.status === 401 && state.restartWarned && !state.reloading) {
+    state.reloading = true;
+    try { sessionStorage.setItem("qm_updated", "1"); } catch {}
+    location.reload();
+  }
   if (!r.ok && !body.messages && !body.notes && !("main" in body)) throw new Error(`${path}: ${r.status}`);   // a refused move still answers with the screen
   return body;
 }
@@ -2966,7 +2972,7 @@ function sceneHtml(s) {
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
-    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
+    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
     <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;
@@ -3007,7 +3013,7 @@ function preloadTurn(urls) {
 }
 // how long each kind of line stays on screen (ms): long enough for its animation and sound, no longer
 const LEAVE_MS = 450;                 // a Pokemon still standing leaves (shrinks away) before the next one comes in
-const STEP_WAIT = { miss: 1000, nope: 900, protect: 1000, form: 1150, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
+const STEP_WAIT = { tera: 1150, miss: 1000, nope: 900, protect: 1000, form: 1150, attack: 1100, faint: 1150, switch: 900, hurt: 850, heal: 950, stat: 950, status: 900, move: 700 };
 // every timer a turn's playback starts: all cancelled together when it is skipped, ends or another one starts
 function later(fn, ms) { const id = setTimeout(fn, ms); animLater.push(id); return id; }
 function stopLater() { animLater.forEach(clearTimeout); animLater = []; }
@@ -3241,6 +3247,10 @@ function playScene(root, msg) {
       later(() => show(side, st.mon, false), 450);
       swap = 450;
     }
+    if (st.kind === "tera" && st.target) {                 // Terastallization: a flash, then its Tera Type in the HUD
+      restart(spr(st.target), "mega"); sfx.play("ability");
+    }
+    if (st.types) Object.entries(st.types).forEach(([side, types]) => { cur[side] = { ...cur[side], types }; });
     box.innerHTML = fmt(st.text);
     box.classList.remove("hidden");
     if (lines[i]) { lines[i].classList.remove("pending"); if (logEl) logEl.scrollTop = logEl.scrollHeight; }

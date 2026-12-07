@@ -43,7 +43,54 @@ from pokebot.i18n import get_pref, tr
 from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_icon_url, item_name
 
 SESSION_TTL = 12 * 3600
-SESSIONS = {}                                   # session token -> (user_id, expires_at, Discord name)
+
+
+class _Sessions(dict):
+    """session token -> (user_id, expires_at, Discord name). Kept in memory and in web_sessions (by the token's hash,
+    never the token itself), so a restart (!reload) doesn't sign everyone out: a token the memory doesn't know is
+    looked up there."""
+
+    @staticmethod
+    def _key(token):
+        import hashlib
+        return hashlib.sha256(str(token).encode()).hexdigest()
+
+    def __setitem__(self, token, entry):
+        super().__setitem__(token, entry)
+        try:
+            with db() as conn:
+                conn.execute("INSERT OR REPLACE INTO web_sessions (token_hash, user_id, expires_at, name) VALUES (?, ?, ?, ?)",
+                             (self._key(token), int(entry[0]), float(entry[1]), entry[2] if len(entry) > 2 else None))
+        except Exception:                                # noqa: BLE001 (it still works until the next restart)
+            LOGGER.exception("session not saved")
+
+    def get(self, token, default=None):
+        if not token:
+            return default
+        if dict.__contains__(self, token):
+            return dict.__getitem__(self, token)
+        try:
+            with db() as conn:
+                row = conn.execute("SELECT user_id, expires_at, name FROM web_sessions WHERE token_hash = ?",
+                                   (self._key(token),)).fetchone()
+        except Exception:                                # noqa: BLE001
+            row = None
+        if not row or row[1] < time.time():
+            return default
+        entry = (int(row[0]), row[1], row[2])
+        super().__setitem__(token, entry)
+        return entry
+
+    def pop(self, token, *default):
+        try:
+            with db() as conn:
+                conn.execute("DELETE FROM web_sessions WHERE token_hash = ?", (self._key(token),))
+        except Exception:                                # noqa: BLE001
+            pass
+        return super().pop(token, *default)
+
+
+SESSIONS = _Sessions()
 SPRITE_PREFIX = "https://raw.githubusercontent.com/PokeAPI/sprites/"
 SPRITE_CACHE = OrderedDict()
 SPRITE_CACHE_MAX = 400
@@ -90,6 +137,11 @@ def purge_sessions(now=None):
     old = [token for token, entry in SESSIONS.items() if entry[1] < now]
     for token in old:
         SESSIONS.pop(token, None)
+    try:
+        with db() as conn:                               # (and those stored that no one used since the restart)
+            conn.execute("DELETE FROM web_sessions WHERE expires_at < ?", (now,))
+    except Exception:                                    # noqa: BLE001
+        pass
     for uid in [uid for uid, lock in USER_LOCKS.items() if not lock.locked()]:      # (made again on the next request)
         USER_LOCKS.pop(uid, None)
     return len(old)
