@@ -40,6 +40,13 @@ with db() as c:
     c.execute("INSERT INTO user_settings (user_id, key, value) VALUES (701, 'title', 'champion'), (702, 'title', 'beta')")
 TT.track(701, "casino_game", 5)
 PU.queue(701, "old alert", "x")
+# the beta's Hall of Fame: saved by the wipe (developers left out), kept after it
+from pokebot.config import DEV_IDS
+DEV = next(iter(DEV_IDS))
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (?, 'TheDev', 99999999)", (DEV,))
+    c.execute("INSERT INTO ranked (user_id, rating, peak, wins, losses, draws) VALUES (702, 1600, 1600, 9, 1, 0), (701, 1400, 1450, 2, 3, 0)")
+assert PZ.hall() == {}
 assert PZ.pending(R - 100) == R
 assert PZ.wipe(R - 1) is None                               # not yet
 made = []
@@ -47,7 +54,7 @@ import pokebot.backup as B
 B.make_backup = lambda: (made.append(1) or (b"backup", "x"))
 B._db_dir = lambda: os.path.dirname(os.environ.get("POKEMON_DB", "./x.db")) or "."
 summary = PZ.wipe(R + 1)
-assert made and summary["trainers"] == 2 and summary["pokedex"] == 1 and summary["items"] == 1
+assert made and summary["trainers"] == 3 and summary["pokedex"] == 1 and summary["items"] == 1
 assert os.path.exists(os.path.join(B._db_dir(), PZ.BACKUP_NAME))
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 0
@@ -56,13 +63,18 @@ with db() as c:
     assert c.execute("SELECT COUNT(*) FROM friends").fetchone()[0] == 2                    # friends stay
     keys = {r["key"] for r in c.execute("SELECT key FROM user_settings WHERE user_id = 701")}
     assert keys == {"sprites", "title"}                                                   # settings stay (+ the title shown)
-    shown = {r["user_id"]: r["value"] for r in c.execute("SELECT user_id, value FROM user_settings WHERE key = 'title'")}
+    shown = {r["user_id"]: r["value"] for r in c.execute("SELECT user_id, value FROM user_settings WHERE key = 'title' AND user_id IN (701, 702)")}
     assert shown == {701: "beta", 702: "beta"}                    # a wiped title is taken off; Beta Tester goes on
     assert c.execute("SELECT COUNT(*) FROM title_stats").fetchone()[0] == 0
     assert c.execute("SELECT COUNT(*) FROM push_inbox").fetchone()[0] == 0
     beta = {r["user_id"] for r in c.execute("SELECT user_id FROM cosmetics WHERE key = 'title:beta'")}
-    assert beta == {701, 702}                     # everyone registered before point zero keeps Beta Tester
+    assert beta == {701, 702, DEV}                # everyone registered before point zero keeps Beta Tester
     assert c.execute("SELECT value FROM market_meta WHERE key = 'lottery_pool'").fetchone()[0] == 0
+H = PZ.hall()
+assert [(r["name"], r["value"]) for r in H["ranked"]] == [("Dos", 1600), ("Uno", 1400)]
+assert [(r["name"], r["value"]) for r in H["coins"]] == [("Uno", 5000), ("Dos", 10)]       # the developer left out
+assert H["dex"][0]["name"] == "Uno" and H["dex"][0]["value"] == 1 and H["pass"][0]["value"] == 300
+assert all(r["user_id"] != DEV for b in H.values() for r in b)
 assert CZ.bank_info()["bank"] == CZ.LOAN and CZ.bank_info()["debt"] == CZ.LOAN        # the casino starts again with its loan
 assert PZ.done() and PZ.wipe(R + 5) is None and PZ.pending(R - 100) is None                # once
 # after it: the same player registers again (their old name is free again) and starts from scratch

@@ -33,6 +33,56 @@ WIPED = ("pokedex", "trainers", "items", "legend_spawns", "open_battles", "ranke
 PLAYER_SETTINGS_WIPED = ("assistant_day",)          # (a per-day counter, not a setting)
 
 
+# the beta's final standings, saved by the wipe before it deletes anything (hall_of_fame is kept forever)
+HALL_SEASON = "beta"
+HALL_SIZE = 10
+HALL_BOARDS = {     # board -> the query giving (user_id, value), best first (developers and bots are left out)
+    "ranked": "SELECT r.user_id, r.rating AS value FROM ranked r WHERE r.wins + r.losses + r.draws > 0 "
+              "ORDER BY r.rating DESC, r.wins DESC",
+    "dex": "SELECT user_id, COUNT(DISTINCT pokemon_id) AS value FROM pokedex GROUP BY user_id ORDER BY value DESC",
+    "coins": "SELECT user_id, coins AS value FROM trainers WHERE coins > 0 ORDER BY coins DESC",
+    "pass": "SELECT user_id, MAX(xp) AS value FROM pass_progress GROUP BY user_id HAVING value > 0 ORDER BY value DESC",
+}
+
+
+def save_hall(conn, season=HALL_SEASON):
+    """The top HALL_SIZE of every board, with the trainers' names as they were. Returns how many rows were saved."""
+    from pokebot.config import DEV_IDS
+    conn.execute("CREATE TABLE IF NOT EXISTS hall_of_fame (season TEXT NOT NULL, board TEXT NOT NULL, place INTEGER NOT NULL, "
+                 "user_id INTEGER NOT NULL, name TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (season, board, place))")
+    conn.execute("DELETE FROM hall_of_fame WHERE season = ?", (season,))
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    names = {r["user_id"]: r["name"] for r in conn.execute("SELECT user_id, name FROM trainers")}
+    saved = 0
+    for board, query in HALL_BOARDS.items():
+        if query.split(" FROM ")[1].split()[0] not in tables:
+            continue
+        place = 0
+        for row in conn.execute(query).fetchall():
+            uid, value = row["user_id"], row["value"]
+            if uid is None or uid <= 0 or uid in DEV_IDS or uid not in names:
+                continue
+            place += 1
+            conn.execute("INSERT INTO hall_of_fame VALUES (?, ?, ?, ?, ?, ?)", (season, board, place, uid, names[uid] or "?", int(value)))
+            saved += 1
+            if place >= HALL_SIZE:
+                break
+    return saved
+
+
+def hall(season=HALL_SEASON):
+    """{board: [{place, user_id, name, value}]} of a past season (empty before point zero)."""
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hall_of_fame'").fetchone():
+            return {}
+        rows = conn.execute("SELECT board, place, user_id, name, value FROM hall_of_fame WHERE season = ? ORDER BY board, place",
+                            (season,)).fetchall()
+    out = {}
+    for r in rows:
+        out.setdefault(r["board"], []).append({"place": r["place"], "user_id": r["user_id"], "name": r["name"], "value": r["value"]})
+    return {b: out[b] for b in HALL_BOARDS if b in out}
+
+
 def done():
     with db() as conn:
         return bool(conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (MARK,)).fetchone())
@@ -62,6 +112,10 @@ def wipe(now=None):
     grant_beta(now=RESET_AT - 1)                  # everyone registered before point zero: Beta Tester, kept
     summary = {}
     with db() as conn:
+        try:
+            summary["hall_of_fame"] = save_hall(conn)        # the beta's final standings, before anything goes
+        except Exception as e:                               # (never a reason not to wipe)
+            LOGGER.error("Point zero: the hall of fame failed", exc_info=e)
         existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         for table in WIPED:
             if table == "cosmetics" and table in existing:      # the Beta Tester title stays

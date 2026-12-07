@@ -1460,6 +1460,17 @@ async def set_title(request, user_id):
 
 
 @need_user
+async def hall_view(request, user_id):
+    """GET /api/hall: the beta's final standings (point_zero.save_hall), the player's own places marked."""
+    from pokebot.point_zero import HALL_SEASON, hall
+    boards = hall()
+    for rows in boards.values():
+        for r in rows:
+            r["me"] = r.pop("user_id") == user_id               # (ids stay on the server)
+    return web.json_response({"season": HALL_SEASON, "boards": boards})
+
+
+@need_user
 async def played_beat(request, user_id):
     """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
     player's other requests (a battle turn can take a while)."""
@@ -2079,6 +2090,7 @@ def add_routes(app):
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/played", played_beat)
+    app.router.add_get("/api/hall", hall_view)
     app.router.add_get("/api/push/inbox", push_inbox)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)
