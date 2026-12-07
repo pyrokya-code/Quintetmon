@@ -27,6 +27,13 @@ class PokeBot(commands.AutoShardedBot):
             self.boss_spawner.start()
         if getattr(self, "daily_checker", None) is not None:
             self.daily_checker.start()
+        try:
+            from pokebot.raids import restore_groups
+            n = restore_groups()                            # raids in progress before the restart
+            if n:
+                LOGGER.info("%d raid group(s) restored", n)
+        except Exception as e:
+            LOGGER.warning("Raid groups not restored: %s", e)
         from pokebot.web import WebServer
         self.web = WebServer()                              # the Activity's web server
         await self.web.start()

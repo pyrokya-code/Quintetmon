@@ -918,6 +918,8 @@ async def raid_view(request, user_id):
     except RD.RaidError:
         pass
     g = RD.group_of(user_id)
+    if g and getattr(g, "_saved", None) is None:          # a group the queue just formed: kept for a restart
+        RD.save_group(g)
     if g and g.test:                                      # a developer's test raid: its own floors
         raid = g.raid
 
@@ -949,7 +951,8 @@ async def raid_view(request, user_id):
         group["floor_mon"] = await mon(g.floor_info["dex"])
     if group and g.combat and g.state in ("floor", "cleared", "failed"):     # the floor's battle, everyone in it
         async with g.lock:
-            g.tick()
+            if g.tick():
+                RD.save_group(g)                         # a turn played (the timer ran out): kept for a restart
         since = request.query.get("since")
         group["battle"] = g.combat.state_json(user_id, lang, int(since) if since and since.lstrip("-").isdigit() else None)
         group["state"] = g.state
@@ -1045,7 +1048,20 @@ async def raid_act(request, user_id):
             return web.json_response({"messages": ["Bad request."]}, status=404)
     except RD.RaidError as e:
         return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    finally:
+        _save_raids(RD, user_id, what)
     return web.json_response({"messages": [tr(text, lang)]})
+
+
+def _save_raids(RD, user_id, what):
+    """After a raid action: the player's group is stored (raids.save_group, so a restart doesn't end it) and stored
+    groups that are gone are dropped."""
+    if what == "search":
+        return
+    try:
+        RD.sync([RD.group_of(user_id)])
+    except Exception:                                    # noqa: BLE001 (a raid goes on even if it can't be saved)
+        LOGGER.exception("raid save failed")
 
 
 TRAINING_GROUPS = {"tera-shard": "tera"}
@@ -1156,6 +1172,7 @@ async def lobby(request, user_id):
     if str(body.get("guild") or "").isdigit():                 # its server: friend suggestions (people you share one with)
         from pokebot.friends import saw_in_guild
         saw_in_guild(user_id, int(body["guild"]))
+    await play.ensure_resumed(user_id)              # a battle left open comes back: the page offers to go to it
     screen = play.SCREENS.get(user_id)
     main = screen.main if screen is not None else None
     return web.json_response({
@@ -1902,6 +1919,7 @@ async def play_art(request):
 
 @need_user
 async def play_state(request, user_id):
+    await play.ensure_resumed(user_id)              # a battle left open comes back (closed app, a restart)
     screen = play.screen_for(user_id, actions.trainer_name(user_id))
     async with screen.lock:              # never halfway through a press / the next battle (no battle shown for an instant)
         return web.json_response(play.state_json(screen, lang_of(user_id)))

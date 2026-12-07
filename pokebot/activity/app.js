@@ -113,7 +113,7 @@ const TEXT = {
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
-    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", noticeRestart: "🔄 Quintetmon se está actualizando: en unos segundos vuelve solo.", noticeUpdated: "✨ Quintetmon se actualizó.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
+    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", noticeRestart: "🔄 Quintetmon se está actualizando: en unos segundos vuelve solo.", noticeUpdated: "✨ Quintetmon se actualizó.", battleWaiting: "⚔️ Tenés un combate en curso.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
     rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
     manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
     all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…",
@@ -268,7 +268,7 @@ const TEXT = {
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
-    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", noticeRestart: "🔄 Quintetmon is updating: it'll be back by itself in a few seconds.", noticeUpdated: "✨ Quintetmon was updated.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
+    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", noticeRestart: "🔄 Quintetmon is updating: it'll be back by itself in a few seconds.", noticeUpdated: "✨ Quintetmon was updated.", battleWaiting: "⚔️ You have a battle in progress.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
     rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
     manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
     all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…",
@@ -2446,9 +2446,10 @@ async function lobbyPing() {
   onChatSummary(r.chat);
   if (state.tab === "friends" && $("#vs-players")) renderPlayers();
   if (state.tab === "friends" && $("#vs-friends") && (state.frTick = (state.frTick || 0) + 1) % 2 === 0) loadFriends().then(renderFriends);
-  let note = null;
+  let note = null, target = "versus";
   if (r.invite) note = `<b>${esc(r.invite.from)}</b> ${t(r.invite.kind === "trade" ? "vsInviteTrade" : "vsInviteChallenge")}`;
   else if (r.pvp && !state.playing) note = t("vsBattleOn");          // a trainer / ranked battle started elsewhere
+  else if (r.in_battle && !state.playing) { note = t("battleWaiting"); target = "fight"; }   // one left open came back
   const bar = $("#vs-banner");
   if (!note) { if (bar) bar.remove(); return; }
   if (bar && bar.dataset.note === note) return;
@@ -2456,7 +2457,7 @@ async function lobbyPing() {
   const el = document.createElement("div");
   el.id = "vs-banner"; el.className = "vs-banner"; el.dataset.note = note;
   el.innerHTML = `<span>${note}</span><button class="btn primary small">${t("vsSee")}</button>`;
-  el.querySelector("button").onclick = () => { el.remove(); go("versus"); };
+  el.querySelector("button").onclick = () => { el.remove(); go(target); };
   document.body.appendChild(el);
 }
 

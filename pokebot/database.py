@@ -106,6 +106,8 @@ OTHER_SCHEMAS = (
     # language per Discord user: lang 'en'/'es'; manual = 1 when chosen with !language (auto-detection never overwrites it)
     "CREATE TABLE IF NOT EXISTS user_lang (user_id INTEGER PRIMARY KEY, lang TEXT NOT NULL, manual INTEGER DEFAULT 0)",
     # battles in progress, so they survive a restart (see battle_store.py)
+    # raid groups in progress (raids.save_group): restored at startup so a restart doesn't end a raid
+    """CREATE TABLE IF NOT EXISTS raid_groups (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS open_battles (
         battle_key TEXT PRIMARY KEY, kind TEXT NOT NULL, channel_id INTEGER, message_id INTEGER,
         user_ids TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)""",
@@ -209,6 +211,9 @@ ADDED_COLUMNS = {
     "gym_rematches": {"alerted": "INTEGER DEFAULT 0"},
     "daily_claims": {"streak": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
     "vote_claims": {"streak": "INTEGER DEFAULT 0", "streak_day": "INTEGER DEFAULT 0", "best_streak": "INTEGER DEFAULT 0"},
+    # battle_store.py: who played in the Activity (their battle comes back on their screen, not in Discord) and the
+    # Activity's explore loop
+    "open_battles": {"web_users": "TEXT", "meta": "TEXT"},
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
                  "quintetos": "INTEGER DEFAULT 0",                           # the training currency (quintetos.py)
                  "last_seen": "INTEGER"},                                    # the last Activity request (activity_api.mark_seen)
