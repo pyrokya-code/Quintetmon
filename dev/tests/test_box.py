@@ -169,4 +169,18 @@ assert _MV("move:thunderbolt gengar") == ["gengar"] and "learns thunderbolt" in 
 assert "learnset" not in _aio.run(_attach(_MR, parse_box_args("shiny")))[0]
 _api.get_pokemon_base = _old_base
 print("move filter ok")
+# moves only a pre-evolution learns pass to its evolutions (Spore: Shroomish -> Breloom)
+_old_species, _old_base2 = _api.get_species, _api.get_pokemon_base
+_SP = {"shroomish": None, "breloom": "shroomish"}
+async def _fake_species(name):
+    return {"evolves_from": _SP.get(name)} if name in _SP else None
+async def _fake_base2(key):
+    return {"name": "shroomish", "species": "shroomish", "levelup": {"spore": 40, "tackle": 1}, "other": ["toxic"]}
+_api.get_species, _api.get_pokemon_base = _fake_species, _fake_base2
+_bre = _aio.run(_api.inherit_prevo_moves({"name": "breloom", "species": "breloom", "levelup": {"mach-punch": 1, "tackle": 1}, "other": []}))
+assert "spore" in _bre["other"] and "toxic" in _bre["other"] and "tackle" not in _bre["other"] and _bre["levelup"] == {"mach-punch": 1, "tackle": 1}
+_shr = {"name": "shroomish", "species": "shroomish", "levelup": {}, "other": []}
+assert _aio.run(_api.inherit_prevo_moves(_shr)) is _shr
+_api.get_species, _api.get_pokemon_base = _old_species, _old_base2
+print("prevo moves ok")
 print("BOX TESTS PASSED")

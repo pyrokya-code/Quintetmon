@@ -132,6 +132,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
     through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
     name (`activity_api.ot_name`). Pokemon from before the column were given their owner at that time as OT.
+  - `api.inherit_prevo_moves` (end of `get_pokemon_base`): moves only a pre-evolution learns join the evolution's
+    `other` moves (Spore for Breloom), the whole chain through each pre-evolution's own data.
   - `api.get_pokemon_base`: a species PokeAPI only knows by its default form (gourgeist, meowstic, lycanroc...) falls
     back to `pokemon-species` -> its default variety. Evolution chains name species, so evolving into them needs it.
   - Saved battles (`battle_store.py`): every `@resumable` battle is stored after each turn in `open_battles`. Activity
