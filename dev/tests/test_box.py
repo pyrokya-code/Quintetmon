@@ -183,4 +183,19 @@ _shr = {"name": "shroomish", "species": "shroomish", "levelup": {}, "other": []}
 assert _aio.run(_api.inherit_prevo_moves(_shr)) is _shr
 _api.get_species, _api.get_pokemon_base = _old_species, _old_base2
 print("prevo moves ok")
+
+# region: by the species' National Dex number (a form counts where its species is from); gen:N; unknown matches nothing
+from pokebot.boxfilter import matches as _m
+import pokebot.dex_registry as _dr
+_old_sn = _dr.species_number
+_dr.species_number = lambda pid: {10100: 26}.get(pid, pid if 1 <= pid <= 1025 else None)
+_rows = {pid: {"pokemon_id": pid, "pokemon_name": n, "shiny": 0} for pid, n in
+         ((25, "pikachu"), (152, "chikorita"), (10100, "raichu-alola"), (1025, "pecharunt"), (722, "rowlet"))}
+_hits = lambda q: sorted(pid for pid, r in _rows.items() if _m(r, parse_box_args(q)))
+assert _hits("region:kanto") == [25, 10100] and _hits("gen:1") == [25, 10100] and _hits("región:Johto") == [152]
+assert _hits("region:paldea") == [1025] and _hits("gen:7") == [722] and _hits("!region:kanto") == [152, 722, 1025]
+assert parse_box_args("region:narnia").bad_region == "narnia" and _hits("region:narnia") == [] and _hits("gen:10") == []
+assert "from Kanto" in parse_box_args("region:kanto").describe()
+_dr.species_number = _old_sn
+print("region ok")
 print("BOX TESTS PASSED")

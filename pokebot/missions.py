@@ -278,7 +278,7 @@ def _complete(user_id, row, now):
             conn.execute("INSERT OR IGNORE INTO lottery_tickets (week, user_id) VALUES (?, ?)",
                          (int(row["period"][2:]), user_id))
         lines = ["Weekly mission complete! You got a ticket for Saturday's lottery."]
-        for _ in range(WEEKLY_ITEMS):                       # and WEEKLY_ITEMS items, each epic or legendary (50 / 50)
+        for _ in range(WEEKLY_ITEMS):                       # and WEEKLY_ITEMS items, each epic or legendary (85 / 15)
             drop = loot.roll(user_id, "weekly")
             if drop:
                 lines.append(loot.drop_line(drop))
