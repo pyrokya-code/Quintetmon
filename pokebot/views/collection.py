@@ -69,7 +69,7 @@ class BoxView(LocalizedView):
                 (f"**{len(self.rows)} of {self.total} Pokemon match** `{self.filter_text}`. "
                  if self.filter_text else f"**{len(self.rows)} Pokemon stored.** ")
                 + (self.sort_text.describe_sort(current_lang()) if self.sort_text else "")
-                + "Use `!swap <party_slot> <box_slot>` or `!withdraw <box_slot>`."
+                + "Move them to your party from the Box page."
             ),
             color=discord.Color.purple()
         )
@@ -155,7 +155,7 @@ class MovesView(LocalizedView):
         filter_str = f" [{self.move_filter.capitalize()}]" if self.move_filter else ""
         embed = discord.Embed(
             title=f"{poke['name']}'s Moves (Lvl {poke['level']}){filter_str}",
-            description="`!learn <new_move>` or `!learn <new_move> <old_move>`",
+            description="Pick a move to learn.",
             color=discord.Color.blue())
         active_text = "\n".join(move_line(m) for m in poke["moves"]) or "None"
         embed.add_field(name=f"Active Moveset ({len(poke['moves'])}/4)", value=clamp_text(active_text, 1020), inline=False)

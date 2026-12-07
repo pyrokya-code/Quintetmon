@@ -82,6 +82,6 @@ async def form_cmd(ctx, *, args: str = ""):
     if back:
         await ctx.send(f"**{back}** came back to your Storage Box.")
     if taken:
-        await ctx.send(f"**{taken}** stays with it until you unfuse them (`!form normal`).")
+        await ctx.send(f"**{taken}** stays with it until you unfuse them.")
     if normalize_name(ability) != normalize_name(row["ability"] or ""):
         await ctx.send(f"Its ability is now **{ability}**.")

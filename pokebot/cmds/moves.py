@@ -73,7 +73,7 @@ async def learn(ctx, new_move_name: str, old_move_name: str = None, *, slot: str
         msg = f"**{poke['name']}** learned **{new_move['name']}** ({len(current)}/4)!"
     else:
         if not old_move_name:
-            await ctx.send(f"**{poke['name']}** already has 4 moves! Use `!learn \"{new_move_name}\" \"<move to forget>\"`")
+            await ctx.send(f"**{poke['name']}** already has 4 moves! Pick one to forget for {new_move_name}.")
             return
         old_slug = normalize_name(old_move_name)
         idx = next((i for i, m in enumerate(current) if m["slug"] == old_slug), None)
@@ -98,7 +98,7 @@ async def swapmoves(ctx, move_a: int, move_b: int, *, slot: str = None):
         return
     moves = json.loads(row["moves"] or "[]")
     if not (1 <= move_a <= len(moves) and 1 <= move_b <= len(moves)) or move_a == move_b:
-        await ctx.send(f"Pick two different move numbers between 1 and {len(moves)}, e.g. `!swapmoves 1 3`.")
+        await ctx.send(f"Pick two different move numbers between 1 and {len(moves)}.")
         return
     moves[move_a - 1], moves[move_b - 1] = moves[move_b - 1], moves[move_a - 1]
     with db() as conn:

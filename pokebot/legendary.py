@@ -78,7 +78,7 @@ class LegendaryView(LocalizedView):
 
     async def fight(self, interaction):
         if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("This legendary belongs to someone else - use `!legendary` to find yours.")
+            await interaction.response.send_message("This legendary belongs to someone else - find yours in Battle.")
             return
         if legend_window() != self.window:
             await interaction.response.edit_message(content="It slipped away before you could challenge it...", embed=None, view=None)
@@ -112,7 +112,7 @@ async def legendary(ctx, *, slot: str = None):
     """Your own legendary for now (a new one comes regularly). You can fight it once: `!legendary [party slot]`."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
-            await ctx.send("You must first choose a starter using `!starter <name>`.")
+            await ctx.send("You must first choose a starter.")
             return
     window = legend_window()
     end = legend_window_end(window)

@@ -47,7 +47,7 @@ ctx = Ctx(); run(set_cmd(ctx, "101")); assert ctx.last().startswith("Choose a le
 ctx = Ctx(); run(set_cmd(ctx, "50", "2")); assert ctx.last() == "Pikachu is Lv.1: it can't battle any lower."
 ctx = Ctx(); run(set_cmd(ctx, "50", "4")); assert ctx.last() == "Your party slot 4 is empty."
 ctx = Ctx(); run(set_cmd(ctx)); assert ctx.last() == "Slot 1: Hariyama Lv.100 -> battles at Lv.99", ctx.last()
-assert tr("Hariyama (Lv.100) will battle at **Lv.99**. It keeps its real level and gains no EXP while set. `!set off 1` undoes it.",
+assert tr("Hariyama (Lv.100) will battle at **Lv.99**. It keeps its real level and gains no EXP while set.",
           "es").startswith("Hariyama (Nv. 100) combatirá a **nivel 99**")
 print("command ok")
 

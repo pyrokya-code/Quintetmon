@@ -162,7 +162,7 @@ async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, 
         raise ValueError(f"Move(s) not found: {missing}. Check the slug (register_move returns it)")
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
-            raise ValueError("That player is not registered yet (they need to use !starter first)")
+            raise ValueError("That player is not registered yet (they need to pick a starter first)")
         new_id = allocate_id(conn, user_id)
         slot = first_free_slot(conn, user_id)
         box_slot = None if slot else first_free_box_slot(conn, user_id)

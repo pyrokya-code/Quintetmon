@@ -137,7 +137,7 @@ async def claim(user_id):
     with db() as conn:
         registered = conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone()
     if not registered:
-        return "You are not registered yet. Use `!register` first.", False
+        return "You are not registered yet: open Quintetmon (Play) to start.", False
     if not TOPGG_TOKEN:
         return "Voting isn't set up on this bot yet.", False
     now = time.time()
@@ -174,7 +174,7 @@ def vote_embed():
     embed.description = (f"Vote on top.gg every 12 hours and spin the **training roulette** (5, 12 or 15 Quintetos)!\n"
                          f"Vote every day to build a streak: every {STREAK_EPIC_EVERY} days a pack of {SMALL_PACK} spins, "
                          f"every {STREAK_LEGENDARY_EVERY} days a pack of {BIG_PACK}.\n"
-                         f"[Vote here]({vote_url()}), then press **Claim reward** (or use `!vote` again).")
+                         f"[Vote here]({vote_url()}), then press **Claim reward**.")
     return embed
 
 
@@ -189,7 +189,7 @@ class VoteView(LocalizedView):
 
     async def claim(self, interaction):
         if interaction.user.id != self.user_id:
-            await interaction.response.send_message("Use `!vote` to claim your own reward.")
+            await interaction.response.send_message("Vote yourself to claim your own reward.")
             return
         await interaction.response.defer()
         text, _ = await claim(self.user_id)

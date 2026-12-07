@@ -95,7 +95,7 @@ def find(user_id, text, limit=8):
 def _check_pair(user_id, target_id, lang, remote=False):
     """Why these two can't play together right now, or None. `remote`: the other one doesn't have to be here."""
     if target_id == user_id:
-        return tr("Usage: `!challenge @someone` (another trainer, not yourself or a bot).", lang)
+        return tr("Pick another trainer to challenge (not yourself or a bot).", lang)
     here = target_id in LOBBY and user_id in LOBBY and LOBBY[target_id]["instance"] == LOBBY[user_id]["instance"]
     if not here and not remote:
         return tr("That trainer isn't in the Activity anymore.", lang)
@@ -108,7 +108,7 @@ def _check_pair(user_id, target_id, lang, remote=False):
     with db() as conn:
         for uid in (user_id, target_id):
             if not conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6", (uid,)).fetchone():
-                return tr("You are not registered yet. Use `!register` first.", lang) if uid == user_id else \
+                return tr("You are not registered yet: open Quintetmon (Play) to start.", lang) if uid == user_id else \
                     tr(f"**{_name(target_id)}**'s party is empty.", lang)
     return None
 

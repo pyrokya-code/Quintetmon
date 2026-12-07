@@ -108,7 +108,7 @@ class PreviewFightView(LocalizedView):
             rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
                                 (user.id,)).fetchall()
         if not rows:
-            await interaction.followup.send("Your Party is empty. Use `!swap 1 <box_slot>` to assign a Lead!")
+            await interaction.followup.send("Your Party is empty. Move a Pokemon from your Box (Pokémon > Box) to lead!")
             return
         try:
             loaded = await asyncio.gather(*(pokemon_from_row(r) for r in rows))

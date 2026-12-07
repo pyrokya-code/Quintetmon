@@ -932,7 +932,7 @@ async def start_pvp(channel, user_a, user_b):
 async def challenge(ctx, opponent: discord.Member = None):
     """Challenge another trainer to a 6v6 battle: `!challenge @friend`. Your moves stay private."""
     if opponent is None or opponent.bot or opponent.id == ctx.author.id:
-        await ctx.send("Usage: `!challenge @someone` (another trainer, not yourself or a bot).")
+        await ctx.send("Pick another trainer to challenge (not yourself or a bot).")
         return
     if ctx.author.id in CHALLENGES:
         await ctx.send("You already have an open challenge. Wait for an answer first.")
@@ -943,7 +943,7 @@ async def challenge(ctx, opponent: discord.Member = None):
     with db() as conn:
         for user in (ctx.author, opponent):
             if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user.id,)).fetchone():
-                await ctx.send(f"**{user.display_name}** isn't registered yet (`!starter <name>`).")
+                await ctx.send(f"**{user.display_name}** isn't registered yet.")
                 return
             if not conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6", (user.id,)).fetchone():
                 await ctx.send(f"**{user.display_name}**'s party is empty.")

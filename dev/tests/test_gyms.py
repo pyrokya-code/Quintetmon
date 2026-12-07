@@ -98,7 +98,7 @@ WB.BattleView.render_file = lambda self, *a, **k: None
 ctx = Ctx(); run(gym(ctx))
 e = ctx.sent[0][1]["embed"]
 fields = {f.name: f.value for f in e.fields}
-assert fields["Brock (Rock)"] == "Challenge for the Boulder Badge: `!gym brock`" and fields["Misty (Water)"] == "Coming soon", fields
+assert fields["Brock (Rock)"] == "Challenge for the Boulder Badge" and fields["Misty (Water)"] == "Coming soon", fields
 assert e.footer.text == "Badges: 0/8" if hasattr(e.footer, "text") else True
 ctx = Ctx(); run(gym(ctx, "misty")); assert ctx.sent[0][0] == "Misty's team isn't ready yet. Coming soon!"
 ctx = Ctx(); run(gym(ctx, "gary")); assert ctx.sent[0][0].startswith("There is no gym leader called **gary**")

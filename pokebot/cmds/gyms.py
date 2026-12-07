@@ -24,7 +24,7 @@ TYPE_COLORS = {"Rock": 0xB8A038, "Water": 0x6890F0, "Electric": 0xF8D030, "Grass
 
 
 class GymView(PreviewFightView):
-    FOREIGN = "Use `!gym` to challenge a leader yourself."
+    FOREIGN = "Challenge a leader yourself from Battle."
 
     def __init__(self, user_id, key, rematch, slot=None, test=False):
         super().__init__(user_id, slot)
@@ -116,7 +116,7 @@ def registered(user_id):
 async def gym_cmd(ctx, leader: str = None, slot: str = None):
     """The gym leaders: `!gym` lists them, `!gym brock` challenges one (for the badge, then a daily rematch)."""
     if not registered(ctx.author.id):
-        await ctx.send("You must first choose a starter using `!starter <name>`.")
+        await ctx.send("You must first choose a starter.")
         return
     badges, now = badges_of(ctx.author.id), time.time()
     if leader is None:
@@ -132,12 +132,12 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
             elif key not in badges and locked_reason(ctx.author.id, key, badges):
                 status = locked_reason(ctx.author.id, key, badges)
             elif key not in badges:
-                status = f"Challenge for the {g['badge']}: `!gym {key}`"
+                status = f"Challenge for the {g['badge']}"
             elif not ready(key, rematch=True):
                 status = f"{g['badge']} won. Rematch: coming soon"
             else:
                 at = rematch_ready_at(ctx.author.id, key)
-                status = (f"{g['badge']} won. Rematch ready: `!gym {key}`" if at <= now
+                status = (f"{g['badge']} won. Rematch ready" if at <= now
                           else f"{g['badge']} won. Next rematch <t:{int(at)}:R>")
             embed.add_field(name=f"{'✅ ' if key in badges else ''}{g['name']} ({g['type']})", value=status, inline=False)
         embed.set_footer(text=f"Badges: {len(badges & set(GYM_KEYS))}/{len(GYM_KEYS)}"

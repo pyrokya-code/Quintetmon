@@ -73,7 +73,7 @@ HELD_ITEMS = {
 }
 
 
-# Training items (expensive on purpose). Effects live in pokebot/training.py and are used with !use.
+# Training items (expensive on purpose). Effects live in pokebot/training.py and are used from the Activity.
 #   tera shards      change a Pokemon's Tera Type (one shard per type)
 # (IVs, nature, ability and gender are changed with Quintetos: quintetos.py)
 TERA_SHARD_PRICE = 10000
@@ -86,7 +86,7 @@ TRAINING_ITEMS = {}
 for _type in ALL_TYPE_NAMES + ["Stellar"]:
     TRAINING_ITEMS[f"{_type.lower()}-tera-shard"] = {
         "name": f"{_type} Tera Shard", "price": TERA_SHARD_PRICE, "kind": "tera-shard", "tera_type": _type,
-        "desc": f"Changes a Pokemon's Tera Type to {_type}. Use with !use."}
+        "desc": f"Changes a Pokemon's Tera Type to {_type}."}
 del _type
 
 

@@ -142,8 +142,8 @@ async def main():
 
     # ---- !lowerevs - ----------------------------------------------------------------------------------------------------
     def evs(slot="1"): return json.loads(find_owned(55, slot)["evs"])
-    ctx = Ctx(); await call("lowerevs", ctx, args=""); assert "Usage" in ctx.text()
-    ctx = Ctx(); await call("lowerevs", ctx, args="banana"); assert "Usage" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args=""); assert "Pick a stat" in ctx.text()
+    ctx = Ctx(); await call("lowerevs", ctx, args="banana"); assert "Pick a stat" in ctx.text()
     ctx = Ctx(); await call("lowerevs", ctx, args="attack 20"); assert "lost 20 Atk EVs (30 left)" in ctx.text(), ctx.text()
     assert evs()["attack"] == 30
     ctx = Ctx(); await call("lowerevs", ctx, args="atk 0"); assert "at least 1" in ctx.text()

@@ -60,7 +60,7 @@ def lower_iv(ivs, stat, value, name):
     if value >= before:
         if before == 0:
             return False, f"{name}'s {STAT_LABELS[stat]} IV is already 0, it can't go any lower.", {}
-        return False, f"{name}'s {STAT_LABELS[stat]} IV is {before}: `!loweriv` only accepts a lower value (0-{before - 1}).", {}
+        return False, f"{name}'s {STAT_LABELS[stat]} IV is {before}: it only accepts a lower value (0-{before - 1}).", {}
     ivs[stat] = value
     return True, f"{name}'s {STAT_LABELS[stat]} IV was lowered from {before} to **{value}**!", {"ivs": ivs}
 

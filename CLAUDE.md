@@ -25,6 +25,8 @@ favor: be careful, be honest about what's verified and what isn't, and take prid
   a sheet, no console; `panel_data` fills its lists). Devs get no free titles or auras: they earn them like everyone.
   The panel calls command callbacks directly (no discord.py conversion): command parameters must accept text.
 - Product rules:
+  - No `!commands` for players: Discord only keeps `/play`, `!reload` and the dev commands (`gateway.py`), and no
+    player-facing text may mention a `!command` (point to the Activity page instead; `test_no_commands.py`).
   - Don't use official art. Skin sprites in `activity/skins/` come from the owner.
   - Everything player-facing exists in English and Spanish (see i18n below).
 

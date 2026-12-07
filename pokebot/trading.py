@@ -108,7 +108,7 @@ class TradeView(LocalizedView):
         if not s.accepted:
             embed.description = f"{b.mention}, **{a.display_name}** wants to trade with you. Accept?"
         else:
-            embed.description = ("Offer a Pokemon with `!offer <party slot 1-6>` or `!offer box <box slot>`. "
+            embed.description = ("Offer a Pokemon. "
                                  "Changing an offer resets the confirmations. Both of you must press **Confirm trade**.")
             for user in (a, b):
                 snap = s.offers[user.id]
@@ -217,7 +217,7 @@ class TradeView(LocalizedView):
 async def trade(ctx, partner: discord.Member = None):
     """Starts a trade: `!trade @friend`, then both use `!offer` and confirm."""
     if partner is None or partner.bot or partner.id == ctx.author.id:
-        await ctx.send("Usage: `!trade @someone` (another trainer, not yourself).")
+        await ctx.send("Pick another trainer to trade with (not yourself).")
         return
     if partner.id in ACTIVE_BATTLES or partner.id in TRADES:
         await ctx.send(f"**{partner.display_name}** is busy right now (battle or another trade).")
@@ -246,14 +246,14 @@ async def offer(ctx, *, pokemon_ref: str = None):
     """Chooses the Pokemon you put up in your open trade: `!offer 2` (party slot) or `!offer box 5`."""
     session = TRADES.get(ctx.author.id)
     if not session or session.done:
-        await ctx.send("You have no open trade. Start one with `!trade @someone`.")
+        await ctx.send("You have no open trade.")
         return
     if not session.accepted:
         await ctx.send("Wait until your partner accepts the trade first.")
         return
     ref = parse_pokemon_ref(pokemon_ref)
     if not ref:
-        await ctx.send("Usage: `!offer <party slot 1-6>` or `!offer box <box slot>`.")
+        await ctx.send("Pick a Pokemon to offer.")
         return
     kind, n = ref
     if kind == "party":

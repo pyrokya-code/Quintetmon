@@ -63,9 +63,9 @@ with db() as c:
                   "slot, box_slot, shiny, ability, gender) VALUES (31, ?, 25, 'Pikachu', 5, 0, '[]', '{}', '{}', 'Hardy', 70, ?, ?, 0, 'x', '-')",
                   (i, slot, box_slot))
 release = bot.get_command("release").callback
-ctx = C(); run(release(ctx, "box", slots="1 x")); assert "Usage" in ctx.sent[0], ctx.sent
-ctx = C(); run(release(ctx, "box", slots="")); assert "Usage" in ctx.sent[0], ctx.sent
-ctx = C(); run(release(ctx, "box", slots="1, 2")); assert ctx.sent and "Usage" not in ctx.sent[0], ctx.sent
+ctx = C(); run(release(ctx, "box", slots="1 x")); assert "Pick the Pokemon" in ctx.sent[0], ctx.sent
+ctx = C(); run(release(ctx, "box", slots="")); assert "Pick the Pokemon" in ctx.sent[0], ctx.sent
+ctx = C(); run(release(ctx, "box", slots="1, 2")); assert ctx.sent and "Pick the Pokemon" not in ctx.sent[0], ctx.sent
 print("release ok")
 
 # ---- dev commands: only the developer in config.DEV_IDS, and never shown to players ----

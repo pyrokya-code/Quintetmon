@@ -331,7 +331,7 @@ async def claim_daily_reward(user_id, lang):
     from pokebot.cmds.daily import daily_text
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
-            return 400, [tr("You are not registered yet. Use `!register` first.", lang)]
+            return 400, [tr("You are not registered yet: open Quintetmon (Play) to start.", lang)]
     return 200, [tr(line, lang) for line in daily_text(user_id).split("\n")]
 
 

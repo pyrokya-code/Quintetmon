@@ -94,7 +94,7 @@ def plan_form_change(species, current, wanted, owned_dex):
     key = normalize_name(wanted) if wanted else None
     if key is None:
         if len(forms) > 1:
-            return False, f"Which form? {form_list_text(species, current)}. Use `!form <form> [party slot]` (or `normal`).", None
+            return False, f"Which form? {form_list_text(species, current)}.", None
         key = next(iter(forms))
         if current == key:
             key = "normal"                                   # one alternate form: the command toggles

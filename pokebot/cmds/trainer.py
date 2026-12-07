@@ -24,7 +24,7 @@ OFF_WORDS = ("off", "hide", "no", "false", "0", "desactivar", "apagar")
 async def register(ctx):
     with db() as conn:
         if conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
-            await ctx.send(f"**{ctx.author.name}**, you are already registered! Pick your starter with `!starter <name>`.")
+            await ctx.send(f"**{ctx.author.name}**, you are already registered! Pick your starter.")
             return
         conn.execute("INSERT INTO trainers (user_id, name, coins) VALUES (?, ?, 100)", (ctx.author.id, ctx.author.name))
         give_starter_balls(conn, ctx.author.id)
@@ -32,7 +32,7 @@ async def register(ctx):
         gift = beta_gift(conn, ctx.author.id)
     await ctx.send(f"Congratulations **{ctx.author.name}**! You registered as a Trainer and received 100 PokeCoins "
                    f"and {STARTER_BALLS} Poke Balls!\n"
-                   "Now pick your starter with `!starter <name>` (e.g. `!starter Charmander`).")
+                   "Now pick your starter.")
     if gift:
         await ctx.send(f"Thanks for testing the beta! Your head start: {gift['coins']:,} coins, "
                        f"{gift['quintetos']} Quintetos and {gift['ultra-ball']} Ultra Balls.")
@@ -48,7 +48,7 @@ async def starter(ctx, *, starter_name: str = None):
 
     def starter_list_embed():
         embed = discord.Embed(title="Choose your Starter Pokemon!",
-                              description="Type `!starter <name>` (e.g. `!starter Charmander`).",
+                              description="Pick one to begin.",
                               color=discord.Color.green())
         for gen, names in STARTERS_BY_GEN:
             embed.add_field(name=gen, value=", ".join(n.capitalize() for n in names), inline=True)
@@ -101,7 +101,7 @@ async def profile(ctx):
     with db() as conn:
         trainer = conn.execute("SELECT name, coins, registration_date, pvp_wins, pvp_losses FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone()
         if not trainer:
-            await ctx.send("You are not registered yet. Use `!starter <name>` to begin.")
+            await ctx.send("You are not registered yet.")
             return
         total = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ?", (ctx.author.id,)).fetchone()[0]
     embed = discord.Embed(title=f"Trainer Profile - {trainer['name']}", color=discord.Color.gold())
@@ -118,7 +118,7 @@ async def expshare_cmd(ctx, mode: str = None):
     gets the same EXP after every win (no EVs: those go only to the Pokemon that lands the KO)."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
-            await ctx.send("You are not registered yet. Use `!register` first.")
+            await ctx.send("You are not registered yet: open Quintetmon (Play) to start.")
             return
     word = normalize_name(mode) if mode else None
     if word in ON_WORDS:
@@ -128,8 +128,7 @@ async def expshare_cmd(ctx, mode: str = None):
         set_exp_share(ctx.author.id, False)
         await ctx.send("The **Exp. Share is OFF**: only the Pokemon that lands the KO gets EXP.")
     else:
-        await ctx.send(f"The Exp. Share is currently **{'ON' if exp_share_enabled(ctx.author.id) else 'OFF'}**. "
-                       "Change it with `!expshare on` or `!expshare off`.")
+        await ctx.send(f"The Exp. Share is currently **{'ON' if exp_share_enabled(ctx.author.id) else 'OFF'}**.")
 
 
 LANGUAGE_WORDS = {"en": "en", "eng": "en", "english": "en", "ingles": "en", "es": "es", "esp": "es", "spanish": "es",
@@ -154,5 +153,4 @@ async def language_cmd(ctx, choice: str = None):
         return
     use_ctx(ctx)
     current = LANGS.get(resolve(ctx.author.id, ctx.guild), "English")
-    await ctx.send(f"Your language is **{current}**{' (chosen manually)' if manual else ' (automatic)'}. "
-                   "Change it with `!language en` or `!language es`; `!language auto` follows your Discord language.")
+    await ctx.send(f"Your language is **{current}**{' (chosen manually)' if manual else ' (automatic)'}.")

@@ -153,7 +153,7 @@ async def party_target(ctx, target=None):
         return row
     slot = party_slot(target)
     if slot is None:
-        await ctx.send(f"**{target}** isn't a party slot: use a number from 1 to 6 (slot 1 is your lead). Check `!party`.")
+        await ctx.send(f"**{target}** isn't a party slot: use a number from 1 to 6 (slot 1 is your lead).")
         return None
     row = find_owned(ctx.author.id, slot)
     if not row:

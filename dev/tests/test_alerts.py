@@ -20,7 +20,7 @@ ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "legendary", "on"))
 assert AL.prefs(1)["legendary"] and "now **on**" in ctx.replies[0]
 assert run(run_action(2, "alerts", {"kind": "boss", "on": True}, "en"))[0] == 200   # the Activity's toggle
 assert AL.prefs(2) == {"legendary": False, "boss": True, "daily": False, "rematch": False, "raid": False, "friends": False}
-ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "nonsense", "on")); assert "Usage" in ctx.replies[0]
+ctx = CapturedCtx(1, "A"); run(AL.alerts_cmd.callback(ctx, "nonsense", "on")); assert "Profile" in ctx.replies[0]
 
 # legendary: once per window, only to who asked
 loop = asyncio.new_event_loop()

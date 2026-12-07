@@ -54,7 +54,7 @@ async def bag(ctx):
     """Shows your item inventory, grouped by category."""
     inv = get_inventory(ctx.author.id)
     if not inv:
-        await ctx.send(f"**{ctx.author.name}**, your bag is empty. Visit `!shop` to buy something!")
+        await ctx.send(f"**{ctx.author.name}**, your bag is empty. Visit the Market to buy something!")
         return
     embed = discord.Embed(title=f"{ctx.author.name}'s Bag", color=discord.Color.blue())
     for key, label in ITEM_CATEGORIES.items():
@@ -62,7 +62,7 @@ async def bag(ctx):
         for i, chunk in enumerate(chunk_lines([f"- **{ITEMS[slug]['name']}** x{inv[slug]}" for slug in owned])):
             embed.add_field(name=label if i == 0 else f"{label} (cont.)", value=chunk, inline=False)
     if not embed.fields:                                  # only items that no longer exist (they are refunded on startup)
-        await ctx.send(f"**{ctx.author.name}**, your bag is empty. Visit `!shop` to buy something!")
+        await ctx.send(f"**{ctx.author.name}**, your bag is empty. Visit the Market to buy something!")
         return
     await ctx.send(embed=embed)
 
@@ -75,7 +75,7 @@ async def hold(ctx, item: str, *, slot: str = None):
     if slug:
         slot = rest
     if not slug or slug not in HELD_ITEMS:
-        await ctx.send(f"**{item}** isn't a held item. Check `!shop held`.")
+        await ctx.send(f"**{item}** isn't a held item.")
         return
     row = await party_target(ctx, slot)                  # (a party slot, or `box 5`)
     if not row:
@@ -125,7 +125,7 @@ async def unhold_box(ctx, words):
     """!unhold box <slots...> / !unhold box all: the held items of stored Pokemon go back to the bag."""
     uid = ctx.author.id
     if not words or not (all(w.isdigit() for w in words) or (len(words) == 1 and words[0].lower() in EVERY_WORDS)):
-        await ctx.send("Usage: `!unhold box <box slot> [more box slots...]` or `!unhold box all`.")
+        await ctx.send("Pick the box slots to take items from.")
         return
     with db() as conn:
         if words[0].lower() in EVERY_WORDS:
@@ -142,7 +142,7 @@ async def unhold_box(ctx, words):
                 (uid, *slots))}
             missing = [s for s in slots if s not in found]
             if missing:
-                await ctx.send(f"Nothing at Box Slot {', '.join(f'#{s}' for s in missing)}. Check `!box`.")
+                await ctx.send(f"Nothing at Box Slot {', '.join(f'#{s}' for s in missing)}.")
                 return
             rows = [found[s] for s in slots if found[s]["held_item"]]
             if not rows:
@@ -200,7 +200,7 @@ async def use_item(ctx, item: str, *, options: str = None):
     slug, rest = split_item_words([item] + (options or "").split())
     meta = ITEMS.get(slug) if slug else None
     if not meta or meta["category"] != "training":
-        await ctx.send(f"**{item}** can't be used here. Training items are listed in `!shop training`.")
+        await ctx.send(f"**{item}** can't be used here.")
         return
     await use_training_item(ctx, slug, meta, rest)
 
@@ -209,7 +209,7 @@ async def use_item(ctx, item: str, *, options: str = None):
 @not_busy()
 async def loweriv(ctx, *, args: str = ""):
     """Lowers one IV of a Pokemon to a smaller value than it has now: `!loweriv speed 0 2`. It can never raise an IV."""
-    usage = "Usage: `!loweriv <stat> <new value> [party slot]`, e.g. `!loweriv speed 0` or `!loweriv attack 10 3`."
+    usage = "Pick a stat and a lower value."
     stat, rest = split_stat_arg(args)
     words = (rest or "").split()
     if not stat or not words or not words[0].lstrip("-").isdigit():
@@ -237,8 +237,7 @@ async def lowerevs(ctx, *, args: str = ""):
     """Removes EVs from a Pokemon for free: `!lowerevs speed` (all its Speed EVs), `!lowerevs speed 20 3` (just 20, from party
     slot 3) or `!lowerevs all [party slot]` (every EV). To pick another party slot after a stat, write the amount too:
     `!lowerevs speed all 2`."""
-    usage = ("Usage: `!lowerevs <stat> [amount] [party slot]` or `!lowerevs all [party slot]`, e.g. `!lowerevs speed`, "
-             "`!lowerevs attack 20 3` or `!lowerevs all`.")
+    usage = "Pick a stat (or all) and how many EVs to remove."
     words = args.split()
     if not words:
         await ctx.send(usage)
@@ -287,7 +286,7 @@ async def lowerevs(ctx, *, args: str = ""):
 async def setevs(ctx, *, args: str = ""):
     """Sets a stat's EVs, for free: `!setevs speed 252 [party slot]`. 0-252 per stat and 508 in total; battles give no
     EVs, this is the way to train them (Training in the Activity)."""
-    usage = "Usage: `!setevs <stat> <0-252> [party slot]`, e.g. `!setevs speed 252 2`."
+    usage = "Pick a stat and a value from 0 to 252."
     stat, remaining = split_stat_arg(args)
     rest = (remaining or "").split()
     if not stat or not rest or not rest[0].isdigit():

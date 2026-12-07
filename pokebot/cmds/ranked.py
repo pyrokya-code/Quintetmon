@@ -155,18 +155,18 @@ async def ranked_cmd(ctx, *, action: str = None):
             await ctx.send("You left the ranked queue.")
         return
     if uid in QUEUE:
-        await ctx.send("You're already in the ranked queue. Use `!ranked leave` to leave it.")
+        await ctx.send("You're already in the ranked queue.")
         return
     if uid in ACTIVE_BATTLES:
         await ctx.send("You're in the middle of a battle! Finish it (or wait for it to time out) first.")
         return
     if uid in TRADES:
-        await ctx.send("You're in the middle of a trade! Finish it or use `!canceltrade` first.")
+        await ctx.send("You're in the middle of a trade! Finish or cancel it first.")
         return
     with db() as conn:
         registered = conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (uid,)).fetchone()
     if not registered:
-        await ctx.send("You are not registered yet. Use `!register` first.")
+        await ctx.send("You are not registered yet: open Quintetmon (Play) to start.")
         return
     problem = party_problem(party_rows(uid))
     if problem:
@@ -209,7 +209,7 @@ async def leaderboard_cmd(ctx):
     top = leaderboard(10)
     embed = discord.Embed(title=f"Ranked leaderboard - season {season}", color=discord.Color.gold())
     if not top:
-        embed.description = "Nobody has played ranked this season yet. Be the first with `!ranked`!"
+        embed.description = "Nobody has played ranked this season yet. Be the first!"
     else:
         embed.description = "\n".join(
             f"**{i}.** {r['name']} - **{r['rating']}** ({tier_of(r['rating'])}) | {r['wins']}W {r['losses']}L {r['draws']}D"
