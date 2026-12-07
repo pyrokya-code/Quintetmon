@@ -73,6 +73,9 @@ def _fold(text):
     return "".join(ch for ch in str(text or "").lower() if ch.isalnum())
 
 
+DITTO = 132                # breeding.DITTO: its IVs can't be edited (it stays after breeding)
+
+
 def iv_cost(old, new):
     raised = sum(max(0, int(new.get(k, old.get(k, 0))) - int(old.get(k, 0))) for k in STAT_KEYS)
     return math.ceil(raised * IV_POINT_COST)
@@ -97,6 +100,8 @@ def plan(row, base, gender_rate, changes):
             if not 0 <= v <= 31:
                 raise EditError("An IV goes from 0 to 31.")
             new_ivs[k] = v
+        if new_ivs != old_ivs and "pokemon_id" in row.keys() and row["pokemon_id"] == DITTO:          # it never leaves a breeding: no bought 31s
+            raise EditError("Ditto's IVs can't be changed: it stays after breeding, so they only come from catching it.")
         if new_ivs != old_ivs:
             cost += iv_cost(old_ivs, new_ivs)
             updates["ivs"] = json.dumps({k: new_ivs.get(k, 0) for k in STAT_KEYS})
@@ -167,7 +172,7 @@ async def options(user_id, mon_id):
     hidden = [a for a in dict.fromkeys(base.get("hidden_abilities") or []) if _fold(a) not in {_fold(r) for r in regular}]
     ivs = json.loads(row["ivs"] or "{}")
     return {"id": row["id"], "name": row["nickname"] or row["pokemon_name"], "balance": balance(user_id), "costs": costs(),
-            "ivs": {k: int(ivs.get(k, 0)) for k in STAT_KEYS}, "nature": row["nature"], "ability": row["ability"],
+            "ivs": {k: int(ivs.get(k, 0)) for k in STAT_KEYS}, "ivs_locked": row["pokemon_id"] == DITTO, "nature": row["nature"], "ability": row["ability"],
             "hidden": bool(row["is_hidden_ability"]), "gender": row["gender"],
             "abilities": [] if locked else [{"name": a, "hidden": False} for a in regular] + [{"name": a, "hidden": True} for a in hidden],
             "gender_choosable": 0 < (gender_rate if gender_rate is not None else -1) < 8,
