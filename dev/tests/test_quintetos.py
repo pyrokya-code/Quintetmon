@@ -25,7 +25,7 @@ assert QT.retired_value("jolly-mint") == 1 and QT.retired_value("gold-bottle-cap
 print("prizes ok")
 
 # ---- prices: a perfect Pokemon from a fresh catch costs ~220; a month of daily + 1 vote buys 2-3 ----
-row = {"ivs": json.dumps({k: 15 for k in STAT_KEYS}), "nature": "Hardy", "ability": "Static", "is_hidden_ability": 0, "gender": "M"}
+row = {"pokemon_id": 25, "ivs": json.dumps({k: 15 for k in STAT_KEYS}), "nature": "Hardy", "ability": "Static", "is_hidden_ability": 0, "gender": "M"}
 base = {"std_abilities": ["Static"], "hidden_abilities": ["Lightning Rod"]}
 perfect = {"ivs": {k: 31 for k in STAT_KEYS}, "nature": "Timid", "ability": "Lightning Rod", "gender": "F"}
 cost, up, lines = QT.plan(row, base, 4, perfect)
@@ -35,6 +35,12 @@ assert 2 <= 530 / cost <= 3
 # nothing changes when nothing would change; the same nature / ability / gender isn't charged
 try: QT.plan(row, base, 4, {"nature": "Hardy", "ability": "Static", "gender": "M"}); raise AssertionError("no-op")
 except QT.EditError: pass
+# Ditto (it stays after breeding): no IV changes, up or down; its nature still can
+ditto = {**row, "pokemon_id": 132}
+for ivs in ({"speed": 31}, {"attack": 0}):
+    try: QT.plan(ditto, base, -1, {"ivs": ivs}); raise AssertionError("ditto ivs")
+    except QT.EditError as e: assert "Ditto" in str(e)
+assert QT.plan(ditto, base, -1, {"nature": "Timid", "ivs": {k: 15 for k in STAT_KEYS}})[0] == 30
 print("prices ok")
 
 # ---- edit: paid inside the write, from the row as it is then (two devices at once pay only once) ----

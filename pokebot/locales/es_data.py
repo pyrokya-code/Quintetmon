@@ -1110,6 +1110,7 @@ TEMPLATES = {
     'Done! It cost {0} Quintetos.': '¡Listo! Costó {0} Quintetos.',
     "You don't have enough Quintetos.": 'No tienes suficientes Quintetos.',
     'Nothing to change.': 'No hay nada que cambiar.',
+    "Ditto's IVs can't be changed: it stays after breeding, so they only come from catching it.": 'Los IVs de Ditto no se pueden cambiar: se queda después de criar, así que solo salen de atraparlo.',
     'An IV goes from 0 to 31.': 'Un IV va de 0 a 31.',
     "That stat doesn't exist.": 'Esa estadística no existe.',
     "That nature doesn't exist.": 'Esa naturaleza no existe.',

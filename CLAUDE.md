@@ -101,7 +101,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Ability Capsule / Patch. Rewards hand out `quintetos-N` pseudo items (category currency; `add_item` turns them into
     balance). Spent on the Team > Training page (`showTraining`, together with the free EVs; a Pokemon's page jumps
     there, boxed ones too) on IVs (1.5 per point raised), nature 30,
-    ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Tuned for 2-3 perfect Pokemon a month.
+    ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Ditto's IVs can't be edited (it stays after breeding). Tuned for 2-3 perfect Pokemon a month.
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
   - Casino (`casino.py`; its own bottom-bar section `casino`: lobby `czLobby` + `czRoulette` / `czSlots` / `czBlackjack` /
