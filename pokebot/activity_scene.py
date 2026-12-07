@@ -693,6 +693,12 @@ def _dex_mark(view, foe):
     return mark
 
 
+def _egg_names(groups, lang):
+    """["Water 1", "Monster"]: a wild Pokemon's egg groups by their own names (route_data.EGG_GROUP_NAMES)."""
+    from pokebot.route_data import EGG_GROUP_NAMES
+    return [EGG_GROUP_NAMES.get(g, (g, g))[1 if lang == "es" else 0] for g in groups or []] or None
+
+
 def scene_json(msg, viewer_id, lang):
     """The battle on `msg` as the Activity draws it, or None (no battle there, or its team preview)."""
     view = getattr(msg, "battle", None)
@@ -739,6 +745,7 @@ def scene_json(msg, viewer_id, lang):
                       weather=wx(field)) if turns else None,
         "over": bool(getattr(view, "over", False)),
         "chain": None if pvp else foe.get("shiny_chain"),    # the shiny chain this wild Pokemon was met at
+        "eggs": None if pvp else _egg_names(foe.get("egg_groups"), lang),    # its egg groups, met on an egg route
         "trainers": _trainers(view, viewer_id, viewer_side),
         "music": _music(view, viewer_id),
     }
