@@ -41,6 +41,21 @@ assert run(SH.encounter(1, "water", {"id": 7, "shiny": True})) == 2 and SH.chain
 assert run(SH.encounter(2, None, {"id": 7})) == 0 and SH.chain(2) is None
 print("chain ok")
 
+# the beta testers' Shiny Charm (the Beta Tester title): one more roll on every wild Pokemon, with or without a route
+with db() as c:
+    c.execute("INSERT INTO cosmetics (user_id, key) VALUES (5, 'title:beta')")
+assert SH.charm(5) and not SH.charm(1)
+assert SH.chain(5) == {"route": None, "n": 0, "odds": SHINY_ODDS // 2, "next": SH.STEP, "charm": True}
+r = Always(); poke = {"id": 7, "shiny": False}
+assert run(SH.encounter(5, None, poke, rng=r)) == 0 and r.calls == 1 and poke["shiny"]           # no route: still rolls
+r = Always(); poke = {"id": 7, "shiny": False}
+run(SH.encounter(1, None, poke, rng=r)); assert r.calls == 0 and not poke["shiny"]                # no charm: no roll
+for _ in range(20):
+    run(SH.encounter(5, "fire", {"id": 4}, rng=Never()))
+assert SH.chain(5)["odds"] == round(SHINY_ODDS / 3) and SH.chain(5)["charm"]                      # chain roll + charm
+run(SH.encounter(1, "fire", {"id": 4}, rng=Never())); assert SH.chain(1)["charm"] is False
+print("charm ok")
+
 from pokebot import point_zero as PZ
 assert "shiny_chains" in PZ.WIPED
 from pokebot import activity_api as API
