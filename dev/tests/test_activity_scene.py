@@ -315,7 +315,35 @@ _spout = {"slug": "water-spout", "name": "Water Spout", "class": "special", "pow
 _att["current_hp"] = _att["max_hp"] // 2
 assert _move_facts(_att, _spout, "en", _dfn, _fld)["power"] == 75
 assert _move_facts(_att, _spout, "en")["power"] == 150                     # no foe known: the listed power
-print("SHOWN POWER OK")
+# what the player can't know about the foe makes a range: its Speed (Electro Ball), an unrevealed ability (Heavy Metal
+# for Low Kick), an unseen item (Knock Off); a species with one ability shows it, others list what it could be
+from pokebot.engine.hints import power_range, possible_abilities, known_ability_of, speed_range
+_att["current_hp"] = _att["max_hp"]; _dfn["status"] = None
+_dfn["forms"]["base"] = {**_dfn["forms"]["base"], "std_abilities": ["Thick Fat", "Guts"], "hidden_abilities": ["Heavy Metal"]}
+_dfn["ability"], _dfn["weight"] = "Guts", 2538            # 253.8 kg; Heavy Metal would double it
+assert possible_abilities(_dfn) == ["Thick Fat", "Guts", "Heavy Metal"] and known_ability_of(_dfn) is None
+_lo, _hi = speed_range(_dfn)
+assert _lo < _dfn["speed"] < _hi
+_mv = lambda slug, pw: {"slug": slug, "name": slug, "class": "special", "power": pw, "accuracy": 100, "type": "Electric", "pp": 10}
+assert power_range(_att, _dfn, _mv("electro-ball", 1), _fld) == (40, 80)
+assert power_range(_att, _dfn, _mv("low-kick", 1), _fld) == (120, 120)
+_dfn["weight"] = 600                                       # 60 kg: 80, or 100 with Heavy Metal (120 kg)
+assert power_range(_att, _dfn, _mv("low-kick", 1), _fld) == (80, 100)
+_dfn["ability_revealed"] = True
+assert power_range(_att, _dfn, _mv("low-kick", 1), _fld) == (80, 80)
+assert power_range(_att, _dfn, _mv("knock-off", 65), _fld) == (65, 97)
+_dfn["held_item"], _dfn["item_revealed"] = "leftovers", "leftovers"
+assert power_range(_att, _dfn, _mv("knock-off", 65), _fld) == (97, 97)
+_f = _move_facts(_att, _mv("electro-ball", 1), "en", _dfn, _fld)
+assert (_f["power"], _f["power_max"]) == (40, 80), _f
+assert _move_facts(_att, _mv("thunderbolt", 90), "en", _dfn, _fld)["power_max"] is None
+_dfn["ability_revealed"] = False
+assert SC._mon(_dfn, False, "en", False)["ability"] is None
+assert SC._mon(_dfn, False, "en", False)["abilities"] == ["Thick Fat", "Guts", "Heavy Metal"]
+_dfn["forms"]["base"] = {**_dfn["forms"]["base"], "std_abilities": ["Guts"], "hidden_abilities": []}
+assert SC._mon(_dfn, False, "en", False)["ability"] == "Guts"      # only one possible: shown as known
+assert SC._mon(_dfn, False, "en", False)["abilities"] is None
+print("POWER RANGE OK")
 # the moves sheet: each move's effect in a few words (move_short: rules + data/move_short.json), and its max PP
 from pokebot.activity_api import move_desc, move_json, dexinfo
 from pokebot import move_short

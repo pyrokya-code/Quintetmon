@@ -142,7 +142,7 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
-    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.",
+    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", chainNone: "Cacería shiny: quedate en una misma ruta y cada 20 salvajes los shiny salen más seguido.", chainOn: "Racha shiny", chainOdds: "probabilidad", chainNext: "mejora en {n}", chainMax: "al máximo", chainElse: "Tu racha shiny de {n} es en {route}: explorar acá empieza otra.", charmLine: "Amuleto Shiny de Beta Tester: una tirada shiny más en cada salvaje (1/{odds}).", hallTitle: "Salón de la Fama · Beta", hallBoards: "Clasificaciones", hallCurrent: "Actual", hallLive: "En vivo: el top 10 de esta temporada, se actualiza mientras jugás.", hallEmpty: "Todavía no hay nadie acá.", hallDesc: "Así terminó la beta, antes del punto cero. Queda para siempre.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Monedas", hallPass: "Pase", hallSpecies: "especies", hallLevel: "Nv.", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
@@ -299,7 +299,7 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
-    bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow",
+    bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", chainNone: "Shiny hunt: stay on one route and every 20 wild ones shinies show up more often.", chainOn: "Shiny chain", chainOdds: "odds", chainNext: "better in {n}", chainMax: "maxed out", chainElse: "Your shiny chain of {n} is on {route}: exploring here starts a new one.", charmLine: "Beta Tester Shiny Charm: one more shiny roll on every wild Pokémon (1/{odds}).", hallTitle: "Hall of Fame · Beta", hallBoards: "Leaderboards", hallCurrent: "Current", hallLive: "Live: this season's top 10, updated as you play.", hallEmpty: "Nobody here yet.", hallDesc: "How the beta ended, right before point zero. It stays forever.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Coins", hallPass: "Pass", hallSpecies: "species", hallLevel: "Lv.", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
@@ -2899,7 +2899,8 @@ function teamHtml(team) {
 }
 function intelHtml(s) {
   const side = (m, own) => {
-    const facts = [m.ability ? `<span><small>${t("bAbility")}</small>${esc(m.ability)}</span>` : "",
+    const facts = [m.ability ? `<span><small>${t("bAbility")}</small>${esc(m.ability)}</span>`
+                     : m.abilities ? `<span class="maybe"><small>${t("bAbility")} · ${t("bMaybe")}</small>${m.abilities.map(esc).join(" / ")}</span>` : "",
                    m.item ? `<span><small>${t("bItem")}</small>${esc(m.item)}</span>` : ""].join("");
     const known = !own && m.known && m.known.length ? `<div class="bknown">${m.known.map((k) =>
       `<span class="${k.pp ? "" : "out"}">${esc(k.name)} <b>${k.pp}/${k.max}</b></span>`).join("")}</div>` : "";
@@ -3374,7 +3375,9 @@ function moveHintHtml(c) {
   const cat = { physical: "catPhys", special: "catSpec", status: "catStat" }[m.cls];
   return `<span class="mvn">${esc(m.name)}</span>${eff}
     <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type)}</span>${cat ? `<span class="mcat c-${m.cls}">${t(cat)}</span>` : ""}
-      ${m.power ? `<span class="mpow${m.base && m.power !== m.base ? (m.power > m.base ? " up" : " down") : !m.base ? " var" : ""}"${m.base && m.power !== m.base ? ` title="${t("mvBase")} ${m.base}"` : ""}>${t("mvPow")} ${m.power}</span>` : ""}${m.acc ? `<span class="macc">${m.acc}%</span>` : ""}<span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span></span>`;
+      ${m.power ? (m.power_max  // the foe's hidden Speed / ability / item: the range it could hit with
+        ? `<span class="mpow var" title="${t("mvRange")}${m.base ? ` · ${t("mvBase")} ${m.base}` : ""}">${t("mvPow")} ${m.power}-${m.power_max}</span>`
+        : `<span class="mpow${m.base && m.power !== m.base ? (m.power > m.base ? " up" : " down") : !m.base ? " var" : ""}"${m.base && m.power !== m.base ? ` title="${t("mvBase")} ${m.base}"` : ""}>${t("mvPow")} ${m.power}</span>`) : ""}${m.acc ? `<span class="macc">${m.acc}%</span>` : ""}<span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span></span>`;
 }
 
 function messageHtml(msg) {

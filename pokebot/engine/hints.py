@@ -7,8 +7,69 @@ Air Balloon once it was seen. Nothing here changes the battle.
 
 from __future__ import annotations
 
+from pokebot.api import normalize_name
 from pokebot.engine.core import ab, avoids_move, it, move_type_for
-from pokebot.engine.stats import TYPE_CHART, get_type_multiplier
+from pokebot.engine.stats import TYPE_CHART, calc_stats, get_type_multiplier
+
+SPEED_MOVES = ("gyro-ball", "electro-ball")          # their power hangs on the foe's Speed stat, which is never shown
+UNKNOWN_ITEM = "leftovers"                            # stands for "some item" when the foe's item wasn't seen
+
+
+def possible_abilities(p):
+    """The abilities `p`'s species (its current form) can have, regular and hidden; None under an Illusion (the
+    disguise's would be a guess, the real one's a giveaway)."""
+    if p.get("illusion"):
+        return None
+    data = (p.get("forms") or {}).get(p.get("form") or "base") or {}
+    names = list(dict.fromkeys((data.get("std_abilities") or []) + (data.get("hidden_abilities") or [])))
+    if p.get("ability") and normalize_name(p["ability"]) not in {normalize_name(n) for n in names}:
+        names.append(p["ability"])                     # an event ability, a form that kept its old one...
+    return names or None
+
+
+def known_ability_of(p):
+    """The foe's ability as the player knows it: revealed in this battle, or the only one its species can have."""
+    if p.get("ability_revealed"):
+        return p.get("ability")
+    names = possible_abilities(p)
+    return names[0] if names and len(names) == 1 else None
+
+
+def item_known(p):
+    """Whether the player knows what the foe holds: an item seen in this battle, or none left after losing its own."""
+    held = p.get("held_item")
+    return bool(held and p.get("item_revealed") == held) or bool(p.get("start_item") and not held)
+
+
+def speed_range(p):
+    """The lowest and highest Speed stat `p` could have at its level (0 IVs, no EVs, a slowing nature .. 31 IVs, 252
+    EVs, a speeding one), always including its real one."""
+    real = p.get("speed") or 1
+    base = p.get("base_stats")
+    if not base:
+        return real, real
+    lo = calc_stats(base, p["level"], {k: 0 for k in base}, "Brave", {})["speed"]
+    hi = calc_stats(base, p["level"], {k: 31 for k in base}, "Timid", {"speed": 252})["speed"]
+    return min(lo, real), max(hi, real)
+
+
+def power_range(att, dfn, move, field):
+    """The power a move would hit the foe with, as (low, high) over what the player can't know about the foe: its Speed
+    stat (Gyro Ball, Electro Ball), an unrevealed ability (Heavy / Light Metal for Low Kick, Heavy Slam...) and an
+    unseen item (Knock Off). (p, p) when it's certain; None for status moves."""
+    from pokebot.engine.damage import shown_power
+    if move.get("class") == "status":
+        return None
+    foes = [dfn]
+    if not known_ability_of(dfn):
+        names = possible_abilities(dfn) or [dfn.get("ability")]
+        foes = [{**f, "ability": a} for f in foes for a in names]
+    if not item_known(dfn):
+        foes = [{**f, "held_item": i} for f in foes for i in (None, UNKNOWN_ITEM)]
+    if move.get("slug") in SPEED_MOVES:
+        foes = [{**f, "speed": v} for f in foes for v in speed_range(dfn)]
+    got = [x for x in (shown_power(att, f, move, field) for f in foes) if x]
+    return (min(got), max(got)) if got else None
 
 
 def move_hint(att, dfn, move, field):
@@ -21,7 +82,7 @@ def move_hint(att, dfn, move, field):
         return out
     look = dfn.get("illusion") or {}
     shown = {**dfn, "types": look.get("types") or dfn.get("types")}
-    known_ability = bool(dfn.get("ability_revealed")) and not look
+    known_ability = bool(known_ability_of(dfn)) and not look
     known_item = dfn.get("held_item") and dfn.get("item_revealed") == dfn.get("held_item")
     probe = shown if known_ability else {**shown, "ability": None}
     if not known_item and it(probe) == "air-balloon":

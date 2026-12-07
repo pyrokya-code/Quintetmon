@@ -325,17 +325,20 @@ def _embed_json(embed, lang):
 def _move_facts(attacker, move, lang, foe=None, field=None):
     """What a move button shows besides its type (Showdown style): its name, category, power, accuracy and PP. The power
     is the one it would hit with right now (damage.shown_power: Gyro Ball's speeds, Low Kick's weight, Hex on a
-    statused foe, Facade, Acrobatics, abilities like Technician, items, terrain...); "base" keeps the listed one."""
+    statused foe, Facade, Acrobatics, abilities like Technician, items, terrain...); "base" keeps the listed one. What
+    the player can't see of the foe (its Speed stat, an unrevealed ability, an unseen item) makes it a range: "power"
+    the lowest, "power_max" the highest (hints.power_range)."""
     from pokebot.movedata import max_pp, pp_left
     base = move.get("power") or None
-    power = base
+    power = top = base
     if foe is not None and move.get("class") != "status" and foe.get("current_hp", 0) > 0:
-        try:
-            from pokebot.engine.damage import shown_power
-            power = shown_power(attacker, foe, move, field) or base
+        try:                                         # what the player can't know about the foe makes it a range
+            from pokebot.engine.hints import power_range
+            power, top = power_range(attacker, foe, move, field) or (base, base)
         except Exception as e:                       # a power that can't be worked out shows the listed one
             LOGGER.warning("Activity: shown power failed for %s (%s)", move.get("slug"), e)
     return {"name": tr(move.get("name") or "", lang), "cls": move.get("class"), "power": power, "base": base,
+            "power_max": top if top and top != power else None,
             "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
 
 

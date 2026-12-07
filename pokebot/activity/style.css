@@ -1235,6 +1235,7 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .tball { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, .5); opacity: .7;
          background: linear-gradient(#de3a3a 46%, #1a1a1a 46%, #1a1a1a 54%, #f0f0f0 54%); }
 .bfacts { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-weight: 700; }
+.bfacts .maybe { font-weight: 600; color: var(--muted); }
 .bfacts small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
 .bknown { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .bknown span { padding: 2px 8px; border-radius: 99px; background: rgba(0, 0, 0, .22); font-weight: 700; }

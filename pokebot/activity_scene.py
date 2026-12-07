@@ -151,8 +151,9 @@ def _mon(p, own, lang, pvp):
     from pokebot.activity_api import sprite_url
     pct = max(0.0, min(1.0, p["current_hp"] / max(1, p["max_hp"])))
     tags = _tags(p, lang)
-    shows_ability = own or bool(p.get("ability_revealed"))
-    ability = p.get("ability") if shows_ability else None
+    from pokebot.engine.hints import known_ability_of, possible_abilities
+    ability = p.get("ability") if own else known_ability_of(p)       # revealed, or the only one its species has
+    maybe = None if own or ability else possible_abilities(p)       # not yet: what it could be
     if ability and p.get("is_hidden_ability") and p.get("ability") == p.get("original_ability"):
         ability += " (HA)"
     sprite = (p.get("back_sprite") or p.get("front_sprite")) if own else p.get("front_sprite")
@@ -171,7 +172,7 @@ def _mon(p, own, lang, pvp):
         # a Terastallized one shows only its "Tera <type>" tag (its original types no longer count)
         "types": [] if p.get("terastallized") else list(p.get("types") or []), "pct": round(pct * 100, 1),
         "hp": p["current_hp"] if own else None, "max_hp": p["max_hp"] if own else None,
-        "status": p.get("status"), "tags": tags, "ability": ability,
+        "status": p.get("status"), "tags": tags, "ability": ability, "abilities": maybe,
         "item": item_name(p["held_item"]) if p.get("held_item") and (own or p.get("item_revealed") == p["held_item"]) else None,
         "sprite": skin_sprite(skin, own) if skin else sprite_url(sprite),
         "low": bool(skin),                               # a 96 px picture with room under the feet (like Gen 5's)
