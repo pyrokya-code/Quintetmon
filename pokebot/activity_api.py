@@ -29,6 +29,7 @@ from pokebot.alerts import prefs as alert_prefs
 from pokebot import quintetos as QT
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
+from pokebot import playtime
 from pokebot.battlepass import owned_cosmetics
 from pokebot.point_zero import pending as point_zero_pending
 from pokebot.schedule import hours as window_hours
@@ -153,7 +154,7 @@ def channel_open(channel_id, now=None):
 # (or a double tap) can't interleave two actions halfway through each other. Chat and the assistant (which can wait on a
 # language model) and the dev tools stay outside, so they never hold up a battle.
 USER_LOCKS = {}
-UNLOCKED_PATHS = ("/api/chat", "/api/assistant", "/api/dev", "/api/lobby", "/api/push/")
+UNLOCKED_PATHS = ("/api/chat", "/api/assistant", "/api/dev", "/api/lobby", "/api/push/", "/api/played")
 
 
 def user_lock(user_id):
@@ -570,6 +571,7 @@ async def me(request, user_id):
         "alerts": alert_prefs(user_id), "alerts_push": alert_prefs(user_id, "push"),     # each platform its own
         "quintetos": QT.balance(user_id), "quinteto_costs": QT.costs(),
         "dev": user_id in DEV_IDS,
+        "played": playtime.played(user_id),
     })
 
 
@@ -1458,6 +1460,13 @@ async def set_title(request, user_id):
 
 
 @need_user
+async def played_beat(request, user_id):
+    """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
+    player's other requests (a battle turn can take a while)."""
+    return web.json_response({"added": playtime.beat(user_id), "played": playtime.played(user_id)})
+
+
+@need_user
 async def push_register(request, user_id):
     """POST /api/push/register {"token"}: the Android app's device token for push notifications (push.py)."""
     from pokebot import push
@@ -2069,6 +2078,7 @@ def add_routes(app):
     app.router.add_post("/api/title", set_title)
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
+    app.router.add_post("/api/played", played_beat)
     app.router.add_get("/api/push/inbox", push_inbox)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)

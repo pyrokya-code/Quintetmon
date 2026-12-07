@@ -80,6 +80,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     collection / economy / social / breeding / special. Rules unlock by themselves (`check` on /api/me): counters in
     `title_stats` (`track`, from `battlepass.event` and a few hooks) or the trainer's data (badges, dex, coins...).
     The Profile's picker (`pickTitle`) shows locked ones with how to get them and the progress.
+  - Time played (`playtime.py`): the page sends `POST /api/played` once a minute while visible and touched in the last
+    5 min; each beat adds the time since the previous one (max 60 s, so several devices count once). Total in
+    `title_stats` "played" (seconds): Profile line, `!players`, and the "time" titles (1 / 10 / 50 / 100 / 250 / 500 h;
+    the catalog shows hours, `unit: "h"`).
   - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost. Coins
     replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. Everything is rolled at breed

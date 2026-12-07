@@ -444,18 +444,22 @@ def player_rows(search=None):
             "SELECT t.user_id, t.name, t.coins, t.quintetos, t.last_seen, t.registration_date, "
             "(SELECT COUNT(*) FROM pokedex p WHERE p.user_id = t.user_id) AS mons FROM trainers t WHERE t.user_id > 0"
             + (" AND LOWER(t.name) LIKE ?" if search else ""), ((f"%{search.lower()}%",) if search else ())).fetchall()
+    from pokebot.playtime import all_played
+    played = all_played()
     out = []
     for r in rows:
         here = LOBBY.get(r["user_id"])
         out.append({"id": r["user_id"], "name": r["name"], "coins": r["coins"] or 0, "mons": r["mons"],
                     "since": str(r["registration_date"] or "")[:10], "online": bool(here and now - here["seen"] <= LOBBY_TTL),
-                    "seen": last_seen(r["user_id"], r["last_seen"]), "quintetos": r["quintetos"] or 0})
+                    "seen": last_seen(r["user_id"], r["last_seen"]), "quintetos": r["quintetos"] or 0,
+                    "played": played.get(r["user_id"], 0)})
     out.sort(key=lambda p: (not p["online"], -(p["seen"] or 0), p["since"] == "", [-ord(c) for c in p["since"]]))
     return out
 
 
 @dev_command("players")
 async def players(ctx, *args):
+    from pokebot.playtime import hours_text
     arg = " ".join(args).strip()
     page = int(arg) if arg.isdigit() else 1
     rows = player_rows(None if arg.isdigit() or not arg else arg[:40])
@@ -469,7 +473,7 @@ async def players(ctx, *args):
              + f" - {online} playing now - page {page}/{pages}"]
     for i, p in enumerate(rows[(page - 1) * PLAYERS_PAGE: page * PLAYERS_PAGE], start=(page - 1) * PLAYERS_PAGE + 1):
         when = "🟢 now" if p["online"] else (f"seen {ago(time.time() - p['seen'])} ago" if p["seen"] else f"since {p['since'] or '?'}")
-        lines.append(f"`{i}.` **{plain(p['name'])}** `{p['id']}` - {when} - "
+        lines.append(f"`{i}.` **{plain(p['name'])}** `{p['id']}` - {when} - ⏱️ {hours_text(p['played'])} - "
                      f"{p['mons']} Pokemon, {p['coins']:,} coins, {p['quintetos']:,} Quintetos")
     if pages > 1:
         lines.append(f"`!players <page>` for more, `!players <name>` to search.")

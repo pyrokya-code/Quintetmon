@@ -149,7 +149,7 @@ LOBBY.clear()
 from pokebot import activity_api as AA
 AA.mark_seen(20, now=_time.time() - 7200)
 AA.LAST_SEEN.clear()                                                   # (a restart)
-ctx = Ctx(); run(cmd("players")(ctx)); assert "**Ana** `20` - seen 2h 0m ago - 1 Pokemon, 5,000 coins, 0 Quintetos" in ctx.last(), ctx.last()
+ctx = Ctx(); run(cmd("players")(ctx)); assert "**Ana** `20` - seen 2h 0m ago - ⏱️ 0 min - 1 Pokemon, 5,000 coins, 0 Quintetos" in ctx.last(), ctx.last()
 assert abs(AA.last_seen(20) - (_time.time() - 7200)) < 2 and AA.last_seen(10) is None
 AA.mark_seen(20, now=_time.time() - 7190)                              # 10 s later: memory only
 AA.LAST_SEEN.clear(); assert abs(AA.last_seen(20) - (_time.time() - 7200)) < 2

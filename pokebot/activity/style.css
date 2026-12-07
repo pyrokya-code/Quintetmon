@@ -1581,3 +1581,4 @@ details.dv { margin-top: 10px; }
 .dv-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 pre.dv-out { white-space: pre-wrap; max-height: 60vh; overflow-y: auto; font-size: 13px; }
 @media (max-width: 520px) { .dv-l { flex-basis: 100%; } }
+.hero-played { position: relative; z-index: 2; margin-top: 6px; font-size: 12px; opacity: .8; }
