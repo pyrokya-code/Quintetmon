@@ -144,6 +144,16 @@ def last_seen(user_id, saved=None):
         saved = row["last_seen"] if row else None
     return saved or None
 OPEN_CHANNELS = {}                   # channel id -> the last ping from an Activity running there (every 6 s)
+# !reload reaches every open Activity through its lobby ping (every 6 s): BOOT changes with each start, so a page that
+# sees a new one loads itself again (the new code); NOTICE warns everyone just before the restart
+BOOT = str(int(time.time() * 1000))
+NOTICE = {"key": None, "until": 0}
+RESTART_NOTICE_WAIT = 7                # seconds !reload waits after the notice: every page pings once in between
+
+
+def announce_restart(seconds=60):
+    """Tells every open page that the bot is about to restart (the page shows a message, then reloads itself)."""
+    NOTICE.update(key="restart", until=time.time() + seconds)
 OPEN_FOR = 90                        # pinged this recently: someone is still inside
 
 
@@ -1154,6 +1164,7 @@ async def lobby(request, user_id):
         "main": {"id": main.id, "version": main.version} if main is not None and not main.deleted else None,
         "busy": versus.busy(user_id),
         "chat": _chat_summary(user_id),
+        "boot": BOOT, "notice": NOTICE["key"] if NOTICE["until"] > time.time() else None,
     })
 
 
