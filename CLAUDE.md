@@ -68,7 +68,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
     power, accuracy, PP from `activity_play._move_facts`; the power is the real one now, `damage.shown_power`: Gyro Ball,
-    Hex, Facade, Eruption, Technician, items..., green / red when above / below the listed one). The scene draws animated weather (`.bwx`) and terrain
+    Hex, Facade, Eruption, Technician, items..., green / red when above / below the listed one). What the player can't know about the foe makes it a range ("Pow 40-80":
+    `hints.power_range` over its possible Speed stats for Gyro / Electro Ball, its possible abilities while unrevealed,
+    item or none while unseen). The rival's ability shows once revealed or when its species has only one
+    (`hints.known_ability_of`); before that the intel lists the possible ones (`possible_abilities`). The scene draws animated weather (`.bwx`) and terrain
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
