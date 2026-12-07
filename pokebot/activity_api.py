@@ -650,6 +650,7 @@ async def me(request, user_id):
         "dev": user_id in DEV_IDS,
         "played": playtime.played(user_id),
         "shiny_chain": shiny_chain_of(user_id),
+        "site": site_url(),                          # the download page (the Home banner links there)
     })
 
 
@@ -1728,6 +1729,13 @@ async def starters(request, user_id):
 
 
 MOVE_ID_ALIASES = {"vicegrip": "visegrip"}          # PokeAPI's id -> Showdown's, where they differ
+
+
+def site_url():
+    """The public address, where a plain browser gets the download page (web.landing_html)."""
+    import os
+    from pokebot.backup import DEFAULT_PUBLIC_URL
+    return (os.getenv("PUBLIC_URL", "").strip() or DEFAULT_PUBLIC_URL).rstrip("/") + "/"
 
 
 def move_desc(slug, lang):
