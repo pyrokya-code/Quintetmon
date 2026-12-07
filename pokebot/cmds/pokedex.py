@@ -31,7 +31,6 @@ async def search(ctx, *, pokemon: str):
     if base.get("hidden_abilities"):
         abilities += f" | Hidden: {', '.join(base['hidden_abilities'])}"
     embed.add_field(name="Abilities", value=abilities, inline=False)
-    embed.set_footer(text="!ability <name> explains what an ability does.")
     embed.add_field(name="Capture Rate", value=str(species.get("capture_rate", "?")), inline=True)
     embed.add_field(name="Growth Rate", value=species.get("growth", "?").replace("-", " ").title(), inline=True)
     embed.add_field(name="Typical moves (Lvl 50)", value=", ".join(m["name"] for m in sample), inline=False)
@@ -49,7 +48,7 @@ async def pokedex(ctx):
         total = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ?", (ctx.author.id,)).fetchone()[0]
         species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (ctx.author.id,)).fetchone()[0]
     if not rows:
-        await ctx.send(f"**{ctx.author.name}**, your PokeDex is empty. Pick a starter with `!starter <name>`!")
+        await ctx.send(f"**{ctx.author.name}**, your PokeDex is empty. Pick a starter first!")
         return
     text = "\n".join(
         f"- **#{r['pokemon_id']} {shown_name(r['nickname'], r['pokemon_name'])}** {gender_tag(r['gender'])}{' [SHINY]' if r['shiny'] else ''} | Lvl {r['level']} | "

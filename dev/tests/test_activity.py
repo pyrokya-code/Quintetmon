@@ -319,6 +319,6 @@ assert "routes" not in data
 # Spanish messages point to the Spanish command names (both always work); English ones are untouched
 from pokebot.i18n import tr, spanish_commands
 assert spanish_commands("Use `!learn \"x\"` or !shop, not `!devmon` / `/learn`") == "Use `!aprender \"x\"` or !tienda, not `!devmon` / `/learn`"
-assert "`!explorar <tipo>" in tr("Pick a type: `!explore <type> [party slot]`. Types: x.", "es")
+assert tr("Pick a type. Types: x.", "es").startswith("Elige un tipo")
 assert tr("Pick a type: `!explore <type> [party slot]`. Types: x.", "en").startswith("Pick a type: `!explore <type>")
 print("ACTIVITY TESTS PASSED")

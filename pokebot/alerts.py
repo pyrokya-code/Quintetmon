@@ -305,11 +305,11 @@ async def alerts_cmd(ctx, kind: str = None, mode: str = None):
     kind = (kind or "").lower()
     if not kind:
         lines = [f"**{k.title()}**: {'on' if current[k] else 'off'}" for k in KINDS]
-        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange one with `!alerts <legendary|boss|daily|rematch|raid|friends|all> <on|off>`.")
+        await ctx.send("Your DM alerts:\n" + "\n".join(lines) + "\nChange them in your Profile.")
         return
     kinds = KINDS if kind == "all" else (kind,)
     if kind != "all" and kind not in KINDS or (mode or "").lower() not in ("on", "off"):
-        await ctx.send("Usage: `!alerts <legendary|boss|daily|rematch|raid|friends|all> <on|off>`.")
+        await ctx.send("Change your alerts in your Profile.")
         return
     for k in kinds:
         set_pref(ctx.author.id, k, mode.lower() == "on")

@@ -163,7 +163,7 @@ cv = V.VoteView(202)
 fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("top.gg doesn't show your vote yet")
 answer[0] = True
 fi = FollowInter(202); run(cv.claim(fi)); assert fi.sent[0].startswith("Thanks for voting!") and votes(202) == 4
-fi = FollowInter(201); run(V.VoteView(202).claim(fi)); assert fi.said[0][1][0] == "Use `!vote` to claim your own reward."
+fi = FollowInter(201); run(V.VoteView(202).claim(fi)); assert fi.said[0][1][0] == "Vote yourself to claim your own reward."
 tr = i18n.tr
 assert tr("Thanks for voting! Your training roulette spin: **Adamant Mint**.", "es") == "¡Gracias por votar! Tu tirada de la ruleta de entrenamiento: **Adamant Mint**."
 assert tr("Daily reward: **10,000 coins** and **20 Poke Balls**!", "es") == "¡Recompensa diaria: **10,000 monedas** y **20 Poké Balls**!"

@@ -46,7 +46,7 @@ async def share_exp(owner_id, party, active, base_exp, foe_level, log):
                     mon["moves"].append(mv)
                     log.append(f"{mon['name']} learned {mv['name']}!")
                 else:
-                    log.append(f"{mon['name']} wants to learn {mv['name']}! Use `!learn` to swap it in.")
+                    log.append(f"{mon['name']} wants to learn {mv['name']}! Swap it in from its moves (Pokémon > Party).")
         with db() as conn:
             conn.execute("UPDATE pokedex SET level = ?, exp = ?, moves = ? WHERE id = ? AND user_id = ?",
                          (mon["level"], mon["exp"], json.dumps([m["slug"] for m in mon["moves"]]), mon["db_id"], owner_id))

@@ -27,6 +27,6 @@ async def explore(ctx, route_name: str = None, *, slot: str = None):
     if not route_name or not find_route(route_name):                # (the Wild Area by name: "wild-area", "all", "todos")
         lang = current_lang()
         types = ", ".join(f"`{type_name(t, lang).lower()}`" for t in ALL_TYPE_NAMES)       # in the reader's language
-        await ctx.send(f"Pick a type: `!explore <type> [party slot]`. Types: {types}.")
+        await ctx.send(f"Pick a type. Types: {types}.")
         return
     await start_wild_battle(ctx, find_route(route_name), slot)

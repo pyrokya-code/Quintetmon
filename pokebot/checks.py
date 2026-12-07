@@ -23,7 +23,7 @@ def not_busy():
         if ctx.author.id in ACTIVE_BATTLES:
             raise BusyError("You're in the middle of a battle! Finish it (or wait for it to time out) first.")
         if ctx.author.id in TRADES:
-            raise BusyError("You're in the middle of a trade! Finish it or use `!canceltrade` first.")
+            raise BusyError("You're in the middle of a trade! Finish or cancel it first.")
         return True
     return commands.check(predicate)
 

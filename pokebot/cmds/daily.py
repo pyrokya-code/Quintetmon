@@ -125,6 +125,6 @@ async def daily_cmd(ctx):
     uid = ctx.author.id
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (uid,)).fetchone():
-            await ctx.send("You are not registered yet. Use `!register` first.")
+            await ctx.send("You are not registered yet: open Quintetmon (Play) to start.")
             return
     await ctx.send(daily_text(uid))

@@ -72,8 +72,7 @@ async def evolve(ctx, *, args: str = None):
             names = ", ".join(f"**{evolution_label(o)}**" for o in options)
             ctx.choices = [{"value": o, "label": evolution_label(o)} for o in options]
             slot_no = row["slot"]
-            await ctx.send(f"**{pname}** can evolve into {names}. Choose one: `!evolve <name> {slot_no}` "
-                           f"(e.g. `!evolve {options[0]} {slot_no}`).")
+            await ctx.send(f"**{pname}** can evolve into {names}. Choose one.")
             return
         else:
             chosen = options[0]
@@ -135,4 +134,4 @@ async def evolve(ctx, *, args: str = None):
     for move in learned:
         await ctx.send(f"**{evo_name}** learned **{move}**!")
     for move in waiting:
-        await ctx.send(f"**{evo_name}** wants to learn **{move}**! Use `!learn` to swap it in.")
+        await ctx.send(f"**{evo_name}** wants to learn **{move}**! Swap it in from its moves (Pokémon > Party).")

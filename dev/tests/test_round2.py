@@ -84,7 +84,7 @@ async def main():
     ctx = Ctx(); await call("loweriv", ctx, args="speed 5"); assert "only accepts" in ctx.text()
     ctx = Ctx(); await call("loweriv", ctx, args="attack 0 1"); assert "to **0**" in ctx.text(), ctx.text()
     ctx = Ctx(); await call("loweriv", ctx, args="attack 0"); assert "already 0" in ctx.text(), ctx.text()
-    ctx = Ctx(); await call("loweriv", ctx, args="nonsense"); assert "Usage" in ctx.text()
+    ctx = Ctx(); await call("loweriv", ctx, args="nonsense"); assert "Pick a stat" in ctx.text()
     with db() as c: ivs = json.loads(c.execute("SELECT ivs FROM pokedex WHERE user_id=88 AND id=1").fetchone()["ivs"])
     assert ivs["speed"] == 5 and ivs["attack"] == 0 and ivs["hp"] == 10, ivs
     print("loweriv ok")

@@ -110,7 +110,7 @@ async def _spawner_error(error):
 # ---------------------------------------------------------------------------------------------- !boss
 class BossView(PreviewFightView):
     """!boss: Fight! opens the team preview and the lead menu (views/team_preview.py). The try is spent once you choose."""
-    FOREIGN = "Use `!boss` to get your own try."
+    FOREIGN = "Open Battle to get your own try."
 
     def __init__(self, user_id, spawn, slot=None):
         super().__init__(user_id, slot)
@@ -156,7 +156,7 @@ async def boss_cmd(ctx, *, slot: str = None):
     """The world boss that is up right now, and your one try against it: `!boss [party slot]` picks your lead."""
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
-            await ctx.send("You are not registered yet. Use `!register` first.")
+            await ctx.send("You are not registered yet: open Quintetmon (Play) to start.")
             return
     spawn = active_spawn()
     if spawn is None:

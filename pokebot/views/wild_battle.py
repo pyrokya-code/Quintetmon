@@ -572,7 +572,7 @@ class BattleView(LocalizedView):
                         p["moves"].append(mv)
                         log.append(f"{p['name']} learned {mv['name']}!")
                     else:
-                        log.append(f"{p['name']} wants to learn {mv['name']}! Use `!learn` to swap it in.")
+                        log.append(f"{p['name']} wants to learn {mv['name']}! Swap it in from its moves (Pokémon > Party).")
             if p["db_id"]:
                 with db() as conn:
                     conn.execute(
@@ -814,7 +814,7 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
         return False
     with db() as conn:
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (ctx.author.id,)).fetchone():
-            await ctx.send("You must first choose a starter using `!starter <name>`.")
+            await ctx.send("You must first choose a starter.")
             return False
         party_rows = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
                                   (ctx.author.id,)).fetchall()
@@ -825,7 +825,7 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             return False
     rows = (([lead] if lead else []) + [r for r in party_rows if not lead or r["id"] != lead["id"]])[:6]
     if not rows:
-        await ctx.send("Your Party is empty. Use `!swap 1 <box_slot>` to assign a Lead!")
+        await ctx.send("Your Party is empty. Move a Pokemon from your Box (Pokémon > Box) to lead!")
         return False
 
     ACTIVE_BATTLES.add(ctx.author.id)

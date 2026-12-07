@@ -32,7 +32,7 @@ from pokebot.views.summary import render_pokemon_summary
 async def info(ctx, slot: int = 1):
     """Shows summary for a Pokemon in your active Party (slots 1-6)."""
     if not (1 <= slot <= 6):
-        await ctx.send("Party slots must be between 1 and 6! Usage: `!info <slot 1-6>`")
+        await ctx.send("Party slots must be between 1 and 6.")
         return
     with db() as conn:
         row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ? LIMIT 1",
@@ -69,7 +69,7 @@ async def party(ctx):
             "battle_level, held_item, moves FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 ORDER BY slot",
             (ctx.author.id,)).fetchall()
     if not rows:
-        await ctx.send(f"**{ctx.author.name}**, your Party is empty. Choose a starter with `!starter <name>`!")
+        await ctx.send(f"**{ctx.author.name}**, your Party is empty. Choose a starter first!")
         return
     embed = discord.Embed(title=f"{ctx.author.name}'s Party", color=discord.Color.blue())
     for r in rows:
@@ -98,7 +98,7 @@ async def box(ctx, *, args: str = None):
     flt = parse_box_args(args)
     if flt.bad_sort:
         await ctx.send(f"I can't sort by **{flt.bad_sort}**. Orders: {', '.join(f'`{k}`' for k in SORTS if k != 'slot')} "
-                       "(add `:asc` or `:desc`), e.g. `!box sort:level`.")
+                       "(add `:asc` or `:desc`), e.g. `sort:level`.")
         return
     with db() as conn:
         rows = conn.execute(
@@ -116,7 +116,7 @@ async def box(ctx, *, args: str = None):
     total = len(rows)                                    # every row carries its stored box_slot, so filters never renumber
     if flt.bad_egg:
         await ctx.send(f"I don't know the egg group **{flt.bad_egg}**. Groups: "
-                       f"{', '.join(f'`{g}`' for g in EGG_GROUPS)}, e.g. `!box egg:field`.")
+                       f"{', '.join(f'`{g}`' for g in EGG_GROUPS)}, e.g. `egg:field`.")
         return
     rows = await attach_needed(rows, flt)
     if flt.active:
@@ -170,14 +170,14 @@ async def swap(ctx, party_slot: int, box_slot: int):
 async def reorder(ctx, slot_a: int, slot_b: int):
     """Swaps two Pokemon inside your party, e.g. `!reorder 1 3` (slot 1 is your lead)."""
     if not (1 <= slot_a <= 6 and 1 <= slot_b <= 6) or slot_a == slot_b:
-        await ctx.send("Pick two different party slots between 1 and 6, e.g. `!reorder 1 3`.")
+        await ctx.send("Pick two different party slots between 1 and 6.")
         return
     with db() as conn:
         rows = {r["slot"]: r for r in conn.execute(
             "SELECT id, pokemon_name, slot FROM pokedex WHERE user_id = ? AND slot IN (?, ?)", (ctx.author.id, slot_a, slot_b))}
         for s in (slot_a, slot_b):
             if s not in rows:
-                await ctx.send(f"Party slot {s} is empty. Use `!party` to see your slots.")
+                await ctx.send(f"Party slot {s} is empty.")
                 return
         a, b = rows[slot_a], rows[slot_b]
         swap_party_slots(conn, ctx.author.id, (a["id"], slot_a), (b["id"], slot_b))
@@ -217,7 +217,7 @@ async def withdraw(ctx, box_slot: int):
     with db() as conn:
         slot = first_free_slot(conn, ctx.author.id)
         if slot is None:
-            await ctx.send("Your party is full (6/6). Use `!deposit <slot>` or `!swap` first.")
+            await ctx.send("Your party is full (6/6). Send one to the Box first.")
             return
         take_from_box(conn, ctx.author.id, box_poke["id"], slot)
     await ctx.send(f"**{box_poke['pokemon_name']}** joined your party in Party Slot {slot}!")
@@ -303,7 +303,7 @@ class ReleaseConfirmView(LocalizedView):
 async def release(ctx, where: str = None, *, slots: str = ""):
     """Releases Pokemon for good: `!release party 3` or `!release box 5 8 12` (up to 10 box slots at once)."""
     where = (where or "").lower()
-    usage = "Usage: `!release party <slot 1-6>` or `!release box <box slot> [more box slots...]`"
+    usage = "Pick the Pokemon to release."
     words = str(slots or "").replace(",", " ").split()
     if where not in ("party", "box") or not words or not all(w.isdigit() for w in words):
         await ctx.send(usage)
@@ -337,8 +337,8 @@ async def release(ctx, where: str = None, *, slots: str = ""):
     rows = [owned[s] for s in slots]
     fused = [r for r in rows if r.get("fused_with")]
     if fused:                                          # its partner is inside: unfuse first, so nothing is lost
-        await ctx.send(f"**{fused[0]['pokemon_name']}** is fused with another Pokemon. Unfuse them first with "
-                       "`!form normal`, then release it.")
+        await ctx.send(f"**{fused[0]['pokemon_name']}** is fused with another Pokemon. Unfuse them first, "
+                       "then release it.")
         return
     lines, warnings = [], []
     for s, r in zip(slots, rows):
@@ -372,8 +372,7 @@ def clean_nickname(text):
 @bot.hybrid_command(name="nickname", aliases=["nick", "rename"])
 async def nickname(ctx, *, args: str = ""):
     """Gives one of your Pokemon a nickname (`reset` removes it)."""
-    usage = ("Usage: `!nickname <party slot 1-6> <nickname>` or `!nickname box <box slot> <nickname>`.\n"
-             "Use `reset` as the nickname to remove it. Nicknames are 1-%d characters: letters, numbers, spaces and ' - . ! ?"
+    usage = ("Use `reset` as the nickname to remove it. Nicknames are 1-%d characters: letters, numbers, spaces and ' - . ! ?"
              % NICKNAME_MAX)
     parts = args.split()
     if len(parts) < 2:
@@ -392,7 +391,7 @@ async def nickname(ctx, *, args: str = ""):
             return
         new = " ".join(parts[1:])
     if not row:
-        await ctx.send("You don't have a Pokemon there. Check `!party` / `!box`.")
+        await ctx.send("You don't have a Pokemon there.")
         return
     species = species_label(row["pokemon_name"])
     if new.lower() in ("reset", "clear", "remove"):
@@ -421,7 +420,7 @@ async def set_level(ctx, level: str = None, slot: str = None):
         capped = [f"Slot {r['slot']}: {shown_name(r['nickname'], r['pokemon_name'])} Lv.{r['level']} -> battles at "
                   f"Lv.{r['battle_level']}" for r in rows if r["battle_level"] and r["battle_level"] < r["level"]]
         await ctx.send("\n".join(capped) if capped else
-                       "Every Pokemon in your party battles at its real level. `!set 50 2` makes slot 2 fight at Lv.50.")
+                       "Every Pokemon in your party battles at its real level.")
         return
     row = find_owned(ctx.author.id, slot)
     if not row:
@@ -441,4 +440,4 @@ async def set_level(ctx, level: str = None, slot: str = None):
     with db() as conn:
         conn.execute("UPDATE pokedex SET battle_level = ? WHERE user_id = ? AND id = ?", (int(level), ctx.author.id, row["id"]))
     await ctx.send(f"{name} (Lv.{row['level']}) will battle at **Lv.{level}**. It keeps its real level and gains no EXP "
-                   f"while set. `!set off {row['slot']}` undoes it.")
+                   "while set.")
