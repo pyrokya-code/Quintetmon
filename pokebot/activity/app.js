@@ -3054,7 +3054,7 @@ function sceneHtml(s) {
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
-    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
+    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
     <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;

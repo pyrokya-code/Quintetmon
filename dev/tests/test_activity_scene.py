@@ -292,6 +292,18 @@ assert "Tera Fighting" not in a["start_tags"]["me"] and "tera" not in _s, a["sta
 print("TERA STEP OK")
 # the shiny chain a wild Pokemon was met at shows on the battle screen
 assert '"chain": None if pvp else foe.get("shiny_chain")' in open("../../pokebot/activity_scene.py").read()
+# met on an egg route: its egg groups by their own names (species_egg_groups -> scene "eggs")
+from pokebot.activity_scene import _egg_names
+assert _egg_names(["water1", "ground"], "en") == ["Water 1", "Field"] and _egg_names(["ground"], "es") == ["Campo"]
+assert _egg_names(None, "en") is None and _egg_names([], "es") is None
+import asyncio as _asy, pokebot.api as _api2
+from pokebot.views.wild_battle import species_egg_groups
+_old_egg = _api2.get_egg_info
+async def _fake_egg(name): return {"egg_groups": ["water1", "monster"]} if name == "squirtle" else {"egg_groups": []}
+_api2.get_egg_info = _fake_egg
+assert _asy.run(species_egg_groups({"id": 7, "species": "squirtle"})) == ["water1", "monster"]
+assert _asy.run(species_egg_groups({"id": 172, "species": "pichu"})) == ["no-eggs"]
+_api2.get_egg_info = _old_egg
 # overworld abilities in wild battles: Trace anywhere in the party shows the wild ability
 from pokebot.views.wild_battle import overworld_reveal
 _wild = dict(vs, ability="Levitate")

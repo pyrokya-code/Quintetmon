@@ -805,6 +805,17 @@ def overworld_reveal(party, opp):
         opp["ability_revealed"] = True
 
 
+async def species_egg_groups(poke):
+    """The egg groups of a wild Pokemon's species (PokeAPI slugs, like boxfilter's); () when they can't be told."""
+    from pokebot.api import get_egg_info, get_pokemon_base
+    try:
+        species = poke.get("species") or ((await get_pokemon_base(poke.get("id"))) or {}).get("species")
+        info = await get_egg_info(species) if species else None
+    except Exception:
+        return []
+    return list((info or {}).get("egg_groups") or []) or (["no-eggs"] if info else [])
+
+
 async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None):
     """Shared by !battle, !explore and !legendary: loads the party, rolls a wild Pokemon for the route (or awaits
     `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
@@ -856,6 +867,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 if n:                                      # shown on the battle screen (activity_scene "chain")
                     from pokebot.shiny_hunt import charm, odds
                     opp["shiny_chain"] = {"n": n, "odds": odds(n, charm(uid))}
+                if route.get("egg_groups"):                # an egg-group route: its egg groups on the battle screen
+                    opp["egg_groups"] = await species_egg_groups(opp)
             if not opp:
                 raise RuntimeError("could not generate opponent")
             overworld_reveal(party_pokes, opp)

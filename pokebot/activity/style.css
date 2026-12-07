@@ -1220,6 +1220,7 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
                backdrop-filter: blur(4px); }
 .bfield .bturn { background: var(--btn); color: var(--btn-text); border: 0; }
 .bfield .bchain { background: linear-gradient(90deg, #f6d365, #fda085); color: #3a2400; border: 0; }
+.bfield .beggs { background: #f3ead2; color: #4a3a12; border: 0; }
 .bmsg { z-index: 4; border-radius: 1.4cqw; background: rgba(8, 8, 20, .88); border-color: rgba(255, 255, 255, .2); box-shadow: 0 .8cqw 2.4cqw rgba(0, 0, 0, .45);
         backdrop-filter: blur(6px); font-weight: 700; }
 .snd { z-index: 4; border-radius: 50%; }
