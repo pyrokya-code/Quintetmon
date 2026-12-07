@@ -1664,7 +1664,7 @@ async def dex_all(request, user_id):
     legendaries and the regions (the filters run in the page)."""
     from pokebot import dex_registry as D
     from pokebot.config import ALL_LEGENDARY_MYTHICAL_IDS
-    names, types = await asyncio.gather(D.national_dex(), D.type_lists())
+    names, types, _ = await asyncio.gather(D.national_dex(), D.type_lists(), D.resolve_forms(user_id))
     marks = D.dex_marks(user_id)
     # never seen: only its number (no name, no picture); its types and legend status aren't sent either
     entries = [[pid, species_label(name) if pid in marks else None, 2 if marks.get(pid, (0, 0))[0] else 1 if pid in marks else 0,
