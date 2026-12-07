@@ -128,6 +128,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `web_sessions` by the token's sha256) survive the restart; a page that still gets a 401 after the warning reloads.
   - Battle end: `engine/turn.end_turn` skips every end-of-turn effect once a side's whole party has fainted
     (`battle_decided`). A mid-turn Terastallization is a "tera" scene step (HUD types / tags change on that line).
+    Wild battles only: Trace anywhere in the party shows the wild ability from the start (`wild_battle.overworld_reveal`);
+    Synchronize / Cute Charm from any slot set nature / gender (`wild.generate_wild`).
     A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
     through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
