@@ -79,4 +79,20 @@ mv = lambda slug, power=0: {"slug": slug, "name": slug, "power": power}
 entries = build_move_entries(mon, [mv("spirit-shackle", 80), mv("razor-leaf", 55), mv("toxic")])
 assert [e["slug"] for e in entries] == ["spirit-shackle", "razor-leaf", "toxic"], entries     # level-0 first, a TM last
 print("evolution moves ok")
+# the Pokemon page: what it can evolve into now, and what the others still need
+async def _b2(key):
+    return {"kirlia": {"name": "kirlia", "species": "kirlia"}, "charizard": {"name": "charizard", "species": "charizard"}}.get(key)
+_nodes = {"kirlia": {"evolves_to": [{"species": {"name": "gardevoir"}, "evolution_details": [{"min_level": 30}]},
+                                   {"species": {"name": "gallade"}, "evolution_details": [{"gender": 2, "item": {"name": "dawn-stone"}}]}]},
+          "charizard": {"evolves_to": []}}
+async def _node(name): return _nodes.get(name)
+EV.get_pokemon_base, EV.evolution_node = _b2, _node
+assert _run(EV.evolution_status("charizard", 50, "M")) is None
+st = _run(EV.evolution_status("kirlia", 12, "F"))
+assert st["ready"] == [] and st["later"] == [{"target": "Gardevoir", "level": 30, "gender": None},
+                                             {"target": "Gallade", "level": None, "gender": "M"}], st
+st = _run(EV.evolution_status("kirlia", 31, "M"))
+assert st["ready"] == ["Gardevoir", "Gallade"] and st["later"] == [], st
+print("evolution status ok")
+
 print("EVOLUTION TESTS PASSED")

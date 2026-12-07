@@ -630,7 +630,14 @@ async def pokemon(request, user_id):
     poke = await pokemon_from_row(row) if row else None
     if not poke:
         return web.json_response({"error": "not found"}, status=404)
-    return web.json_response(pokemon_json(await as_shown(apply_battle_level(poke, row)), row))
+    data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+    from pokebot.evolution import evolution_status
+    try:
+        data["evolution"] = await evolution_status(row["pokemon_id"], row["level"], row["gender"] or None)
+    except Exception as e:                          # never a reason the page doesn't open
+        LOGGER.warning("evolution status of %s: %s", mon_id, e)
+        data["evolution"] = None
+    return web.json_response(data)
 
 
 @need_user
