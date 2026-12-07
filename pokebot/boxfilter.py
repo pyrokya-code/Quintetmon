@@ -12,6 +12,8 @@
     !box item:leftovers       holding that item (partial names work: `item:orb`); Spanish `objeto:leftovers`
     !box ability:levitate     that ability (partial names work); Spanish `habilidad:`; `ha` / `oculta`: hidden ability only
     !box nature:adamant       that nature; Spanish `naturaleza:`
+    !box region:kanto         that region (its National Dex range; forms count where their species is from); also
+                              `gen:1`...`gen:9`; Spanish `región:` / `generacion:`
     !box egg:field            that egg group (field, monster, water1, human-like...); Spanish `huevo:campo`
     !box move:earthquake      species that can learn that move (level-up at any level, TM, tutor, egg); partial names
                               work (`move:quake`); Spanish `aprende:` / `movimiento:`
@@ -36,6 +38,7 @@ from dataclasses import dataclass, field
 
 from pokebot.api import normalize_name
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+from pokebot.route_data import REGION_ROUTES
 
 
 SORT_PREFIXES = ("sort:", "orden:", "ordenar:")
@@ -102,6 +105,8 @@ ITEM_PREFIXES = ("item:", "objeto:", "held:")
 ABILITY_PREFIXES = ("ability:", "habilidad:", "hab:")
 NATURE_PREFIXES = ("nature:", "naturaleza:", "nat:")
 EGG_PREFIXES = ("egg:", "huevo:", "eggs:", "huevos:")
+REGION_PREFIXES = ("region:", "región:", "reg:", "gen:", "generation:", "generacion:", "generación:")
+REGIONS = {k: (name, lo, hi) for k, name, lo, hi in REGION_ROUTES}
 MOVE_PREFIXES = ("move:", "mov:", "learns:", "learn:", "aprende:", "movimiento:", "mv:")
 # PokeAPI's egg group slugs, by every name a player may type (English and Spanish, as normalize_name leaves them)
 EGG_GROUPS = ("monster", "water1", "bug", "flying", "ground", "fairy", "plant", "humanshape", "water3", "mineral",
@@ -115,6 +120,15 @@ EGG_ALIASES = {
     "dragon": "dragon", "undiscovered": "no-eggs", "none": "no-eggs", "desconocido": "no-eggs", "ninguno": "no-eggs",
     "noeggs": "no-eggs", "sin-huevos": "no-eggs",
 }
+
+
+def region_of(word):
+    """'kanto' / 'Kanto' / '1' / 'gen1' -> 'kanto'; None when unknown."""
+    word = normalize_name(word).replace("gen", "").replace("-", "")
+    if word.isdigit():
+        n = int(word)
+        return REGION_ROUTES[n - 1][0] if 1 <= n <= len(REGION_ROUTES) else None
+    return word if word in REGIONS else None
 
 
 def egg_group_of(word):
@@ -160,6 +174,8 @@ class BoxFilter:
     nature: str = None
     egg: str = None                                   # an egg group (PokeAPI slug); rows need "egg_groups" (attach_egg_groups)
     bad_egg: str = None                               # the text of an unknown egg group
+    region: str = None                                # a key of REGIONS (kanto...): by the species' National Dex number
+    bad_region: str = None                            # the text of an unknown region
     move: str = None                                  # part of a move's slug; rows need "learnset" (attach_learnsets)
     gender: str = None                                # "M" / "F"
     perfect: int = 0                                  # at least this many IVs at 31
@@ -180,7 +196,7 @@ class BoxFilter:
     @property
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
-                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.move or self.gender
+                    or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.region or self.bad_region or self.move or self.gender
                     or self.perfect or self.checks or self.favorite or self.nots)
 
     def describe(self):
@@ -205,6 +221,8 @@ class BoxFilter:
             parts.append(f"{self.nature} nature")
         if self.egg:
             parts.append(f"egg group {self.egg}")
+        if self.region:
+            parts.append(f"from {REGIONS[self.region][0]}")
         if self.move:
             parts.append(f"learns {self.move}")
         if self.gender:
@@ -251,6 +269,8 @@ def parse_box_args(text):
                 sub.page, sub.sort = 1, None
                 if sub.bad_egg:
                     flt.bad_egg = sub.bad_egg
+                if sub.bad_region:
+                    flt.bad_region = sub.bad_region
                 if sub.active:
                     flt.nots.append(sub)
                 continue
@@ -269,6 +289,12 @@ def parse_box_args(text):
                 continue
             if low.startswith(MOVE_PREFIXES):
                 flt.move = normalize_name(low.split(":", 1)[1]) or None
+                continue
+            if low.startswith(REGION_PREFIXES):
+                word = low.split(":", 1)[1]
+                flt.region = region_of(word) if word else None
+                if word and not flt.region:
+                    flt.bad_region = word
                 continue
             if low.startswith(EGG_PREFIXES):
                 word = low.split(":", 1)[1]
@@ -352,6 +378,8 @@ def matches(row, flt):
         return False
     if flt.egg and flt.egg not in (row.get("egg_groups") or ()):
         return False
+    if flt.bad_region or (flt.region and not _in_region(row["pokemon_id"], flt.region)):     # unknown: nothing
+        return False
     if flt.move and not _learns(row.get("learnset") or (), flt.move):
         return False
     if flt.gender and (row.get("gender") or "") not in ((flt.gender, "♂") if flt.gender == "M" else (flt.gender, "♀")):
@@ -374,6 +402,14 @@ def matches(row, flt):
         if not (by_name or by_number):
             return False
     return True
+
+
+def _in_region(pokemon_id, region):
+    """A form (Alolan Raichu, id 10100) counts where its species is from (Kanto), like the region routes."""
+    from pokebot.dex_registry import species_number
+    number = species_number(pokemon_id)
+    _, lo, hi = REGIONS[region]
+    return number is not None and lo <= number <= hi
 
 
 def _learns(learnset, wanted):
