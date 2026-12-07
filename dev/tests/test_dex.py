@@ -81,4 +81,18 @@ class Other: owner = Owner()
 assert _dex_mark(Other(), {"id": 25}) is None
 print("battle mark ok")
 
+# a form counts by its species' National Dex number (Alolan Raichu is 10100 in PokeAPI)
+import asyncio as _a
+import pokebot.api as _api
+from pokebot import dex_registry as _D
+async def _fake_base(name):
+    return {"raichu": {"id": 26}}.get(name)
+_real_base, _api.get_pokemon_base = _api.get_pokemon_base, _fake_base
+_L = _a.new_event_loop()
+assert _L.run_until_complete(_D.dex_number({"id": 25, "species": "pikachu"})) == 25
+assert _L.run_until_complete(_D.dex_number({"id": 10100, "species": "raichu", "name": "Raichu"})) == 26
+assert _L.run_until_complete(_D.dex_number({"id": 10100, "species": "nothing"})) is None
+_api.get_pokemon_base = _real_base
+print("form dex number ok")
+
 print("DEX TESTS PASSED")

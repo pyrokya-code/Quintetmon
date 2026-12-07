@@ -708,8 +708,8 @@ class BattleView(LocalizedView):
             if caught:
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")
-                from pokebot.dex_registry import mark_caught
-                mark_caught(self.owner.id, o.get("id"), o.get("shiny"))              # the Pokedex: caught (kept after a release)
+                from pokebot.dex_registry import dex_number, mark_caught
+                mark_caught(self.owner.id, await dex_number(o), o.get("shiny"))              # the Pokedex: caught (kept after a release)
                 from pokebot.missions import record_catch
                 log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
                 from pokebot import battlepass
@@ -848,7 +848,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             if not opp:
                 raise RuntimeError("could not generate opponent")
             from pokebot.dex_registry import mark_seen
-            mark_seen(ctx.author.id, opp.get("id"))                # the Pokedex: seen
+            from pokebot.dex_registry import dex_number
+            mark_seen(ctx.author.id, await dex_number(opp))         # the Pokedex: seen (a form by its species)
             await asyncio.gather(attach_forms(opp), *(attach_forms(p) for p in party_pokes))
         view = (view_factory or BattleView)(ctx.author, party_pokes, opp, route_name=route["name"])
         if opp.get("mission_target"):
