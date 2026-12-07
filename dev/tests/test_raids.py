@@ -473,4 +473,17 @@ run(R.throw(88))
 R.advance(1)                                            # nobody waits for the helper's ball
 R.disband(hg); R.OPEN_UNTIL[0] = 0
 print("helpers ok")
+# the battle pass: "take part in a raid" counts once per raid and trainer, when their first floor ends (no "next" needed)
+from types import SimpleNamespace as _NS
+from pokebot import battlepass as _BP
+_seen = []
+_orig = _BP.event
+_BP.event = lambda uid, kind, **kw: _seen.append((uid, kind)) or []
+_g = _NS(test=False, members=[1, 2, 3], helpers={3})
+R.count_raid(_g); R.count_raid(_g)
+assert _seen == [(1, "raid_fought"), (2, "raid_fought")], _seen
+_seen.clear(); R.count_raid(_NS(test=True, members=[1], helpers=set()))
+assert _seen == []
+_BP.event = _orig
+print("raid pass ok")
 print("RAID TESTS PASSED")

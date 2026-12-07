@@ -73,7 +73,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`egg-<key>`, 6 balanced routes named by their real egg groups, no legends / paradox / UBs, `egg_route_label`); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
     the current level's step, ~1 level per win from 1 to 100 on every growth curve.
   - Battle pass: 200 XP a level (~3/4 of the season's missions). Raids, the world boss and gyms count when fought to
-    the end, won or lost (`battlepass.COUNTS_AS`: `raid_fought`, `boss_fought`, `trainer_fought`).
+    the end, won or lost (`battlepass.COUNTS_AS`: `raid_fought`, `boss_fought`, `trainer_fought`). A raid counts once
+    per trainer as soon as their first floor ends (`raids.count_raid`, `Group.pass_counted`), not at "next"; giving up
+    a boss / gym after a turn counts as fought. `!devmission <kind> [amount]` (and the panel) makes up missed progress.
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /

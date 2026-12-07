@@ -741,6 +741,19 @@ async def throw(user_id, now=None, rng=random):
     return caught, species_label(name)
 
 
+def count_raid(g):
+    """The battle pass's "take part in a raid": once per raid and trainer, as soon as their first floor battle ends
+    (cleared or lost), so nobody depends on pressing "next" at the end. Helpers and test raids don't count."""
+    if g.test:
+        return
+    counted = g.__dict__.setdefault("pass_counted", set())
+    from pokebot import battlepass
+    for uid in g.members:
+        if uid not in g.helpers and uid not in counted:
+            counted.add(uid)
+            battlepass.event(uid, "raid_fought")
+
+
 def advance(user_id):
     """After a cleared floor: everyone threw (or the leader moves on) -> the next floor, or the raid is done."""
     g = group_of(user_id)
@@ -750,11 +763,13 @@ def advance(user_id):
         raise RaidError("Waiting for everyone to throw their raid ball (or the leader to go on).")
     if g.final:
         g.state = "done"
-        if not g.test:                                     # the battle pass: a raid cleared (helpers get nothing)
-            from pokebot import battlepass
+        if not g.test:                                     # a raid cleared: the titles' count and the eggs (the pass
+            from pokebot.breeding import battle_tick       # mission already counted it: count_raid)
+            from pokebot.titles import track
             for uid in g.members:
                 if uid not in g.helpers:
-                    battlepass.event(uid, "raid")
+                    track(uid, "raid")
+                    battle_tick(uid)
     else:
         g.floor += 1
         g.state = "ready"

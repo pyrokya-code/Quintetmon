@@ -20,6 +20,7 @@ COMMANDS = {
     "devitem": ("devitem", True, False, "<item> [amount]"),
     "devcoins": ("devcoins", True, False, "<amount>"),
     "devquintetos": ("devquintetos", True, False, "<amount>"),
+    "devmission": ("devmission", True, False, "<kind> [amount]"),
     "devlevel": ("devlevel", True, False, "<party slot> <level>"),
     "give": ("give", True, False, "<preset>"),
     "spawnboss": ("spawnboss", False, False, "[boss key] / end"),

@@ -41,6 +41,7 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!devitem <item> [amount]` - give items (a negative amount takes them away)
 `!devcoins <amount>` - add (or remove) coins
 `!devquintetos <amount>` - add (or remove) Quintetos
+`!devmission <kind> [amount]` - count battle pass mission progress for a player (raid, boss, catch, wild_win, trainer_win, daily...)
 `!devlevel <party slot> <level>` - set a party Pokemon's level
 `!devbattle <pokemon> [level]` - a wild battle against that Pokemon
 `!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
@@ -222,6 +223,21 @@ async def devquintetos(ctx, *args):
         await ctx.send(f"**{target.display_name}** isn't registered yet.")
         return
     await ctx.send(f"{target.display_name} now has **{row['quintetos']:,}** Quintetos.")
+
+
+@dev_command("devmission")
+async def devmission(ctx, *args):
+    """Progress on a player's battle pass missions, as if it happened in the game (to make up for something that didn't
+    count)."""
+    from pokebot import battlepass
+    target, args = split_target(ctx, args)
+    kinds = sorted(set(battlepass.MISSION_TEXT) | set(battlepass.COUNTS_AS))
+    if not args or args[0] not in kinds or (len(args) > 1 and not args[1].isdigit()):
+        await ctx.send("Usage: `!devmission <kind> [amount]`. Kinds: " + ", ".join(kinds))
+        return
+    lines = battlepass.event(target.id, args[0], int(args[1]) if len(args) > 1 else 1)
+    await ctx.send(f"{target.display_name}: **{args[0]}** counted." + ("\n" + "\n".join(lines) if lines else
+                                                                         " (no open mission of that kind moved)"))
 
 
 @dev_command("devlevel")

@@ -3520,6 +3520,7 @@ async function showDev() {
     ${group("🎁", dt("give"), dt("giveDesc"), `
       ${line(`💰 ${dt("coins")}`, num("dv-coins", "1000", "w") + btn("dv-coins-go", dt("giveBtn"), "primary"))}
       ${line("✨ Quintetos", num("dv-qt", "100", "w") + btn("dv-qt-go", dt("giveBtn"), "primary"))}
+      ${line("🎟️ Pass mission", sel("dv-mission", [["raid_fought", "raid"], ["boss_fought", "boss"], ["trainer_fought", "trainer_win"], ["catch", "catch"], ["wild_win", "wild_win"], ["daily", "daily"]]) + num("dv-mission-n", "1") + btn("dv-mission-go", dt("giveBtn"), "primary"))}
       ${line(`🎒 ${dt("item")}`, inp("dv-item", "rare-candy", "grow") + num("dv-item-n", dt("amount")) + btn("dv-item-go", dt("giveBtn"), "primary"))}
       ${line(`🐾 ${dt("mon")}`, inp("dv-mon", "garchomp", "grow") + num("dv-mon-lvl", "50") + tog("dv-mon-shiny", dt("shiny")) +
         tog("dv-mon-iv", dt("perfect")) + inp("dv-mon-more", `${dt("monMore")}: jolly choice-scarf ability:rough-skin tera:fire earthquake…`, "full") +
@@ -3560,6 +3561,7 @@ async function showDev() {
   const on = (id, fn) => { const el = $(`#${id}`); if (el) el.onclick = fn; };
   on("dv-coins-go", () => run("devcoins", val("dv-coins"), { need: [val("dv-coins")] }));
   on("dv-qt-go", () => run("devquintetos", val("dv-qt"), { need: [val("dv-qt")] }));
+  on("dv-mission-go", () => run("devmission", `${val("dv-mission")} ${val("dv-mission-n") || 1}`));
   on("dv-item-go", () => run("devitem", `${val("dv-item").toLowerCase().replace(/\s+/g, "-")} ${val("dv-item-n")}`, { need: [val("dv-item")] }));
   on("dv-mon-go", () => run("devmon", [val("dv-mon").toLowerCase().replace(/\s+/g, "-"), val("dv-mon-lvl"), $("#dv-mon-shiny").checked ? "shiny" : "",
     $("#dv-mon-iv").checked ? "ivs:31" : "", val("dv-mon-more")].filter(Boolean).join(" "), { need: [val("dv-mon")] }));
