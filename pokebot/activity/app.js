@@ -144,7 +144,7 @@ const TEXT = {
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvPow: "Pot.",
     nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
-    playNow: "Jugar ahora", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
+    playNow: "Jugar ahora", hallTitle: "Salón de la Fama · Beta", hallDesc: "Así terminó la beta, antes del punto cero. Queda para siempre.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Monedas", hallPass: "Pase", hallSpecies: "especies", hallLevel: "Nv.", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
     training: "Entrenamiento",
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerEvs: "Editar EVs",
@@ -299,7 +299,7 @@ const TEXT = {
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvPow: "Pow",
     nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
-    playNow: "Play now", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
+    playNow: "Play now", hallTitle: "Hall of Fame · Beta", hallDesc: "How the beta ended, right before point zero. It stays forever.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Coins", hallPass: "Pass", hallSpecies: "species", hallLevel: "Lv.", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
     training: "Training",
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerEvs: "Edit EVs",
@@ -659,6 +659,32 @@ function bindMons(root) {
 }
 
 // ---------------------------------------------------------------------------------------------- views
+// The beta's Hall of Fame (point_zero.save_hall): its final top 10s, kept forever, on Home once point zero has passed
+const HALL_BOARDS = { ranked: ["🏆", "hallRanked"], dex: ["📖", "hallDex"], coins: ["💰", "hallCoins"], pass: ["🎟️", "hallPass"] };
+async function fillHall() {
+  const slot = $("#hall-slot");
+  if (!slot) return;
+  if (!state.hall) state.hall = await api("/api/hall").catch(() => null);
+  const boards = (state.hall && state.hall.boards) || {};
+  const keys = Object.keys(HALL_BOARDS).filter((k) => (boards[k] || []).length);
+  if (!keys.length || !$("#hall-slot")) return;
+  const value = (k, v) => k === "ranked" ? `${v} Elo` : k === "dex" ? `${v} ${t("hallSpecies")}` : k === "coins" ? `${Number(v).toLocaleString(state.lang)} 🪙`
+    : `${t("hallLevel")} ${Math.min(30, Math.floor(v / 200))}`;
+  const medal = (n) => ["🥇", "🥈", "🥉"][n - 1] || `${n}.`;
+  const board = (k) => `<ol class="lb hall-lb">${boards[k].map((r) => `<li class="${r.me ? "me" : ""}"><span>${medal(r.place)} ${esc(r.name)}</span>
+      <span><b>${value(k, r.value)}</b></span></li>`).join("")}</ol>`;
+  let on = keys[0];
+  slot.innerHTML = `<div class="sect"><h3>🏛️ ${t("hallTitle")}</h3></div>
+    <div class="card hall"><div class="muted" style="font-size:13px">${t("hallDesc")}</div>
+      <div class="chips hall-tabs">${keys.map((k) => `<button class="chip-btn ${k === on ? "on" : ""}" data-hall="${k}">${HALL_BOARDS[k][0]} ${t(HALL_BOARDS[k][1])}</button>`).join("")}</div>
+      <div id="hall-board">${board(on)}</div></div>`;
+  slot.querySelectorAll("[data-hall]").forEach((b) => (b.onclick = () => {
+    on = b.dataset.hall;
+    slot.querySelectorAll("[data-hall]").forEach((x) => x.classList.toggle("on", x === b));
+    $("#hall-board").innerHTML = board(on);
+  }));
+}
+
 async function showProfile() {
   await profilePage();
   if (state.tab === "profile" && !$("#donate")) $("#view").insertAdjacentHTML("beforeend", donateCard());
@@ -690,6 +716,7 @@ async function profilePage() {
       ${tile("versus", "t-ranked", t("versus"), me.rank ? `Elo ${me.rank.rating}` : t("tileRanked"), 445)}
       ${tile("missions", "t-missions", t("missions"), !me.daily_next || me.daily_next <= now ? `🎁 ${t("dailyClaim")}` : t("tileMissions"), 25)}
     </div>
+    <div id="hall-slot"></div>
     <div class="sect"><h3>${t("themeTitle")}</h3></div>
     <div class="themes">${THEMES.map((k) => `<button class="theme-opt th-${k} ${k === cur ? "on" : ""}" data-theme-pick="${k}">
       <span class="sw"><i></i><i></i><i></i></span><b>${t("th_" + k)}</b></button>`).join("")}</div>
@@ -720,6 +747,7 @@ async function profilePage() {
     <details class="card set"><summary>🔔 ${t(APP_PUSH ? "alertsPush" : "alerts")}<small>${t(NATIVE ? "alertsPushDesc" : APP_PUSH ? "alertsPushDescPC" : "alertsDesc")}</small></summary>
       ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
+  fillHall();
   $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   $("#view").querySelectorAll("[data-theme-pick]").forEach((b) => (b.onclick = () => {
     setTheme(b.dataset.themePick);

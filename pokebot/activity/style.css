@@ -1582,3 +1582,12 @@ details.dv { margin-top: 10px; }
 pre.dv-out { white-space: pre-wrap; max-height: 60vh; overflow-y: auto; font-size: 13px; }
 @media (max-width: 520px) { .dv-l { flex-basis: 100%; } }
 .hero-played { position: relative; z-index: 2; margin-top: 6px; font-size: 12px; opacity: .8; }
+/* the beta's Hall of Fame on Home (fillHall) */
+.hall-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.chip-btn { border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 999px; padding: 6px 12px;
+            font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.chip-btn.on { background: var(--btn); border-color: transparent; color: #fff; }
+.hall-lb li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ol.hall-lb { list-style: none; padding-left: 0; }
+ol.hall-lb li { display: flex; justify-content: space-between; gap: 10px; }
+ol.hall-lb li.me { color: var(--accent); }
