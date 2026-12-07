@@ -186,8 +186,12 @@ async def no_sleep(_): pass
 D.asyncio.sleep = no_sleep
 results[:] = [("aaa", "aaa", [])]
 ctx = Ctx(); run(cmd("reload")(ctx)); assert ctx.last().startswith("Already up to date") and not execs
+import pokebot.activity_api as _AAPI
+assert _AAPI.NOTICE["key"] is None                  # nothing to restart: no warning
 results[:] = [("aaa", "bbb", ["pokebot/pvp.py"])]
 ctx = Ctx(); run(cmd("reload")(ctx)); assert "Updated aaa -> bbb" in ctx.last() and execs and not installs, ctx.sent
+import pokebot.activity_api as _AAPI                 # every open page is warned before the restart (lobby ping)
+assert _AAPI.NOTICE["key"] == "restart" and _AAPI.NOTICE["until"] > __import__("time").time() and _AAPI.BOOT
 results[:] = [("aaa", "bbb", ["requirements.txt"])]; execs.clear()
 ctx = Ctx(); run(cmd("reload")(ctx)); assert installs and execs
 results[:] = [U.UpdateError("`git pull` failed, nothing restarted")]; execs.clear()

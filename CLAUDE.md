@@ -117,6 +117,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`setupDesktopAlerts`, `/api/push/inbox`, not `need_user` so it doesn't count as online) and shown by the app
     (`QuintetmonDesktop.notify` -> `notify.quintetmon.invalid` -> a Windows notification). The window's X hides it to the
     tray. Building it needs `libayatana-appindicator3-dev` on the Linux host (the CLI checks it for the tray).
+  - `!reload` and open pages: `activity_api.announce_restart` sets `NOTICE` and the command waits `RESTART_NOTICE_WAIT` (7 s)
+    so every page's lobby ping (6 s) shows "updating"; the new process has a new `BOOT`, and a page whose lobby ping
+    sees it changed reloads itself (then a "updated" toast). Activity battles are not resumed after a restart
+    (`activity_play.py`: no channel to post them back to); raids live in memory.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).

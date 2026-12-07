@@ -113,7 +113,7 @@ const TEXT = {
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
-    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
+    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", noticeRestart: "🔄 Quintetmon se está actualizando: en unos segundos vuelve solo.", noticeUpdated: "✨ Quintetmon se actualizó.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
     rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
     manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
     all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…",
@@ -268,7 +268,7 @@ const TEXT = {
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
-    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
+    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", noticeRestart: "🔄 Quintetmon is updating: it'll be back by itself in a few seconds.", noticeUpdated: "✨ Quintetmon was updated.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
     rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
     manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
     all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…",
@@ -454,13 +454,13 @@ function fmt(text) {                                      // the commands' Disco
     .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" data-ext="1">$1</a>');
 }
 
-function toast(messages) {
+function toast(messages, ms = 6000) {
   const box = $("#toast");
   box.innerHTML = messages.map((m) => `<div>${fmt(m)}</div>`).join("");
   box.classList.add("on");
   box.querySelectorAll("a[data-ext]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); openLink(a.href); }));
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => box.classList.remove("on"), 6000);
+  toast.timer = setTimeout(() => box.classList.remove("on"), ms);
 }
 
 function openLink(url) {
@@ -2434,6 +2434,14 @@ async function lobbyPing() {
   const r = await api("/api/lobby", { method: "POST", headers: { "Content-Type": "application/json" },
                                       body: JSON.stringify({ instance: state.instance || "", channel: (state.sdk && state.sdk.channelId) || "", guild: (state.sdk && state.sdk.guildId) || "" }) }).catch(() => null);
   if (!r) return;
+  // !reload: a warning first, then the bot restarts with a new BOOT and every page loads the new code by itself
+  if (r.notice === "restart" && !state.restartWarned) { state.restartWarned = true; toast([t("noticeRestart")], 120000); }
+  if (r.boot && state.boot && r.boot !== state.boot) {
+    try { sessionStorage.setItem("qm_updated", "1"); } catch {}
+    location.reload();
+    return;
+  }
+  state.boot = state.boot || r.boot;
   state.lobby = r.players;
   onChatSummary(r.chat);
   if (state.tab === "friends" && $("#vs-players")) renderPlayers();
@@ -4377,6 +4385,7 @@ async function main() {
   checkAppUpdate();               // the Android app: a newer APK at /app? (after the first screen: changing tabs closes panels)
   chatButton();
   setInterval(lobbyPing, 6000); lobbyPing();
+  try { if (sessionStorage.getItem("qm_updated")) { sessionStorage.removeItem("qm_updated"); toast([t("noticeUpdated")]); } } catch {}
   setInterval(pollPlay, 2500);
 }
 

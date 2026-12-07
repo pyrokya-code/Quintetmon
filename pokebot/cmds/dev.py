@@ -624,7 +624,9 @@ async def reload(ctx, mode: str = None):
                    f"I'll say here when I'm ready again.")
     LOGGER.info("Restarting after !reload (%s -> %s)", before, after)
     remember_reload(ctx, after)
-    await asyncio.sleep(1)
+    from pokebot.activity_api import RESTART_NOTICE_WAIT, announce_restart
+    announce_restart()                          # every open Activity: "updating", then it reloads itself
+    await asyncio.sleep(RESTART_NOTICE_WAIT)
     updater.restart()
 
 
