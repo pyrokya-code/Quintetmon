@@ -27,6 +27,16 @@ def _valid(pokemon_id):
         return False
 
 
+async def dex_number(poke):
+    """A Pokemon's National Dex number: its own id, or for a form (Alolan Raichu is 10100) its species' number."""
+    pid = poke.get("id")
+    if _valid(pid):
+        return int(pid)
+    from pokebot.api import get_pokemon_base
+    base = await get_pokemon_base(poke.get("species") or poke.get("name") or "") if (poke.get("species") or poke.get("name")) else None
+    return (base or {}).get("id")
+
+
 def mark_seen(user_id, pokemon_id):
     if _valid(pokemon_id):
         with db() as conn:

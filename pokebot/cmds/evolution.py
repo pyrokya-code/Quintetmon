@@ -117,6 +117,10 @@ async def evolve(ctx, *, args: str = None):
                      (evolved["id"], evolved["name"], evolved["ability"], int(evolved["is_hidden_ability"]), ctx.author.id, row["id"]))
         if learned:
             conn.execute("UPDATE pokedex SET moves = ? WHERE user_id = ? AND id = ?", (json.dumps(slugs), ctx.author.id, row["id"]))
+    # the Pokedex: the evolution counts as caught (by its species' National Dex number: a regional form's own id is
+    # past the National Dex)
+    from pokebot.dex_registry import dex_number, mark_caught
+    mark_caught(ctx.author.id, await dex_number(evolved), evolved.get("shiny"))
     embed = discord.Embed(
         title="What? Your Pokemon is evolving!",
         description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolution_label(target)}**!",

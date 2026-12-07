@@ -255,6 +255,8 @@ def stats(user_id):
     with db() as conn:
         for r in conn.execute("SELECT key, n FROM title_stats WHERE user_id = ?", (user_id,)):
             out[r["key"]] = r["n"]
+        from pokebot.dex_registry import sync_owned
+        sync_owned(conn, user_id)                      # what they own now counts as caught (an evolution, a trade...)
         out["species"] = conn.execute("SELECT COUNT(*) FROM dex_entries WHERE user_id = ? AND caught = 1",
                                       (user_id,)).fetchone()[0]
         out["shinies"] = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND shiny = 1", (user_id,)).fetchone()[0]
