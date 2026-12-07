@@ -3008,6 +3008,7 @@ async function pickTitle(done) {
   const card = (x) => `<button class="tl-card${x.owned ? "" : " locked"}${x.key === cur ? " on" : ""}" ${x.owned ? `data-tl="${esc(x.key)}"` : "disabled"}>
       <div class="tl-top">${titleHtml(x)}<span class="tl-tier tl-${esc(x.tier)}">${t("tier_" + x.tier)}</span></div>
       <div class="tl-how">${x.owned ? (x.key === cur ? `✓ ${t("titleWearing")}` : `✓ ${t("titleOwned")}`) : `🔒 ${esc(x.how)}`}</div>
+      ${x.owned && x.how ? `<div class="tl-how tl-got">${esc(x.how)}</div>` : ""}
       ${!x.owned && (x.goal > 1 || x.unit) ? `<div class="tl-bar"><i style="width:${Math.round(100 * x.progress / x.goal)}%"></i></div>
         <div class="tl-n">${Number(x.progress).toLocaleString(state.lang)} / ${Number(x.goal).toLocaleString(state.lang)}${x.unit ? ` ${x.unit}` : ""}</div>` : ""}</button>`;
   const owned = data.titles.filter((x) => x.owned).length;
