@@ -2128,7 +2128,8 @@ function renderRanking(r) {
 
 const moveRow = (m, attrs = "") => `<button class="move pick" ${attrs} style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
   <div class="m">${esc(m.name)}${m.level ? ` <span class="dim" style="font-size:12px">${t("lvShort")} ${m.level}</span>` : ""}</div>
-  <div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}${m.pp ? ` · ${m.pp} PP` : ""}</div></button>`;
+  <div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}${m.pp ? ` · ${m.pp} PP` : ""}</div>
+  ${m.desc ? `<div class="mdesc">${esc(m.desc)}</div>` : ""}</button>`;
 
 async function openMoves(slot, detailId, cls = "", text = "") {
   openSheet(`<div class="muted">${t("loading")}</div>`);

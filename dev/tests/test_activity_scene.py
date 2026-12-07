@@ -316,3 +316,11 @@ _att["current_hp"] = _att["max_hp"] // 2
 assert _move_facts(_att, _spout, "en", _dfn, _fld)["power"] == 75
 assert _move_facts(_att, _spout, "en")["power"] == 150                     # no foe known: the listed power
 print("SHOWN POWER OK")
+# the moves sheet: each move's short effect, English from Showdown's data, Spanish from the games' text
+from pokebot.activity_api import move_desc, move_json
+assert move_desc("swagger", "en") == "Raises the target's Attack by 2 and confuses it."
+assert move_desc("swagger", "es").startswith("Hace enfurecer") and move_desc("zap-cannon", "es")
+assert move_desc("vice-grip", "en") and move_desc("vice-grip", "es")
+assert move_desc("no-such-move", "es") == ""
+assert move_json({"slug": "spore", "name": "Spore", "type": "Grass", "class": "status", "pp": 15}, lang="es")["desc"]
+print("MOVE DESC OK")
