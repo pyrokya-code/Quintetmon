@@ -251,6 +251,14 @@ assert do(action="swap_moves", slot=1, a=1, b=9)[0] == 400
 fresh, stale = A.new_session(91, "x"), A.new_session(92, "y")
 A.SESSIONS[stale] = (92, 0, "y")
 assert A.purge_sessions() >= 1 and stale not in A.SESSIONS and fresh in A.SESSIONS and ses in A.SESSIONS
+# a restart (!reload) doesn't sign anyone out: the session comes back from web_sessions (stored by its hash)
+dict.clear(A.SESSIONS)
+assert A.SESSIONS.get(fresh) == (91, A.SESSIONS.get(fresh)[1], "x") and A.SESSIONS.get(stale) is None
+with db() as _c:
+    assert _c.execute("SELECT COUNT(*) FROM web_sessions WHERE token_hash = ?", (fresh,)).fetchone()[0] == 0   # never the token
+A.SESSIONS.pop(fresh); dict.clear(A.SESSIONS)
+assert A.SESSIONS.get(fresh) is None and A.SESSIONS.get(ses)[0] is not None
+print("sessions survive a restart ok")
 
 # ---- phase 4 ----
 # a new player registers with the name the session was opened with (Discord's), then needs a starter

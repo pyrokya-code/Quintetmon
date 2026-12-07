@@ -45,6 +45,8 @@ NO_EFFECT = re.compile(r"(?:But it failed!|doesn't affect |can't affect |fizzled
 # Mega Evolution / Primal Reversion / Ultra Burst (engine/core._apply_mega_form): the sprite changes on this line
 FORM = re.compile(r" (?:Mega Evolved into|reverted to) (?P<new>.+)!$| regained its true power through Ultra Burst!$"
                   r"| transformed into .+!$")             # Transform / Imposter: redrawn as the copy
+# Terastallization (engine/core.terastallize): the HUD shows the Tera type from this line on, not from the turn's end
+TERA = re.compile(r" terastallized into the (?P<type>.+) type!$")
 
 
 STAT_KEYS_BY_LABEL = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe", "Acc": "acc", "Eva": "eva"}
@@ -526,6 +528,9 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             entering = _entering(line, labels[side]) if side else None
             if entering:
                 step["enter"] = entering
+        elif TERA.search(line) and who:
+            step.update(kind="tera", target=who, types={who: []})     # its Tera Type replaces its own in the HUD
+            step["tera"] = TERA.search(line).group("type")
         elif FORM.search(line) and who:
             step.update(kind="form", target=who)
             step["form"] = FORM.search(line).group("new")
@@ -613,6 +618,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         step.pop("form", None)
         step.pop("enter", None)
         step.pop("stages", None)
+        step.pop("tera", None)
     out = {"steps": steps, "start": start}
     if weather is not None:                                 # (weather as the turn began, weather now)
         was, now_wx = weather
@@ -646,22 +652,28 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
     from those it has now; each stat step gets the tags for its side as they stand after it."""
     def clamp(st):
         return {k: max(-6, min(6, v)) for k, v in st.items()}
-    mine = [st for st in steps[lo:hi] if st.get("stages") and st["target"] == side]
+    tera = next((st for st in steps[lo:hi] if st["kind"] == "tera" and st["target"] == side), None)
+    plain = {**owner, "terastallized": False} if tera else owner       # not Terastallized yet before that line
+    done = {**owner, "terastallized": True, "tera_type": tera["tera"]} if tera else owner
+    mine = [st for st in steps[lo:hi] if (st.get("stages") or st is tera) and st["target"] == side]
     stages = dict(owner.get("stat_stages") or {})
     if not forwards:                                   # undo the changes back to the start of its stretch
         for st in reversed(mine):
-            for k, v in st["stages"].items():
+            for k, v in (st.get("stages") or {}).items():
                 stages[k] = stages.get(k, 0) - v
     stages = clamp(stages)
+    now = plain
     if lo == 0:
-        start_tags[side] = tags_json(side, owner, dict(stages))
-    elif mine:                                         # it came in on steps[lo]: its tags as it entered
-        steps[lo].setdefault("tags", {})[side] = tags_json(side, owner, dict(stages))
+        start_tags[side] = tags_json(side, now, dict(stages))
+    elif mine or tera:                                 # it came in on steps[lo]: its tags as it entered
+        steps[lo].setdefault("tags", {})[side] = tags_json(side, now, dict(stages))
     for st in mine:
-        for k, v in st["stages"].items():
+        if st is tera:
+            now = done
+        for k, v in (st.get("stages") or {}).items():
             stages[k] = stages.get(k, 0) + v
         stages = clamp(stages)
-        st.setdefault("tags", {})[side] = tags_json(side, owner, dict(stages))
+        st.setdefault("tags", {})[side] = tags_json(side, now, dict(stages))
 
 
 def _dex_mark(view, foe):
@@ -725,6 +737,7 @@ def scene_json(msg, viewer_id, lang):
                       fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
                       weather=wx(field)) if turns else None,
         "over": bool(getattr(view, "over", False)),
+        "chain": None if pvp else foe.get("shiny_chain"),    # the shiny chain this wild Pokemon was met at
         "trainers": _trainers(view, viewer_id, viewer_side),
         "music": _music(view, viewer_id),
     }

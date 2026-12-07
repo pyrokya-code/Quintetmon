@@ -280,3 +280,15 @@ print("TEAM PREVIEW OK")
 _t = SC._mon(dict(vs, terastallized=True, tera_type="Water"), True, "en", False)
 assert _t["types"] == [] and any(tg["text"] == "Tera Water" for tg in _t["tags"]), _t
 print("TERA HUD OK")
+# Terastallizing mid-turn: the HUD shows the Tera type from that line on (not only when the turn ends)
+_tm = dict(mine, terastallized=True, tera_type="Fighting")
+_tags = lambda side, m, st: [tg["text"] for tg in SC._tags(m, "en", st)]
+a = SC.animation(["Makuhita terastallized into the Fighting type!", "Makuhita used Tackle for 10 DMG!"],
+                 _tm, vs, "player", False, "en", {"me": dict(mine), "foe": dict(vs)},
+                 party={"me": [_tm], "foe": [vs]}, tags_json=_tags)
+_s = a["steps"][0]
+assert _s["kind"] == "tera" and _s["types"] == {"me": []} and "Tera Fighting" in _s["tags"]["me"], _s
+assert "Tera Fighting" not in a["start_tags"]["me"] and "tera" not in _s, a["start_tags"]
+print("TERA STEP OK")
+# the shiny chain a wild Pokemon was met at shows on the battle screen
+assert '"chain": None if pvp else foe.get("shiny_chain")' in open("../../pokebot/activity_scene.py").read()

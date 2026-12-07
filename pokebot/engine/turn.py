@@ -391,10 +391,23 @@ def field_end_of_turn(field, log):
     field["echoed_voice_used"] = False
 
 
+def battle_decided(field, player, opp):
+    """True when one side has nobody left standing (its whole party fainted): the battle is over."""
+    parties = field.get("parties") or {}
+    for p in (player, opp):
+        party = parties.get(side_key(p)) or [p]
+        if p["current_hp"] <= 0 and all(m["current_hp"] <= 0 for m in party if m):
+            return True
+    return False
+
+
 def end_turn(player, opp, log, field):
     for p in (player, opp):
         if p["roost_types"]:                         # Roost lasts the turn
             p["types"], p["roost_types"] = p["roost_types"], None
+    if battle_decided(field, player, opp):          # the last Pokemon of a side fainted: the battle ends right there,
+        note_faints(field, player, opp)              # no poison, Leftovers, weather... after it
+        return
     order = residual_order(player, opp, field)
     _weather_tick(field, log)
     _run_steps(EOT_BEFORE_FIELD, order, log, field)

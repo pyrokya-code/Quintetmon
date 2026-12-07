@@ -67,6 +67,7 @@ assert [l.split(" (")[0] for l in log][:3] == ["Slow's health is sapped by Leech
                                                 "Slow was hurt by poison!"], log
 assert a["current_hp"] == 50 + b["max_hp"] // 8
 a["current_hp"], hp, log = 0, b["current_hp"], []
+f["parties"]["player"] = [a, mon("pikachu", "player", 10, "Spare")]     # (someone still to come: the battle goes on)
 end_turn(a, b, log, f)
 assert not any("Leech Seed" in l for l in log) and b["current_hp"] == hp - b["max_hp"] // 8   # only the poison
 
@@ -137,3 +138,15 @@ a, b, f = pair(); log = []
 play_turn(a, b, special, counter, log, f)
 assert "Slow used Counter... But it failed!" in log, log
 print("TURN ORDER TESTS PASSED")
+
+# ---- the battle is over (a side's last Pokemon fainted): no poison, Leftovers... after it ------------------------------
+a, b, f = pair(fast_item="leftovers")
+a["status"] = "psn"; a["current_hp"] = a["max_hp"] // 2; b["current_hp"] = 0; log = []
+hp = a["current_hp"]
+end_turn(a, b, log, f)
+assert a["current_hp"] == hp and not any("poison" in l.lower() or "Leftovers" in l for l in log), log
+c = mon("pikachu", "opp", 10, "Spare"); f["parties"]["opp"] = [b, c]       # a Pokemon still to come: the turn ends as usual
+log = []
+end_turn(a, b, log, f)
+assert a["current_hp"] != hp and any("poison" in l.lower() for l in log), log
+print("decided battle ok")

@@ -106,6 +106,9 @@ OTHER_SCHEMAS = (
     # language per Discord user: lang 'en'/'es'; manual = 1 when chosen with !language (auto-detection never overwrites it)
     "CREATE TABLE IF NOT EXISTS user_lang (user_id INTEGER PRIMARY KEY, lang TEXT NOT NULL, manual INTEGER DEFAULT 0)",
     # battles in progress, so they survive a restart (see battle_store.py)
+    # the Activity's sign-in sessions (activity_api.SESSIONS), by the token's hash: they survive a restart
+    """CREATE TABLE IF NOT EXISTS web_sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL,
+        expires_at REAL NOT NULL, name TEXT)""",
     # raid groups in progress (raids.save_group): restored at startup so a restart doesn't end a raid
     """CREATE TABLE IF NOT EXISTS raid_groups (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS open_battles (
