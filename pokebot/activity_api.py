@@ -1726,9 +1726,44 @@ async def starters(request, user_id):
     return web.json_response({"gens": out})
 
 
-def move_json(m, level=None):
+_MOVE_DESC_ES = None
+MOVE_ID_ALIASES = {"vicegrip": "visegrip"}          # PokeAPI's id -> Showdown's, where they differ
+
+
+def move_desc(slug, lang):
+    """A move's short effect: a custom move's own text (desc / desc_es); a real one's from Showdown's data in English
+    (data/dexinfo.json) and the games' own Spanish text (data/move_desc_es.json, from PokeAPI); "" when unknown."""
+    global _MOVE_DESC_ES
+    from pokebot.custom.registry import CUSTOM_MOVES
+    meta = CUSTOM_MOVES.get(slug)
+    if meta:
+        return (meta.get("desc_es") if lang == "es" else "") or meta.get("desc") or ""
+    key = MOVE_ID_ALIASES.get(slug.replace("-", ""), slug.replace("-", ""))
+    if lang == "es":
+        if _MOVE_DESC_ES is None:
+            import json as _json
+            from pathlib import Path
+            _MOVE_DESC_ES = _json.loads((Path(__file__).parent / "data" / "move_desc_es.json").read_text(encoding="utf-8"))
+            _MOVE_DESC_ES.update({MOVE_ID_ALIASES.get(k, k): v for k, v in list(_MOVE_DESC_ES.items())})
+        if _MOVE_DESC_ES.get(key):
+            return _MOVE_DESC_ES[key]
+    found = _dex_moves().get(key)
+    return (found or {}).get("desc") or ""
+
+
+_DEX_MOVES = None
+
+
+def _dex_moves():
+    global _DEX_MOVES
+    if _DEX_MOVES is None:
+        _DEX_MOVES = {m["id"]: m for m in dexinfo()["moves"]}
+    return _DEX_MOVES
+
+
+def move_json(m, level=None, lang="en"):
     return {"slug": m["slug"], "name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
-            "accuracy": m.get("accuracy"), "pp": m.get("pp"), "level": level or None}
+            "accuracy": m.get("accuracy"), "pp": m.get("pp"), "level": level or None, "desc": move_desc(m["slug"], lang)}
 
 
 @need_user
@@ -1748,9 +1783,10 @@ async def moves(request, user_id):
         return web.json_response({"error": "slot"}, status=404)
     fetched = await asyncio.gather(*(get_move(n) for n in learnable_names(poke)))
     entries = build_move_entries(poke, fetched)
+    lang = lang_of(user_id)
     return web.json_response({"name": poke["name"], "level": poke["level"],
-                              "current": [move_json(m) for m in poke["moves"]],
-                              "learnable": [move_json(m, poke["levelup"].get(m["slug"])) for m in entries]})
+                              "current": [move_json(m, lang=lang) for m in poke["moves"]],
+                              "learnable": [move_json(m, poke["levelup"].get(m["slug"]), lang) for m in entries]})
 
 
 @need_user
@@ -1946,7 +1982,8 @@ async def info_lists(request, user_id):
                       "max_power": (m.get("power") or 0) * (m.get("max_hits") or 1),
                       "flags": [f for k, f in flag_keys.items() if m.get(k)], "z": False, "past": False})
     customs = {m["name"].lower() for m in moves}
-    moves += [m for m in d["moves"] if m["name"].lower() not in customs]
+    moves += [{**m, "desc": move_desc(m["id"], lang) or m["desc"]} if lang == "es" else m
+              for m in d["moves"] if m["name"].lower() not in customs]
     abilities = [{"id": slug, "name": a["name"], "desc": ((a.get("desc_es") if lang == "es" else "") or a.get("desc")
                   or tr("No description yet.", lang)), "custom": True, "past": False} for slug, a in ABILITIES.items()]
     named = {a["name"].lower() for a in abilities}
