@@ -316,11 +316,16 @@ _att["current_hp"] = _att["max_hp"] // 2
 assert _move_facts(_att, _spout, "en", _dfn, _fld)["power"] == 75
 assert _move_facts(_att, _spout, "en")["power"] == 150                     # no foe known: the listed power
 print("SHOWN POWER OK")
-# the moves sheet: each move's short effect, English from Showdown's data, Spanish from the games' text
-from pokebot.activity_api import move_desc, move_json
-assert move_desc("swagger", "en") == "Raises the target's Attack by 2 and confuses it."
-assert move_desc("swagger", "es").startswith("Hace enfurecer") and move_desc("zap-cannon", "es")
-assert move_desc("vice-grip", "en") and move_desc("vice-grip", "es")
-assert move_desc("no-such-move", "es") == ""
-assert move_json({"slug": "spore", "name": "Spore", "type": "Grass", "class": "status", "pp": 15}, lang="es")["desc"]
+# the moves sheet: each move's effect in a few words (move_short: rules + data/move_short.json), and its max PP
+from pokebot.activity_api import move_desc, move_json, dexinfo
+from pokebot import move_short
+assert move_desc("spore", "en") == "Sleeps the target" and move_desc("spore", "es") == "Duerme al objetivo"
+assert move_desc("mach-punch", "en") == "+1 priority" and move_desc("mach-punch", "es") == "Prioridad +1"
+assert move_desc("swagger", "en") == "Target Atk +2, confuses"
+assert move_desc("flamethrower", "es") == "10% quemadura" and move_desc("tackle", "en") == ""
+assert move_desc("vice-grip", "en") == "" and move_desc("no-such-move", "es") == ""
+_mj = move_json({"slug": "spore", "name": "Spore", "type": "Grass", "class": "status", "pp": 15}, lang="es")
+assert _mj["desc"] == "Duerme al objetivo" and _mj["pp"] == 24
+_gaps = {s for m in dexinfo()["moves"] if not m.get("z") for s in move_short.unknown(m.get("desc") or "")}
+assert not _gaps, sorted(_gaps)[:10]                                       # every real move has a short text
 print("MOVE DESC OK")

@@ -1,0 +1,1694 @@
+{
+" + 20 power for each of the user's stat boosts.": [
+"+20 power per user boost",
+"+20 de potencia por cada mejora propia"
+],
+"(30% paralysis chance)": [
+"30% paralysis",
+"30% parálisis"
+],
+"+1 SpD, user's next Electric move 2× power.": [
+"User SpD +1, next Electric move 2×",
+"DfE propia +1, su próximo ataque Eléctrico x2"
+],
+"+1 to all stats.": [
+"User all stats +1",
+"Todas las stats propias +1"
+],
+"+2 Attack, Sp. Atk, Speed for 1/2 user's max HP.": [
+"User Atk/SpA/Spe +2 for 1/2 HP",
+"Ata/AtE/Vel propios +2 a cambio de 1/2 PS"
+],
+"+50 power for each time a party member fainted.": [
+"+50 power per fainted ally",
+"+50 de potencia por aliado debilitado"
+],
+"+50 power for each time user was hit.": [
+"+50 power per hit taken",
+"+50 de potencia por golpe recibido"
+],
+"-1 evasion; ends user and target hazards/terrain.": [
+"Target Eva -1, clears hazards and terrain",
+"Eva rival -1, quita trampas y campo"
+],
+"1.5× damage if foe holds an item.": [
+"1.5× if target holds an item",
+"x1.5 si el rival lleva objeto"
+],
+"1/8 of target's HP is restored to user every turn.": [
+"Drains 1/8 HP each turn",
+"Absorbe 1/8 de PS cada turno"
+],
+"10% chance to burn.": [
+"10% burn",
+"10% quemadura"
+],
+"10% chance to cause the target to fall asleep.": [
+"10% sleep",
+"10% sueño"
+],
+"10% chance to flinch.": [
+"10% flinch",
+"10% retroceso"
+],
+"10% chance to freeze.": [
+"10% freeze",
+"10% congelación"
+],
+"10% chance to paralyze target.": [
+"10% paralysis",
+"10% parálisis"
+],
+"10% chance to paralyze.": [
+"10% paralysis",
+"10% parálisis"
+],
+"10% chance to poison adjacent Pokemon.": [
+"10% poison, hits everyone else",
+"10% veneno, golpea a todos los demás"
+],
+"10% chance to poison.": [
+"10% poison",
+"10% veneno"
+],
+"10% chance to raise all stats by 1 (not acc/eva).": [
+"10%: user all stats +1",
+"10%: todas las stats propias +1"
+],
+"100% burns a target that had a stat rise this turn.": [
+"Burns a target that boosted this turn",
+"Quema al rival si subió stats este turno"
+],
+"100% chance lower adjacent Pkmn Speed by 1.": [
+"Others Spe -1",
+"Vel de los demás -1"
+],
+"100% confuse target that had a stat rise this turn.": [
+"Confuses a target that boosted this turn",
+"Confunde al rival si subió stats este turno"
+],
+"100% flinch chance.": [
+"Flinches",
+"Hace retroceder"
+],
+"100% flinch.": [
+"Flinches",
+"Hace retroceder"
+],
+"20% burn.": [
+"20% burn",
+"20% quemadura"
+],
+"20% chance to paralyze or burn or freeze target.": [
+"20% paralysis, burn or freeze",
+"20% parálisis, quemadura o congelación"
+],
+"20% psn.": [
+"20% poison",
+"20% veneno"
+],
+"2× power if target already poisoned.": [
+"2× vs poisoned",
+"x2 si el rival está envenenado"
+],
+"2× power if target is already statused.": [
+"2× vs statused",
+"x2 si el rival tiene estado"
+],
+"2× power if target is grounded in Electric Terrain.": [
+"2× in Electric Terrain (grounded target)",
+"x2 en Campo Eléctrico (rival en el suelo)"
+],
+"2× power if the user had a stat lowered this turn.": [
+"2× if user's stats dropped this turn",
+"x2 si le bajaron stats este turno"
+],
+"30% burn.": [
+"30% burn",
+"30% quemadura"
+],
+"30% chance to burn adjacent Pokemon.": [
+"30% burn, hits everyone else",
+"30% quemadura, golpea a todos los demás"
+],
+"30% chance to confuse target.": [
+"30% confusion",
+"30% confusión"
+],
+"30% chance to flinch target.": [
+"30% flinch",
+"30% retroceso"
+],
+"30% chance to paralyze adjacent Pokemon.": [
+"30% paralysis, hits everyone else",
+"30% parálisis, golpea a todos los demás"
+],
+"30% chance to paralyze.": [
+"30% paralysis",
+"30% parálisis"
+],
+"30% confusion.": [
+"30% confusion",
+"30% confusión"
+],
+"30% flinch.": [
+"30% flinch",
+"30% retroceso"
+],
+"30% paralyze.": [
+"30% paralysis",
+"30% parálisis"
+],
+"30% to lower foe(s) Speed by 1.": [
+"30%: Foes Spe -1",
+"30%: Vel rivales -1"
+],
+"40, 80, 120 power, or heals target 1/4 max HP.": [
+"40/80/120 power or heals target 1/4",
+"Potencia 40/80/120 o cura 1/4 al rival"
+],
+"5 turns.": [
+"5 turns",
+"5 turnos"
+],
+"5 turns: no Ground immunities, 1.67× accuracy.": [
+"5 turns: no Ground immunity, 1.67× accuracy",
+"5 turnos: sin inmunidad a Tierra, precisión x1.67"
+],
+"50% chance to sleep, poison, or paralyze target.": [
+"50% sleep, poison or paralysis",
+"50% sueño, veneno o parálisis"
+],
+"50% psn.": [
+"50% poison",
+"50% veneno"
+],
+"60 power +20 for each of the target's stat boosts.": [
+"+20 power per target boost",
+"+20 de potencia por mejora del rival"
+],
+"A sleeping target is hurt by 1/4 max HP per turn.": [
+"Sleeping target loses 1/4 HP per turn",
+"El rival dormido pierde 1/4 de PS por turno"
+],
+"A target of the opposite gender gets infatuated.": [
+"Infatuates opposite gender",
+"Enamora al sexo opuesto"
+],
+"Active Pokemon cannot fall asleep.": [
+"No one can fall asleep",
+"Nadie puede dormirse"
+],
+"Adds Ghost to the target's type(s).": [
+"Target becomes Ghost too",
+"El rival pasa a ser también Fantasma"
+],
+"Adds Grass to the target's type(s).": [
+"Target becomes Grass too",
+"El rival pasa a ser también Planta"
+],
+"All active Pokemon consume held Berries.": [
+"Everyone eats their Berry",
+"Todos comen su baya"
+],
+"All active Pokemon will faint in 3 turns.": [
+"Everyone in faints in 3 turns",
+"Todos en el campo se debilitan en 3 turnos"
+],
+"All healthy allies aid in damaging the target.": [
+"One hit per healthy party member",
+"Un golpe por cada miembro sano del equipo"
+],
+"Ally: Crit ratio +1, or +2 if ally is Dragon type.": [
+"Ally crit +1 (+2 if Dragon)",
+"Crítico del aliado +1 (+2 si es Dragón)"
+],
+"Always does 20 HP of damage.": [
+"Always 20 damage",
+"Siempre 20 de daño"
+],
+"Always leaves the target with at least 1 HP.": [
+"Leaves target at 1 HP at least",
+"Deja al rival con al menos 1 PS"
+],
+"Always results in a critical hit; no accuracy check.": [
+"Always crits, never misses",
+"Siempre crítico, nunca falla"
+],
+"Attack depends on terrain (default Tri Attack).": [
+"Move depends on terrain",
+"El ataque depende del campo"
+],
+"Averages Attack and Sp. Atk stats with target.": [
+"Averages Atk/SpA with target",
+"Promedia Ata/AtE con el rival"
+],
+"Averages Defense and Sp. Def stats with target.": [
+"Averages Def/SpD with target",
+"Promedia Def/DfE con el rival"
+],
+"Bounces back certain non-damaging moves.": [
+"Reflects status moves",
+"Refleja movimientos de estado"
+],
+"Bounces turn 1.": [
+"Jumps up turn 1",
+"Salta el turno 1"
+],
+"Breaks protection.": [
+"Breaks protection",
+"Rompe la protección"
+],
+"Breaks the target's protection for this turn.": [
+"Breaks protection",
+"Rompe la protección"
+],
+"Burns on contact with the user before it moves.": [
+"Burns attackers that make contact first",
+"Quema a quien lo toque antes de atacar"
+],
+"Bypasses protection without breaking it.": [
+"Goes through protection",
+"Atraviesa la protección"
+],
+"Can hit Pokemon using Bounce, Fly, or Sky Drop.": [
+"Hits flying targets",
+"Alcanza a rivales en el aire"
+],
+"Can't miss in Snow.": [
+"Never misses in snow",
+"Nunca falla con nieve"
+],
+"Can't miss in rain.": [
+"Never misses in rain",
+"Nunca falla con lluvia"
+],
+"Can't status,-Dragon power vs grounded.": [
+"Grounded: no status, Dragon moves halved",
+"En el suelo: sin estados, Dragón a la mitad"
+],
+"Cannot be redirected.": [
+"Can't be redirected",
+"No se puede redirigir"
+],
+"Cannot be selected the turn after it's used.": [
+"Not usable two turns in a row",
+"No se puede usar dos turnos seguidos"
+],
+"Cannot be selected until the user eats a Berry.": [
+"Needs to have eaten a Berry",
+"Requiere haber comido una baya"
+],
+"Causes the target to become confused.": [
+"Confuses the target",
+"Confunde al objetivo"
+],
+"Changes the target's move to Electric this turn.": [
+"Target's move becomes Electric",
+"El ataque del rival pasa a ser Eléctrico"
+],
+"Changes the target's type to Psychic.": [
+"Target becomes Psychic",
+"El rival pasa a ser Psíquico"
+],
+"Changes the target's type to Water.": [
+"Target becomes Water",
+"El rival pasa a ser Agua"
+],
+"Changes user's type by terrain (default Normal).": [
+"User's type from terrain",
+"Tipo propio según el campo"
+],
+"Changes user's type to match its first move.": [
+"User becomes its first move's type",
+"Toma el tipo de su primer movimiento"
+],
+"Changes user's type to resist target's last move.": [
+"User's type resists target's last move",
+"Toma un tipo que resiste el último ataque rival"
+],
+"Charges turn 1.": [
+"Charges turn 1",
+"Carga el turno 1"
+],
+"Charges, then hits foe(s) turn 2.": [
+"Charges, hits turn 2",
+"Carga y golpea el turno 2"
+],
+"Charges, then hits turn 2.": [
+"Charges, hits turn 2",
+"Carga y golpea el turno 2"
+],
+"Charges, then raises SpA, SpD, Spe by 2 turn 2.": [
+"Charges, then user SpA/SpD/Spe +2",
+"Carga y luego AtE/DfE/Vel propios +2"
+],
+"Clears all substitutes/hazards.": [
+"Clears substitutes and hazards",
+"Quita sustitutos y trampas"
+],
+"Combines Flying in its type effectiveness.": [
+"Also Flying for effectiveness",
+"También cuenta como Volador en eficacia"
+],
+"Confuses adjacent Pokemon.": [
+"Confuses everyone else",
+"Confunde a todos los demás"
+],
+"Contact: -1 Atk.": [
+"Contact: attacker Atk -1",
+"Contacto: Ata del atacante -1"
+],
+"Contact: -1 Spe.": [
+"Contact: attacker Spe -1",
+"Contacto: Vel del atacante -1"
+],
+"Contact: -2 Def.": [
+"Contact: attacker Def -2",
+"Contacto: Def del atacante -2"
+],
+"Contact: burn.": [
+"Contact: burns attacker",
+"Contacto: quema al atacante"
+],
+"Contact: loses 1/8 max HP.": [
+"Contact: attacker loses 1/8 HP",
+"Contacto: el atacante pierde 1/8 de PS"
+],
+"Contact: poison.": [
+"Contact: poisons attacker",
+"Contacto: envenena al atacante"
+],
+"Copies a foe at 1.5× power.": [
+"Copies target's move at 1.5×",
+"Copia el ataque del rival a x1.5"
+],
+"Copies target's stats, moves, types, and Ability.": [
+"Transforms into target",
+"Se transforma en el rival"
+],
+"Copies the target's current stat stages.": [
+"Copies target's stat changes",
+"Copia los cambios de stats del rival"
+],
+"Cures target's status; heals user 1/2 max HP if so.": [
+"Cures target's status, heals 1/2 if it did",
+"Cura el estado del rival y 1/2 PS propios si lo hace"
+],
+"Cures user's status, raises Sp. Atk, Sp. Def by 1.": [
+"Cures status, user SpA/SpD +1",
+"Cura su estado, AtE/DfE propios +1"
+],
+"Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe.": [
+"Ally Tatsugiri: Atk, Def or Spe +1",
+"Con Tatsugiri: Ata, Def o Vel +1"
+],
+"Curses if Ghost, else -1 Spe, +1 Atk, +1 Def.": [
+"Ghost: curses; else user Spe -1, Atk/Def +1",
+"Fantasma: maldice; si no, Vel -1, Ata/Def +1"
+],
+"Damages Pokemon next to the target as well.": [
+"Also hits the target's neighbors",
+"También daña a los vecinos del rival"
+],
+"Damages on turn 2.": [
+"Hits turn 2",
+"Golpea el turno 2"
+],
+"Darkrai: Causes the foe(s) to fall asleep.": [
+"Sleeps foes (Darkrai only)",
+"Duerme a los rivales (solo Darkrai)"
+],
+"Deals 1.3333× damage with supereffective hits.": [
+"1.33× when super effective",
+"x1.33 si es súper eficaz"
+],
+"Deals 1/8 max HP each turn; 1/4 on Steel, Water.": [
+"1/8 HP per turn (1/4 vs Steel/Water)",
+"1/8 de PS por turno (1/4 a Acero/Agua)"
+],
+"Deals 40 HP of damage to the target.": [
+"Always 40 damage",
+"Siempre 40 de daño"
+],
+"Destroys screens, unless the target is immune.": [
+"Breaks screens",
+"Rompe las pantallas"
+],
+"Destroys screens.": [
+"Breaks screens",
+"Rompe las pantallas"
+],
+"Destroys the foe(s) Berry/Gem.": [
+"Burns foes' Berry / Gem",
+"Destruye la baya / gema rival"
+],
+"Digs underground turn 1, strikes turn 2.": [
+"Digs turn 1, hits turn 2",
+"Excava el turno 1, golpea el 2"
+],
+"Disappears turn 1.": [
+"Vanishes turn 1",
+"Desaparece el turno 1"
+],
+"Dives underwater turn 1, strikes turn 2.": [
+"Dives turn 1, hits turn 2",
+"Bucea el turno 1, golpea el 2"
+],
+"Does damage equal to the user's HP.": [
+"Damage = user's HP",
+"Daño = PS propios"
+],
+"Does damage equal to the user's level.": [
+"Damage = user's level",
+"Daño = nivel propio"
+],
+"Double damage on Dig.": [
+"2× vs Dig",
+"x2 contra Excavar"
+],
+"Double damage on Dive.": [
+"2× vs Dive",
+"x2 contra Buceo"
+],
+"Doubles: Tries to hit each foe once.": [
+"Doubles: hits each foe once",
+"Dobles: golpea a cada rival una vez"
+],
+"During Electric Terrain: 1.5× power.": [
+"1.5× in Electric Terrain",
+"x1.5 en Campo Eléctrico"
+],
+"During Gravity: 1.5× power.": [
+"1.5× in Gravity",
+"x1.5 con Gravedad"
+],
+"During Sun: 1.5× damage instead of half.": [
+"1.5× in sun",
+"x1.5 con sol"
+],
+"Each hit can miss, but power rises.": [
+"Each hit can miss, power rises",
+"Cada golpe puede fallar, la potencia sube"
+],
+"Each hit can miss.": [
+"Each hit can miss",
+"Cada golpe puede fallar"
+],
+"Each hit has 20% chance to poison.": [
+"20% poison per hit",
+"20% veneno por golpe"
+],
+"Effect varies with terrain.": [
+"Effect depends on terrain",
+"El efecto depende del campo"
+],
+"Eliminates all stat changes.": [
+"Resets all stat changes",
+"Anula todos los cambios de stats"
+],
+"Ends the effects of terrain.": [
+"Ends terrain",
+"Quita el campo"
+],
+"Ends the terrain.": [
+"Ends terrain",
+"Quita el campo"
+],
+"Evasiveness ignored.": [
+"Ignores evasion",
+"Ignora la evasión"
+],
+"Factors Rock weakness.": [
+"Damage by Rock weakness",
+"Daño según debilidad a Roca"
+],
+"Fails if target is not attacking.": [
+"Fails if target isn't attacking",
+"Falla si el rival no ataca"
+],
+"Fails if the target has no held item.": [
+"Fails if target has no item",
+"Falla si el rival no lleva objeto"
+],
+"Fails if the user takes damage before it hits.": [
+"Fails if hit first",
+"Falla si recibe daño antes"
+],
+"Fails if there is no terrain active.": [
+"Needs a terrain",
+"Requiere un campo activo"
+],
+"Fails if user's lower level.": [
+"Fails vs higher level",
+"Falla contra nivel mayor"
+],
+"Fails unless each known move has been used.": [
+"Needs all other moves used first",
+"Requiere haber usado sus otros movimientos"
+],
+"Fails unless target using priority attack.": [
+"Only vs a priority attack",
+"Solo contra un ataque con prioridad"
+],
+"Fighting, Normal hit Ghost.": [
+"Normal/Fighting hit Ghost",
+"Normal/Lucha dañan a Fantasma"
+],
+"First hit neutral on Flying.": [
+"First hit neutral on Flying",
+"El primer golpe es neutro contra Volador"
+],
+"First turn out only.": [
+"First turn out only",
+"Solo el primer turno en campo"
+],
+"Flies up on first turn, then strikes the next turn.": [
+"Flies turn 1, hits turn 2",
+"Vuela el turno 1, golpea el 2"
+],
+"Flings the user's item at the target.": [
+"Throws held item",
+"Lanza su objeto"
+],
+"Flying-type removed 'til turn ends.": [
+"Loses Flying type this turn",
+"Pierde el tipo Volador este turno"
+],
+"For 2 turns, the target cannot use sound moves.": [
+"2 turns: target can't use sound moves",
+"2 turnos: el rival no usa ataques de sonido"
+],
+"For 2 turns, the target is prevented from healing.": [
+"2 turns: target can't heal",
+"2 turnos: el rival no se cura"
+],
+"For 3 turns, target floats but moves can't miss it.": [
+"3 turns: target floats, can't dodge",
+"3 turnos: el rival levita y no esquiva"
+],
+"For 4 turns, allies' Speed is doubled.": [
+"4 turns: team Speed 2×",
+"4 turnos: Vel del equipo x2"
+],
+"For 4 turns, disables the target's last move used.": [
+"4 turns: disables target's last move",
+"4 turnos: anula el último ataque rival"
+],
+"For 5 turns, Electric-type attacks have 1/3 power.": [
+"5 turns: Electric 1/3 power",
+"5 turnos: Eléctrico a 1/3"
+],
+"For 5 turns, Fire-type attacks have 1/3 power.": [
+"5 turns: Fire 1/3 power",
+"5 turnos: Fuego a 1/3"
+],
+"For 5 turns, a sandstorm rages.": [
+"Sandstorm 5 turns",
+"Tormenta de arena 5 turnos"
+],
+"For 5 turns, all Defense and Sp. Def stats switch.": [
+"5 turns: Def and SpD swap",
+"5 turnos: se intercambian Def y DfE"
+],
+"For 5 turns, all held items have no effect.": [
+"5 turns: no held items",
+"5 turnos: sin objetos"
+],
+"For 5 turns, damage to allies halved.": [
+"5 turns: team takes half damage",
+"5 turnos: el equipo recibe la mitad"
+],
+"For 5 turns, hail crashes down.": [
+"Hail 5 turns",
+"Granizo 5 turnos"
+],
+"For 5 turns, heavy rain powers Water moves.": [
+"Rain 5 turns",
+"Lluvia 5 turnos"
+],
+"For 5 turns, intense sunlight powers Fire moves.": [
+"Sun 5 turns",
+"Sol 5 turnos"
+],
+"For 5 turns, physical damage to allies is halved.": [
+"5 turns: halves physical damage",
+"5 turnos: daño físico a la mitad"
+],
+"For 5 turns, protects user's party from stat drops.": [
+"5 turns: team immune to stat drops",
+"5 turnos: el equipo no baja stats"
+],
+"For 5 turns, protects user's party from status.": [
+"5 turns: team immune to status",
+"5 turnos: el equipo no sufre estados"
+],
+"For 5 turns, shields user's party from critical hits.": [
+"5 turns: no crits on team",
+"5 turnos: sin críticos al equipo"
+],
+"For 5 turns, snow falls.": [
+"Snow 5 turns",
+"Nieve 5 turnos"
+],
+"For 5 turns, special damage to allies is halved.": [
+"5 turns: halves special damage",
+"5 turnos: daño especial a la mitad"
+],
+"For 5 turns, the foe(s) is prevented from healing.": [
+"5 turns: foes can't heal",
+"5 turnos: los rivales no se curan"
+],
+"For 5 turns, the target's item has no effect.": [
+"5 turns: target's item disabled",
+"5 turnos: anula el objeto rival"
+],
+"For 5 turns, the user has immunity to Ground.": [
+"5 turns: user immune to Ground",
+"5 turnos: inmune a Tierra"
+],
+"For 5 turns, turn order is reversed.": [
+"5 turns: slower moves first",
+"5 turnos: los lentos atacan primero"
+],
+"Forces the target to move last this turn.": [
+"Target moves last",
+"El rival ataca último"
+],
+"Free user from hazards/bind/Leech Seed; +1 Spe.": [
+"Clears hazards/binds, user Spe +1",
+"Quita trampas y ataduras, Vel propia +1"
+],
+"Goes last.": [
+"Goes last",
+"Va al final"
+],
+"Grounded: +Electric power, can't sleep.": [
+"Grounded: Electric 1.3×, no sleep",
+"En el suelo: Eléctrico x1.3, sin sueño"
+],
+"Grounded: +Grass power, +1/16 max HP.": [
+"Grounded: Grass 1.3×, heal 1/16",
+"En el suelo: Planta x1.3, cura 1/16"
+],
+"Grounded: +Psychic power, priority-safe.": [
+"Grounded: Psychic 1.3×, no priority",
+"En el suelo: Psíquico x1.3, sin prioridad"
+],
+"Grounds adjacent foes.": [
+"Grounds foes",
+"Derriba a los rivales"
+],
+"Has a 30% chance this move's power is doubled.": [
+"30%: 2× power",
+"30%: potencia x2"
+],
+"Heals 50% HP.": [
+"Heals 50%",
+"Cura 50%"
+],
+"Heals the target by 50% of its max HP.": [
+"Heals target 50%",
+"Cura 50% al objetivo"
+],
+"Heals the user and its allies by 1/4 their max HP.": [
+"Heals team 1/4",
+"Cura 1/4 al equipo"
+],
+"Heals the user based on uses of Stockpile.": [
+"Heals by Stockpile",
+"Cura según Reserva"
+],
+"High crit ratio.": [
+"High crit",
+"Crítico alto"
+],
+"High crit.": [
+"High crit",
+"Crítico alto"
+],
+"Hits 10 times.": [
+"10 hits",
+"10 golpes"
+],
+"Hits 2 times.": [
+"2 hits",
+"2 golpes"
+],
+"Hits 2-5 times.": [
+"2-5 hits",
+"2-5 golpes"
+],
+"Hits 3 times.": [
+"3 hits",
+"3 golpes"
+],
+"Hits adjacent Pokemon sharing the user's type.": [
+"Hits those sharing user's type",
+"Golpea a quienes comparten su tipo"
+],
+"Hits first.": [
+"Goes first",
+"Va primero"
+],
+"Hits foes.": [
+"Hits all foes",
+"Golpea a todos los rivales"
+],
+"Hits turn 2.": [
+"Hits turn 2",
+"Golpea el turno 2"
+],
+"Hits twice.": [
+"2 hits",
+"2 golpes"
+],
+"Hits two turns after being used.": [
+"Hits 2 turns later",
+"Golpea 2 turnos después"
+],
+"Hoopa-U: Lowers user's Def by 1; breaks protect.": [
+"Breaks protection (Hoopa-U: user Def -1)",
+"Rompe la protección (Hoopa-D: Def -1)"
+],
+"Hurts foes on switch-in.": [
+"Hurts foes on switch-in",
+"Daña a los rivales al entrar"
+],
+"Hurts grounded foes on switch-in.": [
+"Hurts grounded foes on switch-in",
+"Daña al entrar a rivales en el suelo"
+],
+"Ice: 1.5× Def.": [
+"Ice types: Def 1.5×",
+"Tipo Hielo: Def x1.5"
+],
+"If Terastallized: Phys.": [
+"Terastallized: physical if stronger",
+"Teracristalizado: físico si es mejor"
+],
+"If a foe is switching out, hits it at 2× power.": [
+"2× vs a switching foe",
+"x2 si el rival se cambia"
+],
+"If an opponent knocks out the user, it also faints.": [
+"Attacker faints if it KOs user",
+"Si lo debilitan, el atacante cae también"
+],
+"If hit by an attack, returns 1.5× damage.": [
+"Returns 1.5× damage taken",
+"Devuelve x1.5 el daño recibido"
+],
+"If hit by physical attack, returns double damage.": [
+"Returns 2× physical damage",
+"Devuelve x2 el daño físico"
+],
+"If hit by special attack, returns double damage.": [
+"Returns 2× special damage",
+"Devuelve x2 el daño especial"
+],
+"If the target is an ally, heals 50% of its max HP.": [
+"Heals an ally 50%",
+"Cura 50% a un aliado"
+],
+"If the user faints, the attack used loses all its PP.": [
+"KOer's move loses all PP",
+"El ataque que lo debilite pierde sus PP"
+],
+"If the user has no item, it steals the target's.": [
+"Steals target's item if user has none",
+"Roba el objeto rival si no lleva"
+],
+"If using a Fire move, target loses 1/4 max HP.": [
+"Target loses 1/4 HP if it uses Fire",
+"El rival pierde 1/4 si usa Fuego"
+],
+"Ignores Abilities.": [
+"Ignores abilities",
+"Ignora habilidades"
+],
+"Ignores the Abilities of other Pokemon.": [
+"Ignores abilities",
+"Ignora habilidades"
+],
+"Inverts the target's stat stages.": [
+"Inverts target's stat changes",
+"Invierte los cambios de stats del rival"
+],
+"Lasts 3 turns.": [
+"Lasts 3 turns",
+"Dura 3 turnos"
+],
+"Lowers Atk by 1.": [
+"Target Atk -1",
+"Ata rival -1"
+],
+"Lowers Atk/Sp. Atk/Speed of poisoned foes by 1.": [
+"Poisoned foes Atk/SpA/Spe -1",
+"Ata/AtE/Vel de rivales envenenados -1"
+],
+"Lowers Def, SpD by 1; raises Atk, SpA, Spe by 2.": [
+"User Def/SpD -1, Atk/SpA/Spe +2",
+"Def/DfE propias -1, Ata/AtE/Vel +2"
+],
+"Lowers Speed of grounded foes by 1 on switch-in.": [
+"Grounded foes Spe -1 on switch-in",
+"Vel -1 a rivales en el suelo al entrar"
+],
+"Lowers target's Atk, Sp. Atk by 1.": [
+"Target Atk/SpA -1",
+"Ata/AtE rival -1"
+],
+"Lowers the PP of the target's last move by 4.": [
+"Target's last move -4 PP",
+"Último ataque rival -4 PP"
+],
+"Lowers the foe(s) Sp. Atk by 2 if opposite gender.": [
+"Opposite gender: target SpA -2",
+"Sexo opuesto: AtE rival -2"
+],
+"Lowers the target's HP to the user's HP.": [
+"Target's HP down to user's",
+"Baja los PS rivales a los propios"
+],
+"Lowers the target's Speed by 1 and poisons it.": [
+"Target Spe -1, poisons",
+"Vel rival -1 y envenena"
+],
+"Max 102 power at maximum Happiness.": [
+"Stronger with high friendship (max 102)",
+"Más fuerte con amistad alta (máx. 102)"
+],
+"Max 102 power at minimum Happiness.": [
+"Stronger with low friendship (max 102)",
+"Más fuerte con amistad baja (máx. 102)"
+],
+"Max 2 layers.": [
+"Max 2 layers",
+"Máx. 2 capas"
+],
+"Max 3 layers.": [
+"Max 3 layers",
+"Máx. 3 capas"
+],
+"Max 3 uses.": [
+"Max 3 uses",
+"Máx. 3 usos"
+],
+"Max 6 hits.": [
+"Max 6 hits",
+"Máx. 6 golpes"
+],
+"Maximizes Attack.": [
+"User Atk to max",
+"Ata propio al máximo"
+],
+"Meloetta transforms.": [
+"Meloetta changes form",
+"Meloetta cambia de forma"
+],
+"More power the faster the user is than the target.": [
+"Stronger if user is faster",
+"Más fuerte cuanto más rápido es"
+],
+"More power the fewer PP this move has left.": [
+"Stronger with fewer PP left",
+"Más fuerte con menos PP"
+],
+"More power the heavier the target.": [
+"Stronger vs heavy targets",
+"Más fuerte contra rivales pesados"
+],
+"More power the heavier the user than the target.": [
+"Stronger if user is heavier",
+"Más fuerte cuanto más pesa que el rival"
+],
+"More power the less HP the user has left.": [
+"Stronger at low HP",
+"Más fuerte con pocos PS"
+],
+"More power the slower the user than the target.": [
+"Stronger if user is slower",
+"Más fuerte cuanto más lento es"
+],
+"More power with more uses of Stockpile.": [
+"Power by Stockpile",
+"Potencia según Reserva"
+],
+"Morpeko: Electric; Hangry: Dark; 100% +1 Spe.": [
+"User Spe +1, type by Morpeko's mode",
+"Vel propia +1, tipo según el modo de Morpeko"
+],
+"Must hold Berry to use.": [
+"Needs a held Berry",
+"Requiere llevar una baya"
+],
+"Next hurt Pkmn is cured, max HP/PP.": [
+"User faints, next one fully healed",
+"Se debilita, el siguiente se cura todo"
+],
+"Next hurt Pokemon is fully healed.": [
+"User faints, next one fully healed",
+"Se debilita, el siguiente se cura todo"
+],
+"Next turn, 50% of the user's max HP is restored.": [
+"Heals 50% next turn",
+"Cura 50% el próximo turno"
+],
+"No charge in sunlight.": [
+"No charge in sun",
+"Sin carga con sol"
+],
+"No foe can use any move known by the user.": [
+"Foes can't use user's moves",
+"Los rivales no usan sus movimientos"
+],
+"Normal moves become Electric type this turn.": [
+"Normal moves turn Electric",
+"Lo Normal pasa a Eléctrico"
+],
+"Nullifies Detect, Protect, and Quick/Wide Guard.": [
+"Breaks protection",
+"Rompe la protección"
+],
+"Nullifies the foe(s) Ability if the foe(s) move first.": [
+"Removes ability of foes that moved first",
+"Anula la habilidad de quien atacó antes"
+],
+"Nullifies the target's Ability.": [
+"Removes target's ability",
+"Anula la habilidad rival"
+],
+"OHKOs non-Ice targets.": [
+"OHKO (not Ice)",
+"KO directo (no a Hielo)"
+],
+"One adjacent ally's move power is 1.5× this turn.": [
+"Ally's move 1.5×",
+"Ataque del aliado x1.5"
+],
+"Permanently copies the last move target used.": [
+"Learns target's last move",
+"Aprende el último ataque rival"
+],
+"Physical if user's Atk > Sp. Atk.": [
+"Physical if Atk > SpA",
+"Físico si Ata > AtE"
+],
+"Physical+contact if it would be stronger.": [
+"Physical if stronger",
+"Físico si es mejor"
+],
+"Picks a random move.": [
+"Random move",
+"Movimiento al azar"
+],
+"Poison types can't miss.": [
+"Never misses for Poison types",
+"Nunca falla si es Veneno"
+],
+"Poisons foes, frees user from hazards/bind/leech.": [
+"Poisons foes, clears hazards/binds",
+"Envenena y quita trampas y ataduras"
+],
+"Poisons grounded foes on switch-in.": [
+"Poisons grounded foes on switch-in",
+"Envenena al entrar a rivales en el suelo"
+],
+"Poisons the foe(s).": [
+"Poisons foes",
+"Envenena a los rivales"
+],
+"Power and type depends on the user's Berry.": [
+"Power and type by Berry",
+"Potencia y tipo según su baya"
+],
+"Power doubles and type varies in each weather.": [
+"2× and type by weather",
+"x2 y tipo según el clima"
+],
+"Power doubles during Bounce, Fly, and Sky Drop.": [
+"2× vs flying targets",
+"x2 contra rivales en el aire"
+],
+"Power doubles if an ally fainted last turn.": [
+"2× if an ally fainted last turn",
+"x2 si cayó un aliado el turno anterior"
+],
+"Power doubles if others used Round this turn.": [
+"2× after another Round",
+"x2 tras otro Canon"
+],
+"Power doubles if target is asleep, and wakes it.": [
+"2× vs asleep, wakes it",
+"x2 si duerme, lo despierta"
+],
+"Power doubles if target is paralyzed, and cures it.": [
+"2× vs paralyzed, cures it",
+"x2 si está paralizado, lo cura"
+],
+"Power doubles if target was damaged this turn.": [
+"2× if target was hit this turn",
+"x2 si el rival ya recibió daño"
+],
+"Power doubles if the target has a status ailment.": [
+"2× vs statused",
+"x2 si el rival tiene estado"
+],
+"Power doubles if the target is poisoned.": [
+"2× vs poisoned",
+"x2 si el rival está envenenado"
+],
+"Power doubles if the target's HP is 50% or less.": [
+"2× at target HP ≤ 50%",
+"x2 si el rival tiene ≤ 50% PS"
+],
+"Power doubles if the user has no held item.": [
+"2× with no item",
+"x2 sin objeto"
+],
+"Power doubles if the user moves after the target.": [
+"2× if moving last",
+"x2 si ataca después"
+],
+"Power doubles if the user's last move failed.": [
+"2× if last move failed",
+"x2 si falló su último ataque"
+],
+"Power doubles if used after Fusion Bolt this turn.": [
+"2× after Fusion Bolt",
+"x2 tras Rayo Fusión"
+],
+"Power doubles if used after Fusion Flare this turn.": [
+"2× after Fusion Flare",
+"x2 tras Llama Fusión"
+],
+"Power doubles if user is burn/poison/paralyzed.": [
+"2× when burned/poisoned/paralyzed",
+"x2 si está quemado, envenenado o paralizado"
+],
+"Power doubles if user moves before the target.": [
+"2× if moving first",
+"x2 si ataca primero"
+],
+"Power doubles with each hit, up to 160.": [
+"Power doubles each hit (max 160)",
+"La potencia se duplica en cada golpe (máx. 160)"
+],
+"Power doubles with each hit.": [
+"Power doubles each hit",
+"La potencia se duplica en cada golpe"
+],
+"Power increases when used on consecutive turns.": [
+"Stronger each turn in a row",
+"Más fuerte cada turno seguido"
+],
+"Power varies.": [
+"Random power",
+"Potencia variable"
+],
+"Power varies; 2× on Dig.": [
+"Random power, 2× vs Dig",
+"Potencia variable, x2 contra Excavar"
+],
+"Prevents all Pokemon from switching next turn.": [
+"No switching next turn",
+"Nadie cambia el turno siguiente"
+],
+"Prevents both user and target from switching out.": [
+"Neither side can switch",
+"Nadie puede cambiar"
+],
+"Prevents moves from affecting the user this turn.": [
+"Protects this turn",
+"Se protege este turno"
+],
+"Prevents them from switching.": [
+"Target can't switch",
+"El rival no puede cambiar"
+],
+"Protects allies from Status moves this turn.": [
+"Team immune to status moves this turn",
+"El equipo bloquea ataques de estado este turno"
+],
+"Protects allies from damaging attacks.": [
+"Protects the team",
+"Protege al equipo"
+],
+"Protects allies from multi-target moves this turn.": [
+"Blocks spread moves this turn",
+"Bloquea ataques múltiples este turno"
+],
+"Protects allies from priority attacks this turn.": [
+"Blocks priority moves this turn",
+"Bloquea ataques con prioridad este turno"
+],
+"Protects from damaging attacks.": [
+"Protects from attacks",
+"Protege de ataques"
+],
+"Protects from moves.": [
+"Protects this turn",
+"Se protege este turno"
+],
+"Psychic hits Dark.": [
+"Psychic hits Dark",
+"Psíquico daña a Siniestro"
+],
+"Puts the target to sleep after 1 turn.": [
+"Sleeps target next turn",
+"Duerme al rival el turno siguiente"
+],
+"Rain: can't miss.": [
+"Never misses in rain",
+"Nunca falla con lluvia"
+],
+"Rain: no charge.": [
+"No charge in rain",
+"Sin carga con lluvia"
+],
+"Raises Atk, Sp. Atk of allies with Plus/Minus by 1.": [
+"Plus/Minus allies Atk/SpA +1",
+"Ata/AtE +1 a aliados con Más/Menos"
+],
+"Raises Atk/Sp. Atk of grounded Grass types by 1.": [
+"Grounded Grass types Atk/SpA +1",
+"Ata/AtE +1 a tipos Planta en el suelo"
+],
+"Raises Def, Sp. Def of allies with Plus/Minus by 1.": [
+"Plus/Minus allies Def/SpD +1",
+"Def/DfE +1 a aliados con Más/Menos"
+],
+"Raises Defense by 1 of all active Grass types.": [
+"Grass types Def +1",
+"Def +1 a los tipo Planta"
+],
+"Raises Sp. Atk by 1, hits turn 2.": [
+"User SpA +1, hits turn 2",
+"AtE propio +1, golpea el turno 2"
+],
+"Raises a random stat of the user or an ally by 2.": [
+"A random stat +2",
+"Una stat al azar +2"
+],
+"Raises all stats by 1 (not acc/eva).": [
+"User all stats +1",
+"Todas las stats propias +1"
+],
+"Raises an ally's Attack and Defense by 1.": [
+"Ally Atk/Def +1",
+"Ata/Def del aliado +1"
+],
+"Raises an ally's Sp. Def by 1.": [
+"Ally SpD +1",
+"DfE del aliado +1"
+],
+"Raises target's Atk by 2 and lowers its Def by 2.": [
+"Target Atk +2, Def -2",
+"Ata rival +2, Def -2"
+],
+"Raises the target's Attack by 2 and confuses it.": [
+"Target Atk +2, confuses",
+"Ata rival +2, lo confunde"
+],
+"Raises the target's Sp. Atk by 1 and confuses it.": [
+"Target SpA +1, confuses",
+"AtE rival +1, lo confunde"
+],
+"Raises the user's Attack by 1 if hit during use.": [
+"Charges, user Atk +1 when hit",
+"Carga, Ata propio +1 al recibir golpes"
+],
+"Raises the user's Speed by 2 and Attack by 1.": [
+"User Spe +2, Atk +1",
+"Vel propia +2, Ata +1"
+],
+"Raises the user's Speed by 2; user loses 100 kg.": [
+"User Spe +2, loses 100 kg",
+"Vel propia +2, pierde 100 kg"
+],
+"Raises the user's and ally's Attack by 1.": [
+"User + ally Atk +1",
+"Ata propio y del aliado +1"
+],
+"Raises the user's critical hit ratio by 2.": [
+"User crit +2",
+"Crítico propio +2"
+],
+"Raises user's Attack and Sp. Atk by 1; 2 in Sun.": [
+"User Atk/SpA +1 (+2 in sun)",
+"Ata/AtE propios +1 (+2 con sol)"
+],
+"Raises user's Attack by 3 if this KOes the target.": [
+"User Atk +3 on KO",
+"Ata propio +3 si debilita"
+],
+"Raises user's Defense by 1 on turn 1.": [
+"User Def +1 turn 1",
+"Def propia +1 el turno 1"
+],
+"Raises user's Sp. Atk by 1 on turn 1.": [
+"User SpA +1 turn 1",
+"AtE propio +1 el turno 1"
+],
+"Random damage equal to 0.5×-1.5× user's level.": [
+"Damage 0.5-1.5× user's level",
+"Daño de 0.5 a 1.5 veces su nivel"
+],
+"Recovers 50% dmg dealt.": [
+"Drains 50%",
+"Absorbe 50%"
+],
+"Removes 3 PP from the target's last move.": [
+"Target's last move -3 PP",
+"Último ataque rival -3 PP"
+],
+"Removes adjacent Pokemon's held items.": [
+"Removes everyone's items",
+"Quita los objetos a todos"
+],
+"Removes item.": [
+"Removes target's item",
+"Quita el objeto rival"
+],
+"Removes the target's Ground immunity.": [
+"Target loses Ground immunity",
+"El rival pierde la inmunidad a Tierra"
+],
+"Repeats for 5 turns.": [
+"Repeats 5 turns",
+"Se repite 5 turnos"
+],
+"Resets all of the target's stat stages to 0.": [
+"Resets target's stat changes",
+"Anula los cambios de stats del rival"
+],
+"Restores the item the user last used.": [
+"Recovers used item",
+"Recupera el objeto usado"
+],
+"Revives a fainted Pokemon to 50% HP.": [
+"Revives an ally at 50%",
+"Revive a un aliado al 50%"
+],
+"Rock: 1.5× SpD.": [
+"Rock types: SpD 1.5×",
+"Tipo Roca: DfE x1.5"
+],
+"Scatters coins.": [
+"Scatters coins",
+"Esparce monedas"
+],
+"Sets Stealth Rock on the target's side.": [
+"Sets Stealth Rock",
+"Coloca Trampa Rocas"
+],
+"Sets a layer of Spikes on the opposing side.": [
+"Sets Spikes",
+"Coloca Púas"
+],
+"Shares HP of user and target equally.": [
+"Splits HP with target",
+"Reparte los PS con el rival"
+],
+"Sleeping target only.": [
+"Only vs sleeping target",
+"Solo contra rivales dormidos"
+],
+"Snow only.": [
+"Needs snow",
+"Requiere nieve"
+],
+"Starts Snow.": [
+"Starts snow",
+"Inicia nieve"
+],
+"Steals target's boosts before dealing damage.": [
+"Steals target's boosts",
+"Roba las mejoras del rival"
+],
+"Super effective on Water.": [
+"Super effective vs Water",
+"Súper eficaz contra Agua"
+],
+"Swaps Attack and Sp. Atk stat stages with target.": [
+"Swaps Atk/SpA changes",
+"Intercambia cambios de Ata/AtE"
+],
+"Swaps Defense and Sp. Def changes with target.": [
+"Swaps Def/SpD changes",
+"Intercambia cambios de Def/DfE"
+],
+"Swaps Speed stat with target.": [
+"Swaps Speed",
+"Intercambia la Velocidad"
+],
+"Swaps all stat changes with target.": [
+"Swaps all stat changes",
+"Intercambia todos los cambios de stats"
+],
+"Swaps user's field effects with the opposing side.": [
+"Swaps field effects",
+"Intercambia los efectos de campo"
+],
+"Switches user's Attack and Defense stats.": [
+"Swaps user's Atk and Def",
+"Intercambia su Ata y Def"
+],
+"Target can't select the same move twice in a row.": [
+"Target can't repeat moves",
+"El rival no repite ataque"
+],
+"Target can't use status moves its next 3 turns.": [
+"Target: no status moves 3 turns",
+"El rival no usa ataques de estado 3 turnos"
+],
+"Target gets -1 Spe and becomes weaker to Fire.": [
+"Target Spe -1, weak to Fire",
+"Vel rival -1, débil a Fuego"
+],
+"Target repeats its last move for its next 3 turns.": [
+"Target repeats its move 3 turns",
+"El rival repite su ataque 3 turnos"
+],
+"Target's Speed is lowered by 1 stage for 3 turns.": [
+"Target Spe -1 for 3 turns",
+"Vel rival -1 durante 3 turnos"
+],
+"Target's foes' moves are redirected to it this turn.": [
+"Draws attacks to the target",
+"Atrae los ataques hacia el objetivo"
+],
+"Target: 100% -1 Def.": [
+"Target Def -1",
+"Def rival -1"
+],
+"Target: 50% -1 Defense, 30% flinch.": [
+"50%: target Def -1, 30% flinch",
+"50%: Def rival -1, 30% retroceso"
+],
+"Terapagos-Stellar: Stellar type, hits both foes.": [
+"Terapagos-Stellar: Stellar, hits all foes",
+"Terapagos Astral: tipo Astral, golpea a todos"
+],
+"Thaws foe(s).": [
+"Thaws foes",
+"Descongela a los rivales"
+],
+"The foes' moves target the user on the turn used.": [
+"Draws attacks",
+"Atrae los ataques"
+],
+"The last move the target used replaces this one.": [
+"Copies target's last move",
+"Copia el último ataque rival"
+],
+"The target immediately uses its last used move.": [
+"Target repeats its move now",
+"El rival repite su ataque ya"
+],
+"The target is cured of its burn.": [
+"Cures target's burn",
+"Cura la quemadura del rival"
+],
+"The target makes its move right after the user.": [
+"Target moves right after",
+"El rival ataca justo después"
+],
+"The target's Ability becomes Insomnia.": [
+"Target's ability: Insomnia",
+"Habilidad rival: Insomnio"
+],
+"The target's Ability becomes Simple.": [
+"Target's ability: Simple",
+"Habilidad rival: Simple"
+],
+"The target's Ability changes to match the user's.": [
+"Target gets user's ability",
+"El rival copia su habilidad"
+],
+"The user and the target trade Abilities.": [
+"Swaps abilities",
+"Intercambia habilidades"
+],
+"The user faints.": [
+"User faints",
+"El usuario se debilita"
+],
+"Transfers the user's status ailment to the target.": [
+"Passes user's status to target",
+"Pasa su estado al rival"
+],
+"Traps target, lowers Def and SpD by 1 each turn.": [
+"Traps, target Def/SpD -1 each turn",
+"Atrapa, Def/DfE rival -1 cada turno"
+],
+"Traps user.": [
+"Traps user",
+"El usuario queda atrapado"
+],
+"Traps/grounds user; heals 1/16 max HP per turn.": [
+"Roots user, heals 1/16 per turn",
+"Echa raíces, cura 1/16 por turno"
+],
+"Turn 1 only.": [
+"First turn only",
+"Solo el primer turno"
+],
+"Type depends on user's form.": [
+"Type by form",
+"Tipo según la forma"
+],
+"Type varies based on the held Drive.": [
+"Type by Drive",
+"Tipo según el disco"
+],
+"Type varies based on the held Memory.": [
+"Type by Memory",
+"Tipo según la memoria"
+],
+"Type varies based on the held Plate.": [
+"Type by Plate",
+"Tipo según la tabla"
+],
+"Type varies based on the user's primary type.": [
+"User's main type",
+"Tipo principal propio"
+],
+"Until the end of the next turn, user's moves crit.": [
+"Next turn: always crits",
+"Próximo turno: siempre crítico"
+],
+"Use with Fire or Water Pledge for added effect.": [
+"Combo with other Pledges",
+"Combina con otros Voto"
+],
+"Use with Grass or Fire Pledge for added effect.": [
+"Combo with other Pledges",
+"Combina con otros Voto"
+],
+"Use with Grass or Water Pledge for added effect.": [
+"Combo with other Pledges",
+"Combina con otros Voto"
+],
+"User +1 Atk, Spe.": [
+"User Atk/Spe +1",
+"Ata/Vel propios +1"
+],
+"User and allies: healed 1/4 max HP, status cured.": [
+"Team heals 1/4, cures status",
+"El equipo cura 1/4 y su estado"
+],
+"User and ally swap positions; using again can fail.": [
+"Swaps places with ally",
+"Cambia de lugar con el aliado"
+],
+"User and ally's Abilities become target's Ability.": [
+"Team copies target's ability",
+"El equipo copia la habilidad rival"
+],
+"User and foe fly up turn 1.": [
+"Lifts target turn 1, drops turn 2",
+"Eleva al rival el turno 1, lo suelta el 2"
+],
+"User becomes the same type as the target.": [
+"User takes target's type",
+"Toma el tipo del rival"
+],
+"User cures its burn, poison, or paralysis.": [
+"Cures user's status",
+"Cura su estado"
+],
+"User eats Berry, Def +2.": [
+"Eats Berry, user Def +2",
+"Come su baya, Def propia +2"
+],
+"User faints.": [
+"User faints",
+"El usuario se debilita"
+],
+"User gains 1/2 HP inflicted.": [
+"Drains 50%",
+"Absorbe 50%"
+],
+"User heals HP=target's Atk stat.": [
+"Heals = target's Atk, target Atk -1",
+"Cura = Ata rival"
+],
+"User loses 1/4 of its max HP.": [
+"User loses 1/4 HP",
+"Pierde 1/4 de PS"
+],
+"User loses 33% of its max HP.": [
+"User loses 33% HP",
+"Pierde 33% de PS"
+],
+"User loses 50% max HP if miss.": [
+"50% HP crash if it misses",
+"Pierde 50% PS si falla"
+],
+"User loses 50% max HP.": [
+"User loses 50% HP",
+"Pierde 50% de PS"
+],
+"User must be asleep.": [
+"Only while asleep",
+"Solo dormido"
+],
+"User must be faster.": [
+"Fails if slower",
+"Falla si es más lento"
+],
+"User must take physical damage before moving.": [
+"Needs a physical hit first",
+"Requiere recibir daño físico antes"
+],
+"User on Grassy Terrain: +1 priority.": [
+"+1 priority in Grassy Terrain",
+"Prioridad +1 en Campo de Hierba"
+],
+"User on Misty Terrain: 1.5× power.": [
+"1.5× in Misty Terrain",
+"x1.5 en Campo de Niebla"
+],
+"User on Psychic Terrain: 1.5× power, hits foes.": [
+"Psychic Terrain: 1.5×, hits all foes",
+"Campo Psíquico: x1.5, golpea a todos"
+],
+"User on terrain: power doubles, type varies.": [
+"Terrain: 2×, type by terrain",
+"Con campo: x2 y tipo según el campo"
+],
+"User passes its held item to the target.": [
+"Gives held item",
+"Entrega su objeto"
+],
+"User recovers 1/16 max HP per turn.": [
+"Heals 1/16 per turn",
+"Cura 1/16 por turno"
+],
+"User replaces its Ability with the target's.": [
+"Copies target's ability",
+"Copia la habilidad rival"
+],
+"User restores 1/2 its max HP; 2/3 in Sandstorm.": [
+"Heals 50% (2/3 in sandstorm)",
+"Cura 50% (2/3 con arena)"
+],
+"User sleeps 2 turns and restores HP and status.": [
+"Sleeps 2 turns, full heal",
+"Duerme 2 turnos y se cura todo"
+],
+"User steals and eats the target's Berry.": [
+"Eats target's Berry",
+"Se come la baya rival"
+],
+"User steals certain support moves to use itself.": [
+"Steals support moves",
+"Roba ataques de apoyo"
+],
+"User survives attacks this turn with at least 1 HP.": [
+"Survives this turn at 1 HP",
+"Aguanta con 1 PS este turno"
+],
+"User switches its held item with the target's.": [
+"Swaps items",
+"Intercambia objetos"
+],
+"User switches out.": [
+"User switches out",
+"El usuario se cambia"
+],
+"User switches, passing stat changes and more.": [
+"Switches, passing stat changes",
+"Se cambia pasando sus cambios de stats"
+],
+"User switches.": [
+"User switches out",
+"El usuario se cambia"
+],
+"User takes 1/2 its max HP to pass a substitute.": [
+"1/2 HP: switches, passing a substitute",
+"1/2 PS: se cambia pasando un sustituto"
+],
+"User takes 1/4 its max HP to put in a substitute.": [
+"1/4 HP: makes a substitute",
+"1/4 PS: crea un sustituto"
+],
+"User takes sure-hit 2× damage until its next turn.": [
+"Takes 2× sure hits until next turn",
+"Recibe x2 sin fallo hasta su turno"
+],
+"User uses the target's last used move against it.": [
+"Uses target's last move",
+"Usa el último ataque del rival"
+],
+"User's Electric type: typeless; must be Electric.": [
+"User loses Electric type",
+"Pierde el tipo Eléctrico"
+],
+"User's Fire type becomes typeless; must be Fire.": [
+"User loses Fire type",
+"Pierde el tipo Fuego"
+],
+"User's next move will not miss the target.": [
+"Next move can't miss",
+"Su próximo ataque no falla"
+],
+"User: -1 Def, +1 Spe after last hit.": [
+"User Def -1, Spe +1",
+"Def propia -1, Vel +1"
+],
+"Uses a random move known by a team member.": [
+"Random move from the team",
+"Movimiento al azar del equipo"
+],
+"Uses another known move.": [
+"Uses another of its moves",
+"Usa otro de sus movimientos"
+],
+"Uses target's Attack stat in damage calculation.": [
+"Uses target's Attack",
+"Usa el Ataque del rival"
+],
+"Uses the last move used in the battle.": [
+"Copies the last move used",
+"Copia el último ataque usado"
+],
+"Uses user's Def stat as Atk in damage calculation.": [
+"Uses Defense as Attack",
+"Usa la Defensa como Ataque"
+],
+"Varies in type based on the user's IVs.": [
+"Type by IVs",
+"Tipo según los IV"
+],
+"Waits 2 turns; deals double the damage taken.": [
+"Waits 2 turns, returns 2× damage",
+"Espera 2 turnos y devuelve x2"
+],
+"if Atk > SpA, type = Tera.": [
+"Physical if Atk > SpA",
+"Físico si Ata > AtE"
+]
+}

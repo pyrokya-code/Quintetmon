@@ -23,6 +23,7 @@ from collections import OrderedDict
 
 from aiohttp import web
 
+from pokebot.movedata import max_pp
 from pokebot.api import get_pokemon_base, get_session, species_label
 from pokebot.boxfilter import attach_needed, matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
@@ -1726,29 +1727,22 @@ async def starters(request, user_id):
     return web.json_response({"gens": out})
 
 
-_MOVE_DESC_ES = None
 MOVE_ID_ALIASES = {"vicegrip": "visegrip"}          # PokeAPI's id -> Showdown's, where they differ
 
 
 def move_desc(slug, lang):
-    """A move's short effect: a custom move's own text (desc / desc_es); a real one's from Showdown's data in English
-    (data/dexinfo.json) and the games' own Spanish text (data/move_desc_es.json, from PokeAPI); "" when unknown."""
-    global _MOVE_DESC_ES
+    """A move's effect in a few words ("Sleeps the target", "+1 priority"): a custom move's own text (desc / desc_es);
+    a real one's from Showdown's short description (data/dexinfo.json) through move_short; "" when it only deals damage."""
     from pokebot.custom.registry import CUSTOM_MOVES
+    from pokebot import move_short
     meta = CUSTOM_MOVES.get(slug)
     if meta:
         return (meta.get("desc_es") if lang == "es" else "") or meta.get("desc") or ""
     key = MOVE_ID_ALIASES.get(slug.replace("-", ""), slug.replace("-", ""))
-    if lang == "es":
-        if _MOVE_DESC_ES is None:
-            import json as _json
-            from pathlib import Path
-            _MOVE_DESC_ES = _json.loads((Path(__file__).parent / "data" / "move_desc_es.json").read_text(encoding="utf-8"))
-            _MOVE_DESC_ES.update({MOVE_ID_ALIASES.get(k, k): v for k, v in list(_MOVE_DESC_ES.items())})
-        if _MOVE_DESC_ES.get(key):
-            return _MOVE_DESC_ES[key]
     found = _dex_moves().get(key)
-    return (found or {}).get("desc") or ""
+    if not found:
+        return ""
+    return move_short.short(found.get("desc") or "", found.get("prio") or 0, lang)
 
 
 _DEX_MOVES = None
@@ -1763,7 +1757,7 @@ def _dex_moves():
 
 def move_json(m, level=None, lang="en"):
     return {"slug": m["slug"], "name": m["name"], "type": m["type"], "class": m["class"], "power": m.get("power") or None,
-            "accuracy": m.get("accuracy"), "pp": m.get("pp"), "level": level or None, "desc": move_desc(m["slug"], lang)}
+            "accuracy": m.get("accuracy"), "pp": max_pp(m), "level": level or None, "desc": move_desc(m["slug"], lang)}
 
 
 @need_user
@@ -1976,13 +1970,13 @@ async def info_lists(request, user_id):
         m = MOVE_CACHE.get(slug) or {}
         text = (meta.get("desc_es") if lang == "es" else "") or meta.get("desc") or _auto_move_desc(m)
         moves.append({"id": slug, "name": meta["name"], "type": m.get("type", "Normal"), "cat": m.get("class", "physical"),
-                      "power": m.get("power") or 0, "acc": m.get("accuracy"), "pp": m.get("pp"),
+                      "power": m.get("power") or 0, "acc": m.get("accuracy"), "pp": max_pp(m) if m else None,
                       "prio": m.get("priority") or 0, "desc": text, "custom": True,
                       "hits": [m.get("min_hits") or 1, m.get("max_hits") or 1],
                       "max_power": (m.get("power") or 0) * (m.get("max_hits") or 1),
                       "flags": [f for k, f in flag_keys.items() if m.get(k)], "z": False, "past": False})
     customs = {m["name"].lower() for m in moves}
-    moves += [{**m, "desc": move_desc(m["id"], lang) or m["desc"]} if lang == "es" else m
+    moves += [{**m, "desc": move_desc(m["id"], lang) or m["desc"], "pp": max_pp(m)}
               for m in d["moves"] if m["name"].lower() not in customs]
     abilities = [{"id": slug, "name": a["name"], "desc": ((a.get("desc_es") if lang == "es" else "") or a.get("desc")
                   or tr("No description yet.", lang)), "custom": True, "past": False} for slug, a in ABILITIES.items()]

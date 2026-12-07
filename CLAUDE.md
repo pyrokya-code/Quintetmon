@@ -167,9 +167,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     typed raid line goes to it: raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders`
     -> `RaidCombat.bot_order`). Otherwise: keyword orders (`raid_order`). With Ollama the assistant also only explains
     the game and suggests nothing (`assistant.NO_ADVICE`).
-- Move descriptions (`activity_api.move_desc`): custom moves' own desc / desc_es; real ones English from
-  `data/dexinfo.json` (Showdown), Spanish from `data/move_desc_es.json` (the games' text, from PokeAPI). Shown under each
-  move in the moves sheet (`moveRow`) and in the Info tab.
+- Move descriptions (`activity_api.move_desc`): only what the move does, in a few words ("Sleeps the target",
+  "+1 priority", "10% burn"). Custom moves use their own desc / desc_es; real ones go through `move_short.short`
+  (Showdown's short desc from `data/dexinfo.json`, split into sentences: rules first, then `data/move_short.json`,
+  sentence -> [EN, ES]). A new move whose sentence nothing covers fails `test_activity_scene.py`: add it to the JSON.
+  Shown under each move in the moves sheet (`moveRow`, with the max PP) and in the Info tab.
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
 - Apps: `android-app/` (Capacitor): targets SDK 35, so on Android 15+ it is edge-to-edge and the WebView reports no insets; `app.js`
