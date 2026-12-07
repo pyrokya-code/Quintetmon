@@ -260,4 +260,7 @@ class BossBattleView(BattleView):
         async with self.lock:
             self.log = [f"You gave up against {self.boss['name']}."]
             self.over = True
+            if self.turn > 0 and not getattr(self, "test", False):   # fought, then gave up: the pass counts it (fought)
+                from pokebot import battlepass
+                self.log.extend(battlepass.event(self.owner.id, self.PASS_FOUGHT))
             await self.refresh(interaction)
