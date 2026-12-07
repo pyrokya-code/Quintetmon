@@ -228,3 +228,7 @@ restore.db*
 
 # Quintetmon: cloudflared, downloaded by the bot (tunnel.py)
 bin/
+
+# Quintetmon: the Firebase service-account key (push.py) stays on the host
+firebase-key.json
+*firebase-adminsdk*.json
