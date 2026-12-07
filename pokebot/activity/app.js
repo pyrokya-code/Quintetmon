@@ -4184,7 +4184,11 @@ function resetBanner() {
   const el = $("#season");
   if (!el) return;
   const at = state.me && state.me.reset_at;
-  if (!at || at <= Date.now() / 1000) { el.classList.add("hidden"); return; }
+  if (!at || at <= Date.now() / 1000) {
+    el.classList.add("hidden");
+    if (at && !state.resetSeen) afterReset();
+    return;
+  }
   el.classList.remove("hidden");
   if (!el.onclick) el.onclick = () => el.classList.toggle("open");      // the explanation, cut to one line, opens on a tap
   const left = Math.max(0, at - Date.now() / 1000), d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
@@ -4193,6 +4197,26 @@ function resetBanner() {
     <span class="dim">· ${t("resetWhat")}</span></span>`;
 }
 setInterval(resetBanner, 1000);
+
+// a page left open over point zero: once the bot is back (it restarts right after the wipe), everyone registers again
+function afterReset() {
+  state.resetSeen = true;
+  const check = async () => {
+    try {
+      const me = await api("/api/me");
+      if (me && me.registered === false) {
+        state.me = me;
+        closeSheet();
+        $("#topbar").innerHTML = `<div class="brand">Quintetmon</div>`;
+        $("#subtabs").classList.add("hidden");
+        return showWelcome();
+      }
+      if (me && me.registered && !me.reset_at) { state.me.reset_at = null; return; }    // (already registered again)
+    } catch (e) { /* the bot is restarting */ }
+    setTimeout(check, 30 * 1000);
+  };
+  setTimeout(check, 20 * 1000 + Math.random() * 20 * 1000);          // not everyone at the same second
+}
 
 // the top bar: the trainer (a tap: Home), their coins
 function renderTop() {

@@ -32,6 +32,14 @@ with db() as c:
     c.execute("INSERT INTO user_settings (user_id, key, value) VALUES (701, 'sprites', 'gen5'), (701, 'assistant_day', '2026-12-06|5')")
     c.execute("INSERT INTO pass_progress (user_id, season, xp) VALUES (701, 'argentina', 300)")
     c.execute("INSERT INTO market_meta (key, value) VALUES ('lottery_pool', 9999) ON CONFLICT(key) DO UPDATE SET value = 9999")
+# what came after point zero was planned: the casino bank, titles (the one shown), title counters, Windows alerts
+from pokebot import casino as CZ, push as PU, titles as TT
+CZ.bank_info()
+with db() as c:
+    c.execute("UPDATE casino SET bank = 1500000, debt = 0")
+    c.execute("INSERT INTO user_settings (user_id, key, value) VALUES (701, 'title', 'champion'), (702, 'title', 'beta')")
+TT.track(701, "casino_game", 5)
+PU.queue(701, "old alert", "x")
 assert PZ.pending(R - 100) == R
 assert PZ.wipe(R - 1) is None                               # not yet
 made = []
@@ -48,10 +56,26 @@ with db() as c:
     assert c.execute("SELECT COUNT(*) FROM friends").fetchone()[0] == 2                    # friends stay
     keys = {r["key"] for r in c.execute("SELECT key FROM user_settings WHERE user_id = 701")}
     assert keys == {"sprites", "title"}                                                   # settings stay (+ the title shown)
+    shown = {r["user_id"]: r["value"] for r in c.execute("SELECT user_id, value FROM user_settings WHERE key = 'title'")}
+    assert shown == {701: "beta", 702: "beta"}                    # a wiped title is taken off; Beta Tester goes on
+    assert c.execute("SELECT COUNT(*) FROM title_stats").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM push_inbox").fetchone()[0] == 0
     beta = {r["user_id"] for r in c.execute("SELECT user_id FROM cosmetics WHERE key = 'title:beta'")}
     assert beta == {701, 702}                     # everyone registered before point zero keeps Beta Tester
     assert c.execute("SELECT value FROM market_meta WHERE key = 'lottery_pool'").fetchone()[0] == 0
+assert CZ.bank_info()["bank"] == CZ.LOAN and CZ.bank_info()["debt"] == CZ.LOAN        # the casino starts again with its loan
 assert PZ.done() and PZ.wipe(R + 5) is None and PZ.pending(R - 100) is None                # once
+# after it: the same player registers again (their old name is free again) and starts from scratch
+import asyncio
+from pokebot import activity_actions as AA
+status, msgs = asyncio.new_event_loop().run_until_complete(AA.register(701, "Uno", "en", "Uno"))
+assert status == 200, msgs
+with db() as c:
+    row = c.execute("SELECT name, coins, quintetos FROM trainers WHERE user_id = 701").fetchone()
+    assert row["name"] == "Uno" and row["quintetos"] == 0, dict(row)
+    assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 701").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM friends WHERE user_id = 701").fetchone()[0] == 1     # still friends with Dos
+    assert c.execute("SELECT value FROM user_settings WHERE user_id = 701 AND key = 'title'").fetchone()[0] == "beta"
 # a failed backup wipes nothing
 with db() as c:
     c.execute("DELETE FROM market_meta WHERE key = ?", (PZ.MARK,))
@@ -60,5 +84,5 @@ def boom(): raise OSError("disk full")
 B.make_backup = boom
 assert PZ.wipe(R + 10) is None
 with db() as c:
-    assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 1
+    assert c.execute("SELECT COUNT(*) FROM trainers").fetchone()[0] == 2                   # (701 again and 703)
 print("POINT ZERO TESTS PASSED")

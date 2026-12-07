@@ -29,7 +29,7 @@ WIPED = ("pokedex", "trainers", "items", "legend_spawns", "open_battles", "ranke
          "vote_claims", "boss_attempts", "gym_badges", "gym_rematches", "daily_claims", "loot_pity", "market_listings",
          "market_sales", "market_pokemon", "raid_windows", "raid_runs", "missions", "lottery_tickets", "lottery_draws",
          "elite_runs", "dex_entries", "saved_teams", "pass_progress", "pass_missions", "cosmetics", "eggs",
-         "title_stats", "casino", "casino_hands", "casino_poker")
+         "title_stats", "casino", "casino_hands", "casino_poker", "push_inbox")
 PLAYER_SETTINGS_WIPED = ("assistant_day",)          # (a per-day counter, not a setting)
 
 
@@ -71,6 +71,11 @@ def wipe(now=None):
                 summary[table] = conn.execute(f"DELETE FROM {table}").rowcount
         marks = ",".join("?" * len(PLAYER_SETTINGS_WIPED))
         conn.execute(f"DELETE FROM user_settings WHERE key IN ({marks})", PLAYER_SETTINGS_WIPED)
+        # the title shown: a wiped one becomes Beta Tester for whoever has it; anyone else shows none, so the first title
+        # earned after point zero goes on by itself (titles.give)
+        conn.execute("UPDATE user_settings SET value = 'beta' WHERE key = 'title' AND value != 'beta' "
+                     "AND user_id IN (SELECT user_id FROM cosmetics WHERE key = 'title:beta')")
+        conn.execute("DELETE FROM user_settings WHERE key = 'title' AND value != 'beta'")
         conn.execute("INSERT INTO market_meta (key, value) VALUES (?, 0) ON CONFLICT(key) DO UPDATE SET value = 0", (POOL_KEY,))
         conn.execute("INSERT INTO market_meta (key, value) VALUES (?, 1)", (MARK,))
     LOGGER.info("Point zero: everything wiped (backup: %s): %s", BACKUP_NAME, summary)
