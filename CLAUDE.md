@@ -101,6 +101,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
     2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
+  - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
+    zero); every 20 adds one extra shiny roll (max 9, ~1/410 at 180). Another route restarts it at 1; any shiny ends it.
+    Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).
   - Hall of Fame (`point_zero.save_hall`): the wipe first saves the beta's top 10s (ranked Elo, Pokédex species, coins,
     pass XP; devs left out) in `hall_of_fame` (kept forever, season "beta"); `/api/hall`, shown on Home (`fillHall`).
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM

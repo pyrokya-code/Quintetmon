@@ -30,6 +30,7 @@ from pokebot import quintetos as QT
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
 from pokebot import playtime
+from pokebot.shiny_hunt import chain as shiny_chain_of
 from pokebot.battlepass import owned_cosmetics
 from pokebot.point_zero import pending as point_zero_pending
 from pokebot.schedule import hours as window_hours
@@ -572,6 +573,7 @@ async def me(request, user_id):
         "quintetos": QT.balance(user_id), "quinteto_costs": QT.costs(),
         "dev": user_id in DEV_IDS,
         "played": playtime.played(user_id),
+        "shiny_chain": shiny_chain_of(user_id),
     })
 
 
