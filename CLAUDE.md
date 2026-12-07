@@ -85,7 +85,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `title_stats` "played" (seconds): Profile line, `!players`, and the "time" titles (1 / 10 / 50 / 100 / 250 / 500 h;
     the catalog shows hours, `unit: "h"`).
   - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost. Coins
-    replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). IVs: 3 stats
+    replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). The mother's ability always passes
+    (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. Everything is rolled at breed
     time and stored in `eggs`; 2 incubators, 2-8 h, each battle won takes 5 min off (`battlepass.event`).
   - Quintetos (`quintetos.py`): the training currency (`trainers.quintetos`) that replaced Mints, Bottle Caps and the
@@ -140,7 +141,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
-  - `chat.py`: chat rooms (`f:<id>` friends, kept in SQLite; `battle` and `raid`, in memory). Free text everywhere.
+  - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
+    `raid`, in memory). Free text everywhere. Global and friend lines can carry a shown Pokemon (`mon`: a snapshot from
+    `activity_api.chat_mon`, opened with `monInfoHtml`); devs delete global lines (`delete_global`). The global unread
+    count is apart (`summary` "global": a dot, not the badge). The opener is a slim arrow on the right edge (`chatButton`).
     With Claude as the assistant's model (`assistant.chat_model_on`; not with Ollama, too weak for a real chat), every
     typed raid line goes to it: raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders`
     -> `RaidCombat.bot_order`). Otherwise: keyword orders (`raid_order`). With Ollama the assistant also only explains

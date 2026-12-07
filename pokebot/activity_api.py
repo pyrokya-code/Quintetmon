@@ -1658,9 +1658,24 @@ async def friends_act(request, user_id):
 
 
 # ---------------------------------------------------------------------------------------------- chat
+CHAT_MON_KEYS = ("dex", "name", "species", "nickname", "level", "types", "gender", "shiny", "nature", "ability",
+                 "hidden_ability", "item", "item_icon", "tera_type", "stats", "ivs", "evs", "moves", "sprite", "ot", "form")
+
+
+async def chat_mon(user_id, mon_id):
+    """A snapshot of one of the player's Pokemon for the chat (what its summary shows), or None if it isn't theirs."""
+    with db() as conn:
+        row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone()
+    poke = await pokemon_from_row(row) if row else None
+    if not poke:
+        return None
+    data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+    return {k: data.get(k) for k in CHAT_MON_KEYS}
+
+
 @need_user
 async def chat_view(request, user_id):
-    """GET /api/chat?room=<battle | raid | f:<friend id>>&after=<id>: the room's newest lines (chat.py)."""
+    """GET /api/chat?room=<global | battle | raid | f:<friend id>>&after=<id>: the room's newest lines (chat.py)."""
     from pokebot import chat
     try:
         data = chat.fetch(user_id, str(request.query.get("room", ""))[:40], _int_field(request.query, "after", low=0) or 0)
@@ -1671,12 +1686,21 @@ async def chat_view(request, user_id):
 
 @need_user
 async def chat_send(request, user_id):
-    """POST /api/chat {"room", "text"} or {"room", "quick"}."""
+    """POST /api/chat {"room", "text"} / {"room", "quick"} / {"room", "mon": pokemon id, "text"?} / {"room": "global",
+    "delete": line id} (developers)."""
     from pokebot import chat
     body = await _body(request)
+    room = str(body.get("room") or "")[:40]
     try:
-        line = chat.send(user_id, actions.trainer_name(user_id), str(body.get("room") or "")[:40],
-                         text=body.get("text"), quick=str(body.get("quick") or "") or None)
+        if body.get("delete") is not None and room == "global":       # a developer removes a line
+            return web.json_response({"deleted": chat.delete_global(user_id, _int_field(body, "delete") or 0)})
+        mon = None
+        if body.get("mon") is not None:                                  # one of the sender's Pokemon, shown to the room
+            mon = await chat_mon(user_id, _int_field(body, "mon") or 0)
+            if mon is None:
+                raise chat.ChatError("That Pokemon is not yours.")
+        line = chat.send(user_id, actions.trainer_name(user_id), room,
+                         text=body.get("text"), quick=str(body.get("quick") or "") or None, mon=mon)
     except chat.ChatError as e:
         return web.json_response({"notes": [tr(str(e), lang_of(user_id))]}, status=400)
     return web.json_response({"message": line})

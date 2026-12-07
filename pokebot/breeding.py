@@ -8,7 +8,8 @@
     count toward DIRECT. The Destiny Knot (KNOT_COST) makes it KNOT_DIRECT, with at most one lock. So two parents
     with the same IV in a stat always pass it.
   * Nature: random, or a parent's (NATURE_COST). Gender: random by species, or chosen (GENDER_COST) when the species
-    has both. Hidden ability: HIDDEN_CHANCE when the mother has hers. Shiny: SHINY_ODDS like the wild; parents
+    has both. Ability: the mother's always passes (both parents are lost, so it's never left to chance): her hidden
+    ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: SHINY_ODDS like the wild; parents
     don't change it.
   * Every coin spent is gone (the economy's sink): nothing goes to the lottery or to other players.
   * The egg waits in an incubator (INCUBATORS per trainer) for a time set by the species (hatch_hours), shortened by
@@ -33,7 +34,7 @@ NATURE_COST = 3_000
 GENDER_COST = 2_000
 KNOT_COST = 40_000
 DIRECT, KNOT_DIRECT = 3, 5
-HIDDEN_CHANCE = 0.6
+HIDDEN_CHANCE = 1.0                 # the mother's hidden ability always passes (so does her regular one)
 INCUBATORS = 2
 BATTLE_MINUTES = 5
 RANKED_MINUTES = 15                 # a ranked win: more progress than any other battle
@@ -143,6 +144,22 @@ async def egg_facts(row):
             "chain": info["chain"]}
 
 
+def inherit_ability(mom_ability, mom_std, baby_std):
+    """The baby's regular ability from the mother's: the same one if the baby's species has it, otherwise the one in the
+    same slot (Raichu's 2nd ability -> Pichu's 2nd). None when it can't be told (the caller rolls one)."""
+    from pokebot.api import normalize_name
+    key = normalize_name(mom_ability or "")
+    if not key or not baby_std:
+        return None
+    for a in baby_std:
+        if normalize_name(a) == key:
+            return a
+    slots = [normalize_name(a) for a in mom_std]
+    if key in slots and slots.index(key) < len(baby_std):
+        return baby_std[slots.index(key)]
+    return None
+
+
 async def baby_species(species, chain_url):
     """The first stage of a line (Pichu for Raichu)."""
     from pokebot.api import get_evolution_chain
@@ -237,9 +254,11 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
     from pokebot.gamedata import EVENT_ABILITIES
     from pokebot.api import normalize_name
     std = [a for a in base.get("std_abilities") or [] if normalize_name(a) not in EVENT_ABILITIES] or base.get("std_abilities") or ["Overgrow"]
+    mom_base = await get_pokemon_base(rows[mom]["pokemon_id"])
+    passed = None if hidden else inherit_ability(rows[mom]["ability"], (mom_base or {}).get("std_abilities") or [], std)
     data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(list(NATURES)),
             "gender": gender or roll_gender(info["gender_rate"], rng),
-            "ability": base["hidden_abilities"][0] if hidden else rng.choice(std), "hidden": hidden,
+            "ability": base["hidden_abilities"][0] if hidden else passed or rng.choice(std), "hidden": hidden,
             "shiny": rng.randint(1, SHINY_ODDS) == 1, "hours": hatch_hours(info["hatch_counter"]),
             "parents": [rows["a"]["pokemon_name"], rows["b"]["pokemon_name"]], "paid": price}
     with db() as conn:

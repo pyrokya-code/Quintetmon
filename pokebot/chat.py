@@ -1,7 +1,12 @@
 """Chat in the Activity: with friends, and with the other players of a battle or a raid.
 
 Rooms (what the Activity asks for; the server works out who is in each, the player never names a battle or a group):
+    global    everyone's chat (registered trainers). Kept in the database (the last KEEP_GLOBAL lines); its read mark is
+              chat_reads peer 0. Its unread lines show apart (`summary` "global"), not in the button's count.
     f:<id>    a private chat with a friend. Kept in the database (the last KEEP_DM lines per pair), read marks too.
+
+A line in the global or a friend chat can carry one of the sender's Pokemon (`mon`: a snapshot of its summary, taken
+when it is shared, so everyone sees it as it was): the others open it like a market listing.
     battle    the battle on the player's screen against another player (PvP or ranked).
     raid      the player's raid group (free text).
 Battle and raid rooms live in memory and are forgotten ROOM_TTL after their last line.
@@ -16,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import random
 import re
 import time
@@ -24,6 +30,7 @@ from pokebot.database import db
 
 MAX_LEN = 200
 KEEP_DM = 200                     # lines kept per pair of friends
+KEEP_GLOBAL = 300                 # lines kept in the global chat
 ROOM_KEEP = 100                   # lines kept per battle / raid room
 ROOM_TTL = 3600                   # a battle / raid room with no new line for this long is forgotten
 FETCH_MAX = 50
@@ -66,24 +73,30 @@ def _rate_check(user_id, now):
         raise ChatError("Slow down a little!")
 
 
-def _payload(text, quick):
-    """(text, quick) to store, or ChatError."""
+def _payload(text, quick, mon=None):
+    """(text, quick) to store, or ChatError. A shared Pokemon needs no text."""
     if quick:
         if quick not in QUICK:
             raise ChatError("Pick one of the quick messages.")
         return None, quick
     text = clean(text)
-    if not text:
+    if not text and not mon:
         raise ChatError("Write something first.")
-    return text, None
+    return text or None, None
 
 
-def _msg(mid, sender, name, at, text, quick, bot=False, viewer=None, lang=None):
+def _msg(mid, sender, name, at, text, quick, bot=False, viewer=None, lang=None, mon=None):
     """A line as the client gets it. A bot's typed lines are English templates, shown in the reader's language."""
     if bot and text:
         from pokebot.i18n import tr
         text = tr(text, lang or "es")
-    return {"id": mid, "sid": sid(sender), "name": name, "me": sender == viewer, "at": int(at), "text": text, "quick": quick}
+    out = {"id": mid, "sid": sid(sender), "name": name, "me": sender == viewer, "at": int(at), "text": text, "quick": quick}
+    if mon:
+        try:
+            out["mon"] = json.loads(mon) if isinstance(mon, str) else mon
+        except ValueError:
+            pass
+    return out
 
 
 def _lang(user_id):
@@ -515,7 +528,7 @@ def _friend_check(user_id, friend_id):
 def _dm_rows(user_id, friend_id, after=0, limit=FETCH_MAX):
     a, b = _pair(user_id, friend_id)
     with db() as conn:
-        rows = conn.execute("SELECT id, sender, at, text, quick FROM chat_messages WHERE a = ? AND b = ? AND id > ? "
+        rows = conn.execute("SELECT id, sender, at, text, quick, mon FROM chat_messages WHERE a = ? AND b = ? AND id > ? "
                             "ORDER BY id DESC LIMIT ?", (a, b, after, limit)).fetchall()
     return list(reversed(rows))
 
@@ -561,6 +574,17 @@ def fetch(user_id, room_name, after=0, now=None):
     """Lines after `after` (the latest FETCH_MAX) and the room's info. Marks them read."""
     now = now or time.time()
     after = max(0, int(after or 0))
+    if room_name == "global":
+        _registered_check(user_id)
+        with db() as conn:
+            rows = list(reversed(conn.execute("SELECT id, sender, at, text, quick, mon FROM chat_global WHERE id > ? "
+                                              "ORDER BY id DESC LIMIT ?", (after, FETCH_MAX)).fetchall()))
+        names = _names(*{r["sender"] for r in rows}) if rows else {}
+        if rows:
+            _mark_read(user_id, GLOBAL_PEER, rows[-1]["id"])
+        return {"room": "global", "kind": "global", "title": "", "dev": _is_dev(user_id),
+                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
+                                  viewer=user_id, mon=r["mon"]) for r in rows]}
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
         _friend_check(user_id, friend)
@@ -570,7 +594,7 @@ def fetch(user_id, room_name, after=0, now=None):
             _mark_read(user_id, friend, rows[-1]["id"])
         return {"room": room_name, "kind": "friend", "title": names.get(friend, "?"),
                 "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                  viewer=user_id) for r in rows]}
+                                  viewer=user_id, mon=r["mon"]) for r in rows]}
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         return {"room": room_name, "kind": None, "gone": True, "messages": []}
@@ -583,23 +607,37 @@ def fetch(user_id, room_name, after=0, now=None):
             "messages": [_msg(*m, viewer=user_id, lang=lang) for m in msgs]}
 
 
-def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
-    """Posts a line. Returns the line as fetch() shows it."""
+def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random, mon=None):
+    """Posts a line (`mon`: a shared Pokemon's snapshot, global and friend chats only). Returns the line as fetch()
+    shows it."""
     now = now or time.time()
+    stored = json.dumps(mon, separators=(",", ":")) if mon else None
+    if room_name == "global":
+        _registered_check(user_id)
+        text, quick = _payload(text, quick, mon)
+        _rate_check(user_id, now)
+        with db() as conn:
+            mid = conn.execute("INSERT INTO chat_global (sender, at, text, quick, mon) VALUES (?, ?, ?, ?, ?)",
+                               (user_id, int(now), text, quick, stored)).lastrowid
+            conn.execute("DELETE FROM chat_global WHERE id <= ?", (mid - KEEP_GLOBAL,))
+        _mark_read(user_id, GLOBAL_PEER, mid)
+        return _msg(mid, user_id, name, now, text, quick, viewer=user_id, mon=mon)
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
         _friend_check(user_id, friend)
-        text, quick = _payload(text, quick)
+        text, quick = _payload(text, quick, mon)
         _rate_check(user_id, now)
         a, b = _pair(user_id, friend)
         with db() as conn:
-            cur = conn.execute("INSERT INTO chat_messages (a, b, sender, at, text, quick) VALUES (?, ?, ?, ?, ?, ?)",
-                               (a, b, user_id, int(now), text, quick))
+            cur = conn.execute("INSERT INTO chat_messages (a, b, sender, at, text, quick, mon) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                               (a, b, user_id, int(now), text, quick, stored))
             mid = cur.lastrowid
             conn.execute("DELETE FROM chat_messages WHERE a = ? AND b = ? AND id <= ?", (a, b, mid - KEEP_DM))
         _mark_read(user_id, friend, mid)
         _dm_alert(friend, name, user_id, now)
-        return _msg(mid, user_id, name, now, text, quick, viewer=user_id)
+        return _msg(mid, user_id, name, now, text, quick, viewer=user_id, mon=mon)
+    if mon:
+        raise ChatError("Pokemon can be shown in the global chat and to friends.")
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         raise ChatError("That chat is closed.")
@@ -611,6 +649,28 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random):
     if room.kind == "raid" and text and not _think_soon(room, user_id, name):
         _raid_orders(room, user_id, text, now, rng)              # no model: the plain orders ("Ace earthquake")
     return _msg(mid, user_id, name, now, text, quick, viewer=user_id)
+
+
+GLOBAL_PEER = 0                   # chat_reads' peer for the global chat
+
+
+def _is_dev(user_id):
+    from pokebot.config import DEV_IDS
+    return user_id in DEV_IDS
+
+
+def _registered_check(user_id):
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
+            raise ChatError("Register first to use the global chat.")
+
+
+def delete_global(user_id, msg_id):
+    """A developer removes a global line (moderation). Returns True when it was there."""
+    if not _is_dev(user_id):
+        raise ChatError("Only developers can do that.")
+    with db() as conn:
+        return conn.execute("DELETE FROM chat_global WHERE id = ?", (int(msg_id),)).rowcount > 0
 
 
 def _friend_id(room_name):
@@ -642,7 +702,11 @@ def summary(user_id, now=None):
             "WHERE (m.a = ? OR m.b = ?) AND m.sender != ? AND m.id > COALESCE(r.last_id, 0) GROUP BY peer",
             (user_id, user_id, user_id, user_id, user_id, user_id)).fetchall()
     friends = {str(r["peer"]): r["n"] for r in rows}
-    return {"rooms": rooms, "friends": friends, "unread": sum(r["unread"] for r in rooms) + sum(friends.values())}
+    with db() as conn:                               # the global chat: its own count (not in the button's number)
+        glob = conn.execute("SELECT COUNT(*) FROM chat_global WHERE sender != ? AND id > COALESCE((SELECT last_id FROM "
+                            "chat_reads WHERE user_id = ? AND peer_id = ?), 0)", (user_id, user_id, GLOBAL_PEER)).fetchone()[0]
+    return {"rooms": rooms, "friends": friends, "global": min(glob, 99),
+            "unread": sum(r["unread"] for r in rooms) + sum(friends.values())}
 
 
 def forget_pair(a, b):

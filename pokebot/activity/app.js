@@ -32,7 +32,7 @@ const TEXT = {
     brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
     brMale: "Macho", brFemale: "Hembra", brKnot: "Lazo Destino", brKnotDesc: "5 stats directas en vez de 3 (máximo 1 asegurada).",
     brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
-    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.",
+    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.",
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
     brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
     brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
@@ -165,7 +165,9 @@ const TEXT = {
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
-    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatPick: "Elegí un amigo para chatear.",
+    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatShare: "Mostrar un Pokémon",
+    chatShareDesc: "Todos los del chat lo van a ver tal como está ahora (no se lo das).", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
+    chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
     chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
     chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
@@ -187,7 +189,7 @@ const TEXT = {
     brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
     brMale: "Male", brFemale: "Female", brKnot: "Destiny Knot", brKnotDesc: "5 direct stats instead of 3 (at most 1 lock).",
     brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.",
-    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.",
+    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.",
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
     brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
     brGenderless: "A genderless Pokémon only breeds with Ditto.", brSameGender: "They need different genders.", brNoGroup: "They share no egg group.",
@@ -320,7 +322,9 @@ const TEXT = {
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
-    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatPick: "Pick a friend to chat with.",
+    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatShare: "Show a Pokémon",
+    chatShareDesc: "Everyone in the chat sees it as it is now (you don't give it away).", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
+    chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
     chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
     chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
@@ -3607,14 +3611,17 @@ function chatButton() {
   if (!b) {
     b = document.createElement("button");
     b.id = "chat-btn"; b.className = "chat-btn"; b.title = t("chat"); b.setAttribute("aria-label", t("chat"));
-    b.innerHTML = `💬<span class="chat-n hidden"></span>`;
+    b.innerHTML = `<span class="chat-ar">‹</span><span class="chat-n hidden"></span><span class="chat-g hidden"></span>`;
     b.onclick = () => (CHAT.open ? closeChat() : openChat());
     document.body.appendChild(b);
   }
   const s = CHAT.summary, n = s ? s.unread : 0, badge = b.querySelector(".chat-n");
   badge.textContent = n > 99 ? "99+" : String(n);
   badge.classList.toggle("hidden", !n || CHAT.open);
+  b.querySelector(".chat-g").classList.toggle("hidden", !(s && s.global) || CHAT.open || !!n);   // new global lines: a dot
+  b.querySelector(".chat-ar").textContent = CHAT.open ? "›" : "‹";
   b.classList.toggle("live", !!(s && s.rooms.length));          // a battle or raid to talk in
+  b.classList.toggle("unread", !!n);
   b.classList.toggle("on", CHAT.open);
 }
 
@@ -3652,7 +3659,7 @@ function openChat(room = null) {
   const s = CHAT.summary || { rooms: [], friends: {} };
   if (!room) {
     const fr = Object.keys(s.friends).find((id) => s.friends[id]);
-    room = (s.rooms.find((r) => r.unread) || {}).room || (fr ? `f:${fr}` : null) || (s.rooms[0] || {}).room || "list";
+    room = (s.rooms.find((r) => r.unread) || {}).room || (fr ? `f:${fr}` : null) || (s.rooms[0] || {}).room || "global";
   }
   const p = $("#chat-peek"); if (p) p.remove();
   let el = $("#chat");
@@ -3681,8 +3688,9 @@ function renderChatRooms() {
   if (!el) return;
   const s = CHAT.summary || { rooms: [] };
   const dot = (n) => (n ? ` <span class="chat-dot">${n}</span>` : "");
-  const chips = s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
-      ? `🛡 ${t("chatRaid")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`);
+  const glob = `<button class="pill ${CHAT.room === "global" ? "on" : ""}" data-croom="global">🌍 ${t("chatGlobal")}${dot(CHAT.room === "global" ? 0 : s.global || 0)}</button>`;
+  const chips = [glob, ...s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
+      ? `🛡 ${t("chatRaid")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`)];
   const friendRoom = CHAT.room && CHAT.room.startsWith("f:");
   const friendsUnread = Object.entries(s.friends || {}).reduce((a, [id, n]) => a + (CHAT.room === `f:${id}` ? 0 : n), 0);
   chips.push(`<button class="pill ${CHAT.room === "list" || friendRoom ? "on" : ""}" data-croom="list">👥 ${friendRoom ? esc(CHAT.title) : t("chatFriends")}${dot(friendsUnread)}</button>`);
@@ -3720,7 +3728,8 @@ async function pullChat(first) {
   const room = CHAT.room;
   const r = await api(`/api/chat?room=${encodeURIComponent(room)}&after=${CHAT.last}`).catch(() => null);
   if (!r || CHAT.room !== room || !CHAT.open) return;
-  if (first) { CHAT.title = r.title || ""; renderChatRooms(); }
+  if (first) { CHAT.title = r.title || ""; CHAT.dev = !!r.dev; renderChatRooms(); }
+  if (room === "global" && CHAT.summary && CHAT.summary.global) { CHAT.summary.global = 0; chatButton(); renderChatRooms(); }
   if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
   const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
   if (fresh.length) { CHAT.lines.push(...fresh); CHAT.lines = CHAT.lines.slice(-150); CHAT.last = fresh[fresh.length - 1].id; }
@@ -3745,9 +3754,19 @@ function renderChatBody(scroll) {
   const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
   body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
       ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${esc(m.name)}</button>`}
-      <span class="cm-t">${esc(chatText(m))}</span><span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div>`).join("")
+      ${m.text || m.quick ? `<span class="cm-t">${esc(chatText(m))}</span>` : ""}${m.mon ? chatMonCard(m) : ""}<span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
     : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
     + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
+  body.querySelectorAll("[data-mon]").forEach((b) => (b.onclick = () => {
+    const m = CHAT.lines.find((x) => String(x.id) === b.dataset.mon);
+    if (m && m.mon) openSheet(monInfoHtml(chatMonFull(m.mon)) + `<div class="dim" style="margin-top:8px">${t("chatSharedBy").replace("{0}", esc(m.name))}</div>`);
+  }));
+  body.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+    if (!(await askConfirm(t("chatDeleteAsk")))) return;
+    await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: "global", delete: +b.dataset.del }) }).catch(() => null);
+    CHAT.lines = CHAT.lines.filter((x) => String(x.id) !== b.dataset.del);
+    renderChatBody(false);
+  }));
   body.querySelectorAll("[data-sid]").forEach((b) => (b.onclick = async () => {
     const set = chatMuted(), on = set.has(b.dataset.sid);
     if (!(await askConfirm(t(on ? "chatUnmute" : "chatMute").replace("{n}", b.dataset.name)))) return;
@@ -3763,8 +3782,10 @@ function renderChatFoot() {
   if (!foot) return;
   if (CHAT.gone) { foot.innerHTML = ""; return; }
   foot.innerHTML = `<div class="chat-quick">${QUICK.map((q) => `<button class="pill" data-q="${q}">${t(`qc_${q}`)}</button>`).join("")}</div>
-    <form class="chat-form" id="chat-form"><input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
+    <form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="btn chat-share" id="chat-share" title="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
       <button class="btn primary">${t("chatSend")}</button></form>`;
+  const share = $("#chat-share");
+  if (share) share.onclick = () => pickChatMon();
   foot.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => sendChat({ quick: b.dataset.q })));
   const form = $("#chat-form");
   if (form) form.onsubmit = (e) => {
@@ -3773,6 +3794,45 @@ function renderChatFoot() {
     if (!text) return;
     sendChat({ text }).then((ok) => { if (ok) input.value = ""; });
   };
+}
+
+// ---- a Pokemon shown in the chat (global and friends): a card in the line, its whole summary on a tap
+const chatCanShare = () => CHAT.room === "global" || (CHAT.room || "").startsWith("f:");
+const chatMonFull = (mon) => ({ stats: {}, moves: [], types: [], ivs: {}, evs: {}, ...mon });
+function chatMonCard(m) {
+  const p = m.mon;
+  return `<button class="cm-mon" data-mon="${m.id}">${p.sprite ? `<img src="${esc(p.sprite)}" alt="">` : ""}<span>
+    <span class="mn">${esc(p.name || "?")} ${gender(p.gender)}${p.shiny ? " ★" : ""}</span>
+    <span class="md">${t("level")} ${p.level} · ${esc(p.nature || "")}${p.ability ? ` · ${esc(p.ability)}${p.hidden_ability ? " (HA)" : ""}` : ""}</span>
+    <span class="md">${t("chatTapInfo")}</span></span></button>`;
+}
+
+async function pickChatMon() {
+  // the party first, then the box (a filter like the Box's), and the chosen one goes to the room
+  const room = CHAT.room;
+  openSheet(`<h2>🐾 ${t("chatShare")}</h2><div class="dim">${t("chatShareDesc")}</div>
+    <input id="share-q" class="search" placeholder="${t("search")}" style="width:100%;margin-top:8px">
+    <div class="share-list" id="share-list"><div class="muted">${t("loading")}</div></div>`);
+  const draw = async () => {
+    const q = ($("#share-q") || {}).value || "";
+    const [party, box] = await Promise.all([q ? { party: [] } : api("/api/party").catch(() => ({ party: [] })),
+                                            api(`/api/box?per=60&q=${encodeURIComponent(q)}`).catch(() => ({ items: [] }))]);
+    const list = $("#share-list");
+    if (!list) return;
+    const mons = [...(party.party || []), ...(box.items || [])];
+    list.innerHTML = mons.length ? mons.map((p) => `<button data-share="${p.id}">${p.sprite ? `<img src="${esc(p.sprite)}" alt="">` : ""}
+        <b>${esc(p.name)}${p.shiny ? " ★" : ""}</b><span class="dim">${t("level")} ${p.level}</span></button>`).join("")
+      : `<div class="muted">${t("noMatch")}</div>`;
+    list.querySelectorAll("[data-share]").forEach((b) => (b.onclick = async () => {
+      closeSheet();
+      if (CHAT.room !== room) await chatRoom(room);
+      const input = $("#chat-in"), text = input ? input.value.trim() : "";
+      if (await sendChat({ mon: +b.dataset.share, ...(text ? { text } : {}) }) && input) input.value = "";
+    }));
+  };
+  let timer = null;
+  $("#share-q").oninput = () => { clearTimeout(timer); timer = setTimeout(draw, 300); };
+  draw();
 }
 
 async function sendChat(what) {
@@ -4174,7 +4234,7 @@ function brDraw() {
       brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
     ${brOpt("knot", BR.knot, t("brKnot"), t("brKnotDesc"), brNum(d.costs.knot))}
     ${brOpt("ha", false, t("brHidden"), mom ? (mom.hidden && baby && baby.hidden ? t("brHiddenYes").replace("{0}", esc(mom.name)).replace("{1}", Math.round(d.hidden_chance * 100))
-      : t("brHiddenNo").replace("{0}", esc(mom.name))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom && mom.hidden && baby && baby.hidden ? `${Math.round(d.hidden_chance * 100)}%` : "—", "", true)}
+      : t("brAbilityPass").replace("{0}", esc(mom.ability || "-"))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom ? "100%" : "—", "", true)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
                         [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature], ["✨ 1/4096", false]] : [];
