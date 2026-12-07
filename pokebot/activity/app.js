@@ -93,7 +93,7 @@ const TEXT = {
     passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
-    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
+    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
@@ -144,7 +144,7 @@ const TEXT = {
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvPow: "Pot.",
     nav_home: "Inicio", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
-    playNow: "Jugar ahora", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
+    playNow: "Jugar ahora", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
     training: "Entrenamiento",
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerEvs: "Editar EVs",
@@ -248,7 +248,7 @@ const TEXT = {
     passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
-    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
+    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
@@ -299,7 +299,7 @@ const TEXT = {
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvPow: "Pow",
     nav_home: "Home", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
-    playNow: "Play now", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
+    playNow: "Play now", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
     training: "Training",
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerEvs: "Edit EVs",
@@ -677,6 +677,7 @@ async function profilePage() {
       <button class="hero-av" id="pick-avatar" title="${t("avatarHint")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span class="hero-pick"><i>👤</i>${t("avatarPick")}</span>`}</button>
       <div class="hero-name">${esc(me.name)} <button class="icon-btn" id="rename" title="${t("renameBtn")}">✏️</button></div>
       <div id="my-title">${titleHtml(me.title)}</div>
+      ${me.played >= 60 ? `<div class="hero-played" title="${esc(t("playedHint"))}">⏱️ ${playedText(me.played)} ${t("playedLabel")}</div>` : ""}
       <div class="hero-stats">
         <button class="hstat" data-go="dex"><b>${(me.counts && me.counts.species) || 0}</b><span>${t("dex")}</span></button>
         <button class="hstat" data-go="badges"><b>${me.badges}/${me.badges_total}</b><span>${t("badges")}</span></button>
@@ -2363,6 +2364,17 @@ async function pollPlay() {
   if (state.playing && playSignature(st) !== state.playing) renderPlay(st);
 }
 
+// Time played (playtime.py): a heartbeat a minute while the game is on screen and the player did something in the last
+// few minutes; the bot counts the time between heartbeats (once, however many devices are open)
+const playedText = (sec) => { const m = Math.floor((sec || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`; };
+let lastInput = Date.now();
+["pointerdown", "keydown", "wheel", "touchstart"].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true }));
+setInterval(() => {
+  if (!state.session || !state.me || !state.me.registered || document.visibilityState !== "visible") return;
+  if (Date.now() - lastInput > 5 * 60 * 1000) return;
+  api("/api/played", { method: "POST" }).then((r) => { if (r && r.played != null && state.me) state.me.played = r.played; }).catch(() => {});
+}, 60 * 1000);
+
 async function lobbyPing() {
   if (!state.session || !state.me || !state.me.registered) return;
   const r = await api("/api/lobby", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -2856,8 +2868,8 @@ async function pickTitle(done) {
   const card = (x) => `<button class="tl-card${x.owned ? "" : " locked"}${x.key === cur ? " on" : ""}" ${x.owned ? `data-tl="${esc(x.key)}"` : "disabled"}>
       <div class="tl-top">${titleHtml(x)}<span class="tl-tier tl-${esc(x.tier)}">${t("tier_" + x.tier)}</span></div>
       <div class="tl-how">${x.owned ? (x.key === cur ? `✓ ${t("titleWearing")}` : `✓ ${t("titleOwned")}`) : `🔒 ${esc(x.how)}`}</div>
-      ${!x.owned && x.goal > 1 ? `<div class="tl-bar"><i style="width:${Math.round(100 * x.progress / x.goal)}%"></i></div>
-        <div class="tl-n">${Number(x.progress).toLocaleString(state.lang)} / ${Number(x.goal).toLocaleString(state.lang)}</div>` : ""}</button>`;
+      ${!x.owned && (x.goal > 1 || x.unit) ? `<div class="tl-bar"><i style="width:${Math.round(100 * x.progress / x.goal)}%"></i></div>
+        <div class="tl-n">${Number(x.progress).toLocaleString(state.lang)} / ${Number(x.goal).toLocaleString(state.lang)}${x.unit ? ` ${x.unit}` : ""}</div>` : ""}</button>`;
   const owned = data.titles.filter((x) => x.owned).length;
   openSheet(`<h2 style="margin-top:0">🏷️ ${t("titleLabel")} <span class="muted" style="font-size:14px">${owned} / ${data.titles.length}</span></h2>
     <button class="btn" data-tl="" style="margin-bottom:6px">${t("titleNone")}</button>

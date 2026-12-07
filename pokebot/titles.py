@@ -21,7 +21,7 @@ import time
 from pokebot.config import LOGGER
 from pokebot.database import db
 
-CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "casino", "special")
+CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "casino", "time", "special")
 TIERS = ("common", "rare", "epic", "legendary")
 
 
@@ -153,12 +153,25 @@ TITLES = {
                   "Line up 7️⃣7️⃣7️⃣ on the slots.", "Sacar 7️⃣7️⃣7️⃣ en el tragamonedas.", style="casino"),
     "royal-flush": _t("Royal Flush", "Escalera Real", "👑", "legendary", "casino", ("poker_royal", 1),
                       "Make a royal flush in Texas Hold'em.", "Hacer una escalera real en Texas Hold'em.", style="casino"),
+    # time played (playtime.py: seconds, shown in hours)
+    "warming-up": _t("Warming Up", "Entrando en Calor", "⏱️", "common", "time", ("played", 3600),
+                     "Play for 1 hour.", "Jugar 1 hora.", hue=190),
+    "night-owl": _t("Night Owl", "Búho Nocturno", "🦉", "common", "time", ("played", 10 * 3600),
+                  "Play for 10 hours.", "Jugar 10 horas.", hue=210),
+    "dedicated": _t("Dedicated", "Entregado", "⌛", "rare", "time", ("played", 50 * 3600),
+                  "Play for 50 hours.", "Jugar 50 horas.", hue=35),
+    "centurion": _t("Centurion", "Centurión", "💯", "epic", "time", ("played", 100 * 3600),
+                    "Play for 100 hours.", "Jugar 100 horas.", hue=0),
+    "timeless": _t("Timeless", "Atemporal", "🕰️", "epic", "time", ("played", 250 * 3600),
+                   "Play for 250 hours.", "Jugar 250 horas.", hue=270),
+    "living-legend": _t("Living Legend", "Leyenda Viviente", "🌟", "legendary", "time", ("played", 500 * 3600),
+                        "Play for 500 hours.", "Jugar 500 horas."),
 }
 KEPT_AT_RESET = ("title:beta",)
 TRACKED = {"wild_win", "trainer_win", "boss", "raid", "catch", "daily", "rematch", "champion_rematch", "ranked_win",
            "market_sale", "market_buy", "gift", "hatch", "hatch_6iv", "hatch_shiny",
            "casino_game", "casino_bet", "casino_won", "bj_natural", "roulette_straight", "slots_jackpot", "poker_win",
-           "poker_royal"}
+           "poker_royal", "played"}
 
 
 # ---- owning and showing ---------------------------------------------------------------------------------------------
@@ -291,4 +304,6 @@ def catalog(user_id, lang="en"):
         rule = t["rule"]
         out.append({**shown(k), "category": t["category"], "owned": k in have, "how": t["how_es"] if es else t["how"],
                     "goal": rule[1] if rule else None, "progress": min(numbers.get(rule[0], 0), rule[1]) if rule else None})
+        if rule and rule[0] == "played":                 # time titles: progress in hours, not seconds
+            out[-1].update(goal=rule[1] // 3600, progress=out[-1]["progress"] // 3600, unit="h")
     return out
