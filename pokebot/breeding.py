@@ -1,14 +1,15 @@
-"""Breeding, PokeMMO style: two Pokemon go in, both are lost, one egg comes out. Coins buy what items do in the games.
+"""Breeding, PokeMMO style: two Pokemon go in, both are lost (but a Ditto: it can't be
+bred, so it stays), one egg comes out. Coins buy what items do in the games.
 
   * Parents: a shared egg group and opposite genders, or one Ditto (genderless species only with Ditto). Never two
-    Dittos, legendaries / mythicals, the "no-eggs" group (babies too), custom or fused Pokemon, favorites.
+    Dittos, legendaries / mythicals, the "no-eggs" group (babies too), custom or fused Pokemon, favorites (a ♥ Ditto is fine: it stays).
   * The baby is the first stage of the mother's line (the non-Ditto parent's), level 1.
   * IVs (PokeMMO's rule): DIRECT stats come unchanged from one parent or the other, the rest are the parents' average
     (rounded down). Locks (LOCK_COST each; one per parent, on different stats) pick which stat a parent passes, and
     count toward DIRECT. The Destiny Knot (KNOT_COST) makes it KNOT_DIRECT, with at most one lock. So two parents
     with the same IV in a stat always pass it.
   * Nature: random, or a parent's (NATURE_COST). Gender: random by species, or chosen (GENDER_COST) when the species
-    has both. Ability: the mother's always passes (both parents are lost, so it's never left to chance): her hidden
+    has both. Ability: the mother's always passes (the parents are lost, so it's never left to chance): her hidden
     ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: SHINY_ODDS like the wild; parents
     don't change it.
   * Every coin spent is gone (the economy's sink): nothing goes to the lottery or to other players.
@@ -205,7 +206,7 @@ def battle_tick(user_id, ranked=False, now=None):
 
 
 async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=False, rng=random, now=None):
-    """Puts two of the trainer's Pokemon in: they are gone, the coins are spent, an egg waits. Returns the egg's id.
+    """Puts two of the trainer's Pokemon in: they are gone (a Ditto stays: it can't be bred, so it's never used up), the coins are spent, an egg waits. Returns the egg's id.
     locks: {"a": stat or None, "b": stat or None}; nature: "a" / "b" / None; gender: "M" / "F" / None."""
     from pokebot.checks import ACTIVE_BATTLES, TRADES
     from pokebot.api import get_egg_info, get_pokemon_base
@@ -230,11 +231,11 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
                 for k, i in (("a", id_a), ("b", id_b))}
     if not rows["a"] or not rows["b"]:
         raise BreedError("That Pokemon isn't yours.")
-    if rows["a"]["favorite"] or rows["b"]["favorite"]:
-        raise BreedError("Favorites can't be used for breeding (unmark the ♥ first).")
     facts = {k: await egg_facts(r) for k, r in rows.items()}
     if not facts["a"] or not facts["b"]:
         raise BreedError("That Pokemon can't breed.")
+    if any(rows[k]["favorite"] and facts[k]["dex"] != DITTO for k in rows):    # (a Ditto stays, so a ♥ one is fine)
+        raise BreedError("Favorites can't be used for breeding (unmark the ♥ first).")
     why = compatible(facts["a"], facts["b"])
     if why:
         raise BreedError(why)
@@ -264,19 +265,20 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
     with db() as conn:
         if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:
             raise BreedError("Both incubators are busy: hatch an egg first.")
+        leaving = [r for k, r in rows.items() if facts[k]["dex"] != DITTO]
         party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
-        if party - sum(r["slot"] is not None for r in rows.values()) < 1:
+        if party - sum(r["slot"] is not None for r in leaving) < 1:
             raise BreedError("Keep at least one Pokemon in your party.")
         paid = conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ? AND coins >= ?", (price, user_id, price)).rowcount
         if not paid:
             raise BreedError("You don't have enough coins.")
-        for r in rows.values():                                       # the parents are gone; their items stay
+        for r in leaving:                                             # the parents are gone (a Ditto stays); their items stay
             if r["held_item"]:
                 add_item(conn, user_id, r["held_item"], 1)
             gone = conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (user_id, r["id"])).rowcount
             if not gone:
                 raise BreedError("That Pokemon isn't yours.")       # (the transaction rolls back: coins too)
-        if any(r["slot"] is not None for r in rows.values()):
+        if any(r["slot"] is not None for r in leaving):
             close_party_gaps(conn, user_id)
         cur = conn.execute("INSERT INTO eggs (user_id, species, dex_id, data, created_at, hatch_at) VALUES (?, ?, ?, ?, ?, ?)",
                            (user_id, species, base["id"], json.dumps(data), now, now + data["hours"] * 3600))

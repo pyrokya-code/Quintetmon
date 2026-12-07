@@ -32,12 +32,12 @@ const TEXT = {
     brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
     brMale: "Macho", brFemale: "Hembra", brKnot: "Lazo Destino", brKnotDesc: "5 stats directas en vez de 3 (máximo 1 asegurada).",
     brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
-    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.",
+    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
     brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
     brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
     brBase: "Crianza", brFav: "Favorito: quitalo de favoritos para criarlo", brNone: "No tenés Pokémon que puedan criar.",
-    brConfirm: "¿Criar a {0} y {1} por {2} monedas? Los dos se van para siempre.", brHatched: "¡Nació {0}!", brToParty: "Se unió a tu equipo.", brToBox: "Fue a tu caja.",
+    brConfirm: "¿Criar a {0} y {1} por {2} monedas? Los dos se van para siempre.", brConfirmDitto: "¿Criar a {0} con Ditto por {2} monedas? {0} se va para siempre; Ditto se queda.", brHatched: "¡Nació {0}!", brToParty: "Se unió a tu equipo.", brToBox: "Fue a tu caja.",
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     raid: "Raid", 
     rdNextIn: "Próxima raid en", rdClosesIn: "¡Raid abierta! Cierra en",
@@ -189,12 +189,12 @@ const TEXT = {
     brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
     brMale: "Male", brFemale: "Female", brKnot: "Destiny Knot", brKnotDesc: "5 direct stats instead of 3 (at most 1 lock).",
     brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.",
-    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.",
+    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
     brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
     brGenderless: "A genderless Pokémon only breeds with Ditto.", brSameGender: "They need different genders.", brNoGroup: "They share no egg group.",
     brBase: "Breeding", brFav: "Favorite: unfavorite it to breed it", brNone: "You have no Pokémon that can breed.",
-    brConfirm: "Breed {0} and {1} for {2} coins? Both leave forever.", brHatched: "{0} hatched!", brToParty: "It joined your party.", brToBox: "It went to your box.",
+    brConfirm: "Breed {0} and {1} for {2} coins? Both leave forever.", brConfirmDitto: "Breed {0} with Ditto for {2} coins? {0} leaves forever; Ditto stays.", brHatched: "{0} hatched!", brToParty: "It joined your party.", brToBox: "It went to your box.",
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     raid: "Raid", 
     rdNextIn: "Next raid in", rdClosesIn: "Raid open! Closes in",
@@ -4251,7 +4251,7 @@ function czPoker() {
 }
 
 // ---------------------------------------------------------------------------------------------- breeding
-// PokeMMO style (breeding.py): two Pokemon in, both lost, one egg out; coins buy what items do in the games. The page:
+// PokeMMO style (breeding.py): two Pokemon in, both lost (a Ditto stays), one egg out; coins buy what items do in the games. The page:
 // the incubators, the two parents (tap an IV to lock it), the options as checks, and a preview of the baby's IVs (each
 // stat: its 3 possible outcomes and their odds) with the bill. The server rolls everything; the preview uses its rules.
 const BR_STATS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -4281,6 +4281,8 @@ function brCompat(a, b) {          // the same rules as breeding.compatible: nul
   if (!a.groups.some((g) => b.groups.includes(g))) return t("brNoGroup");
   return null;
 }
+// with a Ditto (it can't be bred, so it stays): the parent that leaves; null when both leave
+const brDitto = (a, b) => (a.dex === 132 ? b : b.dex === 132 ? a : null);
 const brMotherKey = (a, b) => (a.dex === 132 ? "b" : b.dex === 132 ? "a" : a.gender === "F" ? "a" : "b");
 
 function brOdds(a, b) {            // {stat: [[iv, chance], ...]} (breeding.iv_odds)
@@ -4410,7 +4412,7 @@ function brDraw() {
       <div class="dim" style="font-size:12px;margin-top:6px">⏳ ${baby.hours} h · ${brTip(d)}</div></div></div>
       ${brPreview(a, b, baby)}
       <div class="bill">${bill.lines.map(([x, v]) => `<span>${x}</span><span>${brNum(v)}</span>`).join("")}<span class="tot">${t("brTotal")}</span><span class="tot c">${brNum(bill.total)}</span></div>
-      <div class="warn">⚠️ ${t("brGone").replace("{0}", esc(a.name)).replace("{1}", esc(b.name))}</div>
+      <div class="warn">⚠️ ${brDitto(a, b) ? t("brGoneDitto").replace("{0}", esc(brDitto(a, b).name)) : t("brGone").replace("{0}", esc(a.name)).replace("{1}", esc(b.name))}</div>
       <button class="btn primary bigbtn" id="br-go" ${full || poor ? "disabled" : ""}>🥚 ${t("brBreed")} · ${brNum(bill.total)}</button>
       <div class="b-tip">${full ? t("brFull") : poor ? t("brPoor") : t("brLeft").replace("{0}", brNum(d.coins)).replace("{1}", brNum(d.coins - bill.total))}</div></div>`
     : `<div class="sum hint"><div class="egg big"></div><div>${why ? `<b>✗ ${esc(why)}</b>` : t("brPickBoth")}</div></div>`;
@@ -4458,10 +4460,11 @@ function brPick(k) {
   const list = BR.data.mons.filter((m) => m.id !== (other && other.id))
     .map((m) => ({ m, why: other ? brCompat(m, other) : null }))
     .sort((p, q) => (!!p.why - !!q.why) || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
-  const card = ({ m, why }) => `<button class="card mon br-pick${why || m.fav ? " off" : ""}" data-id="${m.id}" ${why || m.fav ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
+  const favOff = (m) => m.fav && m.dex !== 132;                   // a ♥ Ditto is fine: it stays (breeding.py)
+  const card = ({ m, why }) => `<button class="card mon br-pick${why || favOff(m) ? " off" : ""}" data-id="${m.id}" ${why || favOff(m) ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
       <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
       <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(m.nature)} · ${Object.values(m.ivs).filter((x) => x === 31).length}×31${m.party ? ` · ${t("party")}` : ""}</div>
-      ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : m.fav ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
+      ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
   openSheet(`<h2 style="margin-top:0">${t("brPickParent")}</h2>
     <div class="toolbar" style="margin:6px 0"><input id="br-q" placeholder="${t("brSearch")}" style="flex:1"></div>
     <div class="grid" id="br-list">${list.length ? list.map(card).join("") : `<div class="muted">${t("brNone")}</div>`}</div>`);
@@ -4479,7 +4482,9 @@ function brPick(k) {
 
 async function brStart() {
   const a = brMon(BR.a), b = brMon(BR.b);
-  if (!(await askConfirm(t("brConfirm").replace("{0}", a.name).replace("{1}", b.name).replace("{2}", brNum(brCost().total))))) return;
+  const keeps = brDitto(a, b);
+  const ask = keeps ? t("brConfirmDitto").replace(/\{0\}/g, keeps.name) : t("brConfirm").replace("{0}", a.name).replace("{1}", b.name);
+  if (!(await askConfirm(ask.replace("{2}", brNum(brCost().total))))) return;
   const res = await api("/api/breed/start", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ a: BR.a, b: BR.b, locks: BR.locks, nature: BR.nature, gender: BR.gender, knot: BR.knot }) }).catch(() => null);
   toast((res && res.messages) || []);

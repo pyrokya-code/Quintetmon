@@ -127,7 +127,9 @@ with db() as c:
     from pokebot.items import get_inventory
     assert get_inventory(UID).get("leftovers") == 1               # her item came back to the bag
     row = c.execute("SELECT * FROM eggs WHERE id = ?", (egg,)).fetchone()
-assert left == {3, 4, 5} and party == [5]                         # both parents gone; the party closed its gap
+assert left == {2, 3, 4, 5} and party == [5]                      # Vaporeon gone, the Ditto stays; the party closed its gap
+with db() as c:
+    assert c.execute("SELECT pokemon_id FROM pokedex WHERE user_id = ? AND id = 2", (UID,)).fetchone()[0] == 132
 data = json.loads(row["data"])
 assert row["species"] == "eevee" and row["dex_id"] == 133           # the first stage of her line
 assert data["ivs"]["speed"] == 31 and data["ivs"]["attack"] == 31 and data["nature"] == "Modest" and data["gender"] == "F"
@@ -237,4 +239,22 @@ print("egg group filter ok")
 # the point-zero wipe takes eggs with it
 from pokebot import point_zero
 assert "eggs" in point_zero.WIPED
+# a ♥ Ditto can breed (it stays); a ♥ partner still can't
+with db() as c:
+    c.execute("DELETE FROM eggs WHERE user_id = ?", (UID,))
+    c.execute("UPDATE pokedex SET favorite = 1 WHERE user_id = ? AND id = 2", (UID,))
+    c.execute("UPDATE trainers SET coins = 100000 WHERE user_id = ?", (UID,))
+put(40, 134, "Vaporeon", "F", A, box=40)
+run(B.breed(UID, 40, 2, rng=random.Random(1), now=5000))
+with db() as c:
+    ids = {r["id"] for r in c.execute("SELECT id FROM pokedex WHERE user_id = ?", (UID,))}
+assert 2 in ids and 40 not in ids
+put(41, 132, "Ditto", "-", Bv, box=41)
+try:
+    run(B.breed(UID, 2, 41, now=6000)); raise SystemExit("two Ditto bred")
+except B.BreedError as e:
+    assert str(e) == "Two Ditto can't breed."
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (UID,)).fetchone()[0] == 1
+print("favorite ditto ok")
 print("BREEDING TESTS PASSED")

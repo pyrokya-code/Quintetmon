@@ -92,7 +92,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     5 min; each beat adds the time since the previous one (max 60 s, so several devices count once). Total in
     `title_stats` "played" (seconds): Profile line, `!players`, and the "time" titles (1 / 10 / 50 / 100 / 250 / 500 h;
     the catalog shows hours, `unit: "h"`).
-  - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost. Coins
+  - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost (a Ditto stays: it can't be bred). Coins
     replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). The mother's ability always passes
     (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. Everything is rolled at breed
