@@ -4067,35 +4067,105 @@ function czSlots() {
 }
 
 // ---- blackjack
-function czCard(c) {
-  if (c === "??") return `<div class="pcard back"></div>`;
+// `a`: how the card comes in ({cls: "deal" | "flip", d: seconds of delay}), from czPlan
+function czCard(c, a = null, extra = "") {
+  const anim = a ? ` ${a.cls}" style="--d:${a.d}s` : "";
+  if (c === "??") return `<div class="pcard back ${extra}${anim}"></div>`;
   const rank = c.slice(0, -1), suit = c.slice(-1);
-  return `<div class="pcard ${suit === "H" || suit === "D" ? "red" : ""}">${rank}<small>${SUIT_ICON[suit]}</small></div>`;
+  return `<div class="pcard ${suit === "H" || suit === "D" ? "red" : ""} ${extra}${anim}">${rank}<small>${SUIT_ICON[suit]}</small></div>`;
 }
+
+// The cards that changed since the last screen: new ones fly in from the shoe (face down, turned over as they land),
+// a hidden one that shows now turns over. A fresh deal goes round the table (each row's first card, then the second...);
+// otherwise row by row in the order given. Returns {anims: {row: {index: {cls, d}}}, end: seconds until all is down}.
+const CZ_STEP = 0.24, CZ_LAND = 0.5;
+function czPlan(rows, fresh) {
+  const kind = (prev, now, i) => {
+    if (!now[i] || now[i] === "") return null;
+    if (prev[i] == null || prev[i] === "") return "deal";
+    if (prev[i] === "??" && now[i] !== "??") return "flip";
+    return null;
+  };
+  const order = [];
+  if (fresh) {
+    const longest = Math.max(0, ...rows.map((r) => r.now.length));
+    for (let i = 0; i < longest; i++) rows.forEach((r) => { if (r.deal !== false || i < 2) order.push([r, i]); });
+    rows.forEach((r) => r.now.forEach((_, i) => { if (!order.some(([x, j]) => x === r && j === i)) order.push([r, i]); }));
+  } else rows.forEach((r) => r.now.forEach((_, i) => order.push([r, i])));
+  const anims = {};
+  let n = 0;
+  for (const [r, i] of order) {
+    const cls = kind(fresh ? [] : r.prev, r.now, i);
+    if (!cls) continue;
+    (anims[r.key] = anims[r.key] || {})[i] = { cls, d: +(n++ * CZ_STEP).toFixed(2) };
+  }
+  return { anims, end: n ? +((n - 1) * CZ_STEP + CZ_LAND).toFixed(2) : 0 };
+}
+
+// while the cards are moving the buttons wait; then a win throws coins, a loss slides the chips to the house
+function czSettle(plan, outcome) {
+  const game = $("#cz-game");
+  if (!game) return;
+  const buttons = [...game.querySelectorAll(".cz-actions button")];
+  if (plan.end > 0) {
+    CZ.spinning = true;
+    buttons.forEach((b) => (b.disabled = true));
+    setTimeout(() => { CZ.spinning = false; if (game.isConnected) buttons.forEach((b) => (b.disabled = false)); }, plan.end * 1000);
+  }
+  if (outcome === "win" || outcome === "big") {
+    const table = game.querySelector(".cz-bj");
+    const burst = document.createElement("div");
+    burst.className = `cz-coins ${outcome}`;
+    burst.style.setProperty("--d", `${plan.end}s`);
+    const count = outcome === "big" ? 22 : 12;
+    burst.innerHTML = Array.from({ length: count }, (_, i) => {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4, dist = 60 + Math.random() * (outcome === "big" ? 110 : 60);
+      return `<i style="--x:${Math.round(Math.cos(ang) * dist)}px;--y:${Math.round(Math.sin(ang) * dist - 30)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--k:${(Math.random() * 0.25).toFixed(2)}s">🪙</i>`;
+    }).join("");
+    if (table) table.appendChild(burst);
+    setTimeout(() => burst.remove(), (plan.end + 2) * 1000);
+  }
+}
+
+// the bet as a chip stack on the table: it slides in on a deal, comes to you on a win, goes to the dealer on a loss
+const czPot = (amount, state_, d) => amount ? `<div class="cz-pot ${state_}" style="--d:${d}s"><i></i><i></i><i></i><b>${czNum(amount)}</b></div>` : "";
 
 function czBlackjack() {
   const h = CZ.data.hand;
   const live = h && !h.over;
+  const prev = CZ.anim && CZ.anim.game === "blackjack" ? CZ.anim.prev : undefined;
+  const animate = prev !== undefined && h;
+  CZ.anim = null;
+  const fresh = animate && (!prev || prev.over);
+  const plan = animate ? czPlan([{ key: "player", prev: (prev && prev.player) || [], now: h.player },
+                                 { key: "dealer", prev: (prev && prev.dealer) || [], now: h.dealer }], fresh) : { anims: {}, end: 0 };
+  const later = (html) => (plan.end ? `<span class="cz-later" style="--d:${plan.end}s">${html}</span>` : html);
+  const cards = (key, list) => list.map((c, i) => czCard(c, (plan.anims[key] || {})[i])).join("");
+  const outcome = h && h.over ? (h.result === "blackjack" ? "big" : h.won > h.bet ? "win" : h.won === h.bet ? "push" : "lose") : null;
+  const pot = h ? czPot(h.bet, outcome === "win" || outcome === "big" ? "won" : outcome === "lose" ? "lost" : fresh ? "in" : "", plan.end) : "";
   const result = h && h.over ? `<span class="${h.won > 0 ? "cz-win" : "cz-lose"}">${t("czBj_" + h.result)}</span> · ${czResult(h.won, h.bet)}` : "";
-  $("#cz-game").innerHTML = `<div class="cz-bj">
-      ${h ? `<div class="cz-hand"><div class="dim">${t("czDealer")} · ${h.dealer_total}</div><div class="cards">${h.dealer.map(czCard).join("")}</div></div>
-      <div class="cz-hand"><div class="dim">${t("czYou")} · ${h.total}</div><div class="cards">${h.player.map(czCard).join("")}</div></div>`
+  const bust = h && h.over && h.total > 21;
+  $("#cz-game").innerHTML = `<div class="cz-bj ${outcome === "big" ? "natural" : ""}" style="--end:${plan.end}s"><div class="cz-shoe"></div>${pot}
+      ${h ? `<div class="cz-hand"><div class="dim">${t("czDealer")} · ${later(h.dealer_total)}</div><div class="cards">${cards("dealer", h.dealer)}</div></div>
+      <div class="cz-hand"><div class="dim">${t("czYou")} · ${later(h.total)}</div><div class="cards ${bust ? "bust" : ""}">${cards("player", h.player)}</div></div>`
       : `<div class="cz-hand empty dim">${t("czBjHint")}</div>`}</div>
     <div class="row cz-actions">${live
       ? `<span>${t("czBet")}: <b>${czNum(h.bet)}</b></span><button class="btn" id="cz-hit">${t("czHit")}</button>
          <button class="btn" id="cz-stand">${t("czStand")}</button>${h.can_double ? `<button class="btn" id="cz-double">${t("czDouble")}</button>` : ""}`
       : `<span>${t("czBet")}: <b>${czNum(CZ.chip)}</b></span><button class="btn primary" id="cz-deal">${t("czDeal")}</button>`}</div>
-    <div class="cz-msg">${result}</div>`;
+    <div class="cz-msg">${later(result)}</div>`;
   const play = (action) => async () => {
     if (CZ.spinning) return;
     CZ.spinning = true;
     $("#cz-game").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const before = CZ.data.hand ? JSON.parse(JSON.stringify(CZ.data.hand)) : null;
     const res = await czPost("blackjack", { action, bet: CZ.chip });
     CZ.spinning = false;
-    if (res) CZ.data.hand = res;
+    if (res) { CZ.data.hand = res; CZ.anim = { game: "blackjack", prev: before }; }
     if (czLive()) czBlackjack();
   };
   for (const a of ["deal", "hit", "stand", "double"]) if ($(`#cz-${a}`)) $(`#cz-${a}`).onclick = play(a);
+  if (animate) czSettle(plan, outcome);
 }
 
 // ---- Texas Hold'em against the house (Casino Hold'em): ante, flop, call (2x) or fold, then turn, river and showdown
@@ -4103,31 +4173,47 @@ function czPoker() {
   const h = CZ.data.poker;
   const live = h && !h.over;
   const ante = Math.min(CZ.chip, CZ.data.odds.poker.max_ante);
-  const row = (label, cards, best = []) => `<div class="cz-hand"><div class="dim">${label}</div><div class="cards">${cards.map((c) =>
-    czCard(c).replace('class="pcard', `class="pcard ${h && h.over && best.includes(c) ? "best" : ""}`)).join("")}</div></div>`;
+  const prev = CZ.anim && CZ.anim.game === "poker" ? CZ.anim.prev : undefined;
+  const animate = prev !== undefined && h;
+  CZ.anim = null;
+  const fresh = animate && (!prev || prev.over);
   const board = h ? h.board.concat(Array(5 - h.board.length).fill("")) : [];
+  // a deal: your two, the dealer's two (face down), then the flop; a call: turn, river, then the dealer shows
+  const plan = animate ? czPlan(fresh
+    ? [{ key: "player", prev: [], now: h.player }, { key: "dealer", prev: [], now: h.dealer }, { key: "board", prev: [], now: board, deal: false }]
+    : [{ key: "board", prev: (prev && prev.board) || [], now: board }, { key: "dealer", prev: (prev && prev.dealer) || [], now: h.dealer },
+       { key: "player", prev: (prev && prev.player) || [], now: h.player }], fresh) : { anims: {}, end: 0 };
+  const later = (html) => (plan.end && html ? `<span class="cz-later" style="--d:${plan.end}s">${html}</span>` : html);
+  const glow = (c, best) => (h && h.over && best.includes(c) ? "best" : "");
+  const row = (key, label, cards, best = []) => `<div class="cz-hand"><div class="dim">${label}</div><div class="cards">${cards.map((c, i) =>
+    c ? czCard(c, (plan.anims[key] || {})[i], glow(c, best)) : `<div class="pcard slot"></div>`).join("")}</div></div>`;
+  const folded = h && h.over && h.result === "fold";
+  const outcome = h && h.over ? (folded ? "lose" : h.won > 2 * (h.bet || 0) ? "big" : h.won > (h.bet || 0) ? "win" : h.won ? "push" : "lose") : null;
+  const pot = h ? czPot(h.bet || h.ante, outcome === "win" || outcome === "big" ? "won" : outcome === "lose" ? "lost" : fresh ? "in" : "", plan.end) : "";
   const result = h && h.over ? `<span class="${h.won > (h.bet || 0) ? "cz-win" : h.won ? "" : "cz-lose"}">${t("czPk_" + h.result)}</span>
       ${h.result === "fold" ? "" : `· ${czResult(h.won, h.bet)}`}` : "";
-  $("#cz-game").innerHTML = `<div class="cz-bj cz-pk">
-      ${h ? `${row(`${t("czDealer")}${h.over ? ` · ${t("czH_" + h.dealer_hand)}${h.qualifies ? "" : ` (${t("czNoQualify")})`}` : ""}`, h.dealer, h.dealer_best || [])}
-      <div class="cz-hand"><div class="dim">${t("czBoard")}</div><div class="cards">${board.map((c) => c ? czCard(c).replace('class="pcard', `class="pcard ${h.over && h.best.includes(c) ? "best" : ""}`) : `<div class="pcard slot"></div>`).join("")}</div></div>
-      ${row(`${t("czYou")} · ${t("czH_" + h.hand)}`, h.player, h.best)}`
+  $("#cz-game").innerHTML = `<div class="cz-bj cz-pk ${folded ? "folded" : ""}" style="--end:${plan.end}s"><div class="cz-shoe"></div>${pot}
+      ${h ? `${row("dealer", `${t("czDealer")}${h.over ? later(` · ${t("czH_" + h.dealer_hand)}${h.qualifies ? "" : ` (${t("czNoQualify")})`}`) : ""}`, h.dealer, h.dealer_best || [])}
+      ${row("board", t("czBoard"), board, h.best || [])}
+      ${row("player", `${t("czYou")} · ${h.over ? later(t("czH_" + h.hand)) : t("czH_" + h.hand)}`, h.player, h.best)}`
       : `<div class="cz-hand empty dim">${t("czPkHint")}</div>`}</div>
     <div class="row cz-actions">${live
       ? `<span>${t("czAnte")}: <b>${czNum(h.ante)}</b></span><button class="btn" id="cz-fold">${t("czFold")}</button>
          <button class="btn primary" id="cz-call">${t("czCall").replace("{0}", czNum(2 * h.ante))}</button>`
       : `<span>${t("czAnte")}: <b>${czNum(ante)}</b></span><button class="btn primary" id="cz-deal">${t("czDeal")}</button>`}</div>
-    <div class="cz-msg">${result}</div>`;
+    <div class="cz-msg">${later(result)}</div>`;
   const play = (action) => async () => {
     if (CZ.spinning) return;
     CZ.spinning = true;
     $("#cz-game").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const before = CZ.data.poker ? JSON.parse(JSON.stringify(CZ.data.poker)) : null;
     const res = await czPost("poker", { action, bet: ante });
     CZ.spinning = false;
-    if (res) CZ.data.poker = res;
+    if (res) { CZ.data.poker = res; CZ.anim = { game: "poker", prev: before }; }
     if (czLive()) czPoker();
   };
   for (const a of ["deal", "call", "fold"]) if ($(`#cz-${a}`)) $(`#cz-${a}`).onclick = play(a);
+  if (animate) czSettle(plan, outcome);
 }
 
 // ---------------------------------------------------------------------------------------------- breeding

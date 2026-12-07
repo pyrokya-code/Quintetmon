@@ -100,7 +100,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     through restarts). `!devquintetos <amount>` gives Quintetos.
   - Casino (`casino.py`; its own bottom-bar section `casino`: lobby `czLobby` + `czRoulette` / `czSlots` / `czBlackjack` /
     `czPoker`, all `showCasino` in `app.js`): roulette (European), slots, blackjack (6 decks, H17, 3:2, double, no split)
-    and Casino Hold'em (one deck, ante + 2x call, dealer qualifies with 4s, ante paytable) for coins. Casino titles
+    and Casino Hold'em (one deck, ante + 2x call, dealer qualifies with 4s, ante paytable) for coins. Blackjack / poker animate
+    what changed since the last screen (`czPlan`: cards fly from the shoe and turn over, hidden ones flip; `czSettle`:
+    buttons wait, coins burst on a win; `czPot`: the bet's chips slide in / to you / to the dealer). Casino titles
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
     2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
