@@ -297,9 +297,6 @@ main:has(.play .pbody) { max-width: 1240px; }
 @keyframes leave { 40% { filter: brightness(2.2) sepia(1) hue-rotate(-30deg); } to { opacity: 0; transform: scale(.35) translateY(15%);
                    filter: brightness(2.2) sepia(1) hue-rotate(-30deg); } }
 .comps.waiting { visibility: hidden; }
-.devcmd input, #dev-bmon, #dev-blvl { background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
-  border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 0; }
-#dev-out { white-space: pre-wrap; }
 /* the thrown ball: flies to the wild Pokemon, wobbles once per shake, clicks shut or bursts open */
 .pball { position: absolute; left: calc(75% - 2.2cqw); bottom: 48.9%; width: 4.4cqw; height: 4.4cqw; z-index: 2;
          border-radius: 50%; border: .3cqw solid #1b1d22; box-sizing: border-box; transform-origin: 50% 100%;
@@ -809,14 +806,7 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 }
 
 /* the dev tab's console (app.js: showDev) */
-.con-out { height: 260px; overflow-y: auto; margin-top: 8px; font: 12px/1.5 ui-monospace, Consolas, monospace; }
-.con-cmd { color: var(--accent); }
-.con-err { color: var(--bad); }
-.con-form { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
-.con-form input { flex: 1; min-width: 0; background: #0c1016; border: 1px solid var(--line); color: var(--text); border-radius: 8px;
                   padding: 8px 10px; font: 14px ui-monospace, Consolas, monospace; }
-.con-p { color: var(--accent); font-family: ui-monospace, Consolas, monospace; }
-.devcon [data-con] { cursor: pointer; }
 
 /* =====================================================================================================================
    THEMES and the menus' look (app.js: THEMES / setTheme puts html[data-theme]; Aurora is the default). Everything above
@@ -1142,7 +1132,7 @@ html[data-theme="neon"] .mart { background: rgba(0, 240, 255, .08); border: 1px 
 /* ---- the rest */
 .as-msg.user { background: var(--btn); color: var(--btn-text); }
 .avatar-opt { border-radius: 14px; } .avatar-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
-pre.log, .con-form input { background: rgba(0, 0, 0, .35); }
+pre.log { background: rgba(0, 0, 0, .35); }
 .fr-dot.on { background: var(--good); box-shadow: 0 0 6px var(--good); }
 @media (prefers-reduced-motion: reduce) { .sdot { animation: none; } }
 .go-btn { width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 16px; display: grid; place-items: center; }
@@ -1572,3 +1562,22 @@ html[data-theme="neon"] .mv2 .mvn { font-size: 10px; }
 .cz-fine { font-size: 12px; text-align: center; margin: 12px 0; }
 .cz-pk .pcard.slot { background: rgba(255,255,255,.08); box-shadow: none; border: 1px dashed rgba(255,255,255,.25); }
 .cz-pk .pcard.best { outline: 3px solid #ffd84d; outline-offset: -1px; }
+
+/* the developer panel (showDev): a player picker, then groups of one-line forms */
+.dv-who input { width: 100%; margin-top: 8px; }
+.dv-who input, .dv input:not([type="checkbox"]), .dv select { background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+  border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; min-width: 0; }
+details.dv { margin-top: 10px; }
+.dv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.dv-l { flex: 0 0 150px; font-weight: 700; font-size: 13px; }
+.dv-in { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.dv-in .grow { flex: 1 1 120px; }
+.dv-in .full { flex: 1 1 100%; order: 9; font-size: 13px; }
+.dv-in .n { width: 74px; }
+.dv-in .w { width: 120px; }
+.dv-in .btn.small { padding: 8px 12px; }
+.dv-in > .btn:last-child { order: 10; }
+.dv-tog { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.dv-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+pre.dv-out { white-space: pre-wrap; max-height: 60vh; overflow-y: auto; font-size: 13px; }
+@media (max-width: 520px) { .dv-l { flex-basis: 100%; } }

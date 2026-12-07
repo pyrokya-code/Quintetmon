@@ -93,8 +93,9 @@ async def devhelp(ctx):
 
 
 @dev_command("abuselog")
-async def abuselog(ctx, count: int = 20):
+async def abuselog(ctx, count: str = "20"):
     from pokebot.security import recent
+    count = int(count) if str(count).isdigit() else 20          # (the Activity's panel passes text)
     rows = recent(max(1, min(50, count)))
     if not rows:
         await ctx.send("Nothing in the abuse log.")

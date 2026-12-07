@@ -1,18 +1,13 @@
-"""The developer panel in the Activity: the dev commands (`!devhelp`) with buttons, only for config.DEV_IDS.
+"""The developer panel in the Activity: the dev commands (`!devhelp`) as forms, only for config.DEV_IDS.
 
 The tab only shows for a developer, and every request is checked again here: nobody else can run them, whatever they
 send. Each command runs its own function (the same one `!devmon`, `!spawnboss`... run) with a stand-in context, so its
 rules and messages are the command's own. "Player" picks the trainer a command acts on (by name or user id; empty =
-yourself), the way a @mention does in Discord. `!devbattle` opens as a normal battle screen (activity_play).
-
-The console (console()) takes a whole command line, like typing it in Discord: `!players 2`, `!devcoins 500 @Ana`,
-`!give @"Ash K" zuper-ampharos`. `@name` (or `@id`) stands for a @mention. Any developer command runs, except the ones
-that open a battle screen (their buttons are above it).
+yourself), the way a @mention does in Discord. `!devbattle` / `!testgym` open as normal battle screens (activity_play).
+There is no console: every command the Activity can use has its own form (panel_data() fills its lists).
 """
 
 from __future__ import annotations
-
-import shlex
 
 from pokebot.activity_actions import CapturedCtx, _User, render
 from pokebot.bot import bot
@@ -40,6 +35,7 @@ COMMANDS = {
     "reload": ("reload", False, True, "[force]"),
     "backup": ("backup", False, False, ""),
     "appcheck": ("appcheck", False, False, ""),
+    "abuselog": ("abuselog", False, False, "[count]"),
 }
 
 
@@ -93,58 +89,12 @@ async def run(user_id, name, key, args_text, player_text, lang):
     return 200, [render(reply, lang) for reply in ctx.replies] or ["Done!"]
 
 
-CONSOLE_EXTRA = {"give", "spawnboss"}                 # dev-only commands defined outside cmds/dev.py
-CONSOLE_BLOCKED = {"devbattle", "testgym"}            # they open a battle screen: the panel's own buttons do that
-CONSOLE_MAX = 300
-
-
-def console_names():
-    from pokebot.cmds.dev import DEV_NAMES
-    return sorted((DEV_NAMES | CONSOLE_EXTRA) - CONSOLE_BLOCKED)
-
-
-async def console(user_id, name, line, lang):
-    """Runs one typed command line. Returns (status, messages)."""
-    if not is_dev(user_id):
-        return 403, ["Developers only."]
-    line = (line or "").strip()[:CONSOLE_MAX]
-    try:
-        words = shlex.split(line)
-    except ValueError:                                  # an unclosed quote
-        words = line.split()
-    if not words:
-        return 400, ["Type a command, e.g. `!players` or `help`."]
-    word = words[0].lstrip("!/").lower()
-    if word in ("help", "?", "commands"):
-        word = "devhelp"
-    if word in CONSOLE_BLOCKED:
-        return 400, [f"`!{word}` opens a battle: use its button below."]
-    command = bot.get_command(word)
-    if command is None or word not in console_names():
-        return 404, [f"Unknown dev command `{word}`. Type `help` for the list."]
-    ctx = CapturedCtx(user_id, name)
-    args, mentions = [], []
-    for w in words[1:13]:
-        if w.startswith("@") and len(w) > 1:
-            found = find_player(w[1:])
-            if found is None:
-                return 404, [f"No trainer called **{w[1:]}**."]
-            mentions.append(_User(*found))
-        else:
-            args.append(w)
-    ctx.message.mentions = mentions                     # what @mentions do in Discord
-    try:
-        if word == "rankreset":                         # (it asks with a button in Discord; the console asked already)
-            from pokebot.cmds.dev import wipe_ranked
-            return 200, [wipe_ranked()]
-        if word == "give":
-            await command.callback(ctx, mentions[0] if mentions else ctx.author, args[0] if args else None)
-        else:
-            await command.callback(ctx, *args)
-    except TypeError:
-        return 400, [f"That doesn't fit `!{word}`. Type `help` for its usage."]
-    except Exception as e:
-        from pokebot.config import LOGGER
-        LOGGER.error("Dev console: %s failed", line, exc_info=e)
-        return 500, [f"`!{word}` failed: `{type(e).__name__}: {str(e)[:200]}`"]
-    return 200, [render(reply, lang) for reply in ctx.replies] or ["Done!"]
+def panel_data():
+    """What the panel's forms offer: the gift presets, the world bosses and the trainers (most recently seen first)."""
+    from pokebot.bosses import BOSSES
+    from pokebot.custom.content import GIFTS
+    with db() as conn:
+        names = [r["name"] for r in conn.execute("SELECT name FROM trainers WHERE name IS NOT NULL "
+                                                 "ORDER BY COALESCE(last_seen, 0) DESC LIMIT 300")]
+    return {"commands": commands_json(), "presets": list(GIFTS),
+            "bosses": [{"key": k, "name": b["name"]} for k, b in BOSSES.items()], "trainers": names}
