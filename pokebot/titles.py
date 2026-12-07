@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import time
 
-from pokebot.config import DEV_IDS, LOGGER
+from pokebot.config import LOGGER
 from pokebot.database import db
 
 CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "casino", "special")
@@ -163,8 +163,6 @@ TRACKED = {"wild_win", "trainer_win", "boss", "raid", "catch", "daily", "rematch
 
 # ---- owning and showing ---------------------------------------------------------------------------------------------
 def owned(user_id):
-    if user_id in DEV_IDS:
-        return list(TITLES)
     with db() as conn:
         keys = {r["key"] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ? AND key LIKE 'title:%'",
                                               (user_id,))}

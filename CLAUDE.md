@@ -21,7 +21,9 @@ favor: be careful, be honest about what's verified and what isn't, and take prid
   git fetch -q origin main && git merge -q --ff-only FETCH_HEAD && git push -q
   ```
 - The owner is a dev (`DEV_IDS` in `pokebot/config.py`): dev commands live in `pokebot/cmds/dev.py` and the Activity's
-  dev panel in `activity_dev.py`.
+  dev panel in `activity_dev.py` (`showDev` in `app.js`: forms grouped Give / Events / Test battles / Server, results in
+  a sheet, no console; `panel_data` fills its lists). Devs get no free titles or auras: they earn them like everyone.
+  The panel calls command callbacks directly (no discord.py conversion): command parameters must accept text.
 - Product rules:
   - Don't use official art. Skin sprites in `activity/skins/` come from the owner.
   - Everything player-facing exists in English and Spanish (see i18n below).

@@ -281,12 +281,8 @@ async def _give(user_id, level, rng):
 
 # ---- cosmetics ------------------------------------------------------------------------------------------------------
 def owned_cosmetics(user_id):
-    from pokebot.config import DEV_IDS
     with db() as conn:
-        keys = {r["key"] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ?", (user_id,))}
-    if user_id in DEV_IDS:                   # developers own every aura and title (to try them out)
-        keys |= {f"aura:{a}" for a in AURAS} | {f"title:{t}" for t in TITLES}
-    return keys
+        return {r["key"] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ?", (user_id,))}
 
 
 def set_aura(user_id, pokemon_id, aura):

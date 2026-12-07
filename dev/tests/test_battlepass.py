@@ -107,10 +107,10 @@ assert ok and lines == ["Level 25: the title **Campeón**! Choose it in your Pro
 assert TT.badge(501) is None and TT.choose(501, "campeon") is None and TT.badge(501)["style"] == "argentina"
 assert TT.badge(501)["tier"] == "legendary" and TT.choose(501, "beta") == "You don't have that title."
 assert TT.choose(501, None) is None and TT.badge(501) is None
-# developers own every aura and title (to try them now)
+# developers get nothing for free: they earn auras and titles like everyone
 from pokebot.config import DEV_IDS
 dev = next(iter(DEV_IDS))
-assert {"aura:yerba", "aura:papeles", "title:campeon", "title:beta"} <= BP.owned_cosmetics(dev) and set(TT.owned(dev)) == set(TT.TITLES)
+assert not BP.owned_cosmetics(dev) and TT.owned(dev) == []
 # Beta Tester: every trainer registered before point zero (shown at once); nobody after it
 from pokebot import schedule as SCH
 assert TT.grant_beta(now=SCH.RESET_AT - 10) >= 2 and TT.badge(502)["name"] == "Beta Tester"

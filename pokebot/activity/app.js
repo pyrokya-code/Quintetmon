@@ -159,7 +159,7 @@ const TEXT = {
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", 
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
-    dev: "Dev", devDesc: "Solo lo ves vos. Cada comando hace lo mismo que su versión con !.", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devRun: "Ejecutar", devOutput: "Resultado", devConsole: "Consola", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", devConsoleClear: "Limpiar",
+    dev: "Dev", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", 
     qtEdit: "Entrenar (Quintetos)", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
@@ -314,7 +314,7 @@ const TEXT = {
     boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. Kanto Pokémon only (#1-151 and their forms), on both sides.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", 
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
-    dev: "Dev", devDesc: "Only you see this. Each command does what its ! version does.", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devRun: "Run", devOutput: "Output", devConsole: "Console", devConsoleHint: "!players · !status · !devcoins 500 @Ana · help", devConsoleClear: "Clear", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.",
+    dev: "Dev", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.",
     qtEdit: "Train (Quintetos)", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
     alerts: "DM alerts", alertsDesc: "We let you know by Discord private message. All of them start off.",
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
@@ -3374,104 +3374,127 @@ function renderPlay(st) {
 
 // ---------------------------------------------------------------------------------------------- developer panel
 // Only a developer sees this tab, and the server checks every request again (activity_dev.py).
+// The developer panel: forms grouped by what they do (give, events, test battles, server), each one running its dev
+// command (activity_dev.py); the result opens in a panel. The player at the top is who the "give" / player commands
+// act on (empty: yourself).
+const DEVT = {
+  es: { whoHint: "Lo que dice «al jugador» se aplica a este. Vacío = vos.", give: "Dar al jugador", giveDesc: "Monedas, Quintetos, objetos y Pokémon",
+        coins: "Monedas", item: "Objeto", amount: "cant.", mon: "Pokémon", shiny: "Shiny", perfect: "IVs 31", monMore: "Más (opcional)",
+        preset: "Regalo especial", level: "Nivel de un Pokémon", slot: "Espacio", elo: "Elo de ranked", giveBtn: "Dar", setBtn: "Poner",
+        events: "Eventos", eventsDesc: "Jefe mundial, legendarios y raids", boss: "Jefe mundial", random: "Al azar", spawn: "Aparecer",
+        remove: "Quitar", bossReset: "Reiniciar sus intentos al jefe", reset: "Reiniciar", legend: "Su legendario ahora", raid: "Raid",
+        stars: "Estrellas", auto: "Auto", raidOpen: "Abrir para todos", raidTest: "Probar sola", tests: "Combates de prueba",
+        testsDesc: "No dan recompensas", wild: "Salvaje a medida", gym: "Líder de gimnasio", rematch: "Revancha", fight: "Pelear",
+        server: "Servidor", serverDesc: "Estado, jugadores, combates, copias", status: "Estado", players: "Jugadores", battles: "Combates",
+        apps: "Apps", abuse: "Abusos", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
+  en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
+        coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
+        preset: "Special gift", level: "A Pokémon's level", slot: "Slot", elo: "Ranked Elo", giveBtn: "Give", setBtn: "Set",
+        events: "Events", eventsDesc: "World boss, legendaries and raids", boss: "World boss", random: "Random", spawn: "Spawn",
+        remove: "Remove", bossReset: "Reset their boss attempts", reset: "Reset", legend: "Their legendary now", raid: "Raid",
+        stars: "Stars", auto: "Auto", raidOpen: "Open for everyone", raidTest: "Test alone", tests: "Test battles",
+        testsDesc: "No rewards", wild: "Custom wild one", gym: "Gym leader", rematch: "Rematch", fight: "Fight",
+        server: "Server", serverDesc: "Status, players, battles, backups", status: "Status", players: "Players", battles: "Battles",
+        apps: "Apps", abuse: "Abuse log", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
+};
+const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
+
 async function showDev() {
   if (!state.me || !state.me.dev) { go("profile"); return; }
-  const { commands, console: consoleNames } = await api("/api/dev");
-  $("#view").innerHTML = `<div class="card devcon"><div class="row" style="justify-content:space-between"><div class="m">${t("devConsole")}</div>
-      <button class="btn small" id="con-clear">${t("devConsoleClear")}</button></div>
-      <pre class="log con-out" id="con-out"></pre>
-      <form class="con-form" id="con-form"><span class="con-p">&gt;</span><input id="con-in" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="${esc(t("devConsoleHint"))}"><button class="btn primary">${t("devRun")}</button></form>
-      <div class="dim" style="font-size:12px;margin-top:6px">${(consoleNames || []).map((n) => `<code data-con="${esc(n)}">!${esc(n)}</code>`).join(" ")}</div></div>
-    <div class="card" style="margin-top:10px"><div class="m">${t("dev")}</div>
-      <div class="muted" style="font-size:13px">${t("devDesc")}</div>
-      <div class="field" style="margin-top:10px"><label>${t("devPlayer")}</label><input id="dev-player" placeholder="${t("devPlayerHint")}"></div></div>
-    <div class="card" style="margin-top:10px"><div class="m">${t("devBackup")}</div>
-      <div class="muted" style="font-size:13px">${t("devBackupDesc")}</div>
-      <div class="row" style="margin-top:8px"><button class="btn primary" id="dev-backup">${t("devBackupGo")}</button></div></div>
-    <div class="card" style="margin-top:10px"><div class="m">devbattle</div>
-      <div class="row"><input id="dev-bmon" placeholder="pokemon"><input id="dev-blvl" placeholder="level" style="width:80px">
-      <button class="btn primary" id="dev-battle">${t("devRun")}</button></div></div>
-    <div class="card" style="margin-top:10px"><div class="m">testgym <span class="muted" style="font-size:12px">· no rewards</span></div>
-      <div class="row"><input id="dev-gym" placeholder="leader (brock, misty...)">
-      <label class="toggle" style="margin:0"><input type="checkbox" id="dev-gym-rematch"> rematch</label>
-      <button class="btn primary" id="dev-testgym">${t("devRun")}</button></div></div>
-    <div class="grid two" style="margin-top:10px">${commands.map((c) => `<div class="card devcmd">
-      <div class="m">${esc(c.key)}${c.player ? ` <span class="muted" style="font-size:12px">· ${t("devPlayer")}</span>` : ""}</div>
-      <div class="row">${c.args ? `<input data-args="${esc(c.key)}" placeholder="${esc(c.args)}" style="flex:1">` : ""}
-        <button class="btn ${c.confirm ? "ds-danger" : ""}" data-run="${esc(c.key)}" data-confirm="${c.confirm ? 1 : ""}" data-player="${c.player ? 1 : ""}">${t("devRun")}</button></div></div>`).join("")}</div>
-    <h2>${t("devOutput")}</h2><pre class="log" id="dev-out"></pre>`;
-  const out = (lines) => { $("#dev-out").innerHTML = lines.map(fmt).join("\n\n"); };
-  $("#dev-backup").onclick = async () => {
-    const btn = $("#dev-backup"); btn.disabled = true;
+  const d = await api("/api/dev");
+  const inp = (id, ph, cls = "") => `<input id="${id}" class="${cls}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+  const num = (id, ph, cls = "n") => `<input id="${id}" class="${cls}" type="number" inputmode="numeric" placeholder="${esc(ph)}">`;
+  const tog = (id, label) => `<label class="dv-tog"><input type="checkbox" id="${id}">${label}</label>`;
+  const btn = (id, label, cls = "") => `<button class="btn small ${cls}" id="${id}">${label}</button>`;
+  const sel = (id, opts) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>`;
+  const line = (label, inner) => `<div class="dv-line"><span class="dv-l">${label}</span><div class="dv-in">${inner}</div></div>`;
+  const group = (icon, title, desc, body, open = false) =>
+    `<details class="card set dv" ${open ? "open" : ""}><summary>${icon} ${title}<small>${desc}</small></summary>${body}</details>`;
+  $("#view").innerHTML = `
+    <div class="card dv-who"><div class="m">👤 ${t("devPlayer")}</div>
+      <input id="dv-player" list="dv-names" placeholder="${esc(t("devPlayerHint"))}" autocomplete="off">
+      <datalist id="dv-names">${(d.trainers || []).map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+      <div class="dim" style="font-size:12px;margin-top:6px">${dt("whoHint")}</div></div>
+    ${group("🎁", dt("give"), dt("giveDesc"), `
+      ${line(`💰 ${dt("coins")}`, num("dv-coins", "1000", "w") + btn("dv-coins-go", dt("giveBtn"), "primary"))}
+      ${line("✨ Quintetos", num("dv-qt", "100", "w") + btn("dv-qt-go", dt("giveBtn"), "primary"))}
+      ${line(`🎒 ${dt("item")}`, inp("dv-item", "rare-candy", "grow") + num("dv-item-n", dt("amount")) + btn("dv-item-go", dt("giveBtn"), "primary"))}
+      ${line(`🐾 ${dt("mon")}`, inp("dv-mon", "garchomp", "grow") + num("dv-mon-lvl", "50") + tog("dv-mon-shiny", dt("shiny")) +
+        tog("dv-mon-iv", dt("perfect")) + inp("dv-mon-more", `${dt("monMore")}: jolly choice-scarf ability:rough-skin tera:fire earthquake…`, "full") +
+        btn("dv-mon-go", dt("giveBtn"), "primary"))}
+      ${(d.presets || []).length ? line(`🎀 ${dt("preset")}`, sel("dv-preset", d.presets.map((k) => [k, k])) + btn("dv-preset-go", dt("giveBtn"), "primary")) : ""}
+      ${line(`📈 ${dt("level")}`, sel("dv-slot", [1, 2, 3, 4, 5, 6].map((n) => [n, `${dt("slot")} ${n}`])) + num("dv-lvl", "100") + btn("dv-lvl-go", dt("setBtn")))}
+      ${line(`🏆 ${dt("elo")}`, num("dv-elo", "1500", "w") + btn("dv-elo-go", dt("setBtn")))}`, true)}
+    ${group("🌍", dt("events"), dt("eventsDesc"), `
+      ${line(`👹 ${dt("boss")}`, sel("dv-boss", [["", dt("random")], ...(d.bosses || []).map((b) => [b.key, b.name])]) +
+        btn("dv-boss-go", dt("spawn"), "primary") + btn("dv-boss-end", dt("remove")))}
+      ${line(`🔁 ${dt("bossReset")}`, btn("dv-boss-reset", dt("reset")))}
+      ${line(`⭐ ${dt("legend")}`, btn("dv-legend", dt("spawn"), "primary"))}
+      ${line(`🛡️ ${dt("raid")}`, sel("dv-stars", [["", `${dt("stars")}: ${dt("auto")}`], ...[1, 2, 3, 4, 5].map((n) => [n, "★".repeat(n)])]) +
+        btn("dv-raid-test", dt("raidTest")) + btn("dv-raid-open", dt("raidOpen"), "ds-danger"))}`)}
+    ${group("⚔️", dt("tests"), dt("testsDesc"), `
+      ${line(`🌿 ${dt("wild")}`, inp("dev-bmon", "pikachu", "grow") + num("dev-blvl", "50") + btn("dev-battle", dt("fight"), "primary"))}
+      ${line(`🏟️ ${dt("gym")}`, inp("dev-gym", "brock, misty…", "grow") + tog("dev-gym-rematch", dt("rematch")) + btn("dev-testgym", dt("fight"), "primary"))}`)}
+    ${group("🛠️", dt("server"), dt("serverDesc"), `
+      <div class="dv-btns">${[["status", "📊", "status"], ["battles", "⚔️", "battles"], ["appcheck", "📱", "apps"], ["abuselog", "🚩", "abuse"]]
+        .map(([k, ic, l]) => `<button class="btn" data-dv="${k}">${ic} ${dt(l)}</button>`).join("")}</div>
+      ${line(`👥 ${dt("players")}`, inp("dv-find", dt("find"), "grow") + btn("dv-players", dt("players"), "primary"))}
+      ${line(`✋ ${dt("cancel")}`, num("dv-cancel", "1") + btn("dv-cancel-go", dt("cancelBtn"), "ds-danger"))}
+      ${line(`💾 ${t("devBackup")}`, btn("dev-backup", t("devBackupGo"), "primary"))}
+      ${line(`🔄 ${dt("reload")}`, btn("dv-reload", dt("reload").split(" ")[0]) + btn("dv-reload-force", dt("force"), "ds-danger"))}
+      ${line(`🧹 ${dt("rankReset")}`, btn("dv-rankreset", dt("wipe"), "ds-danger"))}`)}`;
+  const val = (id) => (($(`#${id}`) || {}).value || "").trim();
+  const result = (title, lines) => openSheet(`<h2 style="margin-top:0">${esc(title)}</h2><pre class="log dv-out">${lines.map(fmt).join("\n\n")}</pre>`);
+  // one dev command: its arguments as typed in Discord; the player at the top for the commands that take one
+  const run = async (key, args = "", { confirm = false, need = [] } = {}) => {
+    if (need.some((x) => !x)) return toast([dt("fill")]);
+    if (confirm && !(await askConfirm(`${dt("sure")} ${key}`))) return;
+    const res = await api("/api/dev", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: key, args, player: val("dv-player") }) }).catch(() => null);
+    result(key, res ? res.messages || [] : ["Error"]);
+    state.me = await api("/api/me").catch(() => state.me);
+    renderTop();
+  };
+  const on = (id, fn) => { const el = $(`#${id}`); if (el) el.onclick = fn; };
+  on("dv-coins-go", () => run("devcoins", val("dv-coins"), { need: [val("dv-coins")] }));
+  on("dv-qt-go", () => run("devquintetos", val("dv-qt"), { need: [val("dv-qt")] }));
+  on("dv-item-go", () => run("devitem", `${val("dv-item").toLowerCase().replace(/\s+/g, "-")} ${val("dv-item-n")}`, { need: [val("dv-item")] }));
+  on("dv-mon-go", () => run("devmon", [val("dv-mon").toLowerCase().replace(/\s+/g, "-"), val("dv-mon-lvl"), $("#dv-mon-shiny").checked ? "shiny" : "",
+    $("#dv-mon-iv").checked ? "ivs:31" : "", val("dv-mon-more")].filter(Boolean).join(" "), { need: [val("dv-mon")] }));
+  on("dv-preset-go", () => run("give", val("dv-preset")));
+  on("dv-lvl-go", () => run("devlevel", `${val("dv-slot")} ${val("dv-lvl")}`, { need: [val("dv-lvl")] }));
+  on("dv-elo-go", () => run("devrank", val("dv-elo"), { need: [val("dv-elo")] }));
+  on("dv-boss-go", () => run("spawnboss", val("dv-boss")));
+  on("dv-boss-end", () => run("spawnboss", "end", { confirm: true }));
+  on("dv-boss-reset", () => run("resetboss"));
+  on("dv-legend", () => run("spawnlegend"));
+  on("dv-raid-test", () => run("testraid", val("dv-stars")));
+  on("dv-raid-open", () => run("spawnraid", val("dv-stars"), { confirm: true }));
+  document.querySelectorAll("[data-dv]").forEach((b) => (b.onclick = () => run(b.dataset.dv)));
+  on("dv-players", () => run("players", val("dv-find")));
+  on("dv-cancel-go", () => run("battles", `cancel ${val("dv-cancel")}`, { confirm: true, need: [val("dv-cancel")] }));
+  on("dv-reload", () => run("reload", "", { confirm: true }));
+  on("dv-reload-force", () => run("reload", "force", { confirm: true }));
+  on("dv-rankreset", () => run("rankreset", "", { confirm: true }));
+  on("dev-backup", async () => {
+    const b = $("#dev-backup"); b.disabled = true;
     try {
       const r = await api("/api/dev/backup", { method: "POST" });
       if (!r.url) throw new Error(r.error || "error");
-      $("#dev-out").innerHTML = `${esc(t("devBackupReady"))} (${esc(r.size)}, ${r.trainers} · ${r.pokemon})\n<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>`;
+      openSheet(`<h2 style="margin-top:0">${esc(t("devBackupReady"))}</h2><div class="muted">${esc(r.size)} · ${r.trainers} · ${r.pokemon}</div>
+        <pre class="log dv-out"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a></pre>`);
       openLink(r.url);
-    } catch (e) { $("#dev-out").textContent = t("devBackupFail"); }
-    btn.disabled = false;
-  };
-  // the console: a command line like Discord's, its output kept for this session; ↑ / ↓ go through what you typed
-  const confirmFirst = new Set(commands.filter((c) => c.confirm).map((c) => c.key));
-  state.devLog = state.devLog || []; state.devHist = state.devHist || [];
-  const conOut = () => {
-    const el = $("#con-out");
-    if (!el) return;
-    el.innerHTML = state.devLog.map((e) => e.cmd ? `<span class="con-cmd">&gt; ${esc(e.cmd)}</span>` : `<span class="${e.err ? "con-err" : ""}">${e.lines.map(fmt).join("\n")}</span>`).join("\n");
-    el.scrollTop = el.scrollHeight;
-  };
-  let histAt = state.devHist.length;
-  const conRun = async (line) => {
-    line = line.trim();
-    if (!line) return;
-    state.devHist = state.devHist.filter((h) => h !== line).concat(line).slice(-50); histAt = state.devHist.length;
-    const word = line.split(/\s+/)[0].replace(/^[!/]/, "").toLowerCase();
-    if (confirmFirst.has(word) && !(await askConfirm(`!${word}?`))) return;
-    state.devLog.push({ cmd: line }); conOut();
-    const input = $("#con-in"); input.value = ""; input.disabled = true;
-    const r = await fetch("/api/dev/console", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.session}` },
-      body: JSON.stringify({ line }) }).then(async (x) => ({ ok: x.ok, body: await x.json().catch(() => ({})) })).catch(() => ({ ok: false, body: {} }));
-    state.devLog.push({ lines: r.body.messages || ["Error"], err: !r.ok }); state.devLog = state.devLog.slice(-200);
-    input.disabled = false; input.focus(); conOut();
-    state.me = await api("/api/me").catch(() => state.me);
-  };
-  conOut();
-  $("#con-form").onsubmit = (e) => { e.preventDefault(); conRun($("#con-in").value); };
-  $("#con-in").onkeydown = (e) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-    e.preventDefault();
-    histAt = Math.max(0, Math.min(state.devHist.length, histAt + (e.key === "ArrowUp" ? -1 : 1)));
-    $("#con-in").value = state.devHist[histAt] || "";
-  };
-  $("#con-clear").onclick = () => { state.devLog = []; conOut(); };
-  document.querySelectorAll("[data-con]").forEach((c) => (c.onclick = () => { $("#con-in").value = `!${c.dataset.con} `; $("#con-in").focus(); }));
-  const runDev = async (b) => {
-    const key = b.dataset.run;
-    const input = document.querySelector(`[data-args="${key}"]`);
-    b.disabled = true;
-    const res = await api("/api/dev", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command: key, args: input ? input.value : "", player: b.dataset.player ? $("#dev-player").value : "" }) }).catch(() => null);
+    } catch (e) { toast([t("devBackupFail")]); }
     b.disabled = false;
-    out(res ? res.messages || [] : ["Error"]);
-    state.me = await api("/api/me");
+  });
+  const startTest = async (command, args) => {
+    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command, args }) });
+    if (st2.main) { state.tab = "fight"; renderPlay(st2); } else result(command, st2.notes || []);
   };
-  document.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => {
-    if (!b.dataset.confirm) return runDev(b);
-    openSheet(`<h2 style="margin-top:0">${esc(b.dataset.run)}?</h2>
-      <div class="row"><button class="btn ds-danger" id="dev-yes">${t("devRun")}</button></div>`);
-    $("#dev-yes").onclick = () => { closeSheet(); runDev(b); };
-  }));
-  $("#dev-testgym").onclick = async () => {
-    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command: "testgym", args: { leader: $("#dev-gym").value, mode: $("#dev-gym-rematch").checked ? "rematch" : "" } }) });
-    if (st2.main) { state.tab = "fight"; renderPlay(st2); } else out(st2.notes || []);
-  };
-  $("#dev-battle").onclick = async () => {
-    const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command: "devbattle", args: { pokemon: $("#dev-bmon").value, level: $("#dev-blvl").value } }) });
-    if (st2.main) { state.tab = "fight"; renderPlay(st2); } else out(st2.notes || []);
-  };
+  on("dev-battle", () => val("dev-bmon") ? startTest("devbattle", { pokemon: val("dev-bmon"), level: val("dev-blvl") }) : toast([dt("fill")]));
+  on("dev-testgym", () => startTest("testgym", { leader: val("dev-gym"), mode: $("#dev-gym-rematch").checked ? "rematch" : "" }));
 }
 
 // ---------------------------------------------------------------------------------------------- shell
