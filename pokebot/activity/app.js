@@ -4257,7 +4257,7 @@ const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "
                      casino: ["czLobby", "czRoulette", "czSlots", "czBlackjack", "czPoker"],
                      market: ["shop"], goals: ["missions", "pass"], more: ["friends", "info", "assistant", "dev"] };
 const TAB_ORDER = Object.keys(TAB_GROUPS);
-const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", casino: "🎰", market: "🛒", goals: "📜", more: "✨" };
+const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", casino: "🎰", market: `<img class="nimg" src="/static/coins.svg" alt="">`, goals: "📜", more: "✨" };
 const groupOf = (tab) => TAB_ORDER.find((g) => TAB_GROUPS[g].includes(tab));
 const pagesOf = (g) => TAB_GROUPS[g].filter((k) => k !== "dev" || (state.me && state.me.dev));
 

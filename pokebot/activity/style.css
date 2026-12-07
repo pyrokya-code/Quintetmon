@@ -930,6 +930,7 @@ html[data-theme="neon"] #subtabs, html[data-theme="neon"] #subtabs button { bord
                background: none; border: 0; color: var(--muted); font-size: 10.5px; font-weight: 800; cursor: pointer; }
 #tabs .ni { font-size: 21px; line-height: 1.2; filter: grayscale(.7); opacity: .75; transition: transform .2s, filter .2s, opacity .2s; }
 #tabs button.on { color: var(--text); }
+#tabs .ni .nimg { width: 1.1em; height: 1.1em; display: block; }
 #tabs button.on .ni { filter: none; opacity: 1; transform: translateY(-2px) scale(1.08); }
 #tabs button.on::after { content: ""; position: absolute; bottom: 3px; width: 18px; height: 4px; border-radius: 99px; background: var(--btn); }
 #tabs .nd { position: absolute; top: 3px; left: calc(50% + 7px); min-width: 10px; height: 10px; padding: 0 3px; border-radius: 99px;
