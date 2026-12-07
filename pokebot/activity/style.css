@@ -820,7 +820,6 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 @font-face { font-family: "Fredoka"; src: url(fonts/fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Nunito"; src: url(fonts/nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
 @font-face { font-family: "Baloo 2"; src: url(fonts/baloo.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
-@font-face { font-family: "Press Start 2P"; src: url(fonts/pressstart.woff2) format("woff2"); font-display: swap; }
 
 :root, html[data-theme="aurora"] {
   --bg: #0b0d1f; --solid: #15162e; --top: rgba(12, 13, 32, .78); --nav: rgba(18, 18, 44, .86);
@@ -855,7 +854,7 @@ html[data-theme="neon"] {
   --text: #f6eaff; --muted: #a58fc4; --dim: #7e6a9c; --accent: #ff3ec8; --accent-2: #00f0ff; --gold: #ffe14d;
   --good: #3dffa8; --warn: #ffe14d; --bad: #ff4d6d;
   --btn: linear-gradient(90deg, #ff3ec8, #7b2bff); --btn-text: #fff; --btn-3d: none;
-  --head: "Press Start 2P"; --body: "Nunito"; --hs: .62; --radius: 6px;
+  --head: "Fredoka"; --body: "Nunito"; --hs: 1; --radius: 6px;
   --shadow: 0 0 0 1px rgba(255, 62, 200, .22), 0 0 18px rgba(255, 62, 200, .12); --hero: linear-gradient(135deg, #3b0a5e, #0a2a4a);
   --glow: rgba(255, 62, 200, .55);
 }
@@ -950,7 +949,7 @@ html[data-theme="neon"] #tabs { border-radius: 6px; border-color: var(--accent);
 /* ---- shared pieces */
 .card { background: var(--panel); border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .card .m, .card > .m { font-family: var(--head), var(--body), sans-serif; }
-html[data-theme="neon"] .card .m, html[data-theme="neon"] h2, html[data-theme="neon"] h3 { font-size: 10px; line-height: 1.7; letter-spacing: .4px;
+html[data-theme="neon"] .card .m, html[data-theme="neon"] h2, html[data-theme="neon"] h3 {
   text-shadow: 0 0 10px rgba(255, 62, 200, .6); }
 .btn { border-radius: calc(var(--radius) * .6); background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-weight: 700;
        transition: filter .15s, transform .1s; }
@@ -1167,7 +1166,6 @@ html[data-theme="neon"] .bscene { box-shadow: 0 0 0 1px var(--accent), 0 0 24px 
 .hud.foe { box-shadow: inset -.5cqw 0 0 var(--accent-2), 0 .6cqw 2cqw rgba(0, 0, 0, .35); }
 html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .hud .hn { font-family: var(--head), var(--body), sans-serif; font-size: calc(2cqw * var(--hs)); align-items: center; }
-html[data-theme="neon"] .hud .hn { font-size: 1.35cqw; }
 .hud .hn .g, .hud .hn .lv { font-family: var(--body), sans-serif; font-size: 1.6cqw; }
 .hud .lv { color: rgba(255, 255, 255, .7); font-weight: 700; }
 .hud .hrow { display: flex; align-items: center; gap: .8cqw; margin-top: .5cqw; }
@@ -1191,8 +1189,7 @@ html[data-theme="neon"] .hud .hn { font-size: 1.35cqw; }
 .snd { z-index: 4; border-radius: 50%; }
 @media (max-width: 560px) { .hud { width: 46%; padding: 1.2cqw 1.6cqw; } .hud .hn { font-size: calc(2.9cqw * var(--hs)); }
   .hud .hn .g, .hud .hn .lv, .hud .hpt { font-size: 2.5cqw; } .hud .ty, .hud .tg { font-size: 2cqw; }
-  .hud .hpbar { height: 2cqw; } .bfield { font-size: 2.2cqw; max-width: 24%; flex-direction: column; align-items: center; }
-  html[data-theme="neon"] .hud .hn { font-size: 2cqw; } }
+  .hud .hpbar { height: 2cqw; } .bfield { font-size: 2.2cqw; max-width: 24%; flex-direction: column; align-items: center; } }
 
 /* under the field: the teams and what is known */
 .binfo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; transition: opacity .2s; }
@@ -1231,7 +1228,6 @@ html[data-theme="neon"] .hud .hn { font-size: 1.35cqw; }
 .btn.mvb.mv2:not(:disabled):hover { filter: brightness(1.15); transform: translateY(-1px); }
 .btn.mvb.mv2:disabled { opacity: .38; filter: grayscale(.6); }
 .mv2 .mvn { font: 700 calc(15px * var(--hs)) var(--head), var(--body), sans-serif; line-height: 1.4; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-theme="neon"] .mv2 .mvn { font-size: 10px; }
 .mv2 .eff { justify-self: end; }
 .mv2 .mvi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, .85); }
 .mv2 .mty { font-size: 9.5px; padding: 1px 6px; border-radius: 99px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
