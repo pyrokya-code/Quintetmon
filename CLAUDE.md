@@ -124,6 +124,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Battle end: `engine/turn.end_turn` skips every end-of-turn effect once a side's whole party has fainted
     (`battle_decided`). A mid-turn Terastallization is a "tera" scene step (HUD types / tags change on that line).
     A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
+  - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
+    through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
+    name (`activity_api.ot_name`). Pokemon from before the column were given their owner at that time as OT.
+  - `api.get_pokemon_base`: a species PokeAPI only knows by its default form (gourgeist, meowstic, lycanroc...) falls
+    back to `pokemon-species` -> its default variety. Evolution chains name species, so evolving into them needs it.
   - Saved battles (`battle_store.py`): every `@resumable` battle is stored after each turn in `open_battles`. Activity
     players are listed in `web_users` (`meta` keeps the Explore hunt); those battles come back on the player's own
     screen (`restore_row` -> `screen_for`), never through a Discord channel or DM, kept 24 h (`WEB_RESUME_MAX_AGE`;
