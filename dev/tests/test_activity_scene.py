@@ -302,3 +302,17 @@ overworld_reveal([{"ability": "Water Absorb"}, {"ability": "Synchronize"}, {"abi
 assert SC._mon(_wild, False, "en", False)["ability"] == "Levitate"
 assert "overworld_reveal(party_pokes, opp)" in open("../../pokebot/views/wild_battle.py").read()
 print("OVERWORLD REVEAL OK")
+# move buttons show the power a move hits with now (Hex on a statused foe, Facade, Eruption at low HP...)
+from pokebot.activity_play import _move_facts
+_att = run(build_pokemon("pikachu", level=50)); _dfn = run(build_pokemon("hariyama", level=50))
+_fld = new_field([_att], _dfn)
+_hex = {"slug": "hex", "name": "Hex", "class": "special", "power": 65, "accuracy": 100, "type": "Ghost", "pp": 10}
+assert _move_facts(_att, _hex, "en", _dfn, _fld)["power"] == 65
+_dfn["status"] = "par"
+_f = _move_facts(_att, _hex, "en", _dfn, _fld)
+assert _f["power"] == 130 and _f["base"] == 65, _f
+_spout = {"slug": "water-spout", "name": "Water Spout", "class": "special", "power": 150, "accuracy": 100, "type": "Water", "pp": 5}
+_att["current_hp"] = _att["max_hp"] // 2
+assert _move_facts(_att, _spout, "en", _dfn, _fld)["power"] == 75
+assert _move_facts(_att, _spout, "en")["power"] == 150                     # no foe known: the listed power
+print("SHOWN POWER OK")

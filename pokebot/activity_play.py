@@ -322,10 +322,20 @@ def _embed_json(embed, lang):
             "color": embed.color.value if getattr(embed, "color", None) is not None and hasattr(embed.color, "value") else None}
 
 
-def _move_facts(attacker, move, lang):
-    """What a move button shows besides its type (Showdown style): its name, category, power, accuracy and PP."""
+def _move_facts(attacker, move, lang, foe=None, field=None):
+    """What a move button shows besides its type (Showdown style): its name, category, power, accuracy and PP. The power
+    is the one it would hit with right now (damage.shown_power: Gyro Ball's speeds, Low Kick's weight, Hex on a
+    statused foe, Facade, Acrobatics, abilities like Technician, items, terrain...); "base" keeps the listed one."""
     from pokebot.movedata import max_pp, pp_left
-    return {"name": tr(move.get("name") or "", lang), "cls": move.get("class"), "power": move.get("power") or None,
+    base = move.get("power") or None
+    power = base
+    if foe is not None and move.get("class") != "status" and foe.get("current_hp", 0) > 0:
+        try:
+            from pokebot.engine.damage import shown_power
+            power = shown_power(attacker, foe, move, field) or base
+        except Exception as e:                       # a power that can't be worked out shows the listed one
+            LOGGER.warning("Activity: shown power failed for %s (%s)", move.get("slug"), e)
+    return {"name": tr(move.get("name") or "", lang), "cls": move.get("class"), "power": power, "base": base,
             "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
 
 
@@ -339,7 +349,7 @@ def _components_json(view, lang):
             if hint:                                  # a move: its type now, its effectiveness, a known immunity
                 try:
                     from pokebot.engine.hints import move_hint
-                    out[-1]["move"] = {**move_hint(*hint), **_move_facts(hint[0], hint[2], lang)}
+                    out[-1]["move"] = {**move_hint(*hint), **_move_facts(hint[0], hint[2], lang, hint[1], hint[3])}
                 except Exception as e:                # a hint never breaks the screen
                     LOGGER.warning("Activity: move hint failed (%s)", e)
         elif isinstance(item, discord.ui.Select):
