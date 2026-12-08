@@ -43,7 +43,7 @@ from pokebot.engine.core import (
     restore_transform,
     terastallize,
 )
-from pokebot.engine.planner import best_action
+from pokebot.engine.planner import PREDICT, best_action
 from pokebot.gyms import progress, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
@@ -356,8 +356,9 @@ class BattleView(LocalizedView):
         return {"allow_switch": False, "allow_tera": False}
 
     async def plan_opponent(self, player_move):
-        """The opponent's action this turn, chosen by simulating its options against the move the player picked
-        (None: the player switched or threw a ball). Runs in a worker thread so the bot never stalls."""
+        """The opponent's action this turn, chosen by simulating its options. `player_move`: PREDICT in battles (it never
+        sees the player's choice and assumes their best move), else a move or None. Runs in a worker thread so the bot
+        never stalls."""
         scripted = self.opp.get("scripted_move") or forced_move(self.opp)       # scripted moves, Outrage locks...
         if scripted:
             return {"kind": "move", "move": scripted, "tera": False}
@@ -619,6 +620,9 @@ class BattleView(LocalizedView):
                     await interaction.followup.send("Choose your replacement Pokemon first.")
                     return
                 log = []
+                # the opponent picks its action before the player's choice happens: it never sees it (it assumes the
+                # player's best move: planner.PREDICT), nor this turn's Mega Evolution / Tera / Z-Move
+                action = await self.plan_opponent(PREDICT)
                 if self.mega_armed and self.mega_available():
                     if not is_ultra_burst(self.player):
                         self.mega_used = True
@@ -632,7 +636,6 @@ class BattleView(LocalizedView):
                     if z is not None:                     # the Z-Move replaces the move; one per battle
                         self.z_used, chosen = True, z
                 self.mega_armed = self.tera_armed = self.z_armed = False
-                action = await self.plan_opponent(chosen)        # the opponent knows the move the player chose
                 self.play_ai_turn(action, chosen, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
@@ -729,7 +732,7 @@ class BattleView(LocalizedView):
                     with db() as conn:
                         add_item(conn, self.owner.id, ball_slug, 1)
                     log.append(f"{me['label']} fetched the {info['name']}!")
-                self.play_ai_turn(await self.plan_opponent(None), None, log)
+                self.play_ai_turn(await self.plan_opponent(PREDICT), None, log)     # (it didn't see the ball)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return
@@ -772,13 +775,16 @@ class BattleView(LocalizedView):
                     await interaction.followup.send("Your Pokemon is trapped and can't be switched out!")
                     return
                 log = []
+                # a voluntary switch: the opponent picks its action first, against the Pokemon going out (it doesn't
+                # see the switch coming), then its move lands on whoever came in
+                action = None if free or self.field["turn_open"] else await self.plan_opponent(PREDICT)
                 self.do_switch(idx, log, pass_stats=free and "pass_stats" in self.field["events"])
                 self.field["events"] -= {"pivot", "pass_stats"}
                 self.must_switch = False
                 if self.field["turn_open"]:
                     resume_turn(self.player, self.opp, log, self.field)
                 elif not free:
-                    self.play_ai_turn(await self.plan_opponent(None), None, log)
+                    self.play_ai_turn(action, None, log)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
                     return
