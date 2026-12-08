@@ -32,7 +32,7 @@ const TEXT = {
     brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
     brMale: "Macho", brFemale: "Hembra", brKnot: "Lazo Destino", brKnotDesc: "5 stats directas en vez de 3 (máximo 1 asegurada).",
     brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
-    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
+    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brShinySure: "Shiny seguro (padre shiny de la familia)", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
     brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
     brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
@@ -189,7 +189,7 @@ const TEXT = {
     brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
     brMale: "Male", brFemale: "Female", brKnot: "Destiny Knot", brKnotDesc: "5 direct stats instead of 3 (at most 1 lock).",
     brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.",
-    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
+    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brShinySure: "Shiny for sure (a shiny parent of its family)", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
     brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
     brGenderless: "A genderless Pokémon only breeds with Ditto.", brSameGender: "They need different genders.", brNoGroup: "They share no egg group.",
@@ -400,8 +400,8 @@ const ROUTE_ART = {
   ghost: [94, 778, 609], dragon: [149, 445, 373], dark: [197, 248, 461], steel: [208, 376, 303], fairy: [700, 36, 282],
   "region-kanto": [4, 25, 1, 7], "region-johto": [158, 155, 152], "region-hoenn": [252, 255, 258], "region-sinnoh": [393, 387, 390],
   "region-unova": [495, 498, 501], "region-kalos": [653, 650, 656], "region-alola": [722, 725, 728], "region-galar": [813, 810, 816],
-  "region-paldea": [906, 909, 912], "egg-field": [58, 133, 37], "egg-water": [131, 7, 129], "egg-bug-grass": [46, 123, 43],
-  "egg-monster-dragon": [248, 1, 95], "egg-flying-fairy": [35, 16, 175], "egg-human-amorphous": [92, 66, 122],
+  "region-paldea": [906, 909, 912], "egg-field": [58, 133, 37], "egg-monster-bug": [248, 123, 46], "egg-water-fairy": [7, 35, 183],
+  "egg-water-human-dragon": [129, 66, 147], "egg-water-flying-amorphous": [90, 16, 92], "egg-grass-mineral-ditto": [43, 74, 132],
 };
 const routeArt = (key) => ROUTE_ART[key] || ROUTE_ART["wild-area"];
 
@@ -4292,6 +4292,8 @@ function brCompat(a, b) {          // the same rules as breeding.compatible: nul
   if (!a.groups.some((g) => b.groups.includes(g))) return t("brNoGroup");
   return null;
 }
+// a shiny parent that leaves and is of the egg's family makes the egg shiny (breeding.shiny_kept)
+const brShinyKept = (a, b, baby) => [a, b].some((m) => m.shiny && m.dex !== 132 && m.baby && m.baby.species === baby.species);
 // with a Ditto (it can't be bred, so it stays): the parent that leaves; null when both leave
 const brDitto = (a, b) => (a.dex === 132 ? b : b.dex === 132 ? a : null);
 const brMotherKey = (a, b) => (a.dex === 132 ? "b" : b.dex === 132 ? "a" : a.gender === "F" ? "a" : "b");
@@ -4417,7 +4419,7 @@ function brDraw() {
       : t("brAbilityPass").replace("{0}", esc(mom.ability || "-"))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom ? "100%" : "—", "", true)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
-                        [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature], ["✨ 1/4096", false]] : [];
+                        [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature], brShinyKept(a, b, baby) ? [`✨ ${t("brShinySure")} 🔒`, true] : ["✨ 1/4096", false]] : [];
   const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
       <div class="pvx">${chips.map(([x, lk]) => `<span class="${lk ? "lk" : ""}">${x}</span>`).join("")}</div>
       <div class="dim" style="font-size:12px;margin-top:6px">⏳ ${baby.hours} h · ${brTip(d)}</div></div></div>

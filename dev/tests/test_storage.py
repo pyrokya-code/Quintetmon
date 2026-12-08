@@ -171,17 +171,19 @@ async def main():
     covered = [i for _k, _n, lo, hi in W.REGION_ROUTES for i in range(lo, hi + 1)]
     assert covered == list(range(1, 1026))
     assert await W.route_pool(find_route("paldea")) == list(range(906, 1026))
-    assert find_route("water")["types"] == ["Water"] and find_route("egg-water")["egg_groups"] == ("water1", "water2", "water3")
+    assert find_route("water")["types"] == ["Water"] and find_route("egg-water-fairy")["egg_groups"] == ("water1", "fairy")
     assert sorted(g for _k, gs in W.EGG_ROUTES for g in gs) == sorted(("monster", "water1", "bug", "flying", "ground", "fairy",
-        "plant", "humanshape", "water3", "mineral", "indeterminate", "water2", "ditto", "dragon", "no-eggs"))   # all 15, once
-    assert find_route("egg-bug-grass")["name"] == "Bug · Grass Egg Groups" and find_route("egg-field")["name"] == "Field Egg Group"
-    assert tr(find_route("egg-bug-grass")["name"], "es") == "Grupos Huevo Bicho · Planta"
-    assert W.egg_route_label(find_route("egg-human-amorphous")["egg_groups"]) == "Human-Like · Amorphous · Ditto · Undiscovered"
+        "plant", "humanshape", "water3", "mineral", "indeterminate", "water2", "ditto", "dragon"))   # all 14 but Undiscovered, once
+    assert find_route("egg-monster-bug")["name"] == "Monster · Bug Egg Groups" and find_route("egg-field")["name"] == "Field Egg Group"
+    assert tr(find_route("egg-monster-bug")["name"], "es") == "Grupos Huevo Monstruo · Bicho"
+    assert W.egg_route_label(find_route("egg-grass-mineral-ditto")["egg_groups"]) == "Grass · Mineral · Ditto"
+    assert find_route("egg-human-amorphous")["key"] == "egg-water-human-dragon" and find_route("egg-water")["key"] == "egg-water-fairy"
+    assert not any("no-eggs" in gs for _k, gs in W.EGG_ROUTES)
     assert find_route("egg-undiscovered") is None
-    eggs_fake = {"bug": [10, 11, 793], "plant": [1, 2, 11, 1009, 150]}      # (Nihilego, Walking Wake, Mewtwo: never)
+    eggs_fake = {"bug": [10, 11, 793], "monster": [1, 2, 11, 1009, 150]}      # (Nihilego, Walking Wake, Mewtwo: never)
     async def fake_pool(g): return eggs_fake.get(g, [])
     real, W.egg_group_pool = W.egg_group_pool, fake_pool
-    assert await W.route_pool(find_route("egg-bug-grass")) == [1, 2, 10, 11]
+    assert await W.route_pool(find_route("egg-monster-bug")) == [1, 2, 10, 11]
     try:
         await W.route_pool(find_route("egg-field")); raise AssertionError("an egg group that didn't load must not widen the pool")
     except RuntimeError:

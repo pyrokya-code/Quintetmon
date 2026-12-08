@@ -257,4 +257,23 @@ except B.BreedError as e:
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (UID,)).fetchone()[0] == 1
 print("favorite ditto ok")
+# a shiny parent that leaves, of the egg's family, makes the egg shiny; a shiny Ditto (it stays) or another family doesn't
+_ev = "https://pokeapi.co/api/v2/evolution-chain/67/"
+_f = lambda dex, chain: {"dex": dex, "chain": chain}
+assert B.shiny_kept({"a": {"shiny": 1}, "b": {"shiny": 0}}, {"a": _f(134, _ev), "b": _f(132, None)}, {"chain": _ev})
+assert B.shiny_kept({"a": {"shiny": 0}, "b": {"shiny": 1}}, {"a": _f(134, _ev), "b": _f(136, _ev)}, {"chain": _ev})    # the father, same line
+assert not B.shiny_kept({"a": {"shiny": 0}, "b": {"shiny": 1}}, {"a": _f(134, _ev), "b": _f(132, None)}, {"chain": _ev})  # a shiny Ditto
+assert not B.shiny_kept({"a": {"shiny": 0}, "b": {"shiny": 1}}, {"a": _f(134, _ev), "b": _f(25, "x/10/")}, {"chain": _ev})  # another family
+assert not B.shiny_kept({"a": {"shiny": 1}, "b": {"shiny": 0}}, {"a": _f(134, None), "b": _f(132, None)}, {"chain": None})
+with db() as c:
+    c.execute("DELETE FROM eggs WHERE user_id = ?", (UID,))
+put(42, 134, "Vaporeon", "F", A, box=42)
+with db() as c:
+    c.execute("UPDATE pokedex SET shiny = 1 WHERE user_id = ? AND id = 42", (UID,))
+class _NoShiny(random.Random):
+    def randint(self, a, b): return b                     # the wild roll never hits
+_egg = run(B.breed(UID, 42, 2, rng=_NoShiny(3), now=7000))
+with db() as c:
+    assert json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (_egg,)).fetchone()["data"])["shiny"] is True
+print("shiny kept ok")
 print("BREEDING TESTS PASSED")
