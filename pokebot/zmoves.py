@@ -18,7 +18,7 @@ z_move_for(poke, move) builds the Z-Move dict the engine plays; it is None when 
 from __future__ import annotations
 
 from pokebot.api import normalize_name
-from pokebot.gamedata import ALL_TYPE_NAMES, PLATES
+from pokebot.gamedata import ALL_TYPE_NAMES, MEMORIES, PLATES
 from pokebot.movedata import make_move
 from pokebot.zmoves_data import Z_POWER_OVERRIDES, Z_STATUS_DATA
 
@@ -101,6 +101,8 @@ def multitype_type(item, ability):
     item = normalize_name(item or "")
     if item in PLATES:
         return PLATES[item]
+    if item in MEMORIES and normalize_name(ability or "") == "rks-system":       # Silvally's memory
+        return MEMORIES[item]
     if item in TYPE_CRYSTALS and normalize_name(ability or "") == "multitype":
         return TYPE_CRYSTALS[item][0]
     return None

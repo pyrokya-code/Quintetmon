@@ -102,6 +102,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     balance). Spent on the Team > Training page (`showTraining`, together with the free EVs; a Pokemon's page jumps
     there, boxed ones too) on IVs (1.5 per point raised), nature 30,
     ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Ditto's IVs can't be edited (it stays after breeding). The Tera Type changes there for free (`plan` "tera"; no Tera Shards: `convert_tera_shards_once` gave 1 Quinteto per shard). Tuned for 2-3 perfect Pokemon a month.
+  - Arceus / Silvally (`type_items.py`): no plates or memories to find, buy or trade. The type is picked on the
+    Pokemon's page (`type_choice` in `pokemon_json`, `POST /api/type_item`): it puts that type's plate / memory on it
+    as a built-in item (`ITEMS[..]["built_in"]`: `add_item` drops it, so it never reaches a bag; Knock Off / Trick
+    can't take it). Normal = no plate / memory; holding a real item replaces it. `convert_plates_once` turned the old
+    plates (bags, market, other holders) into the type's boosting item.
   - `!players` (dev): last seen comes from `activity_api.mark_seen` / `last_seen` (memory + `trainers.last_seen`, kept
     through restarts). `!devquintetos <amount>` gives Quintetos.
   - Casino (`casino.py`; its own bottom-bar section `casino`: lobby `czLobby` + `czRoulette` / `czSlots` / `czBlackjack` /

@@ -400,11 +400,11 @@ def _h_baton_pass(att, dfn, move, log, field):
 def _locked_item(p):
     """Items Trick can't move: Mega Stones, Primal Orbs, Z-Crystals, Ogerpon's masks, plates and the Rusted Sword /
     Shield and the Griseous Orb, as in the games."""
-    from pokebot.gamedata import MEGA_STONES, OGERPON_MASKS, PLATES, PRIMAL_ORBS
+    from pokebot.gamedata import MEGA_STONES, MEMORIES, OGERPON_MASKS, PLATES, PRIMAL_ORBS
     from pokebot.zmoves import SIGNATURE_Z, TYPE_CRYSTALS
     item = it(p) or normalize_name(p.get("held_item") or "")
     masks = {f"{n.split('-')[1]}-mask" for n in OGERPON_MASKS if "-" in n}
-    return item in MEGA_STONES or item in PRIMAL_ORBS or item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES \
+    return item in MEGA_STONES or item in PRIMAL_ORBS or item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES or item in MEMORIES \
         or item in masks or item in ("rusted-sword", "rusted-shield", "griseous-core")
 
 

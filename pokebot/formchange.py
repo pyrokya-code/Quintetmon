@@ -46,7 +46,8 @@ FORMS = {
 
 # forms that follow the held item (builder.held_item_form), not `!form`
 HELD_ITEM_FORMS = {"ogerpon": "Ogerpon's form follows the mask it holds: give it a Wellspring, Hearthflame or Cornerstone Mask.",
-                   "arceus": "Arceus' form follows the plate it holds (Multitype).",
+                   "arceus": "Arceus chooses its type on its page in the Activity (Team).",
+                   "silvally": "Silvally chooses its type on its page in the Activity (Team).",
                    "zacian": "Zacian is Crowned while it holds the Rusted Sword.",
                    "zamazenta": "Zamazenta is Crowned while it holds the Rusted Shield.",
                    "giratina": "Giratina takes its Origin Forme while it holds the Griseous Core (or Orb).",

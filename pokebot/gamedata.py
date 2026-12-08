@@ -154,6 +154,8 @@ PLATES = {
     "sky-plate": "Flying", "mind-plate": "Psychic", "insect-plate": "Bug", "stone-plate": "Rock",
     "spooky-plate": "Ghost", "draco-plate": "Dragon", "dread-plate": "Dark", "iron-plate": "Steel", "pixie-plate": "Fairy",
 }
+# Silvally's memories: RKS System makes the holder that type; Multi-Attack takes it (no power boost).
+MEMORIES = {f"{t.lower()}-memory": t for t in ALL_TYPE_NAMES if t != "Normal"}
 CHOICE_ITEMS = {"choice-band", "choice-specs", "choice-scarf"}
 
 

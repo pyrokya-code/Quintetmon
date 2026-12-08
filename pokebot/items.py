@@ -5,7 +5,7 @@ from __future__ import annotations
 from pokebot.api import normalize_name
 from pokebot.database import db
 from pokebot.gamedata import (
-    ALL_TYPE_NAMES, LEGEND_ORB_PRICE, LEGEND_ORBS, MEGA_STONES, MEGA_STONE_PRICE, NATURES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
+    ALL_TYPE_NAMES, LEGEND_ORB_PRICE, LEGEND_ORBS, MEGA_STONES, MEGA_STONE_PRICE, MEMORIES, NATURES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
 )
 
 
@@ -140,9 +140,13 @@ del _slug, _name, _who
 
 
 # Signature held items that are not sold (bosses carry them; a player who gets one can !hold it)
-for _slug, _type in PLATES.items():
-    HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 0, "not_for_sale": True,
+for _slug, _type in PLATES.items():                      # (built in: the type picked on Arceus' page)
+    HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 0, "not_for_sale": True, "built_in": True,
                          "desc": f"Arceus becomes {_type} type (Multitype) and Judgment turns {_type}; {_type} moves x1.2."}
+    ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
+for _slug, _type in MEMORIES.items():                    # (built in: the type picked on Silvally's page)
+    HELD_ITEMS[_slug] = {"name": _slug.replace("-", " ").title(), "price": 0, "not_for_sale": True, "built_in": True,
+                         "desc": f"Silvally becomes {_type} type (RKS System) and Multi-Attack turns {_type}."}
     ITEMS[_slug] = {**HELD_ITEMS[_slug], "slug": _slug, "category": "held"}
 del _type
 for _slug, _desc in (("rusted-sword", "Zacian's sword: it fights in its Crowned form."),
@@ -264,6 +268,8 @@ def get_inventory(user_id):
 
 def add_item(conn, user_id, slug, qty):
     meta = ITEMS.get(slug) or {}
+    if meta.get("built_in"):                            # a plate / memory: part of its Pokemon, never in a bag
+        return
     if meta.get("kind") == "quintetos":                 # a Quinteto prize: straight to the balance, never the bag
         from pokebot.quintetos import add
         add(conn, user_id, meta["amount"] * qty)

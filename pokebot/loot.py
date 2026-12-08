@@ -16,7 +16,6 @@ import random
 
 from pokebot.battle_items import TERRAIN_SEEDS, TYPE_BOOST_ITEMS, TYPE_RESIST_BERRIES
 from pokebot.database import db
-from pokebot.gamedata import PLATES
 from pokebot.items import ITEMS, add_item, item_name
 
 RARITIES = ("common", "uncommon", "rare", "epic", "legendary")
@@ -63,7 +62,7 @@ POOLS = {
     "uncommon": ("ultra-ball", "quick-ball", *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON, *MORE_UNCOMMON),
     "rare": ("damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender",
              "black-sludge", "eviolite", "safety-goggles", "expert-belt", "weakness-policy", "booster-energy",
-             *TYPE_Z.values(), *EXCLUSIVE_Z, *PLATES, "quintetos-3", *MEGA_RARE, *MORE_RARE),
+             *TYPE_Z.values(), *EXCLUSIVE_Z, "quintetos-3", *MEGA_RARE, *MORE_RARE),
     "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, *MORE_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
              "quintetos-5", "adamant-orb", "lustrous-orb", "griseous-orb"),
     "legendary": ("master-ball", "quintetos-12", "quintetos-15", "red-orb", "blue-orb",

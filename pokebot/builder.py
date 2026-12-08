@@ -302,12 +302,13 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
         "status": None, "status_turns": 0, "side": "player", **fresh_volatile(),
         "moves": move_list, "pp": {m["slug"]: max_pp(m) for m in move_list},
     }
-    arceus_type = multitype_type(held_item, poke["ability"]) if normalize_name(poke["ability"] or "") == "multitype" else None
-    if arceus_type:                                   # Multitype: a plate or a type Z-Crystal sets Arceus' type
+    arceus_type = multitype_type(held_item, poke["ability"]) \
+        if normalize_name(poke["ability"] or "") in ("multitype", "rks-system") else None
+    if arceus_type:                                   # Multitype / RKS System: a plate / memory sets the type
         poke["types"], poke["base_types"] = [arceus_type], [arceus_type]
-        if base["id"] == 493:                         # and its look
-            poke["front_sprite"] = arceus_sprite(poke["front_sprite"], arceus_type)
-            poke["back_sprite"] = arceus_sprite(poke["back_sprite"], arceus_type)
+        if base["id"] in (493, 773):                  # and its look
+            poke["front_sprite"] = arceus_sprite(poke["front_sprite"], arceus_type, base["id"])
+            poke["back_sprite"] = arceus_sprite(poke["back_sprite"], arceus_type, base["id"])
     # Tera Type: kept when given (stored Pokemon), otherwise one of the species' own types, like in the games
     poke["tera_type"] = fixed_tera_type(base.get("name")) or tera_type or random.choice(list(base["types"]) or ["Normal"])
     apply_stats(poke, heal_to_full=True)
@@ -373,11 +374,12 @@ def held_item_form(base, held_item, ability=None):
     return None
 
 
-def arceus_sprite(url, kind):
-    """Arceus' sprite of a type (PokeAPI keeps them as cosmetic forms: ".../493.gif" -> ".../493-fire.gif")."""
+def arceus_sprite(url, kind, dex=493):
+    """Arceus' (or Silvally's, 773) sprite of a type (PokeAPI keeps them as cosmetic forms: ".../493.gif" ->
+    ".../493-fire.gif")."""
     if not url or not kind or kind == "Normal":
         return url
-    return re.sub(r"/493(\.\w+)$", lambda m: f"/493-{kind.lower()}{m.group(1)}", url)
+    return re.sub(rf"/{dex}(\.\w+)$", lambda m: f"/{dex}-{kind.lower()}{m.group(1)}", url)
 
 
 async def pokemon_from_row(row):
