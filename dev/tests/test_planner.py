@@ -207,5 +207,10 @@ one = mon("hariyama", ["close-combat"], "player")
 one["forms"] = {"base": {"std_abilities": ["Thick Fat"], "hidden_abilities": []}}; one["ability"] = "Thick Fat"
 assert ai_view(battle([one], [mon("pikachu", ["tackle"], "opp")]))["parties"]["player"][0]["ability"] == "Thick Fat"
 assert ai_view(v) is v                                                              # (already the AI's view)
+held = mon("pikachu", ["tackle"], "player", held_item="leftovers")
+f = battle([held], [mon("hariyama", ["close-combat"], "opp")])
+assert ai_view(f)["parties"]["player"][0]["held_item"] is None and held["held_item"] == "leftovers"
+held["item_revealed"] = "leftovers"                                                  # "Pikachu's Leftovers restored..."
+assert ai_view(f)["parties"]["player"][0]["held_item"] == "leftovers"
 print("hidden info ok")
 print("PLANNER TESTS PASSED")

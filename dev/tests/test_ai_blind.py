@@ -57,6 +57,10 @@ async def shown():
     v.log = ["Hariyama used Tackle!", "Pikachu's Static paralyzed Hariyama!"]
     await v.plan_opponent(P.PREDICT)
     assert me.get("ability_revealed")
+    me["held_item"] = "leftovers"
+    v.log = ["Pikachu restored a little HP using its Leftovers!"]
+    await v.plan_opponent(P.PREDICT)
+    assert me.get("item_revealed") == "leftovers", me.get("item_revealed")
 run(shown())
 src = open("../../pokebot/views/wild_battle.py").read()
 assert "plan_opponent(chosen)" not in src and "plan_opponent(None)" not in src
