@@ -81,12 +81,17 @@ GUESS_POWER = 80             # an unseen move of the player's, as the AI imagine
 
 
 def ai_view(field):
-    """The battle as the AI knows it: a copy where the player's Pokemon only have the moves they were seen using
-    (p["revealed"]) plus, while fewer than 4 are known, a guessed STAB attack for each of their types not covered yet;
-    an ability only once it showed (ability_revealed) or when the species can only have one (hints); and a held item
-    only once it showed (hints.item_known: item_revealed, from the log)."""
+    """The battle as the AI knows it: a copy where the player's Pokemon only have what it has seen, and a guess for the
+    rest, the way a player reads a foe from the usual sets (engine/smogon_sets: Smogon's ladder):
+        moves    the ones seen used (p["revealed"]), then its most used moves on Smogon that it can learn, then (no data
+                 left) an 80-power STAB attack for each of its types not covered yet, up to 4
+        ability  the real one once it showed (ability_revealed) or when the species can only have one (hints); else
+                 the most used one of the ones it can have, or none without data
+        item     the real one once it showed (hints.item_known: item_revealed, from the log); else its most held item
+                 on Smogon, or none"""
     if field.get("ai_view"):
         return field
+    from pokebot.engine import smogon_sets
     from pokebot.engine.hints import item_known, possible_abilities
     from pokebot.movedata import make_move
     sim = clone(field)
@@ -94,6 +99,8 @@ def ai_view(field):
     for mon in sim["parties"]["player"]:
         seen = set(mon.get("revealed") or ())
         known = [m for m in mon.get("moves") or [] if m.get("slug") in seen]
+        if len(known) < 4:
+            known += smogon_sets.moves(mon, known)
         if len(known) < 4:
             stats = mon.get("base_stats") or {}
             cls = "physical" if stats.get("attack", 0) >= stats.get("special-attack", 0) else "special"
@@ -106,9 +113,9 @@ def ai_view(field):
         if not mon.get("ability_revealed"):
             names = possible_abilities(mon)
             if not names or len(names) > 1:
-                mon["ability"] = ""                   # unknown: the AI plans as if it had none
-        if mon.get("held_item") and not item_known(mon):
-            mon["held_item"] = None                   # unseen: the AI plans as if it held nothing
+                mon["ability"] = smogon_sets.ability(mon, names) or ""
+        if not item_known(mon):
+            mon["held_item"] = smogon_sets.item(mon)
     return sim
 
 

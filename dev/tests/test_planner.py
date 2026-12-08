@@ -193,7 +193,8 @@ f = battle([seen_mon], [mon("hariyama", ["close-combat"], "opp")])
 v = ai_view(f)
 pv = v["parties"]["player"][0]
 assert [m["slug"] for m in pv["moves"]] == ["guess-electric"] and pv["moves"][0]["power"] == 80, pv["moves"]
-assert pv["moves"][0]["class"] == "physical" and pv["ability"] == "", pv   # (Atk 55 > SpA 50); Static or Lightning Rod: unknown
+assert pv["moves"][0]["class"] == "physical", pv["moves"]   # (Atk 55 > SpA 50; it learns none of Smogon's moves here)
+assert pv["ability"] == "Lightning Rod", pv["ability"]      # Static or Lightning Rod: Smogon's most used one
 assert seen_mon["ability"] == "Static" and len(seen_mon["moves"]) == 2           # the real battle is untouched
 seen_mon["revealed"] = ["tackle"]
 pv = ai_view(f)["parties"]["player"][0]
@@ -209,8 +210,29 @@ assert ai_view(battle([one], [mon("pikachu", ["tackle"], "opp")]))["parties"]["p
 assert ai_view(v) is v                                                              # (already the AI's view)
 held = mon("pikachu", ["tackle"], "player", held_item="leftovers")
 f = battle([held], [mon("hariyama", ["close-combat"], "opp")])
-assert ai_view(f)["parties"]["player"][0]["held_item"] is None and held["held_item"] == "leftovers"
+assert ai_view(f)["parties"]["player"][0]["held_item"] == "light-ball" and held["held_item"] == "leftovers"  # the usual
 held["item_revealed"] = "leftovers"                                                  # "Pikachu's Leftovers restored..."
 assert ai_view(f)["parties"]["player"][0]["held_item"] == "leftovers"
+held["item_revealed"] = None; held["start_item"], held["held_item"] = "leftovers", None    # knocked off: known to be gone
+assert ai_view(f)["parties"]["player"][0]["held_item"] is None
+# Smogon's moves fill the unknown slots (those it can learn, loaded ones), most used first
+from pokebot import api as API
+from pokebot.engine import smogon_sets as SS
+from pokebot.movedata import make_move
+for slug, typ, power in (("fake-out", "Normal", 40), ("volt-tackle", "Electric", 120), ("thunderbolt", "Electric", 90),
+                         ("surf", "Water", 90), ("grass-knot", "Grass", 0)):
+    API.MOVE_CACHE[slug] = make_move(slug=slug, name=slug.title(), type=typ, power=power)
+sm = mon("pikachu", ["thunderbolt", "tackle"], "player")
+sm["levelup"], sm["other_moves"] = {"thunderbolt": 1, "volt-tackle": 90}, ["fake-out", "surf", "grass-knot"]
+sm["revealed"] = ["tackle"]
+pv = ai_view(battle([sm], [mon("hariyama", ["close-combat"], "opp")]))["parties"]["player"][0]
+assert [m["slug"] for m in pv["moves"]] == ["tackle", "fake-out", "thunderbolt", "surf"], pv["moves"]  # (Volt Tackle: lv 90)
+nodata = mon("pikachu", ["tackle"], "player", held_item="leftovers"); nodata["species"] = nodata["name"] = "nosuchmon"
+pv = ai_view(battle([nodata], [mon("hariyama", ["close-combat"], "opp")]))["parties"]["player"][0]
+assert pv["ability"] == "" and pv["held_item"] is None and [m["slug"] for m in pv["moves"]] == ["guess-electric"], pv
+assert SS.item({"species": "pikachu", "name": "Pikachu"}) == "light-ball"
+assert SS.item({"species": "lucario", "name": "Lucario"}) not in ("lucarionite",)              # no Mega Stones
+assert SS.ability({"species": "pikachu", "name": "Pikachu"}, ["Static", "Lightning Rod"]) == "Lightning Rod"
+assert SS.entry({"species": "zoroark", "name": "Pikachu", "illusion": {"name": "Pikachu"}}) is None
 print("hidden info ok")
 print("PLANNER TESTS PASSED")
