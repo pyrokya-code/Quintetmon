@@ -143,10 +143,8 @@ status, msgs = do(action="unhold", slot=2)
 assert party_of()[1][2] is None and get_inventory(80)["leftovers"] == 2, msgs
 with db() as c:
     c.execute("UPDATE trainers SET coins = 100000 WHERE user_id = 80")
-with db() as c: add_item(c, 80, "fire-tera-shard", 1)
-status, msgs = do(action="use", item="fire-tera-shard", slot=1)
-with db() as c:
-    assert c.execute("SELECT tera_type FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()["tera_type"] == "Fire", msgs
+status, msgs = do(action="use", item="fire-tera-shard", slot=1)          # the Tera Shards are gone (Training: free)
+assert "can't be used here" in " ".join(msgs), msgs
 print("items ok")
 
 status, msgs = do(action="reorder", a=1, b=2)

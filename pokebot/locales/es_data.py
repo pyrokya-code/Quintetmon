@@ -1691,4 +1691,11 @@ TEMPLATES = {
     'Your DM alerts:\n{0}\nChange them in your Profile.': 'Tus alertas por MD:\n{0}\nCámbialas en tu Perfil.',
     'Change your alerts in your Profile.': 'Cambia tus alertas en tu Perfil.',
     "**{0}** isn't a party slot: use a number from 1 to 6 (slot 1 is your lead).": '**{0}** no es un espacio del equipo: usa un número del 1 al 6 (el espacio 1 es tu líder).',
+    'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Bold, Timid, Modest and Calm natures (they lower Attack).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Bold, Timid, Modest y Calm (bajan Ataque).',
+    'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Adamant, Impish, Jolly and Careful natures (they lower Sp. Atk).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Adamant, Impish, Jolly y Careful (bajan Ataque Especial).',
+    'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Brave, Relaxed, Quiet and Sassy natures (they lower Speed).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Brave, Relaxed, Quiet y Sassy (bajan Velocidad).',
+    'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Naughty, Lax, Naive and Rash natures (they lower Sp. Def).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Naughty, Lax, Naive y Rash (bajan Defensa Especial).',
+    'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Lonely, Hasty, Mild and Gentle natures (they lower Defense).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Lonely, Hasty, Mild y Gentle (bajan Defensa).',
+    "That type doesn't exist.": 'Ese tipo no existe.',
+    'Tera Type: {0}': 'Teratipo: {0}',
 }

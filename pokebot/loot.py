@@ -49,7 +49,6 @@ MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", 
                   "starminite", "baxcalibrite", "lucarionite-z", "heatranite")
 
 MINTS = ("quintetos-1",) * 21       # Quintetos where the 21 Mints were (same odds: quintetos.py)
-TERA_SHARDS = tuple(s for s, m in ITEMS.items() if s.endswith("-tera-shard"))
 EXCLUSIVE_Z = tuple(s for s, m in ITEMS.items() if m["category"] == "z" and s not in TYPE_Z.values())
 MORE_COMMON = ('figy-berry', 'wiki-berry', 'mago-berry', 'aguav-berry', 'iapapa-berry', 'cheri-berry', 'chesto-berry', 'pecha-berry', 'rawst-berry', 'aspear-berry', 'persim-berry', 'leppa-berry')
 MORE_UNCOMMON = ('quick-claw', 'bright-powder', 'lax-incense', 'shed-shell', 'iron-ball', 'lagging-tail', 'ring-target', 'sticky-barb', 'grip-claw', 'binding-band', 'big-root', 'shell-bell', 'lucky-punch', 'metal-powder', 'quick-powder', 'liechi-berry', 'ganlon-berry', 'salac-berry', 'petaya-berry', 'apicot-berry', 'micle-berry', 'lansat-berry', 'kee-berry', 'maranga-berry', 'jaboca-berry', 'rowap-berry')
@@ -61,7 +60,7 @@ TOP_COMPETITIVE = ("leftovers", "life-orb", "choice-band", "choice-specs", "choi
 POOLS = {
     "common": ("poke-ball", "great-ball", "oran-berry", "sitrus-berry", "lum-berry", *TYPE_RESIST_BERRIES, *TERRAIN_SEEDS,
                "mental-herb", "power-herb", "white-herb", "eject-button", "red-card", "air-balloon", *MORE_COMMON),
-    "uncommon": ("ultra-ball", "quick-ball", *TERA_SHARDS, *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON, *MORE_UNCOMMON),
+    "uncommon": ("ultra-ball", "quick-ball", *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON, *MORE_UNCOMMON),
     "rare": ("damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender",
              "black-sludge", "eviolite", "safety-goggles", "expert-belt", "weakness-policy", "booster-energy",
              *TYPE_Z.values(), *EXCLUSIVE_Z, *PLATES, "quintetos-3", *MEGA_RARE, *MORE_RARE),

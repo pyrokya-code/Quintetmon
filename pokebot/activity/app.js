@@ -151,7 +151,7 @@ const TEXT = {
     lowerAllEvs: "Quitar todos los EVs", 
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
     yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
-    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
+    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV y cambiar el teratipo es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
@@ -160,7 +160,7 @@ const TEXT = {
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", 
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", 
-    qtEdit: "Entrenar (Quintetos)", qtDittoIvs: "Los IVs de Ditto no se cambian: se queda al criar.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
+    qtEdit: "Entrenar (Quintetos)", qtTeraFree: "Gratis", qtTeraFixed: "no se puede cambiar", qtDittoIvs: "Los IVs de Ditto no se cambian: se queda al criar.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g} · teratipo gratis", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
@@ -308,7 +308,7 @@ const TEXT = {
     lowerAllEvs: "Remove all EVs", 
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
     yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
-    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV is free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
+    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV and changing the Tera Type are free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
@@ -317,7 +317,7 @@ const TEXT = {
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", 
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.",
-    qtEdit: "Train (Quintetos)", qtDittoIvs: "Ditto's IVs can't be changed: it stays after breeding.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
+    qtEdit: "Train (Quintetos)", qtTeraFree: "Free", qtTeraFixed: "can't be changed", qtDittoIvs: "Ditto's IVs can't be changed: it stays after breeding.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g} · Tera Type free", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
     alerts: "DM alerts", alertsDesc: "We let you know by Discord private message. All of them start off.",
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
@@ -2757,6 +2757,9 @@ async function showTraining(menu = false) {
         <div class="field" style="margin-top:10px"><label>${t("nature")}</label><select id="qt-nat">${o.natures.map((n) =>
           `<option ${n === o.nature ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
         ${abil}${sex}
+        <div class="field"><label>${t("tera")}</label>${o.tera_locked ? `<span>${o.tera_type ? chip(o.tera_type) : "-"} <span class="dim">· ${t("qtTeraFixed")}</span></span>`
+          : `<select id="qt-tera">${(o.tera_types || []).map((x) => `<option ${x === o.tera_type ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+          <span class="dim" style="font-size:12px">${t("qtTeraFree")}</span>`}</div>
         <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px">
           <div class="qt-bill" id="qt-bill" style="margin:0"></div><button class="btn primary" id="qt-ok">${t("qtApply")}</button></div></div>
     </div>`;
@@ -2766,9 +2769,10 @@ async function showTraining(menu = false) {
     const ivs = {};
     document.querySelectorAll("[data-qtiv]").forEach((i) => { ivs[i.dataset.qtiv] = Math.max(0, Math.min(31, Math.round(Number(i.value) || 0))); });
     const ab = $("#qt-ab") ? o.abilities.find((a) => a.name === $("#qt-ab").value) : null;
-    return { ivs, nature: $("#qt-nat").value, ability: ab && ab.name !== o.ability ? ab : null, gender: $("#qt-g") ? $("#qt-g").value : o.gender };
+    return { ivs, nature: $("#qt-nat").value, ability: ab && ab.name !== o.ability ? ab : null, gender: $("#qt-g") ? $("#qt-g").value : o.gender,
+      tera: $("#qt-tera") ? $("#qt-tera").value : o.tera_type };
   };
-  const changed = (w) => QT_STATS.some((k) => w.ivs[k] !== o.ivs[k]) || w.nature !== o.nature || !!w.ability || w.gender !== o.gender;
+  const changed = (w) => QT_STATS.some((k) => w.ivs[k] !== o.ivs[k]) || w.nature !== o.nature || !!w.ability || w.gender !== o.gender || w.tera !== o.tera_type;
   const price = (w) => Math.ceil(QT_STATS.reduce((n, k) => n + Math.max(0, w.ivs[k] - o.ivs[k]), 0) * c.iv_point)
     + (w.nature !== o.nature ? c.nature : 0) + (w.ability ? (w.ability.hidden ? c.hidden : c.ability) : 0) + (w.gender !== o.gender ? c.gender : 0);
   const bill = () => {
@@ -2776,7 +2780,7 @@ async function showTraining(menu = false) {
     $("#qt-bill").innerHTML = `${t("qtCost")}: <b>${cost}</b> · ${t("qtHave")}: <b class="${poor ? "bad" : ""}">${o.balance}</b>`;
     $("#qt-ok").disabled = !changed(w) || poor;
   };
-  $("#view").querySelectorAll("[data-qtiv], #qt-nat, #qt-ab, #qt-g").forEach((el) => (el.oninput = el.onchange = bill));
+  $("#view").querySelectorAll("[data-qtiv], #qt-nat, #qt-ab, #qt-g, #qt-tera").forEach((el) => (el.oninput = el.onchange = bill));
   if ($("#qt-max")) $("#qt-max").onclick = () => { document.querySelectorAll("[data-qtiv]").forEach((i) => (i.value = 31)); bill(); };
   bill();
   $("#qt-ok").onclick = async () => {
@@ -2786,6 +2790,7 @@ async function showTraining(menu = false) {
     if (w.nature !== o.nature) body.nature = w.nature;
     if (w.ability) body.ability = w.ability.name;
     if (w.gender !== o.gender) body.gender = w.gender;
+    if (w.tera !== o.tera_type) body.tera = w.tera;
     $("#qt-ok").disabled = true;
     const res = await api("/api/quintetos/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []);

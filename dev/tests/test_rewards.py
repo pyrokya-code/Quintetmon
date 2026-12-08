@@ -48,14 +48,14 @@ text = ctx.sent[0][0]
 assert text.startswith("Daily reward: **10,000 coins** and **20 Poke Balls**!\nTraining roulette: **") and "Daily streak: **1** days" in text, text
 from pokebot.quintetos import balance as _qt
 won = [s for s, q in get_inventory(201).items() if q and ITEMS[s]["category"] == "training"]
-assert len(won) + bool(_qt(201)) == 1, (won, _qt(201))                     # a Tera Shard, or Quintetos
+assert not won and _qt(201), (won, _qt(201))                               # Quintetos (no Tera Shards)
 import random as _rd
 picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
 picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
 share = lambda x: picks.count(x) / len(picks)
 assert {L.RARITY.get(x) for x in picks} == {"uncommon", "rare", "epic", "legendary"}
 assert 0.13 < share("quintetos-3") < 0.21 and 0.01 < share("quintetos-5") < 0.04 and share("quintetos-12") < 0.01
-assert 0.40 < share("quintetos-1") < 0.50                                    # where the Mints were
+assert 0.75 < share("quintetos-1") < 0.85                                    # the Mints' and the Tera Shards' slots
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")

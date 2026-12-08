@@ -13,7 +13,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## The Activity's tabs
 - **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sounds/music
   with volume sliders, DM alerts; sprites are Gen 5 style for everyone), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
-  *Bag* (items sorted by rarity, with filters), *Training* (Tera Shards), *Badges*.
+  *Bag* (items sorted by rarity, with filters), *Training* (IVs, nature, ability, gender, EVs, Tera Type), *Badges*.
 - **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
 - **Raid**: the current raid and its groups.
 - **Casino** (its own section, 🎰): a lobby plus roulette, slots, blackjack and Texas Hold'em for coins.
@@ -60,7 +60,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   Quintetos" changes its IVs (1.5 per IV point raised; lowering is free), nature (30), ability (15 for a regular one, 40
   for the Hidden Ability) and gender (10). They can't be bought, sold or traded: they come from the daily and vote
   roulettes, battle loot and the battle pass. Mints, Bottle Caps and the Ability Capsule / Patch no longer exist.
-- **Tera Shards** change the Tera Type. EVs can be lowered too.
+- The **Tera Type** changes for free on the Training page (there are no Tera Shards). EVs can be lowered too.
 - **Held items**: equip from the Pokémon's page or the Bag. Mega Stones, Z-Crystals and Tera are once per battle each,
   on different Pokémon; a Pokémon holding a Mega Stone or Z-Crystal can't Terastallize.
 
@@ -98,7 +98,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   can still join to help, without catches or items.
 
 ## Missions, daily reward, vote
-- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 45%, a Tera Shard 35%,
+- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 80%,
   3 Quintetos 17%, 5 Quintetos 2.5%, 15 Quintetos 0.3%, 12 Quintetos 0.2%. Claiming it within 48 h of the
   previous one keeps a **daily streak**: every 3 days 1 spin of the vote roulette, every 7 days 2.
 - **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 15
@@ -120,7 +120,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Pass missions: 3 daily (100 XP each) and 5 weekly (400 XP each), done by playing: catching Pokémon (sometimes of a
   given type), defeating wild Pokémon, taking part in raids, fighting the world boss, battling Gym Leaders / the Elite
   Four (raids, the boss and gyms count won or lost, but not when you give up), claiming the daily reward.
-- 30 levels, 200 XP each (about 3/4 of all the season's missions, so you can skip some and still finish); each level has a reward claimed in the Pass tab: roulette spins, Tera Shards, Quintetos,
+- 30 levels, 200 XP each (about 3/4 of all the season's missions, so you can skip some and still finish); each level has a reward claimed in the Pass tab: roulette spins, Quintetos,
   two **auras** (particles around a Pokemon in battle, chosen on its page:
   yerba mate at level 5, sky-blue and white confetti at 15), the legendary title **Campeón** at level 25 (in the
   Argentine colours) and three Pokémon: **Primarina** with Liquid Voice and Boomburst (level 10), **Cinderace Messi**
@@ -169,7 +169,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 
 ## Battle features
 - Abilities, held items, weather, terrains, hazards, Mega Evolution, Z-Moves and
-  Terastallization (each Pokémon has a Tera Type; Tera Shards change it). There is no Dynamax.
+  Terastallization (each Pokémon has a Tera Type; it changes for free on the Training page). There is no Dynamax.
 - Move buttons show the real power (abilities like Technician or Tough Claws included) and type effectiveness hints;
   the rival's revealed moves and their PP are shown.
 

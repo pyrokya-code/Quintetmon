@@ -58,14 +58,14 @@ MISSION_TEXT = {
 # (giving up doesn't count). The game sends the "...fought" events on a loss.
 COUNTS_AS = {"raid_fought": "raid", "boss_fought": "boss", "trainer_fought": "trainer_win"}
 
-# Level -> reward. kinds: spin (the daily roulette), vote_spin (the vote's), tera (random Tera Shards),
+# Level -> reward. kinds: spin (the daily roulette), vote_spin (the vote's),
 # item (slug), aura (particles), title (titles.TITLES key), pokemon (PASS_POKEMON key). Each pass: two auras, one title.
 REWARDS = {
-    1: ("spin", 1), 2: ("tera", 1), 3: ("spin", 1), 4: ("tera", 1), 5: ("aura", "yerba"),
-    6: ("spin", 1), 7: ("tera", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
-    11: ("tera", 1), 12: ("item", "quintetos-5"), 13: ("spin", 1), 14: ("tera", 1), 15: ("aura", "papeles"),
+    1: ("spin", 1), 2: ("spin", 1), 3: ("spin", 1), 4: ("spin", 1), 5: ("aura", "yerba"),     # (Tera Shards were 2, 4, 7, 11, 14, 21)
+    6: ("spin", 1), 7: ("spin", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
+    11: ("spin", 1), 12: ("item", "quintetos-5"), 13: ("spin", 1), 14: ("spin", 1), 15: ("aura", "papeles"),
     16: ("spin", 1), 17: ("item", "quintetos-3"), 18: ("item", "quintetos-5"), 19: ("spin", 1),
-    20: ("pokemon", "cinderace-messi"), 21: ("tera", 1), 22: ("item", "quintetos-15"), 23: ("spin", 1),
+    20: ("pokemon", "cinderace-messi"), 21: ("spin", 1), 22: ("item", "quintetos-15"), 23: ("spin", 1),
     24: ("item", "quintetos-5"), 25: ("title", "campeon"), 26: ("item", "quintetos-3"), 27: ("spin", 2),
     28: ("item", "quintetos-12"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
 }
@@ -201,7 +201,7 @@ def reward_text(level):
     kind, arg = REWARDS[level]
     from pokebot.items import item_name
     return {"spin": lambda: f"{arg} spin(s) of the daily roulette", "vote_spin": lambda: f"{arg} spin(s) of the vote roulette",
-            "tera": lambda: f"{arg} random Tera Shard(s)", "item": lambda: item_name(arg),
+            "item": lambda: item_name(arg),
             "aura": lambda: AURAS[arg], "pokemon": lambda: PASS_POKEMON[arg]["label"],
             "title": lambda: f"Title: {TITLES[arg]['name']}"}[kind]()
 
@@ -240,16 +240,13 @@ async def _give(user_id, level, rng):
     from pokebot.items import ITEMS, add_item, item_name
     kind, arg = REWARDS[level]
     won = []
-    if kind in ("spin", "vote_spin", "tera", "item"):
+    if kind in ("spin", "vote_spin", "item"):
         if kind == "spin":
             from pokebot.cmds.daily import daily_spin
             won = [daily_spin(rng) for _ in range(arg)]
         elif kind == "vote_spin":
             from pokebot.cmds.vote import spin
             won = [spin(rng) for _ in range(arg)]
-        elif kind == "tera":
-            shards = sorted(s for s, m in ITEMS.items() if m.get("kind") == "tera-shard")
-            won = [rng.choice(shards) for _ in range(arg)]
         else:
             won = [arg]
         with db() as conn:

@@ -111,12 +111,10 @@ with db() as c:
 assert row["tera_type"] == "Electric"
 print("storage ok")
 
-# ---- Tera Shards ----
-from pokebot.items import ITEMS, add_item
-from pokebot.loot import RARITY
-shards = [s for s, m in ITEMS.items() if m.get("kind") == "tera-shard"]
-assert len(shards) == 19 and ITEMS["fire-tera-shard"]["name"] == "Fire Tera Shard" and ITEMS["fire-tera-shard"]["price"] == 10000
-assert all(RARITY[s] == "uncommon" for s in shards)                # they drop in battles (loot.py)
+# ---- the Tera Type: no Tera Shards; it changes for free on the Training page (quintetos.plan) ----
+from pokebot.items import ITEMS
+from pokebot import quintetos as QT
+assert not any(s.endswith("-tera-shard") for s in ITEMS)
 
 
 class Ctx:
@@ -124,14 +122,26 @@ class Ctx:
     async def send(self, content=None, **kw): self.sent.append(content)
 
 
-with db() as c: add_item(c, 301, "fire-tera-shard", 1)
-use = bot.get_command("use").callback
-ctx = Ctx(301); run(use(ctx, item="fire-tera-shard", options="1"))
-assert ctx.sent[-1] == "Used 1x **Fire Tera Shard**. Pikachu's Tera Type changed from Electric to **Fire**!", ctx.sent
-with db() as c: assert c.execute("SELECT tera_type FROM pokedex WHERE user_id = 301").fetchone()["tera_type"] == "Fire"
-with db() as c: add_item(c, 301, "fire-tera-shard", 1)
-ctx = Ctx(301); run(use(ctx, item="fire", options="tera shard 1"))
-assert ctx.sent[-1] == "Pikachu's Tera Type is already Fire.", ctx.sent
+_row = {"pokemon_id": 25, "pokemon_name": "Pikachu", "nickname": None, "tera_type": "Electric", "ivs": "{}", "nature": "Hardy",
+        "ability": "Static", "is_hidden_ability": 0, "gender": "M"}
+_pika = {"name": "pikachu", "species": "pikachu", "std_abilities": ["Static"], "hidden_abilities": []}
+cost, up, lines = QT.plan(_row, _pika, 4, {"tera": "Fire"})
+assert cost == 0 and up == {"tera_type": "Fire"} and lines == ["Tera Type: Fire"], (cost, up, lines)
+assert QT.plan(_row, _pika, 4, {"tera": "Stellar"})[1] == {"tera_type": "Stellar"}
+for bad, msg in (({"tera": "Cosmic"}, "That type doesn't exist."), ({"tera": "Electric"}, "Nothing to change.")):
+    try: QT.plan(_row, _pika, 4, bad); raise AssertionError(bad)
+    except QT.EditError as e: assert str(e) == msg, e
+_oger = {"name": "ogerpon-wellspring-mask", "species": "ogerpon"}
+try: QT.plan({**_row, "pokemon_name": "Ogerpon"}, _oger, 8, {"tera": "Fire"}); raise AssertionError("ogerpon")
+except QT.EditError as e: assert "can't be changed" in str(e)
+assert not QT.tera_choosable(_row, _oger) and QT.tera_choosable(_row, _pika)
+# old shards in bags / on the market: a Quinteto each, once
+from pokebot.items import add_item as _add
+_had = QT.balance(301)
+with db() as c:
+    c.execute("INSERT INTO items (user_id, item_slug, quantity) VALUES (301, 'fire-tera-shard', 3)")
+assert QT.convert_tera_shards_once()[301] == 3 and QT.balance(301) == _had + 3 and QT.convert_tera_shards_once() is None
+with db() as c: assert not c.execute("SELECT 1 FROM items WHERE item_slug LIKE '%tera-shard'").fetchone()
 print("shards ok")
 
 # ---- wild battle: Terastallize button, once per battle, never with a Mega Stone ----
@@ -227,7 +237,7 @@ log = []
 assert terastallize(cs, log, new_field([cs], foe)) and cs["types"] == ["Rock"] and cs["ability"] == "Embody Aspect"
 assert cs["stat_stages"]["def"] == 1 and log[1] == "Ogerpon's Embody Aspect awakened!", log
 terastallize(teal, [], new_field([teal], foe)); assert teal["stat_stages"]["spe"] == 1
-from pokebot.training import use_tera_shard
+from pokebot.training import tera_change as use_tera_shard
 assert use_tera_shard("Rock", "Fire", "Ogerpon", "ogerpon")[0] is False
 print("ogerpon ok")
 
@@ -275,6 +285,5 @@ assert move_type_for(tp, api.MOVE_CACHE["tera-starstorm"]) == "Stellar"
 use_attack(tp, foe, api.MOVE_CACHE["tackle"], [], f)
 assert damage(tp, foe, "tackle")[2] == 2.0                              # Terapagos keeps the boost every time
 assert use_tera_shard("Stellar", "Fire", "Terapagos", "terapagos")[0] is False
-from pokebot.items import ITEMS as _ITEMS
-assert _ITEMS["stellar-tera-shard"]["tera_type"] == "Stellar"
+assert "Stellar" in QT.TERA_TYPES                                       # (chosen on the Training page)
 print("TERA TESTS PASSED")
