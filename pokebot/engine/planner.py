@@ -83,10 +83,11 @@ GUESS_POWER = 80             # an unseen move of the player's, as the AI imagine
 def ai_view(field):
     """The battle as the AI knows it: a copy where the player's Pokemon only have the moves they were seen using
     (p["revealed"]) plus, while fewer than 4 are known, a guessed STAB attack for each of their types not covered yet;
-    and an ability only once it showed (ability_revealed) or when the species can only have one (hints)."""
+    an ability only once it showed (ability_revealed) or when the species can only have one (hints); and a held item
+    only once it showed (hints.item_known: item_revealed, from the log)."""
     if field.get("ai_view"):
         return field
-    from pokebot.engine.hints import possible_abilities
+    from pokebot.engine.hints import item_known, possible_abilities
     from pokebot.movedata import make_move
     sim = clone(field)
     sim["ai_view"] = True
@@ -106,6 +107,8 @@ def ai_view(field):
             names = possible_abilities(mon)
             if not names or len(names) > 1:
                 mon["ability"] = ""                   # unknown: the AI plans as if it had none
+        if mon.get("held_item") and not item_known(mon):
+            mon["held_item"] = None                   # unseen: the AI plans as if it held nothing
     return sim
 
 
