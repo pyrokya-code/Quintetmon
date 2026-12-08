@@ -8,7 +8,7 @@ import random
 import re
 
 from pokebot.api import TACKLE, get_evolution_chain, get_move, get_pokemon_base, get_species, normalize_name, species_label
-from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, MAX_LEVEL
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, HIDDEN_ODDS, MAX_LEVEL
 from pokebot.database import db
 from pokebot.engine.core import fresh_volatile, mega_info
 from pokebot.engine.damage import dynamic_power
@@ -224,7 +224,7 @@ def build_move_entries(poke, fetched):
 async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
                         shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
                         held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL, wild=False,
-                        no_self_faint=False, no_stall=False):
+                        no_self_faint=False, no_stall=False, hidden_odds=None):
     base = await get_pokemon_base(key)
     if not base:
         return None
@@ -257,7 +257,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
     ha_abs = base.get("hidden_abilities") or []
     if ability is None:
         rollable = [a for a in std_abs if normalize_name(a) not in EVENT_ABILITIES] or std_abs
-        if ha_abs and random.randint(1, 100) == 1:
+        if ha_abs and random.randint(1, hidden_odds or HIDDEN_ODDS) == 1:     # (config: 1/50, wild ones by rarity)
             ability, is_hidden_ability = random.choice(ha_abs), True
         else:
             ability, is_hidden_ability = random.choice(rollable), False

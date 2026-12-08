@@ -9,8 +9,10 @@ Each trainer gets their own missions:
            better balls (DAILY_BALLS: Great Balls for the common one, Ultra Balls for the uncommon one) and an item roll
            (loot.py, source "daily"); finishing both gives one more (loot.py, source "daily") and keeps the streak going: days in a row with both
            done, with extra rolls on the streak's days STREAK_REWARDS (a 7 day cycle; missing a day starts it over).
-           While a daily or weekly line mission is unfinished, its line's Pokemon are easier to catch (MISSION_CATCH),
-           likelier shiny (MISSION_SHINY times the odds) and show up more on routes where they live (MISSION_SPAWN).
+           While a daily or weekly line mission is unfinished, its line's Pokemon are easier to catch (MISSION_CATCH)
+           and show up more on routes where they live (MISSION_SPAWN): both end as soon as the goal is caught. Likelier
+           shiny (MISSION_SHINY times the odds) and Hidden Ability (MISSION_HIDDEN times) last while the mission is
+           there, done or not, until the next day's / week's missions replace it.
 A line mission names a species: any stage of its evolution line counts. Players never see rarities (they are the
 bot's hidden wild rarity, wild.rarity_of, of the line's first stage): they only pick the line and how many to catch.
 
@@ -39,7 +41,8 @@ DAILY_BALLS = {0: ("great-ball", 3), 1: ("ultra-ball", 2)}          # by daily s
 STREAK_CYCLE = 7
 STREAK_REWARDS = {3: "streak_3", 5: "streak_5", 7: "streak_7"}       # day of the cycle -> loot.py source
 MISSION_CATCH = 1.25                     # an unfinished mission's line (daily or weekly): catch rate x this
-MISSION_SHINY = 3                        # shiny odds x this
+MISSION_SHINY = 3                        # shiny odds x this (also once the mission is done, until it's replaced)
+MISSION_HIDDEN = 3                       # Hidden Ability odds (config.WILD_HIDDEN_ODDS) x this (the same)
 MISSION_SPAWN = 0.15                     # and this share of the encounters on a route where it lives is that line
 WEEKLY_ITEMS = 2                         # the weekly mission also gives 2 items, each epic (85%) or legendary (15%)
 PICK_TRIES = 80
@@ -341,17 +344,20 @@ def streak(user_id, now=None):
 
 
 # ---- the mission lines' perks: easier to catch, likelier shiny, likelier to show up ----------------------------------
-def open_lines(user_id, now=None):
-    """The trainer's unfinished line missions (dailies and weekly lines; not the weekly legendary): their params."""
+def open_lines(user_id, now=None, finished=False):
+    """The trainer's unfinished line missions (dailies and weekly lines; not the weekly legendary): their params.
+    `finished`: the done ones too (every line mission there is now)."""
     daily, weekly = current(user_id, now)
-    return [json.loads(r["params"]) for r in [*daily, *weekly] if not r["done"] and r["kind"] == "catch_line"]
+    return [json.loads(r["params"]) for r in [*daily, *weekly]
+            if (finished or not r["done"]) and r["kind"] == "catch_line"]
 
 
-async def mission_target(user_id, species_name, now=None):
-    """True when the trainer has an unfinished daily or weekly mission for this species' evolution line."""
+async def mission_target(user_id, species_name, now=None, finished=False):
+    """True when the trainer has an unfinished (`finished`: or done) daily or weekly mission for this species'
+    evolution line."""
     try:
         from pokebot.api import get_species
-        chains = {info.get("chain") for info in open_lines(user_id, now)}
+        chains = {info.get("chain") for info in open_lines(user_id, now, finished)}
         if not chains:
             return False
         sp = await get_species(species_name)
@@ -365,19 +371,45 @@ daily_target = mission_target              # (the old name)
 
 
 async def mark_daily_target(user_id, poke, rng=random, now=None):
-    """A wild Pokemon of an unfinished mission's line (daily or weekly): flagged (MISSION_CATCH at the ball) and given
-    MISSION_SHINY times the shiny odds (the extra rolls). Returns True when it is one."""
+    """A wild Pokemon of a mission's line (daily or weekly): MISSION_SHINY times the shiny odds and MISSION_HIDDEN times
+    the Hidden Ability odds (the extra rolls) while the mission is there, done or not; flagged (MISSION_CATCH at the
+    ball) only while it's unfinished. Returns True when it is flagged."""
     from pokebot.config import SHINY_ODDS
-    if not poke or not await mission_target(user_id, poke.get("species") or poke.get("name"), now):
+    if not poke:
         return False
-    poke["mission_target"] = True
+    species = poke.get("species") or poke.get("name")
+    if not await mission_target(user_id, species, now, finished=True):
+        return False
+    target = await mission_target(user_id, species, now)
+    if target:
+        poke["mission_target"] = True
+    await _roll_hidden(poke, rng)
     if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(MISSION_SHINY - 1)):
         from pokebot.api import get_pokemon_base
         base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
         poke["shiny"] = True
         poke["front_sprite"] = base.get("front_shiny") or poke.get("front_sprite")
         poke["back_sprite"] = base.get("back_shiny") or poke.get("back_sprite")
-    return True
+    return target
+
+
+async def _roll_hidden(poke, rng):
+    """MISSION_HIDDEN - 1 more tries at the Hidden Ability (a species that has one; never over an event ability)."""
+    if poke.get("is_hidden_ability"):
+        return
+    from pokebot.config import HIDDEN_ODDS
+    odds = poke.get("hidden_odds") or HIDDEN_ODDS
+    if not any(rng.randint(1, odds) == 1 for _ in range(MISSION_HIDDEN - 1)):
+        return
+    from pokebot.api import get_pokemon_base
+    from pokebot.gamedata import EVENT_ABILITIES
+    from pokebot.api import normalize_name
+    base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
+    hidden = base.get("hidden_abilities") or []
+    if not hidden or normalize_name(poke.get("ability") or "") in EVENT_ABILITIES:
+        return
+    poke["ability"] = poke["original_ability"] = rng.choice(hidden)
+    poke["is_hidden_ability"] = True
 
 
 _LINE_IDS = {}

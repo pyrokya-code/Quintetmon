@@ -147,6 +147,9 @@ RARITY_WEIGHTS = {"common": 40.0, "uncommon": 27.0, "rare": 20.0, "very_rare": 1
 
 
 # capture-rate thresholds for the non-legendary tiers (rate >= threshold -> tier), checked from the top
+# Hidden Ability: 1 in HIDDEN_ODDS for any Pokemon made with a random ability; a wild one, by its rarity tier
+HIDDEN_ODDS = 50
+WILD_HIDDEN_ODDS = {"common": 50, "uncommon": 40, "rare": 30, "very_rare": 20, "legendary": 10}
 RARITY_CAPTURE_RATE = (("common", 190), ("uncommon", 100), ("rare", 50), ("very_rare", 0))
 
 

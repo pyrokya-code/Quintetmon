@@ -57,6 +57,7 @@ lines = []
 # a wild Pokemon of an open daily's line: flagged (easier to catch) and given extra shiny rolls
 class Shiny:
     def randint(self, a, b): return 1
+    def choice(self, seq): return seq[0]
 class NoShiny:
     def randint(self, a, b): return 2
 async def base_of(x): return {"front": "f", "front_shiny": "fs", "back": "b", "back_shiny": "bs"}
@@ -137,8 +138,26 @@ assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lot
 assert all("(Epic)" in l or "(Legendary)" in l for l in lines[1:]), lines
 assert sum(get_inventory(1).values()) == inv_before + 2
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
-assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: no more perks
+assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: catch / spawn end
 assert run(MS.mission_spawn(1, [297], Always(), now=tue)) is None
+# ...but its shiny and Hidden Ability boosts last until the missions are replaced
+assert run(MS.mission_target(1, "hariyama", now=tue, finished=True))
+async def base_ha(x): return {"front_shiny": "fs", "back_shiny": "bs", "hidden_abilities": ["Sheer Force"]}
+API.get_pokemon_base = base_ha
+done_wild = {"name": "hariyama", "species": "hariyama", "id": 297, "shiny": False, "ability": "Thick Fat",
+             "original_ability": "Thick Fat", "is_hidden_ability": False}
+assert not run(MS.mark_daily_target(1, done_wild, Shiny(), now=tue))             # not flagged: no easier catch
+assert done_wild["shiny"] and done_wild["is_hidden_ability"] and done_wild["ability"] == "Sheer Force"
+assert "mission_target" not in done_wild
+plain = dict(done_wild, shiny=False, ability="Thick Fat", is_hidden_ability=False)
+run(MS.mark_daily_target(1, plain, NoShiny(), now=tue))
+assert not plain["shiny"] and not plain["is_hidden_ability"]
+off_line = {"name": "rattata", "species": "rattata", "id": 19, "shiny": False, "ability": "Guts", "is_hidden_ability": False}
+run(MS.mark_daily_target(1, off_line, Shiny(), now=tue))
+assert not off_line["shiny"] and not off_line["is_hidden_ability"]               # not a mission line: nothing
+next_week = tue + 7 * 86400                                                       # replaced: the boosts go with it
+assert not run(MS.mission_target(1, "hariyama", now=next_week, finished=True))
+assert MS.MISSION_HIDDEN > 1
 print("weekly ok")
 
 # ---- the lottery ----------------------------------------------------------------------------------------------------

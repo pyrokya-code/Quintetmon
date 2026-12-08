@@ -106,7 +106,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   every 7 days 2.
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).
-  Pokémon of an unfinished mission's line are easier to catch, more often shiny and show up more where they live.
+  Pokémon of an unfinished mission's line are easier to catch and show up more where they live (both end once the goal
+  is caught). They also get 3x the shiny and Hidden Ability odds while the mission is there, even done, until it's replaced.
   Each daily mission pays coins and balls; finishing both gives an item (uncommon 70%, rare 30%) and keeps a missions
   streak (day 3: an item, mostly rare; day 5: a rare; day 7: epic 85% / legendary 15%). Finishing the weekly gives a
   **lottery** ticket and 2 items (each epic 85% / legendary 15%).
