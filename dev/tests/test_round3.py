@@ -103,7 +103,7 @@ async def main():
     # ---- the bag's categories and order (most used first); no medicine / battle / EV berries / stones ------------------
     def shop_items(cat):
         return sorted((m for m in ITEMS.values() if m["category"] == cat and not m.get("not_for_sale")), key=shop_sort_key)
-    assert list(ITEM_CATEGORIES) == ["ball", "held", "training", "mega", "z"], list(ITEM_CATEGORIES)
+    assert list(ITEM_CATEGORIES) == ["ball", "held", "mega", "z"], list(ITEM_CATEGORIES)
     for gone in list(REMOVED_ITEM_PRICES) + ["pomeg-berry"]:
         assert gone not in ITEMS, gone
     assert not any(m["category"] in ("medicine", "battle", "ev", "stone", "evolution") for m in ITEMS.values())
@@ -112,9 +112,7 @@ async def main():
     held = [m["slug"] for m in shop_items("held")]
     assert held[:4] == ["leftovers", "life-orb", "choice-scarf", "choice-band"], held[:6]
     assert held.index("sitrus-berry") < held.index("oran-berry") < held.index("charcoal") < held.index("yache-berry")
-    train = [m["slug"] for m in shop_items("training")]
-    shards = [s for s in train if s.endswith("-tera-shard")]
-    assert train == shards and len(shards) == 19 and shards[0] == "normal-tera-shard" and shards[-1] == "stellar-tera-shard", train
+    assert not any(s.endswith("-tera-shard") for s in ITEMS) and "training" not in ITEM_CATEGORIES      # Tera Shards: gone
     assert not set(ITEMS) & {"ability-capsule", "ability-patch", "bottle-cap", "gold-bottle-cap", "jolly-mint", "adamant-mint"}
     for cat in ITEM_CATEGORIES:                                        # every item is listed in its category, nothing twice
         slugs = [m["slug"] for m in shop_items(cat)]

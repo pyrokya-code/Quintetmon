@@ -25,7 +25,7 @@ from pokebot.items import (
     shop_sort_key,
 )
 from pokebot.ownership import party_target
-from pokebot.training import fold_word, lower_iv, split_stat_arg, use_tera_shard
+from pokebot.training import fold_word, lower_iv, split_stat_arg
 
 
 def split_item_words(words):
@@ -168,41 +168,12 @@ def current_form_key(row):
     return (form_slug(row["pokemon_id"], row.get("form")) if row.get("form") else None) or row["pokemon_id"]
 
 
-async def use_training_item(ctx, slug, meta, rest):
-    """Tera Shards (the pure rule lives in pokebot/training.py). IVs, nature, ability and gender: Quintetos (quintetos.py)."""
-    row = await party_target(ctx, rest)
-    if not row:
-        return
-    name = row["pokemon_name"]
-    if not get_inventory(ctx.author.id).get(slug):
-        await ctx.send(f"You don't have any {item_name(slug)}.")
-        return
-    base = await get_pokemon_base(row["pokemon_id"])
-    ok, msg, changes = use_tera_shard(row.get("tera_type"), meta["tera_type"], name, (base or {}).get("species"))
-    if not ok:
-        await ctx.send(msg)
-        return
-    columns = {k: (json.dumps(v) if k == "ivs" else v) for k, v in changes.items()}
-    with db() as conn:
-        if not remove_item(conn, ctx.author.id, slug, 1):
-            await ctx.send(f"You don't have any {item_name(slug)}.")
-            return
-        conn.execute(f"UPDATE pokedex SET {', '.join(f'{k} = ?' for k in columns)} WHERE id = ? AND user_id = ?",
-                     (*columns.values(), row["id"], ctx.author.id))
-    await ctx.send(f"Used 1x **{item_name(slug)}**. {msg}")
-
-
 @bot.hybrid_command(name="use")
 @not_busy()
 async def use_item(ctx, item: str, *, options: str = None):
-    """Uses a Tera Shard: `!use fire-tera-shard 2`. IVs, nature, ability and gender are changed with Quintetos (the
-    Activity: a Pokemon's page, Edit). EVs are removed for free with `!lowerevs`."""
-    slug, rest = split_item_words([item] + (options or "").split())
-    meta = ITEMS.get(slug) if slug else None
-    if not meta or meta["category"] != "training":
-        await ctx.send(f"**{item}** can't be used here.")
-        return
-    await use_training_item(ctx, slug, meta, rest)
+    """No item is used this way any more: IVs, nature, ability, gender and the Tera Type change on the Activity's
+    Training page (Quintetos; the Tera Type for free). EVs are removed for free with `!lowerevs`."""
+    await ctx.send(f"**{item}** can't be used here.")
 
 
 @bot.hybrid_command(name="loweriv", aliases=["lowiv"])

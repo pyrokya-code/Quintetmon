@@ -19,13 +19,15 @@ import math
 
 from pokebot.config import LOGGER
 from pokebot.database import db
-from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, NATURES, STAT_KEYS
+from pokebot.gamedata import ALL_TYPE_NAMES, GENDER_FEMALE, GENDER_MALE, NATURES, STAT_KEYS
 
 # what each retired item is worth now (a Mint the fewest, the legendary ones the most)
 MINT_VALUE, SILVER_CAP_VALUE, CAPSULE_VALUE, PATCH_VALUE, GOLD_CAP_VALUE = 1, 3, 5, 12, 15
 RETIRED = {"silver-bottle-cap": SILVER_CAP_VALUE, "ability-capsule": CAPSULE_VALUE, "ability-patch": PATCH_VALUE,
            "gold-bottle-cap": GOLD_CAP_VALUE}
 PRIZES = (MINT_VALUE, SILVER_CAP_VALUE, CAPSULE_VALUE, PATCH_VALUE, GOLD_CAP_VALUE)
+
+TERA_TYPES = [*ALL_TYPE_NAMES, "Stellar"]
 
 # prices
 IV_POINT_COST = 1.5        # per IV point raised (lowering is free); 0 -> 31 on one stat = 47
@@ -138,9 +140,27 @@ def plan(row, base, gender_rate, changes):
         cost += GENDER_COST
         updates["gender"] = gender
         lines.append(f"Gender: {'male' if gender == GENDER_MALE else 'female'}")
+    tera = changes.get("tera")
+    if tera and tera != row["tera_type"]:                  # the Tera Type: free (the Tera Shards are gone)
+        from pokebot.training import tera_change
+        if tera not in TERA_TYPES:
+            raise EditError("That type doesn't exist.")
+        name = row["nickname"] if "nickname" in row.keys() and row["nickname"] else row["pokemon_name"]
+        ok, msg, change = tera_change(row["tera_type"], tera, name, tera_lock_key(base))
+        if not ok:
+            raise EditError(msg)
+        updates.update(change)
+        lines.append(f"Tera Type: {tera}")
     if not updates:
         raise EditError("Nothing to change.")
     return cost, updates, lines
+
+
+def tera_lock_key(base):
+    """What decides a fixed Tera Type (Ogerpon's masks, Terapagos): the form it is in, else its species."""
+    from pokebot.gamedata import fixed_tera_type
+    base = base or {}
+    return base.get("name") if fixed_tera_type(base.get("name")) else base.get("species")
 
 
 async def _species(row):
@@ -155,6 +175,12 @@ async def _species(row):
         raise EditError("Something went wrong. Please try again.")
     info = await get_egg_info(base["species"])
     return base, (info or {}).get("gender_rate", -1)
+
+
+def tera_choosable(row, base):
+    from pokebot.gamedata import NO_TERA_SPECIES, fixed_tera_type
+    key = tera_lock_key(base)
+    return not (fixed_tera_type(key) or key in NO_TERA_SPECIES)
 
 
 async def options(user_id, mon_id):
@@ -176,7 +202,8 @@ async def options(user_id, mon_id):
             "hidden": bool(row["is_hidden_ability"]), "gender": row["gender"],
             "abilities": [] if locked else [{"name": a, "hidden": False} for a in regular] + [{"name": a, "hidden": True} for a in hidden],
             "gender_choosable": 0 < (gender_rate if gender_rate is not None else -1) < 8,
-            "natures": list(NATURES)}
+            "natures": list(NATURES), "tera_type": row["tera_type"], "tera_types": TERA_TYPES,
+            "tera_locked": not tera_choosable(row, base)}
 
 
 async def edit(user_id, mon_id, changes):
@@ -210,8 +237,26 @@ async def edit(user_id, mon_id, changes):
 def convert_retired_once():
     """Once: every retired item in a bag, and on the market (its listing ends), becomes Quintetos for its owner.
     Returns {user_id: Quintetos given}, or None when it already ran."""
+    return _convert_once(MARK, retired_value, "the retired training items")
+
+
+TERA_MARK = "tera_shards_gone_2026_12"
+TERA_SHARD_VALUE = 1       # a Tera Shard (gone: the Tera Type changes for free) is worth a Mint's Quinteto
+
+
+def tera_shard_value(slug):
+    return TERA_SHARD_VALUE if str(slug or "").endswith("-tera-shard") else 0
+
+
+def convert_tera_shards_once():
+    """Once: every Tera Shard in a bag or on the market becomes TERA_SHARD_VALUE Quintetos for its owner."""
+    return _convert_once(TERA_MARK, tera_shard_value, "the Tera Shards")
+
+
+def _convert_once(mark, retired_value, what):
+    """Items `retired_value` prices (bags and market listings) -> Quintetos for their owners, once per `mark`."""
     with db() as conn:
-        if conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (MARK,)).fetchone():
+        if conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (mark,)).fetchone():
             return None
         given = {}
         for r in conn.execute("SELECT user_id, item_slug, quantity FROM items WHERE quantity > 0").fetchall():
@@ -229,8 +274,7 @@ def convert_retired_once():
             conn.execute("DELETE FROM market_listings WHERE item_slug = ?", (slug,))
         for uid, amount in given.items():
             add(conn, uid, amount)
-        conn.execute("INSERT INTO market_meta (key, value) VALUES (?, 1)", (MARK,))
+        conn.execute("INSERT INTO market_meta (key, value) VALUES (?, 1)", (mark,))
     if given:
-        LOGGER.info("Quintetos: converted the retired training items of %d trainer(s) (%d Quintetos)",
-                    len(given), sum(given.values()))
+        LOGGER.info("Quintetos: converted %s of %d trainer(s) (%d Quintetos)", what, len(given), sum(given.values()))
     return given

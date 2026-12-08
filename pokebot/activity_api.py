@@ -1129,7 +1129,7 @@ def _save_raids(RD, user_id, what):
         LOGGER.exception("raid save failed")
 
 
-TRAINING_GROUPS = {"tera-shard": "tera"}
+TRAINING_GROUPS = {}                                     # (no training items left: the Tera Shards are gone)
 FIELD_ITEMS = {"damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender", "room-service"}
 LEGEND_ITEMS = {"adamant-orb", "lustrous-orb", "griseous-orb", "adamant-crystal", "lustrous-globe", "griseous-core",
                 "rusted-sword", "rusted-shield", "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "red-orb", "blue-orb"}
@@ -1448,11 +1448,12 @@ async def quintetos_options(request, user_id):
 
 @need_user
 async def quintetos_edit(request, user_id):
-    """POST /api/quintetos/edit {"id", "ivs": {stat: 0-31}, "nature", "ability", "gender"}: spends Quintetos."""
+    """POST /api/quintetos/edit {"id", "ivs": {stat: 0-31}, "nature", "ability", "gender", "tera"}: spends Quintetos
+    (the Tera Type is free)."""
     lang = lang_of(user_id)
     body = await _body(request)
     mon = _int_field(body, "id")
-    changes = {k: body.get(k) for k in ("nature", "ability", "gender") if body.get(k)}
+    changes = {k: body.get(k) for k in ("nature", "ability", "gender", "tera") if body.get(k)}
     if isinstance(body.get("ivs"), dict):
         changes["ivs"] = body["ivs"]
     try:
@@ -1461,7 +1462,8 @@ async def quintetos_edit(request, user_id):
         done = await QT.edit(user_id, mon, changes)
     except QT.EditError as e:
         return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
-    return web.json_response({**done, "messages": [tr(f"Done! It cost {done['cost']} Quintetos.", lang)]})
+    text = f"Done! It cost {done['cost']} Quintetos." if done["cost"] else "Done!"
+    return web.json_response({**done, "messages": [tr(text, lang)]})
 
 
 @need_user

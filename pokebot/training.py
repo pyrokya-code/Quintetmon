@@ -1,4 +1,4 @@
-"""Training: Tera Shards (used with !use) and !loweriv. (IVs, nature, ability and gender: Quintetos, quintetos.py.)
+"""Training: the Tera Type rule (tera_change) and !loweriv. (IVs, nature, ability and gender: Quintetos, quintetos.py.)
 
 Every function here is pure (no Discord, no database) so it can be unit tested: the !use command in cmds/shop.py loads
 the row, calls one of these, and writes the returned changes back inside the same transaction that spends the item.
@@ -65,8 +65,9 @@ def lower_iv(ivs, stat, value, name):
     return True, f"{name}'s {STAT_LABELS[stat]} IV was lowered from {before} to **{value}**!", {"ivs": ivs}
 
 
-def use_tera_shard(current_type, new_type, name, species=None):
-    """Returns (ok, message, updates). A Tera Shard replaces the stored Tera Type (not Ogerpon's or Terapagos')."""
+def tera_change(current_type, new_type, name, species=None):
+    """Returns (ok, message, updates): the stored Tera Type changes (free, on the Training page: quintetos.plan); not
+    Ogerpon's or Terapagos'."""
     from pokebot.gamedata import NO_TERA_SPECIES, fixed_tera_type
     if fixed_tera_type(species) or species in NO_TERA_SPECIES:
         return False, f"{name}'s Tera Type can't be changed.", {}

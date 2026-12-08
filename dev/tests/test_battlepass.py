@@ -83,8 +83,9 @@ assert run(BP.claim(501, 1, now=IN))[:2] == (False, ["You already claimed that r
 assert run(BP.claim(501, 99, now=IN))[1] == ["That level doesn't exist."]
 assert run(BP.claim(501, 1, now=S["end"] + 5))[1] == ["No battle pass season is running."]
 BP.add_xp(501, "argentina", 30 * BP.LEVEL_XP)
-ok, lines, won = run(BP.claim(501, 2, now=IN, rng=random.Random(4)))          # a Tera Shard
-assert ok and ITEMS[won[0]].get("kind") == "tera-shard"
+ok, lines, won = run(BP.claim(501, 2, now=IN, rng=random.Random(4)))          # a daily spin (was a Tera Shard)
+assert ok and won[0].startswith("quintetos-")
+assert not any(k == "tera" for k, _a in BP.REWARDS.values())
 ok, lines, won = run(BP.claim(501, 12, now=IN))
 _before = _qt(501)
 assert ok and won == ["quintetos-5"] and not get_inventory(501).get("quintetos-5")          # (where the Ability Capsule was)

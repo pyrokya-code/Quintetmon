@@ -10,8 +10,8 @@ from pokebot.gamedata import (
 
 
 ITEM_CATEGORIES = {
-    "ball": "Poke Balls", "held": "Held Items", "training": "Training Items",
-    "mega": "Mega Stones", "z": "Z-Crystals",
+    "ball": "Poke Balls", "held": "Held Items",
+    "mega": "Mega Stones", "z": "Z-Crystals",                  # (no training items any more: Quintetos, quintetos.py)
 }
 
 
@@ -73,21 +73,9 @@ HELD_ITEMS = {
 }
 
 
-# Training items (expensive on purpose). Effects live in pokebot/training.py and are used from the Activity.
-#   tera shards      change a Pokemon's Tera Type (one shard per type)
-# (IVs, nature, ability and gender are changed with Quintetos: quintetos.py)
-TERA_SHARD_PRICE = 10000
-
-
+# Training items: none any more. Mints, Bottle Caps, the Ability Capsule and the Ability Patch became Quintetos
+# (quintetos.py); the Tera Shards are gone too: the Tera Type changes for free on the Training page (quintetos.plan).
 TRAINING_ITEMS = {}
-
-
-# Mints, Bottle Caps, the Ability Capsule and the Ability Patch are gone: Quintetos (quintetos.py) replaced them.
-for _type in ALL_TYPE_NAMES + ["Stellar"]:
-    TRAINING_ITEMS[f"{_type.lower()}-tera-shard"] = {
-        "name": f"{_type} Tera Shard", "price": TERA_SHARD_PRICE, "kind": "tera-shard", "tera_type": _type,
-        "desc": f"Changes a Pokemon's Tera Type to {_type}."}
-del _type
 
 
 # Held items that change how many EVs the holder gains after a win (like the games' Power items).
@@ -192,7 +180,7 @@ HELD_POPULARITY = (
 )
 
 
-TRAINING_POPULARITY = tuple(f"{t.lower()}-tera-shard" for t in ALL_TYPE_NAMES + ["Stellar"])
+TRAINING_POPULARITY = ()
 
 
 SHOP_ORDER = {"held": HELD_POPULARITY, "training": TRAINING_POPULARITY}
@@ -237,7 +225,7 @@ ITEM_ICON_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprit
 
 
 ICON_NAMES = {}                                         # PokeAPI's own name for a picture, when it differs
-NO_ICON = {"stellar-tera-shard"}                        # PokeAPI has no picture of these
+NO_ICON = set()                                       # items PokeAPI has no picture of
 CUSTOM_MEGA_ICON = "/api/play/art/custom-mega-stone.png"  # drawn by the bot (field_art.mega_stone)
 
 
