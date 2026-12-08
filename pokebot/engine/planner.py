@@ -404,9 +404,21 @@ def simulate(field, action, player_move, turns=TURNS):
     return total / weights + speed_bonus(sim, turn, turns)
 
 
+PREDICT = "predict"          # best_action's player_move when the AI doesn't know it: it assumes the player's best move
+
+
+def predicted_player_move(field):
+    """What the AI expects the player to do this turn, without seeing their choice: the best-scoring move of the
+    player's Pokemon against the AI's (None when it has nothing usable)."""
+    return player_follow_up(field, None)
+
+
 def best_action(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS, allow_z=False):
-    """The AI's choice for "opp" this turn, knowing the player's move (None when the player switched / did not attack).
+    """The AI's choice for "opp" this turn against the player's move: PREDICT (the battles: the AI never sees the
+    player's choice, it assumes their best move), a move (tests, tools), or None (the player does nothing).
     Returns {"kind": "move", "move": m, "tera": bool} or {"kind": "switch", "idx": i}."""
+    if player_move == PREDICT:
+        player_move = predicted_player_move(field)
     choices = options(field, allow_switch, allow_tera, allow_z)
     if not choices:
         return None
@@ -418,6 +430,8 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
 def score_actions(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS,
                   allow_z=False, choices=None):
     """Every option of the AI ("opp") with its simulated value, best first: [(value, action)]."""
+    if player_move == PREDICT:
+        player_move = predicted_player_move(field)
     choices = choices if choices is not None else options(field, allow_switch, allow_tera, allow_z)
     if not choices:
         return []
