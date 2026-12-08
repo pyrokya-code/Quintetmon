@@ -161,6 +161,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `resumeDiscord`, one use, 5 min) and redoes the SDK handshake in the background, so a handshake that hangs in the
     Activity's frame can't block the game. Sign-in sessions (`activity_api.SESSIONS`, a dict kept in
     `web_sessions` by the token's sha256) survive the restart; a page that still gets a 401 after the warning reloads.
+  - Pivots (Teleport, U-turn...): the switch comes before the end of the turn on every path: `play_turn`,
+    `pvp.single_move_turn`, and the one-side turns `planner.one_sided_turn` (gym / boss AI switched) and
+    `ai.opponent_turn` (the player switched) set `turn_open`; the view's switch then calls `resume_turn`
+    (`test_pivot_eot.py`).
   - Battle end: `engine/turn.end_turn` skips every end-of-turn effect once a side's whole party has fainted
     (`battle_decided`). A mid-turn Terastallization is a "tera" scene step (HUD types / tags change on that line).
     Wild battles only: Trace anywhere in the party shows the wild ability from the start (`wild_battle.overworld_reveal`,

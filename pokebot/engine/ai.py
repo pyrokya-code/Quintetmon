@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import random
 
-from pokebot.engine.core import STOP_EVENTS, avoids_move, foe_side, hp_frac, side, status_block_reason, wx
+from pokebot.engine.core import PIVOT_EVENT, STOP_EVENTS, avoids_move, foe_side, hp_frac, side, status_block_reason, wx
 from pokebot.engine.execution import hit_damage
 from pokebot.engine.restrictions import locked_move, usable_moves
 from pokebot.engine.stats import exp_for_level, get_type_multiplier
@@ -297,5 +297,9 @@ def opponent_turn(player, opp, log, field, move=None):
         move = locked_move(opp, move) or choose_ai_move(opp, player, field)
         opp["chosen_move"] = move
         execute_move(opp, player, move, log, field)
-        if not field["events"] & STOP_EVENTS:
-            end_turn(player, opp, log, field)
+        if field["events"] & STOP_EVENTS:
+            return
+        if PIVOT_EVENT["opp"] in field["events"]:              # its U-turn / Teleport: the switch comes before the end of
+            field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None   # the turn (resume_turn)
+            return
+        end_turn(player, opp, log, field)
