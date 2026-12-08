@@ -400,8 +400,10 @@ const ROUTE_ART = {
   ghost: [94, 778, 609], dragon: [149, 445, 373], dark: [197, 248, 461], steel: [208, 376, 303], fairy: [700, 36, 282],
   "region-kanto": [4, 25, 1, 7], "region-johto": [158, 155, 152], "region-hoenn": [252, 255, 258], "region-sinnoh": [393, 387, 390],
   "region-unova": [495, 498, 501], "region-kalos": [653, 650, 656], "region-alola": [722, 725, 728], "region-galar": [813, 810, 816],
-  "region-paldea": [906, 909, 912], "egg-field": [58, 133, 37], "egg-monster-bug": [248, 123, 46], "egg-water-fairy": [7, 35, 183],
-  "egg-water-human-dragon": [129, 66, 147], "egg-water-flying-amorphous": [90, 16, 92], "egg-grass-mineral-ditto": [43, 74, 132],
+  "region-paldea": [906, 909, 912], "egg-field": [58, 133, 37], "egg-monster": [4, 1, 248], "egg-water-1": [7, 183, 131],
+  "egg-water-2": [129, 118, 318], "egg-water-3": [90, 98, 138], "egg-bug": [10, 123, 127], "egg-flying": [16, 21, 142],
+  "egg-fairy": [35, 25, 39], "egg-grass": [43, 69, 114], "egg-human-like": [66, 63, 122], "egg-mineral": [74, 81, 95],
+  "egg-amorphous": [92, 88, 109], "egg-dragon": [147, 371, 443],
 };
 const routeArt = (key) => ROUTE_ART[key] || ROUTE_ART["wild-area"];
 

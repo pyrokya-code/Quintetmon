@@ -76,7 +76,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
 - Systems:
   - Explore (`wild.find_route` / `route_pool`): everything (`wild-area`, the "All" mode), type trails, regions (`region-<name>`, dex ranges) and egg-group routes
-    (`egg-<key>`, 6 balanced routes named by their real egg groups, no Undiscovered, no legends / paradox / UBs, `egg_route_label`; `OLD_EGG_KEYS` maps the keys from before the Dec 2026 split); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
+    (`egg-<key>`, one route per egg group, no Undiscovered, no legends / paradox / UBs, `egg_route_label`; `OLD_EGG_KEYS` maps earlier keys); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
     the current level's step, ~1 level per win from 1 to 100 on every growth curve.
   - Battle pass: 200 XP a level (~3/4 of the season's missions). Raids, the world boss and gyms count when fought to
     the end, won or lost (`battlepass.COUNTS_AS`: `raid_fought`, `boss_fought`, `trainer_fought`). A raid counts once
