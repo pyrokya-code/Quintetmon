@@ -101,8 +101,12 @@ def one_sided_turn(att, dfn, move, log, field):
         move = locked_move(att, move)
         att["chosen_move"] = move
         execute_move(att, dfn, move, log, field)
-        if not field["events"] & STOP_EVENTS:
-            end_turn(player, opp, log, field)
+        if field["events"] & STOP_EVENTS:
+            return
+        if PIVOT_EVENT[side_key(att)] in field["events"]:      # Teleport / U-turn: the switch comes before the end of
+            field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None   # the turn (resume_turn)
+            return
+        end_turn(player, opp, log, field)
 
 
 def run_turn(field, ai_action, player_move):
