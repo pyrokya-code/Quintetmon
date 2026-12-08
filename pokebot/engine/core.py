@@ -638,6 +638,10 @@ def move_type_for(att, move, field=None):
         return att["tera_type"]
     if slug == "tera-starstorm" and att.get("terastallized") and att.get("species") == "terapagos":
         return STELLAR
+    if slug == "multi-attack":                       # Silvally: its memory's type
+        from pokebot.gamedata import MEMORIES
+        if MEMORIES.get(att.get("held_item") or "") and ab(att) == "rks-system":
+            return MEMORIES[att["held_item"]]
     if slug == "judgment":
         from pokebot.zmoves import multitype_type
         if multitype_type(att.get("held_item"), att.get("ability")):

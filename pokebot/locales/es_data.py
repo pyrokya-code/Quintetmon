@@ -1697,5 +1697,10 @@ TEMPLATES = {
     'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Naughty, Lax, Naive and Rash natures (they lower Sp. Def).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Naughty, Lax, Naive y Rash (bajan Defensa Especial).',
     'Heals 1/3 of max HP once, at 1/4 HP or less (Sitrus: 1/4 at half). Confuses Lonely, Hasty, Mild and Gentle natures (they lower Defense).': 'Cura 1/3 del HP máximo una vez, con 1/4 de HP o menos (Sitrus: 1/4 a la mitad). Confunde a las naturalezas Lonely, Hasty, Mild y Gentle (bajan Defensa).',
     "That type doesn't exist.": 'Ese tipo no existe.',
+    '{0} is {1} type now.': '{0} ahora es de tipo {1}.',
+    '{0} went back to your bag.': '{0} volvió a tu mochila.',
+    'Only Arceus and Silvally choose their type.': 'Solo Arceus y Silvally eligen su tipo.',
+    'Arceus chooses its type on its page in the Activity (Team).': 'Arceus elige su tipo en su página de la Activity (Equipo).',
+    'Silvally chooses its type on its page in the Activity (Team).': 'Silvally elige su tipo en su página de la Activity (Equipo).',
     'Tera Type: {0}': 'Teratipo: {0}',
 }

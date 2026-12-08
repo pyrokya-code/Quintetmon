@@ -92,7 +92,7 @@ const TEXT = {
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
-    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
+    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
     titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
@@ -249,7 +249,7 @@ const TEXT = {
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
-    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
+    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
     titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
@@ -1939,6 +1939,10 @@ async function openPokemon(id) {
     </div>
     <h2>${t("actions")}</h2>${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
     <div class="actions">${partyActions}
+      ${p.type_choice ? `<div class="field"><label>${t("typePick")}</label><select id="a-type">${p.type_choice.types.map((ty) =>
+        `<option value="${ty}" ${p.type_choice.current === ty ? "selected" : ""}>${esc(ty)}</option>`).join("")}</select>
+        <button class="btn" id="a-type-save" hidden>${t("save")}</button></div>
+        <div class="dim" style="font-size:12px;margin:-4px 0 6px">${t("typePickHint")}</div>` : ""}
       ${AURAS.length ? `<div class="field"><label>✨ ${t("aura")}</label><select id="a-aura">
         <option value="">${t("auraNone")}</option>${AURAS.map((a) => `<option value="${esc(a)}" ${p.aura === a ? "selected" : ""}>${(state.me.auras || []).includes(a) ? "" : "🔒 "}${esc(t("auraNames")[a] || a)}</option>`).join("")}</select>
         <button class="btn" id="a-aura-save" hidden>${t("auraApply")}</button></div>
@@ -1988,6 +1992,13 @@ async function openPokemon(id) {
   };
   on("#a-aura-save", async () => {
     await api("/api/aura", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, aura: auraSel.value }) });
+    refresh();
+  });
+  const typeSel = $("#a-type");
+  if (typeSel) typeSel.onchange = () => { $("#a-type-save").hidden = typeSel.value === p.type_choice.current; };
+  on("#a-type-save", async () => {
+    const res = await api("/api/type_item", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, type: typeSel.value }) });
+    if (res.messages && res.messages.length) toast(res.messages);
     refresh();
   });
   on("#a-sell", () => sellMonSheet(p, refreshView));

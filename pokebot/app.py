@@ -87,6 +87,8 @@ def main():
     convert_retired_once()                    # Mints / Bottle Caps / Capsules / Patches in bags -> Quintetos, once
     from pokebot.quintetos import convert_tera_shards_once
     convert_tera_shards_once()                # the Tera Shards in bags / on the market -> Quintetos, once
+    from pokebot.type_items import convert_plates_once
+    convert_plates_once()                     # plates are Arceus' built-in type now: loose ones -> boosting items, once
     from pokebot.ai_brain import merge_bots_once
     merge_bots_once()                         # the old ranked bots' memory -> the AI brain, their tables dropped, once
     from pokebot.point_zero import run_if_due

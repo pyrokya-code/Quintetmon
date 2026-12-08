@@ -572,7 +572,16 @@ def pokemon_json(poke, row):
         "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
         "fav": bool(row.get("favorite")),
         "ot": ot_name(row),
+        "type_choice": type_choice(row),
     }
+
+
+def type_choice(row):
+    from pokebot.type_items import choice
+    try:
+        return choice(row)
+    except Exception:
+        return None
 
 
 def forms_of(pokemon_id):
@@ -1546,6 +1555,19 @@ async def set_aura(request, user_id):
 
 
 @need_user
+async def set_type_item(request, user_id):
+    """POST /api/type_item {"id", "type"}: Arceus / Silvally take that type (type_items.set_type)."""
+    from pokebot.type_items import TypeError_, set_type
+    body = await _body(request)
+    lang = lang_of(user_id)
+    try:
+        lines = set_type(user_id, _int_field(body, "id"), str(body.get("type") or ""))
+    except TypeError_ as e:
+        return web.json_response({"ok": False, "messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({"ok": True, "messages": [tr(l, lang) for l in lines]})
+
+
+@need_user
 async def titles_view(request, user_id):
     """GET /api/titles: every title, owned or locked, with how to unlock it and the progress so far."""
     from pokebot.titles import CATEGORIES, catalog, check
@@ -2257,6 +2279,7 @@ def add_routes(app):
     app.router.add_post("/api/assistant/{what}", assistant_ask)
     app.router.add_post("/api/pass/claim", pass_claim)
     app.router.add_post("/api/aura", set_aura)
+    app.router.add_post("/api/type_item", set_type_item)
     app.router.add_post("/api/title", set_title)
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
