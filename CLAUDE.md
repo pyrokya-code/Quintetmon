@@ -51,10 +51,13 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   before the player's move, Mega / Tera / Z, switch or ball happens; `planner.PREDICT` makes it assume the player's
   best-scoring move (`predicted_player_move`). `best_action` still takes a real move for tests and tools
   (`test_ai_blind.py`).
-  It also plans on `planner.ai_view(field)`: the player's Pokemon only with the moves seen (`revealed`) plus a guessed
-  80-power STAB per uncovered type while fewer than 4 are known, and the ability only once shown (`ability_revealed`,
-  `reveal_abilities` over the player's party in `plan_opponent`) or when the species has one, and the held
-  item only once shown (`hints.item_known`: `item_revealed`, from the same log pass). Every planner entry point
+  It also plans on `planner.ai_view(field)`: the player's Pokemon only with what it has seen, the rest guessed from
+  Smogon's usual sets (`engine/smogon_sets.py`, `data/smogon_sets.json`, `dev/tools/build_smogon_sets.py`). Moves: the
+  ones used (`revealed`), then the species' most used Smogon moves it can learn at its level (only already-loaded
+  moves: `smogon_sets.warm` in `plan_opponent` loads them), then an 80-power STAB per uncovered type. Ability: once shown
+  (`ability_revealed`, `reveal_abilities` over the player's party in `plan_opponent`) or when the species has one, else
+  Smogon's most used possible one. Held item: once shown (`hints.item_known`: `item_revealed`), else Smogon's most held
+  one the game has (no Mega Stones / Z-Crystals / form items). No data: no ability, no item. Every planner entry point
   (`best_action`, `score_actions`, `best_switch_in`, `switch_in_scores`, `best_lead`) masks; `field["ai_view"]` = already
   masked (tests use it for full knowledge).
 - `pokebot/views/`: battle views. `wild_battle.BattleView` is the base; then `boss_battle`, `gym_battle` and

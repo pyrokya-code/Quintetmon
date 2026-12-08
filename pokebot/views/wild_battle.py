@@ -43,6 +43,7 @@ from pokebot.engine.core import (
     restore_transform,
     terastallize,
 )
+from pokebot.engine import smogon_sets
 from pokebot.engine.planner import PREDICT, best_action
 from pokebot.gyms import progress, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
@@ -360,6 +361,7 @@ class BattleView(LocalizedView):
         sees the player's choice and assumes their best move), else a move or None. Runs in a worker thread so the bot
         never stalls."""
         reveal_abilities(self.party, self.log)        # the player's abilities the last turn showed: the AI saw them
+        await smogon_sets.warm(self.party)            # the moves its guesses use (engine/smogon_sets), loaded once
         scripted = self.opp.get("scripted_move") or forced_move(self.opp)       # scripted moves, Outrage locks...
         if scripted:
             return {"kind": "move", "move": scripted, "tera": False}
