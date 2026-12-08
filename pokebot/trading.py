@@ -30,6 +30,9 @@ def parse_pokemon_ref(text):
     return kind, n
 
 
+PASS_BOUND = "Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold."
+
+
 async def trade_snapshot(row):
     """Everything the trade screen shows about a Pokemon. Moves are deliberately left out (private)."""
     poke = await pokemon_from_row(row)
@@ -200,6 +203,8 @@ class TradeView(LocalizedView):
             rb = conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (b_id, snap_b["db_id"])).fetchone()
             if not ra or not rb:
                 return False, "Trade failed: one of the Pokemon is no longer where it was."
+            if ra["no_breed"] or rb["no_breed"]:
+                return False, PASS_BOUND
             conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (a_id, ra["id"]))
             conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (b_id, rb["id"]))
             for row, new_owner, place in ((ra, b_id, rb), (rb, a_id, ra)):
@@ -264,6 +269,9 @@ async def offer(ctx, *, pokemon_ref: str = None):
         row = get_box_pokemon(ctx.author.id, n)
     if not row:
         await ctx.send(f"You don't have a Pokemon in {'Party Slot' if kind == 'party' else 'Box Slot #'}{n}.")
+        return
+    if row["no_breed"]:
+        await ctx.send(PASS_BOUND)
         return
     async with ctx.typing():
         snap = await trade_snapshot(row)
