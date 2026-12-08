@@ -82,6 +82,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     the end, won or lost (`battlepass.COUNTS_AS`: `raid_fought`, `boss_fought`, `trainer_fought`). A raid counts once
     per trainer as soon as their first floor ends (`raids.count_raid`, `Group.pass_counted`), not at "next"; giving up
     a boss / gym after a turn counts as fought. `!devmission <kind> [amount]` (and the panel) makes up missed progress.
+    Pass Pokemon (`PASS_POKEMON`) come 6x31, as a favorite, and bound (`pokedex.no_breed`, kept by `KEPT` /
+    `FUSION_KEEP`): never bred (`breeding.egg_facts`, left out of the Breeding page), traded (`trading.offer` and the
+    swap), gifted (`friends.gift`) or sold (`market.list_pokemon`); `trading.PASS_BOUND` is the message. The ones
+    given before the rule were fixed once (`fix_pass_pokemon_once`: rows with a skin or extra moves).
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /

@@ -573,6 +573,7 @@ def pokemon_json(poke, row):
         "fav": bool(row.get("favorite")),
         "ot": ot_name(row),
         "type_choice": type_choice(row),
+        "pass_bound": bool(row.get("no_breed")),           # a battle pass Pokemon: never bred, traded, given or sold
     }
 
 
@@ -1394,6 +1395,7 @@ async def breed_view(request, user_id):
     with db() as conn:
         rows = conn.execute("SELECT * FROM pokedex WHERE user_id = ? ORDER BY slot IS NULL, slot, box_slot", (user_id,)).fetchall()
         coins = (conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone() or {"coins": 0})["coins"]
+    rows = [r for r in rows if not r["no_breed"]]          # the battle pass' Pokemon never breed (and not their species)
     # one lookup per species (not per Pokemon), a few at a time: a big collection on a cold cache stays quick
     gate, firsts = asyncio.Semaphore(8), {}
     for r in rows:

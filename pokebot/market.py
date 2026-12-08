@@ -172,7 +172,7 @@ def rarity_label(slug):
 # ---- Pokemon ----------------------------------------------------------------------------------------------------------
 KEPT = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny", "ability",
         "is_hidden_ability", "gender", "nickname", "form", "tera_type", "battle_level", "fused_with", "capture_date",
-        "ot_id", "ot_name")
+        "ot_id", "ot_name", "no_breed")
 
 
 def _is_custom(row):
@@ -209,6 +209,8 @@ def list_pokemon(seller_id, mon_id, price, now=None):
             raise MarketError("That Pokemon isn't yours.")
         if _is_custom(row):
             raise MarketError("Custom Pokemon can't be sold on the market.")
+        if row["no_breed"]:
+            raise MarketError("Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.")
         if row["favorite"]:
             raise MarketError("Favorites can't be sold (unmark the ♥ first).")
         if row["slot"] is not None and conn.execute(

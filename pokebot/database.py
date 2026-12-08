@@ -68,6 +68,7 @@ POKEDEX_SCHEMA = """
         form TEXT,
         tera_type TEXT,
         battle_level INTEGER,
+        no_breed INTEGER DEFAULT 0,
         PRIMARY KEY (user_id, id),
         UNIQUE (user_id, slot),
         UNIQUE (user_id, box_slot),
@@ -211,7 +212,8 @@ OTHER_SCHEMAS = (
 ADDED_COLUMNS = {
     "pokedex": {"form": "TEXT", "tera_type": "TEXT", "battle_level": "INTEGER", "fused_with": "TEXT", "favorite": "INTEGER DEFAULT 0", "ball": "TEXT",
                 "extra_moves": "TEXT", "skin": "TEXT", "aura": "TEXT",
-                "ot_id": "INTEGER", "ot_name": "TEXT"},       # the original trainer: who caught / hatched / got it first
+                "ot_id": "INTEGER", "ot_name": "TEXT",        # the original trainer: who caught / hatched / got it first
+                "no_breed": "INTEGER DEFAULT 0"},             # 1: never breeds (battle pass Pokemon, battlepass.PASS_POKEMON)
     "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0",
                # the app's push switches (alerts.CHANNELS): NULL = the same as the Discord one, until it is changed
                **{f"push_{k}": "INTEGER" for k in ("legendary", "boss", "daily", "rematch", "raid", "friends")}},

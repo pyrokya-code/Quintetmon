@@ -2,7 +2,7 @@
 bred, so it stays), one egg comes out. Coins buy what items do in the games.
 
   * Parents: a shared egg group and opposite genders, or one Ditto (genderless species only with Ditto). Never two
-    Dittos, legendaries / mythicals, the "no-eggs" group (babies too), custom or fused Pokemon, favorites (a ♥ Ditto is fine: it stays).
+    Dittos, legendaries / mythicals, the "no-eggs" group (babies too), custom or fused Pokemon, battle pass Pokemon (no_breed), favorites (a ♥ Ditto is fine: it stays).
   * The baby is the first stage of the mother's line (the non-Ditto parent's), level 1.
   * IVs (PokeMMO's rule): DIRECT stats come unchanged from one parent or the other, the rest are the parents' average
     (rounded down). Locks (LOCK_COST each; one per parent, on different stats) pick which stat a parent passes, and
@@ -139,8 +139,8 @@ async def egg_facts(row):
     from pokebot.api import get_egg_info, get_pokemon_base
     from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
     from pokebot.market import _is_custom
-    if _is_custom(row) or row["fused_with"]:
-        return None
+    if _is_custom(row) or row["fused_with"] or ("no_breed" in row.keys() and row["no_breed"]):
+        return None                                                    # (no_breed: the battle pass' Pokemon)
     base = await get_pokemon_base(row["pokemon_id"])
     info = await get_egg_info(base["species"]) if base else None
     if not info:

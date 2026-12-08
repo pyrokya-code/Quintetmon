@@ -167,7 +167,7 @@ async def party_target(ctx, target=None):
 # moves the fused Pokemon with its partner inside.
 FUSION_KEEP = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny",
                "ability", "is_hidden_ability", "gender", "held_item", "nickname", "form", "tera_type", "battle_level",
-               "ot_id", "ot_name")
+               "ot_id", "ot_name", "no_breed")
 
 
 def find_fusion_partner(conn, user_id, partner_dex, exclude_id):
