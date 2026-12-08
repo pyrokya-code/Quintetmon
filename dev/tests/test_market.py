@@ -26,6 +26,29 @@ for source, (_, weights) in L.SOURCES.items():
 assert "common" not in L.SOURCES["gym"][1] and L.SOURCES["boss"][1] == {"rare": 50, "epic": 45, "legendary": 5}
 print("rarities ok")
 
+# ---- berries already in the bag drop less (weight / (1 + how many)) ----------------------------------------------------
+class Grab:
+    def choices(self, pool, weights):
+        self.w = dict(zip(pool, weights)); return [pool[0]]
+g = Grab()
+L.pick_item("common", g)
+assert g.w["sitrus-berry"] == 1 and g.w["poke-ball"] == L.BALL_WEIGHT
+L.pick_item("common", g, {"sitrus-berry": 3, "oran-berry": 1})
+assert g.w["sitrus-berry"] == 0.25 and g.w["oran-berry"] == 0.5 and g.w["lum-berry"] == 1 and g.w["poke-ball"] == L.BALL_WEIGHT
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (99, 'Berry', 0)")
+    add_item(c, 99, "sitrus-berry", 4); add_item(c, 99, "charcoal", 2)
+    assert L.owned_berries(c, 99) == {"sitrus-berry": 4}
+    c.execute("DELETE FROM items WHERE user_id = 99"); c.execute("DELETE FROM trainers WHERE user_id = 99")
+import random as _random
+_r = _random.Random(1)                                     # (its own generator: the rest of the file keeps its seed)
+counts = {}
+for _ in range(3000):
+    s_ = L.pick_item("common", _r, {"sitrus-berry": 9})
+    counts[s_] = counts.get(s_, 0) + 1
+assert counts.get("sitrus-berry", 0) < counts.get("lum-berry", 0) / 4, counts   # 1/10 of the weight
+print("berry damping ok")
+
 # ---- rolls: chance, pity -------------------------------------------------------------------------------------------
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 100000)")

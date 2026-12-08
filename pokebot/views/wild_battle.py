@@ -803,6 +803,7 @@ def overworld_reveal(party, opp):
     from pokebot.wild import party_ability
     if party_ability(party, "trace"):
         opp["ability_revealed"] = True
+        opp["traced"] = True                      # the battle screen's Trace box (activity_scene "trace")
 
 
 async def species_egg_groups(poke):

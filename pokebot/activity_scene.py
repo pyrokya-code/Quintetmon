@@ -746,6 +746,8 @@ def scene_json(msg, viewer_id, lang):
         "over": bool(getattr(view, "over", False)),
         "chain": None if pvp else foe.get("shiny_chain"),    # the shiny chain this wild Pokemon was met at
         "eggs": None if pvp else _egg_names(foe.get("egg_groups"), lang),    # its egg groups, met on an egg route
+        "trace": None if pvp or not foe.get("traced") else       # Trace in the party: the wild one's ability (and HA)
+            {"ability": foe.get("original_ability") or foe.get("ability"), "hidden": bool(foe.get("is_hidden_ability"))},
         "trainers": _trainers(view, viewer_id, viewer_side),
         "music": _music(view, viewer_id),
     }
