@@ -92,7 +92,7 @@ const TEXT = {
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
-    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", passBound: "Del pase de batalla: no se puede criar, intercambiar, regalar ni vender.", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
+    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", huntBtn: "Cazar", huntStop: "Dejar de cazar", huntDesc: "Cazala: al explorar, si sale su rareza en una ruta donde vive, tiene más chance de ser ella. Una a la vez.", huntOn: "La estás cazando: aparece más en las rutas donde vive.", huntStarted: "Ahora cazás a {0}.", huntStopped: "Dejaste de cazar.", huntLine: "Cazando a {0}: sale más cuando toca su rareza en una ruta donde vive.", passBound: "Del pase de batalla: no se puede criar, intercambiar, regalar ni vender.", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
     titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
@@ -249,7 +249,7 @@ const TEXT = {
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
-    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", passBound: "From the battle pass: it can\'t be bred, traded, given away or sold.", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
+    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", huntBtn: "Hunt", huntStop: "Stop hunting", huntDesc: "Hunt it: while exploring, when its rarity comes up on a route where it lives, it\'s likelier to be this one. One at a time.", huntOn: "You\'re hunting it: it shows up more on routes where it lives.", huntStarted: "Now hunting {0}.", huntStopped: "You stopped hunting.", huntLine: "Hunting {0}: likelier when its rarity comes up on a route where it lives.", passBound: "From the battle pass: it can\'t be bred, traded, given away or sold.", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
     titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
@@ -2084,7 +2084,8 @@ async function showFight(menu = false) {
     const charm = c && c.charm ? `<div class="charm">🍀 ${t("charmLine").replace(" (1/{odds})", chained ? "" : ` (1/${Number(2048).toLocaleString(state.lang)})`)}</div>` : "";
     el.innerHTML = (!c || !c.n ? `✨ ${t("chainNone")}`
       : c.route === here ? `✨ ${t("chainOn")} <b>${c.n}</b> · ${t("chainOdds")} <b>1/${Number(c.odds).toLocaleString(state.lang)}</b>${c.next ? ` · ${t("chainNext").replace("{n}", c.next)}` : ` · ${t("chainMax")}`}`
-      : `⚠️ ${t("chainElse").replace("{n}", c.n).replace("{route}", esc(routeName(c.route)))}`) + charm;
+      : `⚠️ ${t("chainElse").replace("{n}", c.n).replace("{route}", esc(routeName(c.route)))}`) + charm
+      + (state.me && state.me.hunt ? `<div class="charm">🎯 ${t("huntLine").replace("{0}", esc(state.me.hunt.name))}</div>` : "");
   };
   renderChain();
   api("/api/me").then((me) => { if (me && me.registered) { state.me = me; renderChain(); } }).catch(() => {});
@@ -2283,7 +2284,9 @@ function dexCardHtml(d) {
     : sprite(d.sprite, d.dex === "caught" ? "" : "dex-grey");
   return `<div class="detail-head">${pics}<div><div style="font-size:20px;font-weight:700">${d.dex === "caught" ? `<i class="dexball caught" title="${t("dexCaught")}"></i> ` : ""}#${d.id} ${esc(d.name)}${d.shiny ? ' <span class="dex-star">★</span>' : ""}</div>
       <div class="row" style="margin-top:6px">${d.types.map(chip).join("")}${d.legendary ? `<span class="tag">${t("legendaryTag")}</span>` : ""}</div>
-      ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}</div></div>
+      ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}
+      ${d.dex === "caught" ? `<div class="row" style="margin-top:6px"><button class="btn small ${d.hunting ? "primary" : ""}" data-hunt="${d.hunting ? "" : d.id}">🎯 ${t(d.hunting ? "huntStop" : "huntBtn")}</button></div>
+        <div class="dim" style="font-size:12px;margin-top:4px">${t(d.hunting ? "huntOn" : "huntDesc")}</div>` : ""}</div></div>
     <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
     <div class="kv" style="margin-top:12px">
       <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
@@ -2309,6 +2312,21 @@ async function openDexSheet(id) {
   if (!d.found) { openSheet(`<div class="muted">${t("dexNotFound")}</div>`); return; }
   openSheet(dexCardHtml(d));
   bindDexAbilities($("#sheet-card"), () => openDexSheet(id));
+  bindHunt($("#sheet-card"), () => openDexSheet(id));
+}
+
+// The Pokedex's Hunt button (hunt.py): one hunted species at a time; pressing it on the hunted one stops the hunt.
+function bindHunt(root, again) {
+  const b = root && root.querySelector("[data-hunt]");
+  if (!b) return;
+  b.onclick = async () => {
+    const res = await api("/api/hunt", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ id: b.dataset.hunt ? Number(b.dataset.hunt) : null }) });
+    if (res.messages && res.messages.length) { toast(res.messages); return; }
+    if (state.me) state.me.hunt = res.hunt;
+    toast([res.hunt ? t("huntStarted").replace("{0}", res.hunt.name) : t("huntStopped")]);
+    again();
+  };
 }
 
 // The search box's page: a species by name or number.
@@ -2326,6 +2344,7 @@ async function showDexDetail(query) {
     if (!d.found) { $("#dex-out").innerHTML = `<div class="muted">${t("dexNotFound")}</div>`; return; }
     $("#dex-out").innerHTML = `<div class="card">${dexCardHtml(d)}</div>`;
     bindDexAbilities($("#dex-out"));
+    bindHunt($("#dex-out"), run);
   };
   $("#dex-go").onclick = run;
   $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") run(); };

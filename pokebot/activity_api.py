@@ -660,6 +660,7 @@ async def me(request, user_id):
         "dev": user_id in DEV_IDS,
         "played": playtime.played(user_id),
         "shiny_chain": shiny_chain_of(user_id),
+        "hunt": await hunt_json(user_id),                  # the hunted species (hunt.py), shown on Explore
         "site": site_url(),                          # the download page (the Home banner links there)
     })
 
@@ -1845,7 +1846,44 @@ async def dex(request, user_id):
         "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,
         "dex": "caught" if mark else "seen" if mark is not None else None,
         "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
+        "hunting": _hunt_of(user_id) == base["id"],
     })
+
+
+async def hunt_json(user_id):
+    """The hunted species for the page: {"id", "name", "sprite"}, or None."""
+    from pokebot.api import get_pokemon_base
+    from pokebot.hunt import get
+    dex = get(user_id)
+    if not dex:
+        return None
+    try:
+        base = await get_pokemon_base(dex)
+    except Exception:
+        base = None
+    name = tr(species_label(base["name"]), lang_of(user_id)) if base else f"#{dex}"
+    return {"id": dex, "name": name, "sprite": dex_sprite(dex)}
+
+
+def _hunt_of(user_id):
+    from pokebot.hunt import get
+    return get(user_id)
+
+
+@need_user
+async def set_hunt(request, user_id):
+    """POST /api/hunt {"id"}: hunts that caught species while exploring (hunt.py); no id stops it."""
+    from pokebot.hunt import HuntError, set_hunt as _set
+    body = await _body(request)
+    lang = lang_of(user_id)
+    raw = body.get("id")
+    try:
+        _set(user_id, int(raw) if raw not in (None, "", 0, "0") else None)
+    except (TypeError, ValueError):
+        return web.json_response({"ok": False, "messages": [tr("That doesn't look right. Check the values and try again.", lang)]}, status=400)
+    except HuntError as e:
+        return web.json_response({"ok": False, "messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({"ok": True, "hunt": await hunt_json(user_id)})
 
 
 @need_user
@@ -2282,6 +2320,7 @@ def add_routes(app):
     app.router.add_post("/api/pass/claim", pass_claim)
     app.router.add_post("/api/aura", set_aura)
     app.router.add_post("/api/type_item", set_type_item)
+    app.router.add_post("/api/hunt", set_hunt)
     app.router.add_post("/api/title", set_title)
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)

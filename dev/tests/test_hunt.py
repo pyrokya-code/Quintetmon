@@ -1,0 +1,80 @@
+"""Species hunt (hunt.py): a caught species, picked more often when its rarity tier comes up on a route that has it."""
+import asyncio, json
+from fakes import *  # noqa: F401,F403  (stubs + temporary database)
+from pokebot.database import db, init_db
+init_db()
+import pokebot.app as app
+app.load_features()
+from pokebot import hunt as H, wild as W
+from pokebot import activity_api as A
+
+LOOP = asyncio.new_event_loop()
+def run(coro): return LOOP.run_until_complete(coro)
+
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 0)")
+    c.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught) VALUES (1, 297, 1), (1, 94, 0)")
+
+# ---- choosing ---------------------------------------------------------------------------------------------------------
+assert H.get(1) is None
+for dex in (94, 65):                                             # only seen / never seen: no
+    try:
+        H.set_hunt(1, dex)
+        raise AssertionError("hunted")
+    except H.HuntError as e:
+        assert str(e) == "Catch that species first to hunt it."
+H.set_hunt(1, 297)
+assert H.get(1) == 297
+H.set_hunt(1, 297)                                               # again: still one
+with db() as c:
+    assert c.execute("SELECT COUNT(*) FROM user_settings WHERE user_id = 1 AND key = 'hunt'").fetchone()[0] == 1
+H.set_hunt(1, None)
+assert H.get(1) is None
+print("choosing ok")
+
+# ---- exploring --------------------------------------------------------------------------------------------------------
+pool = [25, 297, 94, 65]                                         # (all the same tier in the test data)
+async def the_pool(route): return list(pool)
+W.route_pool = the_pool
+NAMES = {25: "pikachu", 297: "hariyama", 94: "gengar", 65: "alakazam"}
+_get_species = W.get_species
+async def species_by_id(key): return await _get_species(NAMES.get(key, key))
+W.get_species = species_by_id                                   # (the real one takes a number too)
+assert {W.rarity_of(i, run(W.get_species(i))) for i in NAMES} == {"uncommon"}
+UNC = {"common": 0, "uncommon": 1, "rare": 0, "very_rare": 0, "legendary": 0}   # (the test species' tier)
+H.HUNT_CHANCE = 1.0
+assert all(run(W.generate_wild(hunt=297, weights=UNC))["id"] == 297 for _ in range(10))
+H.HUNT_CHANCE = 0.0
+assert len({run(W.generate_wild(hunt=297, weights=UNC))["id"] for _ in range(40)}) > 1
+H.HUNT_CHANCE = 1.0
+pool = [25, 94, 65]                                              # not on this route: nothing changes
+assert all(run(W.generate_wild(hunt=297, weights=UNC))["id"] != 297 for _ in range(10))
+pool = [25, 297, 94, 65]
+real = W.rarity_of
+W.rarity_of = lambda i, sp: "rare" if i == 297 else real(i, sp)  # another tier than the one rolled: nothing
+assert all(run(W.generate_wild(hunt=297, weights=UNC))["id"] != 297
+           for _ in range(10))
+W.rarity_of = real
+H.HUNT_CHANCE = 0.25
+print("exploring ok")
+
+# ---- the API ----------------------------------------------------------------------------------------------------------
+class Req:
+    def __init__(self, session, body=None, query=None):
+        self.headers = {"Authorization": f"Bearer {session}"}
+        self.query, self.match_info, self._body = query or {}, {}, body
+    async def json(self): return self._body
+ses = A.new_session(1, "Ash")
+def call(handler, **kw):
+    r = run(handler(Req(ses, **kw)))
+    return r.status, json.loads(r.text)
+st, out = call(A.set_hunt, body={"id": 297})
+assert st == 200 and out["hunt"]["id"] == 297 and out["hunt"]["name"] == "Hariyama", out
+st, out = call(A.set_hunt, body={"id": 94})
+assert st == 400 and out["messages"] == ["Primero atrapá esa especie para poder cazarla."], out
+assert H.get(1) == 297
+st, out = call(A.dex, query={"q": "hariyama"})
+assert out["hunting"] is True, out
+st, out = call(A.set_hunt, body={"id": None})
+assert st == 200 and out["hunt"] is None and H.get(1) is None
+print("HUNT TESTS PASSED")
