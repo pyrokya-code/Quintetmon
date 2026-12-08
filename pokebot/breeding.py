@@ -10,8 +10,9 @@ bred, so it stays), one egg comes out. Coins buy what items do in the games.
     with the same IV in a stat always pass it.
   * Nature: random, or a parent's (NATURE_COST). Gender: random by species, or chosen (GENDER_COST) when the species
     has both. Ability: the mother's always passes (the parents are lost, so it's never left to chance): her hidden
-    ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: SHINY_ODDS like the wild; parents
-    don't change it.
+    ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: SHINY_ODDS like the wild, but a shiny
+    parent that leaves (not a Ditto) and is of the egg's own family (the same evolution chain) makes it shiny for sure
+    (shiny_kept).
   * Every coin spent is gone (the economy's sink): nothing goes to the lottery or to other players.
   * The egg waits in an incubator (INCUBATORS per trainer) for a time set by the species (hatch_hours), shortened by
     BATTLE_MINUTES per battle won (battle_tick, called from battlepass.event), then it is opened (hatch) into the party
@@ -124,6 +125,12 @@ def mother_of(a, b):
     if b["dex"] == DITTO:
         return "a"
     return "a" if a["gender"] == GENDER_FEMALE else "b"
+
+
+def shiny_kept(rows, facts, baby_info):
+    """True when a shiny parent that leaves (a Ditto stays) is of the egg's family: the egg is shiny then."""
+    chain = (baby_info or {}).get("chain")
+    return bool(chain) and any(rows[k]["shiny"] and facts[k]["dex"] != DITTO and facts[k].get("chain") == chain for k in rows)
 
 
 # ---- species data ---------------------------------------------------------------------------------------------------
@@ -260,7 +267,7 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
     data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(list(NATURES)),
             "gender": gender or roll_gender(info["gender_rate"], rng),
             "ability": base["hidden_abilities"][0] if hidden else passed or rng.choice(std), "hidden": hidden,
-            "shiny": rng.randint(1, SHINY_ODDS) == 1, "hours": hatch_hours(info["hatch_counter"]),
+            "shiny": shiny_kept(rows, facts, info) or rng.randint(1, SHINY_ODDS) == 1, "hours": hatch_hours(info["hatch_counter"]),
             "parents": [rows["a"]["pokemon_name"], rows["b"]["pokemon_name"]], "paid": price}
     with db() as conn:
         if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:
