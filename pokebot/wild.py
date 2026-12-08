@@ -9,6 +9,7 @@ from pokebot.api import cached_lookup, get_evolution_chain, get_pokemon_base, ge
 from pokebot.builder import NON_LEVEL_EVOLUTION_LEVEL, _evo_level, build_pokemon, find_with_parent, min_obtainable_level
 from pokebot.config import (
     ALL_LEGENDARY_MYTHICAL_SET,
+    WILD_HIDDEN_ODDS,
     API,
     BASE_STAGE_SPREAD,
     DEFAULT_ROUTE,
@@ -251,7 +252,12 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
         if charm_hit:
             gr = ((await get_species(base["species"])) or {}).get("gender_rate", -1)
             gender = charm_gender if 0 < gr < 8 else None          # both genders possible: Cute Charm decides
-        poke = await build_pokemon(species_id, level=level, shiny=shiny, wild=True, nature=nature, gender=gender)
+        tier = rarity_of(species_id, await get_species(base["species"]) or {})
+        hidden_odds = WILD_HIDDEN_ODDS.get(tier)                          # rarer: likelier Hidden Ability
+        poke = await build_pokemon(species_id, level=level, shiny=shiny, wild=True, nature=nature, gender=gender,
+                                   hidden_odds=hidden_odds)
+        if poke:
+            poke["hidden_odds"] = hidden_odds                             # (missions.py rolls again at these odds)
         wanted = {t.lower() for t in route.get("types") or []}
         if poke and wanted and not wanted & {t.lower() for t in poke["types"]}:
             LOGGER.warning("Route %s rolled %s (%s): wrong type, re-rolling", route.get("key"), poke["name"], poke["types"])

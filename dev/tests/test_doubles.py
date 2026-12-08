@@ -189,6 +189,26 @@ W.SYNCHRONIZE_CHANCE = W.CUTE_CHARM_CHANCE = 0.0
 assert len({run(W.generate_wild(party=[sy])) ["nature"] for _ in range(12)}) > 1
 print("synchronize / cute charm ok")
 
+# ---- Hidden Ability: 1/50 base, likelier the rarer the wild Pokemon --------------------------------------------------
+from pokebot.config import HIDDEN_ODDS, WILD_HIDDEN_ODDS
+assert HIDDEN_ODDS == 50 and WILD_HIDDEN_ODDS["common"] == 50
+odds = [WILD_HIDDEN_ODDS[t] for t in ("common", "uncommon", "rare", "very_rare", "legendary")]
+assert odds == sorted(odds, reverse=True) and len(set(odds)) == 5
+w = run(W.generate_wild(party=[mon()]))
+tier = W.rarity_of(25, run(W.get_species(w["species"])) or {})
+assert w["hidden_odds"] == WILD_HIDDEN_ODDS[tier], (w["hidden_odds"], tier)
+import pokebot.builder as B
+from pokebot import api as _api
+_api.POKEMON_CACHE["pikachu"]["hidden_abilities"] = ["Lightning Rod"]
+_randint = B.random.randint
+seen = []
+B.random.randint = lambda a, b: (seen.append(b), _randint(a, b))[1]
+run(B.build_pokemon("pikachu", 5)); run(B.build_pokemon("pikachu", 5, hidden_odds=10))
+B.random.randint = _randint
+_api.POKEMON_CACHE["pikachu"]["hidden_abilities"] = []
+assert 50 in seen and 10 in seen, seen
+print("hidden ability odds ok")
+
 # ---- Illusion ----
 z, other, foe = mon("zoroark"), mon("alakazam"), mon("hariyama")
 f = new_field([z, other], foe); foe["side"] = "opp"

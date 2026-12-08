@@ -130,7 +130,7 @@ define_ability(
 # =================================================================================================================
 # 3) A REAL SPECIES GETS NEW OPTIONS (patch_pokemon)
 # =================================================================================================================
-# Ampharos can now roll Static Reservoir as its hidden ability in the wild (1% like every hidden ability).
+# Ampharos can now roll Static Reservoir as its hidden ability in the wild (like every hidden ability: config.WILD_HIDDEN_ODDS).
 # Leave abilities / hidden_abilities out to keep PokeAPI's. A gifted Pokemon does NOT need this: give_pokemon accepts any ability.
 
 

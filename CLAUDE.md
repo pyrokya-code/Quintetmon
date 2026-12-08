@@ -123,6 +123,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
     2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
+  - Hidden Ability odds: `config.HIDDEN_ODDS` (1/50) for any random ability; wild ones by rarity tier
+    (`WILD_HIDDEN_ODDS`: 1/50 common -> 1/10 legendary, `wild.generate_wild` -> `build_pokemon(hidden_odds=)`).
+  - Missions' line perks (`missions.py`): easier catch (`MISSION_CATCH`) and more spawns (`MISSION_SPAWN`) end when the
+    goal is caught; x3 shiny and x3 Hidden Ability (`MISSION_SHINY` / `MISSION_HIDDEN`) last until the missions are
+    replaced (`mark_daily_target`, `open_lines(finished=True)`).
   - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
     zero); every 20 adds one extra shiny roll (max 9, ~1/410 at 180). Another route restarts it at 1; any shiny ends it.
     Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).

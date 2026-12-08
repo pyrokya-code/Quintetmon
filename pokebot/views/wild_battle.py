@@ -861,7 +861,7 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges, elite), weights=rarity_weights(badges, elite),
                                           spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
                                           party=party_pokes)                          # Synchronize, Cute Charm
-                await mark_daily_target(uid, opp)          # a mission's line: easier to catch, likelier shiny
+                await mark_daily_target(uid, opp)          # a mission's line: likelier shiny / HA (until replaced), easier to catch (until done)
                 from pokebot.shiny_hunt import encounter as shiny_chain
                 n = await shiny_chain(uid, route.get("key"), opp)   # staying on one route: a shiny chain (shiny_hunt.py)
                 if n:                                      # shown on the battle screen (activity_scene "chain")
