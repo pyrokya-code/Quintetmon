@@ -312,6 +312,9 @@ overworld_reveal([{"ability": "Water Absorb"}], _wild)
 assert not _wild.get("ability_revealed")
 overworld_reveal([{"ability": "Water Absorb"}, {"ability": "Synchronize"}, {"ability": "Trace"}], _wild)
 assert SC._mon(_wild, False, "en", False)["ability"] == "Levitate"
+assert _wild["traced"]                                              # the battle screen's Trace box: its ability, (HA)
+_src = open("../../pokebot/activity_scene.py").read()
+assert '"trace": None if pvp or not foe.get("traced")' in _src and '"hidden": bool(foe.get("is_hidden_ability"))' in _src
 assert "overworld_reveal(party_pokes, opp)" in open("../../pokebot/views/wild_battle.py").read()
 print("OVERWORLD REVEAL OK")
 # move buttons show the power a move hits with now (Hex on a statused foe, Facade, Eruption at low HP...)

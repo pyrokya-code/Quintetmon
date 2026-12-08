@@ -123,6 +123,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
     2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
+  - Item drops (`loot.py`): a berry already in the trainer's bag is less likely (`pick_item` weight / (1 + owned),
+    `owned_berries`).
   - Hidden Ability odds: `config.HIDDEN_ODDS` (1/50) for any random ability; wild ones by rarity tier
     (`WILD_HIDDEN_ODDS`: 1/50 common -> 1/10 legendary, `wild.generate_wild` -> `build_pokemon(hidden_odds=)`).
   - Missions' line perks (`missions.py`): easier catch (`MISSION_CATCH`) and more spawns (`MISSION_SPAWN`) end when the
@@ -161,7 +163,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `web_sessions` by the token's sha256) survive the restart; a page that still gets a 401 after the warning reloads.
   - Battle end: `engine/turn.end_turn` skips every end-of-turn effect once a side's whole party has fainted
     (`battle_decided`). A mid-turn Terastallization is a "tera" scene step (HUD types / tags change on that line).
-    Wild battles only: Trace anywhere in the party shows the wild ability from the start (`wild_battle.overworld_reveal`);
+    Wild battles only: Trace anywhere in the party shows the wild ability from the start (`wild_battle.overworld_reveal`,
+    plus a 🔍 box on the field with the ability and (HA): `opp["traced"]` -> `scene_json` "trace", `.btrace`);
     Synchronize / Cute Charm from any slot set nature / gender (`wild.generate_wild`).
     A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
     On an egg route it also carries `egg_groups` (`wild_battle.species_egg_groups`), a 🥚 chip (`scene_json` "eggs").
