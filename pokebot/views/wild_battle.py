@@ -857,10 +857,12 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges, elite = progress(ctx.author.id)       # gym badges (and the Elite Four): higher levels, rarer finds
                 from pokebot.missions import mark_daily_target, mission_spawn
+                from pokebot.hunt import get as hunt_of
                 uid = ctx.author.id
                 opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges, elite), weights=rarity_weights(badges, elite),
                                           spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
-                                          party=party_pokes)                          # Synchronize, Cute Charm
+                                          party=party_pokes,                          # Synchronize, Cute Charm
+                                          hunt=hunt_of(uid))                          # the hunted species (hunt.py)
                 await mark_daily_target(uid, opp)          # a mission's line: likelier shiny / HA (until replaced), easier to catch (until done)
                 from pokebot.shiny_hunt import encounter as shiny_chain
                 n = await shiny_chain(uid, route.get("key"), opp)   # staying on one route: a shiny chain (shiny_hunt.py)

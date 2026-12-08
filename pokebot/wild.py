@@ -206,14 +206,15 @@ def party_ability(party, slug):
     return next((m for m in party or () if raw_ab({"ability": m.get("original_ability") or m.get("ability")}) == slug), None)
 
 
-async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None, party=None):
+async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None, party=None, hunt=None):
     """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
     `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
     band is above the cap are re-rolled a few times, and if none fits the level is simply clamped. `ceiling` and `weights`
     come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `spawn(pool)`: an async hook that can
     pick the species first (the trainer's mission lines, missions.mission_spawn). `party`: the trainer's Pokemon, for
     the overworld abilities (Synchronize: the nature, SYNCHRONIZE_CHANCE; Cute Charm: the other gender, CUTE_CHARM_CHANCE).
-    Each works once, however many party Pokemon have it."""
+    Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py): picked
+    HUNT_CHANCE of the time when the rolled tier is its tier and the route has it."""
     sync = party_ability(party, "synchronize")
     nature = sync["nature"] if sync and random.random() < SYNCHRONIZE_CHANCE else None
     charm = party_ability(party, "cute-charm")
@@ -227,12 +228,19 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
     forced = await spawn(pool) if spawn else None
+    hunt_tier = None
+    if hunt and hunt in pool:
+        from pokebot.hunt import HUNT_CHANCE
+        hunt_tier = rarity_of(hunt, await get_species(hunt) or {})
     for attempt in range(attempts):
         if forced and attempt == 0:
             species_id = forced
         else:
             tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
-            species_id = await pick_species_id(pool, tier)
+            if tier == hunt_tier and random.random() < HUNT_CHANCE:
+                species_id = hunt                             # the hunted species (hunt.py)
+            else:
+                species_id = await pick_species_id(pool, tier)
         base = await get_pokemon_base(species_id)
         if not base:
             continue
