@@ -10,7 +10,7 @@ from pokebot import api
 from pokebot.builder import build_pokemon
 from pokebot.engine.ai import new_field
 from pokebot.engine.core import set_terrain, set_weather
-from pokebot.engine.planner import BOSS_TURNS, best_action, best_lead, best_switch_in, clone
+from pokebot.engine.planner import BOSS_TURNS, ai_view, best_action, best_lead, best_switch_in, clone
 from pokebot.movedata import make_move
 
 LOOP = asyncio.new_event_loop()
@@ -113,8 +113,10 @@ print("9-turn plan ok")
 # ---- 8. the fastest way to win: when the player's team can't stop it, Swords Dance first if it wins sooner (each hit
 # then OHKOs instead of 2HKOing), but no setup when its attack already OHKOs everything (setting up would only be slower) ----
 def sweep(level):
-    return battle([mon("pidgeot", ["splash"], "player", level=level) for _ in range(3)],
-                  [mon("hariyama", ["swords-dance", "close-combat"], "opp")])
+    f = battle([mon("pidgeot", ["splash"], "player", level=level) for _ in range(3)],
+               [mon("hariyama", ["swords-dance", "close-combat"], "opp")])
+    f["ai_view"] = True              # (as if it knew their whole sets: only Splash. Normally it can't: see ai_view below)
+    return f
 assert all(p[0] == "swords-dance" for p in picks(sweep(50), M["splash"], turns=BOSS_TURNS)), picks(sweep(50), M["splash"], turns=BOSS_TURNS)
 assert all(p[0] == "close-combat" for p in picks(sweep(40), M["splash"], turns=BOSS_TURNS)), picks(sweep(40), M["splash"], turns=BOSS_TURNS)
 print("fastest win ok")
@@ -122,6 +124,7 @@ print("fastest win ok")
 # ---- 9. team preview: against a team of Flying types it leads with the Electric attacker, not the Ground one ----
 f = battle([mon("pidgeot", ["tackle"], "player"), mon("pidgeot", ["tackle"], "player")],
            [mon("sandslash", ["earthquake"], "opp"), mon("pikachu", ["thunderbolt"], "opp")])
+f["ai_view"] = True                  # (knowing they only have Tackle; unseen, it must fear a strong STAB on frail Pikachu)
 random.seed(3)
 assert f["parties"]["opp"][best_lead(f)]["name"] == "Pikachu"
 print("lead ok")
@@ -182,4 +185,27 @@ try:
 finally:
     PL._ANALYSIS.reset(token)
 print("wincons ok")
+
+# ---- the AI only knows the player's moves it saw and abilities that showed (one-ability species: known) ------------
+seen_mon = mon("pikachu", ["thunderbolt", "tackle"], "player")
+seen_mon["ability"] = "Static"
+f = battle([seen_mon], [mon("hariyama", ["close-combat"], "opp")])
+v = ai_view(f)
+pv = v["parties"]["player"][0]
+assert [m["slug"] for m in pv["moves"]] == ["guess-electric"] and pv["moves"][0]["power"] == 80, pv["moves"]
+assert pv["moves"][0]["class"] == "physical" and pv["ability"] == "", pv   # (Atk 55 > SpA 50); Static or Lightning Rod: unknown
+assert seen_mon["ability"] == "Static" and len(seen_mon["moves"]) == 2           # the real battle is untouched
+seen_mon["revealed"] = ["tackle"]
+pv = ai_view(f)["parties"]["player"][0]
+assert [m["slug"] for m in pv["moves"]] == ["tackle", "guess-electric"], pv["moves"]  # Tackle is Normal: Electric still a guess
+seen_mon["revealed"] = ["tackle", "thunderbolt"]
+pv = ai_view(f)["parties"]["player"][0]
+assert [m["slug"] for m in pv["moves"]] == ["thunderbolt", "tackle"], pv["moves"]     # (its own order)
+seen_mon["ability_revealed"] = True
+assert ai_view(f)["parties"]["player"][0]["ability"] == "Static"
+one = mon("hariyama", ["close-combat"], "player")
+one["forms"] = {"base": {"std_abilities": ["Thick Fat"], "hidden_abilities": []}}; one["ability"] = "Thick Fat"
+assert ai_view(battle([one], [mon("pikachu", ["tackle"], "opp")]))["parties"]["player"][0]["ability"] == "Thick Fat"
+assert ai_view(v) is v                                                              # (already the AI's view)
+print("hidden info ok")
 print("PLANNER TESTS PASSED")

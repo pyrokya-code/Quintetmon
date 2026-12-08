@@ -44,6 +44,20 @@ async def main():
     assert seen[-1] == (P.PREDICT, "Pikachu"), seen             # planned before the switch: against the one going out
     assert v.player["name"] == "Gengar"
 run(main())
+
+# ---- the player's ability counts as seen once a log line shows it (plan_opponent reads the last turn's log) --------
+async def shown():
+    me = await build_pokemon("pikachu", level=50, moves=["tackle"], db_id=1)
+    wild = await build_pokemon("hariyama", level=50, moves=["tackle"], db_id=None)
+    me["ability"] = "Static"
+    v = WB.BattleView(user, [me], wild, route_name="x"); v.message = None
+    v.log = ["Hariyama used Tackle!"]
+    await v.plan_opponent(P.PREDICT)
+    assert not me.get("ability_revealed")
+    v.log = ["Hariyama used Tackle!", "Pikachu's Static paralyzed Hariyama!"]
+    await v.plan_opponent(P.PREDICT)
+    assert me.get("ability_revealed")
+run(shown())
 src = open("../../pokebot/views/wild_battle.py").read()
 assert "plan_opponent(chosen)" not in src and "plan_opponent(None)" not in src
 print("AI BLIND TESTS PASSED")
