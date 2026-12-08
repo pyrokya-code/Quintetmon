@@ -359,6 +359,7 @@ class BattleView(LocalizedView):
         """The opponent's action this turn, chosen by simulating its options. `player_move`: PREDICT in battles (it never
         sees the player's choice and assumes their best move), else a move or None. Runs in a worker thread so the bot
         never stalls."""
+        reveal_abilities(self.party, self.log)        # the player's abilities the last turn showed: the AI saw them
         scripted = self.opp.get("scripted_move") or forced_move(self.opp)       # scripted moves, Outrage locks...
         if scripted:
             return {"kind": "move", "move": scripted, "tera": False}

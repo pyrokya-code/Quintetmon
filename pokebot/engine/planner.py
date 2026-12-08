@@ -77,6 +77,38 @@ def clone(field):
     return copy.deepcopy(field, memo)
 
 
+GUESS_POWER = 80             # an unseen move of the player's, as the AI imagines it: a STAB attack of this power
+
+
+def ai_view(field):
+    """The battle as the AI knows it: a copy where the player's Pokemon only have the moves they were seen using
+    (p["revealed"]) plus, while fewer than 4 are known, a guessed STAB attack for each of their types not covered yet;
+    and an ability only once it showed (ability_revealed) or when the species can only have one (hints)."""
+    if field.get("ai_view"):
+        return field
+    from pokebot.engine.hints import possible_abilities
+    from pokebot.movedata import make_move
+    sim = clone(field)
+    sim["ai_view"] = True
+    for mon in sim["parties"]["player"]:
+        seen = set(mon.get("revealed") or ())
+        known = [m for m in mon.get("moves") or [] if m.get("slug") in seen]
+        if len(known) < 4:
+            stats = mon.get("base_stats") or {}
+            cls = "physical" if stats.get("attack", 0) >= stats.get("special-attack", 0) else "special"
+            covered = {m.get("type") for m in known if m.get("power")}
+            for t in mon.get("types") or []:
+                if t not in covered and len(known) < 4:
+                    known.append(make_move(slug=f"guess-{t.lower()}", name=f"{t} attack", power=GUESS_POWER, type=t,
+                                           accuracy=100, pp=15, **{"class": cls}))
+        mon["moves"] = known
+        if not mon.get("ability_revealed"):
+            names = possible_abilities(mon)
+            if not names or len(names) > 1:
+                mon["ability"] = ""                   # unknown: the AI plans as if it had none
+    return sim
+
+
 def switch_in(field, side_name, mon, log, dragged=False):
     """Sends `mon` out for `side_name` (hazards, entry abilities and items), the way a trainer switches."""
     old = field["active"][side_name]
@@ -417,6 +449,7 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
     """The AI's choice for "opp" this turn against the player's move: PREDICT (the battles: the AI never sees the
     player's choice, it assumes their best move), a move (tests, tools), or None (the player does nothing).
     Returns {"kind": "move", "move": m, "tera": bool} or {"kind": "switch", "idx": i}."""
+    field = ai_view(field)                            # only what it has seen of the player's Pokemon
     if player_move == PREDICT:
         player_move = predicted_player_move(field)
     choices = options(field, allow_switch, allow_tera, allow_z)
@@ -430,6 +463,7 @@ def best_action(field, player_move=None, allow_switch=False, allow_tera=False, s
 def score_actions(field, player_move=None, allow_switch=False, allow_tera=False, samples=SAMPLES, turns=TURNS,
                   allow_z=False, choices=None):
     """Every option of the AI ("opp") with its simulated value, best first: [(value, action)]."""
+    field = ai_view(field)
     if player_move == PREDICT:
         player_move = predicted_player_move(field)
     choices = choices if choices is not None else options(field, allow_switch, allow_tera, allow_z)
@@ -457,6 +491,7 @@ def _choose(field, choices, player_move, samples, turns, streak):
 
 def best_switch_in(field, samples=4, turns=TURNS):
     """After an AI Pokemon fainted: the index (in its party) of the replacement with the best simulated next turns."""
+    field = ai_view(field)
     me = field["active"]["opp"]
     candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
     if len(candidates) <= 1:
@@ -468,6 +503,7 @@ def best_switch_in(field, samples=4, turns=TURNS):
 
 def switch_in_scores(field, samples=4, turns=TURNS, candidates=None):
     """[(value, tiebreak, party index)] of each replacement the AI could send in now."""
+    field = ai_view(field)
     me = field["active"]["opp"]
     if candidates is None:
         candidates = [i for i, mon in enumerate(field["parties"]["opp"]) if mon is not me and mon["current_hp"] > 0]
@@ -486,6 +522,7 @@ def best_lead(field, samples=2):
     """Before a battle with team preview: the index (in its party) of the AI's lead. It doesn't know the player's lead, so
     each candidate opens a short simulated battle against every Pokemon the player could lead with, and the one with the
     best average comes out first."""
+    field = ai_view(field)
     party, theirs = field["parties"]["opp"], field["parties"]["player"]
     if len(party) <= 1:
         return 0
