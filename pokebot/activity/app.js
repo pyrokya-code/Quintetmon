@@ -150,7 +150,7 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerEvs: "Editar EVs",
     lowerAllEvs: "Quitar todos los EVs", 
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
-    bfNone31: "0 (ninguno en 31)", mrBtn: "Liberar varios", mrHint: "Tocá los Pokémon para elegirlos. Los favoritos ♥ no se pueden elegir.", mrCount: "{0} elegidos", mrPage: "Toda la página", mrAll: "Todos los filtrados ({0})", mrNone: "Ninguno", mrGo: "Liberar {0}", mrExit: "Salir", mrAsk: "¿Liberar {0} Pokémon?", mrWarn: "No se puede deshacer. Los objetos que lleven vuelven a tu mochila.", mrRare: "Incluye {0} shiny o legendarios.", yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
+    bfNone31: "0 (ninguno en 31)", arBtn: "Liberación automática", arOn: "Activada", arDesc: "Al atrapar un Pokémon salvaje, si cumple <b>todas</b> las condiciones marcadas se libera solo, sin preguntarte.", arSafe: "Nunca se liberan: shiny, legendarios, míticos, paradoja, ultraentes ni el primero que atrapes de cada especie.", ar0iv: "Ningún IV en 31 (0×31)", arNoha: "Sin habilidad oculta", arDup: "Ya tengo uno de esa especie en el equipo o la caja", arQuery: "Filtro extra (como el buscador de la caja)", arSave: "Guardar", mrBtn: "Liberar varios", mrHint: "Tocá los Pokémon para elegirlos. Los favoritos ♥ no se pueden elegir.", mrCount: "{0} elegidos", mrPage: "Toda la página", mrAll: "Todos los filtrados ({0})", mrNone: "Ninguno", mrGo: "Liberar {0}", mrExit: "Salir", mrAsk: "¿Liberar {0} Pokémon?", mrWarn: "No se puede deshacer. Los objetos que lleven vuelven a tu mochila.", mrRare: "Incluye {0} shiny o legendarios.", yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV y cambiar el teratipo es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
@@ -307,7 +307,7 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerEvs: "Edit EVs",
     lowerAllEvs: "Remove all EVs", 
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
-    bfNone31: "0 (none at 31)", mrBtn: "Release several", mrHint: "Tap Pokémon to pick them. Favorites ♥ can't be picked.", mrCount: "{0} picked", mrPage: "Whole page", mrAll: "Every match ({0})", mrNone: "None", mrGo: "Release {0}", mrExit: "Done", mrAsk: "Release {0} Pokémon?", mrWarn: "This can't be undone. Held items go back to your bag.", mrRare: "It includes {0} shiny or legendary Pokémon.", yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
+    bfNone31: "0 (none at 31)", arBtn: "Auto-release", arOn: "On", arDesc: "When you catch a wild Pokémon that matches <b>every</b> condition you tick, it's released at once, without asking.", arSafe: "Never released: shinies, legendaries, mythicals, paradox Pokémon, Ultra Beasts or the first one of each species you catch.", ar0iv: "No IV at 31 (0×31)", arNoha: "No Hidden Ability", arDup: "I already have one of that species in my party or box", arQuery: "Extra filter (like the Box's search)", arSave: "Save", mrBtn: "Release several", mrHint: "Tap Pokémon to pick them. Favorites ♥ can't be picked.", mrCount: "{0} picked", mrPage: "Whole page", mrAll: "Every match ({0})", mrNone: "None", mrGo: "Release {0}", mrExit: "Done", mrAsk: "Release {0} Pokémon?", mrWarn: "This can't be undone. Held items go back to your bag.", mrRare: "It includes {0} shiny or legendary Pokémon.", yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV and changing the Tera Type are free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
@@ -991,10 +991,12 @@ async function showBox() {
     <div class="toolbar"><input id="q" placeholder="${esc(t("search"))}" value="${esc(state.boxQuery)}">
       <button class="btn" id="box-filters">⚙ ${t("bfTitle")}</button>
       <button class="btn" id="box-unhold-all" title="${esc(t("unholdAllHint"))}">${t("unholdAll")}</button>
-      <button class="btn" id="box-mr">🗑 ${t("mrBtn")}</button></div>
+      <button class="btn" id="box-mr">🗑 ${t("mrBtn")}</button>
+      <button class="btn${state.me && state.me.autorelease && state.me.autorelease.on ? " primary" : ""}" id="box-ar">♻ ${t("arBtn")}</button></div>
     <div id="box-body" class="muted">${t("loading")}</div>`;
   state.boxSel = null;                                  // the mass release's picks (Map id -> rare), null: not picking
   $("#box-mr").onclick = () => { state.boxSel = state.boxSel ? null : new Map(); loadBox(); };
+  $("#box-ar").onclick = () => autoReleaseSheet();
   const input = $("#q");
   let timer;
   input.addEventListener("input", () => {
@@ -1103,6 +1105,28 @@ async function loadBox() {
   else bindMons(body);
   $("#prev").onclick = () => { state.boxPage -= 1; loadBox(); };
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
+}
+
+// the Box's auto-release (autorelease.py): new wild catches matching every ticked condition go back at once
+function autoReleaseSheet() {
+  const cfg = (state.me && state.me.autorelease) || { on: false, rules: [], query: "" };
+  const box = (k, label) => `<label class="ar-row"><input type="checkbox" data-ar="${k}" ${cfg.rules.includes(k) ? "checked" : ""}> ${label}</label>`;
+  openSheet(`<h2 style="margin-top:0">♻ ${t("arBtn")}</h2>
+    <p class="muted">${t("arDesc")}</p>
+    <label class="ar-row ar-main"><input type="checkbox" id="ar-on" ${cfg.on ? "checked" : ""}> <b>${t("arOn")}</b></label>
+    ${box("0iv", t("ar0iv"))}${box("noha", t("arNoha"))}${box("dup", t("arDup"))}
+    <div class="field"><label>${t("arQuery")}</label><input id="ar-q" value="${esc(cfg.query || "")}" placeholder="iv<100 !nature:jolly lv<20"></div>
+    <p class="dim" style="font-size:13px">🛡️ ${t("arSafe")}</p>
+    <div class="row"><button class="btn primary" id="ar-save">${t("arSave")}</button></div>`);
+  $("#ar-save").onclick = async () => {
+    const res = await api("/api/autorelease", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      on: $("#ar-on").checked, query: $("#ar-q").value,
+      rules: [...$("#sheet-card").querySelectorAll("[data-ar]")].filter((x) => x.checked).map((x) => x.dataset.ar) }) });
+    toast(res.messages || []);
+    if (res.autorelease && state.me) state.me.autorelease = res.autorelease;
+    if (res.ok) closeSheet();
+    if ($("#box-ar")) $("#box-ar").classList.toggle("primary", !!(state.me && state.me.autorelease && state.me.autorelease.on));
+  };
 }
 
 // the Box's mass release: tap to pick, or a whole page / every match of the filter; one confirmation, one request

@@ -642,6 +642,7 @@ async def me(request, user_id):
     badges = won_all & set(GYM_KEYS)
     lang = get_pref(user_id)[0] or "es"
     from pokebot.breeding import incubator_status
+    from pokebot.autorelease import get as autorelease_settings
     return web.json_response({
         "registered": True, "name": trainer["name"], "coins": trainer["coins"], "lang": lang,
         "pvp": {"wins": trainer["pvp_wins"] or 0, "losses": trainer["pvp_losses"] or 0},
@@ -670,6 +671,7 @@ async def me(request, user_id):
         "shiny_chain": shiny_chain_of(user_id),
         "hunt": await hunt_json(user_id),                  # the hunted species (hunt.py), shown on Explore
         "incubator": incubator_status(user_id, lang),   # the eggs' progress, shown on Explore and in battles
+        "autorelease": autorelease_settings(user_id),       # the Box's auto-release of new catches
         "site": site_url(),                          # the download page (the Home banner links there)
     })
 
@@ -1940,6 +1942,20 @@ def _hunt_of(user_id):
 
 
 @need_user
+async def set_autorelease(request, user_id):
+    """POST /api/autorelease {"on", "rules": ["0iv", "noha", "dup"], "query"}: what new catches go back at once."""
+    from pokebot import autorelease
+    body = await _body(request)
+    lang = lang_of(user_id)
+    rules = body.get("rules") if isinstance(body.get("rules"), list) else []
+    cfg = autorelease.save(user_id, body.get("on"), rules, body.get("query"))
+    if body.get("on") and not cfg["on"]:
+        return web.json_response({"ok": False, "autorelease": cfg,
+                                  "messages": [tr("Pick at least one condition first.", lang)]}, status=400)
+    return web.json_response({"ok": True, "autorelease": cfg, "messages": [tr("Saved!", lang)]})
+
+
+@need_user
 async def set_hunt(request, user_id):
     """POST /api/hunt {"id"}: hunts that caught species while exploring (hunt.py); no id stops it."""
     from pokebot.hunt import HuntError, set_hunt as _set
@@ -2390,6 +2406,7 @@ def add_routes(app):
     app.router.add_post("/api/aura", set_aura)
     app.router.add_post("/api/type_item", set_type_item)
     app.router.add_post("/api/hunt", set_hunt)
+    app.router.add_post("/api/autorelease", set_autorelease)
     app.router.add_post("/api/title", set_title)
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)

@@ -1709,4 +1709,7 @@ TEMPLATES = {
     "Favorites can't be released (unmark the ♥ first): nothing was released.": 'Los favoritos no se pueden liberar (sacales el ♥ primero): no se liberó nada.',
     "A fused Pokemon can't be released: unfuse it first. Nothing was released.": 'Un Pokémon fusionado no se puede liberar: primero separalo. No se liberó nada.',
     'You released {0} Pokemon. Bye-bye!': 'Liberaste {0} Pokémon. ¡Chau chau!',
+    'Saved!': '¡Guardado!',
+    'Pick at least one condition first.': 'Elegí al menos una condición primero.',
+    '{0} was auto-released (your auto-release filters).': '{0} fue liberado automáticamente (tus filtros de liberación automática).',
 }

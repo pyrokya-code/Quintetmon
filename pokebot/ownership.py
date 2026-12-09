@@ -54,16 +54,23 @@ def add_pokemon(conn, user_id, poke, original_ability=None, met=None):
     box_slot = None if slot else first_free_box_slot(conn, user_id)
     conn.execute(
         "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball, ot_id, ot_name, met) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball, ot_id, ot_name, met, favorite) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
          json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
          poke["nature"], 70, slot, box_slot, int(poke["shiny"]),
          original_ability or poke["ability"], int(poke["is_hidden_ability"]), poke["gender"], poke.get("tera_type"),
          poke.get("caught_ball"),                        # the ball it was caught in (its send-out animation)
          user_id, trainer_name_of(conn, user_id),        # its original trainer (OT): trades and gifts keep it
-         met or poke.get("met")))
+         met or poke.get("met"),
+         int(auto_favorite(poke))))                     # shinies and legends start as ♥ favorites (no release by mistake)
     return new_id, slot, box_slot
+
+
+def auto_favorite(poke):
+    """A shiny, or a legendary / mythical / paradox Pokemon / Ultra Beast: it comes in as a ♥ favorite."""
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+    return bool(poke.get("shiny") or poke.get("is_legendary") or poke.get("id") in ALL_LEGENDARY_MYTHICAL_SET)
 
 
 def send_to_box(conn, user_id, pokemon_id):

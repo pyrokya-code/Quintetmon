@@ -714,8 +714,9 @@ class BattleView(LocalizedView):
             if caught:
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")
-                from pokebot.dex_registry import dex_number, mark_caught
+                from pokebot.dex_registry import dex_number, has_caught, mark_caught
                 number = await dex_number(o)
+                first_of_species = not has_caught(self.owner.id, number)        # (auto-release never takes the first one)
                 mark_caught(self.owner.id, number, o.get("shiny"))              # the Pokedex: caught (kept after a release)
                 from pokebot import feed
                 feed.caught(self.owner.id, o, number)                         # a legendary or a shiny: Home's feed
@@ -725,8 +726,11 @@ class BattleView(LocalizedView):
                 log.extend(battlepass.event(self.owner.id, "catch", types=o.get("base_types") or o.get("types") or ()))
                 await self.grant_kill_rewards(log, friendship=0)      # catching pays EXP, like defeating it
                 await self.wild_drop(log)                             # ...and may drop an item the same way
-                log.append("Choose whether to keep it.")
-                caught_pokemon = o
+                from pokebot.autorelease import should_release
+                auto_release = await should_release(self.owner.id, o, first_of_species)
+                log.append(f"{o['label']} was auto-released (your auto-release filters)." if auto_release
+                           else "Choose whether to keep it.")
+                caught_pokemon = None if auto_release else o
                 o["caught_ball"] = ball_slug             # remembered: it comes out of this ball from now on
                 self.over = True
             else:

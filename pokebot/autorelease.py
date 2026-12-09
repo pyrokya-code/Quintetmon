@@ -1,0 +1,81 @@
+"""Auto-release: a freshly caught wild Pokemon that matches every condition the trainer turned on goes back to the wild
+at once, instead of the Keep / Release prompt.
+
+Conditions (all the ones turned on must match; they combine like the Box's filters):
+- the presets in PRESETS ("0iv": no IV at 31, "noha": no Hidden Ability, "dup": a species already in the party / box);
+- an optional extra filter in the Box's own syntax (boxfilter.py: "iv<100", "!nature:jolly", "lv<20"...).
+
+Never released, whatever the conditions: shinies, legendaries / mythicals / paradox Pokemon / Ultra Beasts, and the
+first one of a species the trainer ever caught. Kept in user_settings ("autorelease": JSON {on, rules, query}).
+"""
+from __future__ import annotations
+
+import json
+
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
+from pokebot.database import db
+
+KEY = "autorelease"
+PRESETS = {"0iv": "0iv", "noha": "!ha", "dup": None}       # preset -> its box filter word (dup is checked on its own)
+MAX_QUERY = 120
+
+
+def get(user_id):
+    with db() as conn:
+        row = conn.execute("SELECT value FROM user_settings WHERE user_id = ? AND key = ?", (user_id, KEY)).fetchone()
+    try:
+        data = json.loads(row["value"]) if row else {}
+    except (TypeError, ValueError):
+        data = {}
+    rules = [r for r in data.get("rules") or [] if r in PRESETS]
+    return {"on": bool(data.get("on")), "rules": rules, "query": str(data.get("query") or "")[:MAX_QUERY]}
+
+
+def save(user_id, on, rules, query):
+    """Stores the settings; refuses to turn it on with no condition at all (that would release everything)."""
+    rules = [r for r in dict.fromkeys(rules or []) if r in PRESETS]
+    query = " ".join(str(query or "").split())[:MAX_QUERY]
+    on = bool(on) and bool(rules or query)
+    with db() as conn:
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value",
+                     (user_id, KEY, json.dumps({"on": on, "rules": rules, "query": query})))
+    return get(user_id)
+
+
+def _row(o):
+    """The caught Pokemon as a pokedex row, for boxfilter.matches."""
+    return {"pokemon_id": o.get("id"), "pokemon_name": o.get("species") or o.get("name") or "",
+            "nickname": None, "shiny": 1 if o.get("shiny") else 0, "ability": o.get("original_ability") or o.get("ability"),
+            "is_hidden_ability": 1 if o.get("is_hidden_ability") else 0, "nature": o.get("nature"),
+            "gender": o.get("gender"), "level": o.get("level"), "ivs": o.get("ivs") or {},
+            "held_item": o.get("held_item"), "favorite": 0}
+
+
+def protected(o, first_of_species):
+    return bool(o.get("shiny") or o.get("id") in ALL_LEGENDARY_MYTHICAL_SET or o.get("is_legendary") or first_of_species)
+
+
+async def should_release(user_id, o, first_of_species=False):
+    """True when the trainer's auto-release is on and the caught Pokemon `o` matches every condition. Never raises."""
+    from pokebot.boxfilter import attach_needed, matches, parse_box_args
+    try:
+        cfg = get(user_id)
+        if not cfg["on"] or protected(o, first_of_species):
+            return False
+        words = [PRESETS[r] for r in cfg["rules"] if PRESETS[r]]
+        if cfg["query"]:
+            words.append(cfg["query"])
+        if "dup" in cfg["rules"]:
+            with db() as conn:
+                owned = conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND pokemon_id = ? LIMIT 1",
+                                     (user_id, o.get("id"))).fetchone()
+            if not owned:
+                return False
+        if not words:
+            return bool(cfg["rules"])                       # only "dup", and it matched
+        flt = parse_box_args(" ".join(words))
+        rows = await attach_needed([_row(o)], flt)
+        return matches(rows[0], flt)
+    except Exception:
+        return False
