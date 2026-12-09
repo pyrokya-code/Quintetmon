@@ -93,7 +93,7 @@ LEGEND_CAP = 180
 
 
 def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0, species_caught=0, legendary=False):
-    """(shakes shown, caught, critical). A critical capture shakes once: one check catches it or not."""
+    """(shakes shown, caught, critical). A critical capture always catches, with no shake: straight to "Gotcha!"."""
     bonus = {"slp": 2.5, "frz": 2.5, "tox": 1.5, "psn": 1.5, "brn": 1.5, "par": 1.5}.get(status, 1.0) * ball_bonus
     if legendary:
         rate = max(rate, LEGEND_MIN_RATE)
@@ -104,11 +104,11 @@ def attempt_catch(hp, max_hp, rate, status, ball_bonus=1.0, species_caught=0, le
     elif not legendary:
         value = max(value, COMMON_CATCH_FLOOR)
     critical = random.randint(0, 255) < math.floor(value * critical_multiplier(species_caught) / 6)
-    if value >= 255:
-        return (1, True, True) if critical else (3, True, False)
-    b = math.floor(65535 * (value / 255) ** 0.25)
     if critical:
-        return 1, random.randint(0, 65535) < b, True
+        return 0, True, True
+    if value >= 255:
+        return 3, True, False
+    b = math.floor(65535 * (value / 255) ** 0.25)
     shakes = sum(1 for _ in range(4) if random.randint(0, 65535) < b)
     return min(3, shakes), shakes == 4, False
 
