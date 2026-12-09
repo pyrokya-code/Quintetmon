@@ -1239,6 +1239,7 @@ TEMPLATES = {
     'Beat Elite Four {0} first.': 'Primero vencé a {0} del Alto Mando.',
     'Mixed': 'Variado',
     'You got {0} coins!': '¡Recibiste {0} monedas!',
+    'You got {0} coins for beating {1}!': '¡Recibiste {0} monedas por vencer a {1}!',
     # the Elite Four run (elite.py)
     'You defeated Elite Four {0}!': '¡Derrotaste a {0} del Alto Mando!',
     'You defeated Champion {0}!': '¡Derrotaste al Campeón {0}!',
