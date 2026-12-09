@@ -1246,8 +1246,8 @@ TEMPLATES = {
         'Sigue: {0} del Alto Mando. Tus Pokémon descansan: se curan los estados, recuperan los PP y la mitad de sus PS (los debilitados reviven).',
     'Next: Elite Four {0}. Your Pokemon rest: status cured, PP restored, items back and half their HP back (fainted ones revived).':
         'Sigue: {0} del Alto Mando. Tus Pokémon descansan: se curan los estados, recuperan los PP, los objetos y la mitad de sus PS (los debilitados reviven).',
-    'Next: Champion {0}. Your Pokemon are fully healed and get their items back for the final battle.':
-        'Sigue: el Campeón {0}. Tus Pokémon se curan por completo y recuperan sus objetos para el combate final.',
+    'You beat the Elite Four! Champion {0} awaits: a battle of its own, fully healed, with any party, and you can try again if you lose.':
+        '¡Venciste al Alto Mando! Te espera el Campeón {0}: un combate aparte, con todo curado, con el equipo que quieras, y si perdés podés volver a intentarlo.',
     'Next: Champion {0}. Your Pokemon rest: status cured, PP restored and half their HP back (fainted ones revived).':
         'Sigue: el Campeón {0}. Tus Pokémon descansan: se curan los estados, recuperan los PP y la mitad de sus PS (los debilitados reviven).',
     'You beat the Elite Four and the Champion again!': '¡Volviste a vencer al Alto Mando y al Campeón!',

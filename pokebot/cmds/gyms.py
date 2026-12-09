@@ -67,7 +67,7 @@ class GymView(PreviewFightView):
         if self.elite:
             from pokebot import elite
             run = elite.current(self.user_id)
-            if run and run["party"] != elite.party_ids(self.user_id):      # no swapping in fresh Pokemon halfway
+            if run and not elite.is_champion(self.key) and run["party"] != elite.party_ids(self.user_id):   # no swapping halfway
                 elite.end(self.user_id)
                 return "Your party changed, so your Elite Four run is over. Start again with Lorelei."
             reason = locked_reason(self.user_id, self.key)
@@ -100,8 +100,8 @@ class GymView(PreviewFightView):
 
     def make_view(self, owner, party, team, route_name=None):
         cap_party(party, gym_level(self.key, self.rematch))        # the challenger fights at the leader's level at most
-        if self.elite:                                  # the Elite Four: one run, the party as the last battle left it
-            from pokebot import elite
+        from pokebot import elite
+        if self.elite and not elite.is_champion(self.key):  # the Elite Four: one run, the party as the last battle left it
             run = elite.current(self.user_id) or elite.start(self.user_id, self.rematch, party)
             elite.apply(party, run)
         return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name, test=self.test)
