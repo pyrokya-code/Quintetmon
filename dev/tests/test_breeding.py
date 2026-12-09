@@ -189,6 +189,25 @@ try:
 except B.BreedError:
     pass
 
+# a shiny hatch reaches Home's feed only when it was luck: one kept from a shiny parent doesn't (another trainer)
+SH = UID + 7777
+def shiny_egg(kept):
+    data = {"ivs": {}, "nature": "Modest", "gender": "F", "ability": "Adaptability", "hidden": False, "shiny": True,
+            "shiny_kept": kept, "hours": 1, "parents": ["Eevee", "Ditto"], "paid": 0}
+    with db() as c:
+        return c.execute("INSERT INTO eggs (user_id, species, dex_id, data, created_at, hatch_at) VALUES (?, 'eevee', 133, ?, 0, 0)",
+                         (SH, json.dumps(data))).lastrowid
+def feed_hatches():
+    with db() as c:
+        has = c.execute("SELECT 1 FROM sqlite_master WHERE name = 'feed'").fetchone()
+        return c.execute("SELECT COUNT(*) FROM feed WHERE kind = 'hatch'").fetchone()[0] if has else 0
+n0 = feed_hatches()
+run(B.hatch(SH, shiny_egg(True), now=10))
+assert feed_hatches() == n0
+run(B.hatch(SH, shiny_egg(False), now=10))
+assert feed_hatches() == n0 + 1
+print("shiny hatch feed ok")
+
 # two incubators at most; the last party Pokemon stays; no coins, no egg
 put(6, 132, "Ditto", "-", Bv, box=4); put(7, 132, "Ditto", "-", Bv, box=5); put(8, 133, "Eevee", "M", A, box=6)
 put(9, 133, "Eevee", "F", A, box=7)

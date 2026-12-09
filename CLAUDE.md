@@ -181,7 +181,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     every feature, stats / physical-special / IVs / EVs / natures / HA, perfect breeding. Keep it in step with the game's
     numbers (costs, odds, schedules). Home's "Guide & help" button (`#help-go`) opens `/help?lang=`.
   - Global feed on Home (`feed.py`, `fillFeed` in `app.js`, `GET /api/feed`): legendary / shiny catches (`feed.caught` in
-    the ball path of `wild_battle`), shiny hatches (`breeding`), the Elite Four beaten (`elite.won_member`), epic /
+    the ball path of `wild_battle`), lucky shiny hatches (`breeding`; one kept from a shiny parent, egg data `shiny_kept`, isn't posted), the Elite Four beaten (`elite.won_member`), epic /
     legendary titles unlocked (`titles.check`). Table `feed` (newest `KEEP`), wiped at point zero; the client writes the
     sentence (`feed*` strings).
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past

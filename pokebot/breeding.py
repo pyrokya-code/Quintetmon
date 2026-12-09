@@ -294,10 +294,11 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
     std = baby_std(base)
     mom_base = await get_pokemon_base(rows[mom]["pokemon_id"])
     passed = None if hidden else inherit_ability(rows[mom]["ability"], (mom_base or {}).get("std_abilities") or [], std)
+    kept = shiny_kept(rows, facts, info)                           # a shiny parent's: guaranteed, not luck
     data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(list(NATURES)),
             "gender": gender or roll_gender(info["gender_rate"], rng),
             "ability": base["hidden_abilities"][0] if hidden else passed or rng.choice(std), "hidden": hidden,
-            "shiny": shiny_kept(rows, facts, info) or rng.randint(1, SHINY_ODDS) == 1, "hours": hatch_hours(info["hatch_counter"]),
+            "shiny": kept or rng.randint(1, SHINY_ODDS) == 1, "shiny_kept": kept, "hours": hatch_hours(info["hatch_counter"]),
             "parents": [rows["a"]["pokemon_name"], rows["b"]["pokemon_name"]], "paid": price}
     with db() as conn:
         if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:
@@ -350,7 +351,8 @@ async def hatch(user_id, egg_id, now=None):
         new_id, slot, box_slot = add_pokemon(conn, user_id, poke, met="egg")
     dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
     from pokebot import feed
-    feed.hatched(user_id, poke)                                    # a shiny: Home's feed
+    if not data.get("shiny_kept"):                                 # a lucky shiny only: a kept one isn't news
+        feed.hatched(user_id, poke)                                # a shiny: Home's feed
     from pokebot.titles import track
     track(user_id, "hatch")
     if len(data["ivs"]) == 6 and all(v == 31 for v in data["ivs"].values()):
