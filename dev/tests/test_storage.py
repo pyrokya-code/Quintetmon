@@ -182,10 +182,12 @@ async def main():
     assert find_route("egg-grass-mineral-ditto")["key"] == "egg-grass" and find_route("egg-water-flying-amorphous")["key"] == "egg-water-3"
     assert not any("no-eggs" in gs for _k, gs in W.EGG_ROUTES)
     assert find_route("egg-undiscovered") is None
-    eggs_fake = {"bug": [1, 2, 10, 11, 793, 1009, 150]}      # (Nihilego, Walking Wake, Mewtwo: never)
+    eggs_fake = {"bug": [1, 2, 10, 11]}
     async def fake_pool(g): return eggs_fake.get(g, [])
     real, W.egg_group_pool = W.egg_group_pool, fake_pool
-    assert await W.route_pool(find_route("egg-bug")) == [1, 2, 10, 11]
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET as _LEGS
+    _bug = await W.route_pool(find_route("egg-bug"))      # the group, Ditto, and every legend as a surprise
+    assert {1, 2, 10, 11, 132, 150, 793, 1009} <= set(_bug) and set(_bug) - {1, 2, 10, 11, 132} <= _LEGS, _bug
     try:
         await W.route_pool(find_route("egg-field")); raise AssertionError("an egg group that didn't load must not widen the pool")
     except RuntimeError:

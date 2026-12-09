@@ -145,6 +145,8 @@ def find_route(text):
     return None
 
 
+DITTO_ID = 132
+
 async def route_pool(route):
     """Species ids that can appear on the route. A type list that fails to load raises instead of quietly widening the
     pool to every species (which is how off-type Pokemon could show up on a typed route)."""
@@ -156,7 +158,10 @@ async def route_pool(route):
         for g, ids in zip(route["egg_groups"], lists):
             if not ids:
                 raise RuntimeError(f"Could not load the {g} egg group for route {route.get('key')}")
-        return sorted(set().union(*lists) - ALL_LEGENDARY_MYTHICAL_SET)       # (the set has paradox Pokemon and Ultra Beasts too)
+        # every egg route also has Ditto (it breeds with all of them) and, as a surprise, every legendary, mythical,
+        # paradox Pokemon and Ultra Beast (at the usual legendary odds: pick_species_id keeps them to that tier)
+        legends = {i for i in ALL_LEGENDARY_MYTHICAL_SET if i <= MAX_POKEDEX_ID}
+        return sorted(set().union(*lists) | {DITTO_ID} | legends)
     types = route.get("types")
     if not types:
         return list(range(1, MAX_POKEDEX_ID + 1))
