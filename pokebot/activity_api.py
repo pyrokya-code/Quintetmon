@@ -718,6 +718,14 @@ async def box(request, user_id):
     })
 
 
+async def egg_groups_json(poke):
+    """{"en": "Monster · Dragon", "es": "Monstruo · Dragón"} for the summary, or None when they can't be told."""
+    from pokebot.route_data import EGG_GROUP_NAMES, egg_route_label
+    from pokebot.views.wild_battle import species_egg_groups
+    groups = [g for g in await species_egg_groups(poke) if g in EGG_GROUP_NAMES]
+    return {lang: egg_route_label(groups, lang) for lang in ("en", "es")} if groups else None
+
+
 @need_user
 async def pokemon(request, user_id):
     try:
@@ -730,6 +738,7 @@ async def pokemon(request, user_id):
     if not poke:
         return web.json_response({"error": "not found"}, status=404)
     data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+    data["egg_groups"] = await egg_groups_json(poke)
     from pokebot.evolution import evolution_status
     try:
         data["evolution"] = await evolution_status(row["pokemon_id"], row["level"], row["gender"] or None)
