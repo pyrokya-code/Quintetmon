@@ -187,7 +187,8 @@ def _mon(p, own, lang, pvp):
 
 def _team(party, active, own, seen, lang, preview=False):
     """A side's Pokemon as small icons (Showdown's team bar): sprite, HP, status. The rival's stay a closed ball until
-    they have been on the field (`seen`: labels), unless the battle had a team preview (ranked, PvP), where both teams
+    they have been on the field (`seen`: labels), unless the battle had a team preview (ranked, PvP, gyms, the Elite Four,
+    world bosses: views with TEAM_PREVIEW), where both teams
     were already shown; an Illusion keeps its disguise."""
     from pokebot.activity_api import sprite_url
     from pokebot.pvp import plain_text

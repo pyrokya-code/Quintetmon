@@ -34,6 +34,7 @@ from pokebot.views.wild_battle import BattleView, mark_rivals
 @resumable("boss")
 class BossBattleView(BattleView):
     MET = "boss"                     # a first-win gift's met location (met.py)
+    TEAM_PREVIEW = True              # its team was shown before the fight: the battle's team bar shows it whole
     FOOTER_LABEL, SIDE_NAME = "Boss", "the boss's"          # gym leaders (views/gym_battle.py) change these
     PASS_FOUGHT = "boss_fought"                               # the battle pass event of a lost fight (COUNTS_AS)
     PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "ai_mega_used", "won")

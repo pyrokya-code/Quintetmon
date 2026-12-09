@@ -79,7 +79,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
-    teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
+    teams from `scene_json`'s `team`; the rival's unseen ones are closed balls except after a team preview: PvP and views
+    with `TEAM_PREVIEW`, i.e. bosses / gyms / Elite Four, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
     power, accuracy, PP from `activity_play._move_facts`; the power is the real one now, `damage.shown_power`: Gyro Ball,
     Hex, Facade, Eruption, Technician, items..., green / red when above / below the listed one). What the player can't know about the foe makes it a range ("Pow 40-80":
     `hints.power_range` over its possible Speed stats for Gyro / Electro Ball, its possible abilities while unrevealed,
