@@ -4748,9 +4748,8 @@ function brPick(k) {
       ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
   // filters (kept between openings): text, compatible only, gender, HA, how many 31s, which stats at 31, nature, egg group, sort
   // (each parent slot keeps its own: the second one doesn't open with the first one's search)
-  BR.pf = BR.pf || {};
-  const F = BR.pf[k] || (BR.pf[k] = { q: "", ok: false, gender: "", ha: false, min31: 0, stats: [], nature: "", eggs: [], sort: "iv" });
-  F.q = "";                                   // the search text starts empty every time (the other filters stay)
+  // every opening starts clean: no search text, no filters (nothing is remembered)
+  const F = { q: "", ok: false, gender: "", ha: false, min31: 0, stats: [], nature: "", eggs: [], sort: "iv" };
   const n31 = (m) => BR_STATS.filter((s) => m.ivs[s] === 31).length;
   const names = EGG_GROUPS[state.lang] || EGG_GROUPS.es;
   const natures = [...new Set(list.map(({ m }) => m.nature).filter(Boolean))].sort();
