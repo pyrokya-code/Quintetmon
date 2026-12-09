@@ -220,7 +220,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `starter` / `raid` / `boss` / `gym` / `pass` / `gift` (`add_pokemon(met=)`, `give_pokemon(met=)`, default gift).
     Kept like the OT (`KEPT` / `FUSION_KEEP`, trades copy the row); `pokemon_json` "met" = {en, es} labels; the summary
     shows "Met at". Pokemon from before it have none. It also shows the species' egg groups (`activity_api.egg_groups_json`).
-  - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones (`action` "evolve" with `slot` or `box_slot` ->
+  - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones, with a note naming the ready evolutions (`evoReady`) (`action` "evolve" with `slot` or `box_slot` ->
     `!evolve [target] box N`, `split_evolve_args`).
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
     through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
