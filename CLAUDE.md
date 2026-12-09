@@ -159,6 +159,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`/api/me` `site` = `activity_api.site_url()`: `PUBLIC_URL` or `backup.DEFAULT_PUBLIC_URL`, where a plain browser
     gets `landing.html`), opened with `openLink` (Discord's `openExternalLink` inside the Activity). Not shown inside the
     Android / Windows apps; its ✕ hides it for good on that device (localStorage `qm_dl_hidden`).
+  - Download page / guide (`activity/landing.html`, also `/help` and `/ayuda` -> `web.help_page`): one language at a
+    time (flags top right; `?lang=`, then localStorage `qm_site_lang`, then the browser; `html.l-es` / `l-en` hide the
+    other `[data-l]`). Sections per language (`start-`, `features-`, `competitive-`, `breeding-` + lang): first steps,
+    every feature, stats / physical-special / IVs / EVs / natures / HA, perfect breeding. Keep it in step with the game's
+    numbers (costs, odds, schedules). Home's "Guide & help" button (`#help-go`) opens `/help?lang=`.
   - Global feed on Home (`feed.py`, `fillFeed` in `app.js`, `GET /api/feed`): legendary / shiny catches (`feed.caught` in
     the ball path of `wild_battle`), shiny hatches (`breeding`), the Elite Four beaten (`elite.won_member`), epic /
     legendary titles unlocked (`titles.check`). Table `feed` (newest `KEEP`), wiped at point zero; the client writes the
