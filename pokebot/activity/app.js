@@ -92,7 +92,7 @@ const TEXT = {
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
-    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", traceBox: "Trace:", huntBtn: "Cazar", huntStop: "Dejar de cazar", huntDesc: "Cazala junto con su familia: al explorar, cuando sale la rareza de una de sus etapas en una ruta donde vive, tiene más chance de ser esa. Una a la vez.", huntOn: "La estás cazando: ella y su familia aparecen más en las rutas donde viven.", huntStarted: "Ahora cazás a {0}.", huntStopped: "Dejaste de cazar.", huntLine: "Cazando a {0} y su familia: cada etapa sale más cuando toca su rareza en una ruta donde vive.", passBound: "Del pase de batalla: no se puede criar, intercambiar, regalar ni vender.", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
+    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", traceBox: "Trace:", incubLine: "Huevos en la incubadora:", incubReady: "¡listo para abrir!", incubWins: "faltan {0} victorias", incubWin1: "falta 1 victoria", incubPer: "cada victoria resta {0} min", incubChip: "Huevos", incubChipReady: "listo", incubChipWins: "{0} vict.", huntBtn: "Cazar", huntStop: "Dejar de cazar", huntDesc: "Cazala junto con su familia: al explorar, cuando sale la rareza de una de sus etapas en una ruta donde vive, tiene más chance de ser esa. Una a la vez.", huntOn: "La estás cazando: ella y su familia aparecen más en las rutas donde viven.", huntStarted: "Ahora cazás a {0}.", huntStopped: "Dejaste de cazar.", huntLine: "Cazando a {0} y su familia: cada etapa sale más cuando toca su rareza en una ruta donde vive.", passBound: "Del pase de batalla: no se puede criar, intercambiar, regalar ni vender.", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco" },
     titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
@@ -249,7 +249,7 @@ const TEXT = {
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
-    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", traceBox: "Trace:", huntBtn: "Hunt", huntStop: "Stop hunting", huntDesc: "Hunt it with its family: while exploring, when the rarity of one of its stages comes up on a route where it lives, it\'s likelier to be that one. One at a time.", huntOn: "You\'re hunting it: it and its family show up more on routes where they live.", huntStarted: "Now hunting {0}.", huntStopped: "You stopped hunting.", huntLine: "Hunting {0} and its family: each stage is likelier when its rarity comes up on a route where it lives.", passBound: "From the battle pass: it can\'t be bred, traded, given away or sold.", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
+    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", traceBox: "Trace:", incubLine: "Eggs in the incubator:", incubReady: "ready to hatch!", incubWins: "{0} more wins", incubWin1: "1 more win", incubPer: "each win takes {0} min off", incubChip: "Eggs", incubChipReady: "ready", incubChipWins: "{0} wins", huntBtn: "Hunt", huntStop: "Stop hunting", huntDesc: "Hunt it with its family: while exploring, when the rarity of one of its stages comes up on a route where it lives, it\'s likelier to be that one. One at a time.", huntOn: "You\'re hunting it: it and its family show up more on routes where they live.", huntStarted: "Now hunting {0}.", huntStopped: "You stopped hunting.", huntLine: "Hunting {0} and its family: each stage is likelier when its rarity comes up on a route where it lives.", passBound: "From the battle pass: it can\'t be bred, traded, given away or sold.", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti" },
     titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
@@ -2146,7 +2146,8 @@ async function showFight(menu = false) {
     el.innerHTML = (!c || !c.n ? `✨ ${t("chainNone")}`
       : c.route === here ? `✨ ${t("chainOn")} <b>${c.n}</b> · ${t("chainOdds")} <b>1/${Number(c.odds).toLocaleString(state.lang)}</b>${c.next ? ` · ${t("chainNext").replace("{n}", c.next)}` : ` · ${t("chainMax")}`}`
       : `⚠️ ${t("chainElse").replace("{n}", c.n).replace("{route}", esc(routeName(c.route)))}`) + charm
-      + (state.me && state.me.hunt ? `<div class="charm">🎯 ${t("huntLine").replace("{0}", esc(state.me.hunt.name))}</div>` : "");
+      + (state.me && state.me.hunt ? `<div class="charm">🎯 ${t("huntLine").replace("{0}", esc(state.me.hunt.name))}</div>` : "")
+      + incubLine(state.me && state.me.incubator);
   };
   renderChain();
   api("/api/me").then((me) => { if (me && me.registered) { state.me = me; renderChain(); } }).catch(() => {});
@@ -3179,7 +3180,7 @@ function sceneHtml(s) {
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
-    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
+    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}${incubChip(s.incubator)}${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
     <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;
@@ -3591,6 +3592,22 @@ const music = (() => {
   return { play, stop, afterAnim: false, setVol: (v) => { vol = v; el.volume = v; try { localStorage.setItem("qm-music-vol", String(v)); } catch (e) { /* */ } },
            get vol() { return vol; } };
 })();
+
+// the eggs in the incubators (breeding.incubator_status): a line on Explore and a chip on the battle field, so a player
+// knows how many more wins each egg needs
+function incubLine(inc) {
+  if (!inc || !inc.eggs || !inc.eggs.length) return "";
+  const one = (e) => `<b>${esc(e.name)}</b> ${e.ready ? `✅ ${t("incubReady")}`
+    : `${e.pct}% · ${e.wins === 1 ? t("incubWin1") : t("incubWins").replace("{0}", e.wins)}`}`;
+  return `<div class="charm incub">🥚 ${t("incubLine")} ${inc.eggs.map(one).join(" · ")} <span class="dim">(${t("incubPer").replace("{0}", inc.per_win)})</span></div>`;
+}
+function incubChip(inc) {
+  if (!inc || !inc.eggs || !inc.eggs.length) return "";
+  const all = inc.eggs.every((e) => e.ready);
+  const title = inc.eggs.map((e) => `${e.name}: ${e.ready ? t("incubReady") : t("incubWins").replace("{0}", e.wins)}`).join("\n");
+  return `<span class="bincub${all ? " ready" : ""}" title="${esc(title)}">🥚 ${inc.eggs.map((e) => `${esc(e.name)} ${e.ready ? `✅ ${t("incubChipReady")}`
+    : t("incubChipWins").replace("{0}", e.wins)}`).join(" · ")}</span>`;
+}
 
 function renderPlay(st) {
   if (animBusy && st && Date.now() - animStarted < ANIM_HOLD_MAX) { pendingPlay = st; return; }   // see animBusy

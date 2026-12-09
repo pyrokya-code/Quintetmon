@@ -159,6 +159,14 @@ with db() as c:
     c.execute("UPDATE pokedex SET ability = 'Adaptability' WHERE user_id = ? AND slot IS NOT NULL", (UID,))
     c.execute("UPDATE eggs SET hatch_at = ? WHERE user_id = ?", (1000 + 4 * 3600, UID))
 B.battle_tick(12345)                                                   # no eggs: nothing to do, no error
+# the battle screens' egg progress: 4 h left at 5 min a win = 48 wins; 3 ranked ones; ready at the end
+inc = B.incubator_status(UID, "en", now=1000)
+assert inc["per_win"] == 5 and inc["eggs"][0]["wins"] == 48 and inc["eggs"][0]["pct"] == 0 and not inc["eggs"][0]["ready"], inc
+assert B.incubator_status(UID, ranked=True, now=1000)["eggs"][0]["wins"] == 16
+done = B.incubator_status(UID, now=1000 + 4 * 3600)["eggs"][0]
+assert done["ready"] and done["wins"] == 0 and done["pct"] == 100
+assert B.incubator_status(12345) is None
+print("incubator status ok")
 
 # not ready yet; then hatched into the party
 try:

@@ -1218,6 +1218,9 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .bfield span { background: rgba(8, 8, 20, .72); border: 1px solid rgba(255, 255, 255, .16); border-radius: 99px; padding: .25cqw 1cqw; color: #fff;
                backdrop-filter: blur(4px); }
 .bfield .bturn { background: var(--btn); color: var(--btn-text); border: 0; }
+.bfield .bincub { background: #fff3d6; color: #5a3b00; border: 0; }
+.bfield .bincub.ready { background: linear-gradient(90deg, #a8e063, #56ab2f); color: #10300a; }
+.charm.incub .dim { opacity: .7; }
 .bfield .bchain { background: linear-gradient(90deg, #f6d365, #fda085); color: #3a2400; border: 0; }
 .bfield .beggs { background: #f3ead2; color: #4a3a12; border: 0; }
 .bfield .btrace { background: linear-gradient(90deg, #a1c4fd, #c2e9fb); color: #0d2a4a; border: 0; }

@@ -196,6 +196,30 @@ def eggs_of(user_id, now=None):
     return out
 
 
+def incubator_status(user_id, lang="en", ranked=False, now=None):
+    """The eggs in the incubators for the battle screens: each one's time left and the battles won it still needs
+    (ceil(left / the minutes a win takes off)), or None with no eggs. Never raises."""
+    import math
+    from pokebot.api import species_label
+    from pokebot.i18n import tr
+    try:
+        eggs = eggs_of(user_id, now)
+        if not eggs:
+            return None
+        now = int(time.time() if now is None else now)
+        with db() as conn:
+            per_win = battle_minutes(conn, user_id, ranked)
+        out = []
+        for e in eggs:
+            left = max(0, e["hatch_at"] - now)
+            out.append({"name": tr(species_label(e["species"]), lang), "left": left, "ready": left == 0,
+                        "wins": math.ceil(left / (per_win * 60)), "pct": round(100 * (1 - left / max(1, e["total"])))})
+        return {"eggs": out, "per_win": per_win}
+    except Exception as e:
+        LOGGER.warning("incubator status for %s: %s", user_id, e)
+        return None
+
+
 def warm_party(conn, user_id):
     """True when a party Pokemon has Flame Body (or Magma Armor): eggs hatch twice as fast from battles."""
     marks = ",".join("?" * len(WARM_ABILITIES))

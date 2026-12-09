@@ -750,7 +750,16 @@ def scene_json(msg, viewer_id, lang):
             {"ability": foe.get("original_ability") or foe.get("ability"), "hidden": bool(foe.get("is_hidden_ability"))},
         "trainers": _trainers(view, viewer_id, viewer_side),
         "music": _music(view, viewer_id),
+        "incubator": _incubator(view, viewer_id, lang),
     }
+
+
+def _incubator(view, viewer_id, lang):
+    """The viewer's eggs: how many more wins each needs (a chip on the field, so they know when to stop)."""
+    if getattr(view, "spectator", False) or not isinstance(viewer_id, int):
+        return None
+    from pokebot.breeding import incubator_status
+    return incubator_status(viewer_id, lang, ranked=type(view).__name__ == "RankedBattleView")
 
 
 def _music(view, viewer_id):
