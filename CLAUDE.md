@@ -157,7 +157,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     gets `landing.html`), opened with `openLink` (Discord's `openExternalLink` inside the Activity). Not shown inside the
     Android / Windows apps; its ✕ hides it for good on that device (localStorage `qm_dl_hidden`).
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
-    season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species, coins, pass XP; devs included
+    season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species (caught in `dex_entries`, released ones too, plus owned ones), coins, pass XP; devs included
     (`standings`). `/api/hall?season=`. The beta's hall was first saved without devs: `rebuild_beta_hall` (once, at
     startup via `repairs.run_repairs`, marker `hall_beta_devs`) saves it again from `before_point_zero.db.gz`.
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM

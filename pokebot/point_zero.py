@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
 
-from pokebot.config import LOGGER
+from pokebot.config import LOGGER, MAX_POKEDEX_ID
 from pokebot.database import db
 from pokebot.schedule import RESET_AT
 
@@ -39,7 +40,12 @@ HALL_SIZE = 10
 HALL_BOARDS = {     # board -> the query giving (user_id, value), best first (bots are left out; developers count too)
     "ranked": "SELECT r.user_id, r.rating AS value FROM ranked r WHERE r.wins + r.losses + r.draws > 0 "
               "ORDER BY r.rating DESC, r.wins DESC",
-    "dex": "SELECT user_id, COUNT(DISTINCT pokemon_id) AS value FROM pokedex GROUP BY user_id ORDER BY value DESC",
+    # species caught in the Pokedex (released / traded ones still count), plus the ones owned not synced there yet;
+    # a database without dex_entries (from before it) counts the species owned
+    "dex": (f"SELECT user_id, COUNT(*) AS value FROM (SELECT user_id, pokemon_id FROM dex_entries WHERE caught = 1 "
+            f"AND pokemon_id BETWEEN 1 AND {MAX_POKEDEX_ID} UNION SELECT user_id, pokemon_id FROM pokedex "
+            f"WHERE pokemon_id BETWEEN 1 AND {MAX_POKEDEX_ID}) GROUP BY user_id ORDER BY value DESC",
+            "SELECT user_id, COUNT(DISTINCT pokemon_id) AS value FROM pokedex GROUP BY user_id ORDER BY value DESC"),
     "coins": "SELECT user_id, coins AS value FROM trainers WHERE coins > 0 ORDER BY coins DESC",
     "pass": "SELECT user_id, MAX(xp) AS value FROM pass_progress GROUP BY user_id HAVING value > 0 ORDER BY value DESC",
 }
@@ -56,8 +62,11 @@ def standings(conn, size=HALL_SIZE):
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     names = {r["user_id"]: r["name"] for r in conn.execute("SELECT user_id, name FROM trainers")}
     out = {}
-    for board, query in HALL_BOARDS.items():
-        if query.split(" FROM ")[1].split()[0] not in tables:
+    for board, queries in HALL_BOARDS.items():
+        # the first query whose tables this database has
+        query = next((q for q in (queries if isinstance(queries, tuple) else (queries,))
+                      if set(re.findall(r"FROM (\w+)", q)) <= tables), None)
+        if query is None:
             continue
         rows = []
         for row in conn.execute(query).fetchall():

@@ -124,4 +124,14 @@ with db() as c:
 live = PZ.current_hall()
 assert any(r["user_id"] == DEV and r["value"] == 777 for r in live["coins"]), live
 print("leaderboards ok")
+# the Pokedex board counts species caught in the Pokedex (released ones too), not the Pokemon stored
+with db() as c:
+    c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (801, 'Dex', 0), (802, 'Box', 0)")
+    c.executemany("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, ?, ?, 0)",
+                  [(801, 1, 1), (801, 4, 1), (801, 7, 1), (801, 10, 0)])          # 3 caught (since released), 1 seen
+    c.executemany("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, ivs, evs, moves) "
+                  "VALUES (?, ?, ?, 'x', 5, ?, '{}', '{}', '[]')",
+                  [(801, 9001, 1, 1), (802, 9002, 25, 1), (802, 9003, 25, 2), (802, 9004, 26, 3), (802, 9005, 10100, 4)])
+    st = {r["name"]: r["value"] for r in PZ.standings(c)["dex"]}
+assert st["Dex"] == 3 and st["Box"] == 2, st      # Box: Pikachu x2 + Raichu = 2 species (the form id is not a species)
 print("POINT ZERO TESTS PASSED")
