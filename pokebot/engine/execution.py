@@ -434,7 +434,7 @@ def use_attack(att, dfn, move, log, field):
         if parental and i == 1 and dmg > 0:
             dmg = max(1, dmg // 4)
 
-        if dfn["substitute"] > 0 and slug not in SOUND_MOVES and ab(att) != "infiltrator":
+        if dfn["substitute"] > 0 and slug not in SOUND_MOVES and ab(att) not in ("infiltrator", "stalwart"):
             absorbed = min(dmg, dfn["substitute"])
             dfn["substitute"] -= absorbed
             total += absorbed

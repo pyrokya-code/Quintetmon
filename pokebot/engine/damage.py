@@ -234,7 +234,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         if a_hab == "guts" and att["status"]:
             am *= 1.5
         if a_hab == "toxic-boost" and att["status"] in ("psn", "tox"):
-            am *= 1.5
+            am *= 2.0                                   # Champions patch (Dec 2026): x1.5 -> x2
         if a_hab == "orichalcum-pulse" and weather == "sun":
             am *= 4 / 3
         if a_hab == "flower-gift" and weather == "sun":
@@ -497,7 +497,7 @@ def power_mods(att, dfn, move, field, power, mtype, special, team):
     orb = LEGEND_ORBS.get(more_items.orb_item(att))
     if orb and normalize_name(att.get("species") or "").split("-")[0] == orb[0] and mtype in orb[1]:     # Adamant / Lustrous / Griseous Orb
         pm *= 1.2
-    if a_hab == "flash-fire" and att.get("flash_fire") and mtype == "Fire":
+    if att.get("flash_fire") and mtype == "Fire":       # Champions patch: the boost stays through Mega Evolution
         pm *= 1.5
     if slug == "knock-off" and dfn.get("held_item"):
         from pokebot.engine.status_moves import _locked_item

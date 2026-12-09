@@ -46,7 +46,7 @@ from pokebot.engine.stats import get_stage_multiplier
 
 
 def _sub_blocks(att, dfn, move):
-    return dfn["substitute"] > 0 and move["slug"] not in SOUND_MOVES and ab(att) != "infiltrator"
+    return dfn["substitute"] > 0 and move["slug"] not in SOUND_MOVES and ab(att) not in ("infiltrator", "stalwart")
 
 
 def _h_stats(att, dfn, move, log, field):

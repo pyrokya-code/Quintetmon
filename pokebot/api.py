@@ -395,6 +395,26 @@ async def custom_pokemon_base(key):
 MOVE_LIST_CACHE = {}
 
 
+# Pokemon Champions balance patch (Dec 2, 2026): new learnable moves for 34 species (Showdown's champions mod)
+CHAMPIONS_MOVES = {
+    "absol": ["psych-up"], "alakazam": ["psych-up"], "altaria": ["psych-up"], "annihilape": ["psych-up"],
+    "audino": ["psych-up"], "beedrill": ["roost"], "castform": ["psych-up"], "cofagrigus": ["psych-up"],
+    "drampa": ["psych-up"], "emboar": ["slack-off"], "emolga": ["tailwind"], "espeon": ["play-rough"],
+    "flareon": ["play-rough"], "glaceon": ["play-rough"], "hydreigon": ["roost"], "jolteon": ["play-rough"],
+    "leafeon": ["play-rough"], "liepard": ["psych-up"], "mawile": ["psych-up"], "mr-mime": ["psych-up"],
+    "musharna": ["psych-up"], "roserade": ["psych-up"], "rotom": ["psych-up"], "rotom-fan": ["psych-up"],
+    "rotom-frost": ["psych-up"], "rotom-heat": ["psych-up"], "rotom-mow": ["psych-up"], "rotom-wash": ["psych-up"],
+    "slurpuff": ["psych-up"], "spiritomb": ["psych-up"], "starmie": ["psych-up"],
+    "umbreon": ["play-rough", "wonder-room"], "vaporeon": ["play-rough"], "weavile": ["psych-up"],
+}
+
+
+def champions_moves(value):
+    """The species' data with the Champions patch's new learnable moves in "other"."""
+    new = set(CHAMPIONS_MOVES.get(value.get("name"), ())) - set(value["levelup"]) - set(value["other"])
+    return {**value, "other": sorted(set(value["other"]) | new)} if new else value
+
+
 # abilities PokeAPI leaves out: Zygarde 50% / 10% also have Power Construct (it turns Complete in battle)
 ABILITY_FIXES = {"zygarde-50": ("Aura Break", "Power Construct"), "zygarde-10": ("Aura Break", "Power Construct"),
                  "zygarde": ("Aura Break", "Power Construct"),
@@ -424,6 +444,7 @@ async def get_pokemon_base(key):
             for alias in {key, str(value["id"]), value["name"]}:
                 disk_set(f"pokemon4:{alias}", value)
         value = apply_patch(value)
+    value = champions_moves(value)
     if value.get("name") in ABILITY_FIXES:              # abilities PokeAPI leaves out
         value = {**value, "std_abilities": list(ABILITY_FIXES[value["name"]])}
     if value.get("species") == "smeargle":              # Sketch: Smeargle can learn (almost) any move
@@ -505,6 +526,18 @@ def slim_ability(data):
             "desc": _clean_text(english.get("short_effect") or english.get("effect")), "desc_es": "", "custom": False}
 
 
+# abilities the game runs differently from PokeAPI's text (Pokemon Champions balance patch, Dec 2026)
+ABILITY_TEXT_FIXES = {
+    "toxic-boost": ("Doubles the power of physical moves while the Pokemon is poisoned.",
+                    "Duplica la potencia de los movimientos físicos mientras el Pokémon está envenenado."),
+    "flash-fire": ("Absorbs Fire moves: the Pokemon's Fire moves get 1.5x power, and the boost stays after Mega Evolving.",
+                   "Absorbe los movimientos de tipo Fuego: los suyos ganan x1.5 de potencia, y el aumento se mantiene al "
+                   "megaevolucionar."),
+    "stalwart": ("The Pokemon's moves can't be redirected and ignore the target's Substitute.",
+                 "Sus movimientos no pueden ser redirigidos e ignoran el Sustituto del objetivo."),
+}
+
+
 async def get_ability_info(name):
     """What an ability does: a custom one from custom/content.py (its desc / desc_es), else PokeAPI's English text.
     None if unknown."""
@@ -512,6 +545,9 @@ async def get_ability_info(name):
     custom = CUSTOM_ABILITIES.get(slug)
     if custom:
         return {"name": custom["name"], "desc": custom.get("desc") or "", "desc_es": custom.get("desc_es") or "", "custom": True}
+    if slug in ABILITY_TEXT_FIXES:
+        en, es = ABILITY_TEXT_FIXES[slug]
+        return {"name": " ".join(w.capitalize() for w in slug.split("-")), "desc": en, "desc_es": es, "custom": False}
     return await cached_lookup(ABILITY_CACHE, "ability2", slug, f"{API}/ability/{slug}", slim_ability)
 
 
