@@ -18,9 +18,13 @@ from pokebot.ownership import party_target
 
 
 def split_evolve_args(text):
-    """`!evolve`, `!evolve 2`, `!evolve lunala`, `!evolve lunala 2` -> (wanted evolution or None, party slot or None)."""
+    """`!evolve`, `!evolve 2`, `!evolve lunala`, `!evolve lunala 2`, `!evolve box 14` -> (wanted evolution or None,
+    party slot / "box N" or None)."""
     slot, words = None, []
-    for token in (text or "").split():
+    tokens = (text or "").split()
+    if len(tokens) >= 2 and tokens[-2].lower() in ("box", "caja") and tokens[-1].isdigit():     # a boxed Pokemon
+        return (" ".join(tokens[:-2]) or None), f"box {tokens[-1]}"
+    for token in tokens:
         if token.isdigit() and slot is None:
             slot = token
         else:
@@ -37,7 +41,7 @@ async def evolution_info(row):
 @bot.hybrid_command(name="evolve")
 @not_busy()
 async def evolve(ctx, *, args: str = None):
-    """Evolves a party Pokemon: `!evolve [slot]`. When it can take several evolutions, pick one: `!evolve lunala [slot]`."""
+    """Evolves a party or boxed Pokemon: `!evolve [slot]` / `!evolve box <n>`. When it can take several evolutions, pick one: `!evolve lunala [slot]`."""
     wanted, slot = split_evolve_args(args)
     row = await party_target(ctx, slot)
     if not row:
