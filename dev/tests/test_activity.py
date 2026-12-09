@@ -81,6 +81,16 @@ print("box ok")
 status, mon = call(A.pokemon, session=ses, match={"id": "3"})
 assert status == 200 and mon["name"] == "Gengar" and mon["box_slot"] == 1 and mon["shiny"]
 assert call(A.pokemon, session=ses, match={"id": "9"})[0] == 404                       # Bo's Pikachu
+# the summary's egg groups, in both languages (no data: none shown)
+import pokebot.views.wild_battle as _wb
+_real_eg = _wb.species_egg_groups
+async def _eg(poke): return ["monster", "dragon"]
+_wb.species_egg_groups = _eg
+assert call(A.pokemon, session=ses, match={"id": "3"})[1]["egg_groups"] == {"en": "Monster · Dragon", "es": "Monstruo · Dragón"}
+async def _none(poke): return []
+_wb.species_egg_groups = _none
+assert call(A.pokemon, session=ses, match={"id": "3"})[1]["egg_groups"] is None
+_wb.species_egg_groups = _real_eg
 assert call(A.pokemon, session=ses, match={"id": "abc"})[0] == 404
 print("pokemon ok")
 
