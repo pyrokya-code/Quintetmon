@@ -119,7 +119,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). The mother's ability always passes
     (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). Everything is rolled at breed
-    time and stored in `eggs`; 2 incubators, 2-8 h, each battle won takes 5 min off (`battlepass.event`).
+    time and stored in `eggs`; 2 incubators, 2-8 h, each battle won or Pokemon caught (wild or raid) takes 5 min off (`battlepass.event`).
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
     and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`).

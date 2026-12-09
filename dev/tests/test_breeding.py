@@ -141,6 +141,10 @@ assert len(eggs) == 1 and not eggs[0]["ready"]
 from pokebot import battlepass
 battlepass.event(UID, "wild_win")
 assert B.eggs_of(UID, now=1000)[0]["hatch_at"] == 1000 + 4 * 3600 - 300
+battlepass.event(UID, "catch", types=("Normal",))                       # a catch counts as a win
+assert B.eggs_of(UID, now=1000)[0]["hatch_at"] == 1000 + 4 * 3600 - 600
+with db() as c:
+    c.execute("UPDATE eggs SET hatch_at = hatch_at + 300 WHERE user_id = ?", (UID,))
 # a ranked win: 15 minutes; Flame Body (or Magma Armor) in the party doubles both
 from pokebot import ranked
 ranked.ensure_season()
