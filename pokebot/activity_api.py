@@ -1606,6 +1606,13 @@ async def hall_view(request, user_id):
 
 
 @need_user
+async def feed_view(request, user_id):
+    """GET /api/feed: Home's global feed (feed.py), newest first, names in the player's language."""
+    from pokebot import feed
+    return web.json_response({"lines": feed.recent(user_id, lang_of(user_id))})
+
+
+@need_user
 async def played_beat(request, user_id):
     """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
     player's other requests (a battle turn can take a while)."""
@@ -2327,6 +2334,7 @@ def add_routes(app):
     app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/played", played_beat)
     app.router.add_get("/api/hall", hall_view)
+    app.router.add_get("/api/feed", feed_view)
     app.router.add_get("/api/push/inbox", push_inbox)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)

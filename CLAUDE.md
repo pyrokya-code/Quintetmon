@@ -156,6 +156,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`/api/me` `site` = `activity_api.site_url()`: `PUBLIC_URL` or `backup.DEFAULT_PUBLIC_URL`, where a plain browser
     gets `landing.html`), opened with `openLink` (Discord's `openExternalLink` inside the Activity). Not shown inside the
     Android / Windows apps; its ✕ hides it for good on that device (localStorage `qm_dl_hidden`).
+  - Global feed on Home (`feed.py`, `fillFeed` in `app.js`, `GET /api/feed`): legendary / shiny catches (`feed.caught` in
+    the ball path of `wild_battle`), shiny hatches (`breeding`), the Elite Four beaten (`elite.won_member`), epic /
+    legendary titles unlocked (`titles.check`). Table `feed` (newest `KEEP`), wiped at point zero; the client writes the
+    sentence (`feed*` strings).
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
     season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species (caught in `dex_entries`, released ones too, plus owned ones), coins, pass XP; devs included
     (`standings`). `/api/hall?season=`. The beta's hall was first saved without devs: `rebuild_beta_hall` (once, at

@@ -715,7 +715,10 @@ class BattleView(LocalizedView):
                 restore_transform(o)         # a caught Ditto keeps its own moves, not the copied ones
                 log.append(f"Gotcha! {o['label']} was caught!")
                 from pokebot.dex_registry import dex_number, mark_caught
-                mark_caught(self.owner.id, await dex_number(o), o.get("shiny"))              # the Pokedex: caught (kept after a release)
+                number = await dex_number(o)
+                mark_caught(self.owner.id, number, o.get("shiny"))              # the Pokedex: caught (kept after a release)
+                from pokebot import feed
+                feed.caught(self.owner.id, o, number)                         # a legendary or a shiny: Home's feed
                 from pokebot.missions import record_catch
                 log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
                 from pokebot import battlepass

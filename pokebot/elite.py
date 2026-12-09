@@ -108,6 +108,8 @@ def won_member(user_id, key, party):
     i = ELITE_KEYS.index(key)
     if i + 1 >= len(ELITE_KEYS):
         end(user_id)
+        from pokebot import feed
+        feed.champion(user_id, run.get("rematch"))                 # Home's feed
         return None
     run["next"], run["state"] = i + 1, rest(snapshot(party))
     save(user_id, run)

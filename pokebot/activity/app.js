@@ -140,7 +140,7 @@ const TEXT = {
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
-    holdHint: "Elegí un objeto de tu mochila", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
+    holdHint: "Elegí un objeto de tu mochila", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
@@ -297,7 +297,7 @@ const TEXT = {
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
-    holdHint: "Pick an item from your bag", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
+    holdHint: "Pick an item from your bag", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
@@ -708,6 +708,26 @@ function bindMons(root) {
 }
 
 // ---------------------------------------------------------------------------------------------- views
+// Home's global feed (feed.py): legendary / shiny catches, shiny hatches, new Champions, epic / legendary titles
+async function fillFeed() {
+  const data = await api("/api/feed").catch(() => null);
+  const slot = $("#feed-slot");
+  if (!slot || !data) return;
+  const who = (l) => `<b class="${l.me ? "fd-me" : ""}">${esc(l.who)}</b>`;
+  const mon = (l) => `<b>${esc(l.species)}</b>`;
+  const text = (l) => l.kind === "catch" ? fillTpl(t(l.shiny ? "feedShiny" : "feedCatch"), who(l), mon(l))
+    : l.kind === "hatch" ? fillTpl(t("feedHatch"), who(l), mon(l))
+    : l.kind === "champion" ? fillTpl(t(l.rematch ? "feedRematch" : "feedChampion"), who(l))
+    : l.kind === "title" ? fillTpl(t("feedTitle"), who(l), titleHtml(l.title)) : "";
+  const icon = (l) => l.sprite ? `<img class="fd-pic" src="${esc(l.sprite)}" alt="" loading="lazy">`
+    : `<span class="fd-pic fd-emo">${l.kind === "champion" ? "👑" : "🏷️"}</span>`;
+  slot.innerHTML = `<div class="sect"><h3>📣 ${t("feedTitle_")}</h3></div>
+    <div class="card feed">${data.lines.length ? data.lines.map((l) => `<div class="fd-line">${icon(l)}
+      <div class="fd-text">${text(l)}<div class="muted fd-when">${relTime(l.at)}</div></div></div>`).join("")
+      : `<div class="muted">${t("feedEmpty")}</div>`}</div>`;
+}
+const fillTpl = (tpl, ...args) => tpl.replace(/\{(\d)\}/g, (_, n) => args[Number(n)] ?? "");
+
 // The leaderboards on Home: this season's (live) and every past season's final top 10s (point_zero.save_hall, kept
 // forever), picked with the buttons above the boards. Developers are on them like everyone.
 const HALL_BOARDS = { ranked: ["🏆", "hallRanked"], dex: ["📖", "hallDex"], coins: ["💰", "hallCoins"], pass: ["🎟️", "hallPass"] };
@@ -785,6 +805,7 @@ async function profilePage() {
       ${tile("versus", "t-ranked", t("versus"), me.rank ? `Elo ${me.rank.rating}` : t("tileRanked"), 445)}
       ${tile("missions", "t-missions", t("missions"), !me.daily_next || me.daily_next <= now ? `🎁 ${t("dailyClaim")}` : t("tileMissions"), 25)}
     </div>
+    <div id="feed-slot"></div>
     <div id="hall-slot"></div>
     <div class="sect"><h3>${t("themeTitle")}</h3></div>
     <div class="themes">${THEMES.map((k) => `<button class="theme-opt th-${k} ${k === cur ? "on" : ""}" data-theme-pick="${k}">
@@ -816,6 +837,7 @@ async function profilePage() {
     <details class="card set"><summary>🔔 ${t(APP_PUSH ? "alertsPush" : "alerts")}<small>${t(NATIVE ? "alertsPushDesc" : APP_PUSH ? "alertsPushDescPC" : "alertsDesc")}</small></summary>
       ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
+  fillFeed();
   fillHall();
   $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   $("#view").querySelectorAll("[data-theme-pick]").forEach((b) => (b.onclick = () => {
