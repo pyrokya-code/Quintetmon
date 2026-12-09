@@ -1365,8 +1365,10 @@ async def teams_act(request, user_id):
         if what == "save":
             text = tr("Team saved: {0}.", lang).format(T.save(user_id, body.get("name")))
         elif what == "load":
-            came, gone = T.load(user_id, str(body.get("name") or ""))
+            came, gone, missing = T.load(user_id, str(body.get("name") or ""))
             text = tr("Team loaded.", lang) + (" " + tr("{0} of its Pokemon aren't yours anymore.", lang).format(gone) if gone else "")
+            if missing:
+                text += " " + tr("Items not found for it: {0}.", lang).format(", ".join(item_name(s) for s in missing))
         elif what == "delete":
             T.delete(user_id, str(body.get("name") or ""))
             text = tr("Team deleted.", lang)

@@ -28,13 +28,13 @@ with db() as c:                                   # a different party: 4, 3 (fro
     c.execute("UPDATE pokedex SET box_slot = NULL, slot = 3 WHERE user_id = ? AND id = 3", (U,))
 assert party() == [1, 4, 3]
 T.save(U, "other")
-assert T.load(U, "raid team") == (3, 0) and party() == [1, 2, 5]
+assert T.load(U, "raid team") == (3, 0, []) and party() == [1, 2, 5]
 with db() as c:
     boxed = {r["id"]: r["box_slot"] for r in c.execute("SELECT id, box_slot FROM pokedex WHERE user_id = ? AND slot IS NULL", (U,))}
 assert set(boxed) == {3, 4} and all(boxed.values())
 with db() as c:
     c.execute("DELETE FROM pokedex WHERE user_id = ? AND id = 4", (U,))           # one of "other" is gone
-assert T.load(U, "other") == (2, 1) and party() == [1, 3]
+assert T.load(U, "other") == (2, 1, []) and party() == [1, 3]
 assert [t["name"] for t in T.teams(U)] == ["other", "raid team"] and T.teams(U)[0]["members"][1]["here"] is False
 T.delete(U, "other"); assert [t["name"] for t in T.teams(U)] == ["raid team"]
 for bad in (lambda: T.save(U, "   "), lambda: T.load(U, "nope")):
@@ -42,6 +42,32 @@ for bad in (lambda: T.save(U, "   "), lambda: T.load(U, "nope")):
         bad(); raise AssertionError("should be refused")
     except T.TeamError:
         pass
+# held items: saved with the team, given back on load (bag first, then another Pokemon outside the team)
+from pokebot.items import add_item, get_inventory
+def held(pid):
+    with db() as c:
+        return c.execute("SELECT held_item FROM pokedex WHERE user_id = ? AND id = ?", (U, pid)).fetchone()[0]
+with db() as c:
+    c.execute("DELETE FROM items WHERE user_id = ?", (U,))
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = ? AND id = 1", (U,))
+    c.execute("UPDATE pokedex SET held_item = 'choice-scarf' WHERE user_id = ? AND id = 3", (U,))
+T.save(U, "items")                                         # party 1 (leftovers), 3 (scarf)
+with db() as c:                                            # items moved around, 1 swaps with a boxed one
+    c.execute("UPDATE pokedex SET held_item = 'choice-scarf' WHERE user_id = ? AND id = 1", (U,))
+    c.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = 3", (U,))
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = ? AND id = 2", (U,))     # 2: outside the team
+    add_item(c, U, "life-orb", 1)
+came, gone, missing = T.load(U, "items")
+assert (came, gone, missing) == (2, 0, []), missing
+assert held(1) == "leftovers" and held(3) == "choice-scarf" and held(2) is None        # 2's Leftovers was taken
+assert get_inventory(U).get("life-orb") == 1 and not get_inventory(U).get("leftovers")
+with db() as c:                                            # nothing left anywhere: it's reported missing
+    c.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = 3", (U,))
+assert T.load(U, "items")[2] == ["choice-scarf"] and held(3) is None
+with db() as c:                                            # an old team (no items saved) leaves items alone
+    c.execute("UPDATE saved_teams SET items = NULL WHERE user_id = ? AND name = 'items'", (U,))
+    c.execute("UPDATE pokedex SET held_item = 'life-orb' WHERE user_id = ? AND id = 1", (U,))
+assert T.load(U, "items")[2] == [] and held(1) == "life-orb"
 print("teams ok")
 
 # favorites: the box filter, and no gifts (the market and !release check it too)

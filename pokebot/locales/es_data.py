@@ -494,6 +494,7 @@ TEMPLATES = {
     "None of that team's Pokemon are yours anymore.": 'Ninguno de los Pokémon de ese equipo es tuyo ya.',
     'Team saved: {0}.': 'Equipo guardado: {0}.',
     'Team loaded.': 'Equipo cargado.',
+    'Items not found for it: {0}.': 'No se encontraron estos objetos: {0}.',
     "{0} of its Pokemon aren't yours anymore.": '{0} de sus Pokémon ya no son tuyos.',
     'Team deleted.': 'Equipo borrado.',
     "Favorites can't be released (unmark the ♥ first) - release cancelled.": 'Los favoritos no se pueden liberar (sacale el ♥ primero): liberación cancelada.',
