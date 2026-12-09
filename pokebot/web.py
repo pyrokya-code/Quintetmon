@@ -79,6 +79,11 @@ def landing_html():
         return f.read().replace("{android}", f"APK {name}" if name else "APK")
 
 
+async def help_page(request):
+    """/help, /ayuda: the download page, which holds the guide (landing.html scrolls to it)."""
+    return web.Response(text=landing_html(), content_type="text/html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+
+
 async def activity_page(request):
     """/: the game for Discord and the apps; for anyone else opening the address in a browser, the download page."""
     html = activity_html() if wants_game(request) else landing_html()
@@ -193,6 +198,8 @@ def make_app():
     app.router.add_get("/play", play_page)
     app.router.add_get("/status", status_page)
     app.router.add_get("/privacy", privacy_page)
+    app.router.add_get("/help", help_page)
+    app.router.add_get("/ayuda", help_page)
     app.router.add_get("/app", app_download)
     app.router.add_get("/api/app-version", app_version)
     app.router.add_get("/windows", windows_download)

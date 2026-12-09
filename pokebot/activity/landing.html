@@ -1,17 +1,37 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="es" class="l-es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quintetmon</title>
 <link rel="icon" href="/static/icon.png">
-<meta name="description" content="Quintetmon: descargá el juego para Android o Windows.">
+<meta name="description" content="Quintetmon: descargá el juego para Android o Windows, y la guía para empezar / Download the game and the beginner's guide.">
+<script>
+  // one language at a time (the flags at the top): ?lang=, then the last choice on this device, then the browser's
+  (function () {
+    var q = (location.search.match(/[?&]lang=(es|en)/) || [])[1], saved = null;
+    try { saved = localStorage.getItem("qm_site_lang"); } catch (e) { /* no storage */ }
+    var l = q || saved || ((navigator.language || "es").toLowerCase().indexOf("es") === 0 ? "es" : "en");
+    document.documentElement.className = "l-" + l;
+    document.documentElement.lang = l;
+  })();
+</script>
 <style>
-  :root { --bg: #0f1218; --card: #171c26; --text: #eef1f6; --dim: #9aa4b2; --accent: #f2b705; --line: #263042; }
+  :root { --bg: #0f1218; --card: #171c26; --card2: #1d2431; --text: #eef1f6; --dim: #9aa4b2; --accent: #f2b705; --line: #263042;
+          --good: #5ad08a; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 0%, #1f2a40, var(--bg) 60%); color: var(--text);
-         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; align-items: center; justify-content: center; }
-  main { width: 100%; max-width: 440px; padding: 32px 16px; text-align: center; }
+  html.l-es [data-l="en"], html.l-en [data-l="es"] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 0%, #1f2a40, var(--bg) 60%) fixed; color: var(--text);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .langs { position: fixed; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px; background: rgba(15, 18, 24, .8);
+           border: 1px solid var(--line); border-radius: 99px; padding: 4px; backdrop-filter: blur(6px); }
+  .langs button { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--dim); font: inherit;
+                  font-size: 13px; font-weight: 700; padding: 4px 10px 4px 5px; border-radius: 99px; cursor: pointer; }
+  .langs button svg { width: 26px; height: 18px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
+  html.l-es .langs [data-pick="es"], html.l-en .langs [data-pick="en"] { background: var(--card2); color: var(--text); }
+  main { width: 100%; max-width: 760px; margin: 0 auto; padding: 56px 16px 32px; }
+  .hero { max-width: 440px; margin: 0 auto; text-align: center; }
   img.logo { width: 132px; height: 132px; border-radius: 30px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
   h1 { font-size: 34px; margin: 18px 0 4px; letter-spacing: .5px; }
-  p.sub { color: var(--dim); margin: 0 0 28px; }
+  p.sub { color: var(--dim); margin: 0 0 22px; }
   a.dl { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text); background: var(--card);
          border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 12px 0; text-align: left;
          transition: transform .12s, border-color .12s; }
@@ -19,21 +39,532 @@
   a.dl .ic { width: 40px; display: flex; justify-content: center; }
   a.dl b { display: block; font-size: 18px; }
   a.dl span { color: var(--dim); font-size: 13px; }
-  footer { margin-top: 30px; color: var(--dim); font-size: 12px; }
+  .discord { color: var(--dim); font-size: 14px; margin: 14px 0 0; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 34px 0 6px; }
+  .toc a { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 99px;
+           padding: 6px 14px; font-size: 14px; font-weight: 600; }
+  .toc a:hover { border-color: var(--accent); }
+  h2 { font-size: 24px; margin: 38px 0 6px; scroll-margin-top: 60px; }
+  h2 .em { margin-right: 6px; }
+  h3 { font-size: 17px; margin: 18px 0 4px; color: var(--accent); }
+  p, li { color: #d7dce5; }
+  .lead { color: var(--dim); margin-top: 0; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 10px 0; padding: 0 16px; }
+  details[open] { padding-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 700; padding: 13px 0; list-style: none; display: flex; align-items: center; gap: 10px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "›"; margin-left: auto; color: var(--dim); font-size: 20px; transition: transform .15s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  ul, ol { padding-left: 22px; margin: 6px 0; }
+  li { margin: 3px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px 12px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+  .tip { border-left: 3px solid var(--good); background: rgba(90, 208, 138, .08); padding: 8px 12px; border-radius: 0 10px 10px 0; margin: 10px 0; }
+  .tip b { color: var(--good); }
+  code { background: var(--card2); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+  footer { margin-top: 40px; color: var(--dim); font-size: 12px; text-align: center; }
   footer a { color: var(--dim); }
   footer .credit { margin-top: 10px; font-size: 10px; opacity: .7; }
-</style></head><body><main>
+</style></head><body>
+<div class="langs" role="group" aria-label="Idioma / Language">
+  <button data-pick="es" title="Español"><svg viewBox="0 0 9 6" aria-hidden="true"><rect width="9" height="6" fill="#74acdf"/><rect y="2" width="9" height="2" fill="#fff"/><circle cx="4.5" cy="3" r=".6" fill="#f6b40e"/></svg>ES</button>
+  <button data-pick="en" title="English"><svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="u"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#u)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g></svg>EN</button>
+</div>
+<main>
+<div class="hero">
   <img class="logo" src="/static/icon.png" alt="">
   <h1>Quintetmon</h1>
-  <p class="sub">Descargá el juego · Download the game</p>
+  <p class="sub"><span data-l="es">Un juego de Pokémon hecho por fans, para Discord, Android y Windows.</span><span data-l="en">A fan-made Pokémon game for Discord, Android and Windows.</span></p>
   <a class="dl" href="/app"><div class="ic"><svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><g fill="#3DDC84">
       <path d="M12 38a20 20 0 0 1 40 0z"/>
       <rect x="18.6" y="15.5" width="3.2" height="11" rx="1.6" transform="rotate(-30 20.2 21)"/>
       <rect x="42.2" y="15.5" width="3.2" height="11" rx="1.6" transform="rotate(30 43.8 21)"/></g>
       <circle cx="23.5" cy="30" r="2.6" fill="#171c26"/><circle cx="40.5" cy="30" r="2.6" fill="#171c26"/></svg></div><div><b>Android</b><span>{android}</span></div></a>
   <a class="dl" href="/windows"><div class="ic"><svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true" fill="none" stroke="#9cc3ff" stroke-width="4" stroke-linejoin="round">
-      <rect x="8" y="12" width="48" height="32" rx="4"/><path d="M24 54h16M32 44v10" stroke-linecap="round"/></svg></div><div><b>Windows</b><span>Instalador liviano · Light installer</span></div></a>
-  <footer>Juego gratuito hecho por fans · Free fan-made game · <a href="/privacy">Privacidad / Privacy</a>
-    <div class="credit">The Android robot is reproduced or modified from work created and shared by Google and used
-    according to terms described in the Creative Commons 3.0 Attribution License.</div></footer>
-</main></body></html>
+      <rect x="8" y="12" width="48" height="32" rx="4"/><path d="M24 54h16M32 44v10" stroke-linecap="round"/></svg></div><div><b>Windows</b><span data-l="es">Instalador liviano</span><span data-l="en">Light installer</span></div></a>
+  <p class="discord"><span data-l="es">¿Jugás en Discord? Escribí <code>/play</code> en un servidor con el bot y se abre el juego.</span><span data-l="en">Playing on Discord? Type <code>/play</code> in a server with the bot and the game opens.</span></p>
+</div>
+
+<nav class="toc" id="help">
+  <a href="#start"><span data-l="es">🚀 Primeros pasos</span><span data-l="en">🚀 Getting started</span></a>
+  <a href="#features"><span data-l="es">🧭 Funciones</span><span data-l="en">🧭 Features</span></a>
+  <a href="#competitive"><span data-l="es">📊 Guía competitiva</span><span data-l="en">📊 Competitive guide</span></a>
+  <a href="#breeding"><span data-l="es">🥚 Criar un Pokémon perfecto</span><span data-l="en">🥚 Breeding a perfect Pokémon</span></a>
+</nav>
+
+<!-- ============================================================ ESPAÑOL ============================================================ -->
+<div data-l="es">
+<h2 id="start-es"><span class="em">🚀</span>Primeros pasos</h2>
+<p class="lead">Todo lo que necesitás para arrancar en cinco minutos.</p>
+<div class="card">
+<ol>
+  <li><b>Abrí el juego</b>: en Discord con <code>/play</code>, o con la app de Android o de Windows (arriba). Es la misma cuenta en todos lados.</li>
+  <li><b>Registrate y elegí tu inicial.</b> Empezás con Poké Balls para atrapar tus primeros Pokémon.</li>
+  <li><b>Explorá</b> (Combatir → Explorar): elegí una ruta y peleá contra Pokémon salvajes. Debilitalos y tirá una ball para atraparlos.</li>
+  <li><b>Reclamá la recompensa diaria</b> (Misiones): monedas, balls y una ruleta de Quintetos. Hacé las misiones diarias y semanales.</li>
+  <li><b>Armá tu equipo</b>: hasta 6 Pokémon en el equipo; el resto va a la caja. Cada medalla de gimnasio sube el nivel de los salvajes y hace más comunes a los raros.</li>
+  <li>Cuando te sientas listo, desafiá a los <b>gimnasios</b>, sumate a una <b>raid</b> con amigos o probá el <b>ranked</b>.</li>
+</ol>
+<div class="tip"><b>Consejo:</b> activá <i>Repartir experiencia</i> en los ajustes de Inicio para que todo el equipo gane experiencia en cada victoria.</div>
+</div>
+
+<h2 id="features-es"><span class="em">🧭</span>Funciones</h2>
+<p class="lead">Un resumen de cada parte del juego. Tocá una para abrirla.</p>
+
+<details><summary>🌿 Explorar y atrapar</summary>
+<ul>
+  <li><b>Rutas</b>: todos los Pokémon, una por cada tipo, una por región (Kanto, Johto…) y una por grupo huevo (ideal para buscar padres para criar).</li>
+  <li>Para atrapar: bajale la vida y ponele un estado (dormido o paralizado ayuda mucho). Las mejores balls atrapan más fácil; la Master Ball nunca falla.</li>
+  <li>Cada Pokémon de una ruta tiene una rareza (común a legendario). Las medallas hacen más comunes a los raros, y a veces aparece un legendario.</li>
+  <li><b>Shiny</b>: 1 en 4096. Si te quedás en la misma ruta, cada 20 encuentros sumás una tirada shiny extra (hasta 9): es la <b>racha shiny</b>, se ve debajo de las rutas.</li>
+  <li><b>Cazar una especie</b>: en la Pokédex, una especie que ya atrapaste tiene el botón <i>Cazar</i>. Si sale su rareza en una ruta donde vive, aparece mucho más seguido.</li>
+  <li>Los salvajes a veces sueltan objetos, y atraparlos o vencerlos da experiencia.</li>
+</ul></details>
+
+<details><summary>✨ Legendarios</summary>
+<ul>
+  <li>Cada entrenador tiene su propio encuentro legendario (o mítico, paradoja, Ultraente) a las 10:00 y a las 22:00 (hora de Argentina). Podés pelearlo una vez por ventana.</li>
+  <li>También pueden aparecer explorando rutas de su tipo, y el legendario de la misión semanal sale más seguido hasta que lo atrapás.</li>
+</ul></details>
+
+<details><summary>🏅 Gimnasios, Alto Mando y jefe mundial</summary>
+<ul>
+  <li><b>Gimnasios de Kanto</b>: 8 líderes, en el orden que quieras y sin límite de intentos. Solo pueden pelear Pokémon de Kanto (#1-151 y sus formas). Tus Pokémon pelean como mucho al nivel del líder.</li>
+  <li>Con una medalla, cada día hay una <b>revancha</b> contra el equipo nivel 100 del líder, con monedas y un objeto.</li>
+  <li><b>Alto Mando</b>: se abre con las 8 medallas. Son 5 combates seguidos con un descanso corto entre cada uno.</li>
+  <li><b>Jefe mundial</b>: siempre hay uno; tenés un intento por día. Ganarle da monedas, un objeto y a veces un premio especial la primera vez.</li>
+</ul></details>
+
+<details><summary>🛡️ Raids</summary>
+<ul>
+  <li>Una raid nueva a las 04:00 y a las 16:00 (hora de Argentina), de 1 a 5 estrellas, la misma para todos.</li>
+  <li>Hasta 4 entrenadores; los lugares vacíos los ocupan bots. Cada uno lleva <b>un</b> Pokémon (del equipo o la caja).</li>
+  <li>Cada piso es un jefe teracristalizado con mucha vida y un escudo. Al ganar un piso, todos reciben un objeto y una tirada para atrapar al Pokémon de ese piso.</li>
+  <li>Si ya hiciste la raid de esa ventana, podés sumarte a ayudar (sin capturas ni objetos).</li>
+</ul></details>
+
+<details><summary>🏆 Ranked</summary>
+<ul>
+  <li>Combates contra otros jugadores con rating Elo y rangos con nombres de balls.</li>
+  <li>Se pelea con copias nivel 100 de tu equipo (tus Pokémon no cambian) y un Pokémon por especie. Acá es donde los IVs, EVs y naturalezas más importan.</li>
+</ul></details>
+
+<details><summary>📜 Misiones, recompensa diaria y pase de batalla</summary>
+<ul>
+  <li><b>Recompensa diaria</b> cada 24 h, con racha si volvés seguido. <b>Votar</b> por el bot cada 12 h da otra ruleta.</li>
+  <li><b>Misiones diarias y semanales</b>: atrapar Pokémon de ciertas líneas evolutivas. Mientras la misión está, esas líneas aparecen y se atrapan más fácil, y tienen x3 de shiny y de habilidad oculta.</li>
+  <li><b>Pase de batalla</b>: 30 niveles por temporada, gratis para todos. Sube con misiones propias (atrapar, raids, gimnasios, jefe…). Da Quintetos, auras, un título y Pokémon exclusivos.</li>
+  <li><b>Lotería</b> semanal: la misión semanal da un boleto.</li>
+</ul></details>
+
+<details><summary>🎒 Equipo, caja, mochila y objetos</summary>
+<ul>
+  <li>El equipo tiene 6 lugares; la caja no tiene límite y se puede filtrar (tipo, habilidad, naturaleza, IVs, nivel…).</li>
+  <li>Marcá a tus favoritos con ♥: no se pueden liberar, vender ni regalar. Guardá equipos completos para cargarlos con un toque.</li>
+  <li>Los objetos se equipan desde la ficha del Pokémon (con buscador y filtros) o desde la mochila.</li>
+  <li>Mega Evolución, movimientos Z y Teracristalización: una vez por combate cada una, en Pokémon distintos.</li>
+</ul></details>
+
+<details><summary>💜 Entrenamiento y Quintetos</summary>
+<ul>
+  <li>Los <b>Quintetos</b> (la moneda violeta de arriba) sirven para entrenar: subir IVs (1,5 por punto), cambiar naturaleza (30), habilidad (15, o 40 la oculta) y género (10). Bajar IVs es gratis.</li>
+  <li>Se ganan en las ruletas diaria y de voto, en el botín de combates y en el pase. No se compran ni se intercambian.</li>
+  <li>Los <b>EVs</b> y el <b>teratipo</b> se cambian gratis en Pokémon → Entrenamiento.</li>
+</ul></details>
+
+<details><summary>🥚 Crianza</summary>
+<ul>
+  <li>Dos padres entran y sale un huevo con un bebé nivel 1. Los padres se pierden (salvo Ditto, que se queda).</li>
+  <li>Pagando monedas elegís qué IVs pasa cada padre, mantenés la naturaleza, elegís el género o usás el Lazo Destino.</li>
+  <li>El huevo tarda de 2 a 8 horas; cada combate ganado le resta minutos. Mirá la <a href="#breeding-es">guía de crianza</a>.</li>
+</ul></details>
+
+<details><summary>🪙 Mercado, intercambios y regalos</summary>
+<ul>
+  <li>No hay tienda: los objetos salen de jugar y del <b>Mercado</b>, donde los precios los ponen los jugadores. Cada venta paga un 5% (va a la lotería).</li>
+  <li>Podés vender Pokémon, intercambiarlos con otros jugadores y regalarlos a tus amigos.</li>
+  <li>Los Pokémon del pase de batalla quedan con vos: no se crían, venden, intercambian ni regalan.</li>
+</ul></details>
+
+<details><summary>💬 Amigos y chat</summary>
+<ul>
+  <li>Agregá amigos, mirá quién está jugando, invitalos a combates, raids e intercambios.</li>
+  <li>Chat global, con amigos, de combate y de raid. Con 🐾 mostrás un Pokémon dentro del mensaje: los demás tocan su nombre para ver su ficha.</li>
+</ul></details>
+
+<details><summary>📖 Pokédex, Info y títulos</summary>
+<ul>
+  <li>La <b>Pokédex</b> muestra lo que viste y atrapaste (las especies atrapadas cuentan aunque las liberes).</li>
+  <li><b>Info</b>: todos los movimientos, habilidades y objetos, con quién puede aprender o tener cada uno.</li>
+  <li><b>Títulos</b>: se desbloquean jugando (combate, colección, economía, crianza…) y se eligen en el Perfil. En el Inicio se ven los logros de todos y las clasificaciones.</li>
+</ul></details>
+
+<details><summary>🎰 Casino</summary>
+<ul>
+  <li>Ruleta, tragamonedas, blackjack y Casino Hold'em con monedas. Las probabilidades están en cada juego.</li>
+  <li>La casa siempre tiene ventaja: a la larga gana el casino. Jugá para divertirte.</li>
+</ul></details>
+
+<details><summary>🔔 Avisos y apps</summary>
+<ul>
+  <li>Avisos por mensaje directo o notificación: legendario nuevo, jefe mundial, recompensa diaria, revancha, raid, amigos conectados. Se eligen en los ajustes de Inicio.</li>
+  <li>Las apps de Android y Windows son el mismo juego que en Discord, con notificaciones.</li>
+</ul></details>
+
+<h2 id="competitive-es"><span class="em">📊</span>Guía competitiva para principiantes</h2>
+<p class="lead">Dos Pokémon de la misma especie y nivel pueden ser muy distintos. Esto es lo que los diferencia.</p>
+
+<h3>Las estadísticas</h3>
+<table>
+  <tr><th>Stat</th><th>Para qué sirve</th></tr>
+  <tr><td><b>PS</b> (HP)</td><td>La vida. Llega a 0 y se debilita.</td></tr>
+  <tr><td><b>Ataque</b></td><td>Cuánto pegan sus movimientos <b>físicos</b>.</td></tr>
+  <tr><td><b>Defensa</b></td><td>Cuánto aguanta los movimientos físicos.</td></tr>
+  <tr><td><b>Ataque Esp.</b></td><td>Cuánto pegan sus movimientos <b>especiales</b>.</td></tr>
+  <tr><td><b>Defensa Esp.</b></td><td>Cuánto aguanta los movimientos especiales.</td></tr>
+  <tr><td><b>Velocidad</b></td><td>Quién ataca primero en el turno (salvo movimientos con prioridad, como Ataque Rápido).</td></tr>
+</table>
+
+<h3>Movimientos físicos, especiales y de estado</h3>
+<ul>
+  <li>Cada movimiento tiene su <b>categoría</b>, que no depende del tipo: Puño Fuego es físico y Lanzallamas es especial, aunque los dos son de Fuego.</li>
+  <li><b>Físico</b>: usa el Ataque del que golpea contra la Defensa del rival. Muchos hacen contacto (activan cosas como Piel Tosca).</li>
+  <li><b>Especial</b>: usa el Ataque Esp. contra la Defensa Esp.</li>
+  <li><b>Estado</b>: no hace daño directo; duerme, paraliza, sube stats, pone trampas, cura…</li>
+  <li>Si el movimiento es del mismo tipo que el Pokémon pega x1,5 (<b>STAB</b>). Contra un tipo débil pega x2 (o x4 si le afecta a los dos tipos), contra uno resistente x0,5, y algunos tipos son inmunes (x0).</li>
+  <li>Por eso conviene que un atacante físico tenga movimientos físicos y uno especial, especiales: mirá sus stats base en la Pokédex.</li>
+</ul>
+
+<h3>IVs: los genes</h3>
+<ul>
+  <li>Cada stat tiene un IV de <b>0 a 31</b>, que viene con el Pokémon. Al nivel 100, cada punto de IV es un punto más en esa stat (hasta +31).</li>
+  <li>Un Pokémon "6x31" o "perfecto" tiene 31 en todo. Los vas a ver en su ficha y podés filtrar la caja por IVs.</li>
+  <li>A veces se quiere un 0 a propósito: 0 en Ataque para un atacante especial (recibe menos de Juego Sucio y de la confusión) o 0 en Velocidad para Espacio Raro.</li>
+  <li>Se mejoran criando o con Quintetos (1,5 por punto).</li>
+</ul>
+
+<h3>EVs: el entrenamiento</h3>
+<ul>
+  <li>Puntos que repartís entre las stats: hasta <b>252 por stat</b> y <b>508 en total</b>. Al nivel 100, cada 4 EVs suman 1 punto (252 = +63).</li>
+  <li>Acá son <b>gratis</b>: se ponen y se sacan cuando quieras en la página de Entrenamiento. Los combates no dan EVs.</li>
+  <li>Reparto clásico: 252 en la stat de ataque que usa, 252 en Velocidad y 4 en PS. Para uno que aguanta: 252 PS y 252 en la defensa que más necesite.</li>
+</ul>
+
+<h3>Naturalezas</h3>
+<ul>
+  <li>Cada naturaleza sube una stat un 10% y baja otra un 10% (las neutras no cambian nada).</li>
+  <li>Las más usadas: <b>Firme</b> (+Ataque −At. Esp.), <b>Modesta</b> (+At. Esp. −Ataque), <b>Alegre</b> (+Velocidad −At. Esp.), <b>Miedosa</b> (+Velocidad −Ataque), <b>Osada</b> (+Defensa −Ataque), <b>Serena</b> (+Def. Esp. −Ataque), <b>Agitada</b> (+Defensa −At. Esp.) y <b>Cauta</b> (+Def. Esp. −At. Esp.).</li>
+  <li>Bajá la stat que tu Pokémon no usa. Se cambia con Quintetos (30) o se mantiene al criar.</li>
+</ul>
+
+<h3>Habilidad oculta (HA)</h3>
+<ul>
+  <li>Muchas especies tienen una habilidad rara además de las normales, a veces mucho mejor.</li>
+  <li>En estado salvaje sale 1 de cada 50 en los comunes y hasta 1 de cada 10 en los legendarios, y x3 en las líneas de las misiones.</li>
+  <li>Una madre con habilidad oculta siempre la pasa al criar. Con Quintetos cuesta 40.</li>
+</ul>
+
+<h3>Teratipo, Mega y movimientos Z</h3>
+<ul>
+  <li>Cada Pokémon tiene un teratipo: al teracristalizar pasa a ser de ese tipo (se cambia gratis en Entrenamiento).</li>
+  <li>Mega Evolución (con su megapiedra), movimiento Z (con su cristal) y Teracristalización se usan una vez por combate cada una.</li>
+</ul>
+
+<h2 id="breeding-es"><span class="em">🥚</span>Cómo criar un Pokémon perfecto</h2>
+<p class="lead">En Pokémon → Crianza. Así funciona y una forma de llegar a 6x31.</p>
+
+<h3>Las reglas</h3>
+<ul>
+  <li>Los padres tienen que compartir un grupo huevo y ser de géneros opuestos, o uno puede ser <b>Ditto</b> (los sin género solo crían con Ditto).</li>
+  <li>No crían: legendarios y míticos, el grupo "sin huevos" (y los bebés), favoritos ♥ y Pokémon del pase. Dos Ditto tampoco.</li>
+  <li>El bebé es la primera etapa de la línea de la madre (la que no es Ditto). <b>Los dos padres se pierden</b>, salvo Ditto, que se queda.</li>
+</ul>
+
+<h3>Cómo pasan los IVs</h3>
+<ul>
+  <li><b>3 stats</b> (5 con el Lazo Destino) pasan tal cual de uno de los padres, al azar.</li>
+  <li>Las demás salen del <b>promedio</b> de los dos padres, redondeado para abajo.</li>
+  <li>Si los dos padres tienen 31 en la misma stat, esa stat sale 31 seguro.</li>
+  <li>Con un <b>bloqueo</b> elegís qué stat pasa un padre (uno por padre, en stats distintas; con el Lazo Destino, uno solo).</li>
+  <li>Antes de criar, la página te muestra qué puede salir en cada stat.</li>
+</ul>
+
+<h3>Lo que cuesta (monedas)</h3>
+<table>
+  <tr><td>Criar</td><td>1.000</td></tr>
+  <tr><td>Cada bloqueo de IV</td><td>2.000</td></tr>
+  <tr><td>Mantener la naturaleza de un padre</td><td>3.000</td></tr>
+  <tr><td>Elegir el género</td><td>2.000</td></tr>
+  <tr><td>Lazo Destino (5 stats directas)</td><td>40.000</td></tr>
+</table>
+<ul>
+  <li><b>Habilidad</b>: siempre pasa la de la madre: si tiene la oculta, el bebé la tiene seguro.</li>
+  <li><b>Shiny</b>: si un padre shiny de la misma familia se va, el huevo es shiny.</li>
+  <li><b>Huevo</b>: tenés 2 incubadoras; tarda de 2 a 8 horas según la especie. Cada combate ganado le resta 5 minutos (15 un ranked), el doble con Cuerpo Llama o Escudo Magma en el equipo.</li>
+</ul>
+
+<h3>Paso a paso</h3>
+<ol>
+  <li><b>Decidí qué querés</b>: especie, naturaleza, habilidad y qué stats necesitan 31 (un atacante especial quizás quiere 0 en Ataque).</li>
+  <li><b>Juntá padres</b>: explorá la ruta del grupo huevo de tu Pokémon y atrapá varios. Ordená la caja por total de IVs para encontrar los mejores.</li>
+  <li><b>Conseguí un buen Ditto</b>: como no se pierde, un Ditto con varios 31 te sirve para siempre (sus IVs no se pueden editar con Quintetos, así que buscá uno bueno).</li>
+  <li><b>Juntá 31 de a poco</b>: criá padres que tengan 31 en stats distintas y bloqueá esos 31. Los hijos acumulan más 31; usalos como padres de la siguiente generación.</li>
+  <li><b>Sumá la naturaleza y la habilidad</b>: cuando un padre tenga la naturaleza correcta, mantenela (3.000). Para la habilidad oculta, que la madre la tenga.</li>
+  <li><b>El último paso</b>: con dos padres casi perfectos, el Lazo Destino pasa 5 stats directas. Si queda alguna stat cerca de 31, terminala con Quintetos (de 26 a 31 cuesta 8).</li>
+  <li><b>Terminá en Entrenamiento</b>: poné los EVs (gratis) y elegí el teratipo.</li>
+</ol>
+<div class="tip"><b>Consejo:</b> marcá con ♥ a los Pokémon que no querés arriesgar: los favoritos no se pueden usar para criar por accidente.</div>
+</div>
+
+<!-- ============================================================ ENGLISH ============================================================ -->
+<div data-l="en">
+<h2 id="start-en"><span class="em">🚀</span>Getting started</h2>
+<p class="lead">Everything you need to get going in five minutes.</p>
+<div class="card">
+<ol>
+  <li><b>Open the game</b>: on Discord with <code>/play</code>, or with the Android or Windows app (above). It's the same account everywhere.</li>
+  <li><b>Register and pick your starter.</b> You start with Poké Balls to catch your first Pokémon.</li>
+  <li><b>Explore</b> (Battle → Explore): pick a route and fight wild Pokémon. Weaken them and throw a ball to catch them.</li>
+  <li><b>Claim the daily reward</b> (Missions): coins, balls and a Quintetos roulette. Do the daily and weekly missions.</li>
+  <li><b>Build your team</b>: up to 6 Pokémon in the party; the rest go to the box. Every gym badge raises wild levels and makes rare Pokémon more common.</li>
+  <li>When you're ready, take on the <b>gyms</b>, join a <b>raid</b> with friends or try <b>ranked</b>.</li>
+</ol>
+<div class="tip"><b>Tip:</b> turn on <i>Exp. Share</i> in Home's settings so the whole party gains experience from every win.</div>
+</div>
+
+<h2 id="features-en"><span class="em">🧭</span>Features</h2>
+<p class="lead">A summary of every part of the game. Tap one to open it.</p>
+
+<details><summary>🌿 Exploring and catching</summary>
+<ul>
+  <li><b>Routes</b>: every Pokémon, one per type, one per region (Kanto, Johto…) and one per egg group (great for finding breeding parents).</li>
+  <li>To catch one: lower its HP and give it a status (sleep or paralysis helps a lot). Better balls catch more easily; the Master Ball never fails.</li>
+  <li>Every Pokémon on a route has a rarity (common to legendary). Badges make rare ones more common, and sometimes a legendary shows up.</li>
+  <li><b>Shiny</b>: 1 in 4096. Staying on the same route, every 20 encounters add one extra shiny roll (up to 9): that's the <b>shiny chain</b>, shown under the routes.</li>
+  <li><b>Hunting a species</b>: in the Pokédex, a species you've caught has a <i>Hunt</i> button. When its rarity comes up on a route where it lives, it shows up much more often.</li>
+  <li>Wild Pokémon sometimes drop items, and catching or beating them gives experience.</li>
+</ul></details>
+
+<details><summary>✨ Legendaries</summary>
+<ul>
+  <li>Every trainer gets their own legendary (or mythical, paradox, Ultra Beast) encounter at 10:00 and 22:00 (Argentina time). You can fight it once per window.</li>
+  <li>They can also appear while exploring routes of their type, and the weekly mission's legendary shows up more often until you catch it.</li>
+</ul></details>
+
+<details><summary>🏅 Gyms, Elite Four and world boss</summary>
+<ul>
+  <li><b>Kanto gyms</b>: 8 leaders, in any order, unlimited tries. Only Kanto Pokémon can fight (#1-151 and their forms). Your Pokémon fight at the leader's level at most.</li>
+  <li>Once you have a badge, there's a daily <b>rematch</b> against the leader's level 100 team, with coins and an item.</li>
+  <li><b>Elite Four</b>: opens with all 8 badges. Five battles in a row with a short rest between them.</li>
+  <li><b>World boss</b>: there's always one; you get one try a day. Beating it gives coins, an item and sometimes a special prize the first time.</li>
+</ul></details>
+
+<details><summary>🛡️ Raids</summary>
+<ul>
+  <li>A new raid at 04:00 and 16:00 (Argentina time), 1 to 5 stars, the same for everyone.</li>
+  <li>Up to 4 trainers; bots fill the empty seats. Everyone brings <b>one</b> Pokémon (from the party or the box).</li>
+  <li>Each floor is a Terastallized boss with lots of HP and a shield. Clearing a floor gives everyone an item and a throw to catch that floor's Pokémon.</li>
+  <li>If you already did that window's raid, you can join to help (no catches or items).</li>
+</ul></details>
+
+<details><summary>🏆 Ranked</summary>
+<ul>
+  <li>Battles against other players with an Elo rating and tiers named after balls.</li>
+  <li>You fight with level 100 copies of your team (your Pokémon don't change) and one Pokémon per species. This is where IVs, EVs and natures matter most.</li>
+</ul></details>
+
+<details><summary>📜 Missions, daily reward and battle pass</summary>
+<ul>
+  <li><b>Daily reward</b> every 24 h, with a streak if you come back often. <b>Voting</b> for the bot every 12 h gives another roulette.</li>
+  <li><b>Daily and weekly missions</b>: catch Pokémon of certain evolution lines. While the mission is up, those lines show up and are caught more easily, with x3 shiny and Hidden Ability odds.</li>
+  <li><b>Battle pass</b>: 30 levels a season, free for everyone. It goes up with its own missions (catching, raids, gyms, the boss…). It gives Quintetos, auras, a title and exclusive Pokémon.</li>
+  <li>Weekly <b>lottery</b>: the weekly mission gives a ticket.</li>
+</ul></details>
+
+<details><summary>🎒 Party, box, bag and items</summary>
+<ul>
+  <li>The party has 6 slots; the box has no limit and can be filtered (type, ability, nature, IVs, level…).</li>
+  <li>Mark favorites with ♥: they can't be released, sold or given away. Save whole teams to load them with one tap.</li>
+  <li>Items are equipped from the Pokémon's page (with search and filters) or from the bag.</li>
+  <li>Mega Evolution, Z-Moves and Terastallization: once per battle each, on different Pokémon.</li>
+</ul></details>
+
+<details><summary>💜 Training and Quintetos</summary>
+<ul>
+  <li><b>Quintetos</b> (the purple coin at the top) are for training: raising IVs (1.5 per point), changing the nature (30), ability (15, or 40 for the hidden one) and gender (10). Lowering IVs is free.</li>
+  <li>You get them from the daily and vote roulettes, battle loot and the pass. They can't be bought or traded.</li>
+  <li><b>EVs</b> and the <b>Tera Type</b> change for free on Pokémon → Training.</li>
+</ul></details>
+
+<details><summary>🥚 Breeding</summary>
+<ul>
+  <li>Two parents go in and an egg with a level 1 baby comes out. The parents are lost (except Ditto, which stays).</li>
+  <li>With coins you choose which IVs each parent passes, keep the nature, pick the gender or use the Destiny Knot.</li>
+  <li>The egg takes 2 to 8 hours; every battle you win takes minutes off. See the <a href="#breeding-en">breeding guide</a>.</li>
+</ul></details>
+
+<details><summary>🪙 Market, trades and gifts</summary>
+<ul>
+  <li>There's no shop: items come from playing and from the <b>Market</b>, where players set the prices. Every sale pays 5% (it goes to the lottery).</li>
+  <li>You can sell Pokémon, trade them with other players and give them to friends.</li>
+  <li>Battle pass Pokémon stay with you: they can't be bred, sold, traded or given away.</li>
+</ul></details>
+
+<details><summary>💬 Friends and chat</summary>
+<ul>
+  <li>Add friends, see who's playing, invite them to battles, raids and trades.</li>
+  <li>Global, friend, battle and raid chats. With 🐾 you show a Pokémon inside your message: others tap its name to see its summary.</li>
+</ul></details>
+
+<details><summary>📖 Pokédex, Info and titles</summary>
+<ul>
+  <li>The <b>Pokédex</b> shows what you've seen and caught (caught species count even if you release them).</li>
+  <li><b>Info</b>: every move, ability and item, with who can learn or have each one.</li>
+  <li><b>Titles</b>: unlocked by playing (battle, collection, economy, breeding…) and picked in your Profile. Home shows everyone's achievements and the leaderboards.</li>
+</ul></details>
+
+<details><summary>🎰 Casino</summary>
+<ul>
+  <li>Roulette, slots, blackjack and Casino Hold'em for coins. The odds are shown in each game.</li>
+  <li>The house always has the edge: in the long run the casino wins. Play for fun.</li>
+</ul></details>
+
+<details><summary>🔔 Alerts and apps</summary>
+<ul>
+  <li>Alerts by direct message or notification: a new legendary, the world boss, the daily reward, a rematch, a raid, friends online. Pick them in Home's settings.</li>
+  <li>The Android and Windows apps are the same game as on Discord, with notifications.</li>
+</ul></details>
+
+<h2 id="competitive-en"><span class="em">📊</span>Beginner's competitive guide</h2>
+<p class="lead">Two Pokémon of the same species and level can be very different. This is what sets them apart.</p>
+
+<h3>The stats</h3>
+<table>
+  <tr><th>Stat</th><th>What it does</th></tr>
+  <tr><td><b>HP</b></td><td>Its health. At 0 it faints.</td></tr>
+  <tr><td><b>Attack</b></td><td>How hard its <b>physical</b> moves hit.</td></tr>
+  <tr><td><b>Defense</b></td><td>How well it takes physical moves.</td></tr>
+  <tr><td><b>Sp. Atk</b></td><td>How hard its <b>special</b> moves hit.</td></tr>
+  <tr><td><b>Sp. Def</b></td><td>How well it takes special moves.</td></tr>
+  <tr><td><b>Speed</b></td><td>Who moves first in the turn (except priority moves, like Quick Attack).</td></tr>
+</table>
+
+<h3>Physical, special and status moves</h3>
+<ul>
+  <li>Every move has its own <b>category</b>, not tied to its type: Fire Punch is physical and Flamethrower is special, though both are Fire.</li>
+  <li><b>Physical</b>: the user's Attack against the target's Defense. Many make contact (which triggers things like Rough Skin).</li>
+  <li><b>Special</b>: Sp. Atk against Sp. Def.</li>
+  <li><b>Status</b>: no direct damage; puts to sleep, paralyzes, raises stats, sets hazards, heals…</li>
+  <li>A move of the Pokémon's own type hits x1.5 (<b>STAB</b>). Against a weak type it hits x2 (x4 if both types are weak), against a resisting type x0.5, and some types are immune (x0).</li>
+  <li>So a physical attacker wants physical moves and a special one special moves: check its base stats in the Pokédex.</li>
+</ul>
+
+<h3>IVs: the genes</h3>
+<ul>
+  <li>Every stat has an IV from <b>0 to 31</b> that comes with the Pokémon. At level 100, each IV point is one more point in that stat (up to +31).</li>
+  <li>A "6x31" or "perfect" Pokémon has 31 in everything. You'll see them on its page and can filter the box by IVs.</li>
+  <li>Sometimes a 0 is wanted on purpose: 0 Attack on a special attacker (it takes less from Foul Play and confusion) or 0 Speed for Trick Room.</li>
+  <li>They're improved by breeding or with Quintetos (1.5 per point).</li>
+</ul>
+
+<h3>EVs: the training</h3>
+<ul>
+  <li>Points you spread over the stats: up to <b>252 per stat</b> and <b>508 in total</b>. At level 100, every 4 EVs add 1 point (252 = +63).</li>
+  <li>Here they're <b>free</b>: set and remove them whenever you want on the Training page. Battles give no EVs.</li>
+  <li>A classic spread: 252 in the attacking stat it uses, 252 Speed and 4 HP. For a tank: 252 HP and 252 in the defense it needs most.</li>
+</ul>
+
+<h3>Natures</h3>
+<ul>
+  <li>Every nature raises one stat by 10% and lowers another by 10% (neutral ones change nothing).</li>
+  <li>The most used: <b>Adamant</b> (+Attack −Sp. Atk), <b>Modest</b> (+Sp. Atk −Attack), <b>Jolly</b> (+Speed −Sp. Atk), <b>Timid</b> (+Speed −Attack), <b>Bold</b> (+Defense −Attack), <b>Calm</b> (+Sp. Def −Attack), <b>Impish</b> (+Defense −Sp. Atk) and <b>Careful</b> (+Sp. Def −Sp. Atk).</li>
+  <li>Lower the stat your Pokémon doesn't use. Change it with Quintetos (30) or keep it when breeding.</li>
+</ul>
+
+<h3>Hidden Ability (HA)</h3>
+<ul>
+  <li>Many species have a rare ability besides their regular ones, sometimes much better.</li>
+  <li>In the wild it's 1 in 50 for common Pokémon and up to 1 in 10 for legendaries, and x3 for the missions' lines.</li>
+  <li>A mother with her Hidden Ability always passes it when breeding. With Quintetos it costs 40.</li>
+</ul>
+
+<h3>Tera Type, Mega and Z-Moves</h3>
+<ul>
+  <li>Every Pokémon has a Tera Type: when it Terastallizes it becomes that type (changed for free on the Training page).</li>
+  <li>Mega Evolution (with its Mega Stone), Z-Moves (with their crystal) and Terastallization are used once per battle each.</li>
+</ul>
+
+<h2 id="breeding-en"><span class="em">🥚</span>How to breed a perfect Pokémon</h2>
+<p class="lead">On Pokémon → Breeding. How it works, and one way to reach 6x31.</p>
+
+<h3>The rules</h3>
+<ul>
+  <li>The parents must share an egg group and have opposite genders, or one can be a <b>Ditto</b> (genderless species only breed with Ditto).</li>
+  <li>Can't breed: legendaries and mythicals, the "no eggs" group (and babies), ♥ favorites and battle pass Pokémon. Two Dittos can't either.</li>
+  <li>The baby is the first stage of the mother's line (the one that isn't Ditto). <b>Both parents are lost</b>, except Ditto, which stays.</li>
+</ul>
+
+<h3>How IVs pass</h3>
+<ul>
+  <li><b>3 stats</b> (5 with the Destiny Knot) pass unchanged from one of the parents, at random.</li>
+  <li>The rest are the parents' <b>average</b>, rounded down.</li>
+  <li>If both parents have 31 in the same stat, that stat comes out 31 for sure.</li>
+  <li>A <b>lock</b> picks which stat a parent passes (one per parent, on different stats; with the Destiny Knot, only one).</li>
+  <li>Before breeding, the page shows what each stat can come out as.</li>
+</ul>
+
+<h3>What it costs (coins)</h3>
+<table>
+  <tr><td>Breeding</td><td>1,000</td></tr>
+  <tr><td>Each IV lock</td><td>2,000</td></tr>
+  <tr><td>Keeping a parent's nature</td><td>3,000</td></tr>
+  <tr><td>Choosing the gender</td><td>2,000</td></tr>
+  <tr><td>Destiny Knot (5 direct stats)</td><td>40,000</td></tr>
+</table>
+<ul>
+  <li><b>Ability</b>: the mother's always passes: if she has her Hidden Ability, the baby has it for sure.</li>
+  <li><b>Shiny</b>: if a shiny parent of the same family leaves, the egg is shiny.</li>
+  <li><b>Egg</b>: you have 2 incubators; it takes 2 to 8 hours depending on the species. Every battle you win takes 5 minutes off (15 for ranked), twice that with Flame Body or Magma Armor in the party.</li>
+</ul>
+
+<h3>Step by step</h3>
+<ol>
+  <li><b>Decide what you want</b>: species, nature, ability and which stats need 31 (a special attacker may want 0 Attack).</li>
+  <li><b>Gather parents</b>: explore your Pokémon's egg group route and catch several. Sort the box by IV total to find the best ones.</li>
+  <li><b>Get a good Ditto</b>: since it's never lost, a Ditto with several 31s serves you forever (its IVs can't be edited with Quintetos, so look for a good one).</li>
+  <li><b>Stack 31s little by little</b>: breed parents with 31s in different stats and lock those 31s. The babies collect more 31s; use them as the next generation's parents.</li>
+  <li><b>Add the nature and ability</b>: once a parent has the right nature, keep it (3,000). For the Hidden Ability, the mother needs it.</li>
+  <li><b>The last step</b>: with two near-perfect parents, the Destiny Knot passes 5 stats directly. If a stat is left close to 31, finish it with Quintetos (26 to 31 costs 8).</li>
+  <li><b>Finish on the Training page</b>: set the EVs (free) and pick the Tera Type.</li>
+</ol>
+<div class="tip"><b>Tip:</b> mark the Pokémon you don't want to risk with ♥: favorites can't be used for breeding by accident.</div>
+</div>
+
+<footer><span data-l="es">Juego gratuito hecho por fans · <a href="/privacy">Privacidad</a></span><span data-l="en">Free fan-made game · <a href="/privacy">Privacy</a></span>
+  <div class="credit">The Android robot is reproduced or modified from work created and shared by Google and used
+  according to terms described in the Creative Commons 3.0 Attribution License.</div></footer>
+</main>
+<script>
+  // the flags: switch the language (kept on this device); the table of contents jumps to that language's section
+  document.querySelectorAll("[data-pick]").forEach(function (b) {
+    b.onclick = function () {
+      var l = b.getAttribute("data-pick");
+      document.documentElement.className = "l-" + l;
+      document.documentElement.lang = l;
+      try { localStorage.setItem("qm_site_lang", l); } catch (e) { /* no storage */ }
+    };
+  });
+  document.querySelectorAll(".toc a").forEach(function (a) {
+    a.onclick = function (e) {
+      var el = document.getElementById(a.getAttribute("href").slice(1) + "-" + document.documentElement.lang);
+      if (el) { e.preventDefault(); el.scrollIntoView({ behavior: "smooth" }); }
+    };
+  });
+  if (/^\/(help|ayuda)/.test(location.pathname) || location.hash === "#help") {
+    var h = document.getElementById("help");
+    if (h) setTimeout(function () { h.scrollIntoView(); }, 50);
+  }
+</script>
+</body></html>
