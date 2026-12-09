@@ -278,6 +278,10 @@ print("ACTIVITY SCENE TESTS PASSED")
 _a, _b = dict(vs, label="Pikachu (rival)"), dict(vs, label="Gengar (rival)")
 assert SC._team([_a, _b], _a, False, set(), "en")[1] == {"hidden": True}
 assert "sprite" in SC._team([_a, _b], _a, False, set(), "en", preview=True)[1]
+from pokebot.views.boss_battle import BossBattleView
+from pokebot.views.gym_battle import GymBattleView
+from pokebot.views.wild_battle import BattleView
+assert GymBattleView.TEAM_PREVIEW and BossBattleView.TEAM_PREVIEW and not getattr(BattleView, "TEAM_PREVIEW", False)
 print("TEAM PREVIEW OK")
 # a Terastallized Pokemon: only its "Tera <type>" tag, not its original types too
 _t = SC._mon(dict(vs, terastallized=True, tera_type="Water"), True, "en", False)
