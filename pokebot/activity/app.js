@@ -594,7 +594,7 @@ if (NATIVE && window.Capacitor.Plugins.App) {
   });
   window.Capacitor.Plugins.App.addListener("resume", () => { if (state.session) checkAppUpdate(); });   // back from the background
   window.Capacitor.Plugins.App.addListener("backButton", () => {   // Android's back: close a panel, else go back a tab
-    if (!$("#sheet").classList.contains("hidden")) closeSheet();
+    if (!$("#sheet").classList.contains("hidden")) dismissSheet();
     else history.back();
   });
 }
@@ -2077,6 +2077,9 @@ async function openPokemon(id) {
 }
 
 function closeSheet() { $("#sheet").classList.add("hidden"); }
+// the player closes it (✕, a tap outside, Escape, Android's back): through its ✕, which for a battle's menu (the ball
+// list, the party) also tells the server, so the menu doesn't come back over the battle later
+function dismissSheet() { const x = $("#sheet-card .close"); if (x) x.click(); else closeSheet(); }
 
 // a Pokemon's IVs, nature, ability and gender are paid in Quintetos (quintetos.py), on the Training page
 const QT_STATS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
@@ -4798,10 +4801,10 @@ async function go(tab) {
 }
 
 async function main() {
-  $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("#sheet-card .close").click(); });
+  $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") dismissSheet(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!$("#sheet").classList.contains("hidden")) closeSheet(); else if (CHAT.open) closeChat();
+    if (!$("#sheet").classList.contains("hidden")) dismissSheet(); else if (CHAT.open) closeChat();
   });
   let ok = false;
   try { ok = await login(); } catch (e) { console.error(e); $("#boot").textContent = t("loginFailed"); return; }

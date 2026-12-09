@@ -548,15 +548,28 @@ async def press(user_id, name, message_id, component_id, values, lang):
         view = msg.view
         fled = getattr(view, "flee_callback", None) is not None and item.callback == view.flee_callback
         inter = WebInteraction(screen, msg, values, component_id)
+        menu, version = screen.panel, getattr(screen.main, "version", None)
         try:
             await view.interaction_check(inter)
             await item.callback(inter)
         except Exception as e:
             LOGGER.error("Activity: a button failed", exc_info=e)
             screen.notes.append("Something went wrong. Please try again.")
+        drop_stale_menu(screen, msg, menu, version)
         if fled:
             screen.hunt = None                              # only fleeing ends a loop (a blackout doesn't)
         return 200, state_json(screen, lang)
+
+
+def drop_stale_menu(screen, pressed, menu, version):
+    """A battle's menu (the ball list, the party: a MenuPanel) left open while the battle moved on from its main screen
+    (Catch, the last ball, a move...) is out of date: it goes, or it would show up again over the next turn."""
+    from pokebot.views.wild_battle import MenuPanel
+    if menu is None or pressed is menu or screen.panel is not menu or not isinstance(menu.view, MenuPanel):
+        return
+    if screen.main is not None and getattr(screen.main, "version", None) != version:
+        menu.deleted = True
+        screen.panel = None
 
 
 async def settle_panel(screen):
