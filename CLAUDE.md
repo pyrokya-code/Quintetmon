@@ -212,6 +212,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Wild battles only: Trace anywhere in the party shows the wild ability from the start (`wild_battle.overworld_reveal`,
     plus a 🔍 box on the field with the ability and (HA): `opp["traced"]` -> `scene_json` "trace", `.btrace`);
     Synchronize / Cute Charm from any slot set nature / gender (`wild.generate_wild`).
+    Every overworld ability works from any party slot (`wild.party_ability`): Trace, Synchronize, Cute Charm, Flame Body /
+    Magma Armor (eggs), Pickup / Compound Eyes / Super Luck (`loot.PICKUP_CHANCE` 35%), Ball Fetch (first missed ball
+    back, once a battle). The help page lists them.
     A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
     On an egg route it also carries `egg_groups` (`wild_battle.species_egg_groups`), a 🥚 chip (`scene_json` "eggs").
   - Met location (`met.py`, `pokedex.met`): a route key (`route:fire`, `route:region-kanto`, `route:egg-field`,

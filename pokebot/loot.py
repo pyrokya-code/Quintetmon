@@ -151,7 +151,7 @@ def boosted(weights, species_tier):
     return out
 
 
-PICKUP_CHANCE = 0.35          # a wild drop with one of these in the party (instead of SOURCES["wild"]'s 33%), once
+PICKUP_CHANCE = 0.35          # a wild drop with one of these anywhere in the party (instead of SOURCES["wild"]'s 25%), once
 PICKUP_ABILITIES = frozenset(("pickup", "compound-eyes", "super-luck"))
 
 
