@@ -140,7 +140,7 @@ const TEXT = {
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
-    holdHint: "Elegí un objeto de tu mochila", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
+    holdHint: "Elegí un objeto de tu mochila", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
@@ -297,7 +297,7 @@ const TEXT = {
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
-    holdHint: "Pick an item from your bag", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
+    holdHint: "Pick an item from your bag", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
@@ -1833,13 +1833,35 @@ function pickStat(onPick) {
   $("#sheet-card").querySelectorAll("[data-stat]").forEach((b) => b.onclick = () => { closeSheet(); onPick(b.dataset.stat); });
 }
 
+// the bag's holdable items: a search box (name or effect, accents ignored) and one pill per kind you have
 async function pickHeldItem(onPick) {
   const { items } = await api("/api/bag");
-  const holdable = items.filter((i) => i.holdable);
-  openSheet(`<h2 style="margin-top:0">${t("holdHint")}</h2>${holdable.length ? `<div class="grid list">${holdable.map((i) => `
-    <button class="card item pick" data-item="${i.slug}"><div class="item-main"><div class="m">${esc(i.name)} <span class="dim">x${i.owned}</span></div>
-      <div class="d">${esc(i.desc)}</div></div></button>`).join("")}</div>` : `<div class="muted">${t("noHoldable")}</div>`}`);
-  $("#sheet-card").querySelectorAll("[data-item]").forEach((b) => b.onclick = () => { closeSheet(); onPick(b.dataset.item); });
+  const holdable = items.filter((i) => i.holdable).map((i) => ({ ...i, kind: i.category === "berry" ? "berry" : i.group || "other" }));
+  const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const kinds = ["berry", "battle", "type", "field", "tera", "legend", "other"].filter((k) => holdable.some((i) => i.kind === k));
+  const label = (k) => k === "berry" ? t("infoGroups").berry : t("bg_" + k);
+  let kind = "", query = "";
+  openSheet(`<h2 style="margin-top:0">${t("holdHint")}</h2>${holdable.length ? `
+    <input id="hold-q" type="search" placeholder="${esc(t("infoSearch"))}" style="width:100%;margin-bottom:8px">
+    ${kinds.length > 1 ? `<div class="row" id="hold-kinds" style="flex-wrap:wrap;margin-bottom:10px"><button class="pill on" data-kind="">${t("mktAll")}</button>
+      ${kinds.map((k) => `<button class="pill" data-kind="${k}">${esc(label(k))}</button>`).join("")}</div>` : ""}
+    <div class="grid list" id="hold-list"></div>` : `<div class="muted">${t("noHoldable")}</div>`}`);
+  if (!holdable.length) return;
+  const draw = () => {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    const shown = holdable.filter((i) => (!kind || i.kind === kind) && words.every((w) => fold(`${i.name} ${i.desc}`).includes(w)));
+    $("#hold-list").innerHTML = shown.length ? shown.map((i) => `
+      <button class="card item pick" data-item="${i.slug}"><div class="item-main"><div class="m">${itemPic(i)}${esc(i.name)} <span class="dim">x${i.owned}</span> ${rarityTag(i)}</div>
+        <div class="d">${esc(i.desc)}</div></div></button>`).join("") : `<div class="muted">${t("holdNone")}</div>`;
+    $("#hold-list").querySelectorAll("[data-item]").forEach((b) => b.onclick = () => { closeSheet(); onPick(b.dataset.item); });
+  };
+  $("#hold-q").oninput = (e) => { query = e.target.value; draw(); };
+  $("#sheet-card").querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => {
+    kind = b.dataset.kind;
+    $("#sheet-card").querySelectorAll("[data-kind]").forEach((x) => x.classList.toggle("on", x === b));
+    draw();
+  });
+  draw();
 }
 
 // ---------------------------------------------------------------------------------------------- one Pokemon
