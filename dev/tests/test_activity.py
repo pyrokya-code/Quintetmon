@@ -297,6 +297,29 @@ assert "keep at least one" in msgs[0], msgs
 with db() as c:
     for i, pid in enumerate(party_ids[1:], start=2):
         c.execute("UPDATE pokedex SET slot = ?, box_slot = NULL WHERE id = ?", (i, pid))
+# the Box's mass release: boxed ones by id, all or nothing (a favorite, a party one or a gone one cancels it)
+with db() as c:
+    boxed = [r[0] for r in c.execute("SELECT id FROM pokedex WHERE user_id = 80 AND box_slot IS NOT NULL AND box_slot < 900 ORDER BY box_slot")]
+    party_one = c.execute("SELECT id FROM pokedex WHERE user_id = 80 AND slot = 1").fetchone()[0]
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, ivs, evs, moves, held_item) "
+              "VALUES (80, 700, 25, 'pikachu', 5, 700, '{}', '{}', '[]', 'leftovers'), (80, 701, 25, 'pikachu', 5, 701, '{}', '{}', '[]', NULL)")
+    two = [r[0] for r in c.execute("SELECT id FROM pokedex WHERE user_id = 80 AND box_slot IN (700, 701) ORDER BY box_slot")]
+    before = get_inventory(80).get("leftovers", 0)
+    c.execute("UPDATE pokedex SET favorite = 1 WHERE id = ?", (two[1],))
+status, msgs = do(action="release_many", ids=two)
+assert status == 400 and "Favorites" in msgs[0], msgs
+with db() as c:
+    c.execute("UPDATE pokedex SET favorite = 0 WHERE id = ?", (two[1],))
+assert do(action="release_many", ids=two + [party_one])[0] == 409          # a party Pokemon isn't in the box
+assert do(action="release_many", ids=[])[0] == 400 and do(action="release_many", ids=["x"])[0] == 400
+status, msgs = do(action="release_many", ids=two)
+assert status == 200 and "released 2 Pokemon" in msgs[0], msgs
+with db() as c:
+    assert not c.execute("SELECT 1 FROM pokedex WHERE user_id = 80 AND box_slot IN (700, 701)").fetchone()
+assert get_inventory(80).get("leftovers", 0) == before + 1
+# the box's select mode lists every match (favorite / rare marks), only when asked
+listed = call(A.box, session=ses, query={"select": "1"})[1]
+assert "all" in listed and len(listed["all"]) == listed["matching"] and "all" not in call(A.box, session=ses)[1]
 # forms: listed only for species that have them
 assert A.forms_of(479)[0] == {"key": "normal", "label": "Normal"} and len(A.forms_of(479)) == 6 and A.forms_of(25) == []
 # ranking: top 10 and the player's own place

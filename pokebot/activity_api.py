@@ -712,6 +712,9 @@ async def box(request, user_id):
                    "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])), "fav": bool(r["favorite"]),
                    "item": item_name(r["held_item"]) if r["held_item"] else None,
                    "item_icon": item_icon_src(item_icon_url(r["held_item"]))} for r in chunk],
+        # the Box's select mode: every match, for "select all" (favorites can't be released)
+        **({"all": [{"id": r["id"], "fav": bool(r["favorite"]), "rare": bool(r["shiny"]) or r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET}
+                    for r in rows]} if request.query.get("select") else {}),
     })
 
 
@@ -1225,6 +1228,8 @@ async def action(request, user_id):
         status, messages = actions.rename(user_id, body.get("name"), lang)
     elif kind == "release":
         status, messages = await actions.release(user_id, body, lang)
+    elif kind == "release_many":
+        status, messages = actions.release_many(user_id, body, lang)
     elif kind == "alerts" and body.get("channel") == "push":    # the app's own switches (Discord DMs keep theirs)
         from pokebot.alerts import KINDS, set_pref
         which = body.get("kind")

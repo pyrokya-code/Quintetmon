@@ -150,7 +150,7 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerEvs: "Editar EVs",
     lowerAllEvs: "Quitar todos los EVs", 
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
-    yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
+    bfNone31: "0 (ninguno en 31)", mrBtn: "Liberar varios", mrHint: "Tocá los Pokémon para elegirlos. Los favoritos ♥ no se pueden elegir.", mrCount: "{0} elegidos", mrPage: "Toda la página", mrAll: "Todos los filtrados ({0})", mrNone: "Ninguno", mrGo: "Liberar {0}", mrExit: "Salir", mrAsk: "¿Liberar {0} Pokémon?", mrWarn: "No se puede deshacer. Los objetos que lleven vuelven a tu mochila.", mrRare: "Incluye {0} shiny o legendarios.", yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV y cambiar el teratipo es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
@@ -307,7 +307,7 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerEvs: "Edit EVs",
     lowerAllEvs: "Remove all EVs", 
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
-    yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
+    bfNone31: "0 (none at 31)", mrBtn: "Release several", mrHint: "Tap Pokémon to pick them. Favorites ♥ can't be picked.", mrCount: "{0} picked", mrPage: "Whole page", mrAll: "Every match ({0})", mrNone: "None", mrGo: "Release {0}", mrExit: "Done", mrAsk: "Release {0} Pokémon?", mrWarn: "This can't be undone. Held items go back to your bag.", mrRare: "It includes {0} shiny or legendary Pokémon.", yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV and changing the Tera Type are free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
@@ -990,8 +990,11 @@ async function showBox() {
   $("#view").innerHTML = `
     <div class="toolbar"><input id="q" placeholder="${esc(t("search"))}" value="${esc(state.boxQuery)}">
       <button class="btn" id="box-filters">⚙ ${t("bfTitle")}</button>
-      <button class="btn" id="box-unhold-all" title="${esc(t("unholdAllHint"))}">${t("unholdAll")}</button></div>
+      <button class="btn" id="box-unhold-all" title="${esc(t("unholdAllHint"))}">${t("unholdAll")}</button>
+      <button class="btn" id="box-mr">🗑 ${t("mrBtn")}</button></div>
     <div id="box-body" class="muted">${t("loading")}</div>`;
+  state.boxSel = null;                                  // the mass release's picks (Map id -> rare), null: not picking
+  $("#box-mr").onclick = () => { state.boxSel = state.boxSel ? null : new Map(); loadBox(); };
   const input = $("#q");
   let timer;
   input.addEventListener("input", () => {
@@ -1032,7 +1035,7 @@ function boxFilters(apply, market = false) {
       .sort((a, b) => a[1].localeCompare(b[1], state.lang)).map(([k, l]) => [k, l])])}</div>
     <div class="field"><label>${t("bfRegion")}</label>${sel("bf-region", [["", t("bfAny")], ...BOX_REGIONS.map((r, i) => [r.toLowerCase(), `${r} (Gen ${i + 1})`])])}</div>
     <div class="field"><label>${t("bfGender")}</label>${sel("bf-gender", [["", t("bfAny")], ["male", "♂"], ["female", "♀"]])}</div>
-    <div class="field"><label>${t("bfPerfect")}</label>${sel("bf-perfect", [["", t("bfAny")], ...[6, 5, 4, 3, 2, 1].map((n) => [n, `${n}+`])])}</div>
+    <div class="field"><label>${t("bfPerfect")}</label>${sel("bf-perfect", [["", t("bfAny")], ...[6, 5, 4, 3, 2, 1].map((n) => [n, `${n}+`]), ["0", t("bfNone31")]])}</div>
     <div class="field"><label>${t("bfIvTotal")}</label><input id="bf-ivt" type="number" min="0" max="186" placeholder="150"></div>
     <div class="field"><label>${t("bfStatIv")} (0-31)</label><div class="bf-ivs">${BOX_STATS.map(([k, l]) => `<span>${l}</span>
       <input id="bf-${k}-min" type="number" min="0" max="31" placeholder="min" inputmode="numeric">
@@ -1082,21 +1085,66 @@ async function loadBox() {
     state.boxPage = Math.floor(((state.boxPage || 1) - 1) * state.boxPer / per) + 1;
   }
   state.boxPer = per;
-  const data = await api(`/api/box?q=${q}&page=${state.boxPage}&per=${per}`);
+  const picking = !!state.boxSel;
+  const data = await api(`/api/box?q=${q}&page=${state.boxPage}&per=${per}${picking ? "&select=1" : ""}`);
   const body = $("#box-body");
   if (!body) return;
+  if ($("#box-mr")) $("#box-mr").classList.toggle("primary", picking);
   if (!data.total) { body.innerHTML = `<div class="center">${t("emptyBox")}</div>`; return; }
   if (!data.matching) { body.innerHTML = `<div class="center">${t("noMatch")}</div>`; return; }
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
-      <button class="card cell" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
+      <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && m.fav ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
         <div class="n">${esc(m.name)}${m.gender === "M" ? ' <span class="bxg m">♂</span>' : m.gender === "F" ? ' <span class="bxg f">♀</span>' : ""}${m.shiny ? " ★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
       <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;
-  bindMons(body);
+  if (picking) massRelease(body, data);
+  else bindMons(body);
   $("#prev").onclick = () => { state.boxPage -= 1; loadBox(); };
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
+}
+
+// the Box's mass release: tap to pick, or a whole page / every match of the filter; one confirmation, one request
+function massRelease(body, data) {
+  const sel = state.boxSel, all = data.all || [], byId = new Map(all.map((x) => [x.id, x]));
+  const bar = document.createElement("div");
+  bar.className = "mr-bar";
+  body.prepend(bar);
+  const paint = () => {
+    bar.innerHTML = `<div class="muted" style="font-size:13px">${t("mrHint")}</div><div class="row">
+      <b>${t("mrCount").replace("{0}", sel.size)}</b>
+      <button class="btn" id="mr-page">${t("mrPage")}</button>
+      <button class="btn" id="mr-all">${t("mrAll").replace("{0}", all.filter((x) => !x.fav).length)}</button>
+      <button class="btn" id="mr-none">${t("mrNone")}</button>
+      <button class="btn ds-danger" id="mr-go" ${sel.size ? "" : "disabled"}>🗑 ${t("mrGo").replace("{0}", sel.size)}</button>
+      <button class="btn" id="mr-exit">${t("mrExit")}</button></div>`;
+    body.querySelectorAll(".cell[data-id]").forEach((el) => el.classList.toggle("picked", sel.has(Number(el.dataset.id))));
+    const pick = (list) => { list.forEach((x) => { if (x && !x.fav) sel.set(x.id, x.rare); }); paint(); };
+    $("#mr-page").onclick = () => pick([...body.querySelectorAll(".cell[data-id]")].map((el) => byId.get(Number(el.dataset.id))));
+    $("#mr-all").onclick = () => pick(all);
+    $("#mr-none").onclick = () => { sel.clear(); paint(); };
+    $("#mr-exit").onclick = () => { state.boxSel = null; loadBox(); };
+    $("#mr-go").onclick = () => {
+      const rare = [...sel.values()].filter(Boolean).length;
+      openSheet(`<h2 style="margin-top:0">${t("mrAsk").replace("{0}", sel.size)}</h2>
+        <p class="muted">${t("mrWarn")}${rare ? ` <b style="color:var(--warn)">${t("mrRare").replace("{0}", rare)}</b>` : ""}</p>
+        <div class="row"><button class="btn ds-danger" id="mr-yes">🗑 ${t("mrGo").replace("{0}", sel.size)}</button></div>`);
+      $("#mr-yes").onclick = async () => {
+        closeSheet();
+        await act("release_many", { ids: [...sel.keys()] });       // refused: nothing went, the toast says why
+        state.boxSel = null;
+        loadBox();
+      };
+    };
+  };
+  body.querySelectorAll(".cell[data-id]").forEach((el) => (el.onclick = () => {
+    const x = byId.get(Number(el.dataset.id));
+    if (!x || x.fav) return;
+    if (sel.has(x.id)) sel.delete(x.id); else sel.set(x.id, x.rare);
+    paint();
+  }));
+  paint();
 }
 
 // ---------------------------------------------------------------------------------------------- raids

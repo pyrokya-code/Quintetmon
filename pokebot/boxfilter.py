@@ -18,7 +18,7 @@
     !box move:earthquake      species that can learn that move (level-up at any level, TM, tutor, egg); partial names
                               work (`move:quake`); Spanish `aprende:` / `movimiento:`
     !box male / female        by gender; Spanish `macho` / `hembra`
-    !box 6iv                  at least 6 (5, 4...) IVs at 31
+    !box 6iv                  at least 6 (5, 4...) IVs at 31; 0iv: none at 31
     !box iv>=150              IV total compared (>=, <=, >, <, =)
     !box atk:0  spe>=30       one stat's IV (hp atk def spa spd spe)
     !box lv>=50               level compared (lv, nivel)
@@ -143,7 +143,7 @@ IV_STATS = {"hp": "hp", "ps": "hp", "atk": "attack", "attack": "attack", "def": 
             "spa": "special-attack", "spatk": "special-attack", "spd": "special-defense", "spdef": "special-defense",
             "spe": "speed", "speed": "speed", "vel": "speed"}
 COMPARE = re.compile(r"^(iv|ivs|lv|lvl|level|nivel|nv|" + "|".join(sorted(IV_STATS, key=len, reverse=True)) + r")(>=|<=|>|<|=|:)(\d+)$")
-PERFECT = re.compile(r"^([1-6])ivs?$")
+PERFECT = re.compile(r"^([0-6])ivs?$")              # 0iv: none at 31 (breeding / release fodder)
 OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, "<": lambda a, b: a < b,
        "=": lambda a, b: a == b, ":": lambda a, b: a == b}
 
@@ -178,7 +178,7 @@ class BoxFilter:
     bad_region: str = None                            # the text of an unknown region
     move: str = None                                  # part of a move's slug; rows need "learnset" (attach_learnsets)
     gender: str = None                                # "M" / "F"
-    perfect: int = 0                                  # at least this many IVs at 31
+    perfect: int | None = None                        # at least this many IVs at 31 (0: exactly none)
     checks: list = field(default_factory=list)        # [(what, op, n)]: "iv" (total), "level", or a stat's IV
     sort: str = None                                  # key of SORTS, or None for the Box Slot order
     descending: bool = None                           # None = that sort's natural direction
@@ -197,7 +197,7 @@ class BoxFilter:
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
                     or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.region or self.bad_region or self.move or self.gender
-                    or self.perfect or self.checks or self.favorite or self.nots)
+                    or self.perfect is not None or self.checks or self.favorite or self.nots)
 
     def describe(self):
         parts = []
@@ -227,7 +227,9 @@ class BoxFilter:
             parts.append(f"learns {self.move}")
         if self.gender:
             parts.append("male" if self.gender == "M" else "female")
-        if self.perfect:
+        if self.perfect == 0:
+            parts.append("no perfect IVs")
+        elif self.perfect:
             parts.append(f"{self.perfect}+ perfect IVs")
         for what, op, n in self.checks:
             parts.append(f"{what}{'=' if op == ':' else op}{n}")
@@ -384,9 +386,10 @@ def matches(row, flt):
         return False
     if flt.gender and (row.get("gender") or "") not in ((flt.gender, "♂") if flt.gender == "M" else (flt.gender, "♀")):
         return False
-    if flt.perfect or flt.checks:
+    if flt.perfect is not None or flt.checks:
         ivs = _ivs(row)
-        if flt.perfect and sum(1 for v in ivs.values() if v == 31) < flt.perfect:
+        perfect = sum(1 for v in ivs.values() if v == 31)
+        if flt.perfect is not None and (perfect > 0 if flt.perfect == 0 else perfect < flt.perfect):
             return False
         for what, op, n in flt.checks:
             value = sum(ivs.values()) if what == "iv" else (row.get("level") or 0) if what == "level" else ivs.get(what, 0)

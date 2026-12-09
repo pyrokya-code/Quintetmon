@@ -326,6 +326,40 @@ async def release(user_id, data, lang):
     return 200, [tr(reply, lang) for reply in press.replies] or [tr("Done!", lang)]
 
 
+RELEASE_MANY_MAX = 300
+
+
+def release_many(user_id, data, lang):
+    """The Box's mass release: boxed Pokemon by id, confirmed in the page. All or nothing: favorites, fused ones or any
+    that isn't in the box any more cancel it. Held items go back to the bag."""
+    from pokebot.items import add_item
+    try:
+        ids = list(dict.fromkeys(int(i) for i in (data.get("ids") or [])))
+    except (TypeError, ValueError):
+        return 400, [tr("That doesn't look right. Check the values and try again.", lang)]
+    if not ids:
+        return 400, [tr("Pick the Pokemon to release.", lang)]
+    if len(ids) > RELEASE_MANY_MAX:
+        return 400, [tr("You can release at most {0} Pokemon at once.", lang).format(RELEASE_MANY_MAX)]
+    if busy(user_id):
+        return 409, [tr("Finish your current battle or trade first!", lang)]
+    marks = ",".join("?" * len(ids))
+    with db() as conn:
+        rows = conn.execute(f"SELECT id, held_item, favorite, fused_with FROM pokedex WHERE user_id = ? AND id IN ({marks}) "
+                            "AND box_slot IS NOT NULL", (user_id, *ids)).fetchall()
+        if len(rows) != len(ids):
+            return 409, [tr("Something changed in your box: nothing was released. Try again.", lang)]
+        if any(r["favorite"] for r in rows):
+            return 400, [tr("Favorites can't be released (unmark the ♥ first): nothing was released.", lang)]
+        if any(r["fused_with"] for r in rows):
+            return 400, [tr("A fused Pokemon can't be released: unfuse it first. Nothing was released.", lang)]
+        for r in rows:
+            if r["held_item"]:
+                add_item(conn, user_id, r["held_item"], 1)
+        conn.execute(f"DELETE FROM pokedex WHERE user_id = ? AND id IN ({marks})", (user_id, *ids))
+    return 200, [tr("You released {0} Pokemon. Bye-bye!", lang).format(len(ids))]
+
+
 async def claim_daily_reward(user_id, lang):
     """The daily reward: coins, Poke Balls and an item roll (cmds/daily.py)."""
     from pokebot.cmds.daily import daily_text

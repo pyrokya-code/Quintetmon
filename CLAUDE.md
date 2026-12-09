@@ -76,7 +76,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`views/wild_battle.mark_rivals`). Keep any new log line consistent with labels, or the scene misattributes it.
   - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
   - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of seven
-    sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
+    sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
@@ -238,6 +238,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Battle menus (`MenuPanel`: More balls, the party) over an Activity battle: a press on the main screen that moves
     the battle on drops a still-open one (`activity_play.drop_stale_menu`), or it reopened over the next turn. Every way
     of closing a sheet (✕, outside, Escape, Android back) goes through `dismissSheet` -> its ✕ (close-panel for a battle menu).
+  - Box mass release: "Release several" (`massRelease` in `app.js`) picks by tap, page or every match (`/api/box?select=1`
+    adds `all`: id / fav / rare), then `action` "release_many" (`activity_actions.release_many`, ids, at most 300, all or
+    nothing: boxed only, no favorites or fused ones; held items back to the bag).
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).

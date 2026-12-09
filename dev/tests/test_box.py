@@ -129,6 +129,9 @@ assert _f("nature:timid") == ["gastly"] and _f("hembra") == ["gengar"] and _f("m
 assert _f("6iv") == ["gengar"] and _f("5iv") == ["gastly", "gengar"] and _f("iv>=180") == ["gengar"]
 assert _f("atk:0") == ["gastly"] and _f("spe<=10") == ["pikachu"] and _f("lv>=30") == ["gastly", "gengar"] and _f("nv<20") == ["pikachu"]
 assert _f("ha 6iv lv>=50 gengar") == ["gengar"] and _pb("atk:0").active
+_none = {**_rows[2], "pokemon_name": "pichu", "ivs": _json.dumps({k: 30 for k in ("hp", "attack", "defense", "special-attack", "special-defense", "speed")})}
+assert [r["pokemon_name"] for r in _rows + [_none] if _m(r, _pb("0iv"))] == ["pichu"]          # 0iv: none at 31
+assert len([r for r in _rows + [_none] if _m(r, _pb("!0iv"))]) == 3 and _pb("0iv").active and _pb("0iv").describe() == "no perfect IVs"
 print("box filters ok")
 # "!word": the opposite of any filter word
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET as _LEG
