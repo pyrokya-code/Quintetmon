@@ -80,8 +80,12 @@ class GymBattleView(BossBattleView):
             if nxt is None:                               # the whole rematch run, Champion included
                 track(self.owner.id, "champion_rematch")
         if nxt is not None:
-            log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored and half "
-                       f"their HP back (fainted ones revived).")
+            if nxt == ELITE_KEYS[-1]:
+                log.append(f"Next: Champion {GYMS[nxt]['name']}. Your Pokemon are fully healed and get their items back "
+                           f"for the final battle.")
+            else:
+                log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored, "
+                           f"items back and half their HP back (fainted ones revived).")
             return
         if not self.rematch:                              # the first time: all five wins and their coins at once
             for k in ELITE_KEYS:
