@@ -219,8 +219,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
   - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
-    `raid`, in memory). Free text everywhere. Global and friend lines can carry a shown Pokemon (`mon`: a snapshot from
-    `activity_api.chat_mon`, opened with `monInfoHtml`); devs delete global lines (`delete_global`). The global unread
+    `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
+    `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★
+    if shiny, tapped for `monInfoHtml`; 🐾 inserts `[Name]` at the cursor, `chatSendText` swaps it for the placeholder); devs delete global lines (`delete_global`). The global unread
     count is apart (`summary` "global": a dot, not the badge). The opener is a slim arrow on the right edge (`chatButton`).
     With Claude as the assistant's model (`assistant.chat_model_on`; not with Ollama, too weak for a real chat), every
     typed raid line goes to it: raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders`

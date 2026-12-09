@@ -1732,7 +1732,8 @@ async def chat_view(request, user_id):
 
 @need_user
 async def chat_send(request, user_id):
-    """POST /api/chat {"room", "text"} / {"room", "quick"} / {"room", "mon": pokemon id, "text"?} / {"room": "global",
+    """POST /api/chat {"room", "text"} / {"room", "quick"} / {"room", "mons": [pokemon ids], "text"?: with {m0} {m1}...
+    where each one goes} (or "mon": one id, older clients) / {"room": "global",
     "delete": line id} (developers)."""
     from pokebot import chat
     body = await _body(request)
@@ -1741,10 +1742,18 @@ async def chat_send(request, user_id):
         if body.get("delete") is not None and room == "global":       # a developer removes a line
             return web.json_response({"deleted": chat.delete_global(user_id, _int_field(body, "delete") or 0)})
         mon = None
-        if body.get("mon") is not None:                                  # one of the sender's Pokemon, shown to the room
-            mon = await chat_mon(user_id, _int_field(body, "mon") or 0)
-            if mon is None:
-                raise chat.ChatError("That Pokemon is not yours.")
+        ids = body.get("mons") if isinstance(body.get("mons"), list) else \
+            [body.get("mon")] if body.get("mon") is not None else []
+        if ids:                                                          # the sender's Pokemon, shown to the room
+            mon = []
+            for raw in ids[:chat.MAX_MONS]:
+                try:
+                    snap = await chat_mon(user_id, int(raw))
+                except (TypeError, ValueError):
+                    snap = None
+                if snap is None:
+                    raise chat.ChatError("That Pokemon is not yours.")
+                mon.append(snap)
         line = chat.send(user_id, actions.trainer_name(user_id), room,
                          text=body.get("text"), quick=str(body.get("quick") or "") or None, mon=mon)
     except chat.ChatError as e:
