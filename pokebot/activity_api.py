@@ -629,7 +629,8 @@ async def me(request, user_id):
                                       "suggested_name": (session_name(request) or "")[:20]})
         party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
         box = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL", (user_id,)).fetchone()[0]
-        species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (user_id,)).fetchone()[0]
+        from pokebot.dex_registry import caught_species
+        species = caught_species(conn, user_id)
     rank = get_rating(user_id)
     won_all = badges_of(user_id)
     badges = won_all & set(GYM_KEYS)

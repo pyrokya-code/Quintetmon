@@ -46,7 +46,8 @@ async def pokedex(ctx):
             "SELECT pokemon_id, pokemon_name, nickname, level, nature, slot, box_slot, shiny, gender FROM pokedex "
             "WHERE user_id = ? ORDER BY id DESC LIMIT 10", (ctx.author.id,)).fetchall()
         total = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ?", (ctx.author.id,)).fetchone()[0]
-        species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?", (ctx.author.id,)).fetchone()[0]
+        from pokebot.dex_registry import caught_species
+        species = caught_species(conn, ctx.author.id)
     if not rows:
         await ctx.send(f"**{ctx.author.name}**, your PokeDex is empty. Pick a starter first!")
         return

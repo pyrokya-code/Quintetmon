@@ -134,4 +134,7 @@ with db() as c:
                   [(801, 9001, 1, 1), (802, 9002, 25, 1), (802, 9003, 25, 2), (802, 9004, 26, 3), (802, 9005, 10100, 4)])
     st = {r["name"]: r["value"] for r in PZ.standings(c)["dex"]}
 assert st["Dex"] == 3 and st["Box"] == 2, st      # Box: Pikachu x2 + Raichu = 2 species (the form id is not a species)
+from pokebot.dex_registry import caught_species
+with db() as c:
+    assert caught_species(c, 801) == 3 and caught_species(c, 802) == 2     # the profile's count: the same as the board
 print("POINT ZERO TESTS PASSED")

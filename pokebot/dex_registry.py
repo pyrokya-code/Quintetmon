@@ -118,6 +118,18 @@ def sync_owned(conn, user_id):
                              (user_id, number, int(bool(r["shiny"]))))
 
 
+CAUGHT_SQL = ("SELECT user_id, pokemon_id FROM dex_entries WHERE caught = 1 AND pokemon_id BETWEEN 1 AND {n} UNION "
+              "SELECT user_id, pokemon_id FROM pokedex WHERE pokemon_id BETWEEN 1 AND {n}")
+
+
+def caught_species(conn, user_id):
+    """How many species the trainer has caught in the Pokedex (released / traded ones still count, forms count as
+    their species, owned ones not synced into dex_entries yet count too): the profile, the leaderboard, critical
+    captures."""
+    return conn.execute(f"SELECT COUNT(*) FROM ({CAUGHT_SQL.format(n=MAX_POKEDEX_ID)}) WHERE user_id = ?",
+                        (user_id,)).fetchone()[0]
+
+
 def dex_state(user_id):
     """{pokemon_id: True (caught) / False (seen)}."""
     return {pid: caught for pid, (caught, _shiny) in dex_marks(user_id).items()}

@@ -698,8 +698,8 @@ class BattleView(LocalizedView):
             remember_ball(self.owner.id, ball_slug)
             from pokebot.missions import MISSION_CATCH
             with db() as conn:
-                species = conn.execute("SELECT COUNT(DISTINCT pokemon_id) FROM pokedex WHERE user_id = ?",
-                                       (self.owner.id,)).fetchone()[0]
+                from pokebot.dex_registry import caught_species
+                species = caught_species(conn, self.owner.id)
             shakes, caught, *crit = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"],
                                                   ball_bonus(ball_slug, o) * (MISSION_CATCH if o.get("mission_target") or o.get("daily_target") else 1),
                                                   species_caught=species, legendary=bool(o.get("is_legendary")))
