@@ -30,7 +30,7 @@ party = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
 E.start(UID, False, party)
 assert E.current(UID)["party"] == [1, 2, 3]
 
-# ---- a rest between members: status cured, PP back, half the HP back (fainted ones revived with half); items carry over ----
+# ---- a rest between members: status cured, PP back, half the HP back (fainted ones revived with half); items come back ----
 party[0]["current_hp"] = 0
 party[1]["current_hp"] = party[1]["max_hp"] // 4
 party[1]["status"], party[1]["held_item"] = "brn", None
@@ -39,11 +39,13 @@ slug = party[2]["moves"][0]["slug"]; party[2]["pp"][slug] = 3
 assert E.won_member(UID, "lorelei", party) == "bruno"
 assert G.locked_reason(UID, "bruno") is None and "goes on with Elite Four Bruno" in G.locked_reason(UID, "lorelei")
 fresh = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
+fresh[1]["held_item"] = "sitrus-berry"                       # eaten in the last battle: held again in the next one
 E.apply(fresh, E.current(UID))
 by_id = {p["db_id"]: p for p in fresh}
 assert abs(by_id[1]["current_hp"] / by_id[1]["max_hp"] - 0.5) < 0.02                         # revived with half
-assert by_id[2]["status"] is None and abs(by_id[2]["current_hp"] / by_id[2]["max_hp"] - 0.75) < 0.02 and by_id[2]["held_item"] is None
-assert slug not in by_id[3]["pp"] and by_id[3]["held_item"] == "leftovers"                  # PP full again
+assert by_id[2]["status"] is None and abs(by_id[2]["current_hp"] / by_id[2]["max_hp"] - 0.75) < 0.02 and by_id[2]["held_item"] == "sitrus-berry"
+assert slug not in by_id[3]["pp"]                                                              # PP full again
+fresh[1]["held_item"] = None
 print("run carries over ok")
 
 # ---- the first clear: nothing along the way, all five wins and their coins with the Champion ----
@@ -53,8 +55,14 @@ def battle(key, rematch=False, party=None):
     v.party, v.boss_key, v.rematch, v.test, v.won, v.over = party or fresh, key, rematch, False, False, False
     return v
 for key in ("bruno", "agatha", "lance"):
+    for p in fresh:
+        p["current_hp"] = p["max_hp"] // 3
     log = []; battle(key).pay_victory(log)
     assert not (G.badges_of(UID) & set(G.ELITE_KEYS)) and any(l.startswith("Next:") for l in log), log
+    if key == "lance":                                       # the Champion is fought fresh: nothing carried over
+        assert E.current(UID)["state"] == {} and any("fully healed" in l for l in log), log
+    else:
+        assert E.current(UID)["state"] and any("items back" in l for l in log), log
 log = []; battle("blue").pay_victory(log)
 assert set(G.ELITE_KEYS) <= G.badges_of(UID) and E.current(UID) is None, log
 with db() as c:

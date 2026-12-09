@@ -1,9 +1,11 @@
 """The Elite Four run: Lorelei, Bruno, Agatha, Lance and the Champion, Blue, in one go, with a short rest in between.
 
-    a run         starts with Lorelei; each win moves it on to the next member, and the party carries over as it ended the
-                  battle before, after a rest (REST_HP): status cured, PP restored, half the max HP back, and a fainted
-                  Pokemon revived with half its HP; held items stay as they were (a Berry eaten is gone). HP is kept as a
-                  share of max HP, since the level cap rises with each member. Stored in elite_runs: it survives a restart.
+    a run         starts with Lorelei; each win moves it on to the next member, and between the four members the party
+                  carries over as it ended the battle before, after a rest (REST_HP): status cured, PP restored, half the
+                  max HP back, and a fainted Pokemon revived with half its HP; held items come back (an eaten Berry or a
+                  knocked-off item is held again). HP is kept as a share of max HP, since the level cap rises with each
+                  member. The Champion is fought fresh: nothing carries over into that battle (run["state"] is emptied).
+                  Stored in elite_runs: it survives a restart.
     it ends       losing, giving up or a timeout ends it, and so does changing the party in between (the next try starts
                   over with Lorelei). Beating the Champion completes it.
     first time    no reward along the way: beating the Champion gives all five wins at once (gyms.ELITE_KEYS in
@@ -22,7 +24,7 @@ import time
 from pokebot.config import LOGGER
 from pokebot.database import db
 
-STATE_KEYS = ("status", "status_turns", "tox_count", "pp", "held_item")
+STATE_KEYS = ("status", "status_turns", "tox_count", "pp")          # held items aren't carried: they come back
 REST_HP = 0.5                       # between members: this share of the max HP back (a fainted one comes back with it)
 
 
@@ -111,7 +113,8 @@ def won_member(user_id, key, party):
         from pokebot import feed
         feed.champion(user_id, run.get("rematch"))                 # Home's feed
         return None
-    run["next"], run["state"] = i + 1, rest(snapshot(party))
+    champion = i + 2 >= len(ELITE_KEYS)                            # the last battle starts fresh
+    run["next"], run["state"] = i + 1, {} if champion else rest(snapshot(party))
     save(user_id, run)
     return ELITE_KEYS[i + 1]
 
