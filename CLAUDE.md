@@ -245,6 +245,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Battle menus (`MenuPanel`: More balls, the party) over an Activity battle: a press on the main screen that moves
     the battle on drops a still-open one (`activity_play.drop_stale_menu`), or it reopened over the next turn. Every way
     of closing a sheet (✕, outside, Escape, Android back) goes through `dismissSheet` -> its ✕ (close-panel for a battle menu).
+  - Saved teams (`teams.py`, Team page `#teams`): the party in order plus each member's real held item
+    (`saved_teams.items`, built-in plates skipped). `load` returns (came, gone, missing items): changed items go back to the
+    bag first, then each member's item comes from the bag or off another Pokemon outside the team; teams saved before
+    items (NULL) leave items alone.
   - Box mass release: "Release several" (`massRelease` in `app.js`) picks by tap, page or every match (`/api/box?select=1`
     adds `all`: id / fav / rare), then `action` "release_many" (`activity_actions.release_many`, ids, at most 300, all or
     nothing: boxed only, no favorites, fused ones or saved-team members (`teams.team_ids`, `team` in the box JSON, dimmed in select mode); held items back to the bag).

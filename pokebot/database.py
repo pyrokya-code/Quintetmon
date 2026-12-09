@@ -225,7 +225,8 @@ ADDED_COLUMNS = {
     # battle_store.py: who played in the Activity (their battle comes back on their screen, not in Discord) and the
     # Activity's explore loop
     "open_battles": {"web_users": "TEXT", "meta": "TEXT"},
-    "chat_messages": {"mon": "TEXT"},                                       # a shared Pokemon (chat.py)
+    "chat_messages": {"mon": "TEXT"},
+    "saved_teams": {"items": "TEXT"},                                       # each member's held item (teams.py)                                       # a shared Pokemon (chat.py)
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
                  "quintetos": "INTEGER DEFAULT 0",                           # the training currency (quintetos.py)
                  "last_seen": "INTEGER"},                                    # the last Activity request (activity_api.mark_seen)
