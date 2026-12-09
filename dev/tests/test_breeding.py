@@ -276,4 +276,17 @@ _egg = run(B.breed(UID, 42, 2, rng=_NoShiny(3), now=7000))
 with db() as c:
     assert json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (_egg,)).fetchone()["data"])["shiny"] is True
 print("shiny kept ok")
+# the picker / preview: the baby's ability with this one as the mother
+from pokebot.activity_api import _breed_candidate
+_row = {"id": 1, "pokemon_id": 26, "pokemon_name": "raichu", "nickname": None, "shiny": 0, "level": 30, "gender": "F",
+        "nature": "Jolly", "ability": "Lightning Rod", "is_hidden_ability": 0, "ivs": json.dumps({"hp": 31}), "favorite": 0, "slot": None}
+_known = {"facts": {"species": "raichu", "groups": ["field"]}, "std": ["Static", "Lightning Rod"],
+          "baby": {"name": "Pichu", "std": ["Static", "Lightning Rod"], "hidden_name": "Surge Surfer"}}
+_c = _breed_candidate(_row, _known, "en")
+assert _c["baby"]["ability"] == "Lightning Rod" and not _c["baby"]["ability_hidden"], _c["baby"]
+_c = _breed_candidate({**_row, "is_hidden_ability": 1, "ability": "Lightning Rod"}, _known, "en")
+assert _c["baby"]["ability"] == "Surge Surfer" and _c["baby"]["ability_hidden"]
+_c = _breed_candidate({**_row, "ability": "Something Else"}, _known, "en")
+assert _c["baby"]["ability"] is None and _c["baby"]["ability_options"] == ["Static", "Lightning Rod"]
+print("baby ability preview ok")
 print("BREEDING TESTS PASSED")

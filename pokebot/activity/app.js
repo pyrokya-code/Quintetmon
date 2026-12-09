@@ -32,7 +32,7 @@ const TEXT = {
     brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
     brMale: "Macho", brFemale: "Hembra", brKnot: "Lazo Destino", brKnotDesc: "5 stats directas en vez de 3 (máximo 1 asegurada).",
     brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
-    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brShinySure: "Shiny seguro (padre shiny de la familia)", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
+    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brAbility: "Habilidad", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brShinySure: "Shiny seguro (padre shiny de la familia)", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
     brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
     brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
@@ -188,7 +188,7 @@ const TEXT = {
     brNatureRandomNote: "The nature is random: stats can vary ±10%.", brNature: "Keep nature", brNatureDesc: "The baby gets the nature of the parent you pick.",
     brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
     brMale: "Male", brFemale: "Female", brKnot: "Destiny Knot", brKnotDesc: "5 direct stats instead of 3 (at most 1 lock).",
-    brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.",
+    brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.", brAbility: "Ability",
     brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brShinySure: "Shiny for sure (a shiny parent of its family)", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
     brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
@@ -4549,7 +4549,9 @@ function brDraw() {
       : t("brAbilityPass").replace("{0}", esc(mom.ability || "-"))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom ? "100%" : "—", "", true)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
-                        [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature], brShinyKept(a, b, baby) ? [`✨ ${t("brShinySure")} 🔒`, true] : ["✨ 1/4096", false]] : [];
+                        [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
+                        baby.ability ? [`🧬 ${esc(baby.ability)}${baby.ability_hidden ? " (HA)" : ""} 🔒`, true]
+                          : [`🎲 ${(baby.ability_options || []).map(esc).join(" / ") || t("brAbility")}`, false], brShinyKept(a, b, baby) ? [`✨ ${t("brShinySure")} 🔒`, true] : ["✨ 1/4096", false]] : [];
   const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
       <div class="pvx">${chips.map(([x, lk]) => `<span class="${lk ? "lk" : ""}">${x}</span>`).join("")}</div>
       <div class="dim" style="font-size:12px;margin-top:6px">⏳ ${baby.hours} h · ${brTip(d)}</div></div></div>
@@ -4604,9 +4606,16 @@ function brPick(k) {
     .map((m) => ({ m, why: other ? brCompat(m, other) : null }))
     .sort((p, q) => (!!p.why - !!q.why) || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
   const favOff = (m) => m.fav && m.dex !== 132;                   // a ♥ Ditto is fine: it stays (breeding.py)
+  const short = BR_SHORT[state.lang] || BR_SHORT.es;
+  const perfect = (m) => {                                        // which stats are at 31
+    const at = BR_STATS.map((s, i) => (m.ivs[s] === 31 ? short[i] : null)).filter(Boolean);
+    return `<div class="br-31">${at.length ? `<b>${at.length}×31</b> ${at.map((x) => `<span>${x}</span>`).join("")}` : `<b class="none">0×31</b>`}</div>`;
+  };
   const card = ({ m, why }) => `<button class="card mon br-pick${why || favOff(m) ? " off" : ""}" data-id="${m.id}" ${why || favOff(m) ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
       <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(m.nature)} · ${Object.values(m.ivs).filter((x) => x === 31).length}×31${m.party ? ` · ${t("party")}` : ""}</div>
+      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(m.nature)}${m.party ? ` · ${t("party")}` : ""}</div>
+      <div style="font-size:12px">🧬 ${esc(m.ability || "-")}${m.hidden ? ` <span class="ha-tag">HA</span>` : ""}</div>
+      ${perfect(m)}
       ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
   openSheet(`<h2 style="margin-top:0">${t("brPickParent")}</h2>
     <div class="toolbar" style="margin:6px 0"><input id="br-q" placeholder="${t("brSearch")}" style="flex:1"></div>

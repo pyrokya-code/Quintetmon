@@ -152,6 +152,14 @@ async def egg_facts(row):
             "chain": info["chain"]}
 
 
+def baby_std(base):
+    """The regular abilities an egg of this species can hatch with (no event-only ones)."""
+    from pokebot.api import normalize_name
+    from pokebot.gamedata import EVENT_ABILITIES
+    std = base.get("std_abilities") or []
+    return [a for a in std if normalize_name(a) not in EVENT_ABILITIES] or std or ["Overgrow"]
+
+
 def inherit_ability(mom_ability, mom_std, baby_std):
     """The baby's regular ability from the mother's: the same one if the baby's species has it, otherwise the one in the
     same slot (Raichu's 2nd ability -> Pichu's 2nd). None when it can't be told (the caller rolls one)."""
@@ -259,9 +267,7 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
     by_stat = {stat: who for who, stat in locks.items()}
     baby_ivs = child_ivs(ivs["a"], ivs["b"], by_stat, knot, rng)
     hidden = bool(rows[mom]["is_hidden_ability"]) and bool(base.get("hidden_abilities")) and rng.random() < HIDDEN_CHANCE
-    from pokebot.gamedata import EVENT_ABILITIES
-    from pokebot.api import normalize_name
-    std = [a for a in base.get("std_abilities") or [] if normalize_name(a) not in EVENT_ABILITIES] or base.get("std_abilities") or ["Overgrow"]
+    std = baby_std(base)
     mom_base = await get_pokemon_base(rows[mom]["pokemon_id"])
     passed = None if hidden else inherit_ability(rows[mom]["ability"], (mom_base or {}).get("std_abilities") or [], std)
     data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(list(NATURES)),

@@ -1367,15 +1367,16 @@ async def _breed_species(row, lang):
         facts = await BR.egg_facts(row)
         if not facts or BR.NO_EGGS in facts["groups"]:
             return None
-        baby = None
+        baby, own = None, await get_pokemon_base(row["pokemon_id"])
         if facts["dex"] != BR.DITTO:
             name = await BR.baby_species(facts["species"], facts["chain"])
             base, info = await get_pokemon_base(name), await get_egg_info(name)
             if base and info:
                 baby = {"species": name, "dex": base["id"], "name": tr(species_label(name), lang), "stats": base["stats"],
                         "gender_rate": info["gender_rate"], "hidden": bool(base.get("hidden_abilities")),
-                        "hours": BR.hatch_hours(info["hatch_counter"])}
-        return {"facts": facts, "baby": baby}
+                        "hours": BR.hatch_hours(info["hatch_counter"]), "std": BR.baby_std(base),
+                        "hidden_name": (base.get("hidden_abilities") or [None])[0]}
+        return {"facts": facts, "baby": baby, "std": (own or {}).get("std_abilities") or []}
     except Exception as e:
         LOGGER.warning("Breeding: no data for %s (%s): %s", row["pokemon_name"], row["pokemon_id"], e)
         return None
@@ -1386,7 +1387,13 @@ def _breed_candidate(row, known, lang):
     import json as _json
     if not known:
         return None
+    from pokebot import breeding as BR
     facts, baby = known["facts"], known["baby"]
+    if baby:            # with this one as the mother, the baby's ability (as breeding.start gives it; HIDDEN_CHANCE is 100%)
+        hidden = bool(row["is_hidden_ability"]) and bool(baby.get("hidden_name")) and BR.HIDDEN_CHANCE >= 1
+        name = baby["hidden_name"] if hidden else BR.inherit_ability(row["ability"], known.get("std") or [], baby.get("std") or [])
+        baby = {**baby, "ability": name, "ability_hidden": hidden,
+                "ability_options": [] if name else list(baby.get("std") or [])}   # can't be told: one of these at random
     return {"id": row["id"], "dex": row["pokemon_id"], "name": row["nickname"] or species_label(row["pokemon_name"]),
             "species": tr(species_label(facts["species"]), lang), "sprite": dex_sprite(row["pokemon_id"], bool(row["shiny"])),
             "level": row["level"], "gender": row["gender"] or "-", "nature": row["nature"], "ability": row["ability"],
