@@ -1843,9 +1843,32 @@ async def moves(request, user_id):
     fetched = await asyncio.gather(*(get_move(n) for n in learnable_names(poke)))
     entries = build_move_entries(poke, fetched)
     lang = lang_of(user_id)
+    def with_eff(m, level=None):
+        return {**move_json(m, level, lang), "eff": effective_power(poke, m)}
     return web.json_response({"name": poke["name"], "level": poke["level"],
-                              "current": [move_json(m, lang=lang) for m in poke["moves"]],
-                              "learnable": [move_json(m, poke["levelup"].get(m["slug"]), lang) for m in entries]})
+                              "current": [with_eff(m) for m in poke["moves"]],
+                              "learnable": [with_eff(m, poke["levelup"].get(m["slug"])) for m in entries]})
+
+
+def effective_power(poke, move):
+    """What a move is worth on this Pokemon, for sorting the moves it can learn: the power it would hit with
+    (`damage.shown_power`: its ability - Technician, Tough Claws, Aerilate... -, item, Gyro Ball...) times STAB
+    (x1.5, Adaptability x2, on the type the move really is), against a plain target. None for a status move."""
+    from pokebot.engine.core import ab, move_type_for
+    from pokebot.engine.damage import shown_power
+    if move.get("class") == "status":
+        return None
+    target = {**poke, "ability": None, "held_item": None, "types": ["Normal"], "stat_stages": {}, "status": None}
+    try:
+        power = shown_power(poke, target, move, {})
+        if not power:
+            return None
+        stab = 1.5 if move_type_for(poke, move, {}) in poke["types"] else 1.0
+        if stab > 1 and ab(poke) == "adaptability":
+            stab = 2.0
+        return round(power * stab)
+    except Exception:                                    # noqa: BLE001 - an odd move only loses its place in the sort
+        return move.get("power") or None
 
 
 @need_user

@@ -116,7 +116,7 @@ const TEXT = {
     evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", noticeRestart: "🔄 Quintetmon se está actualizando: en unos segundos vuelve solo.", noticeUpdated: "✨ Quintetmon se actualizó.", battleWaiting: "⚔️ Tenés un combate en curso.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
     rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
     manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
-    all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…",
+    all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…", effPowHint: "Poder real en este Pokémon: con su habilidad, su objeto y el STAB",
     learnConfirm: "¿Aprender", forgetWhich: "¿Qué movimiento olvida para aprender", noMoves: "No hay movimientos para mostrar.",
     lvShort: "Nv.", settings: "Ajustes", expShare: "Repartir experiencia (Exp. Share)",
     expShareDesc: "El resto del equipo gana la misma EXP en cada victoria.", on: "Activado", off: "Desactivado",
@@ -273,7 +273,7 @@ const TEXT = {
     evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", noticeRestart: "🔄 Quintetmon is updating: it'll be back by itself in a few seconds.", noticeUpdated: "✨ Quintetmon was updated.", battleWaiting: "⚔️ You have a battle in progress.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
     rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
     manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
-    all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…",
+    all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…", effPowHint: "Real power on this Pokémon: with its ability, item and STAB",
     learnConfirm: "Learn", forgetWhich: "Which move should it forget to learn", noMoves: "No moves to show.",
     lvShort: "Lv.", settings: "Settings", expShare: "Exp. Share",
     expShareDesc: "The rest of the party gets the same EXP after every win.", on: "On", off: "Off",
@@ -1656,11 +1656,15 @@ const itemPic = (i) => i.icon
   ? `<span class="ipic"><img src="${esc(i.icon)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"></span>`
   : `<span class="ipic none"></span>`;
 
-async function showShop() {
-  $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
+async function showShop(opts = {}) {
+  // typing in a search box re-asks as you go (opts.focus: that box keeps the focus and what's typed); an older
+  // answer that comes back after a newer one is dropped
+  const seq = state.mktSeq = (state.mktSeq || 0) + 1;
+  if (!opts.focus) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const q = state.mktQ || "", rar = state.mktRarity || "";
   const mq = state.mktMonQ || "";
-  const data = await api(`/api/market?q=${encodeURIComponent(q)}&rarity=${rar}&mq=${encodeURIComponent(mq)}`);
+  const data = await api(`/api/market?q=${encodeURIComponent(q.trim())}&rarity=${rar}&mq=${encodeURIComponent(mq.trim())}`);
+  if (seq !== state.mktSeq) return;
   const last = (slug) => data.last_prices[slug] != null ? `<div class="dim" style="font-size:12px">${t("mktLast")}: ${data.last_prices[slug].toLocaleString()}</div>` : "";
   const row = (l, mine) => `<div class="card item"><div class="item-main"><div class="m">${itemPic(l)}${esc(l.name)} ${rarityTag(l)}</div>
       <div class="d">${esc(l.desc)}</div>
@@ -1705,9 +1709,15 @@ async function showShop() {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
   };
-  if ($("#mkt-q")) $("#mkt-q").onchange = () => { state.mktQ = $("#mkt-q").value.trim(); showShop(); };
+  const live = (id, key) => {
+    const el = $(id);
+    if (!el) return;
+    el.oninput = () => { state[key] = el.value; clearTimeout(state.mktT); state.mktT = setTimeout(() => showShop({ focus: id }), 300); };
+    if (opts.focus === id) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* not a text box */ } }
+  };
+  live("#mkt-q", "mktQ");
   if ($("#mkt-mq")) {
-    $("#mkt-mq").onchange = () => { state.mktMonQ = $("#mkt-mq").value.trim(); showShop(); };
+    live("#mkt-mq", "mktMonQ");
     $("#mkt-filters").onclick = () => boxFilters((f) => { state.mktMonQ = f; showShop(); }, true);
   }
   $("#view").querySelectorAll("[data-rar]").forEach((b) => (b.onclick = () => { state.mktRarity = b.dataset.rar; showShop(); }));
@@ -1862,7 +1872,6 @@ function pickStat(onPick) {
 async function pickHeldItem(onPick) {
   const { items } = await api("/api/bag");
   const holdable = items.filter((i) => i.holdable).map((i) => ({ ...i, kind: i.category === "berry" ? "berry" : i.group || "other" }));
-  const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const kinds = ["berry", "battle", "type", "field", "tera", "legend", "other"].filter((k) => holdable.some((i) => i.kind === k));
   const label = (k) => k === "berry" ? t("infoGroups").berry : t("bg_" + k);
   let kind = "", query = "";
@@ -2220,14 +2229,23 @@ function renderRanking(r) {
 
 const moveRow = (m, attrs = "") => `<button class="move pick" ${attrs} style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
   <div class="m">${esc(m.name)}${m.level ? ` <span class="dim" style="font-size:12px">${t("lvShort")} ${m.level}</span>` : ""}</div>
-  <div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}${m.pp ? ` · ${m.pp} PP` : ""}</div>
+  <div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.eff && m.eff !== m.power ? ` <b class="mv-eff" title="${esc(t("effPowHint"))}">→ ${m.eff}</b>` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}${m.pp ? ` · ${m.pp} PP` : ""}</div>
   ${m.desc ? `<div class="mdesc">${esc(m.desc)}</div>` : ""}</button>`;
+
+// text search without case or accents ("pajaro" finds "Pájaro")
+const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// the moves it can learn: damaging ones by what they're worth on it (power with its ability and item, x STAB), then
+// status moves A-Z; the text filter narrows them as you type
+const learnOrder = (list) => [...list].sort((a, b) => (!a.eff - !b.eff) || ((b.eff || 0) - (a.eff || 0)) || a.name.localeCompare(b.name));
+const moveMatch = (m, cls, text) => (!cls || m.class.toLowerCase() === cls) &&
+  (!text || [m.name, m.type, m.desc || ""].some((x) => fold(x).includes(fold(text))));
 
 async function openMoves(slot, detailId, cls = "", text = "") {
   openSheet(`<div class="muted">${t("loading")}</div>`);
   const data = await api(`/api/moves/${slot}`);
-  const shown = data.learnable.filter((m) => (!cls || m.class.toLowerCase() === cls) &&
-    (!text || m.name.toLowerCase().includes(text.toLowerCase())));
+  const sorted = learnOrder(data.learnable);
+  const shown = sorted.filter((m) => moveMatch(m, cls, text));
   openSheet(`<h2 style="margin-top:0">${t("movesOf")} ${esc(data.name)}</h2>
     <div class="muted" style="font-size:13px">${t("current")}</div><div class="moves">${data.current.map((m, i) => `<div class="move-row">${moveRow(m, "disabled")}
       <div class="order"><button class="btn small" data-mup="${i + 1}" ${i === 0 ? "disabled" : ""}>▲</button>
@@ -2236,10 +2254,19 @@ async function openMoves(slot, detailId, cls = "", text = "") {
     <div class="row" style="margin:6px 0">${[["", "all"], ["physical", "physical"], ["special", "special"], ["status", "status"]].map(([k, l]) =>
       `<button class="btn small ${cls === k ? "primary" : ""}" data-cls="${k}">${t(l)}</button>`).join("")}
       <input id="mv-filter" class="search" placeholder="${t("filterMoves")}" value="${esc(text)}" style="flex:1;min-width:120px"></div>
-    <div class="moves learn">${shown.length ? shown.map((m) => moveRow(m, `data-learn="${m.slug}" data-name="${esc(m.name)}"`)).join("")
-      : `<div class="muted">${t("noMoves")}</div>`}</div>`);
-  $("#sheet-card").querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => openMoves(slot, detailId, b.dataset.cls, $("#mv-filter").value)));
-  $("#mv-filter").onchange = () => openMoves(slot, detailId, cls, $("#mv-filter").value);
+    <div class="moves learn" id="mv-learn"></div>`);
+  const learnRows = (list) => list.length ? list.map((m) => moveRow(m, `data-learn="${m.slug}" data-name="${esc(m.name)}"`)).join("")
+    : `<div class="muted">${t("noMoves")}</div>`;
+  const paint = () => {                                // the class buttons and the text box filter here, as you type
+    $("#mv-learn").innerHTML = learnRows(sorted.filter((m) => moveMatch(m, cls, text)));
+    bindLearn();
+  };
+  $("#sheet-card").querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => {
+    cls = b.dataset.cls;
+    $("#sheet-card").querySelectorAll("[data-cls]").forEach((x) => x.classList.toggle("primary", x.dataset.cls === cls));
+    paint();
+  }));
+  $("#mv-filter").oninput = () => { text = $("#mv-filter").value; paint(); };
   const reorderMove = async (a, b) => {                // the order of the move buttons in battle
     $("#sheet-card").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
     await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -2249,7 +2276,7 @@ async function openMoves(slot, detailId, cls = "", text = "") {
   $("#sheet-card").querySelectorAll("[data-mup]").forEach((b) => (b.onclick = () => reorderMove(Number(b.dataset.mup), Number(b.dataset.mup) - 1)));
   $("#sheet-card").querySelectorAll("[data-mdown]").forEach((b) => (b.onclick = () => reorderMove(Number(b.dataset.mdown), Number(b.dataset.mdown) + 1)));
   const done = async () => { await openMoves(slot, detailId, cls, text); refreshView(); };
-  $("#sheet-card").querySelectorAll("[data-learn]").forEach((b) => (b.onclick = () => {
+  function bindLearn() { $("#mv-learn").querySelectorAll("[data-learn]").forEach((b) => (b.onclick = () => {
     const move = b.dataset.learn, name = b.dataset.name;
     if (data.current.length < 4) {
       openSheet(`<h2 style="margin-top:0">${t("learnConfirm")} ${esc(name)}?</h2>
@@ -2262,7 +2289,8 @@ async function openMoves(slot, detailId, cls = "", text = "") {
     $("#sheet-card").querySelectorAll("[data-forget]").forEach((f) => (f.onclick = async () => {
       await act("learn", { slot, move, forget: f.dataset.forget }); done();
     }));
-  }));
+  })); }
+  paint();
 }
 
 // The Pokedex: every species, the caught ones in colour with a Poke Ball, the rest in grey; filters by name / number,
@@ -2384,19 +2412,22 @@ async function showDexDetail(query) {
     <input id="dex-q" class="search" placeholder="${t("dexHint")}" value="${esc(query)}" style="flex:1">
     <button class="btn primary" id="dex-go">${t("dexSearch")}</button></div><div id="dex-out"></div>`;
   $("#dex-back").onclick = () => showDex();
+  let seq = 0, timer;
   const run = async () => {
-    const q = $("#dex-q").value.trim();
+    const q = $("#dex-q").value.trim(), mine = ++seq;
     state.dexQuery = q;
     if (!q) return;
     $("#dex-out").innerHTML = `<div class="muted">${t("loading")}</div>`;
     const d = await api(`/api/dex?q=${encodeURIComponent(q)}`);
+    if (mine !== seq || !$("#dex-out")) return;          // typed on since: a newer search answers
     if (!d.found) { $("#dex-out").innerHTML = `<div class="muted">${t("dexNotFound")}</div>`; return; }
     $("#dex-out").innerHTML = `<div class="card">${dexCardHtml(d)}</div>`;
     bindDexAbilities($("#dex-out"));
     bindHunt($("#dex-out"), run);
   };
   $("#dex-go").onclick = run;
-  $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") run(); };
+  $("#dex-q").oninput = () => { clearTimeout(timer); timer = setTimeout(run, 350); };
+  $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(timer); run(); } };
   if (query) run();
 }
 
@@ -2748,8 +2779,11 @@ async function showFriends() {
   renderFriends();
   renderPlayers();
   lobbyPing();
+  let seq = 0, timer;
   const find = async () => {
+    const mine = ++seq;
     const r = await api(`/api/versus/find?q=${encodeURIComponent($("#fr-q").value)}`);
+    if (mine !== seq || !$("#fr-found")) return;
     const ids = friendIds();
     $("#fr-found").innerHTML = r.players.length ? r.players.map((p) => `<div class="vs-player"><b>${esc(p.name)}</b>
         ${ids.has(p.id) ? `<span class="muted">✓</span>` : `<button class="btn small" data-fadd="${p.id}">${t("frAdd")}</button>`}</div>`).join("")
@@ -2757,7 +2791,8 @@ async function showFriends() {
     bindFriendAdd($("#fr-found"));
   };
   $("#fr-find").onclick = find;
-  $("#fr-q").onkeydown = (e) => { if (e.key === "Enter") find(); };
+  $("#fr-q").oninput = () => { clearTimeout(timer); timer = setTimeout(find, 350); };
+  $("#fr-q").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(timer); find(); } };
 }
 
 async function showVersus(menu = false) {
