@@ -1718,3 +1718,10 @@ ol.hall-lb li.me { color: var(--accent); }
 .fd-text .ttl { font-size: 12px; }
 .fd-me { color: var(--accent); }
 .fd-when { font-size: 12px; }
+
+/* breeding parent picker: the stats at 31 */
+.br-31 { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-top: 3px; font-size: 11px; }
+.br-31 b { color: var(--good); margin-right: 2px; }
+.br-31 b.none { color: var(--muted); }
+.br-31 span { padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); font-weight: 700; }
+.ha-tag { font-size: 10px; padding: 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 30%, transparent); font-weight: 700; }

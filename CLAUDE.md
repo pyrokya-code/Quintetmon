@@ -120,6 +120,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
     (5 with the knot) come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). Everything is rolled at breed
     time and stored in `eggs`; 2 incubators, 2-8 h, each battle won takes 5 min off (`battlepass.event`).
+    The parent picker shows each one's ability (HA tag) and which stats are at 31 (`.br-31`); the baby preview shows
+    its ability as a chip: `_breed_candidate` works it out with that Pokemon as the mother (`baby.ability`, or
+    `ability_options` when the slot can't be told and it's random), the same way `breed` does (`baby_std`, `inherit_ability`).
   - Quintetos (`quintetos.py`): the training currency (`trainers.quintetos`) that replaced Mints, Bottle Caps and the
     Ability Capsule / Patch. Rewards hand out `quintetos-N` pseudo items (category currency; `add_item` turns them into
     balance). Spent on the Team > Training page (`showTraining`, together with the free EVs; a Pokemon's page jumps
