@@ -78,7 +78,7 @@ const TEXT = {
     fr: "Amigos", friends: "Amigos", frGift: "Regalar", frGiftTo: "Regalar a", frGiftSearch: "Buscar en la caja (nombre, tipo...)", frGiftNote: "El objeto que lleve vuelve a tu mochila. No podés regalar tu último Pokémon del equipo.", frGiftAsk: "¿Regalar", frAddTitle: "Agregar amigos", frRecord: "Desafíos", dailyClaim: "Reclamar", frGiftNone: "No hay Pokémon en la caja con eso.", frSuggested: "Quizás los conocés", frSuggestedDesc: "Juegan en un servidor de Discord donde jugás vos.", frEmpty: "Todavía no tenés amigos. Agregalos desde quienes están en esta Actividad o buscándolos por nombre abajo.", frEmptyApp: "Todavía no tenés amigos. Buscalos por su nombre de entrenador abajo.", frAdd: "+ Amigo", frAccept: "Aceptar", frDecline: "Rechazar", frCancel: "Cancelar", frRemove: "Quitar", frRemoveAsk: "¿Quitar de tus amigos a", frIncoming: "Solicitudes", frOutgoing: "Enviadas", frOnline: "En línea", frRaid: "En una raid", frBusy: "En combate / intercambio", frOffline: "Desconectado", frSeen: "visto", frFriendsInvite: "Amigos", vsSearch: "Buscar rival", vsFarDescApp: "Le llega un aviso (MD o notificación) y tiene 10 minutos para abrir Quintetmon y aceptar.", vsFarHint: "Nombre del entrenador", vsSent: "Invitación enviada por MD.", vsSentApp: "Invitación enviada.", vsFind: "Buscar", vsNone: "No hay ningún entrenador con ese nombre.", vsHere: "En esta Actividad", vsHereEmpty: "No hay nadie más acá. Invitá a alguien a la Actividad para jugar juntos.",
     vsChallenge: "Desafiar", vsTrade: "Intercambiar", vsInviteChallenge: "te desafía a un combate",
     vsInviteTrade: "quiere intercambiar con vos", vsSee: "Ver", vsBattleOn: "¡Tu combate empezó!", vsOffer: "Ofrecer Pokémon",
-    vsOfferTitle: "¿Qué Pokémon ofrecés?", vsOfferBox: "O de la caja (número de lugar)", 
+    vsOfferTitle: "¿Qué Pokémon ofrecés?", 
     dex: "Pokédex", dexHint: "Nombre o número (p. ej. pikachu o 25)", dexSearch: "Buscar", dexNotFound: "No encontré ese Pokémon.",
     dexCaught: "Ya lo atrapaste", dexNew: "Todavía no lo atrapaste", dexAllRegions: "Todas las regiones", dexAllTypes: "Todos los tipos",
     dexAll: "Todos", dexOnlyCaught: "Atrapados", dexOnlySeen: "Vistos (sin atrapar)", dexMissing: "Sin atrapar", dexUnseen: "Nunca vistos",
@@ -235,7 +235,7 @@ const TEXT = {
     fr: "Friends", friends: "Friends", frGift: "Gift", frGiftTo: "Gift to", frGiftSearch: "Search the box (name, type...)", frGiftNote: "Its held item goes back to your bag. You can't give away your last party Pokémon.", frGiftAsk: "Give", frAddTitle: "Add friends", frRecord: "Challenges", dailyClaim: "Claim", frGiftNone: "No Pokémon in the box match.", frSuggested: "People you may know", frSuggestedDesc: "They play in a Discord server you play in.", frEmpty: "No friends yet. Add them from the search below or from who's in this Activity.", frEmptyApp: "No friends yet. Find them by trainer name below.", frAdd: "+ Friend", frAccept: "Accept", frDecline: "Decline", frCancel: "Cancel", frRemove: "Remove", frRemoveAsk: "Remove from your friends:", frIncoming: "Requests", frOutgoing: "Sent", frOnline: "Online", frRaid: "In a raid", frBusy: "In a battle / trade", frOffline: "Offline", frSeen: "seen", frFriendsInvite: "Friends", vsSearch: "Find an opponent", vsFarDescApp: "They get a notice (DM or notification) and have 10 minutes to open Quintetmon and accept.", vsFarHint: "Trainer name", vsSent: "Invitation sent by DM.", vsSentApp: "Invitation sent.", vsFind: "Search", vsNone: "No trainer with that name.", vsHere: "In this Activity", vsHereEmpty: "Nobody else is here. Invite someone to the Activity to play together.",
     vsChallenge: "Challenge", vsTrade: "Trade", vsInviteChallenge: "challenges you to a battle",
     vsInviteTrade: "wants to trade with you", vsSee: "Open", vsBattleOn: "Your battle started!", vsOffer: "Offer a Pokémon",
-    vsOfferTitle: "Which Pokémon do you offer?", vsOfferBox: "Or from the box (slot number)", 
+    vsOfferTitle: "Which Pokémon do you offer?", 
     dex: "Pokédex", dexHint: "Name or number (e.g. pikachu or 25)", dexSearch: "Search", dexNotFound: "I couldn't find that Pokémon.",
     dexCaught: "Already caught", dexNew: "Not caught yet", dexAllRegions: "All regions", dexAllTypes: "All types",
     dexAll: "All", dexOnlyCaught: "Caught", dexOnlySeen: "Seen (not caught)", dexMissing: "Not caught", dexUnseen: "Never seen",
@@ -1095,7 +1095,7 @@ async function loadBox() {
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
       <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && m.fav ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
-        <div class="n">${esc(m.name)}${m.gender === "M" ? ' <span class="bxg m">♂</span>' : m.gender === "F" ? ' <span class="bxg f">♀</span>' : ""}${m.shiny ? " ★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level} · #${m.box_slot}</div></button>`).join("")}</div>
+        <div class="n">${esc(m.name)}${m.gender === "M" ? ' <span class="bxg m">♂</span>' : m.gender === "F" ? ' <span class="bxg f">♀</span>' : ""}${m.shiny ? " ★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
       <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;
@@ -1882,7 +1882,7 @@ async function pickAnyMon(onPick) {
   const { party } = await api("/api/party");
   const card = (p, box) => `<button class="card mon" data-mid="${p.id}" ${box ? `data-bslot="${p.box_slot}"` : `data-slot="${p.slot}"`}>${sprite(p.sprite)}<div class="info">
       <div class="name">${esc(p.name)}${p.shiny ? " ★" : ""}</div>
-      <div class="muted" style="font-size:13px">${t("level")} ${p.level}${p.item ? ` · ${esc(p.item)}` : ""}${box ? ` · #${p.box_slot}` : ""}</div></div></button>`;
+      <div class="muted" style="font-size:13px">${t("level")} ${p.level}${p.item ? ` · ${esc(p.item)}` : ""}</div></div></button>`;
   openSheet(`<h2 style="margin-top:0">${t("pickMon")}</h2>
     <div class="dim" style="font-size:13px">${t("party")}</div><div class="grid">${party.map((p) => card(p, false)).join("")}</div>
     <div class="dim" style="font-size:13px;margin-top:10px">${t("box")}</div>
@@ -2043,7 +2043,7 @@ async function openPokemon(id) {
       ${p.ot ? `<span class="k">${t("otLabel")}</span><span>${esc(p.ot)}</span>` : ""}
       ${p.met ? `<span class="k">${t("metLabel")}</span><span>${esc(p.met[state.lang] || p.met.en)}</span>` : ""}
       ${p.egg_groups ? `<span class="k">${t("eggGroupLabel")}</span><span>🥚 ${esc(p.egg_groups[state.lang] || p.egg_groups.en)}</span>` : ""}
-      <span class="k">${t("slot")}</span><span>${inParty ? `${t("party_short")} ${p.slot}` : `${t("box_short")} #${p.box_slot}`}</span>
+      <span class="k">${t("slot")}</span><span>${inParty ? `${t("party_short")} ${p.slot}` : t("box_short")}</span>
     </div>
     <h2>${t("actions")}</h2>${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
     <div class="actions">${partyActions}
@@ -2871,14 +2871,8 @@ async function showVersus(menu = false) {
 }
 
 async function offerPokemon() {
-  const { party } = await api("/api/party");
-  openSheet(`<h2 style="margin-top:0">${t("vsOfferTitle")}</h2><div class="grid">${party.map((p) => `
-    <button class="card mon" data-slot="${p.slot}">${sprite(p.sprite)}<div class="info"><div class="name">${esc(p.name)}</div>
-      <div class="muted" style="font-size:13px">${t("level")} ${p.level}</div></div></button>`).join("")}</div>
-    <div class="field"><label>${t("vsOfferBox")}</label><input type="number" id="offer-box" min="1"><button class="btn" id="offer-box-ok">${t("vsOffer")}</button></div>`);
-  const done = async (data) => { closeSheet(); await act("offer", data); renderPlay(await api("/api/play/state")); };
-  $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => (b.onclick = () => done({ slot: Number(b.dataset.slot) })));
-  $("#offer-box-ok").onclick = () => $("#offer-box").value && done({ box_slot: Number($("#offer-box").value) });
+  // the party or the box (searchable): no box numbers to remember
+  pickAnyMon(async (where) => { await act("offer", where); renderPlay(await api("/api/play/state")); });
 }
 
 // ---------------------------------------------------------------------------------------------- training
@@ -2908,7 +2902,7 @@ async function showTraining(menu = false) {
       <option value="M" ${o.gender === "M" ? "selected" : ""}>♂ ${t("qtMale")}</option><option value="F" ${o.gender === "F" ? "selected" : ""}>♀ ${t("qtFemale")}</option></select></div>` : "";
   $("#view").innerHTML = `
     <div class="field" style="margin-bottom:12px"><label>${t("trainMon")}</label><select id="train-mon">${mons.map((x) =>
-      `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${x === extra ? `${t("box_short")} #${x.box_slot}` : x.slot}. ${esc(x.name)}${x === extra ? "" : ` (${t("level")} ${x.battle_level || x.level})`}</option>`).join("")}</select></div>
+      `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${x === extra ? `${t("box_short")}:` : `${x.slot}.`} ${esc(x.name)}${x === extra ? "" : ` (${t("level")} ${x.battle_level || x.level})`}</option>`).join("")}</select></div>
     <div class="grid list">
       <div class="card"><div class="m"><img class="qt-i big" src="/static/quinteto.svg" alt=""> ${t("lowerTitle")}
           <span class="dim" style="font-weight:400;font-size:13px">· ${t("qtHave")} <b>${o.balance}</b></span></div>

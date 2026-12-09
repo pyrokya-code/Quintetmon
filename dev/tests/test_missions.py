@@ -136,7 +136,7 @@ inv_before = sum(get_inventory(1).values())
 lines = run(MS.record_catch(1, "mewtwo", 150, now=tue))
 assert lines[0] == "Weekly mission complete! You got a ticket for Saturday's lottery." and len(lines) == 3, lines
 assert all("(Epic)" in l or "(Legendary)" in l for l in lines[1:]), lines
-assert sum(get_inventory(1).values()) == inv_before + 2
+assert sum(get_inventory(1).values()) == inv_before + 2 - sum("Quinteto" in l for l in lines[1:]), lines   # Quintetos go to the balance
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
 assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: catch / spawn end
 assert run(MS.mission_spawn(1, [297], Always(), now=tue)) is None
