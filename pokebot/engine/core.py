@@ -706,6 +706,7 @@ ABILITY_STATUS_IMMUNITY = {
 }
 
 
+FREEZE_TURNS = 2       # Champions: a frozen Pokemon thaws on its 3rd try at the latest (25% each try before)
 STATUS_TEXT = {"par": "paralyzed! It may be unable to move!", "brn": "burned!", "psn": "poisoned!",
                "tox": "badly poisoned!", "slp": "fell asleep!", "frz": "frozen solid!"}
 
@@ -761,7 +762,8 @@ def inflict_status(p, code, log, src=None):
     if code == "tox" and p.get("raid_base_hp"):            # a raid boss can only be regularly poisoned
         code = "psn"
     p["status"], p["tox_count"] = code, 1
-    p["status_turns"] = random.randint(1, 3) if code == "slp" else 0       # Gen 5+: 1-3 turns of sleep
+    # Pokemon Champions: asleep 1 turn (1/3) or 2 (2/3), wakes on the 3rd at the latest; frozen at most 2 turns
+    p["status_turns"] = random.choice((1, 2, 2)) if code == "slp" else FREEZE_TURNS if code == "frz" else 0
     log.append(f"{p['label']} was {STATUS_TEXT[code]}")
     if it(p) == "lum-berry" and not p.get("unnerved"):
         ate_berry(p, "lum-berry")

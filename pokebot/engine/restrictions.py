@@ -302,10 +302,11 @@ def can_act(att, move, log, field):
         att["status"] = None
         log.append(f"{who} woke up!")
     elif st == "frz":
-        if slug in THAW_MOVES or random.random() < 0.2:
-            att["status"] = None
+        if slug in THAW_MOVES or att.get("status_turns", 0) <= 0 or random.random() < 0.25:     # Champions
+            att["status"], att["status_turns"] = None, 0
             log.append(f"{who} thawed out!")
         else:
+            att["status_turns"] -= 1
             log.append(f"{who} is frozen solid!")
             return False
     if att["flinched"]:
@@ -356,7 +357,7 @@ def can_act(att, move, log, field):
         if random.random() < 0.5:
             log.append(f"{who} is immobilized by love!")
             return False
-    if st == "par" and random.random() < 0.25:
+    if st == "par" and random.random() < 0.125:            # Champions: 1 in 8 (1 in 4 in the main games)
         log.append(f"{who} is paralyzed! It can't move!")
         return False
     return True

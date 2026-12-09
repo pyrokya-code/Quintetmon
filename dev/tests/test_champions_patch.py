@@ -56,6 +56,31 @@ assert umb["other"] == ["play-rough", "wonder-room"], umb
 same = {"name": "pikachu", "levelup": {}, "other": ["thunderbolt"]}
 assert api.champions_moves(same) is same
 
+# status: paralysis stops 1 in 8, sleep lasts 1-2 turns, freeze thaws by the 3rd try (25% before)
+from pokebot.engine.core import inflict_status
+from pokebot.engine.restrictions import can_act
+tackle = {"slug": "tackle", "name": "Tackle"}
+random.seed(7)
+turns = []
+for _ in range(600):
+    a["status"] = None
+    inflict_status(a, "slp", [])
+    turns.append(a["status_turns"])
+assert set(turns) == {1, 2} and 0.25 < turns.count(1) / len(turns) < 0.42, turns.count(1)
+def tries_frozen():
+    a["status"] = None
+    inflict_status(a, "frz", [])
+    n = 0
+    while not can_act(a, tackle, [], f):
+        n += 1
+    return n
+frozen = [tries_frozen() for _ in range(2000)]
+assert max(frozen) == 2 and 0.2 < frozen.count(0) / 2000 < 0.3, (max(frozen), frozen.count(0))
+a["status"], a["status_turns"] = "par", 0
+lost = sum(not can_act(a, tackle, [], f) for _ in range(4000))
+assert 0.1 < lost / 4000 < 0.15, lost
+a["status"] = None
+
 # texts
 assert "Doubles" in run(api.get_ability_info("Toxic Boost"))["desc"]
 assert "Substitute" in run(api.get_ability_info("stalwart"))["desc"]
