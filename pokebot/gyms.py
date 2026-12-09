@@ -210,6 +210,8 @@ def rematches_of(user_id, now=None):
     for key in GYMS:
         if GYMS[key].get("elite") and key != ELITE_KEYS[0]:   # the Elite Four's rematch is one run: Lorelei's try
             continue
+        if GYMS[key].get("elite") and not elite_done(won):    # the Elite Four's rematch: once the Champion fell
+            continue
         if key in won and ready(key, rematch=True):          # (a rematch team still to be pasted: no rematch yet)
             at = last[key] + REMATCH_COOLDOWN if key in last else 0
             out[key] = at if at > now else 0

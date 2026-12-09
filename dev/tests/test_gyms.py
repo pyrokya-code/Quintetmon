@@ -228,9 +228,9 @@ assert G.badge_count(62) == 8 and G.progress(62) == (8, False)
 saved, G.GYMS["lorelei"]["rematch_team"] = G.GYMS["lorelei"]["rematch_team"], ""
 assert "lorelei" not in G.rematches_of(62)                          # a rematch team not pasted yet: no rematch
 G.GYMS["lorelei"]["rematch_team"] = saved
-assert G.rematches_of(62)["lorelei"] == 0
+assert "lorelei" not in G.rematches_of(62)                          # Lorelei alone: no rematch before the Champion
 for k in G.ELITE_KEYS:
     G.give_badge(62, k)
-assert G.progress(62) == (8, True)
+assert G.progress(62) == (8, True) and G.rematches_of(62)["lorelei"] == 0
 print("elite four ok")
 print("GYM TESTS PASSED")

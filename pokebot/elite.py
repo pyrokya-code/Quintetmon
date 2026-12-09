@@ -10,8 +10,8 @@
                   Stored in elite_runs: it survives a restart.
     it ends       losing to one of the four, giving up or a timeout ends it, and so does changing the party in between (the next try starts
                   over with Lorelei). Beating the Champion completes it.
-    first time    no reward along the way: beating the Champion gives all five wins at once (gyms.ELITE_KEYS in
-                  gym_badges) and FIRST_WIN_COINS for each, and takes the wild level cap to 100.
+    first time    each member gives its win (gym_badges) and FIRST_WIN_COINS as it falls; the Champion also gives any
+                  member's still missing (runs from before that rule) and takes the wild level cap to 100.
     rematch       once the Champion is beaten: the level 100 teams; the day's try is spent when the run starts (Lorelei's
                   rematch cooldown), and every member pays its rematch reward as it falls.
     Hall of Fame  the winning party, by DM, as a picture.

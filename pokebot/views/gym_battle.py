@@ -60,9 +60,9 @@ class GymBattleView(BossBattleView):
         log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
 
     def elite_win(self, log):
-        """An Elite Four member beaten: the run moves on (the party stays as it is). The Champion completes it: the first
-        time, every Elite Four win and its coins at once; a rematch run pays each member as it falls. Then the Hall of Fame
-        DM."""
+        """An Elite Four member beaten: the run moves on (the party stays as it is). The first time, each member gives its
+        win and FIRST_WIN_COINS as it falls (the Champion also gives any member's still missing, from runs before this
+        rule); a rematch run pays each member as it falls. The Champion completes it, then the Hall of Fame DM."""
         from pokebot import elite
         from pokebot.gyms import ELITE_KEYS, title_of
         key, gym = self.boss_key, self.boss
@@ -73,6 +73,13 @@ class GymBattleView(BossBattleView):
                 conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
             log.append(f"You got {coins:,} coins!")
             self.drop_item(log)
+        else:                                             # the first time: this member's win and coins, once
+            for k in ELITE_KEYS if elite.is_champion(key) else [key]:
+                if give_badge(self.owner.id, k):
+                    with db() as conn:
+                        conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
+                    log.append(f"You got {FIRST_WIN_COINS:,} coins!" if k == key else
+                               f"You got {FIRST_WIN_COINS:,} coins for beating {GYMS[k]['name']}!")
         nxt = elite.won_member(self.owner.id, key, self.party)
         if self.rematch:
             from pokebot.titles import track
@@ -87,13 +94,7 @@ class GymBattleView(BossBattleView):
                 log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored, "
                            f"items back and half their HP back (fainted ones revived).")
             return
-        if not self.rematch:                              # the first time: all five wins and their coins at once
-            for k in ELITE_KEYS:
-                give_badge(self.owner.id, k)
-            coins = FIRST_WIN_COINS * len(ELITE_KEYS)
-            with db() as conn:
-                conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
-            log.append(f"You got {coins:,} coins!")
+        if not self.rematch:
             log.append("You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.")
         else:
             log.append("You beat the Elite Four and the Champion again!")

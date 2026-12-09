@@ -58,15 +58,18 @@ for key in ("bruno", "agatha", "lance"):
     for p in fresh:
         p["current_hp"] = p["max_hp"] // 3
     log = []; battle(key).pay_victory(log)
-    assert not (G.badges_of(UID) & set(G.ELITE_KEYS)) and any(l.startswith(("Next:", "You beat the Elite Four!")) for l in log), log
+    assert key in G.badges_of(UID) and any("10,000 coins" in l for l in log), log            # each member pays as it falls
+    assert any(l.startswith(("Next:", "You beat the Elite Four!")) for l in log), log
+    assert "lorelei" not in G.rematches_of(UID)                     # no Elite Four rematch before the Champion
     if key == "lance":                                       # the Champion is fought fresh: nothing carried over
         assert E.current(UID)["state"] == {} and any("fully healed" in l for l in log), log
     else:
         assert E.current(UID)["state"] and any("items back" in l for l in log), log
 lost = battle("blue"); lost.end_elite_run()                 # the Champion isn't part of the run: losing keeps it open
 assert E.current(UID) is not None and E.next_key(UID) == "blue" and G.locked_reason(UID, "blue") is None
-log = []; battle("blue").pay_victory(log)
+log = []; battle("blue").pay_victory(log)                    # Lorelei (won outside pay_victory above) is made up here
 assert set(G.ELITE_KEYS) <= G.badges_of(UID) and E.current(UID) is None, log
+assert any("for beating Lorelei" in l for l in log), log
 with db() as c:
     assert c.execute("SELECT coins FROM trainers WHERE user_id = ?", (UID,)).fetchone()[0] == 5 * G.FIRST_WIN_COINS
 assert G.progress(UID) == (8, True) and any("new Champion" in l for l in log)
