@@ -1,6 +1,8 @@
-"""Species hunt: a trainer picks one species they have caught (its Pokedex page, "Hunt"). While exploring, when the
-encounter's rolled rarity tier is the hunted species' tier and the route has it, the hunted species is picked
-HUNT_CHANCE of the time (the rest, a random species of that tier as usual, which can still be it). One hunt at a
+"""Species hunt: a trainer picks one species they have caught (its Pokedex page, "Hunt"). It covers its whole family,
+each stage in its own rarity tier (wild.hunt_by_tier): while exploring, when the encounter's rolled tier is the tier
+of a family stage the route has, that stage is picked HUNT_CHANCE of the time (the rest, a random species of that tier
+as usual, which can still be it). Hunting Pidgey: Pidgeot stays very rare, but a very rare roll is Pidgeot 25% of the
+time. One hunt at a
 time; kept in user_settings ("hunt": the Pokedex number)."""
 
 from __future__ import annotations

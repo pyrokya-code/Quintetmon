@@ -55,7 +55,24 @@ W.rarity_of = lambda i, sp: "rare" if i == 297 else real(i, sp)  # another tier 
 assert all(run(W.generate_wild(hunt=297, weights=UNC))["id"] != 297
            for _ in range(10))
 W.rarity_of = real
+# the family: every stage counts, each in its own tier (Pidgey common, Pidgeot very rare)
+U = "https://pokeapi.co/api/v2/pokemon-species/{}/"
+FAMILY = {"species": {"name": "pidgey", "url": U.format(16)}, "evolves_to": [
+    {"species": {"name": "pidgeotto", "url": U.format(17)}, "evolves_to": [
+        {"species": {"name": "pidgeot", "url": U.format(18)}, "evolves_to": []}]}]}
+assert sorted(W.chain_ids(FAMILY)) == [16, 17, 18]
+real_sp, real_chain = W.get_species, W.get_evolution_chain
+async def fam_species(key): return {"capture_rate": {16: 255, 17: 120, 18: 45}.get(key, 120), "evolution_chain": "fam"}
+async def fam_chain(url): return FAMILY if url == "fam" else None
+W.get_species, W.get_evolution_chain = fam_species, fam_chain
+pool = [16, 17, 18, 25]
+tiers = run(W.hunt_by_tier(16, pool))
+assert tiers == {"common": [16], "uncommon": [17], "very_rare": [18]}, tiers
+assert run(W.hunt_by_tier(16, [17, 25])) == {"uncommon": [17]}                 # Pidgey not here: Pidgeotto still is
+assert run(W.hunt_by_tier(16, [25])) == {}
+W.get_species, W.get_evolution_chain = real_sp, real_chain
 H.HUNT_CHANCE = 0.25
+print("family ok")
 print("exploring ok")
 
 # ---- the API ----------------------------------------------------------------------------------------------------------
