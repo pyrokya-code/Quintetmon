@@ -243,7 +243,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     of closing a sheet (✕, outside, Escape, Android back) goes through `dismissSheet` -> its ✕ (close-panel for a battle menu).
   - Box mass release: "Release several" (`massRelease` in `app.js`) picks by tap, page or every match (`/api/box?select=1`
     adds `all`: id / fav / rare), then `action` "release_many" (`activity_actions.release_many`, ids, at most 300, all or
-    nothing: boxed only, no favorites or fused ones; held items back to the bag).
+    nothing: boxed only, no favorites, fused ones or saved-team members (`teams.team_ids`, `team` in the box JSON, dimmed in select mode); held items back to the bag).
   - Auto-release (`autorelease.py`, Box's "Auto-release" sheet `autoReleaseSheet`, `POST /api/autorelease`, `/api/me`
     "autorelease"): a new wild catch matching every ticked condition (presets `0iv`, `noha`, `dup`, plus an optional box
     filter text) is released (`wild_battle` ball path, `should_release`); with auto-release on, every other catch is kept at once and the log says why (`keep_reasons`: shiny, legend, first of species, which condition failed); with it off, the Keep / Release prompt (`CatchConfirmView`) still asks. Never
