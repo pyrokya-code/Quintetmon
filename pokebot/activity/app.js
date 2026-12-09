@@ -3754,8 +3754,8 @@ async function showDev() {
 
 // ---------------------------------------------------------------------------------------------- shell
 // ---- chat (chat.py): private chats with friends, and the battle / raid you're in. A floating button shows the unread
-// lines (the lobby ping brings the counts); the panel polls its room while open. Ranked has quick messages only.
-const QUICK = ["hi", "gl", "gg", "wp", "nice", "wow", "oops", "thanks", "sorry", "go"];
+// lines (the lobby ping brings the counts); the panel polls its room while open. Free text only: the quick-message
+// buttons are gone (older quick lines still show, `qc_` strings).
 const CHAT = { open: false, room: null, last: 0, lines: [], gone: false, title: "", timer: null,
                summary: null, peekTimer: null, friendsSig: "" };
 const MUTE_KEY = "qm_chat_muted";
@@ -3946,15 +3946,13 @@ function renderChatFoot() {
   const foot = $("#chat-foot");
   if (!foot) return;
   if (CHAT.gone) { foot.innerHTML = ""; return; }
-  foot.innerHTML = `<div class="chat-quick">${QUICK.map((q) => `<button class="pill" data-q="${q}">${t(`qc_${q}`)}</button>`).join("")}</div>
-    <form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="btn chat-share" id="chat-share" title="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
+  foot.innerHTML = `<form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="btn chat-share" id="chat-share" title="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
       <button class="btn primary">${t("chatSend")}</button></form>`;
   const share = $("#chat-share");
   if (share) {
     share.onmousedown = share.ontouchstart = () => { const i = $("#chat-in"); CHAT.caret = i ? i.selectionStart : null; };
     share.onclick = () => pickChatMon();
   }
-  foot.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => sendChat({ quick: b.dataset.q })));
   const form = $("#chat-form");
   // the box empties at once (not when the server answers): blurring first ends the phone keyboard's word in progress,
   // which would otherwise be written back into the box after it was cleared (the line then went out twice). A failed
