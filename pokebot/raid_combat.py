@@ -275,6 +275,7 @@ class RaidCombat:
         team = self.targets()
         if not team:
             return None
+        self.R.strip_raid_moves(self.boss)              # (a raid saved before the rule: no Fly / Dig... from now on)
         scored = []
         for s in team:
             best = max((ai_score(self.boss, s.mon, m, self.field) for m in usable_moves(self.boss)), default=0)

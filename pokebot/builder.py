@@ -224,7 +224,7 @@ def build_move_entries(poke, fetched):
 async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=None,
                         shiny=False, moves=None, db_id=None, ability=None, is_hidden_ability=None, gender=None,
                         held_item=None, evs=None, dex_id=None, tera_type=None, level_cap=MAX_LEVEL, wild=False,
-                        no_self_faint=False, no_stall=False, hidden_odds=None):
+                        no_self_faint=False, no_stall=False, hidden_odds=None, skip_moves=()):
     base = await get_pokemon_base(key)
     if not base:
         return None
@@ -278,7 +278,8 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
 
     move_list = await load_moves(moves) if moves else []
     if not move_list:
-        skip = (STALL_MOVES if wild or no_stall else frozenset()) | (SELF_FAINT_MOVES if no_self_faint else frozenset())
+        skip = (STALL_MOVES if wild or no_stall else frozenset()) | (SELF_FAINT_MOVES if no_self_faint else frozenset()) \
+            | frozenset(skip_moves)
         move_list = await default_moves(base, level, skip, wild=wild)
 
     poke = {

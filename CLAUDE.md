@@ -99,6 +99,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `FUSION_KEEP`): never bred (`breeding.egg_facts`, left out of the Breeding page), traded (`trading.offer` and the
     swap), gifted (`friends.gift`) or sold (`market.list_pokemon`); `trading.PASS_BOUND` is the message. The ones
     given before the rule were fixed once (`fix_pass_pokemon_once`: rows with a skin or extra moves).
+  - Raid bosses never carry semi-invulnerable two-turn moves (`raids.NO_RAID_MOVES`: Fly, Dig, Dive, Bounce, Phantom
+    Force, Shadow Force, Sky Drop): moving several times a turn, they charged one at the end of every turn and were out
+    of reach. `build_pokemon(skip_moves=)` for new bosses, `strip_raid_moves` in `boss_plan` for saved ones.
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /

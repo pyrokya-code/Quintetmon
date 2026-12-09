@@ -486,4 +486,21 @@ _seen.clear(); R.count_raid(_NS(test=True, members=[1], helpers=set()))
 assert _seen == []
 _BP.event = _orig
 print("raid pass ok")
+# ---- no Fly / Dig / Dive / Bounce / Phantom Force / Shadow Force / Sky Drop on a boss (it would charge one at the end of
+# every turn and be out of reach); a raid saved with one loses it; this window's attempts were given back once ----
+fly = {"moves": [make_move(slug="fly", name="Fly"), make_move(slug="dig", name="Dig"), make_move(slug="tackle", name="Tackle")]}
+assert [m["slug"] for m in R.strip_raid_moves(fly)["moves"]] == ["tackle"]
+only = {"moves": [make_move(slug="dig", name="Dig")]}
+assert [m["slug"] for m in R.strip_raid_moves(only)["moves"]] == ["dig"]            # (never left with nothing)
+now = R.RESET_RUNS_UNTIL - 3600
+w = R.raid_window(now)
+with db() as c:
+    c.execute("DELETE FROM market_meta WHERE key = ?", (R.RESET_RUNS_MARK,))
+    c.executemany("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, ?)", [(w, 501), (w, 502), (w - 1, 503)])
+assert R.reset_runs_once(R.RESET_RUNS_UNTIL + 1) is None                             # too late: nothing
+assert R.reset_runs_once(now) == 2 and not R.ran_this_window(501, w) and R.ran_this_window(503, w - 1)
+with db() as c:
+    c.execute("INSERT INTO raid_runs (window, user_id) VALUES (?, 501)", (w,))
+assert R.reset_runs_once(now) is None and R.ran_this_window(501, w)                  # once
+print("no semi-invulnerable bosses ok")
 print("RAID TESTS PASSED")
