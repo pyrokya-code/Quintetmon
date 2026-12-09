@@ -1219,9 +1219,9 @@ function rbBind(b, g, draw) {
   on("#rb-change", () => { RB.picking = "change"; rbControls(b, g, draw); });
   on("#rb-cancel", () => { RB.picking = null; rbControls(b, g, draw); });
   const tera = $("#rb-tera");
-  if (tera) tera.onchange = () => { RB.tera = tera.checked; };
   const mega = $("#rb-mega");
-  if (mega) mega.onchange = () => { RB.mega = mega.checked; };
+  if (tera) tera.onchange = () => { RB.tera = tera.checked; if (tera.checked && mega) { mega.checked = RB.mega = false; } };
+  if (mega) mega.onchange = () => { RB.mega = mega.checked; if (mega.checked && tera) { tera.checked = RB.tera = false; } };
   const zb = $("#rb-z");
   if (zb) zb.onchange = () => { RB.z = zb.checked; rbControls(b, g, draw); };      // the buttons show the Z-Moves
   const tsel = $("#rb-target");
