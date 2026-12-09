@@ -4,9 +4,11 @@
                   carries over as it ended the battle before, after a rest (REST_HP): status cured, PP restored, half the
                   max HP back, and a fainted Pokemon revived with half its HP; held items come back (an eaten Berry or a
                   knocked-off item is held again). HP is kept as a share of max HP, since the level cap rises with each
-                  member. The Champion is fought fresh: nothing carries over into that battle (run["state"] is emptied).
+                  member. The Champion is not part of the run: beating Lance leaves the run waiting on it (next = the
+                  Champion, state emptied), a battle of its own: fully healed, any party (no party check), and losing it
+                  doesn't end the run (is_champion).
                   Stored in elite_runs: it survives a restart.
-    it ends       losing, giving up or a timeout ends it, and so does changing the party in between (the next try starts
+    it ends       losing to one of the four, giving up or a timeout ends it, and so does changing the party in between (the next try starts
                   over with Lorelei). Beating the Champion completes it.
     first time    no reward along the way: beating the Champion gives all five wins at once (gyms.ELITE_KEYS in
                   gym_badges) and FIRST_WIN_COINS for each, and takes the wild level cap to 100.
@@ -57,6 +59,12 @@ def party_ids(user_id):
     with db() as conn:
         return sorted(r["id"] for r in conn.execute("SELECT id FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6",
                                                     (user_id,)))
+
+
+def is_champion(key):
+    """The Champion isn't part of the run: once the four are beaten it's a battle of its own (fresh, any party, retries)."""
+    from pokebot.gyms import ELITE_KEYS
+    return key == ELITE_KEYS[-1]
 
 
 def next_key(user_id):

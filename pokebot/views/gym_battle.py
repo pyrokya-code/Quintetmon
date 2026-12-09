@@ -81,8 +81,8 @@ class GymBattleView(BossBattleView):
                 track(self.owner.id, "champion_rematch")
         if nxt is not None:
             if nxt == ELITE_KEYS[-1]:
-                log.append(f"Next: Champion {GYMS[nxt]['name']}. Your Pokemon are fully healed and get their items back "
-                           f"for the final battle.")
+                log.append(f"You beat the Elite Four! Champion {GYMS[nxt]['name']} awaits: a battle of its own, fully "
+                           f"healed, with any party, and you can try again if you lose.")
             else:
                 log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored, "
                            f"items back and half their HP back (fainted ones revived).")
@@ -106,9 +106,11 @@ class GymBattleView(BossBattleView):
             pass
 
     def end_elite_run(self):
-        """An Elite Four battle that ended without a win (lost, given up, timed out): the run is over."""
-        if self.boss.get("elite") and not getattr(self, "test", False) and not self.won:
-            from pokebot import elite
+        """An Elite Four battle that ended without a win (lost, given up, timed out): the run is over. Not the Champion's:
+        it isn't part of the run, so it can be tried again."""
+        from pokebot import elite
+        if self.boss.get("elite") and not elite.is_champion(self.boss_key) and not getattr(self, "test", False) \
+                and not self.won:
             elite.end(self.owner.id)
 
     def finish(self):

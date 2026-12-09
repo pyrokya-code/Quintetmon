@@ -106,8 +106,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     after fainting and coming back) gets no Tera option; asked both, the Mega wins. A Mega counts as Terastallized into
     its types for the Tera shield (`shield_mult`). Rayquaza Mega Evolves only knowing Dragon Ascent (`MEGA_BY_MOVE`).
   - Elite Four run (`elite.py`): between the four members the party carries HP (share), with a rest (status cured, PP
-    back, half HP); held items are not carried (`STATE_KEYS`), so eaten / knocked-off ones come back. The Champion is
-    fought fresh (`won_member` empties `run["state"]` before the last key).
+    back, half HP); held items are not carried (`STATE_KEYS`), so eaten / knocked-off ones come back. The Champion is not
+    part of the run (`elite.is_champion`): after Lance the run waits on it with an empty state; no party check, no
+    carry-over, and losing it doesn't end the run (retry).
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /
