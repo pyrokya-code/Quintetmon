@@ -1705,4 +1705,8 @@ TEMPLATES = {
     "Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.": 'Los Pokémon del pase de batalla se quedan con su entrenador: no se pueden intercambiar, regalar ni vender.',
     'Catch that species first to hunt it.': 'Primero atrapá esa especie para poder cazarla.',
     'Tera Type: {0}': 'Teratipo: {0}',
+    'Something changed in your box: nothing was released. Try again.': 'Algo cambió en tu caja: no se liberó nada. Probá de nuevo.',
+    "Favorites can't be released (unmark the ♥ first): nothing was released.": 'Los favoritos no se pueden liberar (sacales el ♥ primero): no se liberó nada.',
+    "A fused Pokemon can't be released: unfuse it first. Nothing was released.": 'Un Pokémon fusionado no se puede liberar: primero separalo. No se liberó nada.',
+    'You released {0} Pokemon. Bye-bye!': 'Liberaste {0} Pokémon. ¡Chau chau!',
 }

@@ -1731,3 +1731,9 @@ ol.hall-lb li.me { color: var(--accent); }
 
 /* the moves it can learn: the real power on this Pokémon (ability, item, STAB) */
 .mv-eff { color: var(--good); font-weight: 700; }
+
+/* the Box's mass release */
+.mr-bar { position: sticky; top: 0; z-index: 3; background: var(--panel, #1c1f2b); border: 1px solid var(--line, #333); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+.mr-bar .row { flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.box .cell.picked { outline: 3px solid var(--bad, #e5484d); outline-offset: -3px; background: rgba(229, 72, 77, .14); }
+.box .cell.nopick { opacity: .45; }
