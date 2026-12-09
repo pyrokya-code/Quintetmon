@@ -49,6 +49,17 @@ def hp_line(lines):
     return next((i for i, line in enumerate(lines) if HP_LINE.search(line)), None)
 
 
+
+def tera_ok(mon):
+    """Can still Terastallize: not yet, and not Mega Evolved (a Mega keeps its form when it comes back from fainting,
+    and Mega Evolution and Terastallization are one or the other)."""
+    return not mon.get("terastallized") and not mon.get("mega_done")
+
+
+def mega_ok(mon):
+    """Can still Mega Evolve: not Terastallized already."""
+    return can_mega(mon) and not mon.get("terastallized")
+
 class TrackLog(list):
     """An action's log that remembers how everyone stood after each line that changed something (HP, stat changes,
     status...): the screen shows a multi-hit move hit by hit, Twin Magnum's drops one at a time."""
@@ -213,9 +224,10 @@ class RaidCombat:
             target = target if self.seat(target) and self.seat(target) is not seat else None
         else:
             target = None
+        mega = bool(mega) and mega_ok(seat.mon)
         self.choices[seat.key] = {"move": move, "target": target,
-                                  "tera": bool(tera) and self.group.can_tera(user_id) and not seat.mon.get("terastallized"),
-                                  "mega": bool(mega) and can_mega(seat.mon),
+                                  "tera": bool(tera) and not mega and self.group.can_tera(user_id) and tera_ok(seat.mon),
+                                  "mega": mega,
                                   "z": bool(z) and not seat.z_used and z_move_for(seat.mon, move) is not None}
 
     def ready(self, now=None):
@@ -227,8 +239,9 @@ class RaidCombat:
     # ---- the bots' / AFK picks and the boss's plan -----------------------------------------------------------------
     def auto_pick(self, seat):
         move = locked_move(seat.mon, None) or choose_ai_move(seat.mon, self.boss, self.field)
-        tera = not seat.mon.get("terastallized") and self.orb_full(seat)
-        return {"move": move, "target": None, "tera": tera, "mega": can_mega(seat.mon),
+        mega = mega_ok(seat.mon)                         # one or the other: a Mega never Terastallizes
+        tera = not mega and tera_ok(seat.mon) and self.orb_full(seat)
+        return {"move": move, "target": None, "tera": tera, "mega": mega,
                 "z": not seat.z_used and z_move_for(seat.mon, move) is not None}
 
     def bot_order(self, seat):
@@ -306,10 +319,10 @@ class RaidCombat:
             if "cheer" in choice:
                 actions.append((7, 0, random.random(), "cheer", s, choice))
                 continue
-            if choice.get("mega") and can_mega(s.mon):  # Mega Evolution / Terastallizing come before any move
+            if choice.get("mega") and mega_ok(s.mon):  # Mega Evolution / Terastallizing come before any move
                 f["active"]["player"] = s.mon
                 mega_evolve(s.mon, boss, f, log)
-            if choice.get("tera") and not s.mon.get("terastallized") and self.orb_full(s):
+            if choice.get("tera") and tera_ok(s.mon) and self.orb_full(s):
                 terastallize(s.mon, log, f)
                 self.group.tera_used.add(self.orb_key(s))
                 self.group.charges[self.orb_key(s)] = 0        # the orb is spent: it fills again for the next floor
@@ -820,7 +833,7 @@ class RaidCombat:
         for s in self.seats:
             m = _mon(s.mon, True, lang, False)
             seats.append({"key": s.key, "name": s.name, "bot": s.bot, "me": s is mine, "mon": m, "out": not s.alive,
-                          "picked": s.bot or s.key in self.choices, "tera_ready": (not s.mon.get("terastallized")) and self.orb_full(s),
+                          "picked": s.bot or s.key in self.choices, "tera_ready": tera_ok(s.mon) and self.orb_full(s),
                           "back_in": max(1, s.back_on - self.turn) if s.back_on is not None else None})
         me = None
         if mine is not None:
@@ -847,8 +860,8 @@ class RaidCombat:
                     m["z"] = tr(zs[m["slug"]]["name"], lang)
             me = {"key": mine.key, "alive": mine.alive, "moves": moves, "picked": picked, "back_in": None if mine.alive
                   else (max(1, mine.back_on - self.turn) if mine.back_on is not None else None),
-                  "mega_ready": mine.alive and can_mega(mine.mon), "z_ready": bool(zs),
-                  "charges": g.charges.get(key, 0), "tera_ready": not mine.mon.get("terastallized") and self.orb_full(mine),
+                  "mega_ready": mine.alive and mega_ok(mine.mon), "z_ready": bool(zs),
+                  "charges": g.charges.get(key, 0), "tera_ready": tera_ok(mine.mon) and self.orb_full(mine),
                   "tera_type": mine.mon.get("tera_type"), "tera_used": key in g.tera_used,
                   "cheers": g.cheers.get(viewer, self.R.CHEERS)}
         turns = [t for t in self.turns[-4:] if since is None or t["n"] > since]

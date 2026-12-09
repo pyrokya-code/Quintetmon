@@ -330,12 +330,31 @@ def fake_mega(p, foe, field, log): p["mega_done"] = True; megas.append(p["label"
 RC.mega_evolve = fake_mega
 zpow = make_move(slug="all-out-pummeling", name="All-Out Pummeling", power=180, type="Fighting")
 RC.z_move_for = lambda p, m: zpow if m["slug"] == "close-combat" else None
+c.seats[0].mon.pop("terastallized", None)                       # (Terastallized above: a Tera'd one can't Mega Evolve)
 c.choose(1, "close-combat", mega=True, z=True); c.choose(2, "tackle", z=True)
 assert c.choices["a0"]["mega"] and c.choices["a0"]["z"] and not c.choices["a1"]["z"]
 lines = [l for e in c.play_turn(now=20000) for l in e["lines"]]
 assert megas[0] == c.seats[0].mon["label"] and any("All-Out Pummeling" in l for l in lines) and c.seats[0].z_used, lines
 c.choose(1, "close-combat", z=True)
 assert not c.choices["a0"]["z"]                                                       # spent for this floor
+# a Mega (still Mega after fainting and coming back) never Terastallizes; Mega and Tera are one or the other
+mon0 = c.seats[0].mon
+saved_orbs = (set(c.group.tera_used), dict(c.group.charges))
+assert mon0.get("mega_done") and not RC.tera_ok(mon0)
+c.group.charges[c.orb_key(c.seats[0])] = c.R.TERA_CHARGES
+c.group.tera_used.discard(c.orb_key(c.seats[0]))
+c.choose(1, "tackle", tera=True)
+assert not c.choices["a0"]["tera"] and not c.state_json(1)["me"]["tera_ready"]
+mon1 = c.seats[1].mon
+mon1.pop("mega_done", None); mon1.pop("terastallized", None)
+c.group.charges[c.orb_key(c.seats[1])] = c.R.TERA_CHARGES
+c.group.tera_used.discard(c.orb_key(c.seats[1]))
+c.choose(2, "tackle", tera=True, mega=True)
+assert c.choices["a1"]["mega"] and not c.choices["a1"]["tera"]                       # both asked: the Mega
+mon1["terastallized"] = True
+assert not RC.mega_ok(mon1)
+mon1.pop("terastallized")
+c.group.tera_used, c.group.charges = saved_orbs
 RC.can_mega, RC.mega_evolve, RC.z_move_for = real
 c.choices = {}
 print("mega, z and ally targets ok")
