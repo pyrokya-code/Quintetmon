@@ -261,6 +261,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     typed raid line goes to it: raid bots read it and take orders (`think_raid` -> `apply_raid_order` -> `Group.orders`
     -> `RaidCombat.bot_order`). Otherwise: keyword orders (`raid_order`). With Ollama the assistant also only explains
     the game and suggests nothing (`assistant.NO_ADVICE`).
+- Pokemon Champions balance patch (Dec 2, 2026, from Showdown's `data/mods/champions`): Screech / Metal Sound / Steel
+  Wing / Frost Breath 100% accuracy, Rock Slide 95% with 20% flinch (`movedata.MOVE_FIXES`, `data/dexinfo.json`); Toxic
+  Boost x2 (`damage.py`); the Flash Fire boost stays after the ability changes (Mega Evolution); Stalwart ignores
+  Substitute (`execution.py`, `status_moves._sub_blocks`); ability texts `api.ABILITY_TEXT_FIXES`; 34 species' new
+  learnable moves `api.CHAMPIONS_MOVES` (`champions_moves` in `get_pokemon_base`). `test_champions_patch.py`.
 - Move descriptions (`activity_api.move_desc`): only what the move does, in a few words ("Sleeps the target",
   "+1 priority", "10% burn"). Custom moves use their own desc / desc_es; real ones go through `move_short.short`
   (Showdown's short desc from `data/dexinfo.json`, split into sentences: rules first, then `data/move_short.json`,

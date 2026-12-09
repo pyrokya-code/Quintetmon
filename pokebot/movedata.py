@@ -229,6 +229,12 @@ def _st(target, chance, **ch):
 
 
 MOVE_FIXES = {
+    # Pokemon Champions balance patch (Dec 2, 2026): five moves more accurate, Rock Slide flinches less
+    "screech": {"accuracy": 100},
+    "metal-sound": {"accuracy": 100},
+    "steel-wing": {"accuracy": 100},
+    "frost-breath": {"accuracy": 100},
+    "rock-slide": {"accuracy": 95, "flinch_chance": 20},
     "geomancy": {"two_turn": True},           # it charges first, then the boosts (moves read before the fix included)
     # Sunsteel Strike, Moongeist Beam, Photon Geyser: they ignore the target's ability (like Mold Breaker)
     "sunsteel-strike": {"ignores_abilities": True},
