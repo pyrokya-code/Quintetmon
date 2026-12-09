@@ -1,4 +1,4 @@
-"""Breeding (breeding.py): PokeMMO's IV rule (3 direct, the rest averaged; locks count), the Destiny Knot, costs that are
+"""Breeding (breeding.py): PokeMMO's IV rule (3 direct, the rest averaged; locks count), costs that are
 burned, compatibility, the parents leaving, the egg's incubator / hatch time / battle tick, and hatching into the party."""
 import asyncio, json, random
 from collections import Counter
@@ -15,11 +15,11 @@ A = dict(zip(S, [31, 18, 31, 7, 24, 31]))
 Bv = dict(zip(S, [12, 31, 9, 31, 31, 3]))
 
 # ---- the IV rule: 25/50/25 with no locks, 20/60/20 with one, 12.5/75/12.5 with two (PokeMMO's table) ------------------
-def dist(locks, knot=False, n=40000):
+def dist(locks, n=40000):
     rng = random.Random(7)
     c = {s: Counter() for s in S}
     for _ in range(n):
-        for s, v in B.child_ivs(A, Bv, locks, knot, rng).items():
+        for s, v in B.child_ivs(A, Bv, locks, rng).items():
             c[s][v] += 1
     return {s: {v: k / n for v, k in c[s].items()} for s in S}
 
@@ -29,20 +29,17 @@ d = dist({"speed": "a"})
 assert d["speed"] == {31: 1.0} and abs(d["hp"][21] - .6) < .015 and abs(d["hp"][31] - .2) < .015
 d = dist({"speed": "a", "attack": "b"})
 assert d["attack"] == {31: 1.0} and abs(d["defense"][20] - .75) < .015 and abs(d["defense"][31] - .125) < .015
-d = dist({"speed": "a"}, knot=True)                                   # the knot: 5 direct (the lock counts)
-assert abs(d["hp"][21] - .2) < .015 and abs(d["hp"][31] - .4) < .015
-# exactly 3 stats come unchanged (or 5 with the knot) every time
+# exactly 3 stats come unchanged every time (no Destiny Knot any more)
 rng = random.Random(3)
 X, Y = dict.fromkeys(S, 0), dict.fromkeys(S, 30)                       # 0 / 30: unchanged ones are 0 or 30, averages 15
 for _ in range(500):
-    kid = B.child_ivs(X, Y, {}, False, rng)
+    kid = B.child_ivs(X, Y, {}, rng)
     assert sum(v != 15 for v in kid.values()) == 3
-    assert sum(v != 15 for v in B.child_ivs(X, Y, {}, True, rng).values()) == 5
 # the same IV in both parents always passes (the pyramid)
 same = dict(A, attack=31)
 for _ in range(300):
-    assert B.child_ivs(same, dict(Bv, speed=31), {}, False, rng)["attack"] == 31
-    assert B.child_ivs(same, dict(Bv, speed=31), {}, False, rng)["speed"] == 31
+    assert B.child_ivs(same, dict(Bv, speed=31), {}, rng)["attack"] == 31
+    assert B.child_ivs(same, dict(Bv, speed=31), {}, rng)["speed"] == 31
 # the preview's odds match
 odds = B.iv_odds(A, Bv, {"speed": "a", "attack": "b"})
 assert odds["speed"] == [(31, 1.0)] and odds["attack"] == [(31, 1.0)]
@@ -51,7 +48,7 @@ assert B.iv_odds(A, dict(A), {})["hp"] == [(31, 1.0)]                 # equal pa
 print("iv rule ok")
 
 # ---- costs, hatch hours, gender -------------------------------------------------------------------------------------
-assert B.cost() == 1000 and B.cost(2, False, True) == 7000 and B.cost(1, True, True, True) == 48000
+assert B.cost() == 1000 and B.cost(2, False, True) == 7000 and B.cost(1, True, True) == 8000
 assert B.hatch_hours(20) == 2 and B.hatch_hours(40) == 4 and B.hatch_hours(120) == 8 and B.hatch_hours(5) == 2
 assert B.gender_choosable(1) and not B.gender_choosable(0) and not B.gender_choosable(8) and not B.gender_choosable(-1)
 g = Counter(B.roll_gender(1, random.Random(i)) for i in range(4000))
@@ -115,7 +112,6 @@ refused("That Pokemon can't breed.", 3, 2)                        # legendary
 refused("Favorites can't be used for breeding (unmark the ♥ first).", 4, 2)
 refused("The parents need opposite genders.", 1, 5)
 refused("Each parent has to pass a different stat.", 1, 2, locks={"a": "speed", "b": "speed"})
-refused("With the Destiny Knot only one stat can be locked.", 1, 2, locks={"a": "speed", "b": "attack"}, knot=True)
 assert coins() == 100000
 
 # Vaporeon (F, hidden ability, Leftovers) x Ditto: locks Spe from a, Atk from b, her nature, a female baby
