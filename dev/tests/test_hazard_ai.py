@@ -79,6 +79,7 @@ for m in f["parties"]["opp"]:
     m["side"] = "opp"
 ai["moves"] = [rocks, tackle]
 ai["pp"] = {"stealth-rock": 20, "tackle": 35}
+f["ai_view"] = True                                  # (full knowledge: this tests hazards, not guessing sets)
 random.seed(3)
 choice = P.best_action(f, player_move=None, samples=3, turns=P.BOSS_TURNS)      # a trainer plans 9 turns
 assert choice["move"]["slug"] == "stealth-rock", choice

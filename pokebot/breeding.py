@@ -317,7 +317,7 @@ async def hatch(user_id, egg_id, now=None):
     with db() as conn:
         if not conn.execute("DELETE FROM eggs WHERE user_id = ? AND id = ?", (user_id, egg_id)).rowcount:
             raise BreedError("That egg isn't yours.")                # (opened twice at once)
-        new_id, slot, box_slot = add_pokemon(conn, user_id, poke)
+        new_id, slot, box_slot = add_pokemon(conn, user_id, poke, met="egg")
     dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
     from pokebot import feed
     feed.hatched(user_id, poke)                                    # a shiny: Home's feed

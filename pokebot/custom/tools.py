@@ -137,7 +137,7 @@ def register_mega(stone, *, species, form, name=None, label=None, desc=None, for
 
 # ---- giving a Pokemon to a player -------------------------------------------------------------------------------
 async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, held_item=None, nature=None, ivs=None,
-                       evs=None, shiny=False, gender=None, nickname=None, friendship=70, tera_type=None):
+                       evs=None, shiny=False, gender=None, nickname=None, friendship=70, tera_type=None, met="gift"):
     """Creates a Pokemon and puts it in a registered trainer's party (or box when the party is full).
     Returns (pokemon dict, party slot or None, box slot or None). Raises ValueError when something does not exist.
 
@@ -168,12 +168,12 @@ async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, 
         box_slot = None if slot else first_free_box_slot(conn, user_id)
         conn.execute(
             "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-            "slot, box_slot, shiny, ability, is_hidden_ability, gender, held_item, nickname, tera_type, ot_id, ot_name) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "slot, box_slot, shiny, ability, is_hidden_ability, gender, held_item, nickname, tera_type, ot_id, ot_name, met) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
              json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
              poke["nature"], friendship, slot, box_slot, int(poke["shiny"]), poke["ability"],
              int(poke["is_hidden_ability"]), poke["gender"], poke["held_item"], nickname, poke.get("tera_type"),
-             user_id, trainer_name_of(conn, user_id)))
+             user_id, trainer_name_of(conn, user_id), met))         # met: where it was met (met.py; "gift" by default)
     poke["db_id"] = new_id
     return poke, slot, box_slot

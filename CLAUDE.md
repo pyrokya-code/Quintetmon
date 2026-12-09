@@ -189,6 +189,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Synchronize / Cute Charm from any slot set nature / gender (`wild.generate_wild`).
     A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
     On an egg route it also carries `egg_groups` (`wild_battle.species_egg_groups`), a 🥚 chip (`scene_json` "eggs").
+  - Met location (`met.py`, `pokedex.met`): a route key (`route:fire`, `route:region-kanto`, `route:egg-field`,
+    `route:wild-area`, set on the wild Pokemon in `start_wild_battle` via `of_route`) or `legendary` / `dev` / `egg` /
+    `starter` / `raid` / `boss` / `gym` / `pass` / `gift` (`add_pokemon(met=)`, `give_pokemon(met=)`, default gift).
+    Kept like the OT (`KEPT` / `FUSION_KEEP`, trades copy the row); `pokemon_json` "met" = {en, es} labels; the summary
+    shows "Met at". Pokemon from before it have none.
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
     through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
     name (`activity_api.ot_name`). Pokemon from before the column were given their owner at that time as OT.
