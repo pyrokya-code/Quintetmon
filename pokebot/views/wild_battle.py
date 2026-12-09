@@ -55,9 +55,8 @@ from pokebot.expshare import share_exp
 from pokebot.gamedata import TYPE_BUTTON_STYLES
 from pokebot import loot
 from pokebot.items import ball_bonus, ball_choices, ball_info, catch_ball, last_ball, remember_ball, remove_item, add_item
-from pokebot.ownership import party_target
+from pokebot.ownership import add_pokemon, party_target
 from pokebot.rendering import TYPE_THEME, load_sprite, render_battle_scene, reveal_abilities
-from pokebot.views.catch import CatchConfirmView, catch_confirm_embed
 from pokebot.wild import generate_wild
 
 
@@ -703,7 +702,6 @@ class BattleView(LocalizedView):
             shakes, caught, *crit = attempt_catch(o["current_hp"], o["max_hp"], o["capture_rate"], o["status"],
                                                   ball_bonus(ball_slug, o) * (MISSION_CATCH if o.get("mission_target") or o.get("daily_target") else 1),
                                                   species_caught=species, legendary=bool(o.get("is_legendary")))
-            caught_pokemon = None
             log = [f"{self.owner.name} threw a {info['name']}!"]
             if crit and crit[0]:                     # the ball glows: one shake decides it
                 log.append("A critical capture!")
@@ -728,10 +726,14 @@ class BattleView(LocalizedView):
                 await self.wild_drop(log)                             # ...and may drop an item the same way
                 from pokebot.autorelease import should_release
                 auto_release = await should_release(self.owner.id, o, first_of_species)
-                log.append(f"{o['label']} was auto-released (your auto-release filters)." if auto_release
-                           else "Choose whether to keep it.")
-                caught_pokemon = None if auto_release else o
                 o["caught_ball"] = ball_slug             # remembered: it comes out of this ball from now on
+                if auto_release:
+                    log.append(f"{o['label']} was auto-released (your auto-release filters).")
+                else:                                    # kept at once: the auto-release filters replace the old question
+                    with db() as conn:
+                        _, slot, _box = add_pokemon(conn, self.owner.id, o, original_ability=o["original_ability"])
+                    log.append(f"{o['label']} joined your Party (Slot {slot}/6)!" if slot
+                               else f"{o['label']} was sent to your Storage Box!")
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")
@@ -747,14 +749,6 @@ class BattleView(LocalizedView):
                     await self.end_without_result(interaction, log)
                     return
             await self.resolve(interaction, log)
-            if caught_pokemon is not None:
-                confirm = CatchConfirmView(self.owner.id, caught_pokemon)
-                try:
-                    confirm.message = await interaction.followup.send(
-                        embed=catch_confirm_embed(caught_pokemon), view=confirm, wait=True)
-                except discord.HTTPException:
-                    confirm.save()             # couldn't show the prompt: never lose the catch
-                    confirm.stop()
 
     async def flee_callback(self, interaction):
         """Fleeing always works (even when trapped, whatever the speeds)."""

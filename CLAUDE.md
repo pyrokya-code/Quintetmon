@@ -243,7 +243,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     nothing: boxed only, no favorites or fused ones; held items back to the bag).
   - Auto-release (`autorelease.py`, Box's "Auto-release" sheet `autoReleaseSheet`, `POST /api/autorelease`, `/api/me`
     "autorelease"): a new wild catch matching every ticked condition (presets `0iv`, `noha`, `dup`, plus an optional box
-    filter text) skips the Keep / Release prompt and is released (`wild_battle` ball path, `should_release`). Never
+    filter text) is released (`wild_battle` ball path, `should_release`); every other catch is kept at once (no Keep / Release prompt any more: `CatchConfirmView` is unused there). Never
     shinies, legends or the first of a species (`has_caught` before `mark_caught`). Shinies and legends come in as ♥
     favorites (`ownership.add_pokemon` -> `auto_favorite`).
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,

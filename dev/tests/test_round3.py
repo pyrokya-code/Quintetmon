@@ -48,7 +48,7 @@ user = Obj(id=55, name="tester3")
 IVS = json.dumps({k: 10 for k in ["hp", "attack", "defense", "special-attack", "special-defense", "speed"]})
 EVS = json.dumps({"hp": 100, "attack": 50, "defense": 0, "special-attack": 0, "special-defense": 0, "speed": 30})
 with db() as c:
-    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (55, 't', 1000000)")
+    c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (55, 't', 1000000, 1000)")
     c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, nature, ivs, evs, moves, exp, ability, is_hidden_ability, gender) "
               "VALUES (55,1,25,'pikachu',20,1,'Timid',?,?,?,8000,'Static',0,'Male')", (IVS, EVS, json.dumps(["tackle"])))
     c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, nature, ivs, evs, moves, exp, ability, is_hidden_ability, gender) "

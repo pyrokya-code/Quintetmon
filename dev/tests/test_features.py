@@ -41,7 +41,7 @@ class Ctx(dcmds.Context):
 
 user = Obj(id=77, name="tester")
 with db() as c:
-    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (77, 't', 100000)")
+    c.execute("INSERT INTO trainers (user_id, name, coins, next_poke_id) VALUES (77, 't', 100000, 1000)")
     ivs = json.dumps({k: 10 for k in ["hp","attack","defense","special-attack","special-defense","speed"]})
     c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, nature, ivs, evs, moves, exp, ability, gender) "
               "VALUES (77,1,25,'pikachu',20,1,'Timid',?,'{}',?,8000,'Static','Male')", (ivs, json.dumps(["thunderbolt", "roost", "tackle", "ember"])))
