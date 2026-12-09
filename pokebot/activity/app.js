@@ -1097,7 +1097,7 @@ async function loadBox() {
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
       <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && (m.fav || m.team) ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
-        <div class="n">${esc(m.name)}${m.gender === "M" ? ' <span class="bxg m">♂</span>' : m.gender === "F" ? ' <span class="bxg f">♀</span>' : ""}${m.shiny ? " ★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level}</div></button>`).join("")}</div>
+        <div class="n"><span class="nn">${esc(m.name)}</span><span class="nmk">${m.gender === "M" ? '<span class="bxg m">♂</span>' : m.gender === "F" ? '<span class="bxg f">♀</span>' : ""}${m.shiny ? "★" : ""}${m.fav ? '<span class="fav">♥</span>' : ""}</span></div><div class="dim" style="font-size:12px">${t("level")} ${m.level}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
       <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;

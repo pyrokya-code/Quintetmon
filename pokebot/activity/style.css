@@ -40,6 +40,11 @@ h2 { font-size: 17px; margin: 22px 0 10px; }
 .cell { text-align: center; padding: 8px 4px; cursor: pointer; }
 .cell img { width: 64px; height: 64px; image-rendering: pixelated; }
 .cell .n { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* box cells: a long nickname is cut, never the gender / shiny / favorite marks after it */
+.cell .n:has(.nn) { display: flex; justify-content: center; align-items: baseline; gap: 3px; text-overflow: clip; }
+.cell .n .nn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cell .n .nmk { flex: none; display: inline-flex; gap: 2px; }
+.cell .n .nmk:empty { display: none; }
 .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .toolbar input { flex: 1; min-width: 180px; background: var(--panel); border: 1px solid var(--line); color: var(--text);
                  border-radius: 8px; padding: 9px 12px; font: inherit; }
