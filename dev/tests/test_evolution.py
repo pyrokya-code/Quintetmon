@@ -46,6 +46,11 @@ assert split_evolve_args("2") == (None, "2")
 assert split_evolve_args("lunala") == ("lunala", None)
 assert split_evolve_args("lunala 3") == ("lunala", "3")
 assert split_evolve_args("mr mime 4") == ("mr mime", "4")
+assert split_evolve_args("box 14") == (None, "box 14")                 # a boxed Pokemon
+assert split_evolve_args("gallade caja 3") == ("gallade", "box 3")
+from pokebot.activity_actions import ACTIONS
+_cmd, _, _args = ACTIONS["evolve"]
+assert _args({"box_slot": 14})[1]["args"] == "box 14" and _args({"slot": 2, "target": "gallade"})[1]["args"] == "gallade 2"
 
 # ---- regional forms: a Pokemon with no form of a region -> also its evolution's form of it (a choice); regional -> its own
 import asyncio as _aio

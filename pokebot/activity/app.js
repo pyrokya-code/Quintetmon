@@ -113,7 +113,7 @@ const TEXT = {
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
-    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", evoReadyBox: "Puede evolucionar: pasalo al equipo para hacerlo.", noticeRestart: "🔄 Quintetmon se está actualizando: en unos segundos vuelve solo.", noticeUpdated: "✨ Quintetmon se actualizó.", battleWaiting: "⚔️ Tenés un combate en curso.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
+    evolve: "Evolucionar", evolveInto: "¿En qué quieres que evolucione?", evoAt: "Evoluciona en {name} al nivel {lv}.", evoGender: "Evoluciona en {name} solo si es {g}.", evoAtGender: "Evoluciona en {name} al nivel {lv} si es {g}.", noticeRestart: "🔄 Quintetmon se está actualizando: en unos segundos vuelve solo.", noticeUpdated: "✨ Quintetmon se actualizó.", battleWaiting: "⚔️ Tenés un combate en curso.", releaseBtn: "Liberar", releaseConfirm: "¿Liberar a", releaseWarn: "No se puede deshacer.",
     rareWarn: "¡Es shiny o legendario!", form: "Forma", changeForm: "Cambiar",
     manageMoves: "Cambiar movimientos", movesOf: "Movimientos de", current: "Actuales", learnable: "Puede aprender",
     all: "Todos", physical: "Físico", special: "Especial", status: "Estado", filterMoves: "Filtrar…", effPowHint: "Poder real en este Pokémon: con su habilidad, su objeto y el STAB",
@@ -270,7 +270,7 @@ const TEXT = {
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
-    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", evoReadyBox: "It can evolve: move it to your party to do it.", noticeRestart: "🔄 Quintetmon is updating: it'll be back by itself in a few seconds.", noticeUpdated: "✨ Quintetmon was updated.", battleWaiting: "⚔️ You have a battle in progress.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
+    evolve: "Evolve", evolveInto: "Which evolution do you want?", evoAt: "Evolves into {name} at level {lv}.", evoGender: "Evolves into {name} only if it's {g}.", evoAtGender: "Evolves into {name} at level {lv} if it's {g}.", noticeRestart: "🔄 Quintetmon is updating: it'll be back by itself in a few seconds.", noticeUpdated: "✨ Quintetmon was updated.", battleWaiting: "⚔️ You have a battle in progress.", releaseBtn: "Release", releaseConfirm: "Release", releaseWarn: "This can't be undone.",
     rareWarn: "It's shiny or legendary!", form: "Form", changeForm: "Change",
     manageMoves: "Change moves", movesOf: "Moves of", current: "Current", learnable: "Can learn",
     all: "All", physical: "Physical", special: "Special", status: "Status", filterMoves: "Filter…", effPowHint: "Real power on this Pokémon: with its ability, item and STAB",
@@ -2035,9 +2035,8 @@ async function openPokemon(id) {
   const ev = p.evolution, g = (x) => x === "M" ? "♂" : "♀";
   const evoLine = (e) => (e.level && e.gender ? t("evoAtGender").replace("{lv}", e.level).replace("{g}", g(e.gender))
     : e.level ? t("evoAt").replace("{lv}", e.level) : t("evoGender").replace("{g}", g(e.gender))).replace("{name}", esc(e.target));
-  const evoNote = ev && (ev.later.length || (!inParty && ev.ready.length))
-    ? `<div class="evo-note">${[...(!inParty && ev.ready.length ? [t("evoReadyBox")] : []), ...ev.later.map(evoLine)].join("<br>")}</div>` : "";
-  const evoBtn = inParty && ev && ev.ready.length ? `<button class="btn primary" id="a-evolve">✨ ${t("evolve")}</button>` : "";
+  const evoNote = ev && ev.later.length ? `<div class="evo-note">${ev.later.map(evoLine).join("<br>")}</div>` : "";
+  const evoBtn = ev && ev.ready.length ? `<button class="btn primary" id="a-evolve">✨ ${t("evolve")}</button>` : "";
   const formSel = inParty && p.forms.length ? `<div class="field"><label>${t("form")}</label><select id="a-form">${p.forms.map((f) =>
       `<option value="${f.key}" ${(p.form || "normal") === f.key ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</select>
       <button class="btn" id="a-form-save">${t("changeForm")}</button></div>` : "";
@@ -2050,7 +2049,7 @@ async function openPokemon(id) {
       <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
         <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
     : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
-        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}</div>${evoNote}`;
+        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}${evoBtn}</div>${evoNote}`;
   openSheet(`
     <div class="detail-head"><div class="aura-prev" id="a-aura-prev">${auraHtml(p.aura)}${sprite(p.sprite)}</div><div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}
@@ -2103,12 +2102,12 @@ async function openPokemon(id) {
   on("#a-nick-save", async () => { await act("nickname", { ...where, name: $("#a-nick").value }); refresh(); });
   on("#a-nick-off", async () => { await act("nickname", { ...where, name: "reset" }); refresh(); });
   on("#a-evolve", async () => {
-    const res = await act("evolve", { slot: p.slot });
+    const res = await act("evolve", { ...where });
     if (!res.choices || !res.choices.length) { refresh(); return; }
     openSheet(`<h2 style="margin-top:0">${t("evolveInto")}</h2>
       <div class="row">${res.choices.map((c, i) => `<button class="btn" data-evo="${i}">${esc(c.label)}</button>`).join("")}</div>`);
     document.querySelectorAll("[data-evo]").forEach((b) => {
-      b.onclick = async () => { closeSheet(); await act("evolve", { slot: p.slot, target: res.choices[Number(b.dataset.evo)].value }); refreshView(); };
+      b.onclick = async () => { closeSheet(); await act("evolve", { ...where, target: res.choices[Number(b.dataset.evo)].value }); refreshView(); };
     });
   });
   on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
