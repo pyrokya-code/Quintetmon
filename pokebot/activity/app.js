@@ -22,7 +22,7 @@ const TEXT = {
   es: {
     nav_casino: "Casino", czLobby: "Salón", czRoulette: "Ruleta", czSlots: "Tragamonedas", czBlackjack: "Blackjack", czPoker: "Póker", cz_poker: "Texas Hold'em", czDoor_roulette: "Europea, un solo cero", czDoor_slots: "Tres rodillos, jackpot ×300", czDoor_blackjack: "6 mazos, blackjack paga 3:2", czDoor_poker: "Hold'em contra la banca", czEdge: "Ventaja de la casa {0}%", czGames: "Partidas", czWagered: "Apostado", czPrizes: "Ganancias", czTitles: "Títulos del casino", czFine: "La casa siempre tiene ventaja: a la larga, el casino gana. Jugá por diversión.", czOddsPoker: "Casino Hold'em con un mazo. Ponés la apuesta inicial y ves tus dos cartas y el flop: te retirás (perdés la inicial) o vas (el doble de la inicial). Salen turn y river y gana la mejor mano de cinco cartas. El crupier califica con par de 4 o mejor: si no califica, la inicial cobra su premio y te devuelven el ir; si califica, la mejor mano gana (premio de la inicial + ir 1:1) y el empate devuelve todo. Apuesta inicial hasta {1}. Jugando perfecto, la casa se queda con ~{0}% de la inicial.", czPayRest: "Escalera o menos", czH_royal_flush: "Escalera real", czH_straight_flush: "Escalera de color", czH_four_kind: "Póker", czH_full_house: "Full", czH_flush: "Color", czH_straight: "Escalera", czH_three_kind: "Trío", czH_two_pair: "Doble par", czH_pair: "Par", czH_high_card: "Carta alta", czNoQualify: "no califica", czBoard: "Mesa", czAnte: "Inicial", czFold: "Retirarse", czCall: "Ir ({0})", czPkHint: "Elegí tu ficha (la apuesta inicial) y repartí.", czPk_fold: "Te retiraste", czPk_win: "¡Ganaste la mano!", czPk_no_qualify: "El crupier no califica: cobrás la inicial", czPk_push: "Empate", czPk_lose: "Gana el crupier", 
     casino: "Casino", czFailed: "No se pudo cargar el casino.", czBank: "Banca del casino", czDebt: "Deuda con el servidor", czRepayAt: "se paga cuando la banca llegue a {0}", czRepaid: "Deuda pagada: el casino se queda con todo lo que gana", cz_roulette: "Ruleta", cz_slots: "Tragamonedas", cz_blackjack: "Blackjack", czChip: "Ficha", czOdds: "Probabilidades", czOddsRoulette: "Ruleta europea, un solo cero (37 casilleros). Número 35:1 · Docena y columna 2:1 · Rojo/negro, par/impar, 1-18/19-36 1:1. El cero le gana a todas las apuestas de afuera: la casa se queda con el {0}%.", czOddsSlots: "Devuelve el {0}% de lo apostado (la casa se queda con el {1}%). Paga por tres iguales en la línea, o dos cerezas.", czOddsBlackjack: "{0} mazos mezclados en cada mano. El crupier pide con 17 blando y mira si tiene blackjack. Blackjack paga 3:2; doblás con las dos primeras cartas (también después de dividir); dividís un par una vez (los ases reciben una carta cada uno y 21 tras dividir paga 1:1). Jugando perfecto, la casa se queda con ~{1}%.", czWon: "Ganaste {0}", czLost: "Perdiste {0}", czBack: "recuperaste tu apuesta", czTotal: "Apostado", czClear: "Borrar", czAgain: "Repetir", czSpin: "Girar", czEven: "Par", czOdd: "Impar", czBet: "Apuesta", czPull: "Tirar", czDealer: "Crupier", czYou: "Vos", czBjHint: "Elegí tu ficha y repartí.", czHit: "Pedir", czStand: "Plantarse", czDouble: "Doblar", czSplit: "Dividir", czHandN: "Mano {0}", czBjS_win: "Gana", czBjS_lose: "Pierde", czBjS_push: "Empate", czBjS_bust: "Se pasó", czBjS_blackjack: "Gana", czDeal: "Repartir", czBj_blackjack: "¡Blackjack!", czBj_win: "¡Ganaste la mano!", czBj_push: "Empate", czBj_lose: "Gana el crupier", czBj_bust: "Te pasaste", 
-    breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
+    brfOk: "Solo compatibles", brf31: "Cualquier ×31", brfStats: "Con 31 en:", brfSortIv: "Más 31", breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
     brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min ({1} si es clasificatorio; Flame Body en el equipo lo duplica)", brBattleTipWarm: "🔥 Flame Body en el equipo: cada combate ganado resta {0} min ({1} si es clasificatorio)", brOpen: "Abrir",
     brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brKnotOneLock: "con el Lazo, solo 1 asegurado", brTapLock: "tocá uno para asegurarlo",
     brFrom: "de", brSure: "seguro", brBabyIvs: "IVs del bebé", brOutcomes: "resultados posibles y probabilidad",
@@ -179,7 +179,7 @@ const TEXT = {
   en: {
     nav_casino: "Casino", czLobby: "Lobby", czRoulette: "Roulette", czSlots: "Slots", czBlackjack: "Blackjack", czPoker: "Poker", cz_poker: "Texas Hold'em", czDoor_roulette: "European, one zero", czDoor_slots: "Three reels, ×300 jackpot", czDoor_blackjack: "6 decks, blackjack pays 3:2", czDoor_poker: "Hold'em against the house", czEdge: "House edge {0}%", czGames: "Games", czWagered: "Wagered", czPrizes: "Winnings", czTitles: "Casino titles", czFine: "The house always has the edge: in the long run, the casino wins. Play for fun.", czOddsPoker: "Casino Hold'em with one deck. Place the ante and see your two cards and the flop: fold (lose the ante) or call (twice the ante). The turn and river come and the best five-card hand wins. The dealer qualifies with a pair of 4s or better: if not, the ante gets its prize and the call comes back; if it does, the better hand wins (ante prize + call 1:1) and a tie gives everything back. Ante up to {1}. With perfect play the house keeps ~{0}% of the ante.", czPayRest: "Straight or less", czH_royal_flush: "Royal flush", czH_straight_flush: "Straight flush", czH_four_kind: "Four of a kind", czH_full_house: "Full house", czH_flush: "Flush", czH_straight: "Straight", czH_three_kind: "Three of a kind", czH_two_pair: "Two pair", czH_pair: "Pair", czH_high_card: "High card", czNoQualify: "doesn't qualify", czBoard: "Board", czAnte: "Ante", czFold: "Fold", czCall: "Call ({0})", czPkHint: "Pick your chip (the ante) and deal.", czPk_fold: "You folded", czPk_win: "You win the hand!", czPk_no_qualify: "The dealer doesn't qualify: your ante is paid", czPk_push: "Push", czPk_lose: "Dealer wins", 
     casino: "Casino", czFailed: "Couldn't load the casino.", czBank: "Casino bank", czDebt: "Debt to the server", czRepayAt: "repaid when the bank reaches {0}", czRepaid: "Debt repaid: the casino keeps everything it makes", cz_roulette: "Roulette", cz_slots: "Slots", cz_blackjack: "Blackjack", czChip: "Chip", czOdds: "Odds", czOddsRoulette: "European roulette, one zero (37 pockets). Number 35:1 · Dozen and column 2:1 · Red/black, even/odd, 1-18/19-36 1:1. The zero beats every outside bet: the house keeps {0}%.", czOddsSlots: "Pays back {0}% of what's bet (the house keeps {1}%). Three of a kind on the line pays, or two cherries.", czOddsBlackjack: "{0} decks shuffled every hand. The dealer hits soft 17 and peeks for blackjack. Blackjack pays 3:2; double on your first two cards (after a split too); split a pair once (split aces get one card each, and 21 after a split pays 1:1). With perfect play the house keeps ~{1}%.", czWon: "You won {0}", czLost: "You lost {0}", czBack: "your bet back", czTotal: "Bet", czClear: "Clear", czAgain: "Repeat", czSpin: "Spin", czEven: "Even", czOdd: "Odd", czBet: "Bet", czPull: "Pull", czDealer: "Dealer", czYou: "You", czBjHint: "Pick your chip and deal.", czHit: "Hit", czStand: "Stand", czDouble: "Double", czSplit: "Split", czHandN: "Hand {0}", czBjS_win: "Win", czBjS_lose: "Lose", czBjS_push: "Push", czBjS_bust: "Bust", czBjS_blackjack: "Win", czDeal: "Deal", czBj_blackjack: "Blackjack!", czBj_win: "You win the hand!", czBj_push: "Push", czBj_lose: "Dealer wins", czBj_bust: "Bust", 
-    breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
+    brfOk: "Compatible only", brf31: "Any ×31", brfStats: "With 31 in:", brfSortIv: "Most 31s", breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
     brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off ({1} if ranked; Flame Body in the party doubles it)", brBattleTipWarm: "🔥 Flame Body in the party: each battle won takes {0} min off ({1} if ranked)", brOpen: "Open",
     brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brKnotOneLock: "with the Knot, only 1 lock", brTapLock: "tap one to lock it",
     brFrom: "from", brSure: "sure", brBabyIvs: "Baby's IVs", brOutcomes: "possible outcomes and odds",
@@ -4739,19 +4739,64 @@ function brPick(k) {
       <div style="font-size:12px">🧬 ${esc(m.ability || "-")}${m.hidden ? ` <span class="ha-tag">HA</span>` : ""}</div>
       ${perfect(m)}
       ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
+  // filters (kept between openings): text, compatible only, gender, HA, how many 31s, which stats at 31, nature, egg group, sort
+  const F = BR.pf || (BR.pf = { q: "", ok: false, gender: "", ha: false, min31: 0, stats: [], nature: "", egg: "", sort: "iv" });
+  const n31 = (m) => BR_STATS.filter((s) => m.ivs[s] === 31).length;
+  const names = EGG_GROUPS[state.lang] || EGG_GROUPS.es;
+  const natures = [...new Set(list.map(({ m }) => m.nature).filter(Boolean))].sort();
+  const groups = [...new Set(list.flatMap(({ m }) => m.groups || []))].filter((g) => names[g]).sort((a, b) => names[a].localeCompare(names[b], state.lang));
+  const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   openSheet(`<h2 style="margin-top:0">${t("brPickParent")}</h2>
-    <div class="toolbar" style="margin:6px 0"><input id="br-q" placeholder="${t("brSearch")}" style="flex:1"></div>
-    <div class="grid" id="br-list">${list.length ? list.map(card).join("") : `<div class="muted">${t("brNone")}</div>`}</div>`);
+    <div class="toolbar" style="margin:6px 0"><input id="br-q" placeholder="${t("brSearch")}" value="${esc(F.q)}" style="flex:1"></div>
+    <div class="br-filters">
+      <button class="chip-btn${F.ok ? " on" : ""}" data-pf="ok">✓ ${t("brfOk")}</button>
+      <button class="chip-btn${F.gender === "M" ? " on" : ""}" data-pf="M">♂</button>
+      <button class="chip-btn${F.gender === "F" ? " on" : ""}" data-pf="F">♀</button>
+      <button class="chip-btn${F.ha ? " on" : ""}" data-pf="ha">HA</button>
+      ${sel("pf-min", [[0, t("brf31")], ...[1, 2, 3, 4, 5, 6].map((n) => [n, `${n}+×31`])], F.min31)}
+      ${sel("pf-nat", [["", t("nature")], ...natures.map((n) => [n, n])], F.nature)}
+      ${sel("pf-egg", [["", t("bfEgg")], ...groups.map((g) => [g, names[g]])], F.egg)}
+      ${sel("pf-sort", [["iv", t("brfSortIv")], ["level", t("bfSortLevel")], ["name", t("bfSortName")]], F.sort)}
+    </div>
+    <div class="br-filters"><span class="dim" style="font-size:12px">${t("brfStats")}</span>${BR_STATS.map((s, i) => `<button class="chip-btn${F.stats.includes(s) ? " on" : ""}" data-pstat="${s}">${short[i]}</button>`).join("")}</div>
+    <div class="dim" id="br-count" style="font-size:12px;margin:4px 0"></div>
+    <div class="grid" id="br-list"></div>`);
   const bind = () => $("#br-list").querySelectorAll("[data-id]").forEach((x) => (x.onclick = () => {
     BR[k] = Number(x.dataset.id); BR.locks[k] = null; if (BR.nature === k) BR.nature = null;
     closeSheet(); brDraw();
   }));
-  bind();
-  $("#br-q").oninput = () => {
-    const q = $("#br-q").value.trim().toLowerCase();
-    $("#br-list").innerHTML = list.filter(({ m }) => !q || m.name.toLowerCase().includes(q) || m.species.toLowerCase().includes(q)).map(card).join("");
+  const paint = () => {
+    const q = fold(F.q.trim());
+    const shown = list.filter(({ m, why }) => (!q || [m.name, m.species, m.ability, m.nature].some((x) => fold(x || "").includes(q)))
+      && (!F.ok || (!why && !favOff(m))) && (!F.gender || m.gender === F.gender) && (!F.ha || m.hidden)
+      && n31(m) >= F.min31 && F.stats.every((s) => m.ivs[s] === 31) && (!F.nature || m.nature === F.nature)
+      && (!F.egg || (m.groups || []).includes(F.egg)));
+    if (F.sort === "level") shown.sort((p, q2) => (!!p.why - !!q2.why) || q2.m.level - p.m.level);
+    else if (F.sort === "name") shown.sort((p, q2) => (!!p.why - !!q2.why) || p.m.name.localeCompare(q2.m.name, state.lang));
+    $("#br-count").textContent = `${shown.length} / ${list.length}`;
+    $("#br-list").innerHTML = shown.length ? shown.map(card).join("") : `<div class="muted">${t(list.length ? "noMatch" : "brNone")}</div>`;
     bind();
   };
+  paint();
+  $("#br-q").oninput = () => { F.q = $("#br-q").value; paint(); };
+  const sheet = $("#sheet-card");
+  sheet.querySelectorAll("[data-pf]").forEach((b) => (b.onclick = () => {
+    const w = b.dataset.pf;
+    if (w === "ok") F.ok = !F.ok; else if (w === "ha") F.ha = !F.ha; else F.gender = F.gender === w ? "" : w;
+    sheet.querySelectorAll("[data-pf]").forEach((x) => x.classList.toggle("on",
+      x.dataset.pf === "ok" ? F.ok : x.dataset.pf === "ha" ? F.ha : F.gender === x.dataset.pf));
+    paint();
+  }));
+  sheet.querySelectorAll("[data-pstat]").forEach((b) => (b.onclick = () => {
+    const s = b.dataset.pstat;
+    F.stats = F.stats.includes(s) ? F.stats.filter((x) => x !== s) : [...F.stats, s];
+    b.classList.toggle("on", F.stats.includes(s));
+    paint();
+  }));
+  $("#pf-min").onchange = () => { F.min31 = Number($("#pf-min").value); paint(); };
+  $("#pf-nat").onchange = () => { F.nature = $("#pf-nat").value; paint(); };
+  $("#pf-egg").onchange = () => { F.egg = $("#pf-egg").value; paint(); };
+  $("#pf-sort").onchange = () => { F.sort = $("#pf-sort").value; paint(); };
 }
 
 async function brStart() {

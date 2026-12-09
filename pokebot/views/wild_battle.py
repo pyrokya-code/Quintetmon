@@ -737,6 +737,8 @@ class BattleView(LocalizedView):
                     log.append("Choose whether to keep it.")
                     caught_pokemon = o
                 else:                                    # auto-release on: what it lets through is kept at once
+                    from pokebot.autorelease import keep_reasons
+                    log.extend(await keep_reasons(self.owner.id, o, first_of_species))     # ...saying why
                     with db() as conn:
                         _, slot, _box = add_pokemon(conn, self.owner.id, o, original_ability=o["original_ability"])
                     log.append(f"{o['label']} joined your Party (Slot {slot}/6)!" if slot

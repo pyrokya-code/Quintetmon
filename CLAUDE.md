@@ -123,6 +123,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
     and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`).
+    The parent picker (`brPick`) filters locally (`BR.pf`, kept between openings): text (name / species / ability / nature),
+    compatible only, gender, HA, N+x31, 31 in given stats, nature, egg group, sort.
     The parent picker shows each one's ability (HA tag) and which stats are at 31 (`.br-31`); the baby preview shows
     its ability as a chip: `_breed_candidate` works it out with that Pokemon as the mother (`baby.ability`, or
     `ability_options` when the slot can't be told and it's random), the same way `breed` does (`baby_std`, `inherit_ability`).
@@ -243,7 +245,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     nothing: boxed only, no favorites or fused ones; held items back to the bag).
   - Auto-release (`autorelease.py`, Box's "Auto-release" sheet `autoReleaseSheet`, `POST /api/autorelease`, `/api/me`
     "autorelease"): a new wild catch matching every ticked condition (presets `0iv`, `noha`, `dup`, plus an optional box
-    filter text) is released (`wild_battle` ball path, `should_release`); with auto-release on, every other catch is kept at once; with it off, the Keep / Release prompt (`CatchConfirmView`) still asks. Never
+    filter text) is released (`wild_battle` ball path, `should_release`); with auto-release on, every other catch is kept at once and the log says why (`keep_reasons`: shiny, legend, first of species, which condition failed); with it off, the Keep / Release prompt (`CatchConfirmView`) still asks. Never
     shinies, legends or the first of a species (`has_caught` before `mark_caught`). Shinies and legends come in as ♥
     favorites (`ownership.add_pokemon` -> `auto_favorite`).
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,

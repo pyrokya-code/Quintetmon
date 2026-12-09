@@ -1741,3 +1741,7 @@ ol.hall-lb li.me { color: var(--accent); }
 /* the Box's auto-release sheet */
 .ar-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
 .ar-row.ar-main { border-bottom: 1px solid var(--line, #333); margin-bottom: 4px; }
+
+/* the breeding parent picker's filters */
+.br-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.br-filters select { padding: 4px 28px 4px 10px; font-size: 13px; width: auto; }

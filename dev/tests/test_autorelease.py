@@ -43,6 +43,14 @@ assert rel(mon()) and not rel(mon(nature="Jolly")) and not rel(mon(level=30))
 # "dup": only a species already in the party / box
 AR.save(UID, True, ["dup"], "")
 assert rel(mon(pid=16, ivs=31)) and not rel(mon(pid=19))
+# why a catch was kept (one battle log line per reason)
+kr = lambda o, first=False: run(AR.keep_reasons(UID, o, first))
+AR.save(UID, True, ["0iv", "noha", "dup"], "lv<20")
+assert kr(mon(shiny=True)) == ["Kept Pidgey: it's shiny."] and kr(mon(), first=True) == ["Kept Pidgey: the first of its species you've caught."]
+o = mon(hidden=True, level=30); o["ivs"]["attack"] = o["ivs"]["speed"] = 31
+assert kr(o) == ["Kept Pidgey: it has 2x31 (Atk, Spe).", "Kept Pidgey: it has its Hidden Ability.",
+                 "Kept Pidgey: it doesn't match your extra filter."], kr(o)
+assert kr(mon(pid=19)) == ["Kept Pidgey: you don't have its species in your party or box."]
 # switched off: nothing
 AR.save(UID, False, ["0iv"], "")
 assert not rel(mon())

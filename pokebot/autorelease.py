@@ -79,3 +79,40 @@ async def should_release(user_id, o, first_of_species=False):
         return matches(rows[0], flt)
     except Exception:
         return False
+
+
+STAT_SHORT = {"hp": "HP", "attack": "Atk", "defense": "Def", "special-attack": "SpA", "special-defense": "SpD", "speed": "Spe"}
+
+
+async def keep_reasons(user_id, o, first_of_species=False):
+    """Why a catch was kept while auto-release is on: one log line per reason (shown in the battle log)."""
+    from pokebot.boxfilter import attach_needed, matches, parse_box_args
+    label = o.get("label") or o.get("name")
+    if o.get("shiny"):
+        return [f"Kept {label}: it's shiny."]
+    if o.get("id") in ALL_LEGENDARY_MYTHICAL_SET or o.get("is_legendary"):
+        return [f"Kept {label}: it's legendary."]
+    if first_of_species:
+        return [f"Kept {label}: the first of its species you've caught."]
+    cfg, out = get(user_id), []
+    if "0iv" in cfg["rules"]:
+        perfect = [STAT_SHORT[s] for s in STAT_SHORT if (o.get("ivs") or {}).get(s) == 31]
+        if perfect:
+            out.append(f"Kept {label}: it has {len(perfect)}x31 ({', '.join(perfect)}).")
+    if "noha" in cfg["rules"] and o.get("is_hidden_ability"):
+        out.append(f"Kept {label}: it has its Hidden Ability.")
+    if "dup" in cfg["rules"]:
+        with db() as conn:
+            owned = conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND pokemon_id = ? LIMIT 1",
+                                 (user_id, o.get("id"))).fetchone()      # (runs before the catch is stored)
+        if not owned:
+            out.append(f"Kept {label}: you don't have its species in your party or box.")
+    if cfg["query"]:
+        try:
+            flt = parse_box_args(cfg["query"])
+            rows = await attach_needed([_row(o)], flt)
+            if not matches(rows[0], flt):
+                out.append(f"Kept {label}: it doesn't match your extra filter.")
+        except Exception:
+            pass
+    return out or [f"Kept {label}."]
