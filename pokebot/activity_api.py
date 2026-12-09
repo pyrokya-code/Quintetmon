@@ -641,6 +641,7 @@ async def me(request, user_id):
     won_all = badges_of(user_id)
     badges = won_all & set(GYM_KEYS)
     lang = get_pref(user_id)[0] or "es"
+    from pokebot.breeding import incubator_status
     return web.json_response({
         "registered": True, "name": trainer["name"], "coins": trainer["coins"], "lang": lang,
         "pvp": {"wins": trainer["pvp_wins"] or 0, "losses": trainer["pvp_losses"] or 0},
@@ -668,6 +669,7 @@ async def me(request, user_id):
         "played": playtime.played(user_id),
         "shiny_chain": shiny_chain_of(user_id),
         "hunt": await hunt_json(user_id),                  # the hunted species (hunt.py), shown on Explore
+        "incubator": incubator_status(user_id, lang),   # the eggs' progress, shown on Explore and in battles
         "site": site_url(),                          # the download page (the Home banner links there)
     })
 
