@@ -150,7 +150,7 @@ const TEXT = {
     lowerAllEvs: "Quitar todos los EVs", 
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
     bfNone31: "0 (ninguno en 31)", arBtn: "Liberación automática", arOn: "Activada", arDesc: "Al atrapar un Pokémon salvaje, si cumple <b>todas</b> las condiciones marcadas se libera solo, sin preguntarte.", arSafe: "Nunca se liberan: shiny, legendarios, míticos, paradoja, ultraentes ni el primero que atrapes de cada especie.", ar0iv: "Ningún IV en 31 (0×31)", arNoha: "Sin habilidad oculta", arDup: "Ya tengo uno de esa especie en el equipo o la caja", arQuery: "Filtro extra (como el buscador de la caja)", arSave: "Guardar", mrBtn: "Liberar varios", mrHint: "Tocá los Pokémon para elegirlos. Los favoritos ♥ y los de un equipo guardado no se pueden elegir.", mrCount: "{0} elegidos", mrPage: "Toda la página", mrAll: "Todos los filtrados ({0})", mrNone: "Ninguno", mrGo: "Liberar {0}", mrExit: "Salir", mrAsk: "¿Liberar {0} Pokémon?", mrWarn: "No se puede deshacer. Los objetos que lleven vuelven a tu mochila.", mrRare: "Incluye {0} shiny o legendarios.", yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
-    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV y cambiar el teratipo es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
+    unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV y cambiar el teratipo es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
@@ -306,7 +306,7 @@ const TEXT = {
     lowerAllEvs: "Remove all EVs", 
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
     bfNone31: "0 (none at 31)", arBtn: "Auto-release", arOn: "On", arDesc: "When you catch a wild Pokémon that matches <b>every</b> condition you tick, it's released at once, without asking.", arSafe: "Never released: shinies, legendaries, mythicals, paradox Pokémon, Ultra Beasts or the first one of each species you catch.", ar0iv: "No IV at 31 (0×31)", arNoha: "No Hidden Ability", arDup: "I already have one of that species in my party or box", arQuery: "Extra filter (like the Box's search)", arSave: "Save", mrBtn: "Release several", mrHint: "Tap Pokémon to pick them. Favorites ♥ and Pokémon in a saved team can't be picked.", mrCount: "{0} picked", mrPage: "Whole page", mrAll: "Every match ({0})", mrNone: "None", mrGo: "Release {0}", mrExit: "Done", mrAsk: "Release {0} Pokémon?", mrWarn: "This can't be undone. Held items go back to your bag.", mrRare: "It includes {0} shiny or legendary Pokémon.", yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
-    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV and changing the Tera Type are free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
+    unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV and changing the Tera Type are free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
@@ -2912,12 +2912,13 @@ async function showTraining(menu = false) {
   const o = await api(`/api/quintetos?id=${p.id}`);
   if (!o || !o.costs) { $("#view").innerHTML = `<div class="center muted">${esc(((o && o.messages) || []).join(" "))}</div>`; return; }
   const c = o.costs, names = t("statNames");
-  const evs = inParty ? p.evs || {} : {};
+  const evs = o.evs || p.evs || {};                // boxed ones too: their EVs come with the Quintetos data
+  const where = inParty ? { slot: p.slot } : { box_slot: p.box_slot };
   const total = STATS_FOR_CAP.reduce((n, k) => n + (evs[k] || 0), 0);
   const rows = QT_STATS.map((k) => `<tr><td>${esc(names[k])}</td>
       <td class="num"><input type="number" class="qt-iv" min="0" max="31" data-qtiv="${k}" value="${o.ivs[k]}" ${o.ivs_locked ? "disabled" : ""}></td>
-      ${inParty ? `<td class="num">${evs[k] || 0}<span class="evbar"><i style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></i></span></td>
-      <td class="acts"><button class="btn small" data-ev="${k}">${t("lowerEvs")}</button></td>` : ""}</tr>`).join("");
+      ${`<td class="num">${evs[k] || 0}<span class="evbar"><i style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></i></span></td>
+      <td class="acts"><button class="btn small" data-ev="${k}">${t("lowerEvs")}</button></td>`}</tr>`).join("");
   const abil = o.abilities.length ? `<div class="field"><label>${t("ability")}</label><select id="qt-ab">${o.abilities.map((a) =>
       `<option value="${esc(a.name)}" ${a.name === o.ability ? "selected" : ""}>${esc(a.name)}${a.hidden ? ` (${t("qtHidden")})` : ""}</option>`).join("")}</select></div>`
     : `<div class="field"><label>${t("ability")}</label><span>${esc(o.ability || "-")} <span class="dim">· ${t("qtNoAbility")}</span></span></div>`;
@@ -2933,12 +2934,12 @@ async function showTraining(menu = false) {
         <div class="qt-prices dim">${t("qtPrices").replace("{iv}", c.iv_point).replace("{nat}", c.nature).replace("{ab}", c.ability)
           .replace("{ha}", c.hidden).replace("{g}", c.gender)}</div>
         ${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
-        <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th>${inParty ? `<th class="num">${t("ev")}</th><th></th>` : ""}</tr></thead>
+        <table class="train"><thead><tr><th></th><th class="num">${t("iv")}</th><th class="num">${t("ev")}</th><th></th></tr></thead>
           <tbody>${rows}</tbody></table>
         <div class="row" style="justify-content:space-between;margin-top:8px">
           ${o.ivs_locked ? `<span class="muted">${t("qtDittoIvs")}</span>` : `<button class="btn small" id="qt-max">${t("qtMax")}</button>`}
-          ${inParty ? `<span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
-          <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button>` : `<span class="muted">${t("qtBoxEvs")}</span>`}</div>
+          <span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
+          <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div>
         <div class="field" style="margin-top:10px"><label>${t("nature")}</label><select id="qt-nat">${o.natures.map((n) =>
           `<option ${n === o.nature ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
         ${abil}${sex}
@@ -2991,13 +2992,13 @@ async function showTraining(menu = false) {
     const k = b.dataset.ev;
     const most = Math.min(252, (evs[k] || 0) + 510 - total);          // 252 a stat, 510 in all
     ask(`${t("lowerEvsTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerEvsHint"), evs[k] || 0, 0, most,
-        (v) => act("set_evs", { slot: p.slot, stat: k, value: v }));
+        (v) => act("set_evs", { ...where, stat: k, value: v }));
   }));
   const all = $("#ev-all");
   if (all) all.onclick = () => {
     openSheet(`<h2 style="margin-top:0">${t("lowerEvsAllConfirm")} ${esc(p.name)}?</h2>
       <div class="row"><button class="btn ds-danger" id="ask-yes">${t("yes")}</button></div>`);
-    $("#ask-yes").onclick = async () => { closeSheet(); await act("lower_evs", { slot: p.slot }); showTraining(true); };
+    $("#ask-yes").onclick = async () => { closeSheet(); await act("lower_evs", { ...where }); showTraining(true); };
   };
 }
 

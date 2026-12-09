@@ -122,7 +122,7 @@ ACTIONS = {
     "nickname": ("nickname", True, lambda d: ((), {"args": _nickname_args(d)})),
     "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
     "set_evs": ("setevs", True, lambda d: ((), {"args": f"{_stat(d.get('stat'))} {_int(d.get('value'), 0, 252)} "
-                                                         f"{_int(d.get('slot'), 1, 6)}"})),
+                                                         f"{_target(d)}"})),
     "learn": ("learn", True, lambda d: ((_slug(d.get("move")), _slug(d.get("forget")) if d.get("forget") else None),
                                         {"slot": str(_int(d.get("slot"), 1, 6))})),
     "evolve": ("evolve", True, lambda d: ((), {"args": (f"{_slug(d.get('target'))} " if d.get("target") else "")
@@ -155,7 +155,7 @@ def _stat(value):
 
 def _lower_evs_args(d):
     """`!lowerevs speed 20 3` / `!lowerevs speed all 3` / `!lowerevs all 3` (no stat: every EV)."""
-    slot = _int(d.get("slot"), 1, 6)
+    slot = _target(d)                                  # a party slot or "box N"
     if not d.get("stat"):
         return f"all {slot}"
     amount = d.get("amount")

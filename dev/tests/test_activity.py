@@ -218,6 +218,14 @@ do(action="set_evs", slot=1, stat="hp", value=4); assert sum(ev().values()) == 5
 do(action="set_evs", slot=1, stat="speed", value=0); assert ev()["speed"] == 0 and ev()["attack"] == 252
 assert do(action="set_evs", slot=1, stat="speed", value=300)[0] == 400
 do(action="lower_evs", slot=1)
+# boxed Pokemon (a Ditto that stays in the box, say) get their EVs set and lowered too
+def box_ev():
+    with db() as c:
+        return json.loads(c.execute("SELECT evs FROM pokedex WHERE user_id = 80 AND box_slot = 1").fetchone()[0] or "{}")
+status, msgs = do(action="set_evs", box_slot=1, stat="hp", value=252)
+assert status == 200 and box_ev().get("hp") == 252, (msgs, box_ev())
+do(action="lower_evs", box_slot=1, stat="hp", amount=52); assert box_ev().get("hp") == 200
+do(action="lower_evs", box_slot=1); assert not any(box_ev().values())
 
 # ---- items from stored Pokemon: one box slot, several, or the whole box (the party isn't touched) ----
 with db() as c:
