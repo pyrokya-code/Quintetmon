@@ -181,6 +181,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     startup via `repairs.run_repairs`, marker `hall_beta_devs`) saves it again from `before_point_zero.db.gz`.
   - Backups (`backup.py`): daily, kept on the host in `backups/` (last 7) and DMed to devs; over Discord's 10 MB the DM
     carries a private link instead (`/api/backup/<token>`, 24 h). The dev panel's "Download backup" does the same now.
+  - Assistant (`assistant.py`, Ollama qwen3:8b or Claude): system = `RULES` + `data/assistant_guide.md` + the English
+    half of `landing.html` as text (`help_page_text`, so keep the help page current) + "FACTS FOR THIS QUESTION":
+    `names_in` finds the items / moves / abilities / species the question names (longest n-grams, `_COMMON_WORDS`
+    skipped) and `facts_for` puts their lookups in (a small model rarely calls its tools). Items carry `rarity_tier`
+    and `where_it_drops` (`loot.SOURCES`). Ollama gets `num_ctx` `OLLAMA_NUM_CTX` (16384): the default cut the guide.
   - Support: `music.py`, `alerts.py` (DM / push alerts, each platform with its own switches: `prefs(uid, "dm"|"push")`, the
     app's Profile sets push, everything else DMs; devs get every "friend online" alert), `assistant.py`. Push
     (`push.py`): Android through Firebase; the Windows app (2.1+) through `push_inbox`, polled every minute by the page

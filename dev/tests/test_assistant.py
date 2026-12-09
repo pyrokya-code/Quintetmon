@@ -24,7 +24,7 @@ assert m["power"] == 20 and m["hits"] == [10, 10] and "10 times" in m["effect"]
 assert AS.lookup_move("Twin Magnum")["custom"] and "twice" in AS.lookup_move("twin magnum")["effect"]
 assert "error" in AS.lookup_move("Kamehameha")
 assert AS.lookup_ability("Born to Rule")["custom"] and "Intimidate" in AS.lookup_ability("intimidate")["name"]
-assert AS.lookup_item("Wide Lens")["rarity"] == "rare" and "accuracy" in AS.lookup_item("wide lens")["effect"]
+assert AS.lookup_item("Wide Lens")["rarity_tier"] == "rare" and "accuracy" in AS.lookup_item("wide lens")["effect"]
 assert "error" in AS.lookup_item("Potion of Gold")
 st = AS.get_my_status(601)
 assert st["coins"] == 1234 and st["party"] == ["Pikachu (Lv 17)"] and "battle_pass" in st and "vote" in st
@@ -66,6 +66,23 @@ assert [t["role"] for t in AS.history(601)] == ["user", "assistant"]
 run(AS.ask(601, "¿Y ahora?", "es"))                               # the follow-up carries the conversation
 assert [x["role"] for x in seen[2]["messages"][1:4]] == ["user", "assistant", "user"]
 AS.reset(601); assert AS.history(601) == []
+# the whole guide fits (Ollama's default context cut it), and the help page is in it
+assert first["options"]["num_ctx"] >= 16384 and "PLAYERS' HELP PAGE" in first["messages"][0]["content"]
+assert "Breeding" in AS.GUIDE or "breed" in AS.GUIDE
+# what the question names goes in with it, from the game's data: Toxic Orb is an item, of the rare tier
+assert AS.names_in("which tier is toxic orb?") == [("item", "Toxic Orb")]
+assert ("move", "Earthquake") in AS.names_in("Garchomp with Rough Skin and Earthquake?")
+assert AS.names_in("I want to rest and charm") == []                     # everyday words aren't names
+seen.clear()
+async def plain(body):
+    seen.append(body); return {"message": {"role": "assistant", "content": "Rare."}}
+AS.ollama_chat = plain
+run(AS.ask(601, "which tier is toxic orb?", "en"))
+sys_text = seen[0]["messages"][0]["content"]
+facts = sys_text[sys_text.index("FACTS FOR THIS QUESTION"):]
+assert "ITEM Toxic Orb" in facts and '"rarity_tier": "rare"' in facts and "wild Pokemon drops (2.3%" in facts, facts
+assert "never a move" in sys_text
+AS.reset(601); AS.ollama_chat = fake_chat
 try:
     run(AS.ask(601, "   ")); raise SystemExit("empty question")
 except AS.AssistantError as e:
@@ -108,7 +125,7 @@ kw = calls[0]
 assert kw["model"] == "claude-haiku-5-5" and kw["system"][0]["cache_control"] == {"type": "ephemeral"}
 assert kw["output_config"] == {"effort": "low"} and [t["name"] for t in kw["tools"]] == [t["name"] for t in AS.TOOLS]
 result = calls[1]["messages"][-1]["content"][0]
-assert result["type"] == "tool_result" and result["tool_use_id"] == "tu_1" and json.loads(result["content"])["rarity"] == "rare"
+assert result["type"] == "tool_result" and result["tool_use_id"] == "tu_1" and json.loads(result["content"])["rarity_tier"] == "rare"
 assert AS._spent_today() > 0
 AS.SPEND["usd"] = AS.DAILY_BUDGET_USD                               # the day's budget spent: it rests
 try:
