@@ -570,6 +570,7 @@ TEMPLATES = {
     'Gotcha! {0} was caught!': '¡Atrapado! ¡{0} fue capturado!',
     'Choose whether to keep it.': 'Elige si te lo quedas.',
     'Aww! {0} broke free!': '¡Oh! ¡{0} se liberó!',
+    '{0} fetched the {1}!': '¡{0} recuperó la {1}!',
     "You can't escape!": '¡No puedes escapar!',
     "Couldn't get away!": '¡No pudiste escapar!',
     "You're already in a battle! Finish it (or wait for it to time out) first.": '¡Ya estás en un combate! Termínalo (o espera a que expire) primero.',

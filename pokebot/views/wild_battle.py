@@ -605,7 +605,7 @@ class BattleView(LocalizedView):
         from pokebot.api import get_species
         from pokebot.wild import rarity_of
         sp = await get_species(o.get("species") or o["name"])
-        # Pickup / Compound Eyes / Super Luck in the party: 50% (once: they don't add up)
+        # Pickup / Compound Eyes / Super Luck anywhere in the party: 35% (once: they don't add up)
         pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) in loot.PICKUP_ABILITIES
                      for m in self.party)
         drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None,
@@ -746,13 +746,13 @@ class BattleView(LocalizedView):
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")
-                me = self.player
-                if ab(me) == "ball-fetch" and not me.get("held_item") and me["current_hp"] > 0 \
-                        and not getattr(self, "ball_fetched", False):        # Ball Fetch: the first missed ball comes back
+                from pokebot.wild import party_ability
+                fetcher = party_ability(self.party, "ball-fetch")      # Ball Fetch from any party slot (like Trace)
+                if fetcher and not getattr(self, "ball_fetched", False):     # the first missed ball comes back
                     self.ball_fetched = True
                     with db() as conn:
                         add_item(conn, self.owner.id, ball_slug, 1)
-                    log.append(f"{me['label']} fetched the {info['name']}!")
+                    log.append(f"{fetcher['label']} fetched the {info['name']}!")
                 self.play_ai_turn(await self.plan_opponent(PREDICT), None, log)     # (it didn't see the ball)
                 if self.handle_events(log):
                     await self.end_without_result(interaction, log)
