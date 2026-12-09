@@ -290,6 +290,8 @@ def check(user_id):
             with db() as conn:
                 for k in new:
                     give(conn, user_id, k, show=False)
+            from pokebot import feed
+            feed.titles(user_id, new)                            # epic / legendary ones: Home's feed
         return new
     except Exception as e:
         LOGGER.warning("title check for %s: %s", user_id, e)

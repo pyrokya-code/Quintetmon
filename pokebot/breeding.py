@@ -319,6 +319,8 @@ async def hatch(user_id, egg_id, now=None):
             raise BreedError("That egg isn't yours.")                # (opened twice at once)
         new_id, slot, box_slot = add_pokemon(conn, user_id, poke)
     dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
+    from pokebot import feed
+    feed.hatched(user_id, poke)                                    # a shiny: Home's feed
     from pokebot.titles import track
     track(user_id, "hatch")
     if len(data["ivs"]) == 6 and all(v == 31 for v in data["ivs"].values()):
