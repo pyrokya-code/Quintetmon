@@ -243,6 +243,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   (Showdown's short desc from `data/dexinfo.json`, split into sentences: rules first, then `data/move_short.json`,
   sentence -> [EN, ES]). A new move whose sentence nothing covers fails `test_activity_scene.py`: add it to the JSON.
   Shown under each move in the moves sheet (`moveRow`, with the max PP) and in the Info tab.
+- Moves sheet (`openMoves`): the learnable moves come sorted by `eff` (`activity_api.effective_power`: `shown_power`
+  with the Pokemon's ability / item, x STAB, Adaptability x2), then status moves A-Z (`learnOrder`); a row shows
+  "→ eff" when it differs from the listed power. Text filters work as you type everywhere (no Enter): local lists
+  filter on `input`, server searches (box, market `showShop({focus})`, dex lookup, friends) wait 300-350 ms and drop
+  stale answers.
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
 - Apps: `android-app/` (Capacitor): targets SDK 35, so on Android 15+ it is edge-to-edge and the WebView reports no insets; `app.js`
