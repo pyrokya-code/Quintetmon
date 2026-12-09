@@ -1737,3 +1737,7 @@ ol.hall-lb li.me { color: var(--accent); }
 .mr-bar .row { flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .box .cell.picked { outline: 3px solid var(--bad, #e5484d); outline-offset: -3px; background: rgba(229, 72, 77, .14); }
 .box .cell.nopick { opacity: .45; }
+
+/* the Box's auto-release sheet */
+.ar-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
+.ar-row.ar-main { border-bottom: 1px solid var(--line, #333); margin-bottom: 4px; }
