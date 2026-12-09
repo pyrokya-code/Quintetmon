@@ -200,6 +200,7 @@ async def options(user_id, mon_id):
     return {"id": row["id"], "name": row["nickname"] or row["pokemon_name"], "balance": balance(user_id), "costs": costs(),
             "ivs": {k: int(ivs.get(k, 0)) for k in STAT_KEYS}, "ivs_locked": row["pokemon_id"] == DITTO, "nature": row["nature"], "ability": row["ability"],
             "hidden": bool(row["is_hidden_ability"]), "gender": row["gender"],
+            "evs": json.loads(row["evs"] or "{}") if "evs" in row.keys() else {},          # boxed ones too (the page)
             "abilities": [] if locked else [{"name": a, "hidden": False} for a in regular] + [{"name": a, "hidden": True} for a in hidden],
             "gender_choosable": 0 < (gender_rate if gender_rate is not None else -1) < 8,
             "natures": list(NATURES), "tera_type": row["tera_type"], "tera_types": TERA_TYPES,
