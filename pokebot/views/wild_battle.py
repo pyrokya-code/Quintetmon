@@ -707,7 +707,7 @@ class BattleView(LocalizedView):
             log = [f"{self.owner.name} threw a {info['name']}!"]
             if crit and crit[0]:                     # the ball glows: one shake decides it
                 log.append("A critical capture!")
-            if shakes == 0:
+            if shakes == 0 and not caught:
                 log.append("Oh no! The Pokemon broke free instantly!")
             for _ in range(shakes):                  # one line per shake: the log doesn't give the ending away
                 log.append("Shake... ")

@@ -238,10 +238,10 @@ a = SC.animation(["Makuhita's Close Combat missed!", "Pikachu used Counter... Bu
 got = [(x["kind"], x["target"]) for x in a["steps"]]
 assert got == [("miss", "foe"), ("nope", "foe"), ("move", None), ("nope", "foe"), ("nope", "foe"), ("protect", "foe"),
                ("nope", "foe")], got
-# a critical capture: its own step (the ball flares), then a single shake
-a = SC.animation(["Ash threw a Poke Ball!", "A critical capture!", "Shake... ", "Gotcha! Gengar was caught!"], mine, mega,
+# a critical capture: its own step (the ball flares), then straight to Gotcha (no shake)
+a = SC.animation(["Ash threw a Poke Ball!", "A critical capture!", "Gotcha! Gengar was caught!"], mine, mega,
                  "player", False, "en")
-assert [(x["kind"], x.get("shakes")) for x in a["steps"]] == [("throw", None), ("critical", None), ("shake", 1), ("caught", None)]
+assert [(x["kind"], x.get("shakes")) for x in a["steps"]] == [("throw", None), ("critical", None), ("caught", None)], a["steps"]
 
 # the catch formula: no critical capture with 30 species or fewer; with many, about floor(value * 2.5 / 6) / 256; a
 # critical capture shows one shake
@@ -254,7 +254,10 @@ assert not any(attempt_catch(10, 100, 45, None, 1.0, species_caught=10)[2] for _
 rolls = [attempt_catch(1, 100, 255, "slp", 1.0, species_caught=700) for _ in range(2000)]   # (asleep: a sure catch)
 crits = [r for r in rolls if r[2]]
 assert 650 < len(crits) < 1000, len(crits)                          # ~106/256 of the throws
-assert all(r[0] == 1 and r[1] for r in crits)                         # one shake, and a sure catch stays sure
+assert all(r[0] == 0 and r[1] for r in crits)                         # no shake, always caught
+_r.seed(5)
+hard_crits = [r for r in (attempt_catch(100, 100, 3, None, 1.0, species_caught=900) for _ in range(6000)) if r[2]]
+assert hard_crits and all(r[0] == 0 and r[1] for r in hard_crits)     # even a hard species: a critical always catches
 # a non-legendary is almost a sure catch (~95%) even at full HP with a hard species; legendaries keep the games' odds
 easy = sum(attempt_catch(100, 100, 3, None, 1.0)[1] for _ in range(4000))
 hard = sum(attempt_catch(100, 100, 3, None, 1.0, legendary=True)[1] for _ in range(4000))
@@ -327,7 +330,7 @@ _dfn["status"] = "par"
 _f = _move_facts(_att, _hex, "en", _dfn, _fld)
 assert _f["power"] == 130 and _f["base"] == 65, _f
 _spout = {"slug": "water-spout", "name": "Water Spout", "class": "special", "power": 150, "accuracy": 100, "type": "Water", "pp": 5}
-_att["current_hp"] = _att["max_hp"] // 2
+_att["max_hp"], _att["current_hp"] = 200, 100            # (an even max HP: half is exact)
 assert _move_facts(_att, _spout, "en", _dfn, _fld)["power"] == 75
 assert _move_facts(_att, _spout, "en")["power"] == 150                     # no foe known: the listed power
 # what the player can't know about the foe makes a range: its Speed (Electro Ball), an unrevealed ability (Heavy Metal
@@ -340,7 +343,8 @@ assert possible_abilities(_dfn) == ["Thick Fat", "Guts", "Heavy Metal"] and know
 _lo, _hi = speed_range(_dfn)
 assert _lo < _dfn["speed"] < _hi
 _mv = lambda slug, pw: {"slug": slug, "name": slug, "class": "special", "power": pw, "accuracy": 100, "type": "Electric", "pp": 10}
-assert power_range(_att, _dfn, _mv("electro-ball", 1), _fld) == (40, 80)
+_att["speed"] = 2 * _lo                                  # (fixed, not rolled: 2x its slowest, slower than its fastest)
+assert _att["speed"] < _hi and power_range(_att, _dfn, _mv("electro-ball", 1), _fld) == (40, 80), (_lo, _hi)
 assert power_range(_att, _dfn, _mv("low-kick", 1), _fld) == (120, 120)
 _dfn["weight"] = 600                                       # 60 kg: 80, or 100 with Heavy Metal (120 kg)
 assert power_range(_att, _dfn, _mv("low-kick", 1), _fld) == (80, 100)
