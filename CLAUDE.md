@@ -124,7 +124,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
     and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`).
     The parent picker (`brPick`) filters locally (`BR.pf`, kept between openings): text (name / species / ability / nature),
-    compatible only, gender, HA, N+x31, 31 in given stats, nature, egg group, sort.
+    compatible only, gender, HA, N+x31, 31 in given stats, nature, egg groups (any of several), sort; one filter set per
+    parent slot (`BR.pf.a` / `.b`). A chosen parent has ✕ (`data-unpick`) to empty its slot.
     The parent picker shows each one's ability (HA tag) and which stats are at 31 (`.br-31`); the baby preview shows
     its ability as a chip: `_breed_candidate` works it out with that Pokemon as the mother (`baby.ability`, or
     `ability_options` when the slot can't be told and it's random), the same way `breed` does (`baby_std`, `inherit_ability`).
