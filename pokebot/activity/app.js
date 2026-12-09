@@ -166,7 +166,7 @@ const TEXT = {
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
     chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatShare: "Mostrar un Pokémon",
-    chatShareDesc: "Todos los del chat lo van a ver tal como está ahora (no se lo das).", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
+    chatShareDesc: "Va al mensaje como su nombre, donde estaba el cursor: todos los del chat lo tocan y lo ven tal como está ahora (no se lo das).", chatMaxMons: "Hasta {n} Pokémon por mensaje.", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
     chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
     chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
@@ -323,7 +323,7 @@ const TEXT = {
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
     chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatShare: "Show a Pokémon",
-    chatShareDesc: "Everyone in the chat sees it as it is now (you don't give it away).", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
+    chatShareDesc: "It goes into your message as its name, where the cursor was: everyone in the chat taps it to see it as it is now (you don't give it away).", chatMaxMons: "Up to {n} Pokémon per message.", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
     chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
     chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
@@ -3761,7 +3761,8 @@ const CHAT = { open: false, room: null, last: 0, lines: [], gone: false, title: 
 const MUTE_KEY = "qm_chat_muted";
 function chatMuted() { try { return new Set(JSON.parse(localStorage.getItem(MUTE_KEY) || "[]")); } catch { return new Set(); } }
 function setChatMuted(set) { try { localStorage.setItem(MUTE_KEY, JSON.stringify([...set])); } catch { /* private window */ } }
-const chatText = (m) => (m.quick ? t(`qc_${m.quick}`) : m.text);
+const chatText = (m) => (m.quick ? t(`qc_${m.quick}`)
+  : String(m.text || "").replace(/\{m(\d)\}/g, (all, n) => (m.mons || [])[+n] ? `[${m.mons[+n].name}]` : all));
 const chatUnread = (room) => {
   const s = CHAT.summary;
   if (!s) return 0;
@@ -3918,12 +3919,12 @@ function renderChatBody(scroll) {
   const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
   body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
       ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${esc(m.name)}</button>`}
-      ${m.text || m.quick ? `<span class="cm-t">${esc(chatText(m))}</span>` : ""}${m.mon ? chatMonCard(m) : ""}<span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
+      ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
     : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
     + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
   body.querySelectorAll("[data-mon]").forEach((b) => (b.onclick = () => {
-    const m = CHAT.lines.find((x) => String(x.id) === b.dataset.mon);
-    if (m && m.mon) openSheet(monInfoHtml(chatMonFull(m.mon)) + `<div class="dim" style="margin-top:8px">${t("chatSharedBy").replace("{0}", esc(m.name))}</div>`);
+    const m = CHAT.lines.find((x) => String(x.id) === b.dataset.mon), mon = m && (m.mons || [])[+b.dataset.n || 0];
+    if (mon) openSheet(monInfoHtml(chatMonFull(mon)) + `<div class="dim" style="margin-top:8px">${t("chatSharedBy").replace("{0}", esc(m.name))}</div>`);
   }));
   body.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
     if (!(await askConfirm(t("chatDeleteAsk")))) return;
@@ -3949,7 +3950,10 @@ function renderChatFoot() {
     <form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="btn chat-share" id="chat-share" title="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
       <button class="btn primary">${t("chatSend")}</button></form>`;
   const share = $("#chat-share");
-  if (share) share.onclick = () => pickChatMon();
+  if (share) {
+    share.onmousedown = share.ontouchstart = () => { const i = $("#chat-in"); CHAT.caret = i ? i.selectionStart : null; };
+    share.onclick = () => pickChatMon();
+  }
   foot.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => sendChat({ quick: b.dataset.q })));
   const form = $("#chat-form");
   // the box empties at once (not when the server answers): blurring first ends the phone keyboard's word in progress,
@@ -3961,7 +3965,7 @@ function renderChatFoot() {
     if (!text || CHAT.sending) return;
     CHAT.sending = true;
     input.blur(); input.value = ""; input.focus();
-    sendChat({ text }).then((ok) => { if (!ok && !input.value) input.value = text; })
+    sendChat(chatSendText(text)).then((ok) => { if (ok) CHAT.picked = []; else if (!input.value) input.value = text; })
       .finally(() => { CHAT.sending = false; });
   };
 }
@@ -3969,12 +3973,47 @@ function renderChatFoot() {
 // ---- a Pokemon shown in the chat (global and friends): a card in the line, its whole summary on a tap
 const chatCanShare = () => CHAT.room === "global" || (CHAT.room || "").startsWith("f:");
 const chatMonFull = (mon) => ({ stats: {}, moves: [], types: [], ivs: {}, evs: {}, ...mon });
-function chatMonCard(m) {
-  const p = m.mon;
-  return `<button class="cm-mon" data-mon="${m.id}">${p.sprite ? `<img src="${esc(p.sprite)}" alt="">` : ""}<span>
-    <span class="mn">${esc(p.name || "?")} ${gender(p.gender)}${p.shiny ? " ★" : ""}</span>
-    <span class="md">${t("level")} ${p.level} · ${esc(p.nature || "")}${p.ability ? ` · ${esc(p.ability)}${p.hidden_ability ? " (HA)" : ""}` : ""}</span>
-    <span class="md">${t("chatTapInfo")}</span></span></button>`;
+// a shown Pokemon is its name in the line, in its first type's color (★ when shiny): a tap opens its summary. The text
+// places each one with {m0}, {m1}...; one not placed (or a line from before) goes at the end.
+function chatMonName(m, n) {
+  const p = m.mons[n];
+  return `<button class="cm-pk" data-mon="${m.id}" data-n="${n}" style="--pk:${typeColor((p.types || [])[0])}">${esc(p.name || "?")}${p.shiny ? " ★" : ""}</button>`;
+}
+function chatLineHtml(m) {
+  if (m.quick) return esc(chatText(m));
+  const mons = m.mons || [], used = new Set();
+  let html = esc(m.text || "").replace(/\{m(\d)\}/g, (all, n) => mons[+n] ? (used.add(+n), chatMonName(m, +n)) : all);
+  mons.forEach((_, n) => { if (!used.has(n)) html += `${html ? " " : ""}${chatMonName(m, n)}`; });
+  return html;
+}
+
+// a picked Pokemon goes into the box as "[Name]" where the cursor was (as many as CHAT_MAX_MONS, anywhere in the line);
+// sending turns each name still there into {mN} with its id (chatSendText)
+const CHAT_MAX_MONS = 3;
+function chatInsertMon(p) {
+  const input = $("#chat-in");
+  if (!input) return;
+  const v = input.value, picked = (CHAT.picked || []).filter((x) => v.includes(x.token));
+  if (picked.length >= CHAT_MAX_MONS) { toast([t("chatMaxMons").replace("{n}", CHAT_MAX_MONS)]); return; }
+  let token = `[${p.name}${p.shiny ? " ★" : ""}]`;
+  for (let k = 2; v.includes(token); k++) token = `[${p.name}${p.shiny ? " ★" : ""} ${k}]`;
+  CHAT.picked = [...picked, { id: p.id, token }];
+  const at = Math.min(CHAT.caret ?? v.length, v.length), pre = v.slice(0, at), post = v.slice(at);
+  const add = (pre && !pre.endsWith(" ") ? " " : "") + token + (post.startsWith(" ") ? "" : " ");
+  input.value = pre + add + post;
+  input.focus();
+  input.setSelectionRange(pre.length + add.length, pre.length + add.length);
+}
+function chatSendText(text) {
+  let out = text;
+  const mons = [];
+  for (const pk of CHAT.picked || []) {
+    const i = out.indexOf(pk.token);
+    if (i < 0) continue;
+    out = out.slice(0, i) + `{m${mons.length}}` + out.slice(i + pk.token.length);
+    mons.push(pk.id);
+  }
+  return mons.length ? { text: out, mons } : { text: out };
 }
 
 async function pickChatMon() {
@@ -3996,8 +4035,8 @@ async function pickChatMon() {
     list.querySelectorAll("[data-share]").forEach((b) => (b.onclick = async () => {
       closeSheet();
       if (CHAT.room !== room) await chatRoom(room);
-      const input = $("#chat-in"), text = input ? input.value.trim() : "";
-      if (await sendChat({ mon: +b.dataset.share, ...(text ? { text } : {}) }) && input) input.value = "";
+      const p = mons.find((x) => String(x.id) === b.dataset.share);
+      if (p) chatInsertMon(p);
     }));
   };
   let timer = null;

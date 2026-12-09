@@ -51,6 +51,9 @@ def sid(user_id):
     return hashlib.sha1(f"qm-chat:{user_id}".encode()).hexdigest()[:12]
 
 
+MAX_MONS = 3                     # Pokemon shown in one line
+
+
 def clean(text):
     """One line of plain text: control characters out, spaces squeezed, at most MAX_LEN."""
     text = re.sub(r"[\x00-\x1f\x7f​-‏‪-‮⁦-⁩]", " ", str(text or ""))
@@ -93,9 +96,12 @@ def _msg(mid, sender, name, at, text, quick, bot=False, viewer=None, lang=None, 
     out = {"id": mid, "sid": sid(sender), "name": name, "me": sender == viewer, "at": int(at), "text": text, "quick": quick}
     if mon:
         try:
-            out["mon"] = json.loads(mon) if isinstance(mon, str) else mon
+            mons = json.loads(mon) if isinstance(mon, str) else mon
         except ValueError:
-            pass
+            mons = None
+        if mons:
+            mons = mons if isinstance(mons, list) else [mons]       # (a line from before: one Pokemon, not a list)
+            out["mons"], out["mon"] = mons, mons[0]
     return out
 
 
@@ -608,8 +614,11 @@ def fetch(user_id, room_name, after=0, now=None):
 
 
 def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random, mon=None):
-    """Posts a line (`mon`: a shared Pokemon's snapshot, global and friend chats only). Returns the line as fetch()
-    shows it."""
+    """Posts a line (`mon`: shared Pokemon snapshots, a list of up to MAX_MONS (or one dict), global and friend chats
+    only; the text places them with {m0}, {m1}... - the screen draws each as its name, tapped for its summary, and
+    the ones not placed at the end). Returns the line as fetch() shows it."""
+    if isinstance(mon, list):
+        mon = mon[:MAX_MONS] or None
     now = now or time.time()
     stored = json.dumps(mon, separators=(",", ":")) if mon else None
     if room_name == "global":

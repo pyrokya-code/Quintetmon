@@ -961,10 +961,9 @@ html[data-theme="neon"] #tabs { border-radius: 6px; border-color: var(--accent);
 .chat-peek { right: 30px; top: 42%; bottom: auto; }
 .chat { right: 30px; }
 @media (max-width: 520px) { .chat { left: 8px; right: 28px; } }
-.cm-mon { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 8px; border-radius: 10px; width: 100%;
-          background: rgba(255, 255, 255, .07); border: 1px solid var(--line); color: inherit; text-align: left; cursor: pointer; }
-.cm-mon img { width: 48px; height: 48px; image-rendering: pixelated; object-fit: contain; }
-.cm-mon .mn { display: block; font-weight: 700; } .cm-mon .md { display: block; font-size: 12px; color: var(--muted); }
+.cm-pk { display: inline; padding: 0 2px; margin: 0; border: 0; background: none; font: inherit; font-weight: 800;
+         color: color-mix(in srgb, var(--pk, var(--accent)) 75%, white); cursor: pointer;
+         text-decoration: underline dotted; text-underline-offset: 3px; }
 .cm-del { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 11px; margin-left: 6px; }
 .chat-share { flex: none; }
 .share-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }

@@ -293,5 +293,17 @@ refused(lambda: C.delete_global(703, got["messages"][1]["id"]))
 from pokebot.config import DEV_IDS
 dev = next(iter(DEV_IDS))
 assert C.delete_global(dev, got["messages"][1]["id"]) and [m["text"] for m in C.fetch(703, "global")["messages"]] == ["look"]
+# several Pokemon in one line, placed in the text ({m0}, {m1}); at most MAX_MONS; an old one-Pokemon line reads as a list
+with db() as c:
+    pid2, _, _ = add_pokemon(c, 701, run(build_pokemon("pikachu", level=30)))
+res = run(A.chat_send(Req({"room": "global", "mons": [pid, pid2], "text": "my {m0} beat your {m1}"})))
+line = json.loads(res.text)["message"]
+assert res.status == 200 and line["text"] == "my {m0} beat your {m1}" and [m["level"] for m in line["mons"]] == [12, 30], line
+assert line["mon"]["level"] == 12                                 # (the first one, for older screens)
+res = run(A.chat_send(Req({"room": "global", "mons": [pid, pid2, pid, pid2], "text": "x"})))
+assert len(json.loads(res.text)["message"]["mons"]) == C.MAX_MONS
+assert run(A.chat_send(Req({"room": "global", "mons": [pid, "nope"]}))).status == 400
+old = C._msg(1, 701, "Red", 0, "hi", None, mon=json.dumps({"name": "Pikachu"}))
+assert old["mons"] == [{"name": "Pikachu"}] and old["mon"]["name"] == "Pikachu"
 print("global chat ok")
 print("ok")
