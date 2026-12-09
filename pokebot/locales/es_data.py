@@ -1707,6 +1707,7 @@ TEMPLATES = {
     'Tera Type: {0}': 'Teratipo: {0}',
     'Something changed in your box: nothing was released. Try again.': 'Algo cambió en tu caja: no se liberó nada. Probá de nuevo.',
     "Favorites can't be released (unmark the ♥ first): nothing was released.": 'Los favoritos no se pueden liberar (sacales el ♥ primero): no se liberó nada.',
+    "Pokemon in a saved team can't be released: nothing was released.": 'Los Pokémon de un equipo guardado no se pueden liberar: no se liberó nada.',
     "A fused Pokemon can't be released: unfuse it first. Nothing was released.": 'Un Pokémon fusionado no se puede liberar: primero separalo. No se liberó nada.',
     'You released {0} Pokemon. Bye-bye!': 'Liberaste {0} Pokémon. ¡Chau chau!',
     'Saved!': '¡Guardado!',

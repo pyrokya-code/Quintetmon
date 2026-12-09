@@ -330,9 +330,10 @@ RELEASE_MANY_MAX = 300
 
 
 def release_many(user_id, data, lang):
-    """The Box's mass release: boxed Pokemon by id, confirmed in the page. All or nothing: favorites, fused ones or any
-    that isn't in the box any more cancel it. Held items go back to the bag."""
+    """The Box's mass release: boxed Pokemon by id, confirmed in the page. All or nothing: favorites, fused ones, ones in a
+    saved team (teams.py) or any that isn't in the box any more cancel it. Held items go back to the bag."""
     from pokebot.items import add_item
+    from pokebot.teams import team_ids
     try:
         ids = list(dict.fromkeys(int(i) for i in (data.get("ids") or [])))
     except (TypeError, ValueError):
@@ -353,6 +354,8 @@ def release_many(user_id, data, lang):
             return 400, [tr("Favorites can't be released (unmark the ♥ first): nothing was released.", lang)]
         if any(r["fused_with"] for r in rows):
             return 400, [tr("A fused Pokemon can't be released: unfuse it first. Nothing was released.", lang)]
+        if team_ids(conn, user_id) & set(ids):
+            return 400, [tr("Pokemon in a saved team can't be released: nothing was released.", lang)]
         for r in rows:
             if r["held_item"]:
                 add_item(conn, user_id, r["held_item"], 1)

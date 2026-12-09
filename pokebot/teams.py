@@ -43,6 +43,12 @@ def teams(user_id):
     return out
 
 
+def team_ids(conn, user_id):
+    """Every Pokemon id kept in one of the trainer's saved teams (mass release leaves them alone)."""
+    return {pid for r in conn.execute("SELECT ids FROM saved_teams WHERE user_id = ?", (user_id,))
+            for pid in json.loads(r["ids"])}
+
+
 def save(user_id, name):
     """Saves the current party (its order too) under `name`; the same name overwrites."""
     name = _clean(name)
