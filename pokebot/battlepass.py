@@ -179,7 +179,7 @@ def mission_text(row):
 def event(user_id, kind, amount=1, types=(), now=None):
     """Something happened in the game: moves the matching pass missions on. Returns the lines to show (a finished
     mission and the XP it gave). Never raises: a pass problem must not break a battle."""
-    if kind in ("wild_win", "trainer_win", "boss", "raid"):     # a battle won: eggs get closer to hatching
+    if kind in ("wild_win", "catch", "trainer_win", "boss", "raid"):    # a battle won (a catch counts): eggs get closer
         from pokebot.breeding import battle_tick
         battle_tick(user_id)
     from pokebot.titles import track
