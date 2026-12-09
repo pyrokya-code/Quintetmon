@@ -206,6 +206,33 @@ def party_ability(party, slug):
     return next((m for m in party or () if raw_ab({"ability": m.get("original_ability") or m.get("ability")}) == slug), None)
 
 
+def chain_ids(chain):
+    """Every species of an evolution chain (its Pokedex numbers)."""
+    out, todo = [], [chain] if chain else []
+    while todo:
+        node = todo.pop()
+        try:
+            out.append(int(node["species"]["url"].rstrip("/").rsplit("/", 1)[-1]))
+        except (KeyError, TypeError, ValueError):
+            pass
+        todo.extend(node.get("evolves_to") or [])
+    return out
+
+
+async def hunt_by_tier(hunt, pool):
+    """The hunted species' family on this route, by rarity tier: {tier: [Pokedex numbers]}. Each stage keeps its own
+    tier (Pidgey common, Pidgeot very rare): when a tier comes up, one of the family's stages of that tier is picked
+    HUNT_CHANCE of the time."""
+    species = await get_species(hunt) or {}
+    chain = await get_evolution_chain(species.get("evolution_chain")) if species else None
+    family = set(chain_ids(chain)) | {hunt}
+    out = {}
+    for sid in sorted(family & set(pool)):
+        info = species if sid == hunt else (await get_species(sid) or {})
+        out.setdefault(rarity_of(sid, info), []).append(sid)
+    return out
+
+
 async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None, party=None, hunt=None):
     """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
     `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
@@ -213,8 +240,8 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `spawn(pool)`: an async hook that can
     pick the species first (the trainer's mission lines, missions.mission_spawn). `party`: the trainer's Pokemon, for
     the overworld abilities (Synchronize: the nature, SYNCHRONIZE_CHANCE; Cute Charm: the other gender, CUTE_CHARM_CHANCE).
-    Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py): picked
-    HUNT_CHANCE of the time when the rolled tier is its tier and the route has it."""
+    Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py): its family's
+    stage of the rolled tier is picked HUNT_CHANCE of the time, when the route has one (hunt_by_tier)."""
     sync = party_ability(party, "synchronize")
     nature = sync["nature"] if sync and random.random() < SYNCHRONIZE_CHANCE else None
     charm = party_ability(party, "cute-charm")
@@ -228,17 +255,15 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
     forced = await spawn(pool) if spawn else None
-    hunt_tier = None
-    if hunt and hunt in pool:
-        from pokebot.hunt import HUNT_CHANCE
-        hunt_tier = rarity_of(hunt, await get_species(hunt) or {})
+    hunted = await hunt_by_tier(hunt, pool) if hunt else {}
+    from pokebot.hunt import HUNT_CHANCE
     for attempt in range(attempts):
         if forced and attempt == 0:
             species_id = forced
         else:
             tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
-            if tier == hunt_tier and random.random() < HUNT_CHANCE:
-                species_id = hunt                             # the hunted species (hunt.py)
+            if hunted.get(tier) and random.random() < HUNT_CHANCE:
+                species_id = random.choice(hunted[tier])      # the hunted family's stage of this tier (hunt.py)
             else:
                 species_id = await pick_species_id(pool, tier)
         base = await get_pokemon_base(species_id)
