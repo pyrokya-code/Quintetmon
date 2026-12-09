@@ -6,8 +6,7 @@ bred, so it stays), one egg comes out. Coins buy what items do in the games.
   * The baby is the first stage of the mother's line (the non-Ditto parent's), level 1.
   * IVs (PokeMMO's rule): DIRECT stats come unchanged from one parent or the other, the rest are the parents' average
     (rounded down). Locks (LOCK_COST each; one per parent, on different stats) pick which stat a parent passes, and
-    count toward DIRECT. The Destiny Knot (KNOT_COST) makes it KNOT_DIRECT, with at most one lock. So two parents
-    with the same IV in a stat always pass it.
+    count toward DIRECT. So two parents with the same IV in a stat always pass it. (No Destiny Knot: it was taken out.)
   * Nature: random, or a parent's (NATURE_COST). Gender: random by species, or chosen (GENDER_COST) when the species
     has both. Ability: the mother's always passes (the parents are lost, so it's never left to chance): her hidden
     ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: SHINY_ODDS like the wild, but a shiny
@@ -34,8 +33,7 @@ BASE_COST = 1_000
 LOCK_COST = 2_000
 NATURE_COST = 3_000
 GENDER_COST = 2_000
-KNOT_COST = 40_000
-DIRECT, KNOT_DIRECT = 3, 5
+DIRECT = 3
 HIDDEN_CHANCE = 1.0                 # the mother's hidden ability always passes (so does her regular one)
 INCUBATORS = 2
 BATTLE_MINUTES = 5
@@ -52,27 +50,27 @@ class BreedError(Exception):
 
 
 # ---- pure rules (unit tested) ---------------------------------------------------------------------------------------
-def cost(locks=0, nature=False, gender=False, knot=False):
-    return BASE_COST + LOCK_COST * locks + NATURE_COST * bool(nature) + GENDER_COST * bool(gender) + KNOT_COST * bool(knot)
+def cost(locks=0, nature=False, gender=False):
+    return BASE_COST + LOCK_COST * locks + NATURE_COST * bool(nature) + GENDER_COST * bool(gender)
 
 
-def child_ivs(ivs_a, ivs_b, locks=None, knot=False, rng=random):
+def child_ivs(ivs_a, ivs_b, locks=None, rng=random):
     """The baby's IVs. ivs_a / ivs_b: {stat: value}; locks: {stat: "a" | "b"}."""
     locks = dict(locks or {})
     out = {s: (ivs_a if p == "a" else ivs_b).get(s, 0) for s, p in locks.items()}
     free = [s for s in STAT_KEYS if s not in locks]
-    for s in rng.sample(free, max(0, (KNOT_DIRECT if knot else DIRECT) - len(locks))):
+    for s in rng.sample(free, max(0, DIRECT - len(locks))):
         out[s] = rng.choice((ivs_a, ivs_b)).get(s, 0)
     for s in STAT_KEYS:
         out.setdefault(s, (ivs_a.get(s, 0) + ivs_b.get(s, 0)) // 2)
     return out
 
 
-def iv_odds(ivs_a, ivs_b, locks=None, knot=False):
+def iv_odds(ivs_a, ivs_b, locks=None):
     """What each stat can come out as: {stat: [(iv, chance), ...]} (the preview)."""
     locks = dict(locks or {})
     free = 6 - len(locks)
-    direct = ((KNOT_DIRECT if knot else DIRECT) - len(locks)) / free if free else 0
+    direct = (DIRECT - len(locks)) / free if free else 0
     out = {}
     for s in STAT_KEYS:
         if s in locks:
@@ -244,7 +242,7 @@ def battle_tick(user_id, ranked=False, now=None):
         LOGGER.warning("breeding battle tick for %s: %s", user_id, e)
 
 
-async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=False, rng=random, now=None):
+async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=random, now=None):
     """Puts two of the trainer's Pokemon in: they are gone (a Ditto stays: it can't be bred, so it's never used up), the coins are spent, an egg waits. Returns the egg's id.
     locks: {"a": stat or None, "b": stat or None}; nature: "a" / "b" / None; gender: "M" / "F" / None."""
     from pokebot.checks import ACTIVE_BATTLES, TRADES
@@ -261,8 +259,6 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
         raise BreedError("That doesn't look right. Check the values and try again.")
     if len(locks) == 2 and locks["a"] == locks["b"]:
         raise BreedError("Each parent has to pass a different stat.")
-    if knot and len(locks) > 1:
-        raise BreedError("With the Destiny Knot only one stat can be locked.")
     if nature not in (None, "a", "b") or gender not in (None, GENDER_MALE, GENDER_FEMALE):
         raise BreedError("That doesn't look right. Check the values and try again.")
     with db() as conn:
@@ -286,10 +282,10 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, knot=
         raise BreedError("That Pokemon can't breed.")
     if gender and not gender_choosable(info["gender_rate"]):
         raise BreedError("This species' gender can't be chosen.")
-    price = cost(len(locks), nature, gender, knot)
+    price = cost(len(locks), nature, gender)
     ivs = {k: json.loads(rows[k]["ivs"] or "{}") for k in ("a", "b")}
     by_stat = {stat: who for who, stat in locks.items()}
-    baby_ivs = child_ivs(ivs["a"], ivs["b"], by_stat, knot, rng)
+    baby_ivs = child_ivs(ivs["a"], ivs["b"], by_stat, rng)
     hidden = bool(rows[mom]["is_hidden_ability"]) and bool(base.get("hidden_abilities")) and rng.random() < HIDDEN_CHANCE
     std = baby_std(base)
     mom_base = await get_pokemon_base(rows[mom]["pokemon_id"])

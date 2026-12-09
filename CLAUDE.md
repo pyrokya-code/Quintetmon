@@ -123,9 +123,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `title_stats` "played" (seconds): Profile line, `!players`, and the "time" titles (1 / 10 / 50 / 100 / 250 / 500 h;
     the catalog shows hours, `unit: "h"`).
   - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost (a Ditto stays: it can't be bred). Coins
-    replace the items: lock one IV per parent, keep nature, choose gender, Destiny Knot (5 direct stats). The mother's ability always passes
+    replace the items: lock one IV per parent, keep nature, choose gender (no Destiny Knot: removed). The mother's ability always passes
     (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
-    (5 with the knot) come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). Everything is rolled at breed
+    come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). Everything is rolled at breed
     time and stored in `eggs`; 2 incubators, 2-8 h, each battle won or Pokemon caught (wild or raid) takes 5 min off (`battlepass.event`).
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)

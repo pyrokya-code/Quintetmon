@@ -24,13 +24,12 @@ const TEXT = {
     casino: "Casino", czFailed: "No se pudo cargar el casino.", czBank: "Banca del casino", czDebt: "Deuda con el servidor", czRepayAt: "se paga cuando la banca llegue a {0}", czRepaid: "Deuda pagada: el casino se queda con todo lo que gana", cz_roulette: "Ruleta", cz_slots: "Tragamonedas", cz_blackjack: "Blackjack", czChip: "Ficha", czOdds: "Probabilidades", czOddsRoulette: "Ruleta europea, un solo cero (37 casilleros). Número 35:1 · Docena y columna 2:1 · Rojo/negro, par/impar, 1-18/19-36 1:1. El cero le gana a todas las apuestas de afuera: la casa se queda con el {0}%.", czOddsSlots: "Devuelve el {0}% de lo apostado (la casa se queda con el {1}%). Paga por tres iguales en la línea, o dos cerezas.", czOddsBlackjack: "{0} mazos mezclados en cada mano. El crupier pide con 17 blando y mira si tiene blackjack. Blackjack paga 3:2; doblás con las dos primeras cartas (también después de dividir); dividís un par una vez (los ases reciben una carta cada uno y 21 tras dividir paga 1:1). Jugando perfecto, la casa se queda con ~{1}%.", czWon: "Ganaste {0}", czLost: "Perdiste {0}", czBack: "recuperaste tu apuesta", czTotal: "Apostado", czClear: "Borrar", czAgain: "Repetir", czSpin: "Girar", czEven: "Par", czOdd: "Impar", czBet: "Apuesta", czPull: "Tirar", czDealer: "Crupier", czYou: "Vos", czBjHint: "Elegí tu ficha y repartí.", czHit: "Pedir", czStand: "Plantarse", czDouble: "Doblar", czSplit: "Dividir", czHandN: "Mano {0}", czBjS_win: "Gana", czBjS_lose: "Pierde", czBjS_push: "Empate", czBjS_bust: "Se pasó", czBjS_blackjack: "Gana", czDeal: "Repartir", czBj_blackjack: "¡Blackjack!", czBj_win: "¡Ganaste la mano!", czBj_push: "Empate", czBj_lose: "Gana el crupier", czBj_bust: "Te pasaste", 
     brRemove: "Quitar", brfOk: "Solo compatibles", brf31: "Cualquier ×31", brfStats: "Con 31 en:", brfSortIv: "Más 31", breed: "Crianza", brFailed: "No se pudo cargar la crianza.", brRetry: "Reintentar", brSearch: "Buscar por nombre…", brSub: "Dos Pokémon entran, un huevo sale. Los padres se van con el huevo (estilo PokeMMO).", brFree: "Incubadora libre",
     brEggOf: "Huevo de {0}", brReady: "¡Listo para abrir!", brHatchesIn: "Eclosiona en", brBattleTip: "cada combate ganado resta {0} min ({1} si es clasificatorio; Flame Body en el equipo lo duplica)", brBattleTipWarm: "🔥 Flame Body en el equipo: cada combate ganado resta {0} min ({1} si es clasificatorio)", brOpen: "Abrir",
-    brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brKnotOneLock: "con el Lazo, solo 1 asegurado", brTapLock: "tocá uno para asegurarlo",
+    brPickParent: "Elegir padre", brChange: "Cambiar", brGroup: "Grupo huevo", brTapLock: "tocá uno para asegurarlo",
     brFrom: "de", brSure: "seguro", brBabyIvs: "IVs del bebé", brOutcomes: "resultados posibles y probabilidad",
     brRule: "3 stats vienen tal cual de un padre al azar (los asegurados cuentan) y el resto es el promedio de los dos.",
-    brRuleKnot: "Con el Lazo Destino, 5 stats vienen tal cual de un padre al azar y el otro es el promedio.",
     brNatureRandomNote: "La naturaleza es al azar: las stats pueden variar ±10%.", brNature: "Mantener naturaleza", brNatureDesc: "El bebé hereda la naturaleza del padre que elijas.",
     brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
-    brMale: "Macho", brFemale: "Hembra", brKnot: "Lazo Destino", brKnotDesc: "5 stats directas en vez de 3 (máximo 1 asegurada).",
+    brMale: "Macho", brFemale: "Hembra",
     brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
     brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brAbility: "Habilidad", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brShinySure: "Shiny seguro (padre shiny de la familia)", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
@@ -181,13 +180,12 @@ const TEXT = {
     casino: "Casino", czFailed: "Couldn't load the casino.", czBank: "Casino bank", czDebt: "Debt to the server", czRepayAt: "repaid when the bank reaches {0}", czRepaid: "Debt repaid: the casino keeps everything it makes", cz_roulette: "Roulette", cz_slots: "Slots", cz_blackjack: "Blackjack", czChip: "Chip", czOdds: "Odds", czOddsRoulette: "European roulette, one zero (37 pockets). Number 35:1 · Dozen and column 2:1 · Red/black, even/odd, 1-18/19-36 1:1. The zero beats every outside bet: the house keeps {0}%.", czOddsSlots: "Pays back {0}% of what's bet (the house keeps {1}%). Three of a kind on the line pays, or two cherries.", czOddsBlackjack: "{0} decks shuffled every hand. The dealer hits soft 17 and peeks for blackjack. Blackjack pays 3:2; double on your first two cards (after a split too); split a pair once (split aces get one card each, and 21 after a split pays 1:1). With perfect play the house keeps ~{1}%.", czWon: "You won {0}", czLost: "You lost {0}", czBack: "your bet back", czTotal: "Bet", czClear: "Clear", czAgain: "Repeat", czSpin: "Spin", czEven: "Even", czOdd: "Odd", czBet: "Bet", czPull: "Pull", czDealer: "Dealer", czYou: "You", czBjHint: "Pick your chip and deal.", czHit: "Hit", czStand: "Stand", czDouble: "Double", czSplit: "Split", czHandN: "Hand {0}", czBjS_win: "Win", czBjS_lose: "Lose", czBjS_push: "Push", czBjS_bust: "Bust", czBjS_blackjack: "Win", czDeal: "Deal", czBj_blackjack: "Blackjack!", czBj_win: "You win the hand!", czBj_push: "Push", czBj_lose: "Dealer wins", czBj_bust: "Bust", 
     brRemove: "Remove", brfOk: "Compatible only", brf31: "Any ×31", brfStats: "With 31 in:", brfSortIv: "Most 31s", breed: "Breeding", brFailed: "Couldn't load breeding.", brRetry: "Try again", brSearch: "Search by name…", brSub: "Two Pokémon in, one egg out. The parents leave with the egg (PokeMMO style).", brFree: "Free incubator",
     brEggOf: "{0} egg", brReady: "Ready to open!", brHatchesIn: "Hatches in", brBattleTip: "each battle won takes {0} min off ({1} if ranked; Flame Body in the party doubles it)", brBattleTipWarm: "🔥 Flame Body in the party: each battle won takes {0} min off ({1} if ranked)", brOpen: "Open",
-    brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brKnotOneLock: "with the Knot, only 1 lock", brTapLock: "tap one to lock it",
+    brPickParent: "Pick a parent", brChange: "Change", brGroup: "Egg group", brTapLock: "tap one to lock it",
     brFrom: "from", brSure: "sure", brBabyIvs: "Baby's IVs", brOutcomes: "possible outcomes and odds",
     brRule: "3 stats come unchanged from a random parent (locks count) and the rest are the average of both.",
-    brRuleKnot: "With the Destiny Knot, 5 stats come unchanged from a random parent and the other is the average.",
     brNatureRandomNote: "The nature is random: stats can vary ±10%.", brNature: "Keep nature", brNatureDesc: "The baby gets the nature of the parent you pick.",
     brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
-    brMale: "Male", brFemale: "Female", brKnot: "Destiny Knot", brKnotDesc: "5 direct stats instead of 3 (at most 1 lock).",
+    brMale: "Male", brFemale: "Female",
     brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.", brAbility: "Ability",
     brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brShinySure: "Shiny for sure (a shiny parent of its family)", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
@@ -4529,7 +4527,7 @@ const EGG_GROUPS = {
   en: { monster: "Monster", water1: "Water 1", bug: "Bug", flying: "Flying", ground: "Field", fairy: "Fairy", plant: "Grass",
         humanshape: "Human-Like", water3: "Water 3", mineral: "Mineral", indeterminate: "Amorphous", water2: "Water 2", ditto: "Ditto", dragon: "Dragon", "no-eggs": "Undiscovered" },
 };
-const BR = { data: null, a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null, knot: false, timer: null };
+const BR = { data: null, a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null, timer: null };
 // what a battle won takes off the eggs' time (a ranked win more; Flame Body in the party doubles both)
 const brTip = (d) => t(d.warm ? "brBattleTipWarm" : "brBattleTip").replace("{0}", d.battle_minutes).replace("{1}", d.ranked_minutes || d.battle_minutes);
 const brNum = (n) => Number(n || 0).toLocaleString(state.lang);
@@ -4556,7 +4554,7 @@ function brOdds(a, b) {            // {stat: [[iv, chance], ...]} (breeding.iv_o
   if (BR.locks.a) locks[BR.locks.a] = a.ivs;
   if (BR.locks.b) locks[BR.locks.b] = b.ivs;
   const n = Object.keys(locks).length, free = 6 - n;
-  const direct = ((BR.knot ? BR.data.knot_direct : BR.data.direct) - n) / free;
+  const direct = (BR.data.direct - n) / free;
   const out = {};
   for (const s of BR_STATS) {
     if (locks[s]) { out[s] = [[locks[s][s] ?? 0, 1]]; continue; }
@@ -4573,7 +4571,6 @@ function brCost() {
   if (locks) lines.push([`🔒 ${locks} IV${locks > 1 ? "s" : ""}`, c.lock * locks]);
   if (BR.nature) lines.push([t("brNature"), c.nature]);
   if (BR.gender) lines.push([t("brGenderOpt"), c.gender]);
-  if (BR.knot) lines.push([t("brKnot"), c.knot]);
   return { lines, total: lines.reduce((s, [, v]) => s + v, 0) };
 }
 
@@ -4611,13 +4608,13 @@ function brParent(k) {
   const m = brMon(BR[k]), other = brMon(BR[k === "a" ? "b" : "a"]), short = BR_SHORT[state.lang] || BR_SHORT.es;
   if (!m) return `<button class="par empty" data-pick="${k}"><span class="plus">＋</span><b>${t("brPickParent")}</b></button>`;
   const otherLock = BR.locks[k === "a" ? "b" : "a"];
-  const blocked = (s) => s === otherLock || (BR.knot && otherLock && BR.locks[k] !== s);
+  const blocked = (s) => s === otherLock;
   const groups = m.groups.map((g) => (EGG_GROUPS[state.lang] || EGG_GROUPS.es)[g] || g).join(", ");
   return `<div class="par"><button class="btn swap" data-pick="${k}" title="${t("brChange")}">⇄</button>
     <button class="btn unpick" data-unpick="${k}" title="${t("brRemove")}">✕</button>
     <div class="ptop">${sprite(m.sprite)}<div><div class="nm">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
       <div class="meta">${t("level")} ${m.level} · ${esc(m.nature)} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
-    <div class="ivh">IVs <span>${BR.knot && otherLock && !BR.locks[k] ? t("brKnotOneLock") : t("brTapLock")}</span></div>
+    <div class="ivh">IVs <span>${t("brTapLock")}</span></div>
     <div class="ivs">${BR_STATS.map((s, i) => `<button class="iv${m.ivs[s] === 31 ? " max" : ""}${BR.locks[k] === s ? " lock" : ""}${blocked(s) ? " off" : ""}"
       data-lock="${k}" data-stat="${s}" ${blocked(s) ? "disabled" : ""}>${short[i]}<b>${m.ivs[s] ?? 0}</b></button>`).join("")}</div>
     ${other ? "" : ""}</div>`;
@@ -4650,7 +4647,7 @@ function brPreview(a, b, baby) {
       <span class="v">${st.length > 1 ? `${st[0]}–${st[st.length - 1]}` : st[0]}<small>${t("level")} 100</small></span></div>`;
   }).join("");
   return `<div class="pv"><div class="pv-h">${t("brBabyIvs")} <span>${t("brOutcomes")}</span></div>${rows}
-    <div class="pvnote">${(BR.knot ? t("brRuleKnot") : t("brRule"))}${nat ? "" : ` ${t("brNatureRandomNote")}`}</div></div>`;
+    <div class="pvnote">${t("brRule")}${nat ? "" : ` ${t("brNatureRandomNote")}`}</div></div>`;
 }
 
 function brDraw() {
@@ -4668,7 +4665,6 @@ function brDraw() {
         return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${esc(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
     ${brOpt("gender", !!BR.gender, t("brGenderOpt"), baby ? (genders ? `${esc(baby.name)}: ${+(100 - fem).toFixed(1)}% ♂ · ${+fem.toFixed(1)}% ♀` : t("brGenderFixed")) : t("brGenderDesc"),
       brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
-    ${brOpt("knot", BR.knot, t("brKnot"), t("brKnotDesc"), brNum(d.costs.knot))}
     ${brOpt("ha", false, t("brHidden"), mom ? (mom.hidden && baby && baby.hidden ? t("brHiddenYes").replace("{0}", esc(mom.name)).replace("{1}", Math.round(d.hidden_chance * 100))
       : t("brAbilityPass").replace("{0}", esc(mom.ability || "-"))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom ? "100%" : "—", "", true)}
   </div>`;
@@ -4713,7 +4709,6 @@ function brBind() {
     const k = x.dataset.opt;
     if (k === "nature") BR.nature = BR.nature ? null : "a";
     if (k === "gender") BR.gender = BR.gender ? null : "F";
-    if (k === "knot") { BR.knot = !BR.knot; if (BR.knot && BR.locks.a && BR.locks.b) BR.locks.b = null; }
     brDraw();
   }));
   v.querySelectorAll("[data-nat]").forEach((x) => (x.onclick = () => { BR.nature = x.dataset.nat; brDraw(); }));
@@ -4820,10 +4815,10 @@ async function brStart() {
   const ask = keeps ? t("brConfirmDitto").replace(/\{0\}/g, keeps.name) : t("brConfirm").replace("{0}", a.name).replace("{1}", b.name);
   if (!(await askConfirm(ask.replace("{2}", brNum(brCost().total))))) return;
   const res = await api("/api/breed/start", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ a: BR.a, b: BR.b, locks: BR.locks, nature: BR.nature, gender: BR.gender, knot: BR.knot }) }).catch(() => null);
+    body: JSON.stringify({ a: BR.a, b: BR.b, locks: BR.locks, nature: BR.nature, gender: BR.gender }) }).catch(() => null);
   toast((res && res.messages) || []);
   if (res && res.egg) {
-    Object.assign(BR, { a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null, knot: false });
+    Object.assign(BR, { a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null });
     state.me = await api("/api/me"); renderTop();
   }
   await showBreed();

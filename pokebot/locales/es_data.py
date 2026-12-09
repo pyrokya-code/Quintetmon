@@ -1681,7 +1681,6 @@ TEMPLATES = {
     # breeding.py
     'Pick two different Pokemon.': 'Elegí dos Pokémon distintos.',
     'Each parent has to pass a different stat.': 'Cada padre tiene que heredar una stat distinta.',
-    'With the Destiny Knot only one stat can be locked.': 'Con el Lazo Destino solo se puede asegurar una stat.',
     "Favorites can't be used for breeding (unmark the ♥ first).": 'Los favoritos no se pueden usar para criar (sacale el ♥ primero).',
     "That Pokemon can't breed.": 'Ese Pokémon no puede criar.',
     "This species' gender can't be chosen.": 'El género de esta especie no se puede elegir.',

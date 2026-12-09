@@ -1452,13 +1452,13 @@ async def breed_view(request, user_id):
     return web.json_response({"mons": mons, "eggs": eggs, "coins": coins, "incubators": BR.INCUBATORS,
                               "battle_minutes": minutes, "ranked_minutes": ranked_minutes, "warm": warm,
                               "costs": {"base": BR.BASE_COST, "lock": BR.LOCK_COST, "nature": BR.NATURE_COST,
-                                        "gender": BR.GENDER_COST, "knot": BR.KNOT_COST},
-                              "direct": BR.DIRECT, "knot_direct": BR.KNOT_DIRECT, "hidden_chance": BR.HIDDEN_CHANCE})
+                                        "gender": BR.GENDER_COST},
+                              "direct": BR.DIRECT, "hidden_chance": BR.HIDDEN_CHANCE})
 
 
 @need_user
 async def breed_act(request, user_id):
-    """POST /api/breed/start {"a", "b", "locks": {"a", "b"}, "nature", "gender", "knot"} -> the egg;
+    """POST /api/breed/start {"a", "b", "locks": {"a", "b"}, "nature", "gender"} -> the egg;
     POST /api/breed/hatch {"egg"} -> the baby."""
     from pokebot import breeding as BR
     what, lang = request.match_info["what"], lang_of(user_id)
@@ -1468,7 +1468,7 @@ async def breed_act(request, user_id):
             locks = body.get("locks") if isinstance(body.get("locks"), dict) else {}
             egg = await BR.breed(user_id, _int_field(body, "a"), _int_field(body, "b"),
                                  locks={k: locks.get(k) for k in ("a", "b")}, nature=body.get("nature") or None,
-                                 gender=body.get("gender") or None, knot=bool(body.get("knot")))
+                                 gender=body.get("gender") or None)
             return web.json_response({"egg": egg, "messages": [tr("The egg is in the incubator!", lang)]})
         if what == "hatch":
             baby = await BR.hatch(user_id, _int_field(body, "egg"))
