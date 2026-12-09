@@ -41,7 +41,7 @@ class FakeBattle(discord.ui.View):
             await battle.edit(embed=discord.Embed(title=f"Go, {i2.data['values'][0]}!"))
             await i2.response.edit_message(content="Switched.", view=None)
         pick.callback = chosen
-        v = discord.ui.View(); v.add_item(pick)
+        v = getattr(self, "menu_cls", discord.ui.View)(); v.add_item(pick)
         await inter.response.send_message("Pick one", view=v, ephemeral=True)
 
     async def on_timeout(self):
@@ -110,7 +110,14 @@ assert status == 409
 
 # fighting to the end: the main screen keeps the result, the follow-up text becomes a note, no buttons are left
 hit_id = main["components"][0]["id"]
-run(P.press(5, "Ari", main["id"], hit_id, [], "en"))
+# a battle menu (MenuPanel: the ball list, the party) left open goes when the battle moves on from its main screen
+# (Catch, the last ball, a move): it would come back over the next turn
+from pokebot.views.wild_battle import MenuPanel
+CMD.view.menu_cls = MenuPanel
+status, st = run(P.press(5, "Ari", main["id"], menu_id, [], "en"))
+assert st["panel"] and st["panel"]["content"] == "Pick one"
+status, st = run(P.press(5, "Ari", main["id"], hit_id, [], "en"))
+assert status == 200 and st["panel"] is None and st["main"]["embed"]["title"] == "Hit!", st
 status, st = run(P.press(5, "Ari", main["id"], hit_id, [], "en"))
 assert status == 200 and not st["in_battle"] and st["main"]["components"] == []
 assert st["main"]["embed"]["title"] == "You win!" and st["notes"] == ["Earned 100 coins."], st

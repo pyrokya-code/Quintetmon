@@ -227,6 +227,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     battle (saved, stopped) instead of ending it. Raids: `raids.save_group` / `sync` after each raid action or played
     turn (table `raid_groups`, one `encode` graph; dicts keyed by user ids use `$kdict`), `restore_groups` in
     `setup_hook` (a fresh turn timer). Not saved: team preview / pre-battle screens, chat rooms, the raid queue.
+  - Battle menus (`MenuPanel`: More balls, the party) over an Activity battle: a press on the main screen that moves
+    the battle on drops a still-open one (`activity_play.drop_stale_menu`), or it reopened over the next turn. Every way
+    of closing a sheet (✕, outside, Escape, Android back) goes through `dismissSheet` -> its ✕ (close-panel for a battle menu).
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
