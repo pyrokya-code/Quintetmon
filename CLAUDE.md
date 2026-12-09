@@ -123,7 +123,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
     and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`).
-    The parent picker (`brPick`) filters locally (`BR.pf`, kept between openings): text (name / species / ability / nature),
+    The parent picker (`brPick`) filters locally (`BR.pf`, kept between openings except the text, which starts empty each time): text (name / species / ability / nature),
     compatible only, gender, HA, N+x31, 31 in given stats, nature, egg groups (any of several), sort; one filter set per
     parent slot (`BR.pf.a` / `.b`). A chosen parent has ✕ (`data-unpick`) to empty its slot.
     The parent picker shows each one's ability (HA tag) and which stats are at 31 (`.br-31`); the baby preview shows
