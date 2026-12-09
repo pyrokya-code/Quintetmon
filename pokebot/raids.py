@@ -725,11 +725,11 @@ async def throw(user_id, now=None, rng=random):
         s = raid_set(floor["dex"]) if g.floor_stars == SET_STARS else None
         try:                                      # a 5-star catch keeps the boss's moves (the rest is its own roll)
             poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs,
-                                            moves=s["moves"] if s else None)
+                                            moves=s["moves"] if s else None, met="raid")
         except ValueError:
             if not s:
                 raise
-            poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs)
+            poke, _, _ = await give_pokemon(user_id, floor["dex"], floor["level"], ability=ability, ivs=ivs, met="raid")
         if ability:
             with db() as conn:
                 conn.execute("UPDATE pokedex SET is_hidden_ability = 1 WHERE user_id = ? AND id = "

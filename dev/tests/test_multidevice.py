@@ -38,7 +38,7 @@ async def slow_build(slug, **kw):
             "max_hp": 20, "level": 5, "ivs": {}, "evs": {}, "moves": [], "ability": "Overgrow", "is_hidden_ability": False}
 T.build_pokemon = slow_build
 added = []
-T.add_pokemon = lambda conn, uid, p: added.append(uid) or conn.execute(
+T.add_pokemon = lambda conn, uid, p, **kw: added.append(uid) or conn.execute(
     "INSERT INTO pokedex (user_id, id, slot, pokemon_id, pokemon_name, level, nature, ivs, evs, moves, exp, shiny, ability, "
     "is_hidden_ability) VALUES (?, 1, 1, 1, 'Bulbasaur', 5, 'Hardy', '{}', '{}', '[]', 0, 0, 'Overgrow', 0)", (uid,))
 a, b = CapturedCtx(61, "S"), CapturedCtx(61, "S")

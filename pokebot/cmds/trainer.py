@@ -77,7 +77,7 @@ async def starter(ctx, *, starter_name: str = None):
         else:
             already = False
             conn.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (?, ?, 100)", (ctx.author.id, ctx.author.name))
-            add_pokemon(conn, ctx.author.id, {**poke, "level": 5})
+            add_pokemon(conn, ctx.author.id, {**poke, "level": 5}, met="starter")
     if already:
         await ctx.send(f"**{ctx.author.name}**, you have already chosen your starter Pokemon!")
         return

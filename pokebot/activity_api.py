@@ -552,6 +552,11 @@ def ot_name(row):
     return row["ot_name"] if "ot_name" in keys else None
 
 
+def met_labels(met):
+    from pokebot.met import label
+    return {"en": label(met, "en"), "es": label(met, "es")} if label(met) else None
+
+
 def pokemon_json(poke, row):
     from pokebot.activity_scene import skin_sprite
     stats = {k: poke.get(k) for k in ("max_hp", "attack", "defense", "special-attack", "special-defense", "speed")}
@@ -572,6 +577,7 @@ def pokemon_json(poke, row):
         "legendary": row["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET,
         "fav": bool(row.get("favorite")),
         "ot": ot_name(row),
+        "met": met_labels(row.get("met")),                 # where it was met (met.py), in both languages
         "type_choice": type_choice(row),
         "pass_bound": bool(row.get("no_breed")),           # a battle pass Pokemon: never bred, traded, given or sold
     }

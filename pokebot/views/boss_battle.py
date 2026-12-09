@@ -33,6 +33,7 @@ from pokebot.views.wild_battle import BattleView, mark_rivals
 
 @resumable("boss")
 class BossBattleView(BattleView):
+    MET = "boss"                     # a first-win gift's met location (met.py)
     FOOTER_LABEL, SIDE_NAME = "Boss", "the boss's"          # gym leaders (views/gym_battle.py) change these
     PASS_FOUGHT = "boss_fought"                               # the battle pass event of a lost fight (COUNTS_AS)
     PERSIST = BattleView.PERSIST + ("team", "boss_key", "spawn_id", "ai_tera_used", "ai_z_used", "ai_mega_used", "won")
@@ -240,7 +241,7 @@ class BossBattleView(BattleView):
         from pokebot.custom.tools import give_pokemon
         try:
             _, slot, box = await give_pokemon(self.owner.id, gift["species"], level=gift.get("level", 50),
-                                              ability=gift.get("ability"))
+                                              ability=gift.get("ability"), met=self.MET)
             where = "your party" if slot else f"your box (slot {box})"
             log.append(f"First victory against {self.boss['name']}! {gift['name']} joined you! It's in {where}.")
         except Exception as e:                            # the win stays; the gift is logged to be given by hand

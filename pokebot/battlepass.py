@@ -284,7 +284,7 @@ async def _give(user_id, level, rng):
     spec = PASS_POKEMON[arg]
     from pokebot.custom.tools import give_pokemon
     poke, slot, box = await give_pokemon(user_id, spec["species"], level=spec["level"], moves=spec["moves"],
-                                         ability=spec["ability"], ivs=dict(PERFECT_IVS))
+                                         ability=spec["ability"], ivs=dict(PERFECT_IVS), met="pass")
     with db() as conn:                       # perfect, a favorite, and never bred (it stays the pass' own)
         conn.execute("UPDATE pokedex SET extra_moves = ?, skin = ?, no_breed = 1, favorite = 1 WHERE user_id = ? AND id = ?",
                      (json.dumps(spec.get("extra_moves") or []) if spec.get("extra_moves") else None, spec.get("skin"),
