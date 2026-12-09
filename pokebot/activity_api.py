@@ -699,6 +699,8 @@ async def box(request, user_id):
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
                             "is_hidden_ability, gender, ivs, evs, held_item, favorite FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
+        from pokebot.teams import team_ids
+        in_team = team_ids(conn, user_id)
     total = len(rows)
     rows = await attach_needed(rows, flt)
     if flt.active:
@@ -712,10 +714,10 @@ async def box(request, user_id):
         "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
                    "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
                    "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])), "fav": bool(r["favorite"]),
-                   "item": item_name(r["held_item"]) if r["held_item"] else None,
+                   "team": r["id"] in in_team, "item": item_name(r["held_item"]) if r["held_item"] else None,
                    "item_icon": item_icon_src(item_icon_url(r["held_item"]))} for r in chunk],
-        # the Box's select mode: every match, for "select all" (favorites can't be released)
-        **({"all": [{"id": r["id"], "fav": bool(r["favorite"]), "rare": bool(r["shiny"]) or r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET}
+        # the Box's select mode: every match, for "select all" (favorites and saved-team ones can't be released)
+        **({"all": [{"id": r["id"], "fav": bool(r["favorite"]), "team": r["id"] in in_team, "rare": bool(r["shiny"]) or r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET}
                     for r in rows]} if request.query.get("select") else {}),
     })
 

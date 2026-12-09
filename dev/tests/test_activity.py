@@ -321,6 +321,15 @@ assert status == 400 and "Favorites" in msgs[0], msgs
 with db() as c:
     c.execute("UPDATE pokedex SET favorite = 0 WHERE id = ?", (two[1],))
 assert do(action="release_many", ids=two + [party_one])[0] == 409          # a party Pokemon isn't in the box
+with db() as c:                                                          # one in a saved team: nothing goes
+    c.execute("INSERT INTO saved_teams (user_id, name, ids) VALUES (80, 'raid', ?)", (f"[{two[0]}]",))
+status, msgs = do(action="release_many", ids=two)
+assert status == 400 and "saved team" in msgs[0], msgs
+team_box = call(A.box, session=ses, query={"select": "1"})[1]
+assert [x["team"] for x in team_box["all"] if x["id"] == two[0]] == [True]
+assert all(not x["team"] for x in team_box["all"] if x["id"] != two[0])
+with db() as c:
+    c.execute("DELETE FROM saved_teams WHERE user_id = 80")
 assert do(action="release_many", ids=[])[0] == 400 and do(action="release_many", ids=["x"])[0] == 400
 status, msgs = do(action="release_many", ids=two)
 assert status == 200 and "released 2 Pokemon" in msgs[0], msgs

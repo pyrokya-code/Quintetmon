@@ -150,7 +150,7 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "EVs totales", iv: "IV", ev: "EV", lowerEvs: "Editar EVs",
     lowerAllEvs: "Quitar todos los EVs", 
     lowerEvsTitle: "EVs de", lowerEvsHint: "Nuevo valor", lowerEvsAllConfirm: "¿Quitar todos los EVs de",
-    bfNone31: "0 (ninguno en 31)", arBtn: "Liberación automática", arOn: "Activada", arDesc: "Al atrapar un Pokémon salvaje, si cumple <b>todas</b> las condiciones marcadas se libera solo, sin preguntarte.", arSafe: "Nunca se liberan: shiny, legendarios, míticos, paradoja, ultraentes ni el primero que atrapes de cada especie.", ar0iv: "Ningún IV en 31 (0×31)", arNoha: "Sin habilidad oculta", arDup: "Ya tengo uno de esa especie en el equipo o la caja", arQuery: "Filtro extra (como el buscador de la caja)", arSave: "Guardar", mrBtn: "Liberar varios", mrHint: "Tocá los Pokémon para elegirlos. Los favoritos ♥ no se pueden elegir.", mrCount: "{0} elegidos", mrPage: "Toda la página", mrAll: "Todos los filtrados ({0})", mrNone: "Ninguno", mrGo: "Liberar {0}", mrExit: "Salir", mrAsk: "¿Liberar {0} Pokémon?", mrWarn: "No se puede deshacer. Los objetos que lleven vuelven a tu mochila.", mrRare: "Incluye {0} shiny o legendarios.", yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
+    bfNone31: "0 (ninguno en 31)", arBtn: "Liberación automática", arOn: "Activada", arDesc: "Al atrapar un Pokémon salvaje, si cumple <b>todas</b> las condiciones marcadas se libera solo, sin preguntarte.", arSafe: "Nunca se liberan: shiny, legendarios, míticos, paradoja, ultraentes ni el primero que atrapes de cada especie.", ar0iv: "Ningún IV en 31 (0×31)", arNoha: "Sin habilidad oculta", arDup: "Ya tengo uno de esa especie en el equipo o la caja", arQuery: "Filtro extra (como el buscador de la caja)", arSave: "Guardar", mrBtn: "Liberar varios", mrHint: "Tocá los Pokémon para elegirlos. Los favoritos ♥ y los de un equipo guardado no se pueden elegir.", mrCount: "{0} elegidos", mrPage: "Toda la página", mrAll: "Todos los filtrados ({0})", mrNone: "Ninguno", mrGo: "Liberar {0}", mrExit: "Salir", mrAsk: "¿Liberar {0} Pokémon?", mrWarn: "No se puede deshacer. Los objetos que lleven vuelven a tu mochila.", mrRare: "Incluye {0} shiny o legendarios.", yes: "Sí", apply: "Aplicar", unholdAll: "Quitar objetos", unholdAllConfirm: "¿Quitar los objetos de toda la caja?",
     unholdAllHint: "Los objetos equipados de tus Pokémon guardados vuelven a la mochila. El equipo no se toca.", lowerTitle: "Entrenamiento", lowerDesc: "Subir IVs, cambiar naturaleza, habilidad o género cuesta Quintetos; bajar un IV y cambiar el teratipo es gratis. Los EVs son gratis: se suben y bajan acá (máximo 252 por estadística y 508 en total); los combates no dan EVs.", qtBoxEvs: "Pásalo al equipo para editar sus EVs.",
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
@@ -307,7 +307,7 @@ const TEXT = {
     trainMon: "Pokémon", evTotal: "Total EVs", iv: "IV", ev: "EV", lowerEvs: "Edit EVs",
     lowerAllEvs: "Remove all EVs", 
     lowerEvsTitle: "EVs of", lowerEvsHint: "New value", lowerEvsAllConfirm: "Remove every EV from",
-    bfNone31: "0 (none at 31)", arBtn: "Auto-release", arOn: "On", arDesc: "When you catch a wild Pokémon that matches <b>every</b> condition you tick, it's released at once, without asking.", arSafe: "Never released: shinies, legendaries, mythicals, paradox Pokémon, Ultra Beasts or the first one of each species you catch.", ar0iv: "No IV at 31 (0×31)", arNoha: "No Hidden Ability", arDup: "I already have one of that species in my party or box", arQuery: "Extra filter (like the Box's search)", arSave: "Save", mrBtn: "Release several", mrHint: "Tap Pokémon to pick them. Favorites ♥ can't be picked.", mrCount: "{0} picked", mrPage: "Whole page", mrAll: "Every match ({0})", mrNone: "None", mrGo: "Release {0}", mrExit: "Done", mrAsk: "Release {0} Pokémon?", mrWarn: "This can't be undone. Held items go back to your bag.", mrRare: "It includes {0} shiny or legendary Pokémon.", yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
+    bfNone31: "0 (none at 31)", arBtn: "Auto-release", arOn: "On", arDesc: "When you catch a wild Pokémon that matches <b>every</b> condition you tick, it's released at once, without asking.", arSafe: "Never released: shinies, legendaries, mythicals, paradox Pokémon, Ultra Beasts or the first one of each species you catch.", ar0iv: "No IV at 31 (0×31)", arNoha: "No Hidden Ability", arDup: "I already have one of that species in my party or box", arQuery: "Extra filter (like the Box's search)", arSave: "Save", mrBtn: "Release several", mrHint: "Tap Pokémon to pick them. Favorites ♥ and Pokémon in a saved team can't be picked.", mrCount: "{0} picked", mrPage: "Whole page", mrAll: "Every match ({0})", mrNone: "None", mrGo: "Release {0}", mrExit: "Done", mrAsk: "Release {0} Pokémon?", mrWarn: "This can't be undone. Held items go back to your bag.", mrRare: "It includes {0} shiny or legendary Pokémon.", yes: "Yes", apply: "Apply", unholdAll: "Take items", unholdAllConfirm: "Take the items from the whole box?",
     unholdAllHint: "Your stored Pokémon's held items go back to the bag. Your party isn't touched.", lowerTitle: "Training", lowerDesc: "Raising IVs and changing the nature, ability or gender cost Quintetos; lowering an IV and changing the Tera Type are free. EVs are free: they go up and down here (252 per stat, 508 in total at most); battles give no EVs.", qtBoxEvs: "Move it to your party to edit its EVs.",
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
@@ -1096,7 +1096,7 @@ async function loadBox() {
   if (!data.matching) { body.innerHTML = `<div class="center">${t("noMatch")}</div>`; return; }
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
-      <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && m.fav ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
+      <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && (m.fav || m.team) ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
         <div class="n">${esc(m.name)}${m.gender === "M" ? ' <span class="bxg m">♂</span>' : m.gender === "F" ? ' <span class="bxg f">♀</span>' : ""}${m.shiny ? " ★" : ""}${m.fav ? ' <span class="fav">♥</span>' : ""}</div><div class="dim" style="font-size:12px">${t("level")} ${m.level}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
@@ -1139,12 +1139,12 @@ function massRelease(body, data) {
     bar.innerHTML = `<div class="muted" style="font-size:13px">${t("mrHint")}</div><div class="row">
       <b>${t("mrCount").replace("{0}", sel.size)}</b>
       <button class="btn" id="mr-page">${t("mrPage")}</button>
-      <button class="btn" id="mr-all">${t("mrAll").replace("{0}", all.filter((x) => !x.fav).length)}</button>
+      <button class="btn" id="mr-all">${t("mrAll").replace("{0}", all.filter((x) => !x.fav && !x.team).length)}</button>
       <button class="btn" id="mr-none">${t("mrNone")}</button>
       <button class="btn ds-danger" id="mr-go" ${sel.size ? "" : "disabled"}>🗑 ${t("mrGo").replace("{0}", sel.size)}</button>
       <button class="btn" id="mr-exit">${t("mrExit")}</button></div>`;
     body.querySelectorAll(".cell[data-id]").forEach((el) => el.classList.toggle("picked", sel.has(Number(el.dataset.id))));
-    const pick = (list) => { list.forEach((x) => { if (x && !x.fav) sel.set(x.id, x.rare); }); paint(); };
+    const pick = (list) => { list.forEach((x) => { if (x && !x.fav && !x.team) sel.set(x.id, x.rare); }); paint(); };
     $("#mr-page").onclick = () => pick([...body.querySelectorAll(".cell[data-id]")].map((el) => byId.get(Number(el.dataset.id))));
     $("#mr-all").onclick = () => pick(all);
     $("#mr-none").onclick = () => { sel.clear(); paint(); };
@@ -1164,7 +1164,7 @@ function massRelease(body, data) {
   };
   body.querySelectorAll(".cell[data-id]").forEach((el) => (el.onclick = () => {
     const x = byId.get(Number(el.dataset.id));
-    if (!x || x.fav) return;
+    if (!x || x.fav || x.team) return;
     if (sel.has(x.id)) sel.delete(x.id); else sel.set(x.id, x.rare);
     paint();
   }));
