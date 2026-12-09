@@ -3952,11 +3952,17 @@ function renderChatFoot() {
   if (share) share.onclick = () => pickChatMon();
   foot.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => sendChat({ quick: b.dataset.q })));
   const form = $("#chat-form");
+  // the box empties at once (not when the server answers): blurring first ends the phone keyboard's word in progress,
+  // which would otherwise be written back into the box after it was cleared (the line then went out twice). A failed
+  // send puts the text back; a second tap while one is on its way does nothing.
   if (form) form.onsubmit = (e) => {
     e.preventDefault();
     const input = $("#chat-in"), text = input.value.trim();
-    if (!text) return;
-    sendChat({ text }).then((ok) => { if (ok) input.value = ""; });
+    if (!text || CHAT.sending) return;
+    CHAT.sending = true;
+    input.blur(); input.value = ""; input.focus();
+    sendChat({ text }).then((ok) => { if (!ok && !input.value) input.value = text; })
+      .finally(() => { CHAT.sending = false; });
   };
 }
 

@@ -93,6 +93,8 @@ def main():
     fix_pass_pokemon_once()                   # the pass Pokemon already given: 6x31, favorite, unbreedable, once
     from pokebot.ai_brain import merge_bots_once
     merge_bots_once()                         # the old ranked bots' memory -> the AI brain, their tables dropped, once
+    from pokebot.raids import reset_runs_once
+    reset_runs_once()                         # this window's raid open again for everyone (the Fly / Dig boss), once
     from pokebot.point_zero import run_if_due
     from pokebot.titles import grant_beta
     grant_beta()                              # before point zero: every trainer gets the Beta Tester title

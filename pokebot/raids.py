@@ -191,6 +191,24 @@ async def current_raid(now=None):
     return json.loads(row["data"])
 
 
+RESET_RUNS_MARK, RESET_RUNS_UNTIL = "raid_runs_reset_2026_12_09", 1796947200     # (Dec 11, 2026 00:00 UTC)
+
+
+def reset_runs_once(now=None):
+    """Once (Dec 9, 2026): this window's raid can be done again by everyone (a boss charged Fly / Dig... at the end of
+    every turn and couldn't be hit: NO_RAID_MOVES). Only shortly after the fix. Returns the rows freed, or None."""
+    now = time.time() if now is None else now
+    if now >= RESET_RUNS_UNTIL:
+        return None
+    with db() as conn:
+        if conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (RESET_RUNS_MARK,)).fetchone():
+            return None
+        freed = conn.execute("DELETE FROM raid_runs WHERE window = ?", (raid_window(now),)).rowcount
+        conn.execute("INSERT INTO market_meta (key, value) VALUES (?, 1)", (RESET_RUNS_MARK,))
+    LOGGER.info("Raid attempts of this window reset: %s trainers can do it again", freed)
+    return freed
+
+
 def ran_this_window(user_id, window):
     with db() as conn:
         return conn.execute("SELECT 1 FROM raid_runs WHERE window = ? AND user_id = ?", (window, user_id)).fetchone() is not None
@@ -660,6 +678,17 @@ def _title(uid):
 
 
 SET_STARS = 5                    # floors of this many stars (the legendary) use competitive sets (data/raid_sets.json)
+# never on a raid boss: it moves several times a turn, so it would charge one at the end of every turn and be out of
+# reach (in the sky, underground...) for the whole team's next turn
+NO_RAID_MOVES = frozenset(("fly", "bounce", "dig", "dive", "phantom-force", "shadow-force", "sky-drop"))
+
+
+def strip_raid_moves(boss):
+    """Drops NO_RAID_MOVES from a boss (raids saved before the rule too), as long as it keeps a move."""
+    keep = [m for m in boss.get("moves") or [] if m.get("slug") not in NO_RAID_MOVES]
+    if keep and len(keep) < len(boss.get("moves") or []):
+        boss["moves"] = keep
+    return boss
 _SETS = {}
 
 
@@ -688,8 +717,9 @@ async def build_floor_boss(floor, stars=None):
                                    ivs={k: 31 for k in STAT_KEYS})
     if boss is None:
         boss = await build_pokemon(floor["dex"], level=floor["level"], no_self_faint=True,   # no Final Gambit / Memento,
-                                   no_stall=True)                                      # no Protect-like moves
+                                   no_stall=True, skip_moves=NO_RAID_MOVES)            # no Protect, no Fly / Dig...
     if boss:
+        strip_raid_moves(boss)                     # (a 5-star set: none has them, but never)
         await attach_forms(boss)
         boss["tera_type"] = floor["tera"]
     return boss
