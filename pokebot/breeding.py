@@ -181,6 +181,34 @@ async def baby_species(species, chain_url):
     return (chain or {}).get("species", {}).get("name") or species
 
 
+def _line_region(node, species, region=None):
+    """The region a line's evolution needs on the way to `species` (Clodsire: from Paldean Wooper), or None."""
+    from pokebot.evolution import _form_of, regional_variant
+    if (node or {}).get("species", {}).get("name") == species:
+        return region
+    for evo in (node or {}).get("evolves_to", []):
+        need = next((regional_variant(_form_of(d)) for d in evo.get("evolution_details", []) if _form_of(d)), None)
+        found = _line_region(evo, species, need or region)
+        if found:
+            return found
+    return None
+
+
+async def baby_form(mom_row, facts):
+    """The egg's species and the form it hatches as: the mother's regional form passes (an Alolan Raichu's egg is an
+    Alolan Pichu if that exists, else a Pichu; a Paldean Wooper or a Clodsire lays Paldean Woopers; a Perrserker,
+    Galarian Meowths). Returns (species, form name)."""
+    from pokebot.api import get_evolution_chain, get_pokemon_base
+    from pokebot.evolution import regional_form_exists, regional_variant
+    species = await baby_species(facts["species"], facts["chain"])
+    own = await get_pokemon_base(mom_row["pokemon_id"])
+    region = regional_variant((own or {}).get("name"))
+    if not region and facts.get("chain"):                       # a regional-only evolution (Clodsire, Sirfetch'd...)
+        region = _line_region(((await get_evolution_chain(facts["chain"])) or {}), facts["species"])
+    form = f"{species}-{region}" if region and await regional_form_exists(f"{species}-{region}") else species
+    return species, form
+
+
 # ---- the database ---------------------------------------------------------------------------------------------------
 def eggs_of(user_id, now=None):
     now = int(time.time() if now is None else now)
@@ -198,7 +226,7 @@ def incubator_status(user_id, lang="en", ranked=False, now=None):
     """The eggs in the incubators for the battle screens: each one's time left and the battles won it still needs
     (ceil(left / the minutes a win takes off)), or None with no eggs. Never raises."""
     import math
-    from pokebot.api import species_label
+    from pokebot.evolution import evolution_label
     from pokebot.i18n import tr
     try:
         eggs = eggs_of(user_id, now)
@@ -210,7 +238,7 @@ def incubator_status(user_id, lang="en", ranked=False, now=None):
         out = []
         for e in eggs:
             left = max(0, e["hatch_at"] - now)
-            out.append({"name": tr(species_label(e["species"]), lang), "left": left, "ready": left == 0,
+            out.append({"name": tr(evolution_label(e["species"]), lang), "left": left, "ready": left == 0,
                         "wins": math.ceil(left / (per_win * 60)), "pct": round(100 * (1 - left / max(1, e["total"])))})
         return {"eggs": out, "per_win": per_win}
     except Exception as e:
@@ -275,9 +303,9 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
     if why:
         raise BreedError(why)
     mom = mother_of(facts["a"], facts["b"])
-    species = await baby_species(facts[mom]["species"], facts[mom]["chain"])
+    egg_species, species = await baby_form(rows[mom], facts[mom])      # species: the form it hatches as
     base = await get_pokemon_base(species)
-    info = await get_egg_info(species)
+    info = await get_egg_info(egg_species)
     if not base or not info:
         raise BreedError("That Pokemon can't breed.")
     if gender and not gender_choosable(info["gender_rate"]):

@@ -1391,10 +1391,11 @@ async def _breed_species(row, lang):
             return None
         baby, own = None, await get_pokemon_base(row["pokemon_id"])
         if facts["dex"] != BR.DITTO:
-            name = await BR.baby_species(facts["species"], facts["chain"])
-            base, info = await get_pokemon_base(name), await get_egg_info(name)
+            egg_species, name = await BR.baby_form(row, facts)            # the mother's regional form passes
+            base, info = await get_pokemon_base(name), await get_egg_info(egg_species)
             if base and info:
-                baby = {"species": name, "dex": base["id"], "name": tr(species_label(name), lang), "stats": base["stats"],
+                from pokebot.evolution import evolution_label
+                baby = {"species": name, "dex": base["id"], "name": tr(evolution_label(name), lang), "stats": base["stats"],
                         "gender_rate": info["gender_rate"], "hidden": bool(base.get("hidden_abilities")),
                         "hours": BR.hatch_hours(info["hatch_counter"]), "std": BR.baby_std(base),
                         "hidden_name": (base.get("hidden_abilities") or [None])[0]}
@@ -1447,7 +1448,8 @@ async def breed_view(request, user_id):
     with db() as conn:                                     # what a battle won takes off now (Flame Body: twice)
         warm = BR.warm_party(conn, user_id)
         minutes, ranked_minutes = BR.battle_minutes(conn, user_id), BR.battle_minutes(conn, user_id, ranked=True)
-    eggs = [{**e, "name": tr(species_label(e["species"]), lang), "left": max(0, e["hatch_at"] - now),
+    from pokebot.evolution import evolution_label
+    eggs = [{**e, "name": tr(evolution_label(e["species"]), lang), "left": max(0, e["hatch_at"] - now),
              "sprite": dex_sprite(e["dex"])} for e in BR.eggs_of(user_id, now)]
     return web.json_response({"mons": mons, "eggs": eggs, "coins": coins, "incubators": BR.INCUBATORS,
                               "battle_minutes": minutes, "ranked_minutes": ranked_minutes, "warm": warm,
