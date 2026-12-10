@@ -316,4 +316,12 @@ assert _c["baby"]["ability"] == "Surge Surfer" and _c["baby"]["ability_hidden"]
 _c = _breed_candidate({**_row, "ability": "Something Else"}, _known, "en")
 assert _c["baby"]["ability"] is None and _c["baby"]["ability_options"] == ["Static", "Lightning Rod"]
 print("baby ability preview ok")
+# a regional-only evolution passes its region to the egg (Clodsire -> Paldean Wooper); the normal line doesn't
+_chain = {"species": {"name": "wooper"}, "evolves_to": [
+    {"species": {"name": "quagsire"}, "evolution_details": [{"min_level": 20}], "evolves_to": []},
+    {"species": {"name": "clodsire"}, "evolution_details": [{"min_level": 20, "required_pokemon_form": {"name": "wooper-paldea"}}],
+     "evolves_to": []}]}
+assert B._line_region(_chain, "clodsire") == "paldea" and B._line_region(_chain, "quagsire") is None
+assert B._line_region(_chain, "wooper") is None
+print("regional babies ok")
 print("BREEDING TESTS PASSED")
