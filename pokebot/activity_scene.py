@@ -270,7 +270,33 @@ def record_log(battle):
 
 def _text(line, viewer_side, pvp, lang):
     from pokebot.pvp import pov_text
-    return tr(pov_text(line, viewer_side) if pvp else line, lang)
+    return opposing(tr(pov_text(line, viewer_side) if pvp else line, lang), lang)
+
+
+# A name the engine tags "X (rival)" (up to three capitalized words: "Mega Garchomp", "Tapu Koko", "Mr. Mime").
+_RIVAL_RE = re.compile(r"((?:[A-ZÁÉÍÓÚÑ][\w.'’:-]*(?<!'s) ){0,2}[A-ZÁÉÍÓÚÑ][\w.'’:-]*) \(rival\)")
+
+
+def opposing(text, lang):
+    """The log as Showdown says it: "Pikachu (rival) used Thunderbolt!" -> "The opposing Pikachu used Thunderbolt!"
+    ("¡El Pikachu rival usó Rayo!"). Only the words shown change: labels inside the engine keep "(rival)"."""
+    if "(rival)" not in text:
+        return text
+
+    def one(m):
+        before = text[:m.start()]
+        if before.endswith(("sent out ", "withdrew ", "'s ", "sacó a ", "envió a ", "retiró a ")):    # whose it is is already said
+            return m.group(1)
+        lead = before.rstrip(" *_>")
+        start = not lead or lead.endswith(("\n", "!", ".", "?", "¡", "¿", ":", "•", "-"))
+        if lang == "es":
+            return f"{'El' if start else 'el'} {m.group(1)} rival"
+        return f"{'The' if start else 'the'} opposing {m.group(1)}"
+    out = _RIVAL_RE.sub(one, text)
+    if lang == "es":
+        out = re.sub(r"\b([Aa]) el ", r"\1l ", out)
+        out = re.sub(r"\b([Dd])e el ", r"\1el ", out)
+    return out
 
 
 def _cut(line, label, start):

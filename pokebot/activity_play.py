@@ -315,7 +315,8 @@ VIEW_KINDS = {"TradeView": "trade", "ChallengeView": "challenge", "QueueView": "
 def _embed_json(embed, lang):
     if embed is None:
         return None
-    t = lambda s: names(tr(s, lang)) if s else s
+    from pokebot.activity_scene import opposing
+    t = lambda s: opposing(names(tr(s, lang)), lang) if s else s
     return {"title": t(embed.title), "description": t(embed.description),
             "author": t(getattr(embed.author, "name", None)), "footer": t(getattr(embed.footer, "text", None)),
             "fields": [{"name": t(f.name), "value": t(f.value)} for f in embed.fields],
