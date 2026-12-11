@@ -244,6 +244,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     the still dex picture of that form's PokeAPI number). The summary of a Mega Stone holder shows the Mega (`builder.as_mega`)
     with `normal` holding the plain form; the page's "See normal form" / "See Mega" button flips them (`openPokemon(id, normalForm)`).
     Forms change from the Box too (`action` "form" with `box_slot` -> `!form <form> box N`).
+  - Animated sprites: `/api/sprite?...&s=gen5&a=1` serves Showdown's `gen5ani` GIF where it exists (every Gen 1-5
+    Pokemon, many later ones; else the still `gen5` PNG: `gen5_sprite(url, animated)`). The page asks for it (`ani()`) on
+    the battle field (`aniScene` over the scene and its steps), the party (`.pimg`) and Box cells; a GIF is cropped to the
+    Pokemon, so `fitSprite` / `fitIcon` draw it at the scale its 96x96 frame would have (`isAni`: not 96x96) and battle
+    ones get `img.ani` (lifted to where a still one's feet stand). Raids keep the still ones.
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
     through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
     name (`activity_api.ot_name`). Pokemon from before the column were given their owner at that time as OT.
