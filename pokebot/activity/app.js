@@ -5597,7 +5597,22 @@ async function go(tab) {
   try { await VIEWS[tab](); } catch (e) { console.error(e); $("#view").innerHTML = `<div class="center muted">${esc(e.message)}</div>`; }
 }
 
+// the bottom bar floats over the page: scrolling down tucks it away (so it never sits on buttons), scrolling up or
+// reaching the end of the page (which has room for it) brings it back
+function autoHideTabs() {
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY, tabs = $("#tabs");
+    if (!tabs) return;
+    const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+    if (y > lastY + 4 && y > 40 && !atEnd) tabs.classList.add("tuck");
+    else if (y < lastY - 4 || atEnd || y <= 40) tabs.classList.remove("tuck");
+    lastY = y;
+  }, { passive: true });
+}
+
 async function main() {
+  autoHideTabs();
   $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") dismissSheet(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
