@@ -90,6 +90,16 @@ def busy(user_id):
     return user_id in ACTIVE_BATTLES or user_id in TRADES
 
 
+def busy_for(user_id, boxed):
+    """Busy for a change to a Pokemon: a battle only holds the party, so a boxed one can change mid-battle (a trade
+    still blocks everything: it may be the Pokemon on offer)."""
+    return user_id in TRADES or (not boxed and user_id in ACTIVE_BATTLES)
+
+
+# actions that only touch the Pokemon they name: with a box target they work during a battle
+BOX_SAFE = {"hold", "unhold", "use", "nickname", "lower_evs", "set_evs", "evolve", "form"}
+
+
 def _int(value, lo=None, hi=None):
     try:
         n = int(value)
@@ -204,7 +214,8 @@ async def run_action(user_id, action, data, lang, name=None, extra=None):
         args, kwargs = build(data or {})
     except ValueError:
         return 400, [tr("That doesn't look right. Check the values and try again.", lang)]
-    if needs_free and busy(user_id):
+    boxed = action in BOX_SAFE and bool((data or {}).get("box_slot") or (data or {}).get("box_all"))
+    if needs_free and busy_for(user_id, boxed):
         return 409, [tr("Finish your current battle or trade first!", lang)]
     command = bot.get_command(command_name)
     if command is None:
@@ -316,7 +327,7 @@ async def release(user_id, data, lang):
             where, slot = "party", _int(data.get("slot"), 1, 6)
     except ValueError:
         return 400, [tr("That doesn't look right. Check the values and try again.", lang)]
-    if busy(user_id):
+    if busy_for(user_id, where == "box"):
         return 409, [tr("Finish your current battle or trade first!", lang)]
     ctx = CapturedCtx(user_id, trainer_name(user_id))
     await bot.get_command("release").callback(ctx, where, slots=str(slot))
@@ -345,7 +356,7 @@ def release_many(user_id, data, lang):
         return 400, [tr("Pick the Pokemon to release.", lang)]
     if len(ids) > RELEASE_MANY_MAX:
         return 400, [tr("You can release at most {0} Pokemon at once.", lang).format(RELEASE_MANY_MAX)]
-    if busy(user_id):
+    if busy_for(user_id, True):                 # (boxed ones only)
         return 409, [tr("Finish your current battle or trade first!", lang)]
     marks = ",".join("?" * len(ids))
     with db() as conn:

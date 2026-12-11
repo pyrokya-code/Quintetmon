@@ -2808,7 +2808,7 @@ async function lobbyPing() {
   if (state.tab === "friends" && $("#vs-friends") && (state.frTick = (state.frTick || 0) + 1) % 2 === 0) loadFriends().then(renderFriends);
   let note = null, target = "versus";
   if (r.invite) note = `<b>${esc(r.invite.from)}</b> ${t(r.invite.kind === "trade" ? "vsInviteTrade" : "vsInviteChallenge")}`;
-  else if (r.pvp && !state.playing) note = t("vsBattleOn");          // a trainer / ranked battle started elsewhere
+  else if (r.pvp && !state.playing) { note = t("vsBattleOn"); target = "fight"; }   // a trainer / ranked battle
   else if (r.in_battle && !state.playing) { note = t("battleWaiting"); target = "fight"; }   // one left open came back
   const bar = $("#vs-banner");
   if (!note) { if (bar) bar.remove(); return; }
@@ -2959,8 +2959,6 @@ async function showFriends() {
 async function showVersus(menu = false) {
   // Ranked and the PvP ranking; battles and trades with someone in particular are in the Friends tab
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  const st = await api("/api/play/state");
-  if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
   const r = await api("/api/ranking");
   $("#view").innerHTML = `<div class="grid list">
     <div class="card fight"><div><div class="m">${t("vsRanked")}</div>
@@ -2986,8 +2984,6 @@ async function offerPokemon() {
 // ---------------------------------------------------------------------------------------------- training
 async function showTraining(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  const st = await api("/api/play/state");
-  if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);
   const { party } = await api("/api/party");
   const extra = state.trainExtra && !party.some((x) => x.id === state.trainExtra.id) ? state.trainExtra : null;   // a boxed one, from its page
   const mons = extra ? [...party, extra] : party;

@@ -176,6 +176,15 @@ print("pokemon actions ok")
 ACTIVE_BATTLES.add(80)
 status, msgs = do(action="deposit", party_slot=2)
 assert status == 409 and [p[1] for p in party_of()] == ["Hariyama", "Pikachu"]
+# a battle only holds the party: a boxed Pokemon can still change; a party one can't
+with db() as c:
+    _bs = c.execute("SELECT box_slot FROM pokedex WHERE user_id = 80 AND box_slot IS NOT NULL").fetchone()[0]
+assert do(action="nickname", slot=1, name="Nope")[0] == 409
+status, msgs = do(action="nickname", box_slot=_bs, name="Boxy")
+assert status == 200, msgs
+with db() as c:
+    assert c.execute("SELECT nickname FROM pokedex WHERE user_id = 80 AND box_slot = ?", (_bs,)).fetchone()[0] == "Boxy"
+assert do(action="swap", party_slot=2, box_slot=_bs)[0] == 409          # (a swap changes the party)
 ACTIVE_BATTLES.discard(80)
 assert do(action="nope")[0] == 400 and do(action="reorder", a=1, b=9)[0] == 400
 print("rules ok")
