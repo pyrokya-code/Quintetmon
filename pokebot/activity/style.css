@@ -1918,5 +1918,13 @@ body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
 .play .comps > .swrow:first-child { margin-top: 0; }
 .swb .ordn { left: 3px; right: auto; top: 2px; background: var(--accent); font-size: 10px; padding: 0 5px; }
 .pvo { margin-top: 8px; }
-#tabs { transition: transform .25s ease, opacity .25s ease; }
-#tabs.tuck { transform: translate(-50%, calc(100% + 20px + var(--sab))); opacity: 0; pointer-events: none; }
+/* the bottom bar is a solid strip with its own room at the bottom (the page ends above it): it never covers anything */
+#tabs { left: 0; right: 0; bottom: 0; transform: none; width: 100%; height: calc(62px + var(--sab)); padding: 0 max(8px, calc((100% - 640px) / 2)) var(--sab);
+        border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--solid, #10131c); backdrop-filter: none;
+        -webkit-backdrop-filter: none; box-shadow: 0 -6px 20px rgba(0, 0, 0, .25); }
+html[data-theme="neon"] #tabs { border-radius: 0; border-color: var(--accent); }
+main { padding-bottom: calc(86px + var(--sab)); }
+.toast { bottom: calc(80px + var(--sab)); }
+.vs-banner { bottom: calc(76px + var(--sab)); }
+.fteam .tmi { display: grid; place-items: center; }
+.fteam .tmi img { width: 100%; height: 100%; margin: 0; object-fit: contain; }
