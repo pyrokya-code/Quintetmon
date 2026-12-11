@@ -245,7 +245,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     it shows up on (All, its type trails, its region, its egg routes; not the egg routes' secret legends).
   - Raid catch: the throw answers with `mon` (`chat_mon`) and the page shows `caughtBox` (IVs at 31 lit, ability / HA,
     nature) with a button to the full summary.
-  - Exploring: the "looking for another one" bar, the session's loot / missions list and the toasts wait until the
+  - Exploring: the move buttons keep their old height while a turn plays (`renderPlay`: `compsH`; an ending battle has none, the log under them jumped up), and the "looking for another one" bar, the session's loot / missions list and the toasts wait until the
     turn's animation has played (`renderPlay`: `#play-foot`, `shownLoot`), or they gave a catch away before the shakes.
   - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones, with a note naming the ready evolutions (`evoReady`) (`action` "evolve" with `slot` or `box_slot` ->
     `!evolve [target] box N`, `split_evolve_args`).

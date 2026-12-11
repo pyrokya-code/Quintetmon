@@ -3929,10 +3929,19 @@ function renderPlay(st) {
   // shown at once they'd give a catch away before the ball shakes
   const footSlot = st.next ? `<div id="play-foot" style="visibility:hidden">${foot}</div>` : foot;
   if (!st.hunt) shownLoot = "";
+  const oldComps = $("#view .play .comps");
+  const compsH = oldComps ? oldComps.offsetHeight : 0;   // the buttons' room before this turn (measured before redrawing)
   $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${footSlot}<div id="play-loot">${st.hunt ? shownLoot : ""}</div></div>`;
   bindPlay($("#view"), st.main);
   const token = ++renderToken;
   const played = playScene($("#view"), st.main);
+  // a battle that ends (a catch, a win) has no buttons: the log under them would jump up before the ball even shakes.
+  // While the turn plays, the buttons keep their old room.
+  const newComps = $("#view .play .comps");
+  if (newComps && compsH && newComps.classList.contains("waiting") && newComps.offsetHeight < compsH) {
+    newComps.style.minHeight = `${compsH}px`;
+    played.then(() => { newComps.style.minHeight = ""; });
+  }
   played.then(() => {
     if (notes) toast(notes);
     if (token !== renderToken) return;
