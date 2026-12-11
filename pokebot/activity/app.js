@@ -49,7 +49,7 @@ const TEXT = {
     rdLeave: "Salir del grupo", rdFloor: "Piso", rdFight: "Pelear este piso", rdOut: "fuera de este piso", 
     rdShield: "¡Escudo Tera activo!", rdOrb: "Orbe Tera", rdCheers: "Ánimos", rdCleared: "¡Piso superado!", rdThrow: "Lanzar raid ball",
     rdCaught: "Atrapado", rdEscaped: "Se escapó", rdNextFloor: "Siguiente piso", rdWaitThrows: "Esperando que todos lancen su raid ball…", rdHelper: "Ya hiciste esta raid: venís a ayudar (sin atrapar ni objetos).",
-    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. Los 4 pelean juntos contra el jefe, que ataca 2 veces por turno; {turns} turnos por piso. Un Pokémon debilitado vuelve curado al segundo turno, pero cada caída cuesta un turno. Orbe Tera: {tera} cargas para teracristalizar, una vez por piso. Contra el escudo, megaevolucionar o llevar un cristal Z cuenta como teracristalizar. {cheers} ánimos por piso.",
+    rdWon: "¡Raid completada!", rdLost: "La raid falló…", rdYourCatches: "Tus capturas", rdYourItems: "Tus ítems", rdRules: "Un Pokémon por jugador, curado en cada piso. Los 4 pelean juntos contra el jefe, que ataca 2 veces por turno; {turns} turnos por piso. Un Pokémon debilitado vuelve curado al segundo turno, pero cada caída cuesta un turno. Teracristalizá cuando quieras, una vez por piso. Contra el escudo, megaevolucionar o llevar un cristal Z cuenta como teracristalizar. {cheers} ánimos por piso.",
     rdWaitLeader: "Esperando que el líder empiece…", 
     rbTurn: "Turno", rbWaitFor: "Esperando a", rbAllIn: "¡Todos eligieron!", rbYouPicked: "Elegiste", rbChange: "Cambiar",
     rbTera: "Teracristalizar", rbWho: "¿A quién?", rbFoe: "Al rival", rbFainted: "Tu Pokémon se debilitó y cuesta un turno: tu equipo sigue peleando,",
@@ -216,7 +216,7 @@ const TEXT = {
     rdLeave: "Leave group", rdFloor: "Floor", rdFight: "Fight this floor", rdOut: "out of this floor", 
     rdShield: "Tera shield up!", rdOrb: "Tera Orb", rdCheers: "Cheers", rdCleared: "Floor cleared!", rdThrow: "Throw raid ball",
     rdCaught: "Caught", rdEscaped: "Broke free", rdNextFloor: "Next floor", rdWaitThrows: "Waiting for everyone to throw their raid ball…", rdHelper: "You already did this raid: you're here to help (no catches or items).",
-    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. All 4 fight the boss together, and it attacks twice per turn; {turns} turns per floor. A fainted Pokémon comes back healed two turns later, but each faint costs a turn. Tera Orb: {tera} charges to Terastallize, once per floor. Against the shield, Mega Evolving or holding a Z-Crystal counts as Terastallizing. {cheers} cheers per floor.",
+    rdWon: "Raid complete!", rdLost: "The raid failed…", rdYourCatches: "Your catches", rdYourItems: "Your items", rdRules: "One Pokémon each, healed every floor. All 4 fight the boss together, and it attacks twice per turn; {turns} turns per floor. A fainted Pokémon comes back healed two turns later, but each faint costs a turn. Terastallize whenever you want, once per floor. Against the shield, Mega Evolving or holding a Z-Crystal counts as Terastallizing. {cheers} cheers per floor.",
     rdWaitLeader: "Waiting for the leader to start…", 
     rbTurn: "Turn", rbWaitFor: "Waiting for", rbAllIn: "Everyone picked!", rbYouPicked: "You picked", rbChange: "Change",
     rbTera: "Terastallize", rbWho: "Who?", rbFoe: "The foe", rbFainted: "Your Pokémon fainted, costing a turn: your team fights on,",
@@ -1364,7 +1364,7 @@ function rbControlsHtml(b, g) {
       ${others.map((s) => `<option value="${s.key}" ${RB.target === s.key ? "selected" : ""}>${esc(s.mon.name)} (${esc(s.name)})</option>`).join("")}</select></label>`;
   const mega = me.mega_ready ? `<label class="toggle"><input type="checkbox" id="rb-mega" ${RB.mega ? "checked" : ""}> ${t("rbMega")}</label>` : "";
   const zt = me.z_ready ? `<label class="toggle"><input type="checkbox" id="rb-z" ${RB.z ? "checked" : ""}> Z-Move</label>` : "";
-  const orb = `${t("rdOrb")}: ${"◆".repeat(Math.min(me.charges, g.tera_charges))}${"◇".repeat(Math.max(0, g.tera_charges - me.charges))}${me.tera_used ? " ✓" : ""}`;
+  const orb = `${t("rdOrb")}: ${g.tera_charges ? `${"◆".repeat(Math.min(me.charges, g.tera_charges))}${"◇".repeat(Math.max(0, g.tera_charges - me.charges))}` : me.tera_used ? "" : "◆"}${me.tera_used ? " ✓" : ""}`;
   const tera = me.tera_ready ? `<label class="toggle"><input type="checkbox" id="rb-tera" ${RB.tera ? "checked" : ""}> ${t("rbTera")} ${me.tera_type ? chip(me.tera_type) : ""}</label>` : "";
   const cheers = me.cheers > 0 ? `<div class="row" style="margin-top:6px">${[["attack", "rbCheerAtk"], ["defense", "rbCheerDef"], ["heal", "rbCheerHeal"]]
       .map(([k, label]) => `<button class="btn" data-rbc="${k}">📣 ${t(label)}</button>`).join("")}<span class="dim">${t("rdCheers")}: ${me.cheers}</span></div>` : "";
