@@ -3200,7 +3200,7 @@ function teamHtml(team) {
   return `<div class="bteam">${(team || []).map((m) => m.hidden
     ? `<span class="tmi hid" title="?"><i class="tball"></i></span>`
     : `<span class="tmi${m.fainted ? " ko" : ""}${m.active ? " on" : ""}" title="${esc(m.name)} · ${pctText(m.pct)}">
-        <img src="${esc(m.sprite || "")}" alt="" loading="lazy"><i class="tbar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>
+        <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><i class="tbar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>
         ${m.status ? `<em style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</span>`).join("")}</div>`;
 }
 function intelHtml(s) {
@@ -3408,17 +3408,18 @@ function fitSprite(img) {
 // have in that spot, centred in the same space (a small Pokemon stays small)
 function fitIcon(img) {
   if (!img.naturalWidth || !isAni(img)) return;
-  const base = img.dataset.base ? +img.dataset.base : (img.dataset.base = img.getBoundingClientRect().width || 0);
-  if (!base) return;
-  const f = base / 96, w = img.naturalWidth * f, h = img.naturalHeight * f;
+  if (!img.dataset.bw) { const r = img.getBoundingClientRect(); img.dataset.bw = r.width; img.dataset.bh = r.height; }
+  const bw = +img.dataset.bw, bh = +img.dataset.bh;
+  if (!bw || !bh) return;
+  const f = Math.min(bw, bh) / 96, w = img.naturalWidth * f, h = img.naturalHeight * f;
   Object.assign(img.style, { width: `${w}px`, height: `${h}px`, objectFit: "fill",
-    margin: `${(base - h) / 2}px ${(base - w) / 2}px` });
+    margin: `${(bh - h) / 2}px ${(bw - w) / 2}px` });
 }
 document.addEventListener("load", (e) => {
   if (!e.target || e.target.tagName !== "IMG") return;
   if (e.target.closest(".mart")) centerArt(e.target);
   else if (e.target.closest(".tb-av")) centerArt(e.target, true);
-  else if (e.target.closest(".cell-pic") || e.target.classList.contains("pimg")) fitIcon(e.target);
+  else if (e.target.closest(".cell-pic") || e.target.classList.contains("pimg") || e.target.closest(".tmi")) fitIcon(e.target);
   else fitSprite(e.target);
 }, true);
 document.addEventListener("error", (e) => { if (e.target && e.target.tagName === "IMG" && e.target.closest(".mart, .tb-av")) e.target.classList.add("fit"); }, true);
