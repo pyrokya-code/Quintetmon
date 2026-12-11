@@ -393,3 +393,26 @@ assert SC.opposing("¡Pikachu (rival) usó Rayo!", "es") == "¡El Pikachu rival 
 assert SC.opposing("Le dio a Pikachu (rival)", "es") == "Le dio al Pikachu rival"
 assert SC.opposing("Pikachu used Tackle!", "en") == "Pikachu used Tackle!"
 print("OPPOSING OK")
+
+# ---- nothing shows before it happens ----
+# a form an ability switches (Hunger Switch at the end of the turn): its own "form" step, after the attack
+hun = dict(vs, label="Pikachu", stat_stages=dict(vs["stat_stages"]))
+a = SC.animation([f"Makuhita used Close Combat for 5 DMG!", "Pikachu switched to Hangry Mode!"], mine, hun, "player", False,
+                 "en", {"me": dict(mine), "foe": dict(hun)}, party={"me": [mine], "foe": [hun]},
+                 mon_json=lambda side, m: {"name": m["label"]})
+assert [x["kind"] for x in a["steps"]] == ["attack", "form"] and a["steps"][1]["target"] == "foe", a["steps"]
+for line in ("Darmanitan changed to Zen Mode!", "Mimikyu's disguise was busted!", "Aegislash changed to Blade Forme!",
+             "Wishiwashi formed a school!", "Minior's shields were shattered!", "Eiscue changed to Noice Face!"):
+    assert SC.FORM.search(line), line
+# a status shows from its own line: none at the start, burned after "was burned!" (and gone after a cure)
+tags = lambda side, m, stages: [m.get("status") or "-"]
+calm = dict(vs, status=None, stat_stages=dict(vs["stat_stages"]))
+a = SC.animation(["Makuhita used Will-O-Wisp!", "Pikachu was burned!"], mine, dict(calm, status="brn"), "player", False,
+                 "en", {"me": dict(mine), "foe": dict(calm)}, party={"me": [mine], "foe": [dict(calm, status="brn")]},
+                 tags_json=tags)
+assert a["start_tags"]["foe"] == ["-"] and a["steps"][1]["tags"]["foe"] == ["brn"], (a["start_tags"], a["steps"])
+a = SC.animation(["Pikachu woke up!", "Pikachu used Tackle!"], mine, dict(calm), "player", False, "en",
+                 {"me": dict(mine), "foe": dict(calm, status="slp")}, party={"me": [mine], "foe": [dict(calm)]},
+                 tags_json=tags)
+assert a["start_tags"]["foe"] == ["slp"] and a["steps"][0]["tags"]["foe"] == ["-"], (a["start_tags"], a["steps"])
+print("NO SPOILERS OK")

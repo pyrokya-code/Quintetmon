@@ -28,6 +28,11 @@ STAT = re.compile(r"'s (?:Atk|Def|SpA|SpD|Spe|Acc|Eva|accuracy|evasiveness|stats
 SWITCH = re.compile(r"(?:^Go, |^Come back, | sent out | withdrew | was dragged out!)")
 STATUS = re.compile(r" (?:was|is) (?:burned|paralyzed|poisoned|badly poisoned|frozen|put to sleep|fast asleep)|"
                     r" fell asleep| became confused")
+# which status a STATUS line gives (None: not a major status, e.g. confusion) and the lines that cure one
+STATUS_CODES = (("badly poisoned", "tox"), ("burned", "brn"), ("paralyzed", "par"), ("poisoned", "psn"),
+                ("frozen", "frz"), ("asleep", "slp"), ("put to sleep", "slp"))
+CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$| cured it!$"
+                   r"|'s Hydration cured its status!$| shed its skin and cured its status!$")
 # one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
 STAT_LINE = re.compile(r"^(?P<who>.+)'s (?P<stat>Atk|Def|SpA|SpD|Spe|Acc|Eva) (?P<deg>sharply |drastically )?"
                        r"(?P<dir>rose|fell)!$")
@@ -44,7 +49,12 @@ PROTECTED = re.compile(r" protected itself from .+!$")
 NO_EFFECT = re.compile(r"(?:But it failed!|doesn't affect |can't affect |fizzled out)")
 # Mega Evolution / Primal Reversion / Ultra Burst (engine/core._apply_mega_form): the sprite changes on this line
 FORM = re.compile(r" (?:Mega Evolved into|reverted to) (?P<new>.+)!$| regained its true power through Ultra Burst!$"
-                  r"| transformed into .+!$")             # Transform / Imposter: redrawn as the copy
+                  r"| transformed into .+!$"              # Transform / Imposter: redrawn as the copy
+                  # the forms an ability or a move switches (engine change_form): drawn on that line, not before
+                  r"| switched to (?:Hangry|Full Belly) Mode!$| changed to (?:Zen Mode|Noice Face|Blade Forme|Shield Forme)!$"
+                  r"| returned to Standard Mode!$| formed a school!$| stopped schooling!$|'s shields were shattered!$"
+                  r"|'s disguise was busted!$|'s Forecast changed its form!$| gulped up .+!$"
+                  r"| underwent a heroic transformation!$| became Ash-Greninja!$")
 # Terastallization (engine/core.terastallize): the HUD shows the Tera type from this line on, not from the turn's end
 TERA = re.compile(r" terastallized into the (?P<type>.+) type!$")
 
@@ -589,6 +599,11 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step["stages"] = stat_deltas(line)
         elif STATUS.search(line) and who:
             step.update(kind="status", target=who)
+            code = next((c for word, c in STATUS_CODES if word in line), None)
+            if code:
+                step["st"] = code                       # the HUD shows the status from this line on
+        elif CURED.search(line) and who:
+            step.update(target=who, st="")
         elif USED.search(line) and who:
             step["kind"] = "move"
         if USED.search(line) and who:
@@ -647,6 +662,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         step.pop("enter", None)
         step.pop("stages", None)
         step.pop("tera", None)
+        step.pop("st", None)
     out = {"steps": steps, "start": start}
     if weather is not None:                                 # (weather as the turn began, weather now)
         was, now_wx = weather
@@ -683,7 +699,11 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
     tera = next((st for st in steps[lo:hi] if st["kind"] == "tera" and st["target"] == side), None)
     plain = {**owner, "terastallized": False} if tera else owner       # not Terastallized yet before that line
     done = {**owner, "terastallized": True, "tera_type": tera["tera"]} if tera else owner
-    mine = [st for st in steps[lo:hi] if (st.get("stages") or st is tera) and st["target"] == side]
+    mine = [st for st in steps[lo:hi] if (st.get("stages") or st is tera or "st" in st) and st["target"] == side]
+    marks = [st["st"] for st in mine if "st" in st]
+    if marks and not forwards:                         # before its first status line: none if that line gives one
+        start = None if marks[0] else owner.get("status")
+        plain, done = {**plain, "status": start}, {**done, "status": start}
     stages = dict(owner.get("stat_stages") or {})
     if not forwards:                                   # undo the changes back to the start of its stretch
         for st in reversed(mine):
@@ -697,7 +717,9 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
         steps[lo].setdefault("tags", {})[side] = tags_json(side, now, dict(stages))
     for st in mine:
         if st is tera:
-            now = done
+            now = {**done, "status": now.get("status")}
+        if "st" in st:
+            now = {**now, "status": st["st"] or None}
         for k, v in (st.get("stages") or {}).items():
             stages[k] = stages.get(k, 0) + v
         stages = clamp(stages)
@@ -841,9 +863,14 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None, we
     out["before"] = {}
     for side, mon, own in (("me", me, True), ("foe", foe, False)):
         was = before.get(side)
-        if was is not None and any(st["kind"] in ("switch", "form") and st["target"] == side for st in out["steps"]):
-            # (also when the same Pokemon is out again at the end, or Mega Evolves: drawn as it was when the turn began)
-            out["before"][side] = _mon(was, own, lang, pvp)
+        if was is None:
+            continue
+        then = _mon(was, own, lang, pvp)
+        if any(st["kind"] in ("switch", "form") and st["target"] == side for st in out["steps"]) \
+                or any(then.get(k) != v for k, v in _mon(mon, own, lang, pvp).items() if k in ("sprite", "name", "types")):
+            # (also when the same Pokemon is out again at the end, Mega Evolves, or looks different now for any other
+            # reason: drawn as it was when the turn began, the new look only from the line that changes it, or at the end)
+            out["before"][side] = then
     return out
 
 
