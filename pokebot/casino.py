@@ -5,7 +5,7 @@ The bank (table casino, one row):
     every prize is paid from it: nothing is printed. When the bank doubles (REPAY_AT: 2,000,000) it pays the loan back
     (those coins leave the game) and from then on keeps everything it makes to pay future prizes.
     A bet is only taken if the bank can pay its worst case (`reserved` holds what open blackjack hands could still cost),
-    so the bank never goes below zero; bets are capped by MAX_BET too.
+    so the bank never goes below zero. No top limit on a bet otherwise.
 The odds (the house edge, shown in the Activity):
     roulette   European, one zero: 37 pockets, a number pays 35:1, dozens / columns 2:1, red / black / odd / even /
                1-18 / 19-36 1:1. The zero beats every outside bet: the house keeps 1/37 = 2.70%.
@@ -33,7 +33,7 @@ from pokebot.database import db
 
 LOAN = 1_000_000
 REPAY_AT = 2 * LOAN
-MIN_BET, MAX_BET = 10, 10_000
+MIN_BET = 10                    # no top limit: only what the bank can cover
 RNG = secrets.SystemRandom()
 
 
@@ -69,7 +69,7 @@ def bank_info():
     with db() as conn:
         r = _table(conn)
     return {"bank": r["bank"], "debt": r["debt"], "repay_at": REPAY_AT, "repaid_at": r["repaid_at"],
-            "wagered": r["wagered"], "paid": r["paid"], "games": r["games"], "min_bet": MIN_BET, "max_bet": MAX_BET}
+            "wagered": r["wagered"], "paid": r["paid"], "games": r["games"], "min_bet": MIN_BET}
 
 
 def _free(conn):
@@ -112,8 +112,8 @@ def _amount(value):
         amount = int(value)
     except (TypeError, ValueError):
         raise CasinoError("That doesn't look right. Check the values and try again.")
-    if not MIN_BET <= amount <= MAX_BET:
-        raise CasinoError(f"Bets go from {MIN_BET} to {MAX_BET:,} coins.")
+    if amount < MIN_BET:
+        raise CasinoError(f"The smallest bet is {MIN_BET} coins.")
     return amount
 
 
@@ -442,7 +442,6 @@ def _blackjack(user_id, action, bet, rng):
 
 # ---- Texas Hold'em (Casino Hold'em: the player against the dealer) ---------------------------------------------------
 POKER_PAYS = {"royal_flush": 100, "straight_flush": 20, "four_kind": 10, "full_house": 3, "flush": 2}   # the rest 1:1
-POKER_MAX_ANTE = MAX_BET // 10             # the whole stake with the call is 3x the ante
 POKER_WORST = 102                          # the most the bank can lose per coin of ante: a royal flush (100) + the call
 HAND_NAMES = ("high_card", "pair", "two_pair", "three_kind", "straight", "flush", "full_house", "four_kind",
               "straight_flush", "royal_flush")
@@ -558,8 +557,6 @@ def poker(user_id, action, ante=None, rng=RNG):
             if hand is not None:
                 raise CasinoError("Finish this hand first.")
             ante = _amount(ante)
-            if ante > POKER_MAX_ANTE:
-                raise CasinoError(f"The ante goes up to {POKER_MAX_ANTE:,} coins (calling costs twice the ante).")
             _take(conn, user_id, ante, ante * POKER_WORST)
             conn.execute("UPDATE casino SET reserved = reserved + ? WHERE id = 1", (ante * POKER_WORST,))
             deck = new_deck(rng, decks=1)                 # poker: one deck (no card twice)
@@ -597,4 +594,4 @@ def odds():
     return {"roulette": {"edge": round(100 / 37, 2), "pockets": 37},
             "slots": {"rtp": round(100 * slots_rtp(), 1), "reel": REEL, "pay3": PAY3, "two_cherries": TWO_CHERRIES},
             "blackjack": {"edge": 0.7, "decks": DECKS},
-            "poker": {"edge": 2.2, "pays": POKER_PAYS, "max_ante": POKER_MAX_ANTE}}
+            "poker": {"edge": 2.2, "pays": POKER_PAYS}}

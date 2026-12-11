@@ -46,7 +46,7 @@ assert coins(901) == 50000 - 150 + 3600 and coins(901) + bank()["bank"] == befor
 r = CA.roulette(901, [{"kind": "red", "amount": 100}, {"kind": "odd", "amount": 100}], rng=Fixed(0))     # zero: both lose
 assert r["won"] == 0 and coins(901) + bank()["bank"] == before
 for bad in ([], [{"kind": "n37", "amount": 10}], [{"kind": "n07", "amount": 10}], [{"kind": "red", "amount": -5}],
-            [{"kind": "red", "amount": 5}], [{"kind": "red", "amount": CA.MAX_BET + 1}], "x"):
+            [{"kind": "red", "amount": 5}], "x"):
     try: CA.roulette(901, bad); raise AssertionError(bad)
     except CA.CasinoError: pass
 try: CA.roulette(902, [{"kind": "red", "amount": 10}]); raise AssertionError("broke")
@@ -177,8 +177,10 @@ assert h["over"] and h["result"] == "no_qualify" and h["won"] == 400 and h["bet"
 assert coins(901) == c0 + 100 and coins(901) + bank()["bank"] == c0 + b0
 h = CA.poker(901, "deal", 100, rng=poker_deck()); h = CA.poker(901, "fold")
 assert h["result"] == "fold" and h["won"] == 0 and coins(901) == c0
-try: CA.poker(901, "deal", CA.POKER_MAX_ANTE + 1); raise AssertionError("ante cap")
-except CA.CasinoError: pass
+try: CA.poker(901, "deal", 10_000); raise AssertionError("no top limit, but the bank must cover a royal flush")
+except CA.CasinoError as e: assert "cover" in str(e), e
+c1 = coins(901); r = CA.roulette(901, [{"kind": "red", "amount": 20_000}], rng=Fixed(0))     # over the old 10,000 cap
+assert r["won"] == 0 and coins(901) == c1 - 20_000
 with db() as c:
     assert c.execute("SELECT reserved FROM casino").fetchone()["reserved"] == 0
 print("poker ok")
