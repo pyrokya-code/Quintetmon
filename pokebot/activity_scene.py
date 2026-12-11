@@ -238,6 +238,7 @@ def _tip(m, own, lang):
     alive = m.get("current_hp", 0) > 0
     out = {"level": m.get("level"), "types": list(m.get("types") or []),
            "tera": m.get("tera_type") if m.get("terastallized") else None,
+           "tera_type": m.get("tera_type") if own and not m.get("terastallized") else None,     # yours: what it would become
            "hp": [m.get("current_hp", 0), m.get("max_hp", 1)] if own else None,
            "status": m.get("status") if alive else None}
     if own:
