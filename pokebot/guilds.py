@@ -1,6 +1,7 @@
 """Guilds: groups of trainers with their own page (bottom-bar section "guild"), chat room and level.
 
-    found      FOUND_COST coins: a name, a tag ([QTM], shown next to the members' names) and an emblem (EMBLEMS)
+    found      FOUND_COST coins: a name and a tag ([QTM], shown next to the members' names); the emblem is a picture
+               the leader uploads (set_logo, served by /api/guild/logo/<id>), the tag on a badge until then
     roles      leader (one; everything, hands the guild over), officer (accepts / declines requests, kicks members),
                member
     joining    a request an officer accepts, or straight in when the leader opened the guild; one guild at a time, and
@@ -37,8 +38,6 @@ WEEK = 7 * 86400
 # level: (total XP needed, members, item kinds in storage, Pokemon in storage)
 LEVELS = ((0, 10, 10, 5), (5_000, 12, 15, 10), (12_000, 14, 20, 15), (22_000, 16, 25, 20), (35_000, 18, 30, 25),
           (52_000, 20, 35, 30), (73_000, 22, 40, 38), (98_000, 24, 46, 45), (125_000, 27, 53, 52), (150_000, 30, 60, 60))
-EMBLEMS = ("🐉", "🔥", "💧", "⚡", "🌿", "❄️", "🌙", "☀️", "⭐", "💎", "🛡️", "⚔️", "👑", "🦅", "🐺", "🦊", "🐍",
-           "🌊", "🌋", "🌸", "🍀", "👻", "🧿", "🎯")
 ROLES = ("leader", "officer", "member")
 NAME_RE = re.compile(r"^[\w áéíóúñÁÉÍÓÚÑüÜ'.-]{3,24}$")
 TAG_RE = re.compile(r"^[A-Z0-9]{2,4}$")
@@ -68,6 +67,9 @@ def tables(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS guild_mons (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
                  "data TEXT NOT NULL, snap TEXT, pokemon_id INTEGER, pokemon_name TEXT, level INTEGER, shiny INTEGER, "
                  "by_user INTEGER, at REAL NOT NULL)")
+    if "logo" not in {r[1] for r in conn.execute("PRAGMA table_info(guilds)").fetchall()}:
+        conn.execute("ALTER TABLE guilds ADD COLUMN logo INTEGER NOT NULL DEFAULT 0")     # the logo's version, 0 = none
+    conn.execute("CREATE TABLE IF NOT EXISTS guild_logos (guild_id INTEGER PRIMARY KEY, data BLOB NOT NULL)")
 
 
 def day(now=None):
@@ -182,12 +184,11 @@ def clean_tag(tag):
     return tag
 
 
-def found(user_id, name, tag, emblem, now=None):
-    """A new guild with the trainer as its leader, for FOUND_COST coins. Returns its id."""
+def found(user_id, name, tag, emblem=None, now=None):
+    """A new guild with the trainer as its leader, for FOUND_COST coins. Returns its id. Its emblem is an image the
+    leader uploads (set_logo); `emblem` is left from the old emoji emblems and ignored."""
     now = time.time() if now is None else now
     name, tag = clean_name(name), clean_tag(tag)
-    if emblem not in EMBLEMS:
-        raise GuildError("Pick one of the emblems.")
     with db() as conn:
         tables(conn)
         _registered(conn, user_id)
@@ -199,8 +200,8 @@ def found(user_id, name, tag, emblem, now=None):
         if not conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
                             (FOUND_COST, user_id, FOUND_COST)).rowcount:
             raise GuildError(f"Founding a guild costs {FOUND_COST:,} coins.")
-        gid = conn.execute("INSERT INTO guilds (name, tag, emblem, created) VALUES (?, ?, ?, ?)",
-                           (name, tag, emblem, now)).lastrowid
+        gid = conn.execute("INSERT INTO guilds (name, tag, emblem, created) VALUES (?, ?, '', ?)",
+                           (name, tag, now)).lastrowid
         _add_member(conn, gid, user_id, "leader", now)
         log(conn, gid, "found", user_id, now, name=name)
     return gid
@@ -311,10 +312,45 @@ def settings(leader_id, open_=None, emblem=None, now=None):
         gid = _leader(conn, leader_id)
         if open_ is not None:
             conn.execute("UPDATE guilds SET open = ? WHERE id = ?", (1 if open_ else 0, gid))
-        if emblem is not None:
-            if emblem not in EMBLEMS:
-                raise GuildError("Pick one of the emblems.")
-            conn.execute("UPDATE guilds SET emblem = ? WHERE id = ?", (emblem, gid))
+
+
+LOGO_MAX_BYTES = 48 * 1024        # what the page sends (it shrinks the picture first)
+LOGO_SIZE = 128                   # the stored logo fits in LOGO_SIZE x LOGO_SIZE
+
+
+def set_logo(leader_id, data, now=None):
+    """The leader's picture as the guild's emblem: any image Pillow reads, stored as a PNG at most LOGO_SIZE a side.
+    Returns the logo's new version (the page asks for /api/guild/logo/<id>?v=<version>)."""
+    import io
+    from PIL import Image
+    if not isinstance(data, (bytes, bytearray)) or not data or len(data) > LOGO_MAX_BYTES:
+        raise GuildError("That picture is too big: pick a smaller one.")
+    try:
+        img = Image.open(io.BytesIO(bytes(data)))
+        if img.width * img.height > 4096 * 4096:
+            raise ValueError
+        img.load()
+    except Exception:
+        raise GuildError("That file isn't a picture.")
+    img = img.convert("RGBA")
+    img.thumbnail((LOGO_SIZE, LOGO_SIZE))
+    out = io.BytesIO()
+    img.save(out, "PNG", optimize=True)
+    with db() as conn:
+        tables(conn)
+        gid = _leader(conn, leader_id)
+        conn.execute("INSERT OR REPLACE INTO guild_logos (guild_id, data) VALUES (?, ?)", (gid, out.getvalue()))
+        conn.execute("UPDATE guilds SET logo = logo + 1 WHERE id = ?", (gid,))
+        log(conn, gid, "logo", leader_id, now)
+        return conn.execute("SELECT logo FROM guilds WHERE id = ?", (gid,)).fetchone()["logo"]
+
+
+def logo_of(guild_id):
+    """The guild's logo PNG bytes, or None."""
+    with db() as conn:
+        tables(conn)
+        r = conn.execute("SELECT data FROM guild_logos WHERE guild_id = ?", (guild_id,)).fetchone()
+    return bytes(r["data"]) if r else None
 
 
 def donated_today(user_id, now=None):
@@ -534,7 +570,7 @@ def _names(conn, ids):
 def _guild_card(conn, g):
     n = _count(conn, g["id"])
     lv = level_of(g["xp"])
-    return {"id": g["id"], "name": g["name"], "tag": g["tag"], "emblem": g["emblem"], "open": bool(g["open"]),
+    return {"id": g["id"], "name": g["name"], "tag": g["tag"], "logo": g["logo"], "open": bool(g["open"]),
             "members": n, "cap": lv["members"], "level": lv["level"]}
 
 
@@ -558,7 +594,7 @@ def page(user_id, now=None):
         m = conn.execute("SELECT guild_id, role FROM guild_members WHERE user_id = ?", (user_id,)).fetchone()
         coins = (conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone() or {"coins": 0})["coins"]
         wk, until = week_of(now)
-        base = {"found_cost": FOUND_COST, "donate_max": DONATE_MAX, "xp_per_coin": XP_PER_COIN, "emblems": list(EMBLEMS),
+        base = {"found_cost": FOUND_COST, "donate_max": DONATE_MAX, "xp_per_coin": XP_PER_COIN,
                 "week": {"n": wk, "started": wk >= 0, "until": until},
                 "coins": coins}
         if not m:
@@ -610,7 +646,7 @@ def page(user_id, now=None):
 
 
 def _guild_card_static(g, n):
-    return {"id": g["id"], "name": g["name"], "tag": g["tag"], "emblem": g["emblem"], "open": bool(g["open"]), "members": n}
+    return {"id": g["id"], "name": g["name"], "tag": g["tag"], "logo": g["logo"], "open": bool(g["open"]), "members": n}
 
 
 def member_ids(guild_id):

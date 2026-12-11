@@ -2472,6 +2472,18 @@ async def guild_page(user_id):
     return page
 
 
+async def guild_logo(request):
+    """GET /api/guild/logo/<id>: a guild's uploaded picture (PNG). Public: the page adds ?v=<version>, so it caches."""
+    from pokebot import guilds as G
+    try:
+        data = G.logo_of(int(request.match_info["gid"]))
+    except ValueError:
+        data = None
+    if not data:
+        raise web.HTTPNotFound()
+    return web.Response(body=data, content_type="image/png", headers={"Cache-Control": "public, max-age=31536000"})
+
+
 @need_user
 async def guild_act(request, user_id):
     """POST /api/guild {"action": found {name, tag, emblem} | request {guild} | cancel {guild} | answer {user, accept} |
@@ -2485,7 +2497,7 @@ async def guild_act(request, user_id):
     notes = []
     try:
         if action == "found":
-            G.found(user_id, body.get("name"), body.get("tag"), body.get("emblem"))
+            G.found(user_id, body.get("name"), body.get("tag"))
             notes.append("Your guild is ready!")
         elif action == "request":
             done = G.request(user_id, _int_field(body, "guild") or 0)
@@ -2502,7 +2514,15 @@ async def guild_act(request, user_id):
         elif action == "role":
             G.set_role(user_id, _int_field(body, "user") or 0, str(body.get("role") or ""))
         elif action == "settings":
-            G.settings(user_id, open_=body.get("open") if "open" in body else None, emblem=body.get("emblem"))
+            G.settings(user_id, open_=body.get("open") if "open" in body else None)
+        elif action == "logo":                     # {"data": "data:image/...;base64,..."} (the page shrinks it first)
+            import base64
+            raw = str(body.get("data") or "")
+            try:
+                G.set_logo(user_id, base64.b64decode(raw.split(",", 1)[-1], validate=True))
+            except ValueError:
+                raise G.GuildError("That file isn't a picture.")
+            notes.append("The guild's picture changed.")
         elif action == "donate":
             xp = G.donate(user_id, body.get("amount"))
             notes.append(f"Thanks! The guild got {xp:,} XP.")
@@ -2637,6 +2657,7 @@ def add_routes(app):
     app.router.add_post("/api/dev/backup", dev_backup)
     app.router.add_get("/api/guild", guild_view)
     app.router.add_post("/api/guild", guild_act)
+    app.router.add_get("/api/guild/logo/{gid}", guild_logo)
     app.router.add_get("/api/casino", casino_view)
     app.router.add_post("/api/casino/{game}", casino_play)
     app.router.add_get("/api/backup/{token}", backup_download)

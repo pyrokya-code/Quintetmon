@@ -276,7 +276,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
   - Guilds (`guilds.py`, its own bottom-bar section `guild`: `showGuild` / `guildLobby` in `app.js`, `GET/POST /api/guild`):
-    never wiped. Found (`FOUND_COST` 30,000; name, tag, `EMBLEMS`), roles leader / officer / member, join by request
+    never wiped. Found (`FOUND_COST` 30,000; name, tag; the emblem is a picture the leader uploads: the page shrinks it to 128 px, `set_logo` stores a PNG in `guild_logos`, `guilds.logo` = version, public `GET /api/guild/logo/<id>?v=`, `guildEmblem` in `app.js` (the tag on a badge until one is set)), roles leader / officer / member, join by request
     (staff answer) or straight in when open, `LEAVE_WAIT` 24 h after leaving or a kick, donations (`DONATE_MAX` 1,000 a
     day per player, Argentina's day, coins gone, `XP_PER_COIN`), `LEVELS` (members / storage slots), `guild_log`.
     Chat room `guild` (`chat_guild`, read mark peer -guild id). Storage (`guild_items`: one slot per item kind, any

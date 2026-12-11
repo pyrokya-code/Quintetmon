@@ -27,12 +27,23 @@ T0 = 1_800_000_000
 assert "costs 30,000" in refused(G.found, 4, "Poor Club", "PC", "🔥", now=T0)
 assert "3 to 24" in refused(G.found, 1, "x", "QT", "🔥", now=T0)
 assert "2 to 4" in refused(G.found, 1, "Quintet", "Q!", "🔥", now=T0)
-assert "emblems" in refused(G.found, 1, "Quintet", "QTM", "<b>", now=T0)
 gid = G.found(1, "Quintet", "qtm", "🔥", now=T0)
 assert coins(1) == 70000 and G.membership(1) == {"guild_id": gid, "role": "leader"} and G.tag_of(1) == "QTM"
 assert "already in a guild" in refused(G.found, 1, "Other", "OTH", "🔥", now=T0)
 assert "that name" in refused(G.found, 5, "quintet", "ZZ", "🔥", now=T0)
 assert "that tag" in refused(G.found, 5, "Another", "QTM", "🔥", now=T0)
+# ---- the emblem: a picture the leader uploads, stored as a small PNG ----------------------------------------------------
+import io
+from PIL import Image
+assert G.page(1, now=T0)["guild"]["logo"] == 0
+big = io.BytesIO(); Image.new("RGB", (400, 200), (200, 30, 30)).save(big, "PNG")
+assert G.set_logo(1, big.getvalue(), now=T0) == 1
+png = Image.open(io.BytesIO(G.logo_of(gid)))
+assert png.format == "PNG" and max(png.size) == G.LOGO_SIZE and png.size == (128, 64)
+assert G.page(1, now=T0)["guild"]["logo"] == 1 and G.browse("qtm")[0]["logo"] == 1
+assert "isn't a picture" in refused(G.set_logo, 1, b"<script>alert(1)</script>", now=T0)
+assert "too big" in refused(G.set_logo, 1, b"x" * (G.LOGO_MAX_BYTES + 1), now=T0)
+assert G.logo_of(9999) is None
 print("found ok")
 
 # ---- joining: a request an officer answers; open guilds take you straight in ------------------------------------------

@@ -245,10 +245,10 @@ def record(gid, week, damage, by_user, now=None):
 def ranking(week, limit=10, base=BAR_BASE):
     with db() as conn:
         tables(conn)
-        rows = conn.execute("SELECT d.guild_id, d.damage, g.name, g.tag, g.emblem FROM guild_boss_damage d "
+        rows = conn.execute("SELECT d.guild_id, d.damage, g.name, g.tag, g.logo FROM guild_boss_damage d "
                             "JOIN guilds g ON g.id = d.guild_id WHERE d.week = ? AND d.damage > 0 "
                             "ORDER BY d.damage DESC, d.guild_id LIMIT ?", (week, limit)).fetchall()
-    return [{"rank": i + 1, "id": r["guild_id"], "name": r["name"], "tag": r["tag"], "emblem": r["emblem"],
+    return [{"rank": i + 1, "id": r["guild_id"], "name": r["name"], "tag": r["tag"], "logo": r["logo"],
              "damage": r["damage"], "bars": bars_at(r["damage"], base)[0]} for i, r in enumerate(rows)]
 
 
