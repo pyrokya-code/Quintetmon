@@ -138,7 +138,7 @@ assert a["steps"][2]["tags"]["me"] == ["atk", "def", "spa", "spd", "spe"], a["st
 # hazards / screens / Substitute are drawn, not written: they come on the line that sets them
 fx_end = {"me": SC.field_fx({"reflect": 4}), "foe": SC.field_fx({"stealth-rock": True, "spikes": 2})}
 assert fx_end["foe"] == {"rocks": True, "spikes": 2, "toxic": 0, "web": False, "screens": []}
-assert fx_end["me"]["screens"] == ["reflect"] and SC._side_chips({"reflect": 4, "tailwind": 2}, "en") == ["Tailwind (2)"]
+assert fx_end["me"]["screens"] == ["reflect"] and SC._side_chips({"reflect": 4, "tailwind": 2}, "en") == ["Reflect (4)", "Tailwind (2)"]
 lines = ["Makuhita used Stealth Rock!", "Stealth Rock was set on the foe's side!", "Gengar used Reflect!",
          "Reflect took effect on Gengar's side!", "Makuhita used Substitute!", "Makuhita put up a substitute! (-25 HP)"]
 gen = run(build_pokemon("gengar", level=50)); gen["side"] = "opp"; gen["label"] = "Gengar"
@@ -416,3 +416,19 @@ a = SC.animation(["Pikachu woke up!", "Pikachu used Tackle!"], mine, dict(calm),
                  tags_json=tags)
 assert a["start_tags"]["foe"] == ["slp"] and a["steps"][0]["tags"]["foe"] == ["-"], (a["start_tags"], a["steps"])
 print("NO SPOILERS OK")
+
+# ---- team icon tooltips: yours in full, the rival's only what was seen; Speed as a range; the next poison tick ----
+_me = {"label": "Breloom", "name": "Breloom", "level": 50, "types": ["Grass", "Fighting"], "current_hp": 100, "max_hp": 160,
+       "status": "tox", "tox_count": 3, "ability": "poison-heal", "is_hidden_ability": True, "held_item": "toxic-orb",
+       "attack": 200, "defense": 100, "special-attack": 60, "special-defense": 80, "speed": 120,
+       "stat_stages": {"attack": 1}, "moves": [{"slug": "spore", "name": "Spore", "pp": 15, "max_pp": 15}]}
+_t = SC._tip(_me, True, "en")
+assert _t["hp"] == [100, 160] and _t["ability"][1] and _t["stats"]["speed"] == 120 and _t["boosts"] == {"attack": 1}
+assert _t["tick"] == 12.5 and _t["moves"][0][0] == "Spore"                     # Poison Heal: +1/8
+_foe = {**_me, "ability": "cute-charm", "status": "tox", "tox_count": 3, "revealed": [], "held_item": "leftovers",
+        "base_stats": {"speed": 100}, "level": 50}
+_f = SC._tip(_foe, False, "en")
+assert _f["hp"] is None and _f["item"] is None and _f["moves"] == [] and "stats" not in _f
+assert _f["speed"] == [94, 167], _f["speed"]                                   # 0 IV / 0 EV / -Spe .. 31 / 252 / +Spe
+assert _f["tick"] == -18.8, _f["tick"]                                         # toxic, 3rd turn: 3/16
+print("team tooltips ok")

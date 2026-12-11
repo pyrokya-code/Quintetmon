@@ -13,6 +13,7 @@ as in the picture), and its ability only once it showed itself (rendering.reveal
 
 from __future__ import annotations
 
+import math
 import re
 
 from pokebot.i18n import tr
@@ -219,7 +220,61 @@ def _team(party, active, own, seen, lang, preview=False):
                     "pct": round(100 * max(0, m.get("current_hp", 0)) / max(1, m.get("max_hp", 1)), 1),
                     "status": STATUS_LABELS.get(st, st.upper()) if st else None,
                     "status_color": _hex(STATUS_COLORS[st]) if st in STATUS_COLORS else None,
-                    "fainted": m.get("current_hp", 0) <= 0, "active": m is active})
+                    "fainted": m.get("current_hp", 0) <= 0, "active": m is active,
+                    "tip": None if look else _tip(m, own, lang)})
+    return out
+
+
+SPEED_STAT = "speed"
+
+
+def _tip(m, own, lang):
+    """What hovering / tapping a team icon shows (Showdown's tooltip): level, types, HP, status, ability (yours, or the
+    rival's revealed / possible ones), item, moves with PP (the rival's seen ones), stats (yours; the rival's Speed as a
+    range at its level), stat changes and the next poison / burn tick. Never more than the player could know."""
+    from pokebot.engine.hints import known_ability_of, possible_abilities
+    from pokebot.movedata import max_pp, pp_left
+    from pokebot.engine.core import ab
+    alive = m.get("current_hp", 0) > 0
+    out = {"level": m.get("level"), "types": list(m.get("types") or []),
+           "tera": m.get("tera_type") if m.get("terastallized") else None,
+           "hp": [m.get("current_hp", 0), m.get("max_hp", 1)] if own else None,
+           "status": m.get("status") if alive else None}
+    if own:
+        a = m.get("ability")
+        out["ability"] = (tr(a, lang) if a else None, bool(m.get("is_hidden_ability")))
+        out["abilities"] = None
+        out["item"] = item_name(m["held_item"]) if m.get("held_item") else "-"
+        moves = m.get("moves") or []
+        out["stats"] = {k: m.get(k) for k in ("attack", "defense", "special-attack", "special-defense", "speed")}
+    else:
+        a = known_ability_of(m)
+        out["ability"] = (tr(a, lang), False) if a else None
+        out["abilities"] = None if a else [tr(x, lang) for x in (possible_abilities(m) or [])]
+        held = m.get("held_item")
+        out["item"] = item_name(held) if held and m.get("item_revealed") == held else None
+        moves = [mv for slug in m.get("revealed") or [] for mv in m.get("moves") or [] if mv["slug"] == slug]
+        base = (m.get("base_stats") or {}).get(SPEED_STAT)
+        lv = m.get("level") or 1
+        if base:
+            lo = math.floor((math.floor(2 * base * lv / 100) + 5) * 0.9)
+            hi = math.floor((math.floor((2 * base + 31 + 63) * lv / 100) + 5) * 1.1)
+            out["speed"] = [lo, hi]
+    out["moves"] = [[tr(mv["name"], lang), pp_left(m, mv), max_pp(mv)] for mv in moves]
+    out["boosts"] = {k: v for k, v in (m.get("stat_stages") or {}).items() if v}
+    tick = None                                            # the next end-of-turn poison / burn change, % of max HP
+    st, hab = m.get("status"), ab(m)
+    if alive and hab != "magic-guard":
+        if st in ("psn", "tox") and hab == "poison-heal":
+            tick = 100 / 8
+        elif st == "psn":
+            tick = -100 / 8
+        elif st == "tox":
+            tick = -100 * max(1, m.get("tox_count") or 1) / 16
+        elif st == "brn":
+            tick = -100 / (32 if hab == "heatproof" else 16)
+    if tick is not None:
+        out["tick"] = round(tick, 1)
     return out
 
 
@@ -234,8 +289,7 @@ def _side_chips(side, lang):
     """A side's timed effects as text (Tailwind (2), Safeguard (4)...). Hazards, screens and Substitute aren't here:
     the scene draws them (field_fx)."""
     from pokebot.rendering import side_lines
-    side = {k: v for k, v in (side or {}).items() if k not in DRAWN_SCREENS}
-    return [tr(t, lang) for t in side_lines(side)]
+    return [tr(t, lang) for t in side_lines(side or {})]      # (screens too: drawn, but their turns left only show here)
 
 
 def field_fx(side):
