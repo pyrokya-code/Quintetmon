@@ -425,7 +425,8 @@ DEFAULT_FORMES = {"incarnate", "normal", "altered", "land", "ordinary", "aria", 
                   "disguised", "amped", "single-strike", "ice", "full-belly", "baile", "50", "average", "plant", "zero",
                   "curly", "family-of-four", "two-segment", "green-plumage", "male", "solo", "red-meteor", "meteor"}
 FORME_RENAMES = {"female": "f", "dusk": "duskmane", "dawn": "dawnwings", "ultra": "ultra", "10-power-construct": "10",
-                 "50-power-construct": ""}
+                 "50-power-construct": "", "galar-standard": "galar", "galar-zen": "galarzen",
+                 "paldea-combat-breed": "paldeacombat", "paldea-blaze-breed": "paldeablaze", "paldea-aqua-breed": "paldeaaqua"}
 
 
 def showdown_id(species, name):
@@ -460,8 +461,11 @@ async def gen5_sprite(url, animated=False):
     if names[0].split("-")[0] != names[0]:
         names.append(names[0].split("-")[0])           # a form Showdown has no Gen 5 picture of: the base species
     session = await get_session()
-    tries = [(f"{folder.replace('gen5', 'gen5ani', 1)}/{sid}.gif") for sid in names] if animated else []
-    for path in tries + [f"{folder}/{sid}.png" for sid in names]:
+    ani = folder.replace("gen5", "gen5ani", 1)
+    tries = []
+    for sid in names:                              # the form's own picture (animated, else still) before the base species'
+        tries += ([f"{ani}/{sid}.gif"] if animated else []) + [f"{folder}/{sid}.png"]
+    for path in tries:
         try:
             async with session.get(f"{SHOWDOWN_GEN5}{path}") as r:
                 if r.status == 200:
