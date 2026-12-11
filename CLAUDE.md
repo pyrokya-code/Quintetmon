@@ -191,6 +191,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     legendary titles unlocked (`titles.check`). Table `feed` (newest `KEEP`), wiped at point zero; the client writes the
     sentence (`feed*` strings). Catches and hatches keep the Pokemon's summary (`mon`: `activity_api.battle_mon_snapshot`
     for a catch, `chat_mon` for a hatch); tapping the line opens it (`monInfoHtml`).
+  - Public profiles (`profiles.py`, `GET /api/profile/<id|me>`, `openProfile` in `app.js`; the friend list's 👤): avatar,
+    guild, title, time played, numbers (`titles.stats`, Elo, badges, pass level), the trainer's latest feed lines
+    (`feed.recent(user=)`) and a showcase of up to `SHOWCASE_MAX` (6) of their Pokemon (`user_settings` "showcase", ids
+    per trainer; `POST /api/showcase`; drawn live with `chat_mon`, a released one drops out). Home's `#showcase-slot`
+    (`fillShowcase`) edits it. `chat_mon` / feed snapshots carry the whole summary (`CHAT_MON_KEYS`: item, friendship,
+    met, egg groups, aura...), drawn by `monInfoHtml`.
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
     season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species (caught in `dex_entries`, released ones too, plus owned ones), coins, pass XP; devs included
     (`standings`). `/api/hall?season=`. The beta's hall was first saved without devs: `rebuild_beta_hall` (once, at
