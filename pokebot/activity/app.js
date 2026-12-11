@@ -3150,7 +3150,7 @@ async function showTraining(menu = false) {
   };
   $("#view").querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.ev;
-    const most = Math.min(252, (evs[k] || 0) + 510 - total);          // 252 a stat, 510 in all
+    const most = Math.min(252, (evs[k] || 0) + 508 - total);          // 252 a stat, 508 in all (gamedata.MAX_EV_TOTAL)
     ask(`${t("lowerEvsTitle")} ${esc(names[k])} · ${esc(p.name)}`, t("lowerEvsHint"), evs[k] || 0, 0, most,
         (v) => act("set_evs", { ...where, stat: k, value: v }));
   }));
