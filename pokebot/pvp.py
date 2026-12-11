@@ -412,10 +412,21 @@ class PvPBattleView(LocalizedView):
                     await self.update_status()
         return callback
 
+    def apply_orders(self):
+        """A whole order picked at team preview (only offered with an Illusion user, activity_play._order): the party
+        is reordered (Zoroark looks like the last one) and the first leads."""
+        for s, order in self.__dict__.pop("orders", {}).items():
+            party = self.parties[s]
+            new = [party[i] for i in order] + [m for i, m in enumerate(party) if i not in order]
+            for lst in {id(party): party, id(self.field["parties"][s]): self.field["parties"][s]}.values():
+                lst[:] = new
+            self.leads[s] = 0
+
     async def open_battle(self):
         """After team preview: both leads come out (entry abilities and items, the faster one first) and turn 1 begins."""
         self.cancel_timer()
         log = []
+        self.apply_orders()
         for s in SIDES:
             self.active[s] = self.leads.get(s, 0)
             self.field["active"][s] = self.mon(s)

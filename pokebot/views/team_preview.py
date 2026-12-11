@@ -48,7 +48,8 @@ class PreviewFightView(LocalizedView):
     def __init__(self, user_id, slot=None):
         super().__init__(timeout=900)
         self.user_id, self.slot = user_id, slot
-        self.team, self.slots, self.started = None, [], False
+        self.team, self.slots, self.started, self.party = None, [], False, []
+        self.order = None                               # the whole party order, when picked (activity_play: "order")
         btn = discord.ui.Button(label="Fight!", style=discord.ButtonStyle.danger)
         btn.callback = self.fight
         self.add_item(btn)
@@ -122,6 +123,7 @@ class PreviewFightView(LocalizedView):
                 lead = await asyncio.to_thread(best_lead, field)
                 self.team = [team[lead]] + [m for i, m in enumerate(team) if i != lead]
             self.slots = [slot for slot, _ in pairs]
+            self.party = party                              # the Activity draws the preview itself (preview_json)
             sprites = await asyncio.gather(*(load_sprite(m["front_sprite"]) for m in party + self.team))
             buf = await asyncio.to_thread(render_team_preview, party, [{**m, "label": m["name"]} for m in self.team],
                                           sprites[:len(party)], sprites[len(party):], self.THEME, tr("Your team"),
@@ -162,6 +164,7 @@ class PreviewFightView(LocalizedView):
             return self.make_view(owner, party, team, route_name=route_name)
 
         started = await start_wild_battle(ChannelCtx(interaction), {"name": self.route_name()}, slot,
-                                          opp_factory=make_opp, view_factory=make_view)
+                                          opp_factory=make_opp, view_factory=make_view,
+                                          **({"order": self.order} if self.order else {}))
         if not started:                                  # couldn't start (busy, bad slot, API error): the try is given back
             self.give_back()

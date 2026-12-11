@@ -802,6 +802,43 @@ def _egg_names(groups, lang):
     return [EGG_GROUP_NAMES.get(g, (g, g))[1 if lang == "es" else 0] for g in groups or []] or None
 
 
+LEAD_PLACEHOLDER = "Choose your lead!"
+
+
+def preview_json(msg, viewer_id, lang):
+    """A team preview as the Activity draws it (Showdown's): both teams on the arena, each Pokemon with its tooltip (the
+    rival's: species, level, possible abilities, Speed range; yours in full), and your lead as buttons. None elsewhere:
+    PvP / ranked while `preview` (SidePanel), bosses / gyms / the Elite Four once Fight! was pressed (PreviewFightView)."""
+    import discord
+    view = getattr(msg, "view", None)
+    select = next((c for c in getattr(view, "children", []) if isinstance(c, discord.ui.Select)
+                   and c.placeholder == LEAD_PLACEHOLDER), None)
+    battle = getattr(view, "battle", None)
+    if battle is not None and getattr(battle, "preview", False) and hasattr(view, "side"):        # PvP / ranked
+        from pokebot.pvp import other_side
+        side = view.side
+        rival = other_side(side)
+        mine, theirs = battle.parties[side], battle.parties[rival]
+        values = [str(i) for i in range(len(mine))]
+        chosen = battle.leads.get(side)
+        foe_name, theme = battle.users[rival].display_name, getattr(battle, "theme", 0)
+    elif getattr(view, "team", None) and getattr(view, "party", None) and select is not None:      # a boss / gym leader
+        mine, theirs = view.party, view.team
+        values = [str(s) for s in view.slots]
+        chosen, foe_name, theme = None, tr(view.opponent_name(), lang), getattr(view, "THEME", 0)
+    else:
+        return None
+    ok = {o.value for o in select.options} if select is not None else set()
+    me = _team(mine, None, True, set(), lang)
+    for entry, value in zip(me, values):
+        entry["lead"] = value if value in ok else None
+    from pokebot.engine.core import ab
+    return {"me": me, "foe": _team(theirs, None, False, set(), lang, preview=True), "foe_name": foe_name,
+            "order": any(ab(m) == "illusion" for m in mine) and len(mine) > 2,     # Zoroark: who's last matters
+            "lead": select.custom_id if select is not None else None, "chosen": chosen,
+            "background": f"/api/play/bg/{int(theme or 0)}.png"}
+
+
 def scene_json(msg, viewer_id, lang):
     """The battle on `msg` as the Activity draws it, or None (no battle there, or its team preview)."""
     view = getattr(msg, "battle", None)
