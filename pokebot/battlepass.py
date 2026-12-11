@@ -273,7 +273,8 @@ async def _give(user_id, level, rng):
         with db() as conn:
             for slug in won:
                 add_item(conn, user_id, slug, 1)
-        return [f"Level {level}: " + ", ".join(f"**{item_name(s)}**" for s in won) + "!"], won
+        # only a spin is a roulette: a fixed reward (Quintetos...) is just said, no wheel to spin
+        return [f"Level {level}: " + ", ".join(f"**{item_name(s)}**" for s in won) + "!"], won if kind != "item" else []
     if kind == "aura":
         with db() as conn:
             conn.execute("INSERT OR IGNORE INTO cosmetics (user_id, key) VALUES (?, ?)", (user_id, f"aura:{arg}"))
