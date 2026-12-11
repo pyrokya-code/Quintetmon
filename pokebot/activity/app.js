@@ -3751,6 +3751,8 @@ function playScene(root, msg) {
   sceneEl.classList.add("playing");
   const comps = root.querySelector(".comps");          // the choices wait for the turn to finish (no spoilers)
   if (comps) comps.classList.add("waiting");
+  const bact = root.querySelector(".bact");
+  if (bact) bact.classList.add("waiting");
   const intel = [...root.querySelectorAll(".fteam, .hud .hab")];
   intel.forEach((el) => el.classList.add("waiting"));
   let i = 0;
@@ -3765,6 +3767,7 @@ function playScene(root, msg) {
     setWeather(s.weather);
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
+    if (bact) bact.classList.remove("waiting");
     root.querySelectorAll(".fteam.waiting, .hud .hab.waiting").forEach((el) => el.classList.remove("waiting"));
     bindTips(root);                                      // the boxes redrawn during the turn get their details back
     box.classList.add("hidden");
@@ -3912,7 +3915,18 @@ function messageHtml(msg) {
   const rows = {};
   const sw = msg.scene ? msg.components.find((c) => c.switch) : null;   // how to switch: drawn as the party row instead
   const pv = msg.preview;                                                // a team preview: the lead menu is drawn as buttons
-  for (const c of msg.components) if (!(msg.scene && c.switch) && !(pv && c.id === pv.lead)) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
+  // a battle drawn here (Showdown's): the moves, the Mega / Tera / Z toggles as small chips above them, and the other
+  // actions (Catch, balls, Flee, Forfeit...) in their own compact box beside the log
+  const actions = [], gimmicks = [];
+  for (const c of msg.components) {
+    if ((msg.scene && c.switch) || (pv && c.id === pv.lead)) continue;
+    if (msg.scene && c.gimmick) { gimmicks.push(c); continue; }
+    if (msg.scene && c.type === "button" && !c.move && !/^Struggle|^Forcejeo/.test(c.label || "")) { actions.push(c); continue; }
+    (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
+  }
+  const gmk = gimmicks.length ? `<div class="gmk">${gimmicks.map((c) => `<button class="gmk-b${c.style === "primary" ? " on" : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>
+      <i class="gmk-x">${c.style === "primary" ? "✓" : ""}</i>${esc(String(c.label).replace(/:\s*(ON|SÍ|ACTIVADO)$/i, ""))}</button>`).join("")}</div>` : "";
+  const act = actions.length ? `<div class="bact">${actions.map((c) => `<button class="btn ds-${c.style}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}>${esc(c.label)}</button>`).join("")}</div>` : "";
   const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
       ? `<button class="btn ds-${c.style}${c.move ? ` mvb${c.move.name ? " mv2" : ""}` : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}${c.move ? ` style="--mt:${typeColor(c.move.type)}"` : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
       : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
@@ -3921,8 +3935,8 @@ function messageHtml(msg) {
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
     ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
-      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}<div class="comps">${comps}${switchRowHtml(msg.scene, sw)}</div></div>
-          <div class="pright">${battleLogHtml(msg.scene)}</div></div>`
+      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}<div class="comps">${gmk}${comps}${switchRowHtml(msg.scene, sw)}</div></div>
+          <div class="pright">${act}${battleLogHtml(msg.scene)}</div></div>`
       : pv                              // a team preview (Showdown's): both teams on the arena, your lead as buttons
       ? `<div class="pbody"><div class="pleft">${previewHtml(pv)}<div class="comps">${leadRowHtml(pv)}${comps}</div></div>
           <div class="pright">${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`

@@ -78,7 +78,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar (`#tabs`: a solid full-width strip, `main` ends above it, so it never covers anything) of seven
     sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
-  - Battle layout (Showdown style): left column = field, the moves, then the switch row; right column = the log only
+  - Battle layout (Showdown style): left column = field, Mega / Tera / Z as small toggle chips (`.gmk`: components marked
+    `gimmick` by `activity_play.GIMMICKS`), the moves, then the switch row; right column = the other actions (Catch, balls,
+    Flee, Forfeit: `.bact`, hidden while a turn plays) above the log
     (phones stack them). Both teams sit on the field (`fieldTeams`: rival top right corner, yours bottom left; the sound switch is on the log header, `.blog-head`; hidden while a
     turn plays). The HUD shows stat changes and the known ability / item (`.hab`, hidden while a turn plays). The switch
     row (`switchRowHtml`) replaces the battle's "Pokemon" button / PvP's switch menu (`activity_play.switch_item`, which
