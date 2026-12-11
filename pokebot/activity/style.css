@@ -1942,3 +1942,6 @@ main { padding-bottom: calc(86px + var(--sab)); }
 .bact .btn { flex: 1 1 110px; min-height: 0; padding: 9px 10px; font-size: 13.5px; border-radius: 12px; }
 .bact.waiting { visibility: hidden; }
 @media (max-width: 859px) { .play .bact { order: 3; margin: 0; } }
+/* the field chips: an empty slot (no eggs incubating, nothing to say) draws nothing, not a dark dot */
+.bfield span:empty { display: none; }
+.bfield .bincub-slot { background: none; padding: 0; border: 0; box-shadow: none; }
