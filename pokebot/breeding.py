@@ -278,7 +278,7 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
     from pokebot.ownership import close_party_gaps
     from pokebot.items import add_item
     now = int(time.time() if now is None else now)
-    if user_id in ACTIVE_BATTLES or user_id in TRADES:
+    if user_id in TRADES:
         raise BreedError("Finish your current battle or trade first!")
     if id_a == id_b:
         raise BreedError("Pick two different Pokemon.")
@@ -294,6 +294,8 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
                 for k, i in (("a", id_a), ("b", id_b))}
     if not rows["a"] or not rows["b"]:
         raise BreedError("That Pokemon isn't yours.")
+    if user_id in ACTIVE_BATTLES and any(r["slot"] is not None for r in rows.values()):
+        raise BreedError("Your party is in a battle: breed Pokemon from your Box, or finish the battle first.")    # a battle holds the party; boxed parents are free
     facts = {k: await egg_facts(r) for k, r in rows.items()}
     if not facts["a"] or not facts["b"]:
         raise BreedError("That Pokemon can't breed.")
@@ -328,6 +330,10 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
         if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:
             raise BreedError("Both incubators are busy: hatch an egg first.")
         leaving = [r for k, r in rows.items() if facts[k]["dex"] != DITTO]
+        if user_id in ACTIVE_BATTLES and leaving and conn.execute(          # (a battle may have started meanwhile)
+                f"SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL AND id IN ({','.join('?' * len(leaving))})",
+                (user_id, *[r["id"] for r in leaving])).fetchone()[0]:
+            raise BreedError("Your party is in a battle: breed Pokemon from your Box, or finish the battle first.")
         party = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0]
         if party - sum(r["slot"] is not None for r in leaving) < 1:
             raise BreedError("Keep at least one Pokemon in your party.")

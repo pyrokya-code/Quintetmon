@@ -863,6 +863,7 @@ TEMPLATES = {
     '{0} used {1}! {2} took {3} DMG!': '¡{0} usó {1}! ¡{2} recibió {3} de daño!',
     '{0} used {1}! {2} took {3} DMG!{4}': '¡{0} usó {1}! ¡{2} recibió {3} de daño!{4}',
     '{0} took {1} DMG!': '¡{0} recibió {1} de daño!',
+    'Your party is in a battle: breed Pokemon from your Box, or finish the battle first.': 'Tu equipo está en un combate: criá con Pokémon de tu Caja, o terminá el combate primero.',
     '{0} took {1} DMG!{2}': '¡{0} recibió {1} de daño!{2}',
     "It doesn't affect {0}...": 'No afecta a {0}...',
     '{0} used {1}! {2}': '¡{0} usó {1}! {2}',

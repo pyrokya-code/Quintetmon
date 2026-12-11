@@ -207,7 +207,14 @@ print("shiny hatch feed ok")
 # two incubators at most; the last party Pokemon stays; no coins, no egg
 put(6, 132, "Ditto", "-", Bv, box=4); put(7, 132, "Ditto", "-", Bv, box=5); put(8, 133, "Eevee", "M", A, box=6)
 put(9, 133, "Eevee", "F", A, box=7)
-run(B.breed(UID, 6, 8, now=1)); run(B.breed(UID, 7, 9, now=1))
+# in a battle: boxed parents breed (a battle only holds the party), a party one waits
+from pokebot.checks import ACTIVE_BATTLES as _AB
+_AB.add(UID)
+refused("Your party is in a battle: breed Pokemon from your Box, or finish the battle first.", 5, 6)        # Vaporeon is in the party
+run(B.breed(UID, 6, 8, now=1))                                     # Ditto + Eevee, both boxed
+_AB.discard(UID)
+print("breeding mid-battle ok")
+run(B.breed(UID, 7, 9, now=1))
 put(10, 132, "Ditto", "-", Bv, box=8); put(11, 133, "Eevee", "M", A, box=9)
 refused("Both incubators are busy: hatch an egg first.", 10, 11)
 with db() as c:
