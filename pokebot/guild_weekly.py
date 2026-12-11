@@ -40,8 +40,8 @@ POOL = {
 BOSSES = (150, 249, 250, 382, 383, 384, 483, 484, 487, 643, 644, 646, 716, 717, 718, 791, 792, 800, 888, 889, 890,
           898, 1007, 1008, 1024)
 BOSS_LEVEL = 100
-BOSS_TURNS = 10
-BAR_BASE = 2_000                    # the first bar's HP
+BOSS_TURNS = 5                      # an attempt: 5 turns, always (a fainted teammate doesn't shorten it)
+BAR_BASE = 341                      # the first bar's HP when the species isn't known (a base-100 HP at level 100)
 BAR_GROWTH = 0.25                   # every bar is 25% of the first one bigger than the one before
 POOL_BARS = 80                      # an attempt's HP pool: the bars ahead of where the guild stands (never all broken)
 RANK_REWARDS = {1: {"coins": 60_000, "quintetos": 25, "xp": 5_000},
@@ -152,23 +152,36 @@ def boss_dex(week):
     return order[max(0, week) % len(order)]
 
 
-def bar_size(i):
-    return int(BAR_BASE * (1 + BAR_GROWTH * i))
+def base_hp(base_stat):
+    """The boss's own HP at level 100 (31 IVs, no EVs): the first bar."""
+    return 2 * int(base_stat) + 31 + BOSS_LEVEL + 10 if base_stat else BAR_BASE
 
 
-def bars_at(total):
+async def week_base(week):
+    """This week's boss's first bar (its real HP), from its species' base HP."""
+    from pokebot.api import get_pokemon_base
+    base = await get_pokemon_base(boss_dex(week)) or {}
+    return base_hp((base.get("stats") or {}).get("hp"))
+
+
+def bar_size(i, base=BAR_BASE):
+    """Bar i: the first is the Pokemon's own HP, each one after it BAR_GROWTH of it bigger."""
+    return int(base * (1 + BAR_GROWTH * i))
+
+
+def bars_at(total, base=BAR_BASE):
     """Where the boss stands after `total` damage: (bars broken, HP left in the current bar, that bar's size)."""
     i, left = 0, max(0, int(total))
-    while left >= bar_size(i):
-        left -= bar_size(i)
+    while left >= bar_size(i, base):
+        left -= bar_size(i, base)
         i += 1
-    return i, bar_size(i) - left, bar_size(i)
+    return i, bar_size(i, base) - left, bar_size(i, base)
 
 
-def pool_from(total):
+def pool_from(total, base=BAR_BASE):
     """An attempt's HP: what's left of the current bar plus POOL_BARS more."""
-    i, left, _ = bars_at(total)
-    return left + sum(bar_size(i + k) for k in range(1, POOL_BARS + 1))
+    i, left, _ = bars_at(total, base)
+    return left + sum(bar_size(i + k, base) for k in range(1, POOL_BARS + 1))
 
 
 def stages_for(bars):
@@ -229,14 +242,14 @@ def record(gid, week, damage, by_user, now=None):
         mission_event(uid, "boss_damage", int(d), now)
 
 
-def ranking(week, limit=10):
+def ranking(week, limit=10, base=BAR_BASE):
     with db() as conn:
         tables(conn)
         rows = conn.execute("SELECT d.guild_id, d.damage, g.name, g.tag, g.emblem FROM guild_boss_damage d "
                             "JOIN guilds g ON g.id = d.guild_id WHERE d.week = ? AND d.damage > 0 "
                             "ORDER BY d.damage DESC, d.guild_id LIMIT ?", (week, limit)).fetchall()
     return [{"rank": i + 1, "id": r["guild_id"], "name": r["name"], "tag": r["tag"], "emblem": r["emblem"],
-             "damage": r["damage"], "bars": bars_at(r["damage"])[0]} for i, r in enumerate(rows)]
+             "damage": r["damage"], "bars": bars_at(r["damage"], base)[0]} for i, r in enumerate(rows)]
 
 
 def settle(now=None):
@@ -269,7 +282,7 @@ def settle(now=None):
     return paid
 
 
-def week_json(user_id, lang="en", now=None):
+def week_json(user_id, lang="en", now=None, base=BAR_BASE):
     """The guild page's weekly part: missions, the boss (this week's species, where it stands, the ranking, whether
     the trainer can still fight today), last week's result."""
     from pokebot.i18n import tr
@@ -295,8 +308,8 @@ def week_json(user_id, lang="en", now=None):
         last = conn.execute("SELECT data FROM guild_log WHERE guild_id = ? AND kind = 'boss_reward' ORDER BY id DESC "
                             "LIMIT 1", (gid,)).fetchone()
     total = guild_total(gid, week)
-    bars, left, size = bars_at(total)
-    rank = ranking(week, 1000)
+    bars, left, size = bars_at(total, base)
+    rank = ranking(week, 1000, base)
     me = next((r for r in rank if r["id"] == gid), None)
     return {"week": week, "until": until,
             "missions": [{"kind": r["kind"], "text": tr(mission_text(r["kind"], r["goal"], lang), lang), "goal": r["goal"],

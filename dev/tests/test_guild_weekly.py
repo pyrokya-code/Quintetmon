@@ -113,19 +113,21 @@ try:
 except R.RaidError:
     pass
 c = run(grp.open_floor(now=T))
-assert not c.boss.get("terastallized") and grp.pool_max == W.pool_from(0)
-assert c.bar_state() == (0, W.BAR_BASE, W.BAR_BASE)
-assert c.hp_snapshot()["boss"] == [W.BAR_BASE, W.BAR_BASE, 0]
+B = grp.bar_base                                                                         # Pikachu's own HP at level 100
+assert B == W.base_hp(35) == 211 and W.bar_size(0, B) == B and W.bar_size(4, B) == 2 * B
+assert not c.boss.get("terastallized") and grp.pool_max == W.pool_from(0, B)
+assert c.bar_state() == (0, B, B)
+assert c.hp_snapshot()["boss"] == [B, B, 0]
 for s_ in c.seats[:2]:
     s_.mon["moves"].append(make_move(slug="close-combat", name="Close Combat", power=120, type="Fighting"))
 # a hit that breaks several bars at once: x3 and stronger
 log = []
-c.boss["current_hp"] -= W.bar_size(0) + W.bar_size(1) + W.bar_size(2) + 10
+c.boss["current_hp"] -= W.bar_size(0, B) + W.bar_size(1, B) + W.bar_size(2, B) + 10
 c.bar_check(log)
 assert grp.bars_seen == 3 and any("lost 3 HP bars! x3" in l for l in log), log
 assert c.boss["stat_stages"]["atk"] == 1 and any("grows stronger" in l for l in log)
 st = c.state_json(1, "en")
-assert st["boss"]["bars"] == 3 and st["boss"]["max"] == W.bar_size(3) and st["turns_max"] == W.BOSS_TURNS
+assert st["boss"]["bars"] == 3 and st["boss"]["max"] == W.bar_size(3, B) and st["turns_max"] == W.BOSS_TURNS
 assert not st["me"]["tera_ready"] and c.orb_full(c.seats[0]) is False                   # no Tera
 random.seed(5)
 for turn in range(W.BOSS_TURNS):
@@ -137,7 +139,7 @@ for turn in range(W.BOSS_TURNS):
         lines = [l for e in events for l in e["lines"]]
         assert sum(1 for l in lines if l.startswith(c.boss["label"]) and " used " in l) == 2, lines  # two moves a turn
         assert not any("shield" in l.lower() for l in lines)
-assert c.over == "failed" and grp.state == "failed" and c.turn <= W.BOSS_TURNS
+assert c.over == "failed" and grp.state == "failed" and c.turn == W.BOSS_TURNS == 5     # 5 turns, faints or not
 dealt = grp.pool_max - grp.pool
 assert dealt > 0 and grp.result["damage"] == dealt
 assert W.guild_total(g1, 0) == dealt and sum(grp.dealt.values()) <= dealt

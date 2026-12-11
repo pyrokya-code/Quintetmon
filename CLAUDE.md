@@ -292,7 +292,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     every member who helped). Weekly boss on the raid engine (`raids.create_guild_boss`, `is_guild(g)`, POST
     `/api/raid/guild`; invites / joins only guild mates with today's try left; `start` spends `guild_boss_tries`):
     `boss_dex(week)` from `BOSSES` (final-stage legendaries), level 100, no Tera (no boss Tera, no Tera Orb, no shield,
-    no extra actions), heal-blocked, `BOSS_TURNS` (10). Its HP = bars (`bar_size` grows `BAR_GROWTH`; `bars_at(total)`
+    no extra actions), heal-blocked, `BOSS_TURNS` (5, fixed: faints don't cost turns). Its HP = bars: the first is the
+    species' own HP at level 100 (`base_hp`, `week_base`, `g.bar_base`), each next `BAR_GROWTH` of it bigger (`bar_size`; `bars_at(total, base)`
     from the guild's week damage; an attempt's pool `pool_from` = many bars, so one hit can break several);
     `RaidCombat.bar_check` logs "lost N HP bars! xN" and adds `stages_for` stages; `hp_snapshot` boss = [left, bar size,
     bars] (client `rbSetHp(..., bars)`, `[data-bars]` "×N"). The end (`guild_boss_over`) records the damage
