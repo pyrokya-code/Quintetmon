@@ -413,9 +413,9 @@ def _caps(conn, gid):
     return level_of(conn.execute("SELECT xp FROM guilds WHERE id = ?", (gid,)).fetchone()["xp"])
 
 
-def _move_check(user_id):
-    from pokebot.activity_actions import busy
-    if busy(user_id):
+def _move_check(user_id, boxed=False):
+    from pokebot.activity_actions import busy_for
+    if busy_for(user_id, boxed):
         raise GuildError("Finish your battle or trade first.")
 
 
@@ -475,13 +475,15 @@ def put_mon(user_id, mon_id, snap=None, now=None):
     from pokebot.market import KEPT, _is_custom
     from pokebot.ownership import close_party_gaps
     now = time.time() if now is None else now
-    _move_check(user_id)
+    _move_check(user_id, boxed=True)                     # (a trade blocks it; a battle only if it's in the party, below)
     with db() as conn:
         tables(conn)
         gid, _ = _role(conn, user_id)
         row = conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (user_id, int(mon_id))).fetchone()
         if row is None:
             raise GuildError("That Pokemon isn't yours.")
+        if row["slot"] is not None:
+            _move_check(user_id)                         # a party one: not mid-battle
         if _is_custom(row):
             raise GuildError("Custom Pokemon can't go into the storage.")
         if row["no_breed"]:
@@ -513,7 +515,7 @@ def take_mon(user_id, stored_id, now=None):
     """A stored Pokemon to the trainer's box. Returns its new id."""
     from pokebot.market import _to_box
     from pokebot.security import transfer_block
-    _move_check(user_id)
+    _move_check(user_id, boxed=True)                     # (to the box: fine mid-battle)
     blocked = transfer_block(user_id, now)
     if blocked:
         raise GuildError(blocked)

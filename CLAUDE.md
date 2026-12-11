@@ -285,6 +285,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     filter text) is released (`wild_battle` ball path, `should_release`); with auto-release on, every other catch is kept at once and the log says why (`keep_reasons`: shiny, legend, first of species, which condition failed); with it off, the Keep / Release prompt (`CatchConfirmView`) still asks. Never
     shinies, legends or the first of a species (`has_caught` before `mark_caught`). Shinies and legends come in as ♥
     favorites (`ownership.add_pokemon` -> `auto_favorite`).
+  - Menus during a battle: only Explore (`showFight`) opens the open battle by itself; every other page loads normally
+    and the lobby banner ("battle in progress", `vs-banner`, target `fight`) leads back. A battle only holds the party,
+    so changes to a boxed Pokemon work mid-battle (`activity_actions.busy_for(uid, boxed)`, `BOX_SAFE` actions with a
+    `box_slot`, release / release_many from the box, guild storage put from the box / take out); party changes and any
+    trade still block.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).

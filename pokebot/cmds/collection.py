@@ -251,7 +251,7 @@ class ReleaseConfirmView(LocalizedView):
         self.done = True
         self.stop()
         uid = self.ctx.author.id
-        if uid in ACTIVE_BATTLES or uid in TRADES:
+        if uid in TRADES or (uid in ACTIVE_BATTLES and self.where != "box"):     # (a battle only holds the party)
             await interaction.response.edit_message(content="You're busy with a battle or trade - release cancelled.", view=None)
             return
         ids = [r["id"] for r in self.rows]
