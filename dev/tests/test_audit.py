@@ -50,6 +50,13 @@ noise = make_move(slug="psychic-noise", name="Psychic Noise", power=75, type="Ps
 a["heal_block"] = 0; d["heal_block"] = 0
 random.seed(1); use_attack(a, d, noise, [], f)
 assert d["heal_block"] == 2
+d["heal_block"] = 1                                                    # a turn already gone: the next hit sets it back to 2
+log = []; random.seed(1); use_attack(a, d, noise, log, f)
+assert d["heal_block"] == 2 and not any("prevented from healing" in l for l in log), log
+d["heal_block"] = 5                                                    # the Heal Block move's 5 turns aren't cut short
+random.seed(1); use_attack(a, d, noise, [], f)
+assert d["heal_block"] == 5
+d["heal_block"] = 2
 chop = make_move(slug="throat-chop", name="Throat Chop", power=80, type="Dark")
 random.seed(1); use_attack(a, d, chop, [], f)
 assert d["throat_chop"] == 2 and move_blocker(d, make_move(slug="hyper-voice", name="Hyper Voice", power=90)) == "throat_chopped"

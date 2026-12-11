@@ -582,9 +582,10 @@ def use_attack(att, dfn, move, log, field):
                 dfn["flinched"] = True
             if slug == "salt-cure":
                 dfn["salt_cure"] = True
-            if slug == "psychic-noise" and not dfn.get("heal_block") and def_ab(att, dfn) != "soundproof":
-                dfn["heal_block"] = 2                            # 2 turns of Heal Block
-                log.append(f"{dfn['label']} was prevented from healing!")
+            if slug == "psychic-noise" and def_ab(att, dfn) != "soundproof":
+                if not dfn.get("heal_block"):
+                    log.append(f"{dfn['label']} was prevented from healing!")
+                dfn["heal_block"] = max(dfn.get("heal_block") or 0, 2)  # 2 turns of Heal Block, back to 2 on every hit
             if slug == "throat-chop" and not dfn.get("throat_chop"):
                 dfn["throat_chop"] = 2                           # no sound moves for 2 turns
             if ab(att) == "poison-touch" and move.get("makes_contact") and random.randint(1, 100) <= 30 * serene \
