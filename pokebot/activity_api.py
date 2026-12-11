@@ -1140,8 +1140,9 @@ async def raid_act(request, user_id):
             text = f"Gotcha! {mon_name} was caught!" if caught else f"Oh no! {mon_name} broke free from the raid ball."
             g = RD.group_of(user_id)
             new_id = g.last_caught.pop(user_id, None) if caught and g else None
-            if new_id:                                 # the summary of what was caught (nature, ability, IVs...)
-                return web.json_response({"messages": [tr(text, lang)], "pokemon_id": new_id})
+            if new_id:                                 # a box of what was caught (IVs at 31, ability, nature...)
+                snap = await chat_mon(user_id, new_id)
+                return web.json_response({"messages": [tr(text, lang)], "pokemon_id": new_id, "mon": snap})
         elif what == "next":
             g = RD.advance(user_id)
             text = "Raid complete! Well done." if g.state == "done" else "On to the next floor!"
@@ -1750,6 +1751,23 @@ async def chat_mon(user_id, mon_id):
     return {k: data.get(k) for k in CHAT_MON_KEYS}
 
 
+async def battle_mon_snapshot(user_id, poke):
+    """What a just-caught Pokemon's summary shows, before (or without) a pokedex row: Home's feed keeps it, so a tap
+    shows the catch as it was. None if it can't be built (a feed line never fails a catch)."""
+    try:
+        row = {"id": 0, "level": poke["level"], "pokemon_id": poke["id"], "pokemon_name": poke["name"],
+               "form": poke.get("form"), "slot": None, "box_slot": None, "favorite": 0, "met": None, "no_breed": 0,
+               "nickname": None}
+        data = pokemon_json(await as_shown(dict(poke)), row)
+        snap = {k: data.get(k) for k in CHAT_MON_KEYS}
+        from pokebot.activity_actions import trainer_name
+        snap["ot"] = trainer_name(user_id)
+        return snap
+    except Exception as e:
+        LOGGER.warning("feed snapshot for %s: %s", user_id, e)
+        return None
+
+
 @need_user
 async def chat_view(request, user_id):
     """GET /api/chat?room=<global | battle | raid | f:<friend id>>&after=<id>: the room's newest lines (chat.py)."""
@@ -1924,7 +1942,65 @@ async def dex(request, user_id):
         "dex": "caught" if mark else "seen" if mark is not None else None,
         "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
         "hunting": _hunt_of(user_id) == base["id"],
+        **await dex_extras(base, species, lang_of(user_id)),
     })
+
+
+def _gender_json(rate):
+    """PokeAPI's gender_rate (female eighths, -1 genderless) as the page shows it."""
+    if rate is None:
+        return None
+    if rate < 0:
+        return {"genderless": True}
+    return {"female": round(rate * 12.5, 1), "male": round(100 - rate * 12.5, 1)}
+
+
+async def dex_extras(base, species, lang):
+    """The caught species' breeding and finding facts: egg groups, gender ratio, its evolution line and the Explore
+    routes it shows up on (not the egg routes' secret legends)."""
+    from pokebot.api import get_egg_info, get_evolution_chain
+    from pokebot.met import label as met_label
+    from pokebot.route_data import EGG_GROUP_NAMES, EGG_ROUTES, REGION_ROUTES
+    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, MAX_POKEDEX_ID as MAX_DEX
+    from pokebot.wild import DITTO_ID
+    es = lang == "es"
+    try:
+        egg = await get_egg_info(base["species"]) or {}
+    except Exception:
+        egg = {}
+    groups = [g for g in (egg.get("egg_groups") or []) if g in EGG_GROUP_NAMES]
+    out = {"egg_groups": [EGG_GROUP_NAMES[g][1 if es else 0] for g in groups],
+           "gender": _gender_json(egg.get("gender_rate")) if egg else None}
+    line = []
+    try:
+        chain = await get_evolution_chain(egg.get("chain"))
+    except Exception:
+        chain = None
+
+    def walk(node, depth, req):
+        url = node["species"]["url"].rstrip("/")
+        sid = int(url.rsplit("/", 1)[-1])
+        line.append({"id": sid, "name": tr(species_label(node["species"]["name"]), lang), "depth": depth,
+                     "level": req, "sprite": dex_sprite(sid)})
+        for evo in node.get("evolves_to", []):
+            ds = evo.get("evolution_details", [])
+            how = next((f"{'Nv.' if es else 'Lv.'} {d['min_level']}" for d in ds if d.get("min_level")), None) \
+                or next((tr(d["item"]["name"].replace("-", " ").title(), lang) for d in ds if d.get("item")), None)
+            walk(evo, depth + 1, how)
+    if chain and chain.get("species"):                   # get_evolution_chain gives the chain's root node
+        walk(chain, 0, None)
+    out["line"] = line if len(line) > 1 else []
+    sid, legend = base["id"], base["id"] in ALL_LEGENDARY_MYTHICAL_SET or bool(species.get("legendary"))
+    routes = []
+    if sid <= MAX_DEX:
+        routes.append(met_label("route:wild-area", lang))
+        routes += [met_label(f"route:{t}", lang) for t in base["types"]]
+        routes += [met_label(f"route:region-{k}", lang) for k, _n, lo, hi in REGION_ROUTES if lo <= sid <= hi]
+        if not legend:
+            routes += [met_label(f"route:egg-{k}", lang) for k, gs in EGG_ROUTES
+                       if sid == DITTO_ID or any(g in groups for g in gs)]
+    out["routes"] = routes
+    return out
 
 
 async def hunt_json(user_id):

@@ -186,7 +186,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Global feed on Home (`feed.py`, `fillFeed` in `app.js`, `GET /api/feed`): legendary / shiny catches (`feed.caught` in
     the ball path of `wild_battle`), lucky shiny hatches (`breeding`; one kept from a shiny parent, egg data `shiny_kept`, isn't posted), the Elite Four beaten (`elite.won_member`), epic /
     legendary titles unlocked (`titles.check`). Table `feed` (newest `KEEP`), wiped at point zero; the client writes the
-    sentence (`feed*` strings).
+    sentence (`feed*` strings). Catches and hatches keep the Pokemon's summary (`mon`: `activity_api.battle_mon_snapshot`
+    for a catch, `chat_mon` for a hatch); tapping the line opens it (`monInfoHtml`).
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
     season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species (caught in `dex_entries`, released ones too, plus owned ones), coins, pass XP; devs included
     (`standings`). `/api/hall?season=`. The beta's hall was first saved without devs: `rebuild_beta_hall` (once, at
@@ -229,6 +230,13 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `starter` / `raid` / `boss` / `gym` / `pass` / `gift` (`add_pokemon(met=)`, `give_pokemon(met=)`, default gift).
     Kept like the OT (`KEPT` / `FUSION_KEEP`, trades copy the row); `pokemon_json` "met" = {en, es} labels; the summary
     shows "Met at". Pokemon from before it have none. It also shows the species' egg groups (`activity_api.egg_groups_json`).
+  - Pokedex page (`activity_api.dex` + `dex_extras`, `dexCardHtml`): base stats, abilities, capture rate, growth, egg
+    groups, gender ratio, the evolution line (each stage opens its page, with its level or item) and the Explore routes
+    it shows up on (All, its type trails, its region, its egg routes; not the egg routes' secret legends).
+  - Raid catch: the throw answers with `mon` (`chat_mon`) and the page shows `caughtBox` (IVs at 31 lit, ability / HA,
+    nature) with a button to the full summary.
+  - Exploring: the "looking for another one" bar, the session's loot / missions list and the toasts wait until the
+    turn's animation has played (`renderPlay`: `#play-foot`, `shownLoot`), or they gave a catch away before the shakes.
   - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones, with a note naming the ready evolutions (`evoReady`) (`action` "evolve" with `slot` or `box_slot` ->
     `!evolve [target] box N`, `split_evolve_args`).
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept

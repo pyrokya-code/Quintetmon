@@ -515,6 +515,7 @@ now = R.RESET_RUNS_UNTIL - 3600
 w = R.raid_window(now)
 with db() as c:
     c.execute("DELETE FROM market_meta WHERE key = ?", (R.RESET_RUNS_MARK,))
+    c.execute("DELETE FROM raid_runs WHERE window = ?", (w,))          # (runs from the tests above, on the same date)
     c.executemany("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, ?)", [(w, 501), (w, 502), (w - 1, 503)])
 assert R.reset_runs_once(R.RESET_RUNS_UNTIL + 1) is None                             # too late: nothing
 assert R.reset_runs_once(now) == 2 and not R.ran_this_window(501, w) and R.ran_this_window(503, w - 1)
