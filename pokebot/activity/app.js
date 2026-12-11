@@ -785,26 +785,36 @@ const showcaseCard = (m, i) => `<button class="pf-mon" data-show="${i}" style="-
     <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><b>${esc(m.name)}${m.shiny ? " ★" : ""}</b><small>${t("lvShort")} ${m.level}</small></button>`;
 
 // your own showcase, on the Profile page: 6 places; tap an empty one to pick, ✕ to take one out
+// Home's showcase: a compact button (the six as small icons) that opens the editor in a sheet.
 async function fillShowcase() {
   const slot = $("#showcase-slot");
   if (!slot) return;
   const p = await api("/api/profile/me").catch(() => null);
   if (!p || !$("#showcase-slot")) return;
   const list = p.showcase;
+  slot.innerHTML = `<button class="card pf-open" id="pf-open"><span class="pf-open-t">⭐ ${t("pfShowcase")} <span class="dim">${list.length}/6</span></span>
+    <span class="pf-open-icons">${list.map((m) => `<img src="${m.sprite}" alt="">`).join("")}</span><span class="dim">›</span></button>`;
+  $("#pf-open").onclick = () => editShowcase(list);
+}
+
+function editShowcase(list) {
   const save = async (ids) => {
     const r = await api("/api/showcase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
     if (r.messages) toast(r.messages);
+    const p = await api("/api/profile/me").catch(() => null);
     fillShowcase();
+    if (p) editShowcase(p.showcase);
   };
-  slot.innerHTML = `<div class="sect"><h3>⭐ ${t("pfShowcase")}</h3></div>
-    <div class="card"><div class="dim" style="font-size:12px;margin-bottom:8px">${t("pfShowHint")}</div>
-      <div class="pf-show">${[0, 1, 2, 3, 4, 5].map((i) => list[i]
-        ? `<div class="pf-slot">${showcaseCard(list[i], i)}<button class="pf-x" data-unshow="${i}" title="✕">✕</button></div>`
-        : `<button class="pf-mon pf-empty" data-addshow="${i}"><span>＋</span></button>`).join("")}</div>
-      <div class="row" style="margin-top:8px"><button class="btn small" id="pf-mine">👁️ ${t("pfSeeMine")}</button></div></div>`;
-  slot.querySelectorAll("[data-show]").forEach((b) => (b.onclick = () => openSheet(monInfoHtml(chatMonFull(list[Number(b.dataset.show)])))));
-  slot.querySelectorAll("[data-unshow]").forEach((b) => (b.onclick = () => save(list.filter((_, i) => i !== Number(b.dataset.unshow)).map((m) => m.id))));
-  slot.querySelectorAll("[data-addshow]").forEach((b) => (b.onclick = () => pickAnyMon((_where, id) => {
+  openSheet(`<h2 style="margin-top:0">⭐ ${t("pfShowcase")}</h2>
+    <div class="dim" style="font-size:12px;margin-bottom:8px">${t("pfShowHint")}</div>
+    <div class="pf-show">${[0, 1, 2, 3, 4, 5].map((i) => list[i]
+      ? `<div class="pf-slot">${showcaseCard(list[i], i)}<button class="pf-x" data-unshow="${i}" title="✕">✕</button></div>`
+      : `<button class="pf-mon pf-empty" data-addshow="${i}"><span>＋</span></button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small" id="pf-mine">👁️ ${t("pfSeeMine")}</button></div>`);
+  const card = $("#sheet-card");
+  card.querySelectorAll("[data-show]").forEach((b) => (b.onclick = () => openSheet(monInfoHtml(chatMonFull(list[Number(b.dataset.show)])))));
+  card.querySelectorAll("[data-unshow]").forEach((b) => (b.onclick = () => save(list.filter((_, i) => i !== Number(b.dataset.unshow)).map((m) => m.id))));
+  card.querySelectorAll("[data-addshow]").forEach((b) => (b.onclick = () => pickAnyMon((_where, id) => {
     if (list.some((m) => m.id === id)) return toast([t("pfAlready")]);
     save([...list.map((m) => m.id), id]);
   })));
