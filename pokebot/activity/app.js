@@ -141,6 +141,7 @@ const TEXT = {
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
+    tipMaybe: "Puede ser:", tipNoItem: "Ninguno", tipUnknown: "Sin revelar", tipSpeedNote: "(sin objetos ni habilidad)", tipNext: "Próximo turno", tipAcc: "Precisión", tipEva: "Evasión", tipNoMoves: "No usó movimientos todavía.",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     gdWhyMission: "misión semanal", gdWhyBoss: "jefe semanal", gdWhyOther: "otro", gdLogMission: "Misión cumplida: {0}. {1} miembros que ayudaron reciben {2} <i class='coin-i'></i> y {3} Quintetos",
     gdLogBoss: "Ataque al jefe: {0} de daño ({1} de la guild)", gdLogBossReward: "Jefe de la semana: puesto {0}. {3} miembros que pelearon reciben {1} <i class='coin-i'></i> y {2} Quintetos",
@@ -308,6 +309,7 @@ const TEXT = {
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
+    tipMaybe: "Possible:", tipNoItem: "None", tipUnknown: "Not revealed", tipSpeedNote: "(before items / ability)", tipNext: "Next turn", tipAcc: "Accuracy", tipEva: "Evasion", tipNoMoves: "No moves seen yet.",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     gdWhyMission: "weekly mission", gdWhyBoss: "weekly boss", gdWhyOther: "other", gdLogMission: "Mission done: {0}. {1} members who helped get {2} <i class='coin-i'></i> and {3} Quintetos",
     gdLogBoss: "Boss attempt: {0} damage ({1} from the guild)", gdLogBossReward: "Weekly boss: rank {0}. {3} members who fought get {1} <i class='coin-i'></i> and {2} Quintetos",
@@ -3269,24 +3271,65 @@ function hudHtml(m, side) {
 
 // under the field (Showdown keeps this around the field): each side's team as icons, and what is known of the two
 // Pokemon out: ability, item, the rival's moves seen with their PP. Hidden while a turn plays (it would spoil it).
-function teamHtml(team) {
-  return `<div class="bteam">${(team || []).map((m) => m.hidden
+function teamHtml(team, side) {
+  return `<div class="bteam">${(team || []).map((m, i) => m.hidden
     ? `<span class="tmi hid" title="?"><i class="tball"></i></span>`
-    : `<span class="tmi${m.fainted ? " ko" : ""}${m.active ? " on" : ""}" title="${esc(m.name)} · ${pctText(m.pct)}">
+    : `<span class="tmi${m.fainted ? " ko" : ""}${m.active ? " on" : ""}" data-tip="${side ? `${side}:${i}` : ""}" tabindex="0">
         <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><i class="tbar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>
         ${m.status ? `<em style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</span>`).join("")}</div>`;
 }
+// both teams in one slim row (Showdown's team bars); hovering or tapping a Pokemon opens its details (tipHtml)
+let TIPS = {};
 function intelHtml(s) {
-  const side = (m, own) => {
-    const facts = [m.ability ? `<span><small>${t("bAbility")}</small>${esc(m.ability)}</span>`
-                     : m.abilities ? `<span class="maybe"><small>${t("bAbility")} · ${t("bMaybe")}</small>${m.abilities.map(esc).join(" / ")}</span>` : "",
-                   m.item ? `<span><small>${t("bItem")}</small>${esc(m.item)}</span>` : ""].join("");
-    const known = !own && m.known && m.known.length ? `<div class="bknown">${m.known.map((k) =>
-      `<span class="${k.pp ? "" : "out"}">${esc(k.name)} <b>${k.pp}/${k.max}</b></span>`).join("")}</div>` : "";
-    return `<div class="bside ${own ? "me" : "foe"}"><div class="bs-h"><b>${esc(own ? t("bYours") : t("bRival"))}</b>${teamHtml(m.team)}</div>
-      ${facts ? `<div class="bfacts">${facts}</div>` : ""}${known}</div>`;
-  };
+  TIPS = { foe: s.foe.team || [], me: s.me.team || [] };
+  const side = (m, own) => `<div class="bside ${own ? "me" : "foe"}"><b>${esc(own ? t("bYours") : t("bRival"))}</b>${teamHtml(m.team, own ? "me" : "foe")}</div>`;
   return `<div class="binfo">${side(s.foe, false)}${side(s.me, true)}</div>`;
+}
+function tipHtml(m, own) {
+  const p = m.tip;
+  if (!p) return `<b>${esc(m.name)}</b>`;
+  const S = BR_SHORT[state.lang] || BR_SHORT.en, keys = ["attack", "defense", "special-attack", "special-defense", "speed"];
+  const boost = (k) => p.boosts && p.boosts[k] ? ` <i class="${p.boosts[k] > 0 ? "up" : "dn"}">${p.boosts[k] > 0 ? "+" : ""}${p.boosts[k]}</i>` : "";
+  const types = (p.tera ? [p.tera] : p.types).map((ty) => `<span class="mty" style="background:${typeColor(ty)}">${p.tera ? "Tera " : ""}${esc(ty)}</span>`).join("");
+  const rows = [];
+  rows.push(`<div class="tp-h"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${p.level}</span></div><div class="tp-ty">${types}</div>`);
+  rows.push(`<div>HP <b>${p.hp ? `${p.hp[0]}/${p.hp[1]} (${pctText(m.pct)})` : pctText(m.pct)}</b>${m.status ? ` <em class="tp-st" style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</div>`);
+  rows.push(`<div>${t("bAbility")}: ${p.ability ? `<b>${esc(p.ability[0])}</b>${p.ability[1] ? " (HA)" : ""}`
+    : p.abilities && p.abilities.length ? `<span class="dim">${t("tipMaybe")}</span> ${p.abilities.map(esc).join(" / ")}` : "?"}</div>`);
+  rows.push(`<div>${t("bItem")}: ${p.item === "-" ? `<span class="dim">${t("tipNoItem")}</span>` : p.item ? `<b>${esc(p.item)}</b>` : `<span class="dim">${t("tipUnknown")}</span>`}</div>`);
+  if (p.stats) rows.push(`<div class="tp-stats">${keys.map((k, i) => `${S[i + 1]} <b>${p.stats[k] ?? "?"}</b>${boost(k)}`).join(" · ")}</div>`);
+  else {
+    const others = keys.filter((k) => k !== "speed" && p.boosts && p.boosts[k]).map((k) => `${S[keys.indexOf(k) + 1]}${boost(k)}`);
+    if (p.speed) rows.push(`<div>${S[5]} <b>${p.speed[0]}–${p.speed[1]}</b>${boost("speed")} <span class="dim">${t("tipSpeedNote")}</span></div>`);
+    if (others.length) rows.push(`<div>${others.join(" · ")}</div>`);
+  }
+  if (p.boosts && (p.boosts.accuracy || p.boosts.evasion)) rows.push(`<div>${["accuracy", "evasion"].filter((k) => p.boosts[k]).map((k) => `${t(k === "accuracy" ? "tipAcc" : "tipEva")}${boost(k)}`).join(" · ")}</div>`);
+  if (p.tick != null) rows.push(`<div>${t("tipNext")}: <b class="${p.tick > 0 ? "up" : "dn"}">${p.tick > 0 ? "+" : ""}${p.tick}%</b></div>`);
+  if (p.moves && p.moves.length) rows.push(`<div class="tp-mv">${p.moves.map(([n, pp, max]) => `<span class="${pp ? "" : "out"}">${esc(n)} <b>${pp}/${max}</b></span>`).join("")}</div>`);
+  else if (!own) rows.push(`<div class="dim">${t("tipNoMoves")}</div>`);
+  return rows.join("");
+}
+function bindTips(root) {
+  let box = document.getElementById("tip-pop");
+  if (!box) { box = document.createElement("div"); box.id = "tip-pop"; box.className = "tip-pop hidden"; document.body.appendChild(box); }
+  const show = (el) => {
+    const [side, i] = (el.dataset.tip || "").split(":");
+    const m = (TIPS[side] || [])[Number(i)];
+    if (!m) return;
+    box.innerHTML = tipHtml(m, side === "me"); box.classList.remove("hidden"); box.dataset.for = el.dataset.tip;
+    const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    const left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2));
+    const top = r.top - h - 8 > 6 ? r.top - h - 8 : r.bottom + 8;
+    Object.assign(box.style, { left: `${left}px`, top: `${top}px` });
+  };
+  const hide = () => box.classList.add("hidden");
+  root.querySelectorAll(".tmi[data-tip]").forEach((el) => {
+    if (!el.dataset.tip) return;
+    el.onmouseenter = () => show(el);
+    el.onmouseleave = hide;
+    el.onclick = (e) => { e.stopPropagation(); if (!box.classList.contains("hidden") && box.dataset.for === el.dataset.tip) hide(); else show(el); };
+  });
+  if (!bindTips.once) { bindTips.once = true; document.addEventListener("click", hide); window.addEventListener("scroll", hide, true); }
 }
 
 // ---- the field's drawings (the same ones the battle picture had): hazards, screens, the Substitute doll ----
@@ -3817,8 +3860,8 @@ function messageHtml(msg) {
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
     ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
-      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}${intelHtml(msg.scene)}</div>
-          <div class="pright"><div class="comps">${comps}</div>${battleLogHtml(msg.scene)}</div></div>`
+      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}${intelHtml(msg.scene)}<div class="comps">${comps}</div></div>
+          <div class="pright">${battleLogHtml(msg.scene)}</div></div>`
       : msg.image                       // a battle picture (team preview...): the picture, then the moves, then the log
       ? `<div class="pbody"><div class="pleft"><img class="scene" src="${msg.image}" alt=""></div>
           <div class="pright"><div class="comps">${comps}</div>${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`
@@ -3826,6 +3869,7 @@ function messageHtml(msg) {
 }
 
 function bindPlay(root, msg) {
+  bindTips(root);
   const send = async (component, values = []) => {
     root.querySelectorAll("button, select").forEach((el) => (el.disabled = true));
     const st = await api("/api/play/press", { method: "POST", headers: { "Content-Type": "application/json" },

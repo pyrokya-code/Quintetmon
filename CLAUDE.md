@@ -78,6 +78,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of seven
     sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
+  - Battle layout: left column = field, both team bars (`intelHtml`: one slim row) and the moves; right column = the log only
+    (phones stack field, moves, team bars, log: CSS `order`). Hovering / tapping a team icon opens `tipHtml` (`bindTips`,
+    `#tip-pop`) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
+    + PP), the rival's only what was seen (revealed / possible abilities, revealed item, seen moves + PP, Speed as a
+    range at its level: 0 IV / 0 EV / -nature .. 31 / 252 / +nature), stat changes and the next poison / burn tick
+    (Poison Heal +1/8). An Illusion gets no tip. Screens show their turns left as side chips (`_side_chips`).
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`; the rival's unseen ones are closed balls except after a team preview: PvP and views
     with `TEAM_PREVIEW`, i.e. bosses / gyms / Elite Four, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
