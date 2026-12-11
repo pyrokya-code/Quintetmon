@@ -343,12 +343,27 @@ def _move_facts(attacker, move, lang, foe=None, field=None):
             "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
 
 
+SWITCH_PLACEHOLDERS = ("Switch Pokemon", "Choose your next Pokemon!")   # PvP's own switch menus (on the screen itself)
+
+
+def switch_item(view, item):
+    """Is this component how the player switches? (the battle's "Pokemon" button that opens the party menu, or PvP's
+    switch menu): the Activity draws a row of the party under the moves instead (`switch` in press)."""
+    if isinstance(item, discord.ui.Button):
+        cb = getattr(view, "open_switch", None)
+        return cb is not None and item.callback == cb
+    return isinstance(item, discord.ui.Select) and (item.placeholder or "") in SWITCH_PLACEHOLDERS
+
+
 def _components_json(view, lang):
     out = []
     for item in getattr(view, "children", []) if view is not None else []:
         if isinstance(item, discord.ui.Button):
             out.append({"id": item.custom_id, "type": "button", "label": tr(item.label or "", lang),
                         "style": item.style.name, "disabled": item.disabled, "row": item.row})
+            if switch_item(view, item):
+                out[-1]["switch"] = [o.value for o in view.switch_options()] if not item.disabled else []
+                out[-1]["forced"] = bool(getattr(view, "must_switch", False))
             hint = getattr(item, "hint", None)
             if hint:                                  # a move: its type now, its effectiveness, a known immunity
                 try:
@@ -362,6 +377,9 @@ def _components_json(view, lang):
                         "options": [{"label": tr(o.label, lang), "value": o.value,
                                      "description": tr(o.description, lang) if o.description else None, "default": o.default}
                                     for o in item.options]})
+            if switch_item(view, item):
+                out[-1]["switch"] = [] if item.disabled else [o.value for o in item.options]
+                out[-1]["forced"] = item.placeholder == "Choose your next Pokemon!"
     return out
 
 
@@ -536,6 +554,8 @@ async def press(user_id, name, message_id, component_id, values, lang):
     screen = screen_for(user_id, name)
     async with screen.lock:
         msg = screen.find(message_id)
+        if component_id == "switch":                        # the party row under the moves: one tap, one switch
+            return await _switch(screen, msg, values, lang)
         item = next((c for c in getattr(getattr(msg, "view", None), "children", []) if c.custom_id == component_id), None)
         if msg is None or item is None or getattr(item, "disabled", False):
             screen.notes.append("That button is out of date.")
@@ -560,6 +580,43 @@ async def press(user_id, name, message_id, component_id, values, lang):
         if fled:
             screen.hunt = None                              # only fleeing ends a loop (a blackout doesn't)
         return 200, state_json(screen, lang)
+
+
+async def _switch(screen, msg, values, lang):
+    """A Pokemon picked in the switch row: PvP's switch menu takes it as it is; elsewhere the "Pokemon" button opens the
+    party menu and its choice is made at once (the same callbacks a Discord player goes through, the same checks)."""
+    view = getattr(msg, "view", None)
+    item = next((c for c in getattr(view, "children", []) if switch_item(view, c) and not c.disabled), None)
+    value = str((values or [""])[0])
+    if item is None:
+        screen.notes.append("That button is out of date.")
+        return 409, state_json(screen, lang)
+    screen.touch()
+    try:
+        await view.interaction_check(WebInteraction(screen, msg, [], item.custom_id))
+        if isinstance(item, discord.ui.Button):
+            menu_before = screen.panel
+            await item.callback(WebInteraction(screen, msg, [], item.custom_id))
+            panel = screen.panel if screen.panel is not menu_before else None
+            select = next((c for c in getattr(getattr(panel, "view", None), "children", [])
+                           if isinstance(c, discord.ui.Select)), None)
+            if select is None or value not in {o.value for o in select.options}:
+                if panel is not None:
+                    panel.deleted = True
+                    screen.panel = None
+                return 400, state_json(screen, lang)
+            await select.callback(WebInteraction(screen, panel, [value], select.custom_id))
+            if screen.panel is panel:                       # the menu is done with: it never stays open
+                panel.deleted = True
+                screen.panel = None
+        else:
+            if value not in {o.value for o in item.options}:
+                return 400, state_json(screen, lang)
+            await item.callback(WebInteraction(screen, msg, [value], item.custom_id))
+    except Exception as e:
+        LOGGER.error("Activity: a switch failed", exc_info=e)
+        screen.notes.append("Something went wrong. Please try again.")
+    return 200, state_json(screen, lang)
 
 
 def drop_stale_menu(screen, pressed, menu, version):

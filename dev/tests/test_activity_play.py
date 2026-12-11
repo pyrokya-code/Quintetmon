@@ -102,6 +102,20 @@ assert status == 200 and st["main"]["embed"]["title"] == "Go, 2!" and st["panel"
 run(P.close_panel(5))
 assert P.state_json(P.SCREENS[5], "en")["panel"] is None
 
+# the switch row (Showdown's): the battle's "Pokemon" button is marked as the way to switch, with the party slots it
+# takes; one press of "switch" opens the menu and picks at once, and the menu doesn't stay open
+CMD.view.open_switch = CMD.view.on_menu
+CMD.view.switch_options = lambda: [discord.SelectOption(label="Pikachu", value="1"), discord.SelectOption(label="Gengar", value="2")]
+comp = next(c for c in P.state_json(P.SCREENS[5], "en")["main"]["components"] if c["label"] == "Pokemon")
+assert comp["switch"] == ["1", "2"] and comp["forced"] is False, comp
+status, st = run(P.press(5, "Ari", main["id"], "switch", ["1"], "en"))
+assert status == 200 and st["main"]["embed"]["title"] == "Go, 1!" and st["panel"] is None, st
+status, st = run(P.press(5, "Ari", main["id"], "switch", ["7"], "en"))     # not a slot the menu offers
+assert status == 400 and st["panel"] is None and st["main"]["embed"]["title"] == "Go, 1!"
+del CMD.view.open_switch
+status, st = run(P.press(5, "Ari", main["id"], "switch", ["1"], "en"))     # no way to switch here
+assert status == 409
+
 # stale / unknown buttons
 status, st = run(P.press(5, "Ari", 999999, "nope", [], "en"))
 assert status == 409 and st["notes"] == ["That button is out of date."]
