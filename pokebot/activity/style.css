@@ -1830,3 +1830,7 @@ body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
 .pf-empty { border-style: dashed; background: transparent; place-items: center; font-size: 26px; color: var(--muted, #9aa); }
 .pf-slot { position: relative; } .pf-slot .pf-mon { width: 100%; }
 .pf-x { position: absolute; top: 2px; right: 2px; border: 0; border-radius: 999px; width: 22px; height: 22px; font-size: 11px; background: rgba(0, 0, 0, .45); color: #fff; cursor: pointer; }
+.pf-open { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; padding: 10px 12px; }
+.pf-open-t { font-weight: 700; white-space: nowrap; }
+.pf-open-icons { flex: 1; display: flex; gap: 2px; overflow: hidden; justify-content: flex-end; }
+.pf-open-icons img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
