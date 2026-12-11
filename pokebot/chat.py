@@ -3,6 +3,8 @@
 Rooms (what the Activity asks for; the server works out who is in each, the player never names a battle or a group):
     global    everyone's chat (registered trainers). Kept in the database (the last KEEP_GLOBAL lines); its read mark is
               chat_reads peer 0. Its unread lines show apart (`summary` "global"), not in the button's count.
+    guild     the player's guild (guilds.py). Kept in the database (chat_guild, the last KEEP_GUILD lines per guild);
+              its read mark is chat_reads peer -guild id. Pokemon can be shown there too.
     f:<id>    a private chat with a friend. Kept in the database (the last KEEP_DM lines per pair), read marks too.
 
 A line in the global or a friend chat can carry one of the sender's Pokemon (`mon`: a snapshot of its summary, taken
@@ -31,6 +33,7 @@ from pokebot.database import db
 MAX_LEN = 200
 KEEP_DM = 200                     # lines kept per pair of friends
 KEEP_GLOBAL = 300                 # lines kept in the global chat
+KEEP_GUILD = 300                  # lines kept per guild
 ROOM_KEEP = 100                   # lines kept per battle / raid room
 ROOM_TTL = 3600                   # a battle / raid room with no new line for this long is forgotten
 FETCH_MAX = 50
@@ -591,6 +594,17 @@ def fetch(user_id, room_name, after=0, now=None):
         return {"room": "global", "kind": "global", "title": "", "dev": _is_dev(user_id),
                 "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
                                   viewer=user_id, mon=r["mon"]) for r in rows]}
+    if room_name == "guild":
+        gid, title = _guild_check(user_id)
+        with db() as conn:
+            rows = list(reversed(conn.execute("SELECT id, sender, at, text, quick, mon FROM chat_guild WHERE guild_id = ? "
+                                              "AND id > ? ORDER BY id DESC LIMIT ?", (gid, after, FETCH_MAX)).fetchall()))
+        names = _names(*{r["sender"] for r in rows}) if rows else {}
+        if rows:
+            _mark_read(user_id, -gid, rows[-1]["id"])
+        return {"room": "guild", "kind": "guild", "title": title,
+                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
+                                  viewer=user_id, mon=r["mon"]) for r in rows]}
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
         _friend_check(user_id, friend)
@@ -630,6 +644,16 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random, 
                                (user_id, int(now), text, quick, stored)).lastrowid
             conn.execute("DELETE FROM chat_global WHERE id <= ?", (mid - KEEP_GLOBAL,))
         _mark_read(user_id, GLOBAL_PEER, mid)
+        return _msg(mid, user_id, name, now, text, quick, viewer=user_id, mon=mon)
+    if room_name == "guild":
+        gid, _title = _guild_check(user_id)
+        text, quick = _payload(text, quick, mon)
+        _rate_check(user_id, now)
+        with db() as conn:
+            mid = conn.execute("INSERT INTO chat_guild (guild_id, sender, at, text, quick, mon) VALUES (?, ?, ?, ?, ?, ?)",
+                               (gid, user_id, int(now), text, quick, stored)).lastrowid
+            conn.execute("DELETE FROM chat_guild WHERE guild_id = ? AND id <= ?", (gid, mid - KEEP_GUILD))
+        _mark_read(user_id, -gid, mid)
         return _msg(mid, user_id, name, now, text, quick, viewer=user_id, mon=mon)
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
@@ -682,6 +706,21 @@ def delete_global(user_id, msg_id):
         return conn.execute("DELETE FROM chat_global WHERE id = ?", (int(msg_id),)).rowcount > 0
 
 
+def _guild_check(user_id):
+    """(guild id, "[TAG] Name") of the player's guild, or ChatError."""
+    from pokebot import guilds
+    with db() as conn:
+        guilds.tables(conn)
+        conn.execute("CREATE TABLE IF NOT EXISTS chat_guild (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
+                     "sender INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT, quick TEXT, mon TEXT)")
+        conn.execute("CREATE INDEX IF NOT EXISTS chat_guild_g ON chat_guild (guild_id, id)")
+        r = conn.execute("SELECT g.id, g.tag, g.name FROM guild_members m JOIN guilds g ON g.id = m.guild_id "
+                         "WHERE m.user_id = ?", (user_id,)).fetchone()
+    if not r:
+        raise ChatError("You're not in a guild.")
+    return r["id"], f"[{r['tag']}] {r['name']}"
+
+
 def _friend_id(room_name):
     try:
         return int(room_name[2:])
@@ -711,6 +750,15 @@ def summary(user_id, now=None):
             "WHERE (m.a = ? OR m.b = ?) AND m.sender != ? AND m.id > COALESCE(r.last_id, 0) GROUP BY peer",
             (user_id, user_id, user_id, user_id, user_id, user_id)).fetchall()
     friends = {str(r["peer"]): r["n"] for r in rows}
+    try:                                             # the guild's room: always there for a member
+        gid, title = _guild_check(user_id)
+        with db() as conn:
+            n = conn.execute("SELECT COUNT(*) FROM chat_guild WHERE guild_id = ? AND sender != ? AND id > COALESCE((SELECT "
+                             "last_id FROM chat_reads WHERE user_id = ? AND peer_id = ?), 0)",
+                             (gid, user_id, user_id, -gid)).fetchone()[0]
+        rooms.append({"room": "guild", "kind": "guild", "title": title, "unread": min(n, 99)})
+    except ChatError:
+        pass
     with db() as conn:                               # the global chat: its own count (not in the button's number)
         glob = conn.execute("SELECT COUNT(*) FROM chat_global WHERE sender != ? AND id > COALESCE((SELECT last_id FROM "
                             "chat_reads WHERE user_id = ? AND peer_id = ?), 0)", (user_id, user_id, GLOBAL_PEER)).fetchone()[0]

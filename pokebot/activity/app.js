@@ -142,6 +142,7 @@ const TEXT = {
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
+    nav_guild: "Guild", guild: "Guild", gdTitle: "Guilds", gdWhat: "Una guild es un grupo de entrenadores con su propio chat. Crece con las donaciones de sus miembros (y pronto con misiones semanales, un jefe semanal y un almacén).", gdWait: "Saliste de una guild hace poco: podés unirte a otra en {0} h.", gdMyRequests: "Tus solicitudes", gdCancel: "Cancelar", gdFind: "Buscar una guild", gdSearch: "Nombre o etiqueta…", gdFound: "Fundar una guild", gdFoundCost: "Cuesta {0} monedas. Vas a ser su líder.", gdName: "Nombre (3 a 24)", gdTagHint: "Etiqueta (2 a 4, ej. QTM)", gdFoundBtn: "Fundar ({0} 🪙)", gdLevel: "Nivel", gdOpen: "abierta", gdClosed: "con solicitud", gdAsked: "Pedida", gdFull: "Llena", gdJoin: "Unirme", gdAsk: "Pedir unirme", gdNone: "No hay guilds con ese nombre.", gdMembersShort: "miembros", gdMax: "nivel máximo", gdChat: "Chat de la guild", gdSettings: "Ajustes", gdDonate: "Donar", gdDonateHint: "Podés donar hasta {0} monedas por día. Cada 1.000 monedas dan {1} XP a la guild.", gdDonatedToday: "Hoy donaste {0} / {1}.", gdDonatedAll: "Ya donaste todo lo de hoy. ¡Gracias!", gdRequests: "Solicitudes", gdAccept: "Aceptar", gdMembers: "Miembros", gdLog: "Registro", gdLeave: "Salir de la guild", gdLeaveAsk: "¿Salir de la guild? Vas a tener que esperar 24 h para unirte a otra.", gdCloseAsk: "Sos el único miembro: la guild se va a cerrar para siempre. ¿Seguro?", gdLeader: "Líder", gdOfficer: "Oficial", gdMember: "Miembro", gdMakeOfficer: "Hacer oficial", gdMakeMember: "Quitar oficial", gdMakeLeader: "Pasarle el liderazgo", gdKick: "Expulsar", gdKickAsk: "¿Expulsar a {0}?", gdLeaderAsk: "¿Pasarle el liderazgo a {0}? Vos quedás como oficial.", gdOpenDesc: "Abierta: cualquiera entra sin pedir", gdEmblem: "Emblema", gdLogFound: "{0} fundó la guild", gdLogJoin: "{0} se unió", gdLogLeave: "{0} se fue", gdLogKick: "{1} expulsó a {0}", gdLogDonate: "{0} donó {1} monedas (+{2} XP)", gdLogRole: "{0} ahora es {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
     nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", chainNone: "Cacería shiny: quedate en una misma ruta y cada 20 salvajes los shiny salen más seguido.", chainOn: "Racha shiny", chainOdds: "probabilidad", chainNext: "mejora en {n}", chainMax: "al máximo", chainElse: "Tu racha shiny de {n} es en {route}: explorar acá empieza otra.", charmLine: "Amuleto Shiny de Beta Tester: una tirada shiny más en cada salvaje (1/{odds}).", hallTitle: "Salón de la Fama · Beta", hallBoards: "Clasificaciones", hallCurrent: "Actual", hallLive: "En vivo: el top 10 de esta temporada, se actualiza mientras jugás.", hallEmpty: "Todavía no hay nadie acá.", hallDesc: "Así terminó la beta, antes del punto cero. Queda para siempre.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Monedas", hallPass: "Pase", hallSpecies: "especies", hallLevel: "Nv.", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
@@ -298,6 +299,7 @@ const TEXT = {
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
+    nav_guild: "Guild", guild: "Guild", gdTitle: "Guilds", gdWhat: "A guild is a group of trainers with its own chat. It grows with its members' donations (and soon weekly missions, a weekly boss and a storage).", gdWait: "You left a guild recently: you can join another in {0} h.", gdMyRequests: "Your requests", gdCancel: "Cancel", gdFind: "Find a guild", gdSearch: "Name or tag…", gdFound: "Found a guild", gdFoundCost: "It costs {0} coins. You'll be its leader.", gdName: "Name (3 to 24)", gdTagHint: "Tag (2 to 4, e.g. QTM)", gdFoundBtn: "Found ({0} 🪙)", gdLevel: "Level", gdOpen: "open", gdClosed: "by request", gdAsked: "Requested", gdFull: "Full", gdJoin: "Join", gdAsk: "Ask to join", gdNone: "No guild with that name.", gdMembersShort: "members", gdMax: "max level", gdChat: "Guild chat", gdSettings: "Settings", gdDonate: "Donate", gdDonateHint: "You can donate up to {0} coins a day. Every 1,000 coins give the guild {1} XP.", gdDonatedToday: "Donated today: {0} / {1}.", gdDonatedAll: "You donated everything for today. Thanks!", gdRequests: "Requests", gdAccept: "Accept", gdMembers: "Members", gdLog: "Log", gdLeave: "Leave the guild", gdLeaveAsk: "Leave the guild? You'll have to wait 24 h to join another.", gdCloseAsk: "You're the only member: the guild will close for good. Sure?", gdLeader: "Leader", gdOfficer: "Officer", gdMember: "Member", gdMakeOfficer: "Make officer", gdMakeMember: "Remove officer", gdMakeLeader: "Hand over the guild", gdKick: "Kick", gdKickAsk: "Kick {0}?", gdLeaderAsk: "Hand the guild over to {0}? You stay as an officer.", gdOpenDesc: "Open: anyone joins without asking", gdEmblem: "Emblem", gdLogFound: "{0} founded the guild", gdLogJoin: "{0} joined", gdLogLeave: "{0} left", gdLogKick: "{1} kicked {0}", gdLogDonate: "{0} donated {1} coins (+{2} XP)", gdLogRole: "{0} is now {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
     nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", chainNone: "Shiny hunt: stay on one route and every 20 wild ones shinies show up more often.", chainOn: "Shiny chain", chainOdds: "odds", chainNext: "better in {n}", chainMax: "maxed out", chainElse: "Your shiny chain of {n} is on {route}: exploring here starts a new one.", charmLine: "Beta Tester Shiny Charm: one more shiny roll on every wild Pokémon (1/{odds}).", hallTitle: "Hall of Fame · Beta", hallBoards: "Leaderboards", hallCurrent: "Current", hallLive: "Live: this season's top 10, updated as you play.", hallEmpty: "Nobody here yet.", hallDesc: "How the beta ended, right before point zero. It stays forever.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Coins", hallPass: "Pass", hallSpecies: "species", hallLevel: "Lv.", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
@@ -3949,7 +3951,7 @@ function chatButton() {
   badge.classList.toggle("hidden", !n || CHAT.open);
   b.querySelector(".chat-g").classList.toggle("hidden", !(s && s.global) || CHAT.open || !!n);   // new global lines: a dot
   b.querySelector(".chat-ar").textContent = CHAT.open ? "›" : "‹";
-  b.classList.toggle("live", !!(s && s.rooms.length));          // a battle or raid to talk in
+  b.classList.toggle("live", !!(s && s.rooms.some((r) => r.room !== "guild")));          // a battle or raid to talk in
   b.classList.toggle("unread", !!n);
   b.classList.toggle("on", CHAT.open);
 }
@@ -3988,7 +3990,7 @@ function openChat(room = null) {
   const s = CHAT.summary || { rooms: [], friends: {} };
   if (!room) {
     const fr = Object.keys(s.friends).find((id) => s.friends[id]);
-    room = (s.rooms.find((r) => r.unread) || {}).room || (fr ? `f:${fr}` : null) || (s.rooms[0] || {}).room || "global";
+    room = (s.rooms.find((r) => r.unread) || {}).room || (fr ? `f:${fr}` : null) || (s.rooms.find((r) => r.room !== "guild") || {}).room || "global";
   }
   const p = $("#chat-peek"); if (p) p.remove();
   let el = $("#chat");
@@ -4019,7 +4021,7 @@ function renderChatRooms() {
   const dot = (n) => (n ? ` <span class="chat-dot">${n}</span>` : "");
   const glob = `<button class="pill ${CHAT.room === "global" ? "on" : ""}" data-croom="global">🌍 ${t("chatGlobal")}${dot(CHAT.room === "global" ? 0 : s.global || 0)}</button>`;
   const chips = [glob, ...s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
-      ? `🛡 ${t("chatRaid")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`)];
+      ? `🛡 ${t("chatRaid")}` : r.room === "guild" ? `🏰 ${t("chatGuild")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`)];
   const friendRoom = CHAT.room && CHAT.room.startsWith("f:");
   const friendsUnread = Object.entries(s.friends || {}).reduce((a, [id, n]) => a + (CHAT.room === `f:${id}` ? 0 : n), 0);
   chips.push(`<button class="pill ${CHAT.room === "list" || friendRoom ? "on" : ""}" data-croom="list">👥 ${friendRoom ? esc(CHAT.title) : t("chatFriends")}${dot(friendsUnread)}</button>`);
@@ -4133,7 +4135,7 @@ function renderChatFoot() {
 }
 
 // ---- a Pokemon shown in the chat (global and friends): a card in the line, its whole summary on a tap
-const chatCanShare = () => CHAT.room === "global" || (CHAT.room || "").startsWith("f:");
+const chatCanShare = () => CHAT.room === "global" || CHAT.room === "guild" || (CHAT.room || "").startsWith("f:");
 const chatMonFull = (mon) => ({ stats: {}, moves: [], types: [], ivs: {}, evs: {}, ...mon });
 // a shown Pokemon is its name in the line, in its first type's color (★ when shiny): a tap opens its summary. The text
 // places each one with {m0}, {m1}...; one not placed (or a line from before) goes at the end.
@@ -4878,15 +4880,151 @@ async function brHatch(id) {
 }
 
 
-const VIEWS = { czLobby: showCasino, czRoulette: showCasino, czSlots: showCasino, czBlackjack: showCasino, czPoker: showCasino, breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
+// ---------------------------------------------------------------------------------------------- guilds (guilds.py)
+// Its own bottom-bar section: without a guild, find one (search, requests) or found one; in one, its card (level, XP),
+// donations, requests (staff), members, the log, and the chat room "guild".
+const GUILD = { q: "", timer: null, seq: 0 };
+const guildPost = async (data) => {
+  const res = await api("/api/guild", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  if (res.messages && res.messages.length) { toast(res.messages); return null; }
+  if (res.notes && res.notes.length) toast(res.notes);
+  state.me && api("/api/me").then((m) => { state.me = m; renderTop(); }).catch(() => {});
+  return res;
+};
+const roleName = (r) => t(r === "leader" ? "gdLeader" : r === "officer" ? "gdOfficer" : "gdMember");
+
+async function showGuild(d = null) {
+  d = d || await api("/api/guild");
+  if (state.tab !== "guild") return;
+  if (!d.guild) return guildLobby(d);
+  const g = d.guild, lv = g.level, staff = d.role === "leader" || d.role === "officer", leader = d.role === "leader";
+  const pct = lv.next ? Math.min(100, Math.round(((lv.xp - lv.at) / (lv.next - lv.at)) * 100)) : 100;
+  const left = d.donate_max - d.donated;
+  const logLine = (l) => {
+    const who = `<b>${esc(l.who || "?")}</b>`;
+    const txt = l.kind === "found" ? fillTpl(t("gdLogFound"), who) : l.kind === "join" ? fillTpl(t("gdLogJoin"), who)
+      : l.kind === "leave" ? fillTpl(t("gdLogLeave"), who) : l.kind === "kick" ? fillTpl(t("gdLogKick"), who, `<b>${esc(l.by || "?")}</b>`)
+      : l.kind === "donate" ? fillTpl(t("gdLogDonate"), who, Number(l.coins).toLocaleString(state.lang), l.xp)
+      : l.kind === "role" ? fillTpl(t("gdLogRole"), who, roleName(l.role))
+      : l.kind === "xp" ? fillTpl(t("gdLogXp"), l.xp, esc(l.why || "")) : esc(l.kind);
+    return `<div class="gd-log-l"><span>${txt}</span><span class="dim">${relTime(l.at)}</span></div>`;
+  };
+  $("#view").innerHTML = `<div class="card gd-head"><div class="gd-emb">${esc(g.emblem)}</div><div style="flex:1;min-width:0">
+      <div class="gd-name"><span class="gd-tag">[${esc(g.tag)}]</span> ${esc(g.name)}</div>
+      <div class="dim">${t("gdLevel")} ${lv.level} · ${g.members}/${lv.members} ${t("gdMembersShort")} · ${t(g.open ? "gdOpen" : "gdClosed")}</div>
+      <div class="gd-xp"><i style="width:${pct}%"></i></div>
+      <div class="dim" style="font-size:12px">${lv.next ? `${Number(lv.xp).toLocaleString(state.lang)} / ${Number(lv.next).toLocaleString(state.lang)} XP` : `${Number(lv.xp).toLocaleString(state.lang)} XP · ${t("gdMax")}`}</div></div></div>
+    <div class="row" style="margin:10px 0;gap:8px;flex-wrap:wrap"><button class="btn primary" id="gd-chat">💬 ${t("gdChat")}</button>
+      ${leader ? `<button class="btn" id="gd-set">⚙ ${t("gdSettings")}</button>` : ""}</div>
+    <div class="card"><h3 style="margin:0 0 6px">💰 ${t("gdDonate")}</h3>
+      <div class="dim" style="font-size:13px">${fillTpl(t("gdDonateHint"), Number(d.donate_max).toLocaleString(state.lang), Math.round(1000 * d.xp_per_coin))}</div>
+      <div class="dim" style="font-size:13px;margin-top:4px">${fillTpl(t("gdDonatedToday"), Number(d.donated).toLocaleString(state.lang), Number(d.donate_max).toLocaleString(state.lang))}</div>
+      ${left > 0 ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${[100, 500, left].filter((v, i, a) => v <= left && a.indexOf(v) === i)
+        .map((v) => `<button class="btn ${v === left ? "primary" : ""}" data-don="${v}">${Number(v).toLocaleString(state.lang)} 🪙</button>`).join("")}</div>`
+        : `<div class="good" style="margin-top:6px">✓ ${t("gdDonatedAll")}</div>`}</div>
+    ${staff && d.requests.length ? `<div class="card"><h3 style="margin:0 0 6px">📨 ${t("gdRequests")} (${d.requests.length})</h3>
+      ${d.requests.map((r) => `<div class="row gd-row"><b style="flex:1">${esc(r.name)}</b><span class="dim">${relTime(r.at)}</span>
+        <button class="btn small primary" data-acc="${r.key}">${t("gdAccept")}</button><button class="btn small" data-dec="${r.key}">✕</button></div>`).join("")}</div>` : ""}
+    <div class="card"><h3 style="margin:0 0 6px">👥 ${t("gdMembers")} (${g.members}/${lv.members})</h3>
+      ${d.members.map((m) => `<div class="row gd-row"><div style="flex:1;min-width:0"><b class="${m.me ? "fd-me" : ""}">${esc(m.name)}</b>
+          <span class="tag gd-r-${m.role}">${roleName(m.role)}</span>
+          <div class="dim" style="font-size:12px">${m.seen ? relTime(m.seen) : ""}${m.donated ? ` · 💰 ${Number(m.donated).toLocaleString(state.lang)}` : ""}</div></div>
+        ${staff && !m.me && m.role !== "leader" && (leader || m.role === "member") ? `<button class="btn small" data-mem="${m.key}">⋯</button>` : ""}</div>`).join("")}</div>
+    <div class="card"><h3 style="margin:0 0 6px">📜 ${t("gdLog")}</h3>${d.log.length ? d.log.map(logLine).join("") : `<div class="dim">-</div>`}</div>
+    <div class="row" style="margin-top:12px"><button class="btn danger" id="gd-leave">${t("gdLeave")}</button></div>`;
+  $("#gd-chat").onclick = () => openChat("guild");
+  $("#view").querySelectorAll("[data-don]").forEach((b) => (b.onclick = async () => {
+    const res = await guildPost({ action: "donate", amount: +b.dataset.don }); if (res) showGuild(res);
+  }));
+  $("#view").querySelectorAll("[data-acc],[data-dec]").forEach((b) => (b.onclick = async () => {
+    const res = await guildPost({ action: "answer", user: b.dataset.acc || b.dataset.dec, accept: !!b.dataset.acc }); if (res) showGuild(res);
+  }));
+  $("#view").querySelectorAll("[data-mem]").forEach((b) => (b.onclick = () => {
+    const m = d.members.find((x) => x.key === b.dataset.mem);
+    const opts = [];
+    if (leader && m.role === "member") opts.push(["officer", `⬆ ${t("gdMakeOfficer")}`]);
+    if (leader && m.role === "officer") opts.push(["member", `⬇ ${t("gdMakeMember")}`]);
+    if (leader) opts.push(["leader", `👑 ${t("gdMakeLeader")}`]);
+    opts.push(["kick", `🚪 ${t("gdKick")}`]);
+    openSheet(`<h2 style="margin-top:0">${esc(m.name)} <span class="tag">${roleName(m.role)}</span></h2>
+      <div class="col" style="gap:8px">${opts.map(([k, l]) => `<button class="btn ${k === "kick" ? "danger" : ""}" data-op="${k}">${l}</button>`).join("")}</div>`);
+    $("#sheet-card").querySelectorAll("[data-op]").forEach((o) => (o.onclick = async () => {
+      const k = o.dataset.op;
+      if ((k === "kick" || k === "leader") && !confirm(fillTpl(t(k === "kick" ? "gdKickAsk" : "gdLeaderAsk"), m.name))) return;
+      closeSheet();
+      const res = await guildPost(k === "kick" ? { action: "kick", user: m.key } : { action: "role", user: m.key, role: k });
+      if (res) showGuild(res);
+    }));
+  }));
+  if ($("#gd-set")) $("#gd-set").onclick = () => {
+    openSheet(`<h2 style="margin-top:0">⚙ ${t("gdSettings")}</h2>
+      <label class="row" style="gap:8px"><input type="checkbox" id="gd-open" ${g.open ? "checked" : ""}> ${t("gdOpenDesc")}</label>
+      <h3>${t("gdEmblem")}</h3><div class="gd-embs">${d.emblems.map((e) => `<button class="${e === g.emblem ? "on" : ""}" data-emb="${e}">${e}</button>`).join("")}</div>`);
+    $("#gd-open").onchange = async (e) => { const res = await guildPost({ action: "settings", open: e.target.checked }); if (res) showGuild(res); };
+    $("#sheet-card").querySelectorAll("[data-emb]").forEach((b) => (b.onclick = async () => {
+      closeSheet(); const res = await guildPost({ action: "settings", emblem: b.dataset.emb }); if (res) showGuild(res);
+    }));
+  };
+  $("#gd-leave").onclick = async () => {
+    if (!confirm(t(leader && g.members === 1 ? "gdCloseAsk" : "gdLeaveAsk"))) return;
+    const res = await guildPost({ action: "leave" }); if (res) showGuild(res);
+  };
+}
+
+function guildLobby(d) {
+  const hours = Math.ceil((d.wait || 0) / 3600);
+  $("#view").innerHTML = `<div class="card"><h2 style="margin-top:0">🏰 ${t("gdTitle")}</h2><div class="dim">${t("gdWhat")}</div>
+      ${d.wait ? `<div class="bad" style="margin-top:8px">${fillTpl(t("gdWait"), hours)}</div>` : ""}</div>
+    ${d.requests.length ? `<div class="card"><h3 style="margin:0 0 6px">📨 ${t("gdMyRequests")}</h3>${d.requests.map((g) => `<div class="row gd-row">
+      <span class="gd-emb sm">${esc(g.emblem)}</span><b style="flex:1">[${esc(g.tag)}] ${esc(g.name)}</b>
+      <button class="btn small" data-cancel="${g.id}">${t("gdCancel")}</button></div>`).join("")}</div>` : ""}
+    <div class="card"><h3 style="margin:0 0 6px">🔎 ${t("gdFind")}</h3>
+      <input id="gd-q" class="search" placeholder="${t("gdSearch")}" value="${esc(GUILD.q)}" style="width:100%"><div id="gd-list" style="margin-top:8px"></div></div>
+    <div class="card"><h3 style="margin:0 0 6px">✨ ${t("gdFound")}</h3>
+      <div class="dim" style="font-size:13px">${fillTpl(t("gdFoundCost"), Number(d.found_cost).toLocaleString(state.lang))}</div>
+      <div class="col" style="gap:8px;margin-top:8px">
+        <input id="gd-name" maxlength="24" placeholder="${t("gdName")}">
+        <input id="gd-tag" maxlength="4" placeholder="${t("gdTagHint")}" style="text-transform:uppercase">
+        <div class="gd-embs">${d.emblems.map((e, i) => `<button class="${i === 0 ? "on" : ""}" data-emb="${e}">${e}</button>`).join("")}</div>
+        <button class="btn primary" id="gd-found" ${d.coins < d.found_cost ? "disabled" : ""}>${fillTpl(t("gdFoundBtn"), Number(d.found_cost).toLocaleString(state.lang))}</button></div></div>`;
+  let emblem = d.emblems[0];
+  $("#view").querySelectorAll("[data-emb]").forEach((b) => (b.onclick = () => {
+    emblem = b.dataset.emb; $("#view").querySelectorAll("[data-emb]").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+  $("#gd-found").onclick = async () => {
+    const res = await guildPost({ action: "found", name: $("#gd-name").value, tag: $("#gd-tag").value, emblem });
+    if (res) showGuild(res);
+  };
+  $("#view").querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => {
+    const res = await guildPost({ action: "cancel", guild: +b.dataset.cancel }); if (res) showGuild(res);
+  }));
+  const list = async () => {
+    const mine = ++GUILD.seq;
+    const res = await api(`/api/guild?browse=${encodeURIComponent(GUILD.q)}`).catch(() => null);
+    if (!res || mine !== GUILD.seq || !$("#gd-list")) return;
+    const asked = new Set(d.requests.map((g) => g.id));
+    $("#gd-list").innerHTML = res.guilds.length ? res.guilds.map((g) => `<div class="row gd-row"><span class="gd-emb sm">${esc(g.emblem)}</span>
+        <div style="flex:1;min-width:0"><b>[${esc(g.tag)}] ${esc(g.name)}</b><div class="dim" style="font-size:12px">${t("gdLevel")} ${g.level} · ${g.members}/${g.cap} · ${t(g.open ? "gdOpen" : "gdClosed")}</div></div>
+        ${asked.has(g.id) ? `<span class="dim">${t("gdAsked")}</span>` : g.members >= g.cap ? `<span class="dim">${t("gdFull")}</span>`
+          : `<button class="btn small primary" data-join="${g.id}" ${d.wait ? "disabled" : ""}>${t(g.open ? "gdJoin" : "gdAsk")}</button>`}</div>`).join("")
+      : `<div class="dim">${t("gdNone")}</div>`;
+    $("#gd-list").querySelectorAll("[data-join]").forEach((b) => (b.onclick = async () => {
+      const r = await guildPost({ action: "request", guild: +b.dataset.join }); if (r) showGuild(r);
+    }));
+  };
+  $("#gd-q").oninput = () => { GUILD.q = $("#gd-q").value.trim(); clearTimeout(GUILD.timer); GUILD.timer = setTimeout(list, 300); };
+  list();
+}
+
+const VIEWS = { guild: showGuild, czLobby: showCasino, czRoulette: showCasino, czSlots: showCasino, czBlackjack: showCasino, czPoker: showCasino, breed: showBreed, profile: showProfile, party: showParty, box: showBox, fight: showFight, raid: showRaid, missions: showMissions, training: showTraining, versus: showVersus, friends: showFriends,
                 dex: showDex, info: showInfo, pass: showPass, assistant: showAssistant, shop: showShop, bag: showBag, badges: showBadges, dev: showDev };
 
 // the bottom bar: six sections; a section with more than one page shows its pages as a row under the top bar
-const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"],
+const TAB_GROUPS = { home: ["profile"], team: ["party", "box", "breed", "bag", "training", "badges", "dex"], play: ["fight", "raid", "versus"], guild: ["guild"],
                      casino: ["czLobby", "czRoulette", "czSlots", "czBlackjack", "czPoker"],
                      market: ["shop"], goals: ["missions", "pass"], more: ["friends", "info", "assistant", "dev"] };
 const TAB_ORDER = Object.keys(TAB_GROUPS);
-const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", casino: "🎰", market: `<img class="nimg" src="/static/coins.svg" alt="">`, goals: "📜", more: "✨" };
+const NAV_ICON = { home: "🏠", team: "🎒", play: "⚔️", guild: "🏰", casino: "🎰", market: `<img class="nimg" src="/static/coins.svg" alt="">`, goals: "📜", more: "✨" };
 const groupOf = (tab) => TAB_ORDER.find((g) => TAB_GROUPS[g].includes(tab));
 const pagesOf = (g) => TAB_GROUPS[g].filter((k) => k !== "dev" || (state.me && state.me.dev));
 

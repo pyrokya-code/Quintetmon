@@ -2419,6 +2419,56 @@ async def casino_play(request, user_id):
 
 
 @need_user
+async def guild_view(request, user_id):
+    """GET /api/guild: the player's guild page (guilds.page); ?browse=<text> lists guilds to join instead."""
+    from pokebot import guilds as G
+    if "browse" in request.query:
+        return web.json_response({"guilds": G.browse(request.query.get("browse") or "")})
+    return web.json_response(G.page(user_id))
+
+
+@need_user
+async def guild_act(request, user_id):
+    """POST /api/guild {"action": found {name, tag, emblem} | request {guild} | cancel {guild} | answer {user, accept} |
+    leave | kick {user} | role {user, role} | settings {open?, emblem?} | donate {amount}}: the page again, or
+    {"messages"} on a refusal."""
+    from pokebot import guilds as G
+    body = await _body(request)
+    if not isinstance(body, dict):
+        body = {}
+    lang, action = lang_of(user_id), str(body.get("action") or "")
+    notes = []
+    try:
+        if action == "found":
+            G.found(user_id, body.get("name"), body.get("tag"), body.get("emblem"))
+            notes.append("Your guild is ready!")
+        elif action == "request":
+            done = G.request(user_id, _int_field(body, "guild") or 0)
+            notes.append("You joined the guild!" if done == "joined" else "Request sent: an officer has to accept it.")
+        elif action == "cancel":
+            G.cancel_request(user_id, _int_field(body, "guild") or 0)
+        elif action == "answer":
+            G.answer(user_id, _int_field(body, "user") or 0, bool(body.get("accept")))
+        elif action == "leave":
+            done = G.leave(user_id)
+            notes.append("The guild was closed." if done == "closed" else "You left the guild.")
+        elif action == "kick":
+            G.kick(user_id, _int_field(body, "user") or 0)
+        elif action == "role":
+            G.set_role(user_id, _int_field(body, "user") or 0, str(body.get("role") or ""))
+        elif action == "settings":
+            G.settings(user_id, open_=body.get("open") if "open" in body else None, emblem=body.get("emblem"))
+        elif action == "donate":
+            xp = G.donate(user_id, body.get("amount"))
+            notes.append(f"Thanks! The guild got {xp:,} XP.")
+        else:
+            return web.json_response({"messages": [tr("Bad request.", lang)]}, status=404)
+    except G.GuildError as e:
+        return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
+    return web.json_response({**G.page(user_id), "notes": [tr(n, lang) for n in notes]})
+
+
+@need_user
 async def dev_backup(request, user_id):
     """POST /api/dev/backup: a database backup right now (developers only), kept in backups/ with a private download
     link (backup.backup_with_link), so it never depends on Discord's 10 MB limit."""
@@ -2528,6 +2578,8 @@ def add_routes(app):
     app.router.add_get("/api/dev", dev_panel)
     app.router.add_post("/api/dev", dev_run)
     app.router.add_post("/api/dev/backup", dev_backup)
+    app.router.add_get("/api/guild", guild_view)
+    app.router.add_post("/api/guild", guild_act)
     app.router.add_get("/api/casino", casino_view)
     app.router.add_post("/api/casino/{game}", casino_play)
     app.router.add_get("/api/backup/{token}", backup_download)

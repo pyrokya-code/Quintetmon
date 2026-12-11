@@ -1772,3 +1772,25 @@ ol.hall-lb li.me { color: var(--accent); }
                  border: 1px solid var(--line, #444); opacity: .6; }
 .cbox-ivs span.on { opacity: 1; border-color: var(--good, #4caf50); background: rgba(76, 175, 80, .18); }
 .cbox-ivs small { font-size: 11px; }
+/* guilds (showGuild): the card, XP bar, emblem picker, member / request rows, log */
+.gd-head { display: flex; align-items: center; gap: 14px; }
+.gd-emb { font-size: 44px; line-height: 1; flex: none; }
+.gd-emb.sm { font-size: 24px; }
+.gd-name { font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-tag { color: var(--accent, #7aa2ff); }
+.gd-xp { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); margin: 8px 0 4px; overflow: hidden; }
+.gd-xp i { display: block; height: 100%; background: var(--btn); border-radius: 99px; }
+.gd-row { gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); align-items: center; }
+.gd-row:first-of-type { border-top: 0; }
+.gd-r-leader { background: #b8860b; color: #fff; }
+.gd-r-officer { background: #3a6ea5; color: #fff; }
+.gd-embs { display: flex; flex-wrap: wrap; gap: 6px; }
+.gd-embs button { font-size: 22px; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+.gd-embs button.on { border-color: var(--btn); background: rgba(255, 255, 255, .08); }
+.gd-log-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
+/* eight sections in the bottom bar: labels never spill over */
+#tabs .nl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 420px) { #tabs button { font-size: 9.5px; } #tabs .ni { font-size: 19px; } }
+.btn.danger { background: rgba(255, 77, 109, .15); border-color: rgba(255, 77, 109, .5); color: #ff8fa3; }
+.bad { color: var(--bad, #ff6b6b); font-weight: 600; }
+.col { display: flex; flex-direction: column; }
