@@ -133,7 +133,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     time and stored in `eggs`; 2 incubators, 2-8 h, each battle won or Pokemon caught (wild or raid) takes 5 min off (`battlepass.event`).
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
-    and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`).
+    and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`; `playScene` keeps the last shown one, `LAST_INCUB`, until the turn has played, so a catch's minutes off don't give it away).
     The parent picker (`brPick`) filters locally (a fresh filter set on every opening, nothing remembered): text (name / species / ability / nature),
     compatible only, gender, HA, N+x31, 31 in given stats, nature, egg groups (any of several), sort. A chosen parent has ✕ (`data-unpick`) to empty its slot.
     The parent picker shows each one's ability (HA tag) and which stats are at 31 (`.br-31`); the baby preview shows

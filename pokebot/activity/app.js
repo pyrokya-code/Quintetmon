@@ -3415,7 +3415,7 @@ function sceneHtml(s) {
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
-    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}${incubChip(s.incubator)}${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
+    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}<span class="bincub-slot">${incubChip(s.incubator)}</span>${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
     <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;
@@ -3549,9 +3549,13 @@ function playScene(root, msg) {
     ev.stopPropagation(); const on = sfx.toggle(); sndBtn.textContent = on ? "🔊" : "🔇";
     if (on && s && !s.over) music.play(s.music); else music.stop();
   };
-  if (!sceneEl || !s || !s.anim || !s.anim.steps.length) return Promise.resolve();
+  // the eggs chip shows how they stood before this turn until it has played (a catch / win takes minutes off: no spoiler)
+  const incSlot = sceneEl && sceneEl.querySelector(".bincub-slot");
+  const incNow = () => { LAST_INCUB = s && s.incubator; if (incSlot) incSlot.innerHTML = incubChip(LAST_INCUB); };
+  if (!sceneEl || !s || !s.anim || !s.anim.steps.length) { incNow(); return Promise.resolve(); }
   const key = `${msg.id}:${s.turn}`;
-  if (animSeen === key) return animDone || Promise.resolve();
+  if (animSeen === key) { incNow(); return animDone || Promise.resolve(); }
+  if (incSlot) incSlot.innerHTML = incubChip(LAST_INCUB);         // (not known yet: none until the turn has played)
   const first = animSeen === null || !animSeen.startsWith(`${msg.id}:`);
   animSeen = key;
   if (first && s.turn > 1) { animDone = null; return Promise.resolve(); }   // reopened mid-battle: the last turn as it ended
@@ -3673,6 +3677,7 @@ function playScene(root, msg) {
     }
     else { if (foeEl) foeEl.classList.remove("absorbed"); if (ball) { ball.remove(); ball = null; } }
     if (logEl) logEl.scrollTop = logEl.scrollHeight;
+    incNow();
     resolveDone();
   };
   // the games' ability banner: "Gyarados's / Intimidate" slides in on its side, with a sound, before the effect plays
@@ -3865,6 +3870,7 @@ function incubLine(inc) {
     : `${e.pct}% · ${e.wins === 1 ? t("incubWin1") : t("incubWins").replace("{0}", e.wins)}`}`;
   return `<div class="charm incub">🥚 ${t("incubLine")} ${inc.eggs.map(one).join(" · ")} <span class="dim">(${t("incubPer").replace("{0}", inc.per_win)})</span></div>`;
 }
+let LAST_INCUB;                                       // the eggs chip as last shown (playScene)
 function incubChip(inc) {
   if (!inc || !inc.eggs || !inc.eggs.length) return "";
   const all = inc.eggs.every((e) => e.ready);
