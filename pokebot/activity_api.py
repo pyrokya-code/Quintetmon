@@ -2488,7 +2488,7 @@ async def casino_view(request, user_id):
     info = CA.bank_info()
     from pokebot import titles as TT
     mine = TT.stats(user_id)
-    out = {"min_bet": info["min_bet"], "max_bet": info["max_bet"], "odds": CA.odds(), "coins": row["coins"] if row else 0,
+    out = {"min_bet": info["min_bet"], "odds": CA.odds(), "coins": row["coins"] if row else 0,
            "hand": CA.blackjack_state(user_id), "poker": CA.poker_state(user_id), "wheel": list(CA.WHEEL),
            "red": sorted(CA.RED), "me": {k: mine.get(f"casino_{k}", 0) for k in ("game", "bet", "won")},
            "titles": [x for x in TT.catalog(user_id, lang_of(user_id)) if x["category"] == "casino"]}

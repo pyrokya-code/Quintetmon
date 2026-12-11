@@ -177,7 +177,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     what changed since the last screen (`czPlan`: cards fly from the shoe and turn over, hidden ones flip; `czSettle`:
     buttons wait, coins burst on a win; `czPot`: the bet's chips slide in / to you / to the dealer). Casino titles
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
-    2,000,000, then keeps everything; a bet needs the bank to cover its worst case (`reserved` for open hands, kept in
+    2,000,000, then keeps everything; no top limit on a bet (`MIN_BET` 10; chips up to 1M), but a bet needs the bank to cover its worst case; the roulette table has ↶ Undo (`czKeep` / `CZ.undo`, cleared on each spin) (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
   - Item drops (`loot.py`): a berry already in the trainer's bag is less likely (`pick_item` weight / (1 + owned),
     `owned_berries`).
