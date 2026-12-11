@@ -534,3 +534,16 @@ with db() as c:
 assert R.reset_runs_once(now) is None and R.ran_this_window(501, w)                  # once
 print("no semi-invulnerable bosses ok")
 print("RAID TESTS PASSED")
+
+# ---- a boss's spread move reads as one move ----
+from pokebot.raid_combat import spread_lines
+log = ["Golem used Earthquake for 96 DMG! (STAB)", "Kingambit flinched!"]
+spread_lines(log, 0, "Golem", "Earthquake", "Kingambit", True)
+assert log[0] == "Golem used Earthquake! Kingambit took 96 DMG! (STAB)", log
+log += ["Golem used Earthquake for 192 DMG! It's super effective! (STAB)"]
+spread_lines(log, 2, "Golem", "Earthquake", "Gardevoir", False)
+assert log[2] == "Gardevoir took 192 DMG! It's super effective!", log
+log += ["Golem used Earthquake... it doesn't affect Corviknight!"]
+spread_lines(log, 3, "Golem", "Earthquake", "Corviknight", False)
+assert log[3] == "It doesn't affect Corviknight...", log
+print("spread lines ok")

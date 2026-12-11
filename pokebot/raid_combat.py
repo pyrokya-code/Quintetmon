@@ -60,6 +60,26 @@ def mega_ok(mon):
     """Can still Mega Evolve: not Terastallized already."""
     return can_mega(mon) and not mon.get("terastallized")
 
+def spread_lines(log, start, who, name, foe, first):
+    """A boss's spread move reads as one move, not one per target: "Golem used Earthquake! Kingambit took 96 DMG!",
+    then "Gardevoir took 106 DMG! It's super effective!" for the rest (no repeated "used", no repeated STAB)."""
+    used = f"{who} used {name} for "
+    for i in range(start, len(log)):
+        line = log[i]
+        if not isinstance(line, str):
+            continue
+        if line.startswith(used):
+            rest = line[len(used):]
+            took = f"{foe} took {rest}"
+            if not first:
+                took = took.replace(" (STAB)", "")
+            log[i] = f"{who} used {name}! {took}" if first else took
+            return
+        if line == f"{who} used {name}... it doesn't affect {foe}!" and not first:
+            log[i] = f"It doesn't affect {foe}..."
+            return
+
+
 class TrackLog(list):
     """An action's log that remembers how everyone stood after each line that changed something (HP, stat changes,
     status...): the screen shows a multi-hit move hit by hit, Twin Magnum's drops one at a time."""
@@ -595,7 +615,10 @@ class RaidCombat:
         f["spread"] = bool(spread)
         try:
             before = {s.key: dict(s.mon["stat_stages"]) for s in others}
+            first = len(log)
             execute_move(boss, target.mon, move, log, f)
+            if spread:
+                spread_lines(log, first, boss["label"], move["name"], target.mon["label"], True)
             changes = move.get("stat_changes") or []
             if move.get("class") == "status" and move.get("pk_target") in SPREAD and changes \
                     and move.get("stat_target") == "target" and boss.get("moved") and boss.get("last_move") == move["slug"]:
@@ -607,7 +630,9 @@ class RaidCombat:
                 for s in others:                         # the same move, at the rest of the team
                     if s.alive:
                         f["active"]["player"] = s.mon
+                        start = len(log)
                         use_attack(boss, s.mon, move, log, f)
+                        spread_lines(log, start, boss["label"], move["name"], s.mon["label"], False)
         finally:
             f["spread"] = False
         announce_faints(log, boss, *[s.mon for s in self.seats])
