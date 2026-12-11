@@ -292,6 +292,38 @@ assert [_sid(a, b) for a, b in (("mr-mime", "mr-mime"), ("charizard", "charizard
         ("landorus", "landorus-incarnate"), ("meowstic", "meowstic-female"), ("pikachu", "pikachu-kalos-cap"),
         ("ogerpon", "ogerpon-wellspring-mask"), ("greninja", "greninja-ash"))] == \
     ["mrmime", "charizard-megax", "necrozma-duskmane", "landorus", "meowstic-f", "pikachu-kalos", "ogerpon-wellspring", "greninja-ash"]
+assert [_sid(a, b) for a, b in (("darmanitan", "darmanitan-galar-standard"), ("darmanitan", "darmanitan-galar-zen"),
+        ("tauros", "tauros-paldea-aqua-breed"), ("growlithe", "growlithe-hisui"))] == \
+    ["darmanitan-galar", "darmanitan-galarzen", "tauros-paldeaaqua", "growlithe-hisui"]
+
+
+# a regional form with no animated picture shows its own still one, never the base species' animation
+async def _regional_sprite():
+    import pokebot.activity_api as _AA
+    asked = []
+
+    class _R:
+        def __init__(self, path):
+            self.status = 200 if path.endswith("gen5/growlithe-hisui.png") or path.endswith("gen5ani/growlithe.gif") else 404
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def read(self): return b"img"
+
+    class _S:
+        def get(self, url):
+            asked.append(url)
+            return _R(url)
+
+    async def _base(dex): return {"species": "growlithe", "name": "growlithe-hisui"}
+    async def _sess(): return _S()
+    old = _AA.get_pokemon_base, _AA.get_session
+    _AA.get_pokemon_base, _AA.get_session = _base, _sess
+    try:
+        assert await _AA.gen5_sprite("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10229.png", True) == b"img"
+        assert asked[-1].endswith("gen5/growlithe-hisui.png") and not any(u.endswith("gen5ani/growlithe.gif") for u in asked), asked
+    finally:
+        _AA.get_pokemon_base, _AA.get_session = old
+asyncio.run(_regional_sprite())
 assert _SP.search("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/back/shiny/25.gif").groups() == ("back/", "shiny/", "25")
 # balls: a throw line carries that ball's picture; a caught Pokemon remembers its ball (its send-out animation)
 from pokebot.activity_scene import THROW as _TH, ball_sprite as _bs
