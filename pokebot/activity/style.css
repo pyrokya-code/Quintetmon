@@ -1928,3 +1928,17 @@ main { padding-bottom: calc(86px + var(--sab)); }
 .vs-banner { bottom: calc(76px + var(--sab)); }
 .fteam .tmi { display: grid; place-items: center; }
 .fteam .tmi img { width: 100%; height: 100%; margin: 0; object-fit: contain; }
+
+/* Mega / Tera / Z: small toggles above the moves (Showdown's checkbox), not a full-width button */
+.gmk { display: flex; flex-wrap: wrap; gap: 6px; }
+.gmk-b { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 99px; cursor: pointer;
+         border: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 6%, #151a25); color: inherit; font: 800 12px var(--body), sans-serif; }
+.gmk-b .gmk-x { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; font-style: normal; font-size: 10px; }
+.gmk-b.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, #151a25); }
+.gmk-b.on .gmk-x { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gmk-b:disabled { opacity: .45; cursor: default; }
+/* the other actions (Catch, balls, Flee, Forfeit...): a compact box at the top of the log column, near the field */
+.bact { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bact .btn { flex: 1 1 110px; min-height: 0; padding: 9px 10px; font-size: 13.5px; border-radius: 12px; }
+.bact.waiting { visibility: hidden; }
+@media (max-width: 859px) { .play .bact { order: 3; margin: 0; } }

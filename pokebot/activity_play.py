@@ -343,6 +343,7 @@ def _move_facts(attacker, move, lang, foe=None, field=None):
             "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
 
 
+GIMMICKS = ("Mega Evolve", "Ultra Burst", "Terastallize", "Z-Move")      # the battle's toggles (": ON" when armed)
 SWITCH_PLACEHOLDERS = ("Switch Pokemon", "Choose your next Pokemon!")   # PvP's own switch menus (on the screen itself)
 
 
@@ -361,6 +362,8 @@ def _components_json(view, lang):
         if isinstance(item, discord.ui.Button):
             out.append({"id": item.custom_id, "type": "button", "label": tr(item.label or "", lang),
                         "style": item.style.name, "disabled": item.disabled, "row": item.row})
+            if (item.label or "").startswith(GIMMICKS):      # Mega / Tera / Z: a small toggle next to the moves
+                out[-1]["gimmick"] = True
             if switch_item(view, item):
                 out[-1]["switch"] = [o.value for o in view.switch_options()] if not item.disabled else []
                 out[-1]["forced"] = bool(getattr(view, "must_switch", False))
