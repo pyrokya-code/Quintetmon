@@ -88,7 +88,7 @@ assert ok and won[0].startswith("quintetos-")
 assert not any(k == "tera" for k, _a in BP.REWARDS.values())
 ok, lines, won = run(BP.claim(501, 12, now=IN))
 _before = _qt(501)
-assert ok and won == ["quintetos-5"] and not get_inventory(501).get("quintetos-5")          # (where the Ability Capsule was)
+assert ok and won == [] and "5 Quintetos" in lines[0] and not get_inventory(501).get("quintetos-5")   # fixed: no roulette
 ok, lines, won = run(BP.claim(501, 29, now=IN, rng=random.Random(5)))          # a vote-roulette spin
 assert ok and won[0] in ("quintetos-5", "quintetos-15", "quintetos-12")
 # an aura: a cosmetic, then put on a Pokemon
