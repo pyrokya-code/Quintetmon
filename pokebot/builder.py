@@ -442,6 +442,39 @@ async def as_shown(poke):
     return shown
 
 
+async def as_mega(poke):
+    """A Mega Stone holder as the summary shows it: in its Mega form (name, sprite, types, ability, stats), or None.
+    A copy: the Mega is still a choice in battle."""
+    info = mega_info(poke) if poke else None
+    if not info or info["kind"] != "mega" or not info["stone"]:
+        return None
+    data = await get_pokemon_base(info["form"])
+    if not data:
+        return None
+    shown = dict(poke)
+    sprite = data["front_shiny"] if poke.get("shiny") and data.get("front_shiny") else data.get("front")
+    shown.update(types=list(data["types"]), base_stats=data["stats"], shown_label=info["label"],
+                 ability=(data.get("std_abilities") or [poke.get("ability")])[0], is_hidden_ability=False,
+                 front_sprite=sprite or poke.get("front_sprite"))
+    if not poke.get("nickname"):
+        shown["name"] = info["label"]
+    apply_stats(shown, heal_to_full=True)
+    return shown
+
+
+async def shown_sprite(poke):
+    """The picture the party and the Box show: a Pokemon holding its Mega Stone (or Groudon / Kyogre their orb) in that
+    form, else its own (its form or fusion included). Only the picture: the summary keeps its real stats."""
+    info = mega_info(poke) if poke else None
+    if info and info["kind"] in ("mega", "primal"):
+        data = await get_pokemon_base(info["form"])
+        if data:
+            sprite = data.get("front_shiny") if poke.get("shiny") else None
+            if sprite or data.get("front"):
+                return sprite or data.get("front")
+    return poke.get("front_sprite")
+
+
 def apply_battle_level(poke, row):
     """!set: a Pokemon with a battle level below its real level fights at that level (stats recomputed). The real level is
     kept in poke["true_level"]: it gains no EXP while set, and nothing ever saves the lower level to the database."""

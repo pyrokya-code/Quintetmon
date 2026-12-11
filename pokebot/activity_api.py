@@ -28,7 +28,7 @@ from pokebot.api import get_pokemon_base, get_session, species_label
 from pokebot.boxfilter import attach_needed, matches, parse_box_args, sort_rows
 from pokebot.alerts import prefs as alert_prefs
 from pokebot import quintetos as QT
-from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row
+from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row, shown_sprite, as_mega
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
 from pokebot import playtime
 from pokebot.shiny_hunt import chain as shiny_chain_of
@@ -686,8 +686,40 @@ async def party(request, user_id):
     for row in rows:
         poke = await pokemon_from_row(row)
         if poke:
-            out.append(pokemon_json(await as_shown(apply_battle_level(poke, row)), row))
+            j = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+            if not poke.get("skin"):
+                j["sprite"] = sprite_url(await shown_sprite(poke)) or j["sprite"]     # a Mega Stone holder as its Mega
+            out.append(j)
     return web.json_response({"party": out})
+
+
+async def _box_sprites(user_id, rows):
+    """{id: picture} for the Box cells the plain dex picture would get wrong: another form, a fusion, or a Mega Stone /
+    Primal orb held (shown_sprite). Only those rows are built."""
+    from pokebot.gamedata import MEGA_STONES, PRIMAL_ORBS
+    from pokebot.api import normalize_name
+    stones = set(MEGA_STONES) | set(PRIMAL_ORBS)
+    rows = [dict(r) for r in rows]
+    ids = [r["id"] for r in rows if (r.get("form") or "") not in ("", "normal")
+           or normalize_name(r.get("held_item") or "") in stones]
+    if not ids:
+        return {}
+    with db() as conn:
+        full = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND id IN ({','.join('?' * len(ids))})",
+                            (user_id, *ids)).fetchall()
+    out = {}
+    for row in full:
+        try:
+            poke = await pokemon_from_row(row)
+            url = await shown_sprite(poke) if poke and not poke.get("skin") else None
+            num = re.search(r"/(\d+)\.(?:gif|png)$", url or "")
+            # the Box's other cells are the still dex pictures: the same kind for this form (its PokeAPI number)
+            pic = dex_sprite(int(num.group(1)), bool(row["shiny"])) if num else sprite_url(url) if url else None
+        except Exception:
+            pic = None
+        if pic:
+            out[row["id"]] = pic
+    return out
 
 
 @need_user
@@ -698,7 +730,7 @@ async def box(request, user_id):
     per = min(BOX_PAGE_MAX, max(BOX_PAGE_MIN, int(per))) if per.isdigit() else BOX_PAGE     # whole rows on the screen
     with db() as conn:
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
-                            "is_hidden_ability, gender, ivs, evs, held_item, favorite FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
+                            "is_hidden_ability, gender, ivs, evs, held_item, favorite, form FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
         from pokebot.teams import team_ids
         in_team = team_ids(conn, user_id)
@@ -710,12 +742,13 @@ async def box(request, user_id):
     pages = max(1, -(-len(rows) // per))
     page = min(page, pages)
     chunk = rows[(page - 1) * per: page * per]
+    special = await _box_sprites(user_id, chunk)
     return web.json_response({
         "total": total, "matching": len(rows), "page": page, "pages": pages,
         "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
                    "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
-                   "gender": r["gender"], "sprite": dex_sprite(r["pokemon_id"], bool(r["shiny"])), "fav": bool(r["favorite"]),
-                   "team": r["id"] in in_team, "item": item_name(r["held_item"]) if r["held_item"] else None,
+                   "gender": r["gender"], "sprite": special.get(r["id"]) or dex_sprite(r["pokemon_id"], bool(r["shiny"])),
+                   "fav": bool(r["favorite"]), "team": r["id"] in in_team, "item": item_name(r["held_item"]) if r["held_item"] else None,
                    "item_icon": item_icon_src(item_icon_url(r["held_item"]))} for r in chunk],
         # the Box's select mode: every match, for "select all" (favorites and saved-team ones can't be released)
         **({"all": [{"id": r["id"], "fav": bool(r["favorite"]), "team": r["id"] in in_team, "rare": bool(r["shiny"]) or r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET}
@@ -743,6 +776,10 @@ async def pokemon(request, user_id):
     if not poke:
         return web.json_response({"error": "not found"}, status=404)
     data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+    mega = None if poke.get("skin") else await as_mega(apply_battle_level(poke, row))
+    if mega:                                         # a Mega Stone holder shows its Mega; "normal" has the plain form
+        normal = {k: data[k] for k in ("name", "species", "sprite", "types", "ability", "hidden_ability", "stats")}
+        data = {**data, **{k: v for k, v in pokemon_json(mega, row).items() if k in normal}, "normal": normal}
     data["egg_groups"] = await egg_groups_json(poke)
     from pokebot.evolution import evolution_status
     try:

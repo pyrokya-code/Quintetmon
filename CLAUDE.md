@@ -239,6 +239,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     turn's animation has played (`renderPlay`: `#play-foot`, `shownLoot`), or they gave a catch away before the shakes.
   - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones, with a note naming the ready evolutions (`evoReady`) (`action` "evolve" with `slot` or `box_slot` ->
     `!evolve [target] box N`, `split_evolve_args`).
+  - Forms in the party / Box: `builder.shown_sprite` (a Mega Stone / Primal orb holder as that form, else its own form or
+    fusion) for the party list and the Box cells (`activity_api._box_sprites`: only rows with a form or a stone are built;
+    the still dex picture of that form's PokeAPI number). The summary of a Mega Stone holder shows the Mega (`builder.as_mega`)
+    with `normal` holding the plain form; the page's "See normal form" / "See Mega" button flips them (`openPokemon(id, normalForm)`).
+    Forms change from the Box too (`action` "form" with `box_slot` -> `!form <form> box N`).
   - Original trainer: `pokedex.ot_id` / `ot_name`, set by `ownership.add_pokemon` (every catch, hatch, reward) and kept
     through gifts, trades, the market and fusions (`KEPT` / `FUSION_KEEP` copy them). The summary shows the OT's current
     name (`activity_api.ot_name`). Pokemon from before the column were given their owner at that time as OT.
