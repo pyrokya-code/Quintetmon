@@ -1774,8 +1774,11 @@ ol.hall-lb li.me { color: var(--accent); }
 .cbox-ivs small { font-size: 11px; }
 /* guilds (showGuild): the card, XP bar, emblem picker, member / request rows, log */
 .gd-head { display: flex; align-items: center; gap: 14px; }
-.gd-emb { font-size: 44px; line-height: 1; flex: none; }
-.gd-emb.sm { font-size: 24px; }
+.gd-logo { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; vertical-align: middle; }
+.gd-logo.sm { width: 26px; height: 26px; border-radius: 6px; }
+.gd-logo.none { display: inline-flex; align-items: center; justify-content: center; background: var(--btn); color: #fff;
+  font-weight: 800; font-size: 15px; letter-spacing: .5px; }
+.gd-logo.none.sm { font-size: 9px; }
 .gd-name { font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gd-tag { color: var(--accent, #7aa2ff); }
 .gd-xp { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); margin: 8px 0 4px; overflow: hidden; }
@@ -1784,9 +1787,6 @@ ol.hall-lb li.me { color: var(--accent); }
 .gd-row:first-of-type { border-top: 0; }
 .gd-r-leader { background: #b8860b; color: #fff; }
 .gd-r-officer { background: #3a6ea5; color: #fff; }
-.gd-embs { display: flex; flex-wrap: wrap; gap: 6px; }
-.gd-embs button { font-size: 22px; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
-.gd-embs button.on { border-color: var(--btn); background: rgba(255, 255, 255, .08); }
 .gd-log-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
 /* eight sections in the bottom bar: labels never spill over */
 #tabs .nl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1805,3 +1805,4 @@ ol.hall-lb li.me { color: var(--accent); }
 .gd-bars.pop { animation: gdpop .5s ease; }
 @keyframes gdpop { 0% { transform: scale(1); } 40% { transform: scale(1.6); } 100% { transform: scale(1); } }
 .gd-hp i { background: linear-gradient(90deg, #e53935, #ff7043) !important; }
+.coin-i { vertical-align: -3px; }
