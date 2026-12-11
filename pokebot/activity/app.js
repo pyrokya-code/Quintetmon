@@ -2072,9 +2072,17 @@ function pickStat(onPick) {
 }
 
 // the bag's holdable items: a search box (name or effect, accents ignored) and one pill per kind you have
-async function pickHeldItem(onPick) {
+// whether a held item does something on this Pokemon (item_fit.py): its own species' items, Eviolite if it evolves
+function itemFits(i, fit) {
+  if (!fit) return true;
+  if (i.evolving) return !!fit.evolves;
+  if (!i.only) return true;
+  return fit.names.some((n) => i.only.some((s) => n === s || n.startsWith(s + "-")));
+}
+
+async function pickHeldItem(onPick, fit) {
   const { items } = await api("/api/bag");
-  const holdable = items.filter((i) => i.holdable).map((i) => ({ ...i, kind: i.category === "berry" ? "berry" : i.group || "other" }));
+  const holdable = items.filter((i) => i.holdable && itemFits(i, fit)).map((i) => ({ ...i, kind: i.category === "berry" ? "berry" : i.group || "other" }));
   const kinds = ["berry", "battle", "type", "field", "tera", "legend", "other"].filter((k) => holdable.some((i) => i.kind === k));
   const label = (k) => k === "berry" ? t("infoGroups").berry : t("bg_" + k);
   let kind = "", query = "";
@@ -2228,7 +2236,7 @@ async function openPokemon(id, normalForm) {
     <h2>${t("moves")}</h2><div class="moves">${moves}</div>`);
   const refresh = async () => { await openPokemon(id); refreshView(); };
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
-  on("#a-hold", () => pickHeldItem(async (item) => { await act("hold", { item, slot: p.slot }); refresh(); }));
+  on("#a-hold", () => pickHeldItem(async (item) => { await act("hold", { item, slot: p.slot }); refresh(); }, p.fit));
   on("#a-unhold", async () => { await act("unhold", { slot: p.slot }); refresh(); });
   on("#a-deposit", async () => { await act("deposit", { party_slot: p.slot }); closeSheet(); refreshView(); });
   on("#a-up", async () => { await act("reorder", { a: p.slot, b: p.slot - 1 }); refresh(); });

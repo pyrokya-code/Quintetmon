@@ -132,8 +132,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     back, half HP); held items are not carried (`STATE_KEYS`), so eaten / knocked-off ones come back. The Champion is not
     part of the run (`elite.is_champion`): after Lance the run waits on it with an empty state; no party check, no
     carry-over, and losing it doesn't end the run (retry). The first time, each member pays its win + `FIRST_WIN_COINS` as it falls
-    (`elite_win`; the Champion makes up any missing ones); the Elite Four rematch opens only once the Champion fell
-    (`rematches_of`).
+    (`elite_win`; the Champion makes up any missing ones). Rematches (`gyms.is_rematch`: won AND the Champion fell, so a
+    lost first run's won members are still the run) are separate battles like a gym's: each member and the Champion has
+    its own daily try, fresh, any order (`GymView.elite` is only the four's first battles). The run's team preview shows
+    the carried HP / status (`PreviewFightView.prepare_party` -> `elite.apply(reorder=False)`).
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /
@@ -179,6 +181,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`titles.py` category `casino`) count via `casino._track`. One bank row (`casino`): opened with a 1,000,000 loan, repays it when the bank hits
     2,000,000, then keeps everything; no top limit on a bet (`MIN_BET` 10; chips up to 1M), but a bet needs the bank to cover its worst case; the roulette table has ↶ Undo (`czKeep` / `CZ.undo`, cleared on each spin) (`reserved` for open hands, kept in
     `casino_hands`). Odds are shown in the page; the bank and debt only to devs (`dev` in `/api/casino`). Wiped at point zero (restarts with the loan).
+  - Equip picker (`pickHeldItem(onPick, fit)`): hides items that do nothing on that Pokemon (`item_fit.py`: Mega
+    Stones, orbs, signature Z-Crystals, Light Ball... only for their species; Eviolite only if it evolves). `item_json`
+    carries `only` / `evolving`, the Pokemon page `fit` {names, evolves}.
   - Item drops (`loot.py`): a berry already in the trainer's bag is less likely (`pick_item` weight / (1 + owned),
     `owned_berries`).
   - Hidden Ability odds: `config.HIDDEN_ODDS` (1/50) for any random ability; wild ones by rarity tier

@@ -84,6 +84,9 @@ class PreviewFightView(LocalizedView):
     def make_view(self, owner, party, team, route_name=None):
         raise NotImplementedError
 
+    def prepare_party(self, party):
+        """The party as the battle will start it, for the preview (the Elite Four run: its carried HP / status)."""
+
     # ---- the flow ------------------------------------------------------------------------------------------
     async def still_open(self, interaction):
         if interaction.user.id != self.user_id:
@@ -116,6 +119,7 @@ class PreviewFightView(LocalizedView):
             pairs = [(r["slot"], apply_battle_level(p, r)) for r, p in zip(rows, loaded) if p]
             party = [p for _, p in pairs]
             await asyncio.gather(*(attach_forms(p) for p in party))
+            self.prepare_party(party)
             if self.team is None:
                 team = await self.build_team()
                 field = new_field(party, team[0])

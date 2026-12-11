@@ -14,7 +14,7 @@ from pokebot.bot import bot
 from pokebot.database import db
 from pokebot.gyms import (
     FIRST_WIN_COINS, GYMS, cap_party, gym_level, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
-    ready, rematch_ready_at, wild_ceiling, GYM_KEYS, elite_done, locked_reason, title_of, region_block,
+    ready, rematch_ready_at, wild_ceiling, GYM_KEYS, elite_done, locked_reason, title_of, region_block, is_rematch,
 )
 from pokebot.views.gym_battle import GymBattleView
 from pokebot.views.team_preview import PreviewFightView
@@ -44,8 +44,7 @@ class GymView(PreviewFightView):
     def preview_text(self):
         if self.elite:
             return ("Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between "
-                    "battles, and losing sends you back to Lorelei."
-                    + (" Today's try is used once you choose." if self.rematch and self.key == "lorelei" else ""))
+                    "battles, and losing sends you back to Lorelei.")
         if self.test:
             return ("Test battle: choose your lead below. No badge, coins or items, and no rematch is used.")
         if self.rematch:
@@ -56,7 +55,9 @@ class GymView(PreviewFightView):
 
     @property
     def elite(self):
-        return bool(self.gym.get("elite")) and not self.test
+        """Part of the Elite Four run: the four members' first battles (not the Champion, rematches or tests)."""
+        from pokebot import elite
+        return bool(self.gym.get("elite")) and not self.test and not self.rematch and not elite.is_champion(self.key)
 
     def blocked(self):
         region = region_block(self.user_id, self.key)        # only that region's Pokemon (tests too: same rules)
@@ -67,9 +68,10 @@ class GymView(PreviewFightView):
         if self.elite:
             from pokebot import elite
             run = elite.current(self.user_id)
-            if run and not elite.is_champion(self.key) and run["party"] != elite.party_ids(self.user_id):   # no swapping halfway
+            if run and run["party"] != elite.party_ids(self.user_id):   # no swapping halfway
                 elite.end(self.user_id)
                 return "Your party changed, so your Elite Four run is over. Start again with Lorelei."
+        if self.gym.get("elite") and not self.rematch:      # the run's order (the Champion: after Lance)
             reason = locked_reason(self.user_id, self.key)
             if reason:
                 return reason
@@ -82,8 +84,6 @@ class GymView(PreviewFightView):
 
     def claim(self):
         if not self.rematch or self.test:
-            return True
-        if self.elite and self.key != "lorelei":           # the Elite Four's daily try is spent once, on Lorelei
             return True
         previous = claim_rematch(self.user_id, self.key)
         if previous is False:
@@ -98,10 +98,20 @@ class GymView(PreviewFightView):
     def route_name(self):
         return self.title()
 
+    def prepare_party(self, party):
+        """The preview shows the run's carried HP / status (the battle applies the same in make_view)."""
+        if not self.elite:
+            return
+        from pokebot import elite
+        run = elite.current(self.user_id)
+        if run and run["party"] == elite.party_ids(self.user_id):
+            cap_party(party, gym_level(self.key, self.rematch))
+            elite.apply(party, run, reorder=False)
+
     def make_view(self, owner, party, team, route_name=None):
         cap_party(party, gym_level(self.key, self.rematch))        # the challenger fights at the leader's level at most
         from pokebot import elite
-        if self.elite and not elite.is_champion(self.key):  # the Elite Four: one run, the party as the last battle left it
+        if self.elite:                                      # the Elite Four: one run, the party as the last battle left it
             run = elite.current(self.user_id) or elite.start(self.user_id, self.rematch, party)
             elite.apply(party, run)
         return GymBattleView(owner, party, team, self.key, self.rematch, route_name=route_name, test=self.test)
@@ -149,7 +159,7 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
         await ctx.send(f"There is no gym leader called **{leader}**. Leaders: {', '.join(g['name'] for g in GYMS.values())}.")
         return
     g = GYMS[key]
-    rematch = key in badges
+    rematch = is_rematch(key, badges)
     if not rematch and locked_reason(ctx.author.id, key, badges):
         await ctx.send(locked_reason(ctx.author.id, key, badges))
         return

@@ -12,8 +12,8 @@
                   over with Lorelei). Beating the Champion completes it.
     first time    each member gives its win (gym_badges) and FIRST_WIN_COINS as it falls; the Champion also gives any
                   member's still missing (runs from before that rule) and takes the wild level cap to 100.
-    rematch       once the Champion is beaten: the level 100 teams; the day's try is spent when the run starts (Lorelei's
-                  rematch cooldown), and every member pays its rematch reward as it falls.
+    rematch       once the Champion is beaten: each member and the Champion is a level 100 rematch of its own, like a
+                  gym's (gyms.is_rematch): its own daily try, fully healed, any order, no run.
     Hall of Fame  the winning party, by DM, as a picture.
 """
 
@@ -92,8 +92,9 @@ def snapshot(party):
     return out
 
 
-def apply(party, run):
-    """The party as the rest after the previous battle of the run left it. The lead is the first one still standing."""
+def apply(party, run, reorder=True):
+    """The party as the rest after the previous battle of the run left it. The lead is the first one still standing
+    (reorder; the team preview keeps the party's order)."""
     for p in party:
         st = run["state"].get(str(p.get("db_id")))
         if not st:
@@ -103,7 +104,7 @@ def apply(party, run):
             if k in st:
                 p[k] = dict(st[k]) if isinstance(st[k], dict) else st[k]
     alive = [p for p in party if p["current_hp"] > 0]
-    if alive and party[0]["current_hp"] <= 0:
+    if reorder and alive and party[0]["current_hp"] <= 0:
         party.remove(alive[0])
         party.insert(0, alive[0])
     return party

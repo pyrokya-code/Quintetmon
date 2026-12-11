@@ -36,7 +36,7 @@ from pokebot.battlepass import owned_cosmetics
 from pokebot.point_zero import pending as point_zero_pending
 from pokebot.schedule import hours as window_hours
 from pokebot.database import db, exp_share_enabled
-from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, locked_reason, rematches_of, title_of, wild_ceiling
+from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, is_rematch, locked_reason, rematches_of, title_of, wild_ceiling
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.engine.core import move_type_for
@@ -787,6 +787,8 @@ async def pokemon(request, user_id):
         normal = {k: data[k] for k in ("name", "species", "sprite", "types", "ability", "hidden_ability", "stats")}
         data = {**data, **{k: v for k, v in pokemon_json(mega, row).items() if k in normal}, "normal": normal}
     data["egg_groups"] = await egg_groups_json(poke)
+    from pokebot import item_fit                     # the equip picker hides items that do nothing on it
+    data["fit"] = {"names": item_fit.names_of(poke, dict(row)), "evolves": bool(poke.get("not_fully_evolved"))}
     from pokebot.evolution import evolution_status
     try:
         data["evolution"] = await evolution_status(row["pokemon_id"], row["level"], row["gender"] or None)
@@ -802,9 +804,9 @@ async def badges(request, user_id):
     rematch = rematches_of(user_id)            # won badges: when the rematch is ready again (0 = now)
     lang = get_pref(user_id)[0] or "es"
     return web.json_response({"badges": [{"key": k, "leader": g["name"], "type": g["type"], "badge": g["badge"],
-                                          "city": g["city"], "won": k in won, "level": gym_level(k, k in won),
+                                          "city": g["city"], "won": k in won, "level": gym_level(k, is_rematch(k, won)),
                                           "rematch_at": rematch.get(k), "title": title_of(k), "elite": bool(g.get("elite")),
-                                          "locked": None if k in won or not locked_reason(user_id, k, won)
+                                          "locked": None if not locked_reason(user_id, k, won)
                                           else tr(locked_reason(user_id, k, won), lang)}
                                          for k, g in GYMS.items()],
                               "wild_ceiling": wild_ceiling(len(won & set(GYM_KEYS)), elite_done(won)),
@@ -862,7 +864,19 @@ def item_json(slug, lang, owned=0):
     return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
             "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_src(item_icon_url(slug)),
             "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None,
-            "sellable": tier is not None and meta["category"] != "currency", "amount": meta.get("amount")}
+            "sellable": tier is not None and meta["category"] != "currency", "amount": meta.get("amount"),
+            **_fit_json(slug)}
+
+
+def _fit_json(slug):
+    """Which Pokemon a held item is for (item_fit): "only" species names, "evolving" for Eviolite; nothing for anyone."""
+    from pokebot import item_fit
+    out = {}
+    if item_fit.only(slug):
+        out["only"] = item_fit.only(slug)
+    if slug in item_fit.EVOLVING_ONLY:
+        out["evolving"] = True
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- the market

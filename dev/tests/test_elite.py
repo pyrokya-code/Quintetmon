@@ -1,6 +1,6 @@
 """The Elite Four run (elite.py): in one go and in order, the party carrying over with a rest in between (status cured, PP
 back, half the HP back, fainted ones revived), losing or changing the party ends it, the first clear gives all five wins and their coins with the
-Champion, a rematch run pays each member, and the Hall of Fame picture."""
+Champion, rematches as separate battles, and the Hall of Fame picture."""
 import asyncio, json
 from fakes import *  # noqa: F401,F403
 from pokebot.database import db, init_db
@@ -46,6 +46,17 @@ assert abs(by_id[1]["current_hp"] / by_id[1]["max_hp"] - 0.5) < 0.02            
 assert by_id[2]["status"] is None and abs(by_id[2]["current_hp"] / by_id[2]["max_hp"] - 0.75) < 0.02 and by_id[2]["held_item"] == "sitrus-berry"
 assert slug not in by_id[3]["pp"]                                                              # PP full again
 fresh[1]["held_item"] = None
+assert not G.is_rematch("lorelei", G.badges_of(UID) | {"lorelei"})     # a won member before the Champion: still the run
+from pokebot.cmds.gyms import GymView as GymChallenge                # the team preview shows the run's carried HP, in party order
+ch = GymChallenge(UID, "bruno", False)
+shown = [mon("pikachu", 1), mon("hariyama", 2), mon("gengar", 3)]
+with db() as c:
+    for p in shown:
+        c.execute("INSERT OR REPLACE INTO pokedex (id, user_id, pokemon_id, pokemon_name, level, slot) VALUES (?, ?, 25, 'x', 50, ?)",
+                  (p["db_id"], UID, p["db_id"]))
+ch.prepare_party(shown)
+assert [p["db_id"] for p in shown] == [1, 2, 3] and abs(shown[1]["current_hp"] / shown[1]["max_hp"] - 0.75) < 0.02
+assert GymChallenge(UID, "bruno", True).elite is False and GymChallenge(UID, "blue", False).elite is False
 print("run carries over ok")
 
 # ---- the first clear: nothing along the way, all five wins and their coins with the Champion ----
@@ -75,12 +86,18 @@ with db() as c:
 assert G.progress(UID) == (8, True) and any("new Champion" in l for l in log)
 print("first clear ok")
 
-# ---- a rematch run pays each member; losing ends it; a changed party ends it ----
-E.start(UID, True, fresh)
-log = []; battle("lorelei", rematch=True).pay_victory(log)
-assert any("coins" in l for l in log) and E.next_key(UID) == "bruno"
+# ---- rematches: each member and the Champion its own battle (any order, own daily try, no run) ----
+won = G.badges_of(UID)
+assert all(G.is_rematch(k, won) for k in G.ELITE_KEYS) and all(G.locked_reason(UID, k) is None for k in G.ELITE_KEYS)
+assert set(G.ELITE_KEYS) <= set(G.rematches_of(UID))
+log = []; battle("agatha", rematch=True).pay_victory(log)     # Agatha first: no run, no order
+assert any("rematch" in l and "coins" in l for l in log) and E.current(UID) is None, log
 lost = battle("bruno", rematch=True); lost.end_elite_run()
-assert E.current(UID) is None and E.next_key(UID) == "lorelei"
+assert E.current(UID) is None
+log = []; battle("blue", rematch=True).pay_victory(log)
+assert any("rematch" in l for l in log), log
+G.claim_rematch(UID, "lance")
+assert G.rematches_of(UID)["lance"] > 0 and G.rematches_of(UID)["lorelei"] == 0   # each its own daily try
 print("rematch and losing ok")
 
 # ---- the Hall of Fame picture ----
