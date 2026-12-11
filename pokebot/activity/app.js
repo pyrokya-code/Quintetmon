@@ -3666,7 +3666,11 @@ function playScene(root, msg) {
     ["me", "foe"].forEach((side) => { setHp(side, side === "me" && s.me.max_hp ? s.me.hp : s[side].pct);
                                       const el = spr(side); if (el) el.classList.toggle("faint", finals[side]); });
     const foeEl = spr("foe");
-    if (caughtNow) { if (foeEl) foeEl.classList.add("absorbed"); const b = ballEl(); b.className = "pball locked"; }
+    if (caughtNow) {                                 // the ball it was caught in, shut: its own picture, never the drawn one over it
+      if (foeEl) foeEl.classList.add("absorbed");
+      const thrown = [...steps].reverse().find((st) => st.kind === "throw" && st.ball);
+      const b = ballEl(ball ? null : thrown && thrown.ball); b.className = `${klass(b)} locked`;
+    }
     else { if (foeEl) foeEl.classList.remove("absorbed"); if (ball) { ball.remove(); ball = null; } }
     if (logEl) logEl.scrollTop = logEl.scrollHeight;
     resolveDone();
