@@ -384,9 +384,16 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
 
 ## Pending
 
-- **Next battle pass**: it must be ready by **Dec 14, 2026**. The current "Argentina" pass ends Dec 21 00:00 ART.
-  Waiting on the owner to choose the theme, name, two auras, title and three Pokémon. `ROADMAP.md` §0 lists what a
-  pass needs.
+- **Next battle pass** (Christmas / New Year): it must be ready by **Dec 14, 2026**; it goes live Dec 21 00:00 ART,
+  when the current "Argentina" pass ends. `ROADMAP.md` §0 lists what a pass needs. Chosen so far: 4 skins (sprites
+  drawn by the owner, like `activity/skins/gaucho-front.png`), two Christmas ones EARLY in the pass (Christmas is Dec
+  24/25): Delibird Santa and Starmie Christmas decorations; two New Year ones later: Chandelure fireworks and Gallant
+  Gholdengo (tuxedo, champagne). Sketches to pick from (3 ideas each) are in a design canvas artifact:
+  https://claude.ai/artifact/ABCWp9Ec6PFMqM6zWMQwvz (slug `4a4ec80a-05ea-41cc-bd24-f76a6478f08b`). Still waiting on the
+  owner: which sketch per skin, the pass name, two auras, title and Pokémon rewards.
+- **Host was off** (Dec 11, power outage while the owner was at work): the merges up to #493 (battle-pass fixed
+  Quintetos without a roulette) need `!reload` / a restart once the PC is back; check the bot came up and the data is
+  fine.
 - **Bug: ranked battle stuck, no points awarded.** Likely cause fixed (Dec 6): `pvp.single_move_turn` used `FLEE_EVENTS`
   without importing it, so every PvP turn where one side switched and the other attacked crashed (`test_pvp_turn.py`).
   Confirm with the owner that ranked battles finish now.
