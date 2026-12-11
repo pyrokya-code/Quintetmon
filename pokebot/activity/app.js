@@ -142,7 +142,7 @@ const TEXT = {
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     tipMaybe: "Puede ser:", tipNoItem: "Ninguno", tipUnknown: "Sin revelar", tipSpeedNote: "(sin objetos ni habilidad)", tipNext: "Próximo turno", tipAcc: "Precisión", tipEva: "Evasión", tipNoMoves: "No usó movimientos todavía.",
-    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
+    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", swForced: "¡Elegí tu próximo Pokémon!", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     gdWhyMission: "misión semanal", gdWhyBoss: "jefe semanal", gdWhyOther: "otro", gdLogMission: "Misión cumplida: {0}. {1} miembros que ayudaron reciben {2} <i class='coin-i'></i> y {3} Quintetos",
     gdLogBoss: "Ataque al jefe: {0} de daño ({1} de la guild)", gdLogBossReward: "Jefe de la semana: puesto {0}. {3} miembros que pelearon reciben {1} <i class='coin-i'></i> y {2} Quintetos",
     gdM_catch: "Atrapar Pokémon", gdM_wild_win: "Ganar combates salvajes", gdM_trainer_win: "Vencer entrenadores", gdM_raid_fought: "Hacer raids",
@@ -310,7 +310,7 @@ const TEXT = {
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     tipMaybe: "Possible:", tipNoItem: "None", tipUnknown: "Not revealed", tipSpeedNote: "(before items / ability)", tipNext: "Next turn", tipAcc: "Accuracy", tipEva: "Evasion", tipNoMoves: "No moves seen yet.",
-    bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
+    bAbility: "Ability", bItem: "Item", bYours: "Your team", swForced: "Choose your next Pokémon!", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     gdWhyMission: "weekly mission", gdWhyBoss: "weekly boss", gdWhyOther: "other", gdLogMission: "Mission done: {0}. {1} members who helped get {2} <i class='coin-i'></i> and {3} Quintetos",
     gdLogBoss: "Boss attempt: {0} damage ({1} from the guild)", gdLogBossReward: "Weekly boss: rank {0}. {3} members who fought get {1} <i class='coin-i'></i> and {2} Quintetos",
     gdM_catch: "Catch Pokémon", gdM_wild_win: "Win wild battles", gdM_trainer_win: "Beat trainers", gdM_raid_fought: "Do raids",
@@ -3260,12 +3260,15 @@ function hudHtml(m, side) {
   const types = m.types.map((ty) => `<span class="ty" style="background:${typeColor(ty)}">${esc(ty)}</span>`).join("");
   const tags = m.tags.map((tg) => `<span class="tg" style="background:${tg.color}">${esc(tg.text)}</span>`).join("");
   const chips = (m.chips || []).map((c) => `<span class="tg side">${esc(c)}</span>`).join("");
-  return `<div class="hud ${side}">
+  const known = [m.ability ? `<b>${esc(m.ability)}</b>` : m.abilities && m.abilities.length ? `<span class="dim">${m.abilities.map(esc).join(" / ")}</span>` : "",
+                 m.item ? `<b>${esc(m.item)}</b>` : ""].filter(Boolean);
+  return `<div class="hud ${side}" data-tip="${activeTip(side)}">
     <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
     <div class="hrow"><div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
       <span class="hpt" data-hpt="${side}">${hpText}</span></div>
     ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}
     <div class="hts">${types}${tags}${chips}</div>
+    ${known.length ? `<div class="hab${animBusy ? " waiting" : ""}">${known.join(" · ")}</div>` : ""}
   </div>`;
 }
 
@@ -3280,39 +3283,61 @@ function teamHtml(team, side) {
 }
 // both teams in one slim row (Showdown's team bars); hovering or tapping a Pokemon opens its details (tipHtml)
 let TIPS = {};
-function intelHtml(s) {
+// both teams on the field itself (Showdown: the rival's top right, yours bottom left); hovering or tapping a Pokemon
+// (an icon, a Pokemon on the field or its box) opens its details (tipHtml). Hidden while a turn plays (no spoilers).
+function fieldTeams(s) {
   TIPS = { foe: s.foe.team || [], me: s.me.team || [] };
-  const side = (m, own) => `<div class="bside ${own ? "me" : "foe"}"><b>${esc(own ? t("bYours") : t("bRival"))}</b>${teamHtml(m.team, own ? "me" : "foe")}</div>`;
-  return `<div class="binfo">${side(s.foe, false)}${side(s.me, true)}</div>`;
+  return `<div class="fteam foe">${teamHtml(s.foe.team, "foe")}</div><div class="fteam me">${teamHtml(s.me.team, "me")}</div>`;
+}
+const activeTip = (side) => { const i = (TIPS[side] || []).findIndex((m) => m.active && !m.hidden); return i < 0 ? "" : `${side}:${i}`; };
+// Showdown's switch row under the moves: your six, each with its HP; a tap switches (the ones that can't are dimmed)
+function switchRowHtml(s, sw) {
+  const team = s.me.team || [];
+  if (!team.length) return "";
+  const ok = new Set((sw && sw.switch) || []);
+  const forced = sw && sw.forced && ok.size;
+  return `<div class="swrow${forced ? " forced" : ""}">${forced ? `<div class="swhint">${t("swForced")}</div>` : ""}<div class="swmons">${team.map((m, i) => {
+    const can = m.i != null && ok.has(String(m.i));
+    return `<button class="swb${m.active ? " on" : ""}${m.fainted ? " ko" : ""}${can ? "" : " off"}" ${can ? `data-sw="${m.i}"` : 'aria-disabled="true"'} data-tip="me:${i}">
+      <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><span class="swn">${esc(m.name)}</span>
+      <i class="tbar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>${m.status ? `<em style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</button>`;
+  }).join("")}</div></div>`;
 }
 function tipHtml(m, own) {
+  // Showdown's tooltip, in the game's colors: name / level / types, HP, ability · item, stats, then the moves with PP
   const p = m.tip;
-  if (!p) return `<b>${esc(m.name)}</b>`;
+  if (!p) return `<div class="tp-h"><b>${esc(m.name)}</b></div>`;
   const S = BR_SHORT[state.lang] || BR_SHORT.en, keys = ["attack", "defense", "special-attack", "special-defense", "speed"];
+  const mult = (n) => n > 0 ? (2 + n) / 2 : 2 / (2 - n);
   const boost = (k) => p.boosts && p.boosts[k] ? ` <i class="${p.boosts[k] > 0 ? "up" : "dn"}">${p.boosts[k] > 0 ? "+" : ""}${p.boosts[k]}</i>` : "";
+  const stat = (k, v) => p.boosts && p.boosts[k] && v ? `<b>${v}</b> <i class="${p.boosts[k] > 0 ? "up" : "dn"}">→ ${Math.floor(v * mult(p.boosts[k]))}</i>` : `<b>${v ?? "?"}</b>`;
   const types = (p.tera ? [p.tera] : p.types).map((ty) => `<span class="mty" style="background:${typeColor(ty)}">${p.tera ? "Tera " : ""}${esc(ty)}</span>`).join("");
   const rows = [];
-  rows.push(`<div class="tp-h"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${p.level}</span></div><div class="tp-ty">${types}</div>`);
-  rows.push(`<div>HP <b>${p.hp ? `${p.hp[0]}/${p.hp[1]} (${pctText(m.pct)})` : pctText(m.pct)}</b>${m.status ? ` <em class="tp-st" style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</div>`);
-  rows.push(`<div>${t("bAbility")}: ${p.ability ? `<b>${esc(p.ability[0])}</b>${p.ability[1] ? " (HA)" : ""}`
-    : p.abilities && p.abilities.length ? `<span class="dim">${t("tipMaybe")}</span> ${p.abilities.map(esc).join(" / ")}` : "?"}</div>`);
-  rows.push(`<div>${t("bItem")}: ${p.item === "-" ? `<span class="dim">${t("tipNoItem")}</span>` : p.item ? `<b>${esc(p.item)}</b>` : `<span class="dim">${t("tipUnknown")}</span>`}</div>`);
-  if (p.stats) rows.push(`<div class="tp-stats">${keys.map((k, i) => `${S[i + 1]} <b>${p.stats[k] ?? "?"}</b>${boost(k)}`).join(" · ")}</div>`);
+  rows.push(`<div class="tp-h"><b>${esc(m.name)}</b><span class="tp-lv">${t("level")} ${p.level}</span><span class="tp-ty">${types}</span></div>`);
+  rows.push(`<div class="tp-hp"><span>HP</span><i class="tp-bar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>
+    <b>${p.hp ? `${p.hp[0]}/${p.hp[1]}` : pctText(m.pct)}</b>${m.status ? `<em class="tp-st" style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</div>`);
+  const abil = p.ability ? `<b>${esc(p.ability[0])}</b>${p.ability[1] ? ' <span class="tp-ha">HA</span>' : ""}`
+    : p.abilities && p.abilities.length ? `<span class="dim">${t("tipMaybe")}</span> ${p.abilities.map(esc).join(" / ")}` : `<span class="dim">?</span>`;
+  const item = p.item === "-" ? `<span class="dim">${t("tipNoItem")}</span>` : p.item ? `<b>${esc(p.item)}</b>` : `<span class="dim">${t("tipUnknown")}</span>`;
+  rows.push(`<div class="tp-line"><span class="tp-k">${t("bAbility")}</span> ${abil}</div><div class="tp-line"><span class="tp-k">${t("bItem")}</span> ${item}</div>`);
+  if (p.stats) rows.push(`<div class="tp-stats">${keys.map((k, i) => `<span>${S[i + 1]} ${stat(k, p.stats[k])}</span>`).join("")}</div>`);
   else {
-    const others = keys.filter((k) => k !== "speed" && p.boosts && p.boosts[k]).map((k) => `${S[keys.indexOf(k) + 1]}${boost(k)}`);
-    if (p.speed) rows.push(`<div>${S[5]} <b>${p.speed[0]}–${p.speed[1]}</b>${boost("speed")} <span class="dim">${t("tipSpeedNote")}</span></div>`);
-    if (others.length) rows.push(`<div>${others.join(" · ")}</div>`);
+    const parts = keys.filter((k) => k !== "speed" && p.boosts && p.boosts[k]).map((k) => `<span>${S[keys.indexOf(k) + 1]}${boost(k)}</span>`);
+    if (p.speed) parts.push(`<span>${S[5]} <b>${p.speed[0]}–${p.speed[1]}</b>${boost("speed")}</span>`);
+    if (parts.length) rows.push(`<div class="tp-stats">${parts.join("")}</div>`);
+    if (p.speed) rows.push(`<div class="tp-note">${t("tipSpeedNote")}</div>`);
   }
-  if (p.boosts && (p.boosts.accuracy || p.boosts.evasion)) rows.push(`<div>${["accuracy", "evasion"].filter((k) => p.boosts[k]).map((k) => `${t(k === "accuracy" ? "tipAcc" : "tipEva")}${boost(k)}`).join(" · ")}</div>`);
-  if (p.tick != null) rows.push(`<div>${t("tipNext")}: <b class="${p.tick > 0 ? "up" : "dn"}">${p.tick > 0 ? "+" : ""}${p.tick}%</b></div>`);
-  if (p.moves && p.moves.length) rows.push(`<div class="tp-mv">${p.moves.map(([n, pp, max]) => `<span class="${pp ? "" : "out"}">${esc(n)} <b>${pp}/${max}</b></span>`).join("")}</div>`);
-  else if (!own) rows.push(`<div class="dim">${t("tipNoMoves")}</div>`);
+  if (p.boosts && (p.boosts.accuracy || p.boosts.evasion)) rows.push(`<div class="tp-stats">${["accuracy", "evasion"].filter((k) => p.boosts[k]).map((k) => `<span>${t(k === "accuracy" ? "tipAcc" : "tipEva")}${boost(k)}</span>`).join("")}</div>`);
+  if (p.tick != null) rows.push(`<div class="tp-line"><span class="tp-k">${t("tipNext")}</span> <b class="${p.tick > 0 ? "up" : "dn"}">${p.tick > 0 ? "+" : ""}${p.tick}%</b></div>`);
+  if (p.moves && p.moves.length) rows.push(`<ul class="tp-mv">${p.moves.map(([n, pp, max]) => `<li class="${pp ? "" : "out"}">${esc(n)} <b>${pp}/${max}</b></li>`).join("")}</ul>`);
+  else if (!own) rows.push(`<div class="tp-note">${t("tipNoMoves")}</div>`);
   return rows.join("");
 }
 function bindTips(root) {
   let box = document.getElementById("tip-pop");
   if (!box) { box = document.createElement("div"); box.id = "tip-pop"; box.className = "tip-pop hidden"; document.body.appendChild(box); }
   const show = (el) => {
+    if (animBusy || el.closest(".waiting")) return;          // a turn playing: its end would show (a spoiler)
     const [side, i] = (el.dataset.tip || "").split(":");
     const m = (TIPS[side] || [])[Number(i)];
     if (!m) return;
@@ -3323,12 +3348,14 @@ function bindTips(root) {
     Object.assign(box.style, { left: `${left}px`, top: `${top}px` });
   };
   const hide = () => box.classList.add("hidden");
-  root.querySelectorAll(".tmi[data-tip]").forEach((el) => {
+  root.querySelectorAll("[data-tip]").forEach((el) => {
     if (!el.dataset.tip) return;
     el.onmouseenter = () => show(el);
     el.onmouseleave = hide;
+    if (el.dataset.sw) return;                               // a switch button: a tap switches (hover still shows it)
     el.onclick = (e) => { e.stopPropagation(); if (!box.classList.contains("hidden") && box.dataset.for === el.dataset.tip) hide(); else show(el); };
   });
+
   if (!bindTips.once) { bindTips.once = true; document.addEventListener("click", hide); window.addEventListener("scroll", hide, true); }
 }
 
@@ -3447,8 +3474,9 @@ function aniScene(s) {
 
 function sceneHtml(s) {
   aniScene(s);
+  TIPS = { foe: s.foe.team || [], me: s.me.team || [] };
   const spr = (m, side) => m.sprite
-    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}${m.low ? " low" : ""}" data-spr="${side}">${auraHtml(m.aura)}<img src="${m.sprite}" alt="">` +
+    ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}${m.low ? " low" : ""}" data-spr="${side}" data-tip="${activeTip(side)}">${auraHtml(m.aura)}<img src="${m.sprite}" alt="">` +
       `<img class="doll" src="/api/play/art/sub-${side === "me" ? "back" : "front"}.png" alt=""></div>` : "";
   return `<div class="bscene${s.weather ? " w-" + s.weather : ""}" style="background-image:url('${s.background}')">
     <div class="bterr${s.terrain ? ` tr-${esc(s.terrain)}` : ""}"></div><div class="bwx"><i></i></div>
@@ -3458,6 +3486,7 @@ function sceneHtml(s) {
     <div class="fxl over"></div>
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
+    ${fieldTeams(s)}
     <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}<span class="bincub-slot">${incubChip(s.incubator)}</span>${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
     <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
@@ -3693,8 +3722,8 @@ function playScene(root, msg) {
   sceneEl.classList.add("playing");
   const comps = root.querySelector(".comps");          // the choices wait for the turn to finish (no spoilers)
   if (comps) comps.classList.add("waiting");
-  const intel = root.querySelector(".binfo");
-  if (intel) intel.classList.add("waiting");
+  const intel = [...root.querySelectorAll(".fteam, .hud .hab")];
+  intel.forEach((el) => el.classList.add("waiting"));
   let i = 0;
   const finish = () => {
     clearTimeout(animTimer);
@@ -3707,7 +3736,8 @@ function playScene(root, msg) {
     setWeather(s.weather);
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
-    if (intel) intel.classList.remove("waiting");
+    root.querySelectorAll(".fteam.waiting, .hud .hab.waiting").forEach((el) => el.classList.remove("waiting"));
+    bindTips(root);                                      // the boxes redrawn during the turn get their details back
     box.classList.add("hidden");
     lines.forEach((l) => l.classList.remove("pending"));
     ["me", "foe"].forEach((side) => { setHp(side, side === "me" && s.me.max_hp ? s.me.hp : s[side].pct);
@@ -3851,7 +3881,8 @@ function messageHtml(msg) {
   const e = msg.embed || {};
   const fields = (e.fields || []).map((f) => `<div class="efield"><div class="ename">${fmt(f.name)}</div>${fieldValue(f.value)}</div>`).join("");
   const rows = {};
-  for (const c of msg.components) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
+  const sw = msg.scene ? msg.components.find((c) => c.switch) : null;   // how to switch: drawn as the party row instead
+  for (const c of msg.components) if (!(msg.scene && c.switch)) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
   const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
       ? `<button class="btn ds-${c.style}${c.move ? ` mvb${c.move.name ? " mv2" : ""}` : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}${c.move ? ` style="--mt:${typeColor(c.move.type)}"` : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
       : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
@@ -3860,7 +3891,7 @@ function messageHtml(msg) {
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
     ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
-      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}${intelHtml(msg.scene)}<div class="comps">${comps}</div></div>
+      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}<div class="comps">${comps}${switchRowHtml(msg.scene, sw)}</div></div>
           <div class="pright">${battleLogHtml(msg.scene)}</div></div>`
       : msg.image                       // a battle picture (team preview...): the picture, then the moves, then the log
       ? `<div class="pbody"><div class="pleft"><img class="scene" src="${msg.image}" alt=""></div>
@@ -3877,6 +3908,7 @@ function bindPlay(root, msg) {
     renderPlay(st);
   };
   root.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => send(b.dataset.c)));
+  root.querySelectorAll("[data-sw]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); send("switch", [b.dataset.sw]); }));
   root.querySelectorAll("[data-s]").forEach((s) => (s.onchange = () => s.value && send(s.dataset.s, [s.value])));
 }
 

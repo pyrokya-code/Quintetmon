@@ -1839,14 +1839,64 @@ body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
 
 /* a team icon's details on hover / tap (Showdown's tooltip) */
 .tmi[data-tip] { cursor: pointer; }
-.tip-pop { position: fixed; z-index: 60; max-width: min(320px, 92vw); padding: 10px 12px; border-radius: 12px; background: #141925; color: #eef1f6;
-           border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.5; display: grid; gap: 3px; pointer-events: none; }
+.tip-pop { position: fixed; z-index: 60; width: 264px; max-width: 92vw; padding: 0 0 8px; border-radius: 12px; overflow: hidden;
+           background: color-mix(in srgb, var(--accent) 7%, #11151f); color: #eef1f6; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+           box-shadow: 0 12px 32px rgba(0, 0, 0, .5); font-size: 12.5px; line-height: 1.45; pointer-events: none; }
 .tip-pop.hidden { display: none; }
-.tip-pop .tp-h b { font-size: 14px; }
-.tip-pop .tp-ty { display: flex; gap: 4px; }
-.tip-pop .mty { font-size: 10px; padding: 1px 6px; border-radius: 6px; color: #fff; font-weight: 800; text-transform: uppercase; }
+.tip-pop > * { padding: 0 11px; }
+.tip-pop .tp-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 11px; margin-bottom: 6px;
+                 background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 32%, transparent), transparent); border-bottom: 1px solid var(--line); }
+.tip-pop .tp-h > b { font-size: 14px; }
+.tip-pop .tp-lv { color: var(--muted); font-weight: 700; font-size: 11.5px; }
+.tip-pop .tp-ty { display: flex; gap: 3px; margin-left: auto; }
+.tip-pop .mty { font-size: 9.5px; padding: 1px 6px; border-radius: 5px; color: #fff; font-weight: 800; text-transform: uppercase; text-shadow: 0 1px 1px rgba(0, 0, 0, .4); }
+.tip-pop .tp-hp { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.tip-pop .tp-hp > span { font-weight: 800; color: var(--muted); font-size: 11px; }
+.tip-pop .tp-bar { flex: 1 1 0; min-width: 0; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.tip-pop .tp-bar b { display: block; height: 100%; }
 .tip-pop .tp-st { font-style: normal; font-weight: 800; font-size: 10px; padding: 0 5px; border-radius: 5px; color: #fff; }
+.tip-pop .tp-k { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; margin-right: 2px; }
+.tip-pop .tp-ha { font-size: 9.5px; font-weight: 800; padding: 0 4px; border-radius: 4px; background: var(--accent-2, #a46); color: #fff; }
+.tip-pop .tp-stats { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.tip-pop .tp-stats span { white-space: nowrap; color: var(--muted); } .tip-pop .tp-stats b { color: #eef1f6; }
+.tip-pop .tp-note { color: var(--muted); font-size: 11px; }
 .tip-pop .up { color: #6fdc8c; font-style: normal; font-weight: 800; } .tip-pop .dn { color: #ff7b7b; font-style: normal; font-weight: 800; }
-.tip-pop .tp-mv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.tip-pop .tp-mv span { padding: 1px 8px; border-radius: 99px; background: rgba(0, 0, 0, .25); font-weight: 700; }
-.tip-pop .tp-mv b { color: var(--muted); } .tip-pop .tp-mv .out { color: var(--bad); }
+.tip-pop .tp-mv { list-style: none; margin: 6px 0 0; padding: 5px 11px 0; border-top: 1px dashed var(--line); display: grid; gap: 1px; }
+.tip-pop .tp-mv li::before { content: "• "; color: var(--accent); }
+.tip-pop .tp-mv b { color: var(--muted); font-variant-numeric: tabular-nums; float: right; margin-left: 12px; } .tip-pop .tp-mv .out { color: var(--bad); }
+
+/* both teams on the field (Showdown: the rival's top right, yours bottom left), small and out of the way */
+.fteam { position: absolute; z-index: 3; transition: opacity .2s; }
+.fteam.waiting { visibility: hidden; }
+.fteam.foe { right: 1.4cqw; top: 7cqw; }
+.fteam.me { left: 1.4cqw; bottom: 1.4cqw; }
+.fteam .bteam { gap: .4cqw; flex-wrap: nowrap; padding: .4cqw; border-radius: 1cqw; background: rgba(10, 13, 20, .55); backdrop-filter: blur(2px); }
+.fteam .tmi { width: 4.6cqw; height: 4.6cqw; min-width: 22px; min-height: 22px; border-radius: .8cqw; cursor: pointer; }
+.fteam .tmi img { width: 100%; height: 88%; margin-top: 0; }
+.fteam .tmi .tbar { left: .4cqw; right: .4cqw; bottom: .3cqw; height: .35cqw; min-height: 2px; }
+.fteam .tmi em { font-size: max(6px, .9cqw); }
+.fteam .tmi.ko::after { font-size: 2.4cqw; }
+.fteam.foe .tmi.on { box-shadow: 0 0 0 2px var(--accent-2) inset; background: color-mix(in srgb, var(--accent-2) 22%, transparent); }
+.fteam .tball { width: 2cqw; height: 2cqw; min-width: 10px; min-height: 10px; }
+.hud[data-tip]:not([data-tip=""]), .spr[data-tip]:not([data-tip=""]) { cursor: help; }
+.hud .hab { font-size: 1.3cqw; color: rgba(255, 255, 255, .78); margin-top: .4cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud .hab b { color: #fff; }
+.hud .hab.waiting { visibility: hidden; }
+
+/* Showdown's switch row under the moves: your six with their HP; a tap switches */
+.swrow { margin-top: 4px; }
+.swrow .swhint { font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+.swrow.forced .swmons { box-shadow: 0 0 0 2px var(--accent); border-radius: 12px; }
+.swmons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.swb { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 2px 3px; padding: 4px 5px 7px;
+       border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 5%, #151a25); color: inherit; font: 700 11.5px var(--body), sans-serif; cursor: pointer; text-align: left; min-width: 0; }
+.swb:hover:not(.off) { border-color: var(--accent); }
+.swb img { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
+.swb .swn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swb .tbar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.swb .tbar b { display: block; height: 100%; }
+.swb em { position: absolute; top: 2px; right: 3px; font: 800 8px var(--body), sans-serif; font-style: normal; padding: 0 3px; border-radius: 4px; color: #fff; }
+.swb.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, #151a25); cursor: help; }
+.swb.off:not(.on) { opacity: .5; cursor: help; }
+.swb.ko img { filter: grayscale(1); }
+@media (max-width: 700px) { .swmons { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

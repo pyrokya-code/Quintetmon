@@ -78,9 +78,14 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar of seven
     sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
-  - Battle layout: left column = field, both team bars (`intelHtml`: one slim row) and the moves; right column = the log only
-    (phones stack field, moves, team bars, log: CSS `order`). Hovering / tapping a team icon opens `tipHtml` (`bindTips`,
-    `#tip-pop`) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
+  - Battle layout (Showdown style): left column = field, the moves, then the switch row; right column = the log only
+    (phones stack them). Both teams sit on the field (`fieldTeams`: rival top right, yours bottom left; hidden while a
+    turn plays). The HUD shows stat changes and the known ability / item (`.hab`, hidden while a turn plays). The switch
+    row (`switchRowHtml`) replaces the battle's "Pokemon" button / PvP's switch menu (`activity_play.switch_item`, which
+    marks that component `switch` = the party slots it takes + `forced`): a tap posts component "switch" and
+    `activity_play._switch` opens the party menu and picks at once (or answers PvP's menu); `_team` entries carry `i`
+    (party index). Hovering / tapping a team icon, a field Pokemon, its HUD or a switch button opens `tipHtml` (`bindTips`,
+    `#tip-pop`, Showdown's tooltip in the theme; none while a turn plays) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
     + PP), the rival's only what was seen (revealed / possible abilities, revealed item, seen moves + PP, Speed as a
     range at its level: 0 IV / 0 EV / -nature .. 31 / 252 / +nature), stat changes and the next poison / burn tick
     (Poison Heal +1/8). An Illusion gets no tip. Screens show their turns left as side chips (`_side_chips`).

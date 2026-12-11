@@ -205,7 +205,7 @@ def _team(party, active, own, seen, lang, preview=False):
     from pokebot.pvp import plain_text
     from pokebot.rendering import STATUS_COLORS, STATUS_LABELS
     out = []
-    for m in party or []:
+    for i, m in enumerate(party or []):
         if not m:
             continue
         if not own and not preview and m is not active and m.get("label") not in seen:
@@ -220,7 +220,7 @@ def _team(party, active, own, seen, lang, preview=False):
                     "pct": round(100 * max(0, m.get("current_hp", 0)) / max(1, m.get("max_hp", 1)), 1),
                     "status": STATUS_LABELS.get(st, st.upper()) if st else None,
                     "status_color": _hex(STATUS_COLORS[st]) if st in STATUS_COLORS else None,
-                    "fainted": m.get("current_hp", 0) <= 0, "active": m is active,
+                    "fainted": m.get("current_hp", 0) <= 0, "active": m is active, "i": i,
                     "tip": None if look else _tip(m, own, lang)})
     return out
 
