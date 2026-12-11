@@ -126,7 +126,7 @@ const TEXT = {
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
     bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden y los objetos que llevan (hasta {n}). Al cargar uno, los demás van a la caja y cada uno recupera su objeto (de la mochila o de otro Pokémon tuyo).", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_tera: "Teralitos", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfMove: "Puede aprender el movimiento", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfRegion: "Región", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, !legendario, habilidad:levitate, aprende:earthquake, huevo:campo, región:kanto, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
-    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
+    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", seeNormal: "Ver forma normal", seeMega: "Ver Mega", ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
     leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
@@ -293,7 +293,7 @@ const TEXT = {
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
     bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order, with their held items (up to {n}). Loading one sends the others to the box and gives each its item back (from the bag or another of your Pokémon).", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_tera: "Tera Shards", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfMove: "Can learn the move", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfRegion: "Region", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, !legendary, ability:levitate, move:earthquake, egg:field, region:kanto, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
-    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
+    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", seeNormal: "See normal form", seeMega: "See Mega", ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
     leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
@@ -2056,9 +2056,11 @@ function sellMonSheet(p, done) {
   };
 }
 
-async function openPokemon(id) {
+async function openPokemon(id, normalForm) {
   openSheet(`<div class="muted">${t("loading")}</div>`);
-  const p = await api(`/api/pokemon/${id}`);
+  let p = await api(`/api/pokemon/${id}`);
+  const hasMega = !!p.normal;
+  if (normalForm && hasMega) p = { ...p, ...p.normal };     // a Mega Stone holder: its plain form's stats
   const statRows = Object.entries(STAT_NAMES).map(([k, label]) => {
     const v = p.stats[k] ?? 0;
     const pct = Math.min(100, Math.round((v / 400) * 100));
@@ -2078,7 +2080,7 @@ async function openPokemon(id) {
   const evoNote = ev && (evoNow.length || ev.later.length)
     ? `<div class="evo-note">${[...evoNow, ...ev.later.map(evoLine)].join("<br>")}</div>` : "";
   const evoBtn = ev && ev.ready.length ? `<button class="btn primary" id="a-evolve">✨ ${t("evolve")}</button>` : "";
-  const formSel = inParty && p.forms.length ? `<div class="field"><label>${t("form")}</label><select id="a-form">${p.forms.map((f) =>
+  const formSel = p.forms.length ? `<div class="field"><label>${t("form")}</label><select id="a-form">${p.forms.map((f) =>
       `<option value="${f.key}" ${(p.form || "normal") === f.key ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</select>
       <button class="btn" id="a-form-save">${t("changeForm")}</button></div>` : "";
   const partyActions = inParty ? `
@@ -2090,11 +2092,12 @@ async function openPokemon(id) {
       <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
         <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
     : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
-        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}${evoBtn}</div>${evoNote}`;
+        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}${evoBtn}</div>${evoNote}${formSel}`;
   openSheet(`
     <div class="detail-head"><div class="aura-prev" id="a-aura-prev">${auraHtml(p.aura)}${sprite(p.sprite)}</div><div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}
         <button class="btn small fav-btn ${p.fav ? "on" : ""}" id="a-fav" title="${t(p.fav ? "favOff" : "favOn")}">${p.fav ? "♥" : "♡"}</button></div>
+      ${hasMega ? `<button class="btn small" id="a-megaview" style="margin:4px 0">${t(normalForm ? "seeMega" : "seeNormal")}</button>` : ""}
       <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}${p.battle_level ? ` (${t("battleAt")} ${p.battle_level})` : ""}</div>
       <div class="row" style="margin-top:6px">${p.types.map(chip).join("")}</div></div></div>
     <div class="kv">
@@ -2151,7 +2154,8 @@ async function openPokemon(id) {
       b.onclick = async () => { closeSheet(); await act("evolve", { ...where, target: res.choices[Number(b.dataset.evo)].value }); refreshView(); };
     });
   });
-  on("#a-form-save", async () => { await act("form", { slot: p.slot, form: $("#a-form").value }); refresh(); });
+  on("#a-megaview", () => openPokemon(id, !normalForm));
+  on("#a-form-save", async () => { await act("form", { ...where, form: $("#a-form").value }); refresh(); });
   on("#a-moves", () => openMoves(p.slot, id));
   // picking an aura previews it on the sprite above; owned ones can then be applied, locked ones are preview only
   const auraSel = $("#a-aura");
