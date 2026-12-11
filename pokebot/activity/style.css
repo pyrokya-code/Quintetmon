@@ -1810,3 +1810,5 @@ ol.hall-lb li.me { color: var(--accent); }
    lowers the boxes for): lift it back to where the feet stand */
 body.gen5 .spr.foe img.ani { margin-bottom: 1.6cqw; }
 body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
+.pager #first, .pager #last { padding-left: 12px; padding-right: 12px; }
+@media (max-width: 380px) { .pager { gap: 4px; } .pager .btn { padding-left: 10px; padding-right: 10px; } }
