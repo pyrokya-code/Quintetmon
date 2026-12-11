@@ -293,6 +293,13 @@ if c.over is None:
     assert c.seats[0].alive and c.seats[0].back_on is None or c.seats[0].back_on > c.turn
     _st = c.state_json(c.seats[0].user_id or 1)
     assert all("boss" in e["looks"] for e in _st["turns"][-1]["events"])
+    # nothing shows before its line: each event says how everyone stood before it, and each step carries the looks
+    for e in _st["turns"][-1]["events"]:
+        if e["lines"] and "reeling" not in e["lines"][0]:
+            assert e["start"] and "boss" in e["start"][0] and "boss" in e["start"][2], e
+        for st_ in e["steps"]:
+            assert len(st_) == 4 and "boss" in st_[3], st_
+    import json as _json; _json.dumps(_st)
 c.over, g.state = None, "floor"; c.faints = 0
 for s_ in c.seats:
     s_.mon["current_hp"], s_.back_on = s_.mon["max_hp"], None

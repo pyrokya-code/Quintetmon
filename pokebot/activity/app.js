@@ -1420,6 +1420,16 @@ async function rbPlay(b, g, draw) {
           rbSetHp(key, cur, max, bars);
         });
       };
+      if (ev.start) {                                     // how everyone stood before this event's first line
+        const [hp0, tags0, looks0] = ev.start;
+        Object.entries(hp0).forEach(([key, [cur, max, bars]]) => rbSetHp(key, cur, max, bars));
+        Object.entries(tags0).forEach(([key, tags]) => {
+          const tg = $(`[data-tags="${key}"]`);
+          if (tg) { const html = rbTags({ tags }); if (tg.innerHTML !== html) tg.innerHTML = html; }
+        });
+        rbLooks(Object.fromEntries(Object.entries(looks0 || {}).map(([k, [src, name, types]]) => [k, [src, name, null, types]])));
+        RB.last = hp0;
+      }
       const banners = ev.abilities || [];
       const steps = ev.steps || [];                       // how everyone stood after the lines that changed something
       for (const [li, line] of ev.lines.entries()) {
@@ -1440,6 +1450,7 @@ async function rbPlay(b, g, draw) {
             const tg = $(`[data-tags="${key}"]`);
             if (tg) { const html = rbTags({ tags }); if (tg.innerHTML !== html) tg.innerHTML = html; }
           });
+          if (step[3]) rbLooks(Object.fromEntries(Object.entries(step[3]).map(([k, [src, name, types]]) => [k, [src, name, null, types]])));
         } else if (li === ev.hp_line && !steps.length) moveHp();    // (older turns: the server marks the hit line)
         await rbSleep(RB_LINE);
       }
@@ -1467,6 +1478,9 @@ function rbDraw(d, g, draw) {
     if (newFloor) {
       RB.seen = latest && latest.n === 0 ? -1 : (latest ? latest.n : -1);
       if (latest && latest.n > 0) RB.log = latest.events.flatMap((e) => e.lines).slice(-8);
+    } else if (latest) {                                   // (back on the tab: the cards show the fight as it is now,
+      RB.queue = []; RB.playing = false;                   //  so a turn that came in meanwhile isn't replayed over them)
+      RB.seen = Math.max(RB.seen, latest.n); RB.queued = Math.max(RB.queued, latest.n);
     }
     RB.last = null;
     $("#raid-panel").innerHTML = `<div class="card rb" id="rb">
