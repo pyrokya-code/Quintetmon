@@ -3479,10 +3479,12 @@ function playScene(root, msg) {
   lines.forEach((l) => l.classList.add("pending"));
   // who is on each side while the turn plays: the Pokemon out when it began, until the line that switches it
   const before = s.anim.before || {}, cur = { me: s.me, foe: s.foe };
-  const show = (side, m, entering) => {
-    cur[side] = m;
+  // `at`: how it stands on that line ({hp, tags}): the step's HP and tags, never the ones it ends the turn with
+  const show = (side, m, entering, at) => {
+    cur[side] = at && at.tags ? { ...m, tags: at.tags } : m;
     const hud = sceneEl.querySelector(`.hud.${side}`), el = sceneEl.querySelector(`[data-spr="${side}"]`);
-    if (hud) hud.outerHTML = hudHtml({ ...m, balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    if (hud) hud.outerHTML = hudHtml({ ...cur[side], balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    if (at && at.hp != null) setHp(side, at.hp, true);
     if (el) setSub(sceneEl, side, !!m.sub, false);
     if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
                           el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
@@ -3596,6 +3598,7 @@ function playScene(root, msg) {
       return;
     }
     let swap = 0;                                           // how long the one going out takes to leave
+    let entered = null;                                     // the side redrawn on this line: its HP comes with it
     if (st.kind === "switch" && st.target) {
       // a line that brings a Pokemon in carries it (even one that faints next); "withdrew" / "Come back" lines bring
       // nobody in and change nothing (only scenes from before steps carried a Pokemon fall back to the final one)
@@ -3606,14 +3609,18 @@ function playScene(root, msg) {
           restart(el, "leave"); sfx.play("click"); swap = LEAVE_MS;   // still standing (Roar, Dragon Tail, U-turn...)
         }
         later(() => popBall(side, incoming.ball), swap);
-        later(() => { if (el) el.classList.remove("leave"); show(side, incoming, true); sfx.play("open"); }, swap + 250);
+        const at = { hp: st[side], tags: st.tags && st.tags[side] };
+        later(() => { if (el) el.classList.remove("leave"); show(side, incoming, true, at); sfx.play("open"); }, swap + 250);
+        entered = side;
       }
     }
     if (st.kind === "form" && st.target && st.mon) {       // Mega Evolution: a flash of light, then the new form
       const el = spr(st.target), side = st.target;
       restart(el, "mega"); sfx.play("ability");
-      later(() => show(side, st.mon, false), 450);
+      const at = { hp: st[side], tags: (st.tags && st.tags[side]) || (cur[side] && cur[side].tags) };
+      later(() => show(side, st.mon, false, at), 450);
       swap = 450;
+      entered = side;
     }
     if (st.kind === "tera" && st.target) {                 // Terastallization: a flash, then its Tera Type in the HUD
       restart(spr(st.target), "mega"); sfx.play("ability");
@@ -3636,7 +3643,7 @@ function playScene(root, msg) {
                               later(() => sfx.play("miss"), 180); }
     if (st.kind === "nope") { later(() => { pulse(tgt, "nope"); sfx.play("nope"); }, 60); }
     if (st.kind === "protect") { pulse(tgt, "shield"); sfx.play("protect"); }
-    if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => setTags(side, tags));
+    if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => { if (side !== entered) setTags(side, tags); });
     if (st.fx) Object.entries(st.fx).forEach(([side, fx]) => { setFx(sceneEl, side, fx, true); sfx.play("field"); });
     if ("weather" in st) setWeather(st.weather);              // the ability / move that sets (or ends) it, right now
     if (st.sub) Object.entries(st.sub).forEach(([side, on]) => { setSub(sceneEl, side, on, true); sfx.play(on ? "subon" : "suboff"); });
@@ -3664,7 +3671,8 @@ function playScene(root, msg) {
       later(() => { if (ball) { ball.remove(); ball = null; } }, 400);
       wait = 1100;
     }
-    later(() => { setHp("me", st.me); setHp("foe", st.foe); }, st.kind === "attack" ? 260 : swap + 60);
+    later(() => { ["me", "foe"].forEach((side) => { if (side !== entered) setHp(side, st[side]); }); },
+          st.kind === "attack" ? 260 : swap + 60);
     i += 1;
     animTimer = setTimeout(step, wait + swap);
   };
