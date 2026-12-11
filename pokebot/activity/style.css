@@ -1918,3 +1918,5 @@ body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
 .play .comps > .swrow:first-child { margin-top: 0; }
 .swb .ordn { left: 3px; right: auto; top: 2px; background: var(--accent); font-size: 10px; padding: 0 5px; }
 .pvo { margin-top: 8px; }
+#tabs { transition: transform .25s ease, opacity .25s ease; }
+#tabs.tuck { transform: translate(-50%, calc(100% + 20px + var(--sab))); opacity: 0; pointer-events: none; }
