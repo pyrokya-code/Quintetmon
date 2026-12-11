@@ -1945,3 +1945,10 @@ main { padding-bottom: calc(86px + var(--sab)); }
 /* the field chips: an empty slot (no eggs incubating, nothing to say) draws nothing, not a dark dot */
 .bfield span:empty { display: none; }
 .bfield .bincub-slot { background: none; padding: 0; border: 0; box-shadow: none; }
+/* an incubating egg's rolled stats (brEggFacts) */
+.egg-facts { margin-top: 6px; font-size: 12px; }
+.breed .egg-facts .ivs { gap: 3px; margin-top: 4px; }
+.breed .egg-facts .iv { padding: 2px 0; font-size: 10px; }
+.breed .egg-facts .iv b { font-size: 12px; }
+.breed .egg-facts .iv { cursor: default; }
+.egg-facts .ef31 { color: var(--gold); font-weight: 800; }

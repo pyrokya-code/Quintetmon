@@ -4964,6 +4964,14 @@ async function showBreed() {
   brDraw();
 }
 
+// an egg's rolled IVs / nature / gender / ability, on its incubator card (no shiny: that's for the hatch)
+function brEggFacts(f) {
+  if (!f || !f.ivs) return "";
+  const short = BR_SHORT[state.lang] || BR_SHORT.es, n31 = BR_STATS.filter((s) => f.ivs[s] === 31).length;
+  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${esc(f.nature || "-")} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
+    <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${f.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${f.ivs[s] ?? "?"}</b></div>`).join("")}</div></div>`;
+}
+
 function brEggs() {
   const d = BR.data, now = Date.now() / 1000;
   const cards = [];
@@ -4974,7 +4982,7 @@ function brEggs() {
     const h = Math.floor(left / 3600), m = Math.ceil((left % 3600) / 60);
     cards.push(`<div class="inc"><div class="egg${done ? " ready" : ""}"></div><div class="inc-t"><b>${t("brEggOf").replace("{0}", esc(e.name))}</b>
       <small>${done ? t("brReady") : `${t("brHatchesIn")} ${h ? `${h} h ` : ""}${m} min · ${brTip(d)}`}</small>
-      ${done ? "" : `<div class="bar"><i style="width:${pct}%"></i></div>`}</div>
+      ${done ? "" : `<div class="bar"><i style="width:${pct}%"></i></div>`}${brEggFacts(e.facts)}</div>
       ${done ? `<button class="btn primary go" data-hatch="${e.id}">${t("brOpen")}</button>` : ""}</div>`);
   }
   return `<div class="incs">${cards.join("")}</div>`;

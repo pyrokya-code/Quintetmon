@@ -132,6 +132,8 @@ assert data["ivs"]["speed"] == 31 and data["ivs"]["attack"] == 31 and data["natu
 assert row["hatch_at"] == 1000 + 4 * 3600                          # hatch_counter 35 -> 4 h
 eggs = B.eggs_of(UID, now=1000)
 assert len(eggs) == 1 and not eggs[0]["ready"]
+f = eggs[0]["facts"]                                                 # the rolled stats, shown while it incubates
+assert f["ivs"] == data["ivs"] and f["nature"] == "Modest" and f["gender"] == "F" and "shiny" not in f
 
 # a battle won: 5 minutes closer
 from pokebot import battlepass
