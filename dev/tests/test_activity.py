@@ -90,6 +90,8 @@ assert call(A.pokemon, session=ses, match={"id": "3"})[1]["egg_groups"] == {"en"
 async def _none(poke): return []
 _wb.species_egg_groups = _none
 assert call(A.pokemon, session=ses, match={"id": "3"})[1]["egg_groups"] is None
+_fit = call(A.pokemon, session=ses, match={"id": "3"})[1]["fit"]          # what the equip picker filters by (item_fit)
+assert _fit["names"] and isinstance(_fit["evolves"], bool), _fit
 _wb.species_egg_groups = _real_eg
 assert call(A.pokemon, session=ses, match={"id": "abc"})[0] == 404
 print("pokemon ok")

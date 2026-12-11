@@ -40,10 +40,10 @@ class GymBattleView(BossBattleView):
             return
         from pokebot import battlepass
         log.extend(battlepass.event(self.owner.id, "trainer_win"))
-        if gym.get("elite"):
+        if gym.get("elite") and not self.rematch:
             self.elite_win(log)
             return
-        if self.rematch:
+        if self.rematch:                                  # the Elite Four's and the Champion's too: each a battle of its own
             from pokebot.titles import track
             track(self.owner.id, "rematch")
             coins = rematch_rewards(self.boss_key)
@@ -51,6 +51,12 @@ class GymBattleView(BossBattleView):
                 conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
             log.append(f"You won the rematch against {gym['name']}! You got {coins:,} coins!")
             self.drop_item(log)
+            from pokebot import elite
+            if gym.get("elite") and elite.is_champion(self.boss_key):
+                track(self.owner.id, "champion_rematch")
+                from pokebot import feed
+                feed.champion(self.owner.id, True)
+                self.hall_of_fame()
             return
         if not give_badge(self.owner.id, self.boss_key):      # already had it (e.g. a battle resumed after a restart)
             log.append(f"You defeated {title_of(self.boss_key)} {gym['name']} again!")
@@ -60,32 +66,20 @@ class GymBattleView(BossBattleView):
         log.append(f"You defeated Gym Leader {gym['name']}! You got {FIRST_WIN_COINS:,} coins and the {gym['badge']}!")
 
     def elite_win(self, log):
-        """An Elite Four member beaten: the run moves on (the party stays as it is). The first time, each member gives its
-        win and FIRST_WIN_COINS as it falls (the Champion also gives any member's still missing, from runs before this
-        rule); a rematch run pays each member as it falls. The Champion completes it, then the Hall of Fame DM."""
+        """An Elite Four member beaten for the first time: the run moves on (the party stays as it is). Each member gives
+        its win and FIRST_WIN_COINS as it falls (the Champion also gives any member's still missing, from runs before
+        this rule). The Champion completes it, then the Hall of Fame DM. (Rematches are separate battles: pay_victory.)"""
         from pokebot import elite
         from pokebot.gyms import ELITE_KEYS, title_of
         key, gym = self.boss_key, self.boss
         log.append(f"You defeated {title_of(key)} {gym['name']}!")
-        if self.rematch:
-            coins = rematch_rewards(key)
-            with db() as conn:
-                conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (coins, self.owner.id))
-            log.append(f"You got {coins:,} coins!")
-            self.drop_item(log)
-        else:                                             # the first time: this member's win and coins, once
-            for k in ELITE_KEYS if elite.is_champion(key) else [key]:
-                if give_badge(self.owner.id, k):
-                    with db() as conn:
-                        conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
-                    log.append(f"You got {FIRST_WIN_COINS:,} coins!" if k == key else
-                               f"You got {FIRST_WIN_COINS:,} coins for beating {GYMS[k]['name']}!")
+        for k in ELITE_KEYS if elite.is_champion(key) else [key]:     # this member's win and coins, once
+            if give_badge(self.owner.id, k):
+                with db() as conn:
+                    conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (FIRST_WIN_COINS, self.owner.id))
+                log.append(f"You got {FIRST_WIN_COINS:,} coins!" if k == key else
+                           f"You got {FIRST_WIN_COINS:,} coins for beating {GYMS[k]['name']}!")
         nxt = elite.won_member(self.owner.id, key, self.party)
-        if self.rematch:
-            from pokebot.titles import track
-            track(self.owner.id, "rematch")
-            if nxt is None:                               # the whole rematch run, Champion included
-                track(self.owner.id, "champion_rematch")
         if nxt is not None:
             if nxt == ELITE_KEYS[-1]:
                 log.append(f"You beat the Elite Four! Champion {GYMS[nxt]['name']} awaits: a battle of its own, fully "
@@ -94,11 +88,13 @@ class GymBattleView(BossBattleView):
                 log.append(f"Next: {title_of(nxt)} {GYMS[nxt]['name']}. Your Pokemon rest: status cured, PP restored, "
                            f"items back and half their HP back (fainted ones revived).")
             return
-        if not self.rematch:
-            log.append("You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.")
-        else:
-            log.append("You beat the Elite Four and the Champion again!")
+        log.append("You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.")
+        self.hall_of_fame()
+
+    def hall_of_fame(self):
+        """The winning party, as a picture, by DM (the Champion beaten)."""
         import asyncio
+        from pokebot import elite
         try:
             asyncio.get_running_loop().create_task(
                 elite.send_hall_of_fame(self.owner.id, getattr(self.owner, "display_name", None) or self.owner.name,
@@ -111,7 +107,7 @@ class GymBattleView(BossBattleView):
         it isn't part of the run, so it can be tried again."""
         from pokebot import elite
         if self.boss.get("elite") and not elite.is_champion(self.boss_key) and not getattr(self, "test", False) \
-                and not self.won:
+                and not self.rematch and not self.won:
             elite.end(self.owner.id)
 
     def finish(self):

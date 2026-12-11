@@ -72,9 +72,11 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - **Gyms**: the 8 Kanto leaders. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
   at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100
   team, with 10,000 coins and an item (uncommon 55%, rare 38%, epic 6.5%, legendary 0.5%).
-- **Elite Four**: opens with all 8 badges; Lorelei, Bruno, Agatha, Lance and the Champion Blue in one run. Between
-  battles there's a short rest (status cured, PP restored, half HP back, fainted Pokémon revived at half HP). Changing
-  the party ends the run. Beating the Champion the first time pays every win at once; after that it's a daily rematch.
+- **Elite Four**: opens with all 8 badges; Lorelei, Bruno and Agatha, then Lance, in one run. Between battles there's
+  a short rest (status cured, PP and items restored, half HP back, fainted Pokémon revived at half HP). Changing the
+  party or losing ends the run. Each member pays as it falls. The Champion Blue is a separate battle after Lance
+  (fully healed, any party, retries allowed). Once the Champion falls, each of the five is its own daily level 100
+  rematch, fought fresh and in any order.
 - **World boss**: there is always one up; each trainer gets one try per day. Beating it gives 30,000 coins, an item
   (rare 50%, epic 45%, legendary 5%) and a spin of the vote roulette. Some bosses give a special prize the first
   time they're beaten.

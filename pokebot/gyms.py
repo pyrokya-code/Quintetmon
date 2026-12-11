@@ -9,7 +9,8 @@
                   encounter odds from common towards rare (rarity_weights).
     Elite Four    Lorelei, Bruno, Agatha, Lance and the Champion, Blue: open with all 8 badges and are fought in one run, in
                   that order, with a short rest in between (elite.py: status, PP, half the HP). Beating the Champion takes the wild level cap to 100
-                  and moves the encounter odds ELITE_RARITY_STEPS badges further; after that the run is a daily rematch.
+                  and moves the encounter odds ELITE_RARITY_STEPS badges further; after that each member and the Champion is a daily
+                  rematch of its own (fresh, in any order).
 
 Teams are pasted in Showdown's format (pokepast.es), like bosses.py. A leader whose team is still empty shows as
 "coming soon" and can't be fought.
@@ -106,12 +107,22 @@ def title_of(key):
     return GYMS[key].get("title", "Gym Leader")
 
 
+def is_rematch(key, won):
+    """Whether challenging this leader now is its rematch: its badge won; for the Elite Four and the Champion, only once
+    the Champion fell (each member pays as it falls, so a lost first run leaves some won: retrying them is the run)."""
+    if key not in won:
+        return False
+    return elite_done(won) if GYMS[key].get("elite") else True
+
+
 def locked_reason(user_id, key, won=None):
     """Why this trainer can't challenge it yet (None = they can): the Elite Four needs the 8 badges, and each member the
     one before."""
     if not GYMS[key].get("elite"):
         return None
     won = badges_of(user_id) if won is None else won
+    if is_rematch(key, won):                                   # the rematches are separate battles, any order
+        return None
     if not set(GYM_KEYS) <= won:
         return "The Elite Four needs all 8 Kanto badges."
     from pokebot.elite import next_key
@@ -208,11 +219,9 @@ def rematches_of(user_id, now=None):
                 conn.execute("SELECT gym_key, last_at FROM gym_rematches WHERE user_id = ?", (user_id,))}
     out = {}
     for key in GYMS:
-        if GYMS[key].get("elite") and key != ELITE_KEYS[0]:   # the Elite Four's rematch is one run: Lorelei's try
+        if not is_rematch(key, won):                          # the Elite Four's rematches: once the Champion fell
             continue
-        if GYMS[key].get("elite") and not elite_done(won):    # the Elite Four's rematch: once the Champion fell
-            continue
-        if key in won and ready(key, rematch=True):          # (a rematch team still to be pasted: no rematch yet)
+        if ready(key, rematch=True):          # (a rematch team still to be pasted: no rematch yet)
             at = last[key] + REMATCH_COOLDOWN if key in last else 0
             out[key] = at if at > now else 0
     return out
