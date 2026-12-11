@@ -846,7 +846,7 @@ async def species_egg_groups(poke):
     return list((info or {}).get("egg_groups") or []) or (["no-eggs"] if info else [])
 
 
-async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None):
+async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factory=None, order=None):
     """Shared by !battle, !explore and !legendary: loads the party, rolls a wild Pokemon for the route (or awaits
     `opp_factory()` when a specific opponent is wanted) and starts the fight. `view_factory` swaps in another BattleView
     subclass. Returns True once the battle is on."""
@@ -864,6 +864,9 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
         lead = await party_target(ctx, slot)
         if not lead:
             return False
+    if order:                                  # a team preview's whole order (Illusion: who Zoroark looks like)
+        rank = {int(s): i for i, s in enumerate(order)}
+        party_rows = sorted(party_rows, key=lambda r: rank.get(r["slot"], len(rank) + r["slot"]))
     rows = (([lead] if lead else []) + [r for r in party_rows if not lead or r["id"] != lead["id"]])[:6]
     if not rows:
         await ctx.send("Your Party is empty. Move a Pokemon from your Box (Pokémon > Box) to lead!")

@@ -394,7 +394,7 @@ def _message_json(msg, lang, viewer_id=None):
             "trade_open": kind == "trade" and view.session.accepted and not view.session.done,
             "embed": _embed_json(msg.embed, lang),
             "image": f"/api/play/image/{msg.id}/{msg.version}?k={msg.key}" if msg.image else None,
-            "scene": _scene(msg, viewer_id, lang),
+            "scene": _scene(msg, viewer_id, lang), "preview": _preview(msg, viewer_id, lang),
             "components": [] if finished and view is not None and not view.children else _components_json(view, lang)}
 
 
@@ -407,6 +407,16 @@ def _scene(msg, viewer_id, lang):
         return scene_json(msg, viewer_id, lang)
     except Exception as e:
         LOGGER.warning("Activity: battle scene failed (%s), showing the picture", e)
+        return None
+
+
+def _preview(msg, viewer_id, lang):
+    """A team preview as data (activity_scene.preview_json); never breaks the screen (the picture stays)."""
+    try:
+        from pokebot.activity_scene import preview_json
+        return preview_json(msg, viewer_id, lang)
+    except Exception as e:
+        LOGGER.warning("Activity: team preview failed (%s), showing the picture", e)
         return None
 
 
@@ -556,6 +566,8 @@ async def press(user_id, name, message_id, component_id, values, lang):
         msg = screen.find(message_id)
         if component_id == "switch":                        # the party row under the moves: one tap, one switch
             return await _switch(screen, msg, values, lang)
+        if component_id == "order":                         # team preview with Illusion: the whole order, lead first
+            return await _order(screen, msg, values, lang)
         item = next((c for c in getattr(getattr(msg, "view", None), "children", []) if c.custom_id == component_id), None)
         if msg is None or item is None or getattr(item, "disabled", False):
             screen.notes.append("That button is out of date.")
@@ -615,6 +627,36 @@ async def _switch(screen, msg, values, lang):
             await item.callback(WebInteraction(screen, msg, [value], item.custom_id))
     except Exception as e:
         LOGGER.error("Activity: a switch failed", exc_info=e)
+        screen.notes.append("Something went wrong. Please try again.")
+    return 200, state_json(screen, lang)
+
+
+async def _order(screen, msg, values, lang):
+    """A team preview's whole order (only offered with an Illusion user: Zoroark looks like the last one). The first is
+    the lead, chosen through the lead menu as usual; the order is kept for the battle's start (PreviewFightView.order,
+    PvP's `orders`, applied in open_battle)."""
+    from pokebot.activity_scene import LEAD_PLACEHOLDER
+    view = getattr(msg, "view", None)
+    select = next((c for c in getattr(view, "children", []) if isinstance(c, discord.ui.Select)
+                   and c.placeholder == LEAD_PLACEHOLDER and not c.disabled), None)
+    allowed = [o.value for o in select.options] if select is not None else []
+    picked = [v for i, v in enumerate(str(x) for x in values or []) if v in allowed and v not in values[:i]]
+    if select is None or not picked:
+        return (409 if select is None else 400), state_json(screen, lang)
+    order = picked + [v for v in allowed if v not in picked]
+    battle = getattr(view, "battle", None)
+    if battle is not None and hasattr(view, "side"):
+        if view.side in getattr(battle, "leads", {}):          # already chose: too late to reorder
+            return 409, state_json(screen, lang)
+        battle.__dict__.setdefault("orders", {})[view.side] = [int(v) for v in order]
+    else:
+        view.order = [int(v) for v in order]
+    screen.touch()
+    try:
+        await view.interaction_check(WebInteraction(screen, msg, [], select.custom_id))
+        await select.callback(WebInteraction(screen, msg, [order[0]], select.custom_id))
+    except Exception as e:
+        LOGGER.error("Activity: a team order failed", exc_info=e)
         screen.notes.append("Something went wrong. Please try again.")
     return 200, state_json(screen, lang)
 

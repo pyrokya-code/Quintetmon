@@ -116,6 +116,19 @@ del CMD.view.open_switch
 status, st = run(P.press(5, "Ari", main["id"], "switch", ["1"], "en"))     # no way to switch here
 assert status == 409
 
+# a team preview's whole order (only offered with an Illusion user): the first leads through the lead menu, the
+# rest is kept for the battle's start; unknown / repeated values are dropped, missing ones follow in their own order
+lead_sel = discord.ui.Select(placeholder="Choose your lead!", options=[discord.SelectOption(label=x, value=x) for x in "123"])
+picked = []
+async def _lead(i): picked.append(i.data["values"][0])
+lead_sel.callback = _lead
+CMD.view.add_item(lead_sel)
+status, st = run(P.press(5, "Ari", main["id"], "order", ["3", "9", "3", "1"], "en"))
+assert status == 200 and picked == ["3"] and CMD.view.order == [3, 1, 2], (status, picked, getattr(CMD.view, "order", None))
+status, _ = run(P.press(5, "Ari", main["id"], "order", ["9"], "en"))
+assert status == 400
+CMD.view.children.remove(lead_sel)
+
 # stale / unknown buttons
 status, st = run(P.press(5, "Ari", 999999, "nope", [], "en"))
 assert status == 409 and st["notes"] == ["That button is out of date."]

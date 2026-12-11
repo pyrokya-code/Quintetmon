@@ -84,7 +84,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     row (`switchRowHtml`) replaces the battle's "Pokemon" button / PvP's switch menu (`activity_play.switch_item`, which
     marks that component `switch` = the party slots it takes + `forced`): a tap posts component "switch" and
     `activity_play._switch` opens the party menu and picks at once (or answers PvP's menu); `_team` entries carry `i`
-    (party index). Hovering / tapping a team icon, a field Pokemon, its HUD or a switch button opens `tipHtml` (`bindTips`,
+    (party index). Team preview (bosses / gyms / Elite Four after Fight!, PvP / ranked while `preview`) is drawn too:
+    `activity_scene.preview_json` (both teams with tips, the lead menu's values, `order` when your team has an Illusion
+    user) -> `previewHtml` + `leadRowHtml` (lead buttons; with Illusion, tap the whole order, `PV_ORDER`, then Start:
+    component "order" -> `activity_play._order` -> `PreviewFightView.order` -> `start_wild_battle(order=)`, or PvP
+    `orders` -> `apply_orders` in `open_battle`).
+    Hovering / tapping a team icon, a field Pokemon, its HUD or a switch button opens `tipHtml` (`bindTips`,
     `#tip-pop`, Showdown's tooltip in the theme; none while a turn plays) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
     + PP), the rival's only what was seen (revealed / possible abilities, revealed item, seen moves + PP, Speed as a
     range at its level: 0 IV / 0 EV / -nature .. 31 / 252 / +nature), stat changes and the next poison / burn tick

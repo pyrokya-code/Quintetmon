@@ -142,7 +142,7 @@ const TEXT = {
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     tipMaybe: "Puede ser:", tipNoItem: "Ninguno", tipUnknown: "Sin revelar", tipSpeedNote: "(sin objetos ni habilidad)", tipNext: "Próximo turno", tipAcc: "Precisión", tipEva: "Evasión", tipNoMoves: "No usó movimientos todavía.",
-    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", swForced: "¡Elegí tu próximo Pokémon!", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
+    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", swForced: "¡Elegí tu próximo Pokémon!", pvLead: "Elegí tu Pokémon inicial", pvWait: "Esperando al rival…", pvOrder: "Tocá tus Pokémon en orden: el 1º sale primero y Zoroark se disfraza del último", pvReset: "Reiniciar", pvStart: "¡Empezar!", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     gdWhyMission: "misión semanal", gdWhyBoss: "jefe semanal", gdWhyOther: "otro", gdLogMission: "Misión cumplida: {0}. {1} miembros que ayudaron reciben {2} <i class='coin-i'></i> y {3} Quintetos",
     gdLogBoss: "Ataque al jefe: {0} de daño ({1} de la guild)", gdLogBossReward: "Jefe de la semana: puesto {0}. {3} miembros que pelearon reciben {1} <i class='coin-i'></i> y {2} Quintetos",
     gdM_catch: "Atrapar Pokémon", gdM_wild_win: "Ganar combates salvajes", gdM_trainer_win: "Vencer entrenadores", gdM_raid_fought: "Hacer raids",
@@ -310,7 +310,7 @@ const TEXT = {
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     tipMaybe: "Possible:", tipNoItem: "None", tipUnknown: "Not revealed", tipSpeedNote: "(before items / ability)", tipNext: "Next turn", tipAcc: "Accuracy", tipEva: "Evasion", tipNoMoves: "No moves seen yet.",
-    bAbility: "Ability", bItem: "Item", bYours: "Your team", swForced: "Choose your next Pokémon!", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
+    bAbility: "Ability", bItem: "Item", bYours: "Your team", swForced: "Choose your next Pokémon!", pvLead: "Choose your lead", pvWait: "Waiting for your rival…", pvOrder: "Tap your Pokémon in order: the 1st leads and Zoroark disguises as the last", pvReset: "Reset", pvStart: "Start!", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     gdWhyMission: "weekly mission", gdWhyBoss: "weekly boss", gdWhyOther: "other", gdLogMission: "Mission done: {0}. {1} members who helped get {2} <i class='coin-i'></i> and {3} Quintetos",
     gdLogBoss: "Boss attempt: {0} damage ({1} from the guild)", gdLogBossReward: "Weekly boss: rank {0}. {3} members who fought get {1} <i class='coin-i'></i> and {2} Quintetos",
     gdM_catch: "Catch Pokémon", gdM_wild_win: "Win wild battles", gdM_trainer_win: "Beat trainers", gdM_raid_fought: "Do raids",
@@ -3290,6 +3290,33 @@ function fieldTeams(s) {
   return `<div class="fteam foe">${teamHtml(s.foe.team, "foe")}</div><div class="fteam me">${teamHtml(s.me.team, "me")}</div>`;
 }
 const activeTip = (side) => { const i = (TIPS[side] || []).findIndex((m) => m.active && !m.hidden); return i < 0 ? "" : `${side}:${i}`; };
+// Showdown's team preview: the rival's six on top, yours below, every one with its tooltip; then your lead to pick
+function previewHtml(p) {
+  TIPS = { foe: p.foe || [], me: p.me || [] };
+  const mons = (team, side) => team.map((m, i) => m.hidden ? `<span class="tpv-m"><i class="tball"></i></span>`
+    : `<span class="tpv-m${p.chosen != null && side === "me" && m.i === p.chosen ? " lead" : ""}" data-tip="${side}:${i}" tabindex="0"><img src="${esc(ani(m.sprite) || "")}" alt=""></span>`).join("");
+  return `<div class="bscene tpv" style="background-image:url('${p.background}')">
+      <div class="tpv-side foe"><div class="tpv-t">${esc(p.foe_name || t("bRival"))}</div><div class="tpv-mons">${mons(p.foe, "foe")}</div></div>
+      <div class="tpv-vs">VS</div>
+      <div class="tpv-side me"><div class="tpv-mons">${mons(p.me, "me")}</div><div class="tpv-t">${esc(t("bYours"))}</div></div>
+    </div>`;
+}
+// the lead (or, with Illusion, the whole order) as buttons under the preview
+function leadRowHtml(p) {
+  const picking = p.lead && p.chosen == null;
+  const ordering = picking && p.order;
+  if (ordering && PV_ORDER.lead !== p.lead) { PV_ORDER.lead = p.lead; PV_ORDER.list = []; }
+  return `<div class="swrow forced"><div class="swhint">${ordering ? t("pvOrder") : picking ? t("pvLead") : t("pvWait")}</div><div class="swmons">${p.me.map((m, i) => {
+      const can = picking && m.lead != null, n = ordering ? PV_ORDER.list.indexOf(m.lead) + 1 : 0;
+      const act = !can ? 'aria-disabled="true"' : ordering ? `data-ord="${esc(m.lead)}"` : `data-lead="${esc(m.lead)}"`;
+      return `<button class="swb${m.i === p.chosen || n ? " on" : ""}${can ? "" : " off"}" ${act} data-tip="me:${i}">${n ? `<em class="ordn">${n}</em>` : ""}
+        <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><span class="swn">${esc(m.name)}</span>
+        <i class="tbar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i></button>`;
+    }).join("")}</div>${ordering ? `<div class="crow pvo"><button class="btn" data-ordreset ${PV_ORDER.list.length ? "" : "disabled"}>${t("pvReset")}</button>
+      <button class="btn ds-primary" data-ordgo ${PV_ORDER.list.length ? "" : "disabled"}>${t("pvStart")}</button></div>` : ""}</div>`;
+}
+const PV_ORDER = { lead: null, list: [] };                   // the order being picked (a redraw keeps it)
+
 // Showdown's switch row under the moves: your six, each with its HP; a tap switches (the ones that can't are dimmed)
 function switchRowHtml(s, sw) {
   const team = s.me.team || [];
@@ -3352,7 +3379,7 @@ function bindTips(root) {
     if (!el.dataset.tip) return;
     el.onmouseenter = () => show(el);
     el.onmouseleave = hide;
-    if (el.dataset.sw) return;                               // a switch button: a tap switches (hover still shows it)
+    if (el.dataset.sw || el.dataset.lead || el.dataset.ord) return;            // a switch / lead button: a tap picks it (hover still shows it)
     el.onclick = (e) => { e.stopPropagation(); if (!box.classList.contains("hidden") && box.dataset.for === el.dataset.tip) hide(); else show(el); };
   });
 
@@ -3882,7 +3909,8 @@ function messageHtml(msg) {
   const fields = (e.fields || []).map((f) => `<div class="efield"><div class="ename">${fmt(f.name)}</div>${fieldValue(f.value)}</div>`).join("");
   const rows = {};
   const sw = msg.scene ? msg.components.find((c) => c.switch) : null;   // how to switch: drawn as the party row instead
-  for (const c of msg.components) if (!(msg.scene && c.switch)) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
+  const pv = msg.preview;                                                // a team preview: the lead menu is drawn as buttons
+  for (const c of msg.components) if (!(msg.scene && c.switch) && !(pv && c.id === pv.lead)) (rows[c.row ?? 9] = rows[c.row ?? 9] || []).push(c);
   const comps = Object.keys(rows).sort().map((r) => `<div class="crow">${rows[r].map((c) => c.type === "button"
       ? `<button class="btn ds-${c.style}${c.move ? ` mvb${c.move.name ? " mv2" : ""}` : ""}" data-c="${esc(c.id)}" ${c.disabled ? "disabled" : ""}${c.move ? ` style="--mt:${typeColor(c.move.type)}"` : ""}>${c.move ? moveHintHtml(c) : esc(c.label)}</button>`
       : `<select data-s="${esc(c.id)}" ${c.disabled ? "disabled" : ""}><option value="">${esc(c.placeholder)}</option>${c.options.map((o) =>
@@ -3893,6 +3921,9 @@ function messageHtml(msg) {
     ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
       ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}<div class="comps">${comps}${switchRowHtml(msg.scene, sw)}</div></div>
           <div class="pright">${battleLogHtml(msg.scene)}</div></div>`
+      : pv                              // a team preview (Showdown's): both teams on the arena, your lead as buttons
+      ? `<div class="pbody"><div class="pleft">${previewHtml(pv)}<div class="comps">${leadRowHtml(pv)}${comps}</div></div>
+          <div class="pright">${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`
       : msg.image                       // a battle picture (team preview...): the picture, then the moves, then the log
       ? `<div class="pbody"><div class="pleft"><img class="scene" src="${msg.image}" alt=""></div>
           <div class="pright"><div class="comps">${comps}</div>${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`
@@ -3909,6 +3940,21 @@ function bindPlay(root, msg) {
   };
   root.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => send(b.dataset.c)));
   root.querySelectorAll("[data-sw]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); send("switch", [b.dataset.sw]); }));
+  root.querySelectorAll("[data-lead]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); send(msg.preview.lead, [b.dataset.lead]); }));
+  const redrawPv = () => {                                   // only the lead row changes (the rest of the screen stays)
+    const tmp = document.createElement("div"); tmp.innerHTML = leadRowHtml(msg.preview);
+    const old = root.querySelector(".comps > .swrow"), row = tmp.querySelector(".swrow");
+    if (old && row) { old.replaceWith(row); bindPlay(root, msg); }
+  };
+  root.querySelectorAll("[data-ord]").forEach((b) => (b.onclick = (e) => {
+    e.stopPropagation();
+    const v = b.dataset.ord, k = PV_ORDER.list.indexOf(v);
+    if (k >= 0) PV_ORDER.list.splice(k, 1); else PV_ORDER.list.push(v);
+    redrawPv();
+  }));
+  const reset = root.querySelector("[data-ordreset]"), go = root.querySelector("[data-ordgo]");
+  if (reset) reset.onclick = () => { PV_ORDER.list = []; redrawPv(); };
+  if (go) go.onclick = () => send("order", [...PV_ORDER.list]);
   root.querySelectorAll("[data-s]").forEach((s) => (s.onchange = () => s.value && send(s.dataset.s, [s.value])));
 }
 

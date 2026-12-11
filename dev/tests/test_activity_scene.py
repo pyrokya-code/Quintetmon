@@ -432,3 +432,33 @@ assert _f["hp"] is None and _f["item"] is None and _f["moves"] == [] and "stats"
 assert _f["speed"] == [94, 167], _f["speed"]                                   # 0 IV / 0 EV / -Spe .. 31 / 252 / +Spe
 assert _f["tick"] == -18.8, _f["tick"]                                         # toxic, 3rd turn: 3/16
 print("team tooltips ok")
+
+# ---- the team preview (Showdown's): both teams with their tooltips, your lead as buttons ----
+import discord
+class _PV:                                   # a boss / gym leader's preview once Fight! was pressed (PreviewFightView)
+    THEME = 3
+    def __init__(self):
+        self.party, self.team, self.slots = [dict(me), dict(foe)], [dict(nxt)], [2, 5]
+        sel = discord.ui.Select(placeholder=SC.LEAD_PLACEHOLDER, options=[discord.SelectOption(label="a", value="2"),
+                                                                           discord.SelectOption(label="b", value="5")])
+        self.children = [sel]
+    def opponent_name(self): return "Brock"
+class _M:
+    def __init__(self, v): self.view, self.battle = v, None
+pv = SC.preview_json(_M(_PV()), 1, "en")
+assert pv["foe_name"] == "Brock" and pv["background"] == "/api/play/bg/3.png" and pv["chosen"] is None
+assert [m["lead"] for m in pv["me"]] == ["2", "5"]
+assert len(pv["foe"]) == 1 and not pv["foe"][0].get("hidden")       # the whole team is shown
+assert pv["foe"][0]["tip"]["hp"] is None and "stats" not in pv["foe"][0]["tip"]               # the rival: only what is known
+assert pv["me"][0]["tip"]["stats"]                                                          # yours in full
+assert SC.preview_json(_M(type("V", (), {"children": []})()), 1, "en") is None                # no preview: nothing
+print("team preview ok")
+
+# PvP: a whole order picked at team preview is applied when the battle opens (the first leads)
+from pokebot import pvp as PVP
+class _B: pass
+_b = _B(); _b.parties = {"player": ["a", "b", "c"]}; _b.field = {"parties": {"player": ["a", "b", "c"]}}
+_b.__dict__["orders"] = {"player": [2, 0]}; _b.leads = {"player": 2}
+PVP.PvPBattleView.apply_orders(_b)
+assert _b.parties["player"] == ["c", "a", "b"] == _b.field["parties"]["player"] and _b.leads["player"] == 0
+print("team order ok")
