@@ -71,15 +71,16 @@ def titles(user_id, keys):
             post(user_id, "title", key=k)
 
 
-def recent(viewer=None, lang="en", limit=SHOWN):
+def recent(viewer=None, lang="en", limit=SHOWN, user=None):
     """The newest lines for the screen: [{kind, at, who, me, ...}] with names in `lang` (ids stay on the server)."""
     from pokebot.api import species_label
     from pokebot.i18n import tr
     from pokebot.titles import TITLES, shown
     with db() as conn:
         _table(conn)
+        where, args = ("WHERE f.user_id = ? ", (user,)) if user is not None else ("", ())    # (one trainer's: their profile)
         rows = conn.execute("SELECT f.at, f.user_id, f.kind, f.data, t.name FROM feed f "
-                            "JOIN trainers t ON t.user_id = f.user_id ORDER BY f.id DESC LIMIT ?", (limit,)).fetchall()
+                            f"JOIN trainers t ON t.user_id = f.user_id {where}ORDER BY f.id DESC LIMIT ?", (*args, limit)).fetchall()
     out = []
     for r in rows:
         data = json.loads(r["data"])

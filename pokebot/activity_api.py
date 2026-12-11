@@ -1710,6 +1710,34 @@ async def feed_view(request, user_id):
 
 
 @need_user
+async def profile_view(request, user_id):
+    """GET /api/profile/<id>: a trainer's public profile (profiles.py); "me" for your own."""
+    from pokebot import profiles
+    raw = request.match_info["id"]
+    try:
+        target = user_id if raw == "me" else int(raw)
+    except ValueError:
+        return web.json_response({"error": "bad id"}, status=400)
+    data = await profiles.public(target, user_id, lang_of(user_id))
+    if data is None:
+        return web.json_response({"error": "not found"}, status=404)
+    return web.json_response(data)
+
+
+@need_user
+async def showcase_set(request, user_id):
+    """POST /api/showcase {ids}: the Pokemon (up to 6, in order) your profile shows."""
+    from pokebot import profiles
+    from pokebot.i18n import tr
+    body = await request.json() if request.can_read_body else {}
+    try:
+        ids = profiles.set_showcase(user_id, body.get("ids") or [])
+    except profiles.ProfileError as e:
+        return web.json_response({"messages": [tr(str(e), lang_of(user_id))]}, status=400)
+    return web.json_response({"ids": ids, "showcase": await profiles.showcase(user_id)})
+
+
+@need_user
 async def played_beat(request, user_id):
     """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
     player's other requests (a battle turn can take a while)."""
@@ -1796,7 +1824,8 @@ async def friends_act(request, user_id):
 
 # ---------------------------------------------------------------------------------------------- chat
 CHAT_MON_KEYS = ("dex", "name", "species", "nickname", "level", "types", "gender", "shiny", "nature", "ability",
-                 "hidden_ability", "item", "item_icon", "tera_type", "stats", "ivs", "evs", "moves", "sprite", "ot", "form")
+                 "hidden_ability", "item", "item_icon", "tera_type", "stats", "ivs", "evs", "moves", "sprite", "ot", "form",
+                 "friendship", "met", "egg_groups", "aura", "pass_bound", "battle_level")
 
 
 async def chat_mon(user_id, mon_id):
@@ -1807,7 +1836,15 @@ async def chat_mon(user_id, mon_id):
     if not poke:
         return None
     data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+    data["egg_groups"] = await _egg_groups_safe(poke)
     return {k: data.get(k) for k in CHAT_MON_KEYS}
+
+
+async def _egg_groups_safe(poke):
+    try:
+        return await egg_groups_json(poke)
+    except Exception:
+        return None
 
 
 async def battle_mon_snapshot(user_id, poke):
@@ -1815,9 +1852,10 @@ async def battle_mon_snapshot(user_id, poke):
     shows the catch as it was. None if it can't be built (a feed line never fails a catch)."""
     try:
         row = {"id": 0, "level": poke["level"], "pokemon_id": poke["id"], "pokemon_name": poke["name"],
-               "form": poke.get("form"), "slot": None, "box_slot": None, "favorite": 0, "met": None, "no_breed": 0,
+               "form": poke.get("form"), "slot": None, "box_slot": None, "favorite": 0, "met": poke.get("met"), "no_breed": 0,
                "nickname": None}
         data = pokemon_json(await as_shown(dict(poke)), row)
+        data["egg_groups"] = await _egg_groups_safe(poke)
         snap = {k: data.get(k) for k in CHAT_MON_KEYS}
         from pokebot.activity_actions import trainer_name
         snap["ot"] = trainer_name(user_id)
@@ -2662,6 +2700,8 @@ def add_routes(app):
     app.router.add_post("/api/played", played_beat)
     app.router.add_get("/api/hall", hall_view)
     app.router.add_get("/api/feed", feed_view)
+    app.router.add_get("/api/profile/{id}", profile_view)
+    app.router.add_post("/api/showcase", showcase_set)
     app.router.add_get("/api/push/inbox", push_inbox)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)

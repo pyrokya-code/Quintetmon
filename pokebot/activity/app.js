@@ -126,7 +126,7 @@ const TEXT = {
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
     bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden y los objetos que llevan (hasta {n}). Al cargar uno, los demás van a la caja y cada uno recupera su objeto (de la mochila o de otro Pokémon tuyo).", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_tera: "Teralitos", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfMove: "Puede aprender el movimiento", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfRegion: "Región", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, !legendario, habilidad:levitate, aprende:earthquake, huevo:campo, región:kanto, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
-    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", seeNormal: "Ver forma normal", seeMega: "Ver Mega", ability: "Habilidad", item: "Objeto", nature: "Naturaleza", natNeutral: "neutra", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
+    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", seeNormal: "Ver forma normal", seeMega: "Ver Mega", ability: "Habilidad", item: "Objeto", pfSee: "Ver perfil", pfMissing: "No se encontró ese perfil.", pfCatches: "Capturas", pfHatched: "Huevos", pfTitles: "Títulos", pfPass: "Nivel de pase", pfShowcase: "Pokémon destacados", pfShowEmpty: "Todavía no eligió Pokémon para mostrar.", pfShowEmptyMe: "Todavía no elegiste Pokémon para mostrar: hacelo en tu Perfil.", pfLatest: "Últimos logros", pfNoFeed: "Sin logros recientes.", pfShowHint: "Elegí hasta 6 Pokémon para que todos los vean en tu perfil.", pfSeeMine: "Ver mi perfil público", pfAlready: "Ese Pokémon ya está en tus destacados.", nature: "Naturaleza", natNeutral: "neutra", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
     leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
@@ -293,7 +293,7 @@ const TEXT = {
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
     bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order, with their held items (up to {n}). Loading one sends the others to the box and gives each its item back (from the bag or another of your Pokémon).", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_tera: "Tera Shards", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfMove: "Can learn the move", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfRegion: "Region", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, !legendary, ability:levitate, move:earthquake, egg:field, region:kanto, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
-    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", seeNormal: "See normal form", seeMega: "See Mega", ability: "Ability", item: "Item", nature: "Nature", natNeutral: "neutral", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
+    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", seeNormal: "See normal form", seeMega: "See Mega", ability: "Ability", item: "Item", pfSee: "See profile", pfMissing: "That profile wasn't found.", pfCatches: "Catches", pfHatched: "Eggs", pfTitles: "Titles", pfPass: "Pass level", pfShowcase: "Showcase", pfShowEmpty: "No Pokémon picked to show yet.", pfShowEmptyMe: "You haven't picked any Pokémon to show yet: do it on your Profile.", pfLatest: "Latest achievements", pfNoFeed: "No recent achievements.", pfShowHint: "Pick up to 6 Pokémon for everyone to see on your profile.", pfSeeMine: "See my public profile", pfAlready: "That Pokémon is already in your showcase.", nature: "Nature", natNeutral: "neutral", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
     leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
@@ -733,22 +733,82 @@ async function fillFeed() {
   const data = await api("/api/feed").catch(() => null);
   const slot = $("#feed-slot");
   if (!slot || !data) return;
-  const who = (l) => `<b class="${l.me ? "fd-me" : ""}">${esc(l.who)}</b>`;
-  const mon = (l) => `<b>${esc(l.species)}</b>`;
-  const text = (l) => l.kind === "catch" ? fillTpl(t(l.shiny ? "feedShiny" : "feedCatch"), who(l), mon(l))
-    : l.kind === "hatch" ? fillTpl(t("feedHatch"), who(l), mon(l))
-    : l.kind === "champion" ? fillTpl(t(l.rematch ? "feedRematch" : "feedChampion"), who(l))
-    : l.kind === "title" ? fillTpl(t("feedTitle"), who(l), titleHtml(l.title)) : "";
-  const icon = (l) => l.sprite ? `<img class="fd-pic" src="${esc(l.sprite)}" alt="" loading="lazy">${l.mon ? `<span class="fd-tap">🔍</span>` : ""}`
-    : `<span class="fd-pic fd-emo">${l.kind === "champion" ? "👑" : "🏷️"}</span>`;
   slot.innerHTML = `<div class="sect"><h3>📣 ${t("feedTitle_")}</h3></div>
-    <div class="card feed">${data.lines.length ? data.lines.map((l, i) => `<div class="fd-line${l.mon ? " fd-mon" : ""}" ${l.mon ? `data-fd="${i}"` : ""}>${icon(l)}
-      <div class="fd-text">${text(l)}<div class="muted fd-when">${relTime(l.at)}</div></div></div>`).join("")
-      : `<div class="muted">${t("feedEmpty")}</div>`}</div>`;
-  slot.querySelectorAll("[data-fd]").forEach((el) => (el.onclick = () => {      // a caught / hatched one: its summary
-    const l = data.lines[Number(el.dataset.fd)];
+    <div class="card feed">${data.lines.length ? data.lines.map(feedLineHtml).join("") : `<div class="muted">${t("feedEmpty")}</div>`}</div>`;
+  bindFeedLines(slot, data.lines);
+}
+// one line of the feed (Home's, or a trainer's latest on their profile); a caught / hatched one opens its summary
+function feedLineHtml(l, i) {
+  const who = `<b class="${l.me ? "fd-me" : ""}">${esc(l.who)}</b>`, mon = `<b>${esc(l.species)}</b>`;
+  const text = l.kind === "catch" ? fillTpl(t(l.shiny ? "feedShiny" : "feedCatch"), who, mon)
+    : l.kind === "hatch" ? fillTpl(t("feedHatch"), who, mon)
+    : l.kind === "champion" ? fillTpl(t(l.rematch ? "feedRematch" : "feedChampion"), who)
+    : l.kind === "title" ? fillTpl(t("feedTitle"), who, titleHtml(l.title)) : "";
+  const icon = l.sprite ? `<img class="fd-pic" src="${esc(l.sprite)}" alt="" loading="lazy">${l.mon ? `<span class="fd-tap">🔍</span>` : ""}`
+    : `<span class="fd-pic fd-emo">${l.kind === "champion" ? "👑" : "🏷️"}</span>`;
+  return `<div class="fd-line${l.mon ? " fd-mon" : ""}" ${l.mon ? `data-fd="${i}"` : ""}>${icon}
+      <div class="fd-text">${text}<div class="muted fd-when">${relTime(l.at)}</div></div></div>`;
+}
+function bindFeedLines(root, lines) {
+  root.querySelectorAll("[data-fd]").forEach((el) => (el.onclick = () => {
+    const l = lines[Number(el.dataset.fd)];
     openSheet(monInfoHtml(chatMonFull(l.mon)) + `<div class="dim" style="margin-top:8px">${fillTpl(t("feedOwner"), esc(l.who))}</div>`);
   }));
+}
+
+// ---- public profiles (profiles.py): a trainer's title, guild, numbers, latest achievements and 6 shown Pokemon ----
+async function openProfile(id) {
+  const p = await api(`/api/profile/${encodeURIComponent(id)}`).catch(() => null);
+  if (!p || p.error) return toast([t("pfMissing")]);
+  const n = p.numbers, num = (v, label) => `<div class="pf-num"><b>${v}</b><span>${label}</span></div>`;
+  openSheet(`<div class="pf">
+    <div class="pf-head">${p.avatar ? `<img class="pf-av" src="/api/trainer/${esc(p.avatar)}.png" alt="">` : `<span class="pf-av pf-noav">👤</span>`}
+      <div><div class="pf-name">${p.guild ? `<span class="gd-tag">[${esc(p.guild.tag)}]</span> ` : ""}${esc(p.name)}</div>
+        ${p.title ? `<div>${titleHtml(p.title)}</div>` : ""}
+        <div class="muted" style="font-size:12px">${p.guild ? `🏰 ${esc(p.guild.name)}` : ""}${p.played >= 60 ? `${p.guild ? " · " : ""}⏱️ ${playedText(p.played)}` : ""}</div></div></div>
+    <div class="pf-nums">
+      ${num(n.species, t("dex"))}${num(n.shinies, "★ Shiny")}${num(`${n.badges}/${n.badges_total}${n.champion ? " 👑" : ""}`, t("badges"))}
+      ${num(n.rating, "Elo")}${num(`${n.pvp_wins}-${n.pvp_losses}`, "PvP")}${num(n.catches, t("pfCatches"))}
+      ${num(n.raids, t("raid"))}${num(n.hatched, t("pfHatched"))}${num(n.titles, t("pfTitles"))}
+      ${n.pass_level != null ? num(n.pass_level, t("pfPass")) : ""}</div>
+    <h3>⭐ ${t("pfShowcase")}</h3>
+    ${p.showcase.length ? `<div class="pf-show">${p.showcase.map((m, i) => showcaseCard(m, i)).join("")}</div>`
+      : `<div class="muted" style="font-size:13px">${t(p.me ? "pfShowEmptyMe" : "pfShowEmpty")}</div>`}
+    <h3>📣 ${t("pfLatest")}</h3>
+    <div class="card feed">${p.feed.length ? p.feed.map(feedLineHtml).join("") : `<div class="muted">${t("pfNoFeed")}</div>`}</div></div>`);
+  const card = $("#sheet-card");
+  bindFeedLines(card, p.feed);
+  card.querySelectorAll("[data-show]").forEach((b) => (b.onclick = () =>
+    openSheet(monInfoHtml(chatMonFull(p.showcase[Number(b.dataset.show)])) + `<div class="dim" style="margin-top:8px">${fillTpl(t("feedOwner"), esc(p.name))}</div>`)));
+}
+const showcaseCard = (m, i) => `<button class="pf-mon" data-show="${i}" style="--pk:${typeColor((m.types || [])[0])}">
+    <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><b>${esc(m.name)}${m.shiny ? " ★" : ""}</b><small>${t("lvShort")} ${m.level}</small></button>`;
+
+// your own showcase, on the Profile page: 6 places; tap an empty one to pick, ✕ to take one out
+async function fillShowcase() {
+  const slot = $("#showcase-slot");
+  if (!slot) return;
+  const p = await api("/api/profile/me").catch(() => null);
+  if (!p || !$("#showcase-slot")) return;
+  const list = p.showcase;
+  const save = async (ids) => {
+    const r = await api("/api/showcase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+    if (r.messages) toast(r.messages);
+    fillShowcase();
+  };
+  slot.innerHTML = `<div class="sect"><h3>⭐ ${t("pfShowcase")}</h3></div>
+    <div class="card"><div class="dim" style="font-size:12px;margin-bottom:8px">${t("pfShowHint")}</div>
+      <div class="pf-show">${[0, 1, 2, 3, 4, 5].map((i) => list[i]
+        ? `<div class="pf-slot">${showcaseCard(list[i], i)}<button class="pf-x" data-unshow="${i}" title="✕">✕</button></div>`
+        : `<button class="pf-mon pf-empty" data-addshow="${i}"><span>＋</span></button>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn small" id="pf-mine">👁️ ${t("pfSeeMine")}</button></div></div>`;
+  slot.querySelectorAll("[data-show]").forEach((b) => (b.onclick = () => openSheet(monInfoHtml(chatMonFull(list[Number(b.dataset.show)])))));
+  slot.querySelectorAll("[data-unshow]").forEach((b) => (b.onclick = () => save(list.filter((_, i) => i !== Number(b.dataset.unshow)).map((m) => m.id))));
+  slot.querySelectorAll("[data-addshow]").forEach((b) => (b.onclick = () => pickAnyMon((_where, id) => {
+    if (list.some((m) => m.id === id)) return toast([t("pfAlready")]);
+    save([...list.map((m) => m.id), id]);
+  })));
+  $("#pf-mine").onclick = () => openProfile("me");
 }
 const fillTpl = (tpl, ...args) => tpl.replace(/\{(\d)\}/g, (_, n) => args[Number(n)] ?? "");
 
@@ -821,6 +881,7 @@ async function profilePage() {
         <button class="hstat" data-go="badges"><b>${me.badges}/${me.badges_total}</b><span>${t("badges")}</span></button>
         <button class="hstat" data-go="versus"><b>${me.rank ? me.rank.rating : "-"}</b><span>${t("versus")}</span></button></div>
     </div>
+    <div id="showcase-slot"></div>
     ${dlBanner()}
     ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
       <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
@@ -864,6 +925,7 @@ async function profilePage() {
       ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
   fillFeed();
+  fillShowcase();
   fillHall();
   $("#view").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   $("#view").querySelectorAll("[data-theme-pick]").forEach((b) => (b.onclick = () => {
@@ -2039,16 +2101,20 @@ function monInfoHtml(p) {
   }).join("");
   const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
       <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
-  return `<div class="detail-head">${sprite(p.sprite)}<div>
+  return `<div class="detail-head"><div class="aura-prev">${p.aura ? auraHtml(p.aura) : ""}${sprite(p.sprite)}</div><div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
-      <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}</div>
+      <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}${p.battle_level ? ` (${t("battleAt")} ${p.battle_level})` : ""}</div>
       <div class="row" style="margin-top:6px">${p.types.map(chip).join("")}</div></div></div>
     <div class="kv">
       <span class="k">${t("ability")}</span><span>${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""}</span>
+      ${p.item !== undefined ? `<span class="k">${t("item")}</span><span>${esc(p.item || t("none"))}</span>` : ""}
       <span class="k">${t("nature")}</span><span>${natureHtml(p.nature)}</span>
       <span class="k">${t("tera")}</span><span>${p.tera_type ? chip(p.tera_type) : "-"}</span>
+      ${p.friendship != null ? `<span class="k">${t("friendship")}</span><span>${p.friendship}</span>` : ""}
+      ${p.pass_bound ? `<span class="k">🎟️</span><span class="dim">${t("passBound")}</span>` : ""}
       ${p.ot ? `<span class="k">${t("otLabel")}</span><span>${esc(p.ot)}</span>` : ""}
       ${p.met ? `<span class="k">${t("metLabel")}</span><span>${esc(p.met[state.lang] || p.met.en)}</span>` : ""}
+      ${p.egg_groups ? `<span class="k">${t("eggGroupLabel")}</span><span>🥚 ${esc(p.egg_groups[state.lang] || p.egg_groups.en)}</span>` : ""}
       ${p.price != null ? `<span class="k">${t("mktSeller")}</span><span>${esc(p.seller || "-")} · <b>${p.price.toLocaleString()}</b></span>` : ""}
     </div>
     <h2>${t("stats")} <span class="dim" style="font-size:12px;font-weight:400">${t("ivs")} / ${t("evs")}</span></h2>
@@ -2881,7 +2947,7 @@ function renderFriends() {
   el.innerHTML = `${incoming.length ? `<div class="dim" style="font-size:13px">${t("frIncoming")}</div>${incoming.map((f) => `<div class="vs-player"><b>${esc(f.name)}</b>
         <span class="row"><button class="btn small primary" data-facc="${f.id}">${t("frAccept")}</button><button class="btn small" data-fdec="${f.id}">${t("frDecline")}</button></span></div>`).join("")}` : ""}
     ${friends.length ? friends.map((f) => `<div class="vs-player"><span>${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b> ${titleHtml(f.title)} ${friendStatus(f)}</span>
-        <span class="row"><button class="btn small" data-fchat="${f.id}" title="${t("chat")}">💬${chatUnread(`f:${f.id}`) ? ` <span class="chat-dot">${chatUnread(`f:${f.id}`)}</span>` : ""}</button>
+        <span class="row"><button class="btn small" data-fprof="${f.id}" title="${t("pfSee")}">👤</button><button class="btn small" data-fchat="${f.id}" title="${t("chat")}">💬${chatUnread(`f:${f.id}`) ? ` <span class="chat-dot">${chatUnread(`f:${f.id}`)}</span>` : ""}</button>
         <button class="btn small" data-fch="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsChallenge")}</button>
         <button class="btn small" data-ftr="${f.id}" ${f.doing === "busy" ? "disabled" : ""}>${t("vsTrade")}</button>
         <button class="btn small" data-fgift="${f.id}" data-fname="${esc(f.name)}">🎁 ${t("frGift")}</button>
@@ -2896,6 +2962,7 @@ function renderFriends() {
   el.querySelectorAll("[data-fch]").forEach((b) => (b.onclick = () => send("/api/versus/challenge", b.dataset.fch)));
   el.querySelectorAll("[data-ftr]").forEach((b) => (b.onclick = () => send("/api/versus/trade", b.dataset.ftr)));
   el.querySelectorAll("[data-fchat]").forEach((b) => (b.onclick = () => openChat(`f:${b.dataset.fchat}`)));
+  el.querySelectorAll("[data-fprof]").forEach((b) => (b.onclick = () => openProfile(b.dataset.fprof)));
   el.querySelectorAll("[data-fgift]").forEach((b) => (b.onclick = () => giftPicker(b.dataset.fgift, b.dataset.fname)));
 }
 
@@ -3415,7 +3482,7 @@ document.addEventListener("load", (e) => {
   if (!e.target || e.target.tagName !== "IMG") return;
   if (e.target.closest(".mart")) centerArt(e.target);
   else if (e.target.closest(".tb-av")) centerArt(e.target, true);
-  else if (e.target.closest(".cell-pic") || e.target.classList.contains("pimg") || e.target.closest(".tmi")) fitIcon(e.target);
+  else if (e.target.closest(".cell-pic") || e.target.classList.contains("pimg") || e.target.closest(".tmi") || e.target.closest(".pf-mon")) fitIcon(e.target);
   else fitSprite(e.target);
 }, true);
 document.addEventListener("error", (e) => { if (e.target && e.target.tagName === "IMG" && e.target.closest(".mart, .tb-av")) e.target.classList.add("fit"); }, true);
