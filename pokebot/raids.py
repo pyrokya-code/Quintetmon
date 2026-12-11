@@ -20,7 +20,7 @@ The Gen 9 Tera Raid rules inside each floor:
             x0.35 Terastallized into another type than the move's, x0.75 Terastallized into the move's type; it blocks
             status moves aimed at the boss; it breaks after SHIELD_HP of the pool in damage, and then the boss loses
             its next turn
-  Tera Orb  Terastallizing needs TERA_CHARGES charges, one per direct-damaging hit; once per floor (it empties the orb)
+  Tera Orb  always ready (TERA_CHARGES 0: no hits needed); Terastallize whenever, once per floor
   cheers    CHEERS per trainer per floor, for the whole team: "Go all-out" (+1 Atk / Sp. Atk), "Hang tough" (+1 Def /
             Sp. Def), "Heal up" (half the HP back, status cured); a cheer takes the trainer's turn
   extra     from EXTRA_STARS stars the boss acts outside its turns at BOSS_ACTIONS points of the pool: it clears its own
@@ -54,7 +54,7 @@ TURNS_PER_FLOOR = 15
 BOSS_MOVES = 2                   # the boss moves twice per turn
 SHIELD_STARS, SHIELD_AT, SHIELD_HP = 4, 0.5, 0.08
 SHIELD_MULT = {"none": 0.20, "other": 0.35, "same": 0.75}
-TERA_CHARGES = 3
+TERA_CHARGES = 0                    # the Tera Orb is always ready: Terastallize whenever (once per floor)
 CHEERS = 3
 EXTRA_STARS = 3
 BOSS_ACTIONS = (0.75, 0.35)      # pool fractions: 1st = clear its drops + steal a Tera charge, 2nd = wipe the trainers' boosts

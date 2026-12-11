@@ -1,6 +1,6 @@
 """Raids (raids.py, raid_combat.py): groups (create, invite, join, pick, start with bots in the empty seats, one
 raid per window), the shared HP pool with Gen 9 multipliers, the bots' share, the turn limit, losing when everyone is
-out, the shield (damage x0.20 / x0.35 / x0.75, blocks status moves, breaks and stuns), the Tera Orb (3 charges), cheers
+out, the shield (damage x0.20 / x0.35 / x0.75, blocks status moves, breaks and stuns), the Tera Orb (always ready, once per floor), cheers
 and the boss's extra actions, the raid ball (floors 85%, the final boss always), the final boss's perfect IVs."""
 import asyncio, json, random
 from fakes import *  # noqa: F401,F403
@@ -101,7 +101,7 @@ assert g.pool < pool0 and c.boss["current_hp"] == g.pool and c.turn == 1, lines
 boss_name = c.boss["label"]
 assert sum(1 for l in lines if l.startswith(boss_name) and " used " in l) == 2, lines     # the boss moves twice
 assert any(l.startswith(c.seats[2].mon["label"]) for l in lines), lines                   # the bots fight too
-assert (g.charges[1] >= 1 or g.actions_done) and set(events[-1]["hp"]) == {"boss", "a0", "a1", "a2", "a3"}
+assert set(events[-1]["hp"]) == {"boss", "a0", "a1", "a2", "a3"}
 # the timer: whoever hasn't picked gets an automatic move
 c.choose(1, "tackle")
 assert not c.ready(now=1003) and c.ready(now=1002 + CHOICE_TIME)
@@ -225,13 +225,16 @@ g.charges[1], g.charges[2] = 3, 0
 assert g.can_tera(1)
 for s in c.seats:
     s.mon["stat_stages"]["atk"] = 0
+g.tera_used.add(2)
 c.choose(1, None, cheer="attack"); c.choose(2, "tackle", tera=True)
-assert c.choices["a1"]["tera"] is False                                               # Misty's orb isn't full
+assert c.choices["a1"]["tera"] is False                                               # Misty already used hers this floor
+g.tera_used.discard(2)
+assert g.can_tera(2) and g.charges.get(2, 0) == 0                                     # no charges needed: whenever
 c.play_turn(now=8000)
 assert g.cheers[1] == 2 and all(s.mon["stat_stages"]["atk"] >= 1 for s in c.seats if s.alive)
 c.choose(1, "tackle", tera=True); c.choose(2, "tackle")
 c.play_turn(now=9000)
-assert c.seats[0].mon["terastallized"] and 1 in g.tera_used and g.charges[1] < 3            # the orb is spent (refilling)
+assert c.seats[0].mon["terastallized"] and 1 in g.tera_used and not g.can_tera(1)        # once per floor
 print("orb and cheers ok")
 
 # Leech Seed on the boss feeds the teammate who planted it
