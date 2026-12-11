@@ -19,6 +19,24 @@ ahora en adelante: cada pase nuevo queda listo una semana antes de que termine e
 
 **A decidir:** el tema y nombre del próximo pase, sus dos auras, su título y sus tres Pokémon.
 
+## 0b. Guilds (en curso)
+
+Nunca se reinician (las temporadas solo cambian el pase). Sección propia en la barra de abajo (🏰).
+
+- **Parte 1 (hecha):** fundar (30.000 monedas: nombre, etiqueta de 2 a 4, emblema), roles líder / oficiales /
+  miembros, unirse por solicitud o guild abierta, 24 h de espera al salir o ser expulsado, chat privado (sala `guild`),
+  donaciones (hasta 1.000 monedas por día por jugador; 1.000 = 100 XP; las monedas desaparecen), niveles 1-10
+  (`guilds.LEVELS`: miembros 10 → 30, almacén de ítems 10 → 60 tipos, de Pokémon 5 → 60) y registro.
+- **Parte 2: almacén.** Ítems y Pokémon; cualquier miembro deposita y retira, todo queda en el registro (quién, qué,
+  cuándo). No entran Pokémon del pase, favoritos ni fusionados. Si se llena, nada se pierde: solo no entra más.
+- **Parte 3: misiones semanales.** 3 por semana (atrapar, ganar combates, raids, huevos, daño al jefe), con lo que
+  juegan todos juntos. Cada una: 2.000 XP de guild y premio (monedas, Quintetos, bolas) para cada miembro que aportó.
+- **Parte 4: jefe semanal.** Empieza el **lunes 00:00 (Argentina)**, como el resto del contenido semanal. Vida
+  enorme, no se lo vence: cuenta el daño. Un intento por día por jugador, solo o en grupo de hasta 4 de la guild
+  (motor de raids, turnos fijos). El daño se suma a un contador semanal por guild; el lunes se paga: top 1, 2 y 3
+  premios grandes, del 4° para abajo un premio general (a toda guild que le haya pegado); dentro de cada guild cobra
+  quien pegó. Tablero de guilds en Inicio.
+
 ## 1. Más jefes mundiales: entrenadores icónicos
 
 Ya existe el sistema de jefes mundiales; falta sumar jefes. La idea es usar entrenadores icónicos de los juegos, cada
