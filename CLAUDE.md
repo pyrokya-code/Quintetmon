@@ -148,7 +148,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     replace the items: lock one IV per parent, keep nature, choose gender (no Destiny Knot: removed). The mother's ability always passes
     (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
     come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). The mother's regional form passes (`baby_form`: her own form's region, or the one a regional-only evolution needs on her line, `_line_region`: Clodsire -> Paldean Wooper; the default form when the baby has none). Everything is rolled at breed
-    time and stored in `eggs`; 2 incubators, 2-8 h, each battle won or Pokemon caught (wild or raid) takes 5 min off (`battlepass.event`).
+    time and stored in `eggs` (the incubator cards show it: `eggs_of` "facts" -> `brEggFacts`, IVs / nature / gender / ability, not the shiny roll); 2 incubators, 2-8 h, each battle won or Pokemon caught (wild or raid) takes 5 min off (`battlepass.event`).
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
     and `scene_json` "incubator" (a chip on the battle field, `incubChip`, `.bincub`; `playScene` keeps the last shown one, `LAST_INCUB`, until the turn has played, so a catch's minutes off don't give it away).

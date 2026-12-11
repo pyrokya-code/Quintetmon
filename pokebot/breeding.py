@@ -218,7 +218,9 @@ def eggs_of(user_id, now=None):
     for r in rows:
         data = json.loads(r["data"])
         out.append({"id": r["id"], "species": r["species"], "dex": r["dex_id"], "created_at": r["created_at"],
-                    "hatch_at": r["hatch_at"], "ready": r["hatch_at"] <= now, "total": data.get("hours", MIN_HOURS) * 3600})
+                    "hatch_at": r["hatch_at"], "ready": r["hatch_at"] <= now, "total": data.get("hours", MIN_HOURS) * 3600,
+                    # what was rolled at breed time, to look at while it incubates (the shiny roll stays a surprise)
+                    "facts": {k: data.get(k) for k in ("ivs", "nature", "gender", "ability", "hidden")}})
     return out
 
 
