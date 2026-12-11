@@ -279,8 +279,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     never wiped. Found (`FOUND_COST` 30,000; name, tag, `EMBLEMS`), roles leader / officer / member, join by request
     (staff answer) or straight in when open, `LEAVE_WAIT` 24 h after leaving or a kick, donations (`DONATE_MAX` 1,000 a
     day per player, Argentina's day, coins gone, `XP_PER_COIN`), `LEVELS` (members / storage slots), `guild_log`.
-    Chat room `guild` (`chat_guild`, read mark peer -guild id). Plan for parts 2-4 (storage with a log, weekly missions,
-    the weekly boss starting Monday 00:00 ART) in `ROADMAP.md` §0b.
+    Chat room `guild` (`chat_guild`, read mark peer -guild id). Storage (`guild_items`: one slot per item kind, any
+    amount; `guild_mons`: the row as the market keeps it, `KEPT`, plus a `chat_mon` snapshot): any member puts in /
+    takes out (`put_item` / `take_item` / `put_mon` / `take_mon`, all logged; market rules: `sellable` items, no custom /
+    pass / favorite / fused Pokemon, `transfer_block` on taking out); a guild can't close with something stored.
+    Weekly clock `WEEKLY_START` (Mon Dec 14, 2026 00:00 ART) / `week_of`: the page counts down to it (`guildClock`),
+    then shows the week's end. Plan for parts 3-4 (weekly missions, the weekly boss) in `ROADMAP.md` §0b.
   - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★

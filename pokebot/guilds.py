@@ -7,7 +7,12 @@
                after leaving or being kicked LEAVE_WAIT before joining another (no hopping for the weekly boss)
     growing    guild XP: donations (each member up to DONATE_MAX coins a day, Argentina's day; the coins are gone, a
                sink) and, later, the weekly missions. LEVELS: members, storage slots (items / Pokemon) per level.
-    log        what happened (joins, leaves, donations, roles; later the storage), newest LOG_KEEP kept, for everyone
+    storage    items (one slot per kind, any amount) and Pokemon, up to the level's slots (LEVELS). Any member puts in
+               and takes out; everything goes in the log. Only what the market takes moves: sellable items; no custom,
+               battle pass, favorite or fused Pokemon, nor the last one in the party. Withdrawing follows the market's
+               new-account rule (security.transfer_block). A guild can't close with something stored.
+    weekly     the weekly missions and boss start on WEEKLY_START (Monday 00:00 Argentina) and run Monday to Monday
+    log        what happened (joins, leaves, donations, roles, the storage), newest LOG_KEEP kept, for everyone
 
 Guilds are never wiped (seasons only change the battle pass). Player-facing errors are GuildError with an English
 sentence (es_data has the Spanish).
@@ -27,6 +32,8 @@ XP_PER_COIN = 0.1                  # 1,000 coins donated = 100 guild XP
 LEAVE_WAIT = 24 * 3600
 LOG_KEEP = 300
 ARG = -3 * 3600                    # Argentina: UTC-3 all year
+WEEKLY_START = 1_797_217_200       # Monday Dec 14, 2026, 00:00 Argentina: the guilds' weekly missions and boss begin
+WEEK = 7 * 86400
 # level: (total XP needed, members, item kinds in storage, Pokemon in storage)
 LEVELS = ((0, 10, 10, 5), (5_000, 12, 15, 10), (12_000, 14, 20, 15), (22_000, 16, 25, 20), (35_000, 18, 30, 25),
           (52_000, 20, 35, 30), (73_000, 22, 40, 38), (98_000, 24, 46, 45), (125_000, 27, 53, 52), (150_000, 30, 60, 60))
@@ -56,6 +63,11 @@ def tables(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS guild_log (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
                  "at REAL NOT NULL, user_id INTEGER, kind TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}')")
     conn.execute("CREATE INDEX IF NOT EXISTS guild_log_g ON guild_log (guild_id, id)")
+    conn.execute("CREATE TABLE IF NOT EXISTS guild_items (guild_id INTEGER NOT NULL, slug TEXT NOT NULL, "
+                 "qty INTEGER NOT NULL, PRIMARY KEY (guild_id, slug))")
+    conn.execute("CREATE TABLE IF NOT EXISTS guild_mons (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
+                 "data TEXT NOT NULL, snap TEXT, pokemon_id INTEGER, pokemon_name TEXT, level INTEGER, shiny INTEGER, "
+                 "by_user INTEGER, at REAL NOT NULL)")
 
 
 def day(now=None):
@@ -249,6 +261,9 @@ def leave(user_id, now=None):
         if role == "leader":
             if _count(conn, gid) > 1:
                 raise GuildError("Hand the guild over to another member before leaving.")
+            if conn.execute("SELECT 1 FROM guild_items WHERE guild_id = ? UNION SELECT 1 FROM guild_mons WHERE guild_id = ?",
+                            (gid, gid)).fetchone():
+                raise GuildError("Take everything out of the storage before closing the guild.")
             _gone(conn, gid, user_id, now, "leave")
             conn.execute("DELETE FROM guilds WHERE id = ?", (gid,))          # the last one out: the guild closes
             conn.execute("DELETE FROM guild_requests WHERE guild_id = ?", (gid,))
@@ -345,6 +360,166 @@ def add_xp(guild_id, xp, why, now=None):
         log(conn, guild_id, "xp", None, now, xp=int(xp), why=why)
 
 
+# ---------------------------------------------------------------------------------------------- the weekly clock
+def week_of(now=None):
+    """The guild week's number (0 = the one starting WEEKLY_START) and when it ends; (-1, WEEKLY_START) before then."""
+    now = time.time() if now is None else now
+    if now < WEEKLY_START:
+        return -1, WEEKLY_START
+    n = int((now - WEEKLY_START) // WEEK)
+    return n, WEEKLY_START + (n + 1) * WEEK
+
+
+# ---------------------------------------------------------------------------------------------- the storage
+def _caps(conn, gid):
+    return level_of(conn.execute("SELECT xp FROM guilds WHERE id = ?", (gid,)).fetchone()["xp"])
+
+
+def _move_check(user_id):
+    from pokebot.activity_actions import busy
+    if busy(user_id):
+        raise GuildError("Finish your battle or trade first.")
+
+
+def put_item(user_id, slug, qty, now=None):
+    """Items from the bag into the storage: one slot per kind, any amount."""
+    from pokebot.items import ITEMS, item_name, remove_item
+    from pokebot.market import sellable
+    try:
+        qty = int(qty)
+    except (TypeError, ValueError):
+        raise GuildError("Bad amount.")
+    if qty <= 0:
+        raise GuildError("Bad amount.")
+    if slug not in ITEMS or not sellable(slug):
+        raise GuildError("That item can't go into the storage.")
+    with db() as conn:
+        tables(conn)
+        gid, _ = _role(conn, user_id)
+        stored = conn.execute("SELECT 1 FROM guild_items WHERE guild_id = ? AND slug = ?", (gid, slug)).fetchone()
+        kinds = conn.execute("SELECT COUNT(*) FROM guild_items WHERE guild_id = ?", (gid,)).fetchone()[0]
+        if not stored and kinds >= _caps(conn, gid)["items"]:
+            raise GuildError("The item storage is full: level the guild up for more slots.")
+        if not remove_item(conn, user_id, slug, qty):
+            raise GuildError(f"You don't have {qty} {item_name(slug)} in your bag.")
+        conn.execute("INSERT INTO guild_items (guild_id, slug, qty) VALUES (?, ?, ?) ON CONFLICT (guild_id, slug) "
+                     "DO UPDATE SET qty = qty + excluded.qty", (gid, slug, qty))
+        log(conn, gid, "put_item", user_id, now, item=slug, qty=qty)
+
+
+def take_item(user_id, slug, qty, now=None):
+    from pokebot.items import add_item
+    from pokebot.security import transfer_block
+    try:
+        qty = int(qty)
+    except (TypeError, ValueError):
+        raise GuildError("Bad amount.")
+    if qty <= 0:
+        raise GuildError("Bad amount.")
+    blocked = transfer_block(user_id, now)
+    if blocked:
+        raise GuildError(blocked)
+    with db() as conn:
+        tables(conn)
+        gid, _ = _role(conn, user_id)
+        if not conn.execute("UPDATE guild_items SET qty = qty - ? WHERE guild_id = ? AND slug = ? AND qty >= ?",
+                            (qty, gid, slug, qty)).rowcount:
+            raise GuildError("The storage doesn't have that many.")
+        conn.execute("DELETE FROM guild_items WHERE guild_id = ? AND qty <= 0", (gid,))
+        add_item(conn, user_id, slug, qty)
+        log(conn, gid, "take_item", user_id, now, item=slug, qty=qty)
+
+
+def put_mon(user_id, mon_id, snap=None, now=None):
+    """One of the trainer's Pokemon into the storage (its held item stays in their bag). `snap`: its summary
+    (activity_api.chat_mon), shown to the others."""
+    from pokebot.items import add_item
+    from pokebot.market import KEPT, _is_custom
+    from pokebot.ownership import close_party_gaps
+    now = time.time() if now is None else now
+    _move_check(user_id)
+    with db() as conn:
+        tables(conn)
+        gid, _ = _role(conn, user_id)
+        row = conn.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (user_id, int(mon_id))).fetchone()
+        if row is None:
+            raise GuildError("That Pokemon isn't yours.")
+        if _is_custom(row):
+            raise GuildError("Custom Pokemon can't go into the storage.")
+        if row["no_breed"]:
+            raise GuildError("Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.")
+        if row["favorite"]:
+            raise GuildError("Favorites can't go into the storage (unmark the ♥ first).")
+        if row["fused_with"]:
+            raise GuildError("Fused Pokemon can't go into the storage.")
+        if row["slot"] is not None and conn.execute(
+                "SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (user_id,)).fetchone()[0] <= 1:
+            raise GuildError("You can't give away the last Pokemon in your party.")
+        if conn.execute("SELECT COUNT(*) FROM guild_mons WHERE guild_id = ?", (gid,)).fetchone()[0] >= _caps(conn, gid)["mons"]:
+            raise GuildError("The Pokemon storage is full: level the guild up for more slots.")
+        data = {k: row[k] for k in KEPT if k in row.keys()}
+        if row["held_item"]:
+            add_item(conn, user_id, row["held_item"], 1)
+        conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (user_id, row["id"]))
+        if row["slot"] is not None:
+            close_party_gaps(conn, user_id)
+        sid = conn.execute("INSERT INTO guild_mons (guild_id, data, snap, pokemon_id, pokemon_name, level, shiny, by_user, at) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           (gid, json.dumps(data), json.dumps(snap) if snap else None, row["pokemon_id"],
+                            row["pokemon_name"], row["level"], row["shiny"] or 0, user_id, now)).lastrowid
+        log(conn, gid, "put_mon", user_id, now, mon=row["pokemon_name"], level=row["level"], shiny=bool(row["shiny"]))
+    return sid
+
+
+def take_mon(user_id, stored_id, now=None):
+    """A stored Pokemon to the trainer's box. Returns its new id."""
+    from pokebot.market import _to_box
+    from pokebot.security import transfer_block
+    _move_check(user_id)
+    blocked = transfer_block(user_id, now)
+    if blocked:
+        raise GuildError(blocked)
+    with db() as conn:
+        tables(conn)
+        gid, _ = _role(conn, user_id)
+        row = conn.execute("SELECT * FROM guild_mons WHERE id = ? AND guild_id = ?", (int(stored_id), gid)).fetchone()
+        if row is None:
+            raise GuildError("Someone already took that Pokemon.")
+        conn.execute("DELETE FROM guild_mons WHERE id = ?", (row["id"],))
+        new_id = _to_box(conn, user_id, json.loads(row["data"]))
+        log(conn, gid, "take_mon", user_id, now, mon=row["pokemon_name"], level=row["level"], shiny=bool(row["shiny"]))
+    return new_id
+
+
+def storage(user_id, lang="en"):
+    """The guild's storage for the page: {"items": [item_json + qty], "mons": [summary snapshot + stored id, who put it],
+    "caps": {"items", "mons"}}."""
+    from pokebot.activity_api import dex_sprite, item_json
+    from pokebot.api import species_label
+    from pokebot.i18n import tr
+    with db() as conn:
+        tables(conn)
+        gid, _ = _role(conn, user_id)
+        caps = _caps(conn, gid)
+        items = conn.execute("SELECT slug, qty FROM guild_items WHERE guild_id = ? ORDER BY slug", (gid,)).fetchall()
+        mons = conn.execute("SELECT * FROM guild_mons WHERE guild_id = ? ORDER BY id DESC", (gid,)).fetchall()
+        names = _names(conn, {m["by_user"] for m in mons if m["by_user"]})
+    from pokebot.items import ITEMS
+    out_items = []
+    for r in items:
+        if r["slug"] in ITEMS:
+            out_items.append({**item_json(r["slug"], lang), "qty": r["qty"]})
+    out_mons = []
+    for m in mons:
+        snap = json.loads(m["snap"]) if m["snap"] else {}
+        data = json.loads(m["data"])
+        out_mons.append({**snap, "stored": m["id"], "by": names.get(m["by_user"], "?"), "at": m["at"],
+                         "name": snap.get("name") or data.get("nickname") or tr(species_label(m["pokemon_name"]), lang),
+                         "level": m["level"], "shiny": bool(m["shiny"]),
+                         "sprite": snap.get("sprite") or dex_sprite(m["pokemon_id"], bool(m["shiny"]))})
+    return {"items": out_items, "mons": out_mons, "caps": {"items": caps["items"], "mons": caps["mons"]}}
+
+
 # ---------------------------------------------------------------------------------------------- what the page shows
 def _names(conn, ids):
     if not ids:
@@ -380,7 +555,9 @@ def page(user_id, now=None):
         tables(conn)
         m = conn.execute("SELECT guild_id, role FROM guild_members WHERE user_id = ?", (user_id,)).fetchone()
         coins = (conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone() or {"coins": 0})["coins"]
+        wk, until = week_of(now)
         base = {"found_cost": FOUND_COST, "donate_max": DONATE_MAX, "xp_per_coin": XP_PER_COIN, "emblems": list(EMBLEMS),
+                "week": {"n": wk, "started": wk >= 0, "until": until},
                 "coins": coins}
         if not m:
             reqs = conn.execute("SELECT g.* FROM guild_requests r JOIN guilds g ON g.id = r.guild_id WHERE r.user_id = ?",
@@ -414,6 +591,13 @@ def page(user_id, now=None):
     for r in logs:
         d = json.loads(r["data"])
         line = {"at": r["at"], "kind": r["kind"], "who": names.get(r["user_id"], "?") if r["user_id"] else None, **d}
+        if d.get("item"):
+            from pokebot.items import item_name
+            line["item_name"] = item_name(d["item"])
+        if d.get("mon"):
+            from pokebot.api import species_label
+            from pokebot.i18n import get_pref, tr
+            line["mon"] = tr(species_label(d["mon"]), get_pref(user_id)[0] or "es")
         if d.get("by"):
             line["by"] = names.get(d["by"], "?")
         out_log.append(line)
