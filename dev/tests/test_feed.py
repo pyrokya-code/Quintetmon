@@ -11,7 +11,7 @@ with db() as c:
 
 # ---- what goes in -----------------------------------------------------------------------------------------------------
 F.caught(1, {"species": "rattata", "shiny": False, "is_legendary": False}, 19)         # a plain one: nothing
-F.caught(1, {"species": "rayquaza", "shiny": False, "is_legendary": True}, 384, )
+F.caught(1, {"species": "rayquaza", "shiny": False, "is_legendary": True}, 384, mon={"name": "Rayquaza", "ivs": {"hp": 31}})
 F.caught(2, {"species": "pikachu", "shiny": True, "is_legendary": False}, 25)
 F.hatched(2, {"species": "eevee", "id": 133, "shiny": False})                          # not shiny: nothing
 F.hatched(2, {"species": "eevee", "id": 133, "shiny": True})
@@ -24,6 +24,8 @@ title, hatch, shiny, ray = lines
 assert ray["species"] == "Rayquaza" and ray["legendary"] and not ray["shiny"] and ray["who"] == "Ash" and ray["me"]
 assert "384.png" in ray["sprite"] and "shiny/25.png" in shiny["sprite"] and shiny["who"] == "Misty" and not shiny["me"]
 assert hatch["shiny"] and hatch["species"] == "Eevee" and title["title"]["key"] == "kanto-ace"
+assert ray["mon"]["ivs"]["hp"] == 31 and "mon" not in shiny            # a tap opens the snapshot (none: not tappable)
+assert F.worth({"shiny": True}) and F.worth({"is_legendary": True}) and not F.worth({})
 print("posts ok")
 
 # ---- the Elite Four's Champion, titles unlocked by check() ------------------------------------------------------------

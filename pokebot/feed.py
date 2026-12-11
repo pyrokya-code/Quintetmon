@@ -42,16 +42,22 @@ def _species(poke):
     return poke.get("species") or poke.get("name") or "?"
 
 
-def caught(user_id, poke, dex):
-    """A Pokemon caught in battle: posted when it's a legendary / mythical or a shiny."""
-    if poke.get("shiny") or poke.get("is_legendary"):
+def worth(poke):
+    """A catch Home's feed posts: a legendary / mythical or a shiny."""
+    return bool(poke.get("shiny") or poke.get("is_legendary"))
+
+
+def caught(user_id, poke, dex, mon=None):
+    """A Pokemon caught in battle: posted when it's a legendary / mythical or a shiny. `mon`: its summary snapshot
+    (activity_api.battle_mon_snapshot), opened when the line is tapped."""
+    if worth(poke):
         post(user_id, "catch", species=_species(poke), dex=dex, shiny=bool(poke.get("shiny")),
-             legendary=bool(poke.get("is_legendary")))
+             legendary=bool(poke.get("is_legendary")), mon=mon)
 
 
-def hatched(user_id, poke):
+def hatched(user_id, poke, mon=None):
     if poke.get("shiny"):
-        post(user_id, "hatch", species=_species(poke), dex=poke.get("id"), shiny=True)
+        post(user_id, "hatch", species=_species(poke), dex=poke.get("id"), shiny=True, mon=mon)
 
 
 def champion(user_id, rematch=False):
@@ -85,6 +91,8 @@ def recent(viewer=None, lang="en", limit=SHOWN):
             if data.get("dex"):
                 from pokebot.activity_api import dex_sprite
                 line["sprite"] = dex_sprite(data["dex"], line["shiny"])
+            if data.get("mon"):
+                line["mon"] = data["mon"]
         if r["kind"] == "title":
             if data.get("key") not in TITLES:
                 continue

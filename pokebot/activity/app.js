@@ -126,7 +126,7 @@ const TEXT = {
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
     bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden y los objetos que llevan (hasta {n}). Al cargar uno, los demás van a la caja y cada uno recupera su objeto (de la mochila o de otro Pokémon tuyo).", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_tera: "Teralitos", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfMove: "Puede aprender el movimiento", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfRegion: "Región", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, !legendario, habilidad:levitate, aprende:earthquake, huevo:campo, región:kanto, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
-    eggGroupLabel: "Grupo huevo", ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
+    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", ability: "Habilidad", item: "Objeto", nature: "Naturaleza", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
     leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
@@ -139,7 +139,7 @@ const TEXT = {
     use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
-    holdHint: "Elegí un objeto de tu mochila", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
+    holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
@@ -282,7 +282,7 @@ const TEXT = {
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
     bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order, with their held items (up to {n}). Loading one sends the others to the box and gives each its item back (from the bag or another of your Pokémon).", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_tera: "Tera Shards", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfMove: "Can learn the move", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfRegion: "Region", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, !legendary, ability:levitate, move:earthquake, egg:field, region:kanto, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
-    eggGroupLabel: "Egg group", ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
+    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", ability: "Ability", item: "Item", nature: "Nature", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
     leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
@@ -295,7 +295,7 @@ const TEXT = {
     use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
-    holdHint: "Pick an item from your bag", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
+    holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
@@ -717,12 +717,16 @@ async function fillFeed() {
     : l.kind === "hatch" ? fillTpl(t("feedHatch"), who(l), mon(l))
     : l.kind === "champion" ? fillTpl(t(l.rematch ? "feedRematch" : "feedChampion"), who(l))
     : l.kind === "title" ? fillTpl(t("feedTitle"), who(l), titleHtml(l.title)) : "";
-  const icon = (l) => l.sprite ? `<img class="fd-pic" src="${esc(l.sprite)}" alt="" loading="lazy">`
+  const icon = (l) => l.sprite ? `<img class="fd-pic" src="${esc(l.sprite)}" alt="" loading="lazy">${l.mon ? `<span class="fd-tap">🔍</span>` : ""}`
     : `<span class="fd-pic fd-emo">${l.kind === "champion" ? "👑" : "🏷️"}</span>`;
   slot.innerHTML = `<div class="sect"><h3>📣 ${t("feedTitle_")}</h3></div>
-    <div class="card feed">${data.lines.length ? data.lines.map((l) => `<div class="fd-line">${icon(l)}
+    <div class="card feed">${data.lines.length ? data.lines.map((l, i) => `<div class="fd-line${l.mon ? " fd-mon" : ""}" ${l.mon ? `data-fd="${i}"` : ""}>${icon(l)}
       <div class="fd-text">${text(l)}<div class="muted fd-when">${relTime(l.at)}</div></div></div>`).join("")
       : `<div class="muted">${t("feedEmpty")}</div>`}</div>`;
+  slot.querySelectorAll("[data-fd]").forEach((el) => (el.onclick = () => {      // a caught / hatched one: its summary
+    const l = data.lines[Number(el.dataset.fd)];
+    openSheet(monInfoHtml(chatMonFull(l.mon)) + `<div class="dim" style="margin-top:8px">${fillTpl(t("feedOwner"), esc(l.who))}</div>`);
+  }));
 }
 const fillTpl = (tpl, ...args) => tpl.replace(/\{(\d)\}/g, (_, n) => args[Number(n)] ?? "");
 
@@ -1591,7 +1595,8 @@ async function showRaid() {
     });
     on("#rd-leave", async () => { await raidAct("leave"); draw(); });
     on("#rd-start", async () => { await raidAct("start"); draw(); });
-    on("#rd-throw", async () => { const res = await raidAct("throw"); draw(); if (res && res.pokemon_id) openPokemon(res.pokemon_id); });
+    on("#rd-throw", async () => { const res = await raidAct("throw"); draw();
+      if (res && res.pokemon_id) (res.mon ? caughtBox(res.mon, res.pokemon_id) : openPokemon(res.pokemon_id)); });
     on("#rd-next", async () => { await raidAct("next"); draw(); });
     on("#rd-pick", async () => {
       pickAnyMon(async (where, id) => { if (id) { await raidAct("pick", { id }); draw(); } });      // party or box
@@ -2443,8 +2448,15 @@ function dexCardHtml(d) {
     <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
     <div class="kv" style="margin-top:12px">
       <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
-      <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span></div>
-    <h2>${t("abilities")}</h2><div class="row">${d.abilities.map((a) => ab(a, false)).join("")}${d.hidden_abilities.map((a) => ab(a, true)).join("")}</div>`;
+      <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span>
+      ${d.egg_groups ? `<span class="k">${t("eggGroupLabel")}</span><span>🥚 ${esc(d.egg_groups.length ? d.egg_groups.join(" · ") : "-")}</span>` : ""}
+      ${d.gender ? `<span class="k">${t("dexGender")}</span><span>${d.gender.genderless ? t("dexGenderless")
+        : `<span style="color:#6aa8ff">♂ ${d.gender.male}%</span> · <span style="color:#ff7eb6">♀ ${d.gender.female}%</span>`}</span>` : ""}</div>
+    <h2>${t("abilities")}</h2><div class="row">${d.abilities.map((a) => ab(a, false)).join("")}${d.hidden_abilities.map((a) => ab(a, true)).join("")}</div>
+    ${d.line && d.line.length ? `<h2>${t("dexLine")}</h2><div class="dex-line">${d.line.map((s) => `<button class="dex-evo${s.id === d.id ? " on" : ""}" data-dexevo="${s.id}" style="margin-left:${s.depth * 14}px">
+      ${s.depth ? `<span class="dim">↳ ${esc(s.level || "")}</span>` : ""}${sprite(s.sprite)}<b>${esc(s.name)}</b></button>`).join("")}</div>` : ""}
+    ${d.routes ? `<h2>${t("dexWhere")}</h2>${d.routes.length ? `<div class="row" style="gap:6px">${d.routes.map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div>`
+      : `<div class="dim">${t("dexNowhere")}</div>`}` : ""}`;
 }
 
 // An ability's text in the sheet; `back` (optional) returns to what was there.
@@ -2464,8 +2476,23 @@ async function openDexSheet(id) {
   const d = await api(`/api/dex?q=${encodeURIComponent(id)}`);
   if (!d.found) { openSheet(`<div class="muted">${t("dexNotFound")}</div>`); return; }
   openSheet(dexCardHtml(d));
+  $("#sheet-card").querySelectorAll("[data-dexevo]").forEach((b) => { if (Number(b.dataset.dexevo) !== d.id) b.onclick = () => openDexSheet(b.dataset.dexevo); });
   bindDexAbilities($("#sheet-card"), () => openDexSheet(id));
   bindHunt($("#sheet-card"), () => openDexSheet(id));
+}
+
+// A raid catch at a glance: which stats are at 31, its ability (HA) and nature; the full summary is a tap away.
+function caughtBox(m, id) {
+  const keys = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"], short = BR_SHORT[state.lang] || BR_SHORT.es;
+  const ivs = m.ivs || {}, n31 = keys.filter((k) => ivs[k] === 31).length;
+  openSheet(`<div class="cbox"><div class="cbox-head">${sprite(m.sprite)}<div><div class="cbox-name">${esc(m.name)}${m.shiny ? ' <span class="dex-star">★</span>' : ""}
+ ${gender(m.gender)}</div>
+      <div class="dim">${t("lvShort")} ${m.level}${m.nature ? ` · ${esc(m.nature)}` : ""}</div></div></div>
+    <div class="cbox-ab">🧬 <b>${esc(m.ability || "-")}</b>${m.hidden_ability ? ' <span class="tag">HA</span>' : ""}</div>
+    <div class="cbox-n">${n31}×31</div>
+    <div class="cbox-ivs">${keys.map((k, i) => `<span class="${ivs[k] === 31 ? "on" : ""}"><small>${short[i]}</small><b>${ivs[k] ?? "?"}</b></span>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="cbox-full">${t("cboxFull")}</button></div></div>`);
+  $("#cbox-full").onclick = () => openPokemon(id);
 }
 
 // The Pokedex's Hunt button (hunt.py): one hunted species at a time; pressing it on the hunted one stops the hunt.
@@ -3634,7 +3661,7 @@ function bindPlay(root, msg) {
   root.querySelectorAll("[data-s]").forEach((s) => (s.onchange = () => s.value && send(s.dataset.s, [s.value])));
 }
 
-let nextTimer = null, renderToken = 0;
+let nextTimer = null, renderToken = 0, shownLoot = "";   // shownLoot: the exploring list on screen, swapped only once a turn has played (no spoilers)
 const NEXT_DELAY = 1000;                     // the pause between battles while exploring (after the last turn played)
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
@@ -3688,7 +3715,8 @@ function renderPlay(st) {
   if (sc && !sc.over) music.play(sc.music);
   else if (sc && sc.over && sc.anim && sc.anim.steps && sc.anim.steps.length) music.afterAnim = !hunting;
   else if (!hunting) music.stop();
-  if (st.notes && st.notes.length) toast(st.notes);
+  const notes = st.notes && st.notes.length ? st.notes : null;     // toasts (mission progress...) wait for the turn too
+  if (notes && !st.main) toast(notes);
   if (!["training", "versus"].includes(state.tab)) state.tab = "fight";      // battles show in the tab they were started from
   renderTabs();
   const keepScroll = state.playing ? window.scrollY : 0;      // a press redraws the screen: stay where the player was
@@ -3720,10 +3748,21 @@ function renderPlay(st) {
       ${(st.loot || []).map((i) => `<div class="row" style="gap:6px"><span class="rar r-${i.tier}">${esc(i.tier_label)}</span>
         <span>${esc(i.name)}${i.qty > 1 ? ` <b>x${i.qty}</b>` : ""}</span></div>`).join("")}</div>` : "";
   const offer = st.main.trade_open ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="vs-offer">${t("vsOffer")}</button></div>` : "";
-  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${foot}${lootList}</div>`;
+  // the "looking for another one" bar and the exploring list (missions, loot) only change once the turn has played:
+  // shown at once they'd give a catch away before the ball shakes
+  const footSlot = st.next ? `<div id="play-foot" style="visibility:hidden">${foot}</div>` : foot;
+  if (!st.hunt) shownLoot = "";
+  $("#view").innerHTML = `<div class="card play">${messageHtml(st.main)}${offer}${footSlot}<div id="play-loot">${st.hunt ? shownLoot : ""}</div></div>`;
   bindPlay($("#view"), st.main);
   const token = ++renderToken;
   const played = playScene($("#view"), st.main);
+  played.then(() => {
+    if (notes) toast(notes);
+    if (token !== renderToken) return;
+    if ($("#play-foot")) $("#play-foot").style.visibility = "";
+    shownLoot = lootList;
+    if ($("#play-loot")) $("#play-loot").innerHTML = lootList;
+  });
   if (keepScroll) window.scrollTo(0, keepScroll);
   if (st.main.trade_open) $("#vs-offer").onclick = offerPokemon;
   if (st.next) {

@@ -376,7 +376,12 @@ async def hatch(user_id, egg_id, now=None):
     dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
     from pokebot import feed
     if not data.get("shiny_kept"):                                 # a lucky shiny only: a kept one isn't news
-        feed.hatched(user_id, poke)                                # a shiny: Home's feed
+        from pokebot.activity_api import chat_mon
+        try:
+            snap = await chat_mon(user_id, new_id)
+        except Exception:
+            snap = None
+        feed.hatched(user_id, poke, mon=snap)                      # a shiny: Home's feed
     from pokebot.titles import track
     track(user_id, "hatch")
     if len(data["ivs"]) == 6 and all(v == 31 for v in data["ivs"].values()):

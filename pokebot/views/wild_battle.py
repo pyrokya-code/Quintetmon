@@ -719,7 +719,9 @@ class BattleView(LocalizedView):
                 first_of_species = not has_caught(self.owner.id, number)        # (auto-release never takes the first one)
                 mark_caught(self.owner.id, number, o.get("shiny"))              # the Pokedex: caught (kept after a release)
                 from pokebot import feed
-                feed.caught(self.owner.id, o, number)                         # a legendary or a shiny: Home's feed
+                if feed.worth(o):                                             # a legendary or a shiny: Home's feed
+                    from pokebot.activity_api import battle_mon_snapshot
+                    feed.caught(self.owner.id, o, number, mon=await battle_mon_snapshot(self.owner.id, o))
                 from pokebot.missions import record_catch
                 log.extend(await record_catch(self.owner.id, o.get("species") or o["name"], o.get("id")))
                 from pokebot import battlepass
