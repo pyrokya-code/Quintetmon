@@ -142,6 +142,16 @@ const TEXT = {
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
+    gdWhyMission: "misión semanal", gdWhyBoss: "jefe semanal", gdWhyOther: "otro", gdLogMission: "Misión cumplida: {0}. {1} miembros que ayudaron reciben {2} 🪙 y {3} Quintetos",
+    gdLogBoss: "Ataque al jefe: {0} de daño ({1} de la guild)", gdLogBossReward: "Jefe de la semana: puesto {0}. {3} miembros que pelearon reciben {1} 🪙 y {2} Quintetos",
+    gdM_catch: "Atrapar Pokémon", gdM_wild_win: "Ganar combates salvajes", gdM_trainer_win: "Vencer entrenadores", gdM_raid_fought: "Hacer raids",
+    gdM_hatch: "Abrir huevos", gdM_boss_damage: "Daño al jefe", gdM_donate: "Donar monedas",
+    gdMissions: "Misiones semanales", gdMsMine: "Tu aporte: {0}", gdMsReward: "Cada misión cumplida: +{0} XP para la guild y {1} 🪙 + {2} Quintetos para cada miembro que ayudó.",
+    gdBoss: "Jefe de la guild", gdBossDmg: "Daño de la guild esta semana: {0}", gdBossRank: "puesto {0}",
+    gdBossHint: "Un intento por día: solo (con bots) o con hasta 3 compañeros de la guild, {0} turnos. Sin Tera; el jefe mueve dos veces por turno y cada barra que pierde lo hace más fuerte. Un golpe fuerte puede sacarle varias barras.",
+    gdBossTried: "Ya peleaste hoy", gdBossTriedShort: "ya peleó", gdBossFight: "Pelear", gdBossRewards: "Premios", gdBossRanking: "Ranking de la semana",
+    gdBossRewardsHint: "El lunes se paga la semana: cobra cada miembro que haya peleado contra el jefe, según el puesto de su guild por daño total.",
+    gdBossOthers: "Del 4° para abajo", gdBossOver: "¡Intento terminado!", gdBossDealt: "Daño hecho: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "Las misiones semanales y el jefe de la guild arrancan en", gdWeeklyWhat: "El lunes a las 00:00 (hora de Argentina) se activan solos, y desde ahí se renuevan cada lunes.", gdWeekEnds: "Semana {0} de la guild: termina en {1}", gdStorage: "Almacén", gdStorageHint: "Cualquier miembro guarda y saca; todo queda en el registro. Los objetos repetidos ocupan un solo lugar.", gdItems: "Objetos", gdMons: "Pokémon", gdTake: "Sacar", gdPut: "Guardar", gdTakeMon: "Sacar a mi caja", gdPutItem: "Guardar objeto", gdPutMon: "Guardar Pokémon", gdPutBy: "de {0}", gdEmptyItems: "No hay objetos guardados.", gdEmptyMons: "No hay Pokémon guardados.", gdNoBagItems: "No tenés objetos que se puedan guardar.", gdLogPutItem: "{0} guardó {1} × {2}", gdLogTakeItem: "{0} sacó {1} × {2}", gdLogPutMon: "{0} guardó {1}", gdLogTakeMon: "{0} sacó {1}", gdTitle: "Guilds", gdWhat: "Una guild es un grupo de entrenadores con su propio chat. Crece con las donaciones de sus miembros (y pronto con misiones semanales, un jefe semanal y un almacén).", gdWait: "Saliste de una guild hace poco: podés unirte a otra en {0} h.", gdMyRequests: "Tus solicitudes", gdCancel: "Cancelar", gdFind: "Buscar una guild", gdSearch: "Nombre o etiqueta…", gdFound: "Fundar una guild", gdFoundCost: "Cuesta {0} monedas. Vas a ser su líder.", gdName: "Nombre (3 a 24)", gdTagHint: "Etiqueta (2 a 4, ej. QTM)", gdFoundBtn: "Fundar ({0} 🪙)", gdLevel: "Nivel", gdOpen: "abierta", gdClosed: "con solicitud", gdAsked: "Pedida", gdFull: "Llena", gdJoin: "Unirme", gdAsk: "Pedir unirme", gdNone: "No hay guilds con ese nombre.", gdMembersShort: "miembros", gdMax: "nivel máximo", gdChat: "Chat de la guild", gdSettings: "Ajustes", gdDonate: "Donar", gdDonateHint: "Podés donar hasta {0} monedas por día. Cada 1.000 monedas dan {1} XP a la guild.", gdDonatedToday: "Hoy donaste {0} / {1}.", gdDonatedAll: "Ya donaste todo lo de hoy. ¡Gracias!", gdRequests: "Solicitudes", gdAccept: "Aceptar", gdMembers: "Miembros", gdLog: "Registro", gdLeave: "Salir de la guild", gdLeaveAsk: "¿Salir de la guild? Vas a tener que esperar 24 h para unirte a otra.", gdCloseAsk: "Sos el único miembro: la guild se va a cerrar para siempre. ¿Seguro?", gdLeader: "Líder", gdOfficer: "Oficial", gdMember: "Miembro", gdMakeOfficer: "Hacer oficial", gdMakeMember: "Quitar oficial", gdMakeLeader: "Pasarle el liderazgo", gdKick: "Expulsar", gdKickAsk: "¿Expulsar a {0}?", gdLeaderAsk: "¿Pasarle el liderazgo a {0}? Vos quedás como oficial.", gdOpenDesc: "Abierta: cualquiera entra sin pedir", gdEmblem: "Emblema", gdLogFound: "{0} fundó la guild", gdLogJoin: "{0} se unió", gdLogLeave: "{0} se fue", gdLogKick: "{1} expulsó a {0}", gdLogDonate: "{0} donó {1} monedas (+{2} XP)", gdLogRole: "{0} ahora es {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
     nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", chainNone: "Cacería shiny: quedate en una misma ruta y cada 20 salvajes los shiny salen más seguido.", chainOn: "Racha shiny", chainOdds: "probabilidad", chainNext: "mejora en {n}", chainMax: "al máximo", chainElse: "Tu racha shiny de {n} es en {route}: explorar acá empieza otra.", charmLine: "Amuleto Shiny de Beta Tester: una tirada shiny más en cada salvaje (1/{odds}).", hallTitle: "Salón de la Fama · Beta", hallBoards: "Clasificaciones", hallCurrent: "Actual", hallLive: "En vivo: el top 10 de esta temporada, se actualiza mientras jugás.", hallEmpty: "Todavía no hay nadie acá.", hallDesc: "Así terminó la beta, antes del punto cero. Queda para siempre.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Monedas", hallPass: "Pase", hallSpecies: "especies", hallLevel: "Nv.", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
@@ -299,6 +309,16 @@ const TEXT = {
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     bAbility: "Ability", bItem: "Item", bYours: "Your team", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
+    gdWhyMission: "weekly mission", gdWhyBoss: "weekly boss", gdWhyOther: "other", gdLogMission: "Mission done: {0}. {1} members who helped get {2} 🪙 and {3} Quintetos",
+    gdLogBoss: "Boss attempt: {0} damage ({1} from the guild)", gdLogBossReward: "Weekly boss: rank {0}. {3} members who fought get {1} 🪙 and {2} Quintetos",
+    gdM_catch: "Catch Pokémon", gdM_wild_win: "Win wild battles", gdM_trainer_win: "Beat trainers", gdM_raid_fought: "Do raids",
+    gdM_hatch: "Hatch eggs", gdM_boss_damage: "Boss damage", gdM_donate: "Donate coins",
+    gdMissions: "Weekly missions", gdMsMine: "Your share: {0}", gdMsReward: "Each mission done: +{0} guild XP and {1} 🪙 + {2} Quintetos for every member who helped.",
+    gdBoss: "Guild boss", gdBossDmg: "Guild damage this week: {0}", gdBossRank: "rank {0}",
+    gdBossHint: "One attempt a day: alone (with bots) or with up to 3 guild mates, {0} turns. No Tera; the boss moves twice a turn and every bar it loses makes it stronger. A big hit can break several bars.",
+    gdBossTried: "You fought today", gdBossTriedShort: "fought today", gdBossFight: "Fight", gdBossRewards: "Rewards", gdBossRanking: "This week's ranking",
+    gdBossRewardsHint: "The week pays out on Monday: every member who fought the boss gets paid, by their guild's rank in total damage.",
+    gdBossOthers: "4th and below", gdBossOver: "Attempt over!", gdBossDealt: "Damage dealt: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "The guild's weekly missions and boss start in", gdWeeklyWhat: "They switch on by themselves on Monday at 00:00 (Argentina time), and renew every Monday from then on.", gdWeekEnds: "Guild week {0}: ends in {1}", gdStorage: "Storage", gdStorageHint: "Any member puts in and takes out; everything goes in the log. Repeated items take a single slot.", gdItems: "Items", gdMons: "Pokémon", gdTake: "Take", gdPut: "Store", gdTakeMon: "Take to my box", gdPutItem: "Store an item", gdPutMon: "Store a Pokémon", gdPutBy: "from {0}", gdEmptyItems: "No items stored.", gdEmptyMons: "No Pokémon stored.", gdNoBagItems: "You have no items that can be stored.", gdLogPutItem: "{0} stored {1} × {2}", gdLogTakeItem: "{0} took {1} × {2}", gdLogPutMon: "{0} stored {1}", gdLogTakeMon: "{0} took {1}", gdTitle: "Guilds", gdWhat: "A guild is a group of trainers with its own chat. It grows with its members' donations (and soon weekly missions, a weekly boss and a storage).", gdWait: "You left a guild recently: you can join another in {0} h.", gdMyRequests: "Your requests", gdCancel: "Cancel", gdFind: "Find a guild", gdSearch: "Name or tag…", gdFound: "Found a guild", gdFoundCost: "It costs {0} coins. You'll be its leader.", gdName: "Name (3 to 24)", gdTagHint: "Tag (2 to 4, e.g. QTM)", gdFoundBtn: "Found ({0} 🪙)", gdLevel: "Level", gdOpen: "open", gdClosed: "by request", gdAsked: "Requested", gdFull: "Full", gdJoin: "Join", gdAsk: "Ask to join", gdNone: "No guild with that name.", gdMembersShort: "members", gdMax: "max level", gdChat: "Guild chat", gdSettings: "Settings", gdDonate: "Donate", gdDonateHint: "You can donate up to {0} coins a day. Every 1,000 coins give the guild {1} XP.", gdDonatedToday: "Donated today: {0} / {1}.", gdDonatedAll: "You donated everything for today. Thanks!", gdRequests: "Requests", gdAccept: "Accept", gdMembers: "Members", gdLog: "Log", gdLeave: "Leave the guild", gdLeaveAsk: "Leave the guild? You'll have to wait 24 h to join another.", gdCloseAsk: "You're the only member: the guild will close for good. Sure?", gdLeader: "Leader", gdOfficer: "Officer", gdMember: "Member", gdMakeOfficer: "Make officer", gdMakeMember: "Remove officer", gdMakeLeader: "Hand over the guild", gdKick: "Kick", gdKickAsk: "Kick {0}?", gdLeaderAsk: "Hand the guild over to {0}? You stay as an officer.", gdOpenDesc: "Open: anyone joins without asking", gdEmblem: "Emblem", gdLogFound: "{0} founded the guild", gdLogJoin: "{0} joined", gdLogLeave: "{0} left", gdLogKick: "{1} kicked {0}", gdLogDonate: "{0} donated {1} coins (+{2} XP)", gdLogRole: "{0} is now {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
     nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", chainNone: "Shiny hunt: stay on one route and every 20 wild ones shinies show up more often.", chainOn: "Shiny chain", chainOdds: "odds", chainNext: "better in {n}", chainMax: "maxed out", chainElse: "Your shiny chain of {n} is on {route}: exploring here starts a new one.", charmLine: "Beta Tester Shiny Charm: one more shiny roll on every wild Pokémon (1/{odds}).", hallTitle: "Hall of Fame · Beta", hallBoards: "Leaderboards", hallCurrent: "Current", hallLive: "Live: this season's top 10, updated as you play.", hallEmpty: "Nobody here yet.", hallDesc: "How the beta ended, right before point zero. It stays forever.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Coins", hallPass: "Pass", hallSpecies: "species", hallLevel: "Lv.", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
@@ -793,7 +813,7 @@ async function profilePage() {
   $("#view").innerHTML = `
     <div class="hero">
       <button class="hero-av" id="pick-avatar" title="${t("avatarHint")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span class="hero-pick"><i>👤</i>${t("avatarPick")}</span>`}</button>
-      <div class="hero-name">${esc(me.name)} <button class="icon-btn" id="rename" title="${t("renameBtn")}">✏️</button></div>
+      <div class="hero-name">${me.guild_tag ? `<span class="gd-tag">[${esc(me.guild_tag)}]</span> ` : ""}${esc(me.name)} <button class="icon-btn" id="rename" title="${t("renameBtn")}">✏️</button></div>
       <div id="my-title">${titleHtml(me.title)}</div>
       ${me.played >= 60 ? `<div class="hero-played" title="${esc(t("playedHint"))}">⏱️ ${playedText(me.played)} ${t("playedLabel")}</div>` : ""}
       <div class="hero-stats">
@@ -1234,7 +1254,7 @@ function rbBossHtml(b) {
   const types = m.types.map((ty) => chip(ty)).join(" ");
   return `<div class="rb-boss" data-seat="boss">
     <div class="rb-pad big">${sprite(m.sprite, "rb-bspr")}</div>
-    <div class="rb-binfo"><div class="rb-mn"><b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> <span data-types="boss">${types}</span></div>
+    <div class="rb-binfo"><div class="rb-mn">${m.bars != null ? `<span class="gd-bars" data-bars>×${m.bars}</span> ` : ""}<b>${esc(m.name)}</b> <span class="dim">${t("level")} ${m.level}</span> <span data-types="boss">${types}</span></div>
       <div data-bar="boss" class="rb-bbar">${rbBar(m.pct)}</div>
       <div class="row" style="gap:8px"><span class="dim" data-hpt="boss">${pctText(m.pct)}</span>
         <span class="rb-shield ${b.boss.shield ? "on" : ""}">🛡️ ${t("rdShield")}</span></div>
@@ -1327,7 +1347,11 @@ function rbLog(lines) {
   if (el) { el.innerHTML = RB.log.map((l) => `<div>${fmt(l)}</div>`).join(""); el.scrollTop = el.scrollHeight; }
 }
 
-function rbSetHp(key, cur, max) {
+function rbSetHp(key, cur, max, bars) {
+  if (key === "boss" && bars != null) {                      // the guild boss: its bars broken, "xN"
+    const el = document.querySelector("[data-bars]");
+    if (el && el.textContent !== `×${bars}`) { el.textContent = `×${bars}`; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  }
   const pct = Math.max(0, Math.min(100, Math.round((1000 * cur) / Math.max(1, max)) / 10));
   const bar = document.querySelector(`[data-bar="${key}"] i`);
   if (bar) { bar.style.width = `${pct}%`; bar.style.background = hpColor(pct); }
@@ -1389,11 +1413,11 @@ async function rbPlay(b, g, draw) {
       const moveHp = () => {
         if (moved) return;
         moved = true;
-        Object.entries(ev.hp).forEach(([key, [cur, max]]) => {
+        Object.entries(ev.hp).forEach(([key, [cur, max, bars]]) => {
           const prev = RB.last && RB.last[key];
-          if (prev && cur < prev[0]) rbFlash(key, "hit");
+          if (prev && (cur < prev[0] || bars > prev[2])) rbFlash(key, "hit");
           else if (prev && cur > prev[0]) rbFlash(key, "heal");
-          rbSetHp(key, cur, max);
+          rbSetHp(key, cur, max, bars);
         });
       };
       const banners = ev.abilities || [];
@@ -1405,11 +1429,11 @@ async function rbPlay(b, g, draw) {
         const step = steps.find((x) => x[0] === li);
         if (step) {                                       // a multi-hit move hit by hit, drops one at a time
           moved = true;
-          Object.entries(step[1]).forEach(([key, [cur, max]]) => {
+          Object.entries(step[1]).forEach(([key, [cur, max, bars]]) => {
             const prev = RB.last && RB.last[key];
-            if (prev && cur < prev[0]) rbFlash(key, "hit");
+            if (prev && (cur < prev[0] || bars > prev[2])) rbFlash(key, "hit");
             else if (prev && cur > prev[0]) rbFlash(key, "heal");
-            rbSetHp(key, cur, max);
+            rbSetHp(key, cur, max, bars);
           });
           RB.last = step[1];
           Object.entries(step[2]).forEach(([key, tags]) => {
@@ -1419,7 +1443,7 @@ async function rbPlay(b, g, draw) {
         } else if (li === ev.hp_line && !steps.length) moveHp();    // (older turns: the server marks the hit line)
         await rbSleep(RB_LINE);
       }
-      if (!steps.length) moveHp(); else Object.entries(ev.hp).forEach(([key, [cur, max]]) => rbSetHp(key, cur, max));
+      if (!steps.length) moveHp(); else Object.entries(ev.hp).forEach(([key, [cur, max, bars]]) => rbSetHp(key, cur, max, bars));
       rbLooks(ev.looks);                                  // sprites, names, stat changes and status as this action left them
       RB.last = ev.hp;
       if (!ev.lines.length) await rbSleep(200);
@@ -1458,7 +1482,7 @@ function rbDraw(d, g, draw) {
     rbLog([]);
     if (RB.seen >= 0 || !b.turns.length) {             // the bars as they are now
       b.seats.forEach((s) => rbSetHp(s.key, s.mon.hp, s.mon.max_hp));
-      RB.last = Object.fromEntries([["boss", [b.boss.cur, b.boss.max]], ...b.seats.map((s) => [s.key, [s.mon.hp, s.mon.max_hp]])]);
+      RB.last = Object.fromEntries([["boss", [b.boss.cur, b.boss.max, b.boss.bars]], ...b.seats.map((s) => [s.key, [s.mon.hp, s.mon.max_hp]])]);
     }
   }
   const unseen = b.turns.filter((tn) => tn.n > Math.max(RB.seen, RB.queued));   // never one twice (a poll mid-playback)
@@ -1478,8 +1502,8 @@ function rbDraw(d, g, draw) {
       if (tags) tags.innerHTML = rbTags(s.mon);
       rbSetHp(s.key, s.mon.hp, s.mon.max_hp);
     });
-    rbSetHp("boss", b.boss.cur, b.boss.max);
-    RB.last = Object.fromEntries([["boss", [b.boss.cur, b.boss.max]], ...b.seats.map((s) => [s.key, [s.mon.hp, s.mon.max_hp]])]);
+    rbSetHp("boss", b.boss.cur, b.boss.max, b.boss.bars);
+    RB.last = Object.fromEntries([["boss", [b.boss.cur, b.boss.max, b.boss.bars]], ...b.seats.map((s) => [s.key, [s.mon.hp, s.mon.max_hp]])]);
     const bt = $('[data-tags="boss"]');
     if (bt) bt.innerHTML = rbTags(b.boss);
     const sh = $(".rb-shield");
@@ -1550,7 +1574,10 @@ async function showRaid() {
         act = `<div class="row"><button class="btn" id="rd-pick">${t("rdPick")}</button>
             ${g.me_leader ? `<button class="btn primary" id="rd-start">${t("rdStart")}</button>` : `<span class="muted">${t("rdWaitLeader")}</span>`}
             <button class="btn ds-danger" id="rd-leave">${t("rdLeave")}</button></div>
-          ${g.me_leader ? `<h2>${t("rdInvite")}</h2>${raidFriendsHtml(g)}<div class="row"><input id="rd-q" placeholder="${t("rdSearch")}"></div><div id="rd-found" class="row"></div>` : ""}`;
+          ${g.me_leader && g.mates ? `<h2>${t("rdInvite")}</h2>${g.mates.length ? `<div class="row" style="flex-wrap:wrap">${g.mates.map((m) =>
+              `<button class="btn small" data-rinv="${m.id}" ${!m.free || (g.invited || []).includes(m.id) ? "disabled" : ""}>${esc(m.name)}${m.free ? "" : ` · ${t("gdBossTriedShort")}`}</button>`).join("")}</div>`
+              : `<div class="dim">-</div>`}`
+            : g.me_leader ? `<h2>${t("rdInvite")}</h2>${raidFriendsHtml(g)}<div class="row"><input id="rd-q" placeholder="${t("rdSearch")}"></div><div id="rd-found" class="row"></div>` : ""}`;
       } else if (g.state === "ready" || g.state === "floor") {
         act = `<div class="row" style="margin-top:8px"><button class="btn primary" id="rd-fight">${t("rdFight")} ${g.floor + 1}</button></div>`;
       } else if (g.state === "cleared") {
@@ -1560,9 +1587,13 @@ async function showRaid() {
           ${g.helper ? `<div class="muted" style="font-size:13px">${t("rdHelper")}</div>` : ""}
           ${g.members.some((m) => m.threw == null && !m.helper) ? `<div class="muted" style="font-size:13px">${t("rdWaitThrows")}</div>` : ""}`;
       } else {
-        act = `<h2>${g.state === "done" ? t("rdWon") : t("rdLost")}</h2><button class="btn" id="rd-leave">${t("rdLeave")}</button>`;
+        const gr = g.guild_boss && g.guild_boss.result;
+        act = gr ? `<h2>👹 ${t("gdBossOver")}</h2><div class="gd-bars" style="font-size:22px">×${gr.bars}</div>
+            <div>${fillTpl(t("gdBossDealt"), Number(gr.damage).toLocaleString(state.lang))}</div>
+            <div class="row" style="margin-top:8px"><button class="btn" id="rd-leave">${t("rdLeave")}</button><button class="btn primary" id="rd-toguild">🏰 ${t("nav_guild")}</button></div>`
+          : `<h2>${g.state === "done" ? t("rdWon") : t("rdLost")}</h2><button class="btn" id="rd-leave">${t("rdLeave")}</button>`;
       }
-      body = `<h2>${t("rdGroup")} · ${t("rdFloor")} ${Math.min(g.floor + 1, g.floors)}/${g.floors}</h2><div class="rd-mems">${mem}</div>${act}
+      body = `<h2>${g.guild_boss ? `👹 ${t("gdBoss")}` : `${t("rdGroup")} · ${t("rdFloor")} ${Math.min(g.floor + 1, g.floors)}/${g.floors}`}</h2><div class="rd-mems">${mem}</div>${act}
         ${g.caught.length ? `<div class="muted" style="margin-top:8px">${t("rdYourCatches")}: ${g.caught.map(esc).join(", ")}</div>` : ""}
         ${g.drops.length ? `<div class="muted" style="margin-top:6px">${t("rdYourItems")}:<br>${g.drops.map(fmt).join("<br>")}</div>` : ""}`;
     }
@@ -1571,7 +1602,9 @@ async function showRaid() {
     const until = d.open ? d.closes : d.opens;
     // the panel is only rebuilt when something in it changed (the countdown ticks by itself): rebuilding it every poll
     // emptied the invite search for a moment and threw phones back to the top of the page
-    const html = `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
+    const html = d.guild_boss ? `<div class="card" style="margin-top:10px"><div class="row" style="gap:10px">${floors}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">${fillTpl(t("gdBossHint"), d.rules.turns)}</div></div>
+      <div class="card" style="margin-top:10px">${body}</div>` : `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
         <div class="rd-count" data-until="${until}"></div>
         <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
@@ -1600,6 +1633,7 @@ async function showRaid() {
     on("#rd-throw", async () => { const res = await raidAct("throw"); draw();
       if (res && res.pokemon_id) (res.mon ? caughtBox(res.mon, res.pokemon_id) : openPokemon(res.pokemon_id)); });
     on("#rd-next", async () => { await raidAct("next"); draw(); });
+    on("#rd-toguild", async () => { await raidAct("leave"); go("guild"); });
     on("#rd-pick", async () => {
       pickAnyMon(async (where, id) => { if (id) { await raidAct("pick", { id }); draw(); } });      // party or box
     });
@@ -4084,7 +4118,7 @@ function renderChatBody(scroll) {
   const muted = chatMuted();
   const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
   body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
-      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${esc(m.name)}</button>`}
+      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${m.tag ? `<span class="gd-tag">[${esc(m.tag)}]</span> ` : ""}${esc(m.name)}</button>`}
       ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
     : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
     + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
@@ -4903,8 +4937,48 @@ function guildLogLine(l) {
     : l.kind === "take_item" ? fillTpl(t("gdLogTakeItem"), who, l.qty, `<b>${esc(l.item_name || l.item)}</b>`)
     : l.kind === "put_mon" ? fillTpl(t("gdLogPutMon"), who, mon())
     : l.kind === "take_mon" ? fillTpl(t("gdLogTakeMon"), who, mon())
-    : l.kind === "xp" ? fillTpl(t("gdLogXp"), l.xp, esc(l.why || "")) : esc(l.kind);
+    : l.kind === "xp" ? fillTpl(t("gdLogXp"), l.xp, esc(t(l.why === "mission" ? "gdWhyMission" : l.why === "boss" ? "gdWhyBoss" : "gdWhyOther")))
+    : l.kind === "mission" ? fillTpl(t("gdLogMission"), esc(t("gdM_" + l.mission) || l.mission), l.helpers, Number(l.coins).toLocaleString(state.lang), l.quintetos)
+    : l.kind === "boss" ? fillTpl(t("gdLogBoss"), Number(l.damage).toLocaleString(state.lang), l.fighters)
+    : l.kind === "boss_reward" ? fillTpl(t("gdLogBossReward"), l.rank, Number(l.coins).toLocaleString(state.lang), l.quintetos, l.fighters)
+    : esc(l.kind);
   return `<div class="gd-log-l"><span>${txt}</span><span class="dim">${relTime(l.at)}</span></div>`;
+}
+
+// the week: three missions for the whole guild and the weekly boss (guild_weekly.py)
+function guildWeeklyHtml(w) {
+  if (!w) return "";
+  const n = (v) => Number(v).toLocaleString(state.lang);
+  const ms = w.missions.map((m) => `<div class="gd-ms ${m.done ? "done" : ""}"><div class="row" style="justify-content:space-between;gap:6px">
+      <span>${m.done ? "✅" : "🎯"} ${esc(m.text)}</span><span class="dim" style="font-size:12px">${n(m.progress)}/${n(m.goal)}</span></div>
+      <div class="gd-xp"><i style="width:${Math.min(100, Math.round((100 * m.progress) / m.goal))}%"></i></div>
+      ${m.mine ? `<div class="dim" style="font-size:11px">${fillTpl(t("gdMsMine"), n(m.mine))}</div>` : ""}</div>`).join("");
+  const r = w.mission_reward, b = w.boss;
+  const rank = b.ranking.map((x) => `<div class="row gd-row"><b style="width:26px">${x.rank <= 3 ? ["🥇", "🥈", "🥉"][x.rank - 1] : x.rank}</b>
+      <span style="flex:1;min-width:0">${esc(x.emblem)} <span class="gd-tag">[${esc(x.tag)}]</span> ${esc(x.name)}</span>
+      <span class="dim">×${x.bars} · ${n(x.damage)}</span></div>`).join("");
+  const fighters = b.fighters.map((f) => `<span class="tag">${esc(f.name)} · ${n(f.damage)}</span>`).join(" ");
+  return `<div class="card"><h3 style="margin:0 0 6px">🎯 ${t("gdMissions")}</h3>
+      <div class="dim" style="font-size:12px;margin-bottom:6px">${fillTpl(t("gdMsReward"), n(r.xp), n(r.coins), r.quintetos)}</div>${ms}</div>
+    <div class="card gd-boss"><h3 style="margin:0 0 6px">👹 ${t("gdBoss")}</h3>
+      <div class="row" style="gap:10px;align-items:center">${b.sprite ? sprite(b.sprite, "gd-boss-spr") : ""}<div style="flex:1;min-width:0">
+        <div><b>${esc(b.name || "?")}</b> <span class="dim">${t("level")} ${b.level}</span> ${(b.types || []).map((ty) => chip(ty)).join(" ")}</div>
+        <div class="row" style="gap:8px;align-items:center"><span class="gd-bars">×${b.bars}</span>
+          <div class="gd-xp gd-hp" style="flex:1"><i style="width:${Math.round((100 * b.bar_left) / b.bar_size)}%"></i></div></div>
+        <div class="dim" style="font-size:12px">${fillTpl(t("gdBossDmg"), n(b.damage))}${b.rank ? ` · ${fillTpl(t("gdBossRank"), b.rank)}` : ""}</div></div></div>
+      <div class="dim" style="font-size:12px;margin:6px 0">${fillTpl(t("gdBossHint"), b.turns)}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${b.tried ? `<span class="good">✓ ${t("gdBossTried")}</span>`
+        : `<button class="btn primary" id="gd-boss-go">⚔️ ${t("gdBossFight")}</button>`}
+        <button class="btn" id="gd-boss-rew">🏆 ${t("gdBossRewards")}</button></div>
+      ${fighters ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">${fighters}</div>` : ""}
+      ${rank ? `<h3 style="margin:10px 0 4px">${t("gdBossRanking")}</h3>${rank}` : ""}</div>`;
+}
+
+function guildRewardsSheet(w) {
+  const n = (v) => Number(v).toLocaleString(state.lang), rw = w.boss.rewards;
+  const line = (label, x) => `<div class="row gd-row"><b style="flex:1">${label}</b><span>${n(x.coins)} 🪙 · ${x.quintetos} Q · +${n(x.xp)} XP</span></div>`;
+  openSheet(`<h2 style="margin-top:0">🏆 ${t("gdBossRewards")}</h2><div class="dim" style="font-size:13px;margin-bottom:8px">${t("gdBossRewardsHint")}</div>
+    ${line("🥇 1", rw.ranks[1])}${line("🥈 2", rw.ranks[2])}${line("🥉 3", rw.ranks[3])}${line(t("gdBossOthers"), rw.other)}`);
 }
 
 async function showGuild(d = null) {
@@ -4921,6 +4995,7 @@ async function showGuild(d = null) {
       <div class="gd-xp"><i style="width:${pct}%"></i></div>
       <div class="dim" style="font-size:12px">${lv.next ? `${Number(lv.xp).toLocaleString(state.lang)} / ${Number(lv.next).toLocaleString(state.lang)} XP` : `${Number(lv.xp).toLocaleString(state.lang)} XP · ${t("gdMax")}`}</div></div></div>
     <div class="card gd-clock" id="gd-clock"></div>
+    ${guildWeeklyHtml(d.weekly)}
     <div class="row" style="margin:10px 0;gap:8px;flex-wrap:wrap"><button class="btn primary" id="gd-chat">💬 ${t("gdChat")}</button>
       ${leader ? `<button class="btn" id="gd-set">⚙ ${t("gdSettings")}</button>` : ""}</div>
     <div class="card"><h3 style="margin:0 0 6px">💰 ${t("gdDonate")}</h3>
@@ -4941,6 +5016,12 @@ async function showGuild(d = null) {
     <div class="card"><h3 style="margin:0 0 6px">📜 ${t("gdLog")}</h3><div id="gd-log">${d.log.length ? d.log.map(logLine).join("") : `<div class="dim">-</div>`}</div></div>
     <div class="row" style="margin-top:12px"><button class="btn danger" id="gd-leave">${t("gdLeave")}</button></div>`;
   $("#gd-chat").onclick = () => openChat("guild");
+  if ($("#gd-boss-go")) $("#gd-boss-go").onclick = async () => {
+    await raidAct("guild");
+    const r = await api("/api/raid");
+    if (r.group && r.guild_boss) go("raid");          // its lobby: invite guild mates, pick a Pokemon, start
+  };
+  if ($("#gd-boss-rew")) $("#gd-boss-rew").onclick = () => guildRewardsSheet(d.weekly);
   state.gdWeek = d.week; guildClock(d.week);
   guildStorage();
   $("#view").querySelectorAll("[data-don]").forEach((b) => (b.onclick = async () => {
@@ -5157,7 +5238,7 @@ function renderTop() {
     toast(fresh.map((x) => `🏷️ ${t("titleNew")}: ${x.icon} ${titleName(x)}`));
   }
   el.innerHTML = `<button class="tb-av" id="tb-av" title="${t("nav_home")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : "<span>👤</span>"}</button>
-    <div class="tb-who"><b>${esc(me.name)}</b><span>${me.rank ? `Elo ${me.rank.rating} · ` : ""}${(me.counts && me.counts.species) || 0} ${t("speciesShort")}</span></div>
+    <div class="tb-who"><b>${me.guild_tag ? `<span class="gd-tag">[${esc(me.guild_tag)}]</span> ` : ""}${esc(me.name)}</b><span>${me.rank ? `Elo ${me.rank.rating} · ` : ""}${(me.counts && me.counts.species) || 0} ${t("speciesShort")}</span></div>
     <div class="tb-coins tb-q" title="Quintetos"><img src="/static/quinteto.svg" alt="">${Number(me.quintetos || 0).toLocaleString(state.lang)}</div>
     <div class="tb-coins" title="${t("coinsWord")}"><i></i>${Number(me.coins || 0).toLocaleString(state.lang)}</div>`;
   $("#tb-av").onclick = () => { music.stop(); go("profile"); };

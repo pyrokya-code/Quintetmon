@@ -653,6 +653,7 @@ async def me(request, user_id):
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
         "titles": [shown(k) for k in titles_owned(user_id)], "title": title_badge(user_id),
+        "guild_tag": __import__("pokebot.guilds", fromlist=["tag_of"]).tag_of(user_id),
         "new_titles": [shown(k) for k in new_titles],
         "google_linked": _has_google(user_id), "google_only": _google_only(user_id),
         "rename_at": actions.rename_ready_at(user_id) or None,
@@ -1010,6 +1011,7 @@ async def raid_view(request, user_id):
     player's group, the invitations they got, and when the next raid opens."""
     from pokebot import raids as RD
     from pokebot.api import get_pokemon_base
+    from pokebot.guild_weekly import BOSS_TURNS as GW_TURNS
     lang = lang_of(user_id)
     RD.cleanup()
     raid = await RD.current_raid()
@@ -1021,7 +1023,7 @@ async def raid_view(request, user_id):
     g = RD.group_of(user_id)
     if g and getattr(g, "_saved", None) is None:          # a group the queue just formed: kept for a restart
         RD.save_group(g)
-    if g and g.test:                                      # a developer's test raid: its own floors
+    if g and (g.test or RD.is_guild(g)):                  # a test raid / the guild boss: its own floor
         raid = g.raid
 
     async def mon(dex):
@@ -1050,6 +1052,18 @@ async def raid_view(request, user_id):
                                 "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
     if group and g.state == "cleared":
         group["floor_mon"] = await mon(g.floor_info["dex"])
+    if group and RD.is_guild(g):                         # the guild boss: who can be invited, the attempt's result
+        from pokebot import guild_weekly as GW
+        from pokebot.guilds import member_ids
+        group["guild_boss"] = {"result": getattr(g, "result", None), "turns": GW.BOSS_TURNS}
+        if g.state == "lobby":
+            with db() as conn:
+                GW.tables(conn)
+                mates = [uid for uid in member_ids(g.guild) if uid not in g.members]
+                names = {r["user_id"]: r["name"] for r in conn.execute(
+                    f"SELECT user_id, name FROM trainers WHERE user_id IN ({','.join('?' * len(mates)) or 'NULL'})", mates)}
+                group["mates"] = [{"id": str(uid), "name": names.get(uid, "?"),
+                                   "free": not GW.tried_today(conn, uid)} for uid in mates]
     if group and g.combat and g.state in ("floor", "cleared", "failed"):     # the floor's battle, everyone in it
         async with g.lock:
             if g.tick():
@@ -1062,7 +1076,8 @@ async def raid_view(request, user_id):
         "open": RD.is_open(), "closes": RD.closes_at(), "opens": RD.opens_at(),
         "done": RD.ran_this_window(user_id, raid["window"]) and not g, "group": group,
         "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
-        "rules": {"turns": RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
+        "guild_boss": bool(g and RD.is_guild(g)),
+        "rules": {"turns": GW_TURNS if g and RD.is_guild(g) else RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
         "queue": {"count": RD.queue_count(), "me": user_id in RD.QUEUE,
                   "since": RD.QUEUE[user_id]["since"] if user_id in RD.QUEUE else None, "wait": RD.QUEUE_WAIT},
     })
@@ -1079,7 +1094,11 @@ async def raid_act(request, user_id):
     what = request.match_info["what"]
     name = trainer_name(user_id)
     try:
-        if what == "create":
+        if what == "guild":                                    # the guild's weekly boss (guild_weekly.py)
+            RD.queue_leave(user_id)
+            await RD.create_guild_boss(user_id, name)
+            text = "Guild boss group created! Invite guild mates or start alone (empty seats get bots)."
+        elif what == "create":
             RD.queue_leave(user_id)
             await RD.create(user_id, name)
             text = "Raid group created! Invite your friends, pick your Pokemon and start (empty seats get bots)."
@@ -1984,8 +2003,11 @@ async def dex_extras(base, species, lang):
                      "level": req, "sprite": dex_sprite(sid)})
         for evo in node.get("evolves_to", []):
             ds = evo.get("evolution_details", [])
-            how = next((f"{'Nv.' if es else 'Lv.'} {d['min_level']}" for d in ds if d.get("min_level")), None) \
-                or next((tr(d["item"]["name"].replace("-", " ").title(), lang) for d in ds if d.get("item")), None)
+            # only what our evolutions use (evolution.py): the level and the gender; stones, friendship, trades...
+            # need nothing here, so they aren't shown
+            lv = next((f"{'Nv.' if es else 'Lv.'} {d['min_level']}" for d in ds if d.get("min_level")), None)
+            sex = next(({1: "♀", 2: "♂"}.get(d.get("gender")) for d in ds if d.get("gender")), None)
+            how = " ".join(x for x in (lv, sex) if x) or None
             walk(evo, depth + 1, how)
     if chain and chain.get("species"):                   # get_evolution_chain gives the chain's root node
         walk(chain, 0, None)
@@ -2429,7 +2451,24 @@ async def guild_view(request, user_id):
             return web.json_response(G.storage(user_id, lang_of(user_id)))
         except G.GuildError as e:
             return web.json_response({"messages": [tr(str(e), lang_of(user_id))]}, status=400)
-    return web.json_response(G.page(user_id))
+    return web.json_response(await guild_page(user_id))
+
+
+async def guild_page(user_id):
+    """guilds.page plus the week (guild_weekly.week_json: missions, the boss with its name and sprite)."""
+    from pokebot import guilds as G
+    from pokebot.api import get_pokemon_base
+    from pokebot.guild_weekly import week_json
+    page = G.page(user_id)
+    if page.get("guild"):
+        w = week_json(user_id, lang_of(user_id))
+        if w:
+            base = await get_pokemon_base(w["boss"]["dex"]) or {}
+            w["boss"]["name"] = species_label(base.get("species") or base.get("name") or str(w["boss"]["dex"]))
+            w["boss"]["sprite"] = sprite_url(base.get("front"))
+            w["boss"]["types"] = base.get("types") or []
+        page["weekly"] = w
+    return page
 
 
 @need_user
@@ -2482,7 +2521,7 @@ async def guild_act(request, user_id):
             return web.json_response({"messages": [tr("Bad request.", lang)]}, status=404)
     except G.GuildError as e:
         return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
-    return web.json_response({**G.page(user_id), "notes": [tr(n, lang) for n in notes]})
+    return web.json_response({**await guild_page(user_id), "notes": [tr(n, lang) for n in notes]})
 
 
 @need_user

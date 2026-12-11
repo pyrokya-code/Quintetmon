@@ -29,11 +29,13 @@ Nunca se reinician (las temporadas solo cambian el pase). Sección propia en la 
   (`guilds.LEVELS`: miembros 10 → 30, almacén de ítems 10 → 60 tipos, de Pokémon 5 → 60) y registro.
 - **Parte 2 (hecha): almacén.** Ítems y Pokémon; cualquier miembro deposita y retira, todo queda en el registro (quién, qué,
   cuándo). No entran Pokémon del pase, favoritos ni fusionados. Si se llena, nada se pierde: solo no entra más.
-- **Parte 3: misiones semanales.** 3 por semana (atrapar, ganar combates, raids, huevos, daño al jefe), con lo que
+- **Parte 3 (hecha): misiones semanales.** 3 por semana (atrapar, ganar combates, raids, huevos, daño al jefe), con lo que
   juegan todos juntos. Cada una: 2.000 XP de guild y premio (monedas, Quintetos, bolas) para cada miembro que aportó.
 - La página de la guild ya muestra la cuenta regresiva al lunes 14 de diciembre 00:00 (`guilds.WEEKLY_START`): las
   partes 3 y 4 tienen que estar listas antes, y desde ahí se activan solas.
-- **Parte 4: jefe semanal.** Empieza el **lunes 00:00 (Argentina)**, como el resto del contenido semanal. Vida
+- **Parte 4 (hecha, salvo el tablero en Inicio): jefe semanal.** Un legendario de última etapa a nivel 100 por semana,
+  sin Tera, dos movimientos por turno, barras de vida cada vez más grandes (×N arriba), más fuerte con cada barra; un
+  golpe puede sacar varias. Empieza el **lunes 00:00 (Argentina)**, como el resto del contenido semanal. Vida
   enorme, no se lo vence: cuenta el daño. Un intento por día por jugador, solo o en grupo de hasta 4 de la guild
   (motor de raids, turnos fijos). El daño se suma a un contador semanal por guild; el lunes se paga: top 1, 2 y 3
   premios grandes, del 4° para abajo un premio general (a toda guild que le haya pegado); dentro de cada guild cobra

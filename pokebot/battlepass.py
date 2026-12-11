@@ -184,6 +184,8 @@ def event(user_id, kind, amount=1, types=(), now=None):
         battle_tick(user_id)
     from pokebot.titles import track
     track(user_id, kind, amount)                                   # titles count battles, catches, daily rewards
+    from pokebot.guild_weekly import mission_event
+    mission_event(user_id, kind, amount, now)                      # the guild's weekly missions (never raises)
     try:
         return _event(user_id, kind, amount, tuple(types or ()), now)
     except Exception as e:

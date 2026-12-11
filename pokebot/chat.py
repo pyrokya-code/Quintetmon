@@ -548,6 +548,16 @@ def _names(*ids):
             f"SELECT user_id, name FROM trainers WHERE user_id IN ({','.join('?' * len(ids))})", ids).fetchall()}
 
 
+def _tags(*ids):
+    """Guild tags ("QTM") of these trainers, shown next to their names in the global chat."""
+    from pokebot.guilds import tables
+    with db() as conn:
+        tables(conn)
+        return {r["user_id"]: r["tag"] for r in conn.execute(
+            f"SELECT m.user_id, g.tag FROM guild_members m JOIN guilds g ON g.id = m.guild_id "
+            f"WHERE m.user_id IN ({','.join('?' * len(ids))})", ids).fetchall()}
+
+
 def _mark_read(user_id, peer, last):
     with db() as conn:
         conn.execute("INSERT INTO chat_reads (user_id, peer_id, last_id) VALUES (?, ?, ?) ON CONFLICT(user_id, peer_id) "
@@ -589,11 +599,12 @@ def fetch(user_id, room_name, after=0, now=None):
             rows = list(reversed(conn.execute("SELECT id, sender, at, text, quick, mon FROM chat_global WHERE id > ? "
                                               "ORDER BY id DESC LIMIT ?", (after, FETCH_MAX)).fetchall()))
         names = _names(*{r["sender"] for r in rows}) if rows else {}
+        tags = _tags(*{r["sender"] for r in rows}) if rows else {}
         if rows:
             _mark_read(user_id, GLOBAL_PEER, rows[-1]["id"])
         return {"room": "global", "kind": "global", "title": "", "dev": _is_dev(user_id),
-                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                  viewer=user_id, mon=r["mon"]) for r in rows]}
+                "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
+                                     viewer=user_id, mon=r["mon"]), "tag": tags.get(r["sender"])} for r in rows]}
     if room_name == "guild":
         gid, title = _guild_check(user_id)
         with db() as conn:

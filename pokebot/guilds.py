@@ -6,7 +6,7 @@
     joining    a request an officer accepts, or straight in when the leader opened the guild; one guild at a time, and
                after leaving or being kicked LEAVE_WAIT before joining another (no hopping for the weekly boss)
     growing    guild XP: donations (each member up to DONATE_MAX coins a day, Argentina's day; the coins are gone, a
-               sink) and, later, the weekly missions. LEVELS: members, storage slots (items / Pokemon) per level.
+               sink) and the weekly missions (guild_weekly.py). LEVELS: members, storage slots (items / Pokemon) per level.
     storage    items (one slot per kind, any amount) and Pokemon, up to the level's slots (LEVELS). Any member puts in
                and takes out; everything goes in the log. Only what the market takes moves: sellable items; no custom,
                battle pass, favorite or fused Pokemon, nor the last one in the party. Withdrawing follows the market's
@@ -349,6 +349,8 @@ def donate(user_id, amount, now=None):
         xp = int(amount * XP_PER_COIN)
         conn.execute("UPDATE guilds SET xp = xp + ? WHERE id = ?", (xp, gid))
         log(conn, gid, "donate", user_id, now, coins=amount, xp=xp)
+    from pokebot.guild_weekly import mission_event
+    mission_event(user_id, "donate", amount, now)
     return xp
 
 

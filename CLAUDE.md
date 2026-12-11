@@ -284,7 +284,20 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     takes out (`put_item` / `take_item` / `put_mon` / `take_mon`, all logged; market rules: `sellable` items, no custom /
     pass / favorite / fused Pokemon, `transfer_block` on taking out); a guild can't close with something stored.
     Weekly clock `WEEKLY_START` (Mon Dec 14, 2026 00:00 ART) / `week_of`: the page counts down to it (`guildClock`),
-    then shows the week's end. Plan for parts 3-4 (weekly missions, the weekly boss) in `ROADMAP.md` §0b.
+    then shows the week's end. Members' tag: global chat lines (`chat._tags`, `tag`), Profile and top bar (`/api/me`
+    `guild_tag`).
+  - Guild week (`guild_weekly.py`, from `WEEKLY_START`; `week_json` -> the guild page's `weekly`, `guildWeeklyHtml`):
+    missions (`POOL`, 3 a week drawn per guild, goal = per member x max(5, members); `mission_event` from
+    `battlepass.event`, `breeding.hatch`, `guilds.donate`, the boss; a finished one: `MISSION_XP` + `MISSION_REWARD` to
+    every member who helped). Weekly boss on the raid engine (`raids.create_guild_boss`, `is_guild(g)`, POST
+    `/api/raid/guild`; invites / joins only guild mates with today's try left; `start` spends `guild_boss_tries`):
+    `boss_dex(week)` from `BOSSES` (final-stage legendaries), level 100, no Tera (no boss Tera, no Tera Orb, no shield,
+    no extra actions), heal-blocked, `BOSS_TURNS` (10). Its HP = bars (`bar_size` grows `BAR_GROWTH`; `bars_at(total)`
+    from the guild's week damage; an attempt's pool `pool_from` = many bars, so one hit can break several);
+    `RaidCombat.bar_check` logs "lost N HP bars! xN" and adds `stages_for` stages; `hp_snapshot` boss = [left, bar size,
+    bars] (client `rbSetHp(..., bars)`, `[data-bars]` "×N"). The end (`guild_boss_over`) records the damage
+    (`guild_boss_damage`, `guild_boss_hits` per member via `g.dealt`). `settle` (on any guild page look) pays ended
+    weeks once: `RANK_REWARDS` 1-3, `OTHER_REWARD` below, to members who fought; guild XP. `test_guild_weekly.py`.
   - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★
