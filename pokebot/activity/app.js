@@ -1122,13 +1122,17 @@ async function loadBox() {
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
       <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && (m.fav || m.team) ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(ani(m.sprite))}${heldIcon(m)}</span>
         <div class="n"><span class="nn">${esc(m.name)}</span><span class="nmk">${m.gender === "M" ? '<span class="bxg m">♂</span>' : m.gender === "F" ? '<span class="bxg f">♀</span>' : ""}${m.shiny ? "★" : ""}${m.fav ? '<span class="fav">♥</span>' : ""}</span></div><div class="dim" style="font-size:12px">${t("level")} ${m.level}</div></button>`).join("")}</div>
-    <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
+    <div class="pager"><button class="btn" id="first" ${data.page <= 1 ? "disabled" : ""}>«</button>
+      <button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
-      <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button></div>`;
+      <button class="btn" id="next" ${data.page >= data.pages ? "disabled" : ""}>${t("next")}</button>
+      <button class="btn" id="last" ${data.page >= data.pages ? "disabled" : ""}>»</button></div>`;
   if (picking) massRelease(body, data);
   else bindMons(body);
   $("#prev").onclick = () => { state.boxPage -= 1; loadBox(); };
   $("#next").onclick = () => { state.boxPage += 1; loadBox(); };
+  $("#first").onclick = () => { state.boxPage = 1; loadBox(); };
+  $("#last").onclick = () => { state.boxPage = data.pages; loadBox(); };
 }
 
 // the Box's auto-release (autorelease.py): new wild catches matching every ticked condition go back at once
