@@ -27,10 +27,12 @@ Nunca se reinician (las temporadas solo cambian el pase). Sección propia en la 
   miembros, unirse por solicitud o guild abierta, 24 h de espera al salir o ser expulsado, chat privado (sala `guild`),
   donaciones (hasta 1.000 monedas por día por jugador; 1.000 = 100 XP; las monedas desaparecen), niveles 1-10
   (`guilds.LEVELS`: miembros 10 → 30, almacén de ítems 10 → 60 tipos, de Pokémon 5 → 60) y registro.
-- **Parte 2: almacén.** Ítems y Pokémon; cualquier miembro deposita y retira, todo queda en el registro (quién, qué,
+- **Parte 2 (hecha): almacén.** Ítems y Pokémon; cualquier miembro deposita y retira, todo queda en el registro (quién, qué,
   cuándo). No entran Pokémon del pase, favoritos ni fusionados. Si se llena, nada se pierde: solo no entra más.
 - **Parte 3: misiones semanales.** 3 por semana (atrapar, ganar combates, raids, huevos, daño al jefe), con lo que
   juegan todos juntos. Cada una: 2.000 XP de guild y premio (monedas, Quintetos, bolas) para cada miembro que aportó.
+- La página de la guild ya muestra la cuenta regresiva al lunes 14 de diciembre 00:00 (`guilds.WEEKLY_START`): las
+  partes 3 y 4 tienen que estar listas antes, y desde ahí se activan solas.
 - **Parte 4: jefe semanal.** Empieza el **lunes 00:00 (Argentina)**, como el resto del contenido semanal. Vida
   enorme, no se lo vence: cuenta el daño. Un intento por día por jugador, solo o en grupo de hasta 4 de la guild
   (motor de raids, turnos fijos). El daño se suma a un contador semanal por guild; el lunes se paga: top 1, 2 y 3

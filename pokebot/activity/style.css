@@ -1794,3 +1794,7 @@ ol.hall-lb li.me { color: var(--accent); }
 .btn.danger { background: rgba(255, 77, 109, .15); border-color: rgba(255, 77, 109, .5); color: #ff8fa3; }
 .bad { color: var(--bad, #ff6b6b); font-weight: 600; }
 .col { display: flex; flex-direction: column; }
+.gd-ico { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; flex: none; }
+.gd-pick { width: 100%; background: transparent; border: 0; border-top: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; }
+.gd-clock { text-align: center; font-size: 14px; }
+.gd-clock:empty { display: none; }

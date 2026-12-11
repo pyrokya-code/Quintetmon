@@ -2424,6 +2424,11 @@ async def guild_view(request, user_id):
     from pokebot import guilds as G
     if "browse" in request.query:
         return web.json_response({"guilds": G.browse(request.query.get("browse") or "")})
+    if "storage" in request.query:
+        try:
+            return web.json_response(G.storage(user_id, lang_of(user_id)))
+        except G.GuildError as e:
+            return web.json_response({"messages": [tr(str(e), lang_of(user_id))]}, status=400)
     return web.json_response(G.page(user_id))
 
 
@@ -2461,6 +2466,18 @@ async def guild_act(request, user_id):
         elif action == "donate":
             xp = G.donate(user_id, body.get("amount"))
             notes.append(f"Thanks! The guild got {xp:,} XP.")
+        elif action in ("put_item", "take_item", "put_mon", "take_mon"):       # the storage: answers with it
+            if action == "put_item":
+                G.put_item(user_id, str(body.get("item") or ""), body.get("qty"))
+            elif action == "take_item":
+                G.take_item(user_id, str(body.get("item") or ""), body.get("qty"))
+            elif action == "put_mon":
+                mon = _int_field(body, "mon") or 0
+                G.put_mon(user_id, mon, snap=await chat_mon(user_id, mon))
+            else:
+                G.take_mon(user_id, _int_field(body, "stored") or 0)
+                notes.append("Sent to your box.")
+            return web.json_response({"storage": G.storage(user_id, lang), "notes": [tr(n, lang) for n in notes]})
         else:
             return web.json_response({"messages": [tr("Bad request.", lang)]}, status=404)
     except G.GuildError as e:
