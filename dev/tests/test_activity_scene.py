@@ -384,3 +384,12 @@ assert _mj["desc"] == "Duerme al objetivo" and _mj["pp"] == 24
 _gaps = {s for m in dexinfo()["moves"] if not m.get("z") for s in move_short.unknown(m.get("desc") or "")}
 assert not _gaps, sorted(_gaps)[:10]                                       # every real move has a short text
 print("MOVE DESC OK")
+
+# ---- the rival's Pokemon read like Showdown: "The opposing Pikachu", "¡El Pikachu rival ...!" ----
+assert SC.opposing("Pikachu (rival) used Thunderbolt!", "en") == "The opposing Pikachu used Thunderbolt!"
+assert SC.opposing("It doesn't affect Mega Pikachu (rival)...", "en") == "It doesn't affect the opposing Mega Pikachu..."
+assert SC.opposing("Bot sent out Gengar (rival)!", "en") == "Bot sent out Gengar!"
+assert SC.opposing("¡Pikachu (rival) usó Rayo!", "es") == "¡El Pikachu rival usó Rayo!"
+assert SC.opposing("Le dio a Pikachu (rival)", "es") == "Le dio al Pikachu rival"
+assert SC.opposing("Pikachu used Tackle!", "en") == "Pikachu used Tackle!"
+print("OPPOSING OK")
