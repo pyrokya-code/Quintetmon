@@ -3347,6 +3347,7 @@ function tipHtml(m, own) {
     : p.abilities && p.abilities.length ? `<span class="dim">${t("tipMaybe")}</span> ${p.abilities.map(esc).join(" / ")}` : `<span class="dim">?</span>`;
   const item = p.item === "-" ? `<span class="dim">${t("tipNoItem")}</span>` : p.item ? `<b>${esc(p.item)}</b>` : `<span class="dim">${t("tipUnknown")}</span>`;
   rows.push(`<div class="tp-line"><span class="tp-k">${t("bAbility")}</span> ${abil}</div><div class="tp-line"><span class="tp-k">${t("bItem")}</span> ${item}</div>`);
+  if (p.tera_type) rows.push(`<div class="tp-line"><span class="tp-k">Tera</span> <span class="mty" style="background:${typeColor(p.tera_type)}">${esc(p.tera_type)}</span></div>`);
   if (p.stats) rows.push(`<div class="tp-stats">${keys.map((k, i) => `<span>${S[i + 1]} ${stat(k, p.stats[k])}</span>`).join("")}</div>`);
   else {
     const parts = keys.filter((k) => k !== "speed" && p.boosts && p.boosts[k]).map((k) => `<span>${S[keys.indexOf(k) + 1]}${boost(k)}</span>`);
@@ -3516,14 +3517,15 @@ function sceneHtml(s) {
     ${fieldTeams(s)}
     <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}<span class="bincub-slot">${incubChip(s.incubator)}</span>${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
     <div class="bmsg hidden"></div>
-    <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button>
   </div>`;
 }
 
 function battleLogHtml(s) {
   const turns = s.log.map((e, i) => `<div class="lturn" data-turn="${i}"><div class="lt">${e.turn === 0 ? t("battleStart") : `${t("turn")} ${e.turn}`}</div>
       ${e.lines.map((l) => `<div class="ll">${fmt(l)}</div>`).join("")}</div>`).join("");
-  return s.log.length ? `<div class="blog-wrap"><div class="ename">${t("battleLog")}</div><div class="blog">${turns}</div></div>` : "";
+  // the sound switch sits on the log's header, out of the field's way
+  return `<div class="blog-wrap"><div class="blog-head"><span class="ename">${t("battleLog")}</span>
+    <button class="snd" data-snd title="${t("sound")}">${sfx.on ? "🔊" : "🔇"}</button></div>${s.log.length ? `<div class="blog">${turns}</div>` : ""}</div>`;
 }
 
 // the newest turn, played back once per turn (the screen is redrawn often: a turn already seen shows as it ends)
@@ -3643,7 +3645,7 @@ function playScene(root, msg) {
   });
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
   if (sceneEl && s && s.fx) ["me", "foe"].forEach((side) => setFx(sceneEl, side, s.fx[side], false));
-  const sndBtn = sceneEl && sceneEl.querySelector("[data-snd]");
+  const sndBtn = root.querySelector("[data-snd]");
   if (sndBtn) sndBtn.onclick = (ev) => {
     ev.stopPropagation(); const on = sfx.toggle(); sndBtn.textContent = on ? "🔊" : "🔇";
     if (on && s && !s.over) music.play(s.music); else music.stop();

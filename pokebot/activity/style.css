@@ -324,10 +324,10 @@ main:has(.play .pbody) { max-width: 1240px; }
 @keyframes ball-wobble { 25% { transform: rotate(-22deg); } 75% { transform: rotate(22deg); } }
 @keyframes ball-stars { from { opacity: 0; transform: translate(-50%, 60%); } 40% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -40%); } }
 @keyframes ball-burst { to { transform: scale(1.7); opacity: 0; } }
-.snd { position: absolute; right: 1.2cqw; top: 1.2cqw; z-index: 3; width: 4.6cqw; height: 4.6cqw; min-width: 24px; min-height: 24px;
-       border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(14, 18, 26, .7); color: #eef0f4;
-       font-size: 2.2cqw; display: grid; place-items: center; cursor: pointer; padding: 0; }
-@media (max-width: 560px) { .snd { font-size: 3cqw; } }
+.blog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.blog-head .ename { margin-bottom: 0 !important; }
+.snd { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: inherit;
+       font-size: 15px; display: grid; place-items: center; cursor: pointer; padding: 0; }
 /* the market: rarity tags and item pictures */
 .rar { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; vertical-align: middle;
        border: 1px solid currentColor; text-transform: uppercase; letter-spacing: .3px; }
@@ -1232,7 +1232,7 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .bfield .btrace { background: linear-gradient(90deg, #a1c4fd, #c2e9fb); color: #0d2a4a; border: 0; }
 .bmsg { z-index: 4; border-radius: 1.4cqw; background: rgba(8, 8, 20, .88); border-color: rgba(255, 255, 255, .2); box-shadow: 0 .8cqw 2.4cqw rgba(0, 0, 0, .45);
         backdrop-filter: blur(6px); font-weight: 700; }
-.snd { z-index: 4; border-radius: 50%; }
+.snd { border-radius: 50%; }
 @media (max-width: 560px) { .hud { width: 46%; padding: 1.2cqw 1.6cqw; } .hud .hn { font-size: calc(2.9cqw * var(--hs)); }
   .hud .hn .g, .hud .hn .lv, .hud .hpt { font-size: 2.5cqw; } .hud .ty, .hud .tg { font-size: 2cqw; }
   .hud .hpbar { height: 2cqw; } .bfield { font-size: 2.2cqw; max-width: 24%; flex-direction: column; align-items: center; } }
@@ -1868,7 +1868,7 @@ body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
 /* both teams on the field (Showdown: the rival's top right, yours bottom left), small and out of the way */
 .fteam { position: absolute; z-index: 3; transition: opacity .2s; }
 .fteam.waiting { visibility: hidden; }
-.fteam.foe { right: 1.4cqw; top: 7cqw; }
+.fteam.foe { right: 1.4cqw; top: 1.4cqw; }
 .fteam.me { left: 1.4cqw; bottom: 1.4cqw; }
 .fteam .bteam { gap: .4cqw; flex-wrap: nowrap; padding: .4cqw; border-radius: 1cqw; background: rgba(10, 13, 20, .55); backdrop-filter: blur(2px); }
 .fteam .tmi { width: 4.6cqw; height: 4.6cqw; min-width: 22px; min-height: 22px; border-radius: .8cqw; cursor: pointer; }
