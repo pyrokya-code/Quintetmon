@@ -1806,3 +1806,7 @@ ol.hall-lb li.me { color: var(--accent); }
 @keyframes gdpop { 0% { transform: scale(1); } 40% { transform: scale(1.6); } 100% { transform: scale(1); } }
 .gd-hp i { background: linear-gradient(90deg, #e53935, #ff7043) !important; }
 .coin-i { vertical-align: -3px; }
+/* an animated sprite is cropped to the Pokemon (a still Gen 5 one has empty space under its feet, which body.gen5
+   lowers the boxes for): lift it back to where the feet stand */
+body.gen5 .spr.foe img.ani { margin-bottom: 1.6cqw; }
+body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }

@@ -988,7 +988,7 @@ async function showParty() {
   // two columns of cards, a glow of the Pokemon's first type behind it; ◀ / ▶ change its place (the first one leads)
   $("#view").innerHTML = `<div class="pgrid">${party.map((p, i) => `<div class="pslot" style="--tc:${typeColor(p.types[0])}">
     <button class="pmon" data-id="${p.id}"><span class="pn">${i + 1}</span><span class="plv">${t("level")} ${p.level}</span>
-      ${p.shiny ? `<span class="psh">✨</span>` : ""}${sprite(p.sprite, "pimg")}
+      ${p.shiny ? `<span class="psh">✨</span>` : ""}${sprite(ani(p.sprite), "pimg")}
       <div class="pname">${esc(p.name)} ${gender(p.gender)}${p.fav ? ' <span class="fav">♥</span>' : ""}</div>
       <div class="ptypes">${p.types.map(chip).join("")}</div>
       ${p.battle_level ? `<div class="pbl">${t("battleAt")} ${p.battle_level}</div>` : ""}
@@ -1120,7 +1120,7 @@ async function loadBox() {
   if (!data.matching) { body.innerHTML = `<div class="center">${t("noMatch")}</div>`; return; }
   body.className = "";
   body.innerHTML = `<div class="grid box">${data.items.map((m) => `
-      <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && (m.fav || m.team) ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(m.sprite)}${heldIcon(m)}</span>
+      <button class="card cell${picking && state.boxSel.has(m.id) ? " picked" : ""}${picking && (m.fav || m.team) ? " nopick" : ""}" data-id="${m.id}"><span class="cell-pic">${sprite(ani(m.sprite))}${heldIcon(m)}</span>
         <div class="n"><span class="nn">${esc(m.name)}</span><span class="nmk">${m.gender === "M" ? '<span class="bxg m">♂</span>' : m.gender === "F" ? '<span class="bxg f">♀</span>' : ""}${m.shiny ? "★" : ""}${m.fav ? '<span class="fav">♥</span>' : ""}</span></div><div class="dim" style="font-size:12px">${t("level")} ${m.level}</div></button>`).join("")}</div>
     <div class="pager"><button class="btn" id="prev" ${data.page <= 1 ? "disabled" : ""}>${t("prev")}</button>
       <span class="muted">${t("page")} ${data.page} ${t("of")} ${data.pages}</span>
@@ -3302,7 +3302,17 @@ function auraHtml(aura) {
     `<i style="--i:${i};--x:${x}%;--d:${d}s;--t:${t}s;--w:${w}px"></i>`).join("")}</div>`;
 }
 
+// the battle field's Pokemon move: every sprite the scene and its turn's steps draw asks for the animated one
+function aniScene(s) {
+  if (!s || s.aniDone) return;
+  s.aniDone = true;
+  const a = s.anim || {};
+  [s.me, s.foe, ...Object.values(a.before || {}), ...(a.steps || []).map((st) => st.mon)]
+    .forEach((m) => { if (m && m.sprite) m.sprite = ani(m.sprite); });
+}
+
 function sceneHtml(s) {
+  aniScene(s);
   const spr = (m, side) => m.sprite
     ? `<div class="spr ${side}${m.fainted ? " faint" : ""}${m.hidden ? " hidden-mon" : ""}${m.sub ? " subbed" : ""}${m.low ? " low" : ""}" data-spr="${side}">${auraHtml(m.aura)}<img src="${m.sprite}" alt="">` +
       `<img class="doll" src="/api/play/art/sub-${side === "me" ? "back" : "front"}.png" alt=""></div>` : "";
@@ -3365,17 +3375,32 @@ const SHINY_SEEN = new Set();
 // ---- battle sprites at one scale: the picture's own pixel size x SPR_SCALE (in cqw of the scene, 800 px wide), the
 // player's back sprite a little bigger, as in the games; the sprite's box is only the upper limit
 const SPR_SCALE = { foe: 0.16, me: 0.2 };
+// Showdown's animated Gen 5 sprite where it has one (&a=1); the still 96x96 picture otherwise
+const ani = (url) => url && url.includes("&s=gen5") && !url.includes("&a=1") ? `${url}&a=1` : url;
+const isAni = (img) => !(img.naturalWidth === 96 && img.naturalHeight === 96);   // a still Gen 5 picture is 96x96
 function fitSprite(img) {
   const box = img && img.closest && img.closest(".spr");
   if (!box || img.classList.contains("doll") || !img.naturalWidth) return;
   const k = SPR_SCALE[box.classList.contains("me") ? "me" : "foe"];
   img.classList.add("sized");
+  img.classList.toggle("ani", isAni(img));         // cropped to the Pokemon: stands higher, where a still one's feet are
   img.style.width = `${(img.naturalWidth * k).toFixed(2)}cqw`;
+}
+// Party / Box pictures: an animated one is cropped to the Pokemon, so it's drawn at the scale its 96x96 frame would
+// have in that spot, centred in the same space (a small Pokemon stays small)
+function fitIcon(img) {
+  if (!img.naturalWidth || !isAni(img)) return;
+  const base = img.dataset.base ? +img.dataset.base : (img.dataset.base = img.getBoundingClientRect().width || 0);
+  if (!base) return;
+  const f = base / 96, w = img.naturalWidth * f, h = img.naturalHeight * f;
+  Object.assign(img.style, { width: `${w}px`, height: `${h}px`, objectFit: "fill",
+    margin: `${(base - h) / 2}px ${(base - w) / 2}px` });
 }
 document.addEventListener("load", (e) => {
   if (!e.target || e.target.tagName !== "IMG") return;
   if (e.target.closest(".mart")) centerArt(e.target);
   else if (e.target.closest(".tb-av")) centerArt(e.target, true);
+  else if (e.target.closest(".cell-pic") || e.target.classList.contains("pimg")) fitIcon(e.target);
   else fitSprite(e.target);
 }, true);
 document.addEventListener("error", (e) => { if (e.target && e.target.tagName === "IMG" && e.target.closest(".mart, .tb-av")) e.target.classList.add("fit"); }, true);
@@ -3413,6 +3438,7 @@ function shinySparkle(sceneEl, side, msgId, name, force) {
 
 function playScene(root, msg) {
   const s = msg.scene;
+  aniScene(s);
   const sceneEl = root.querySelector(".bscene"), logEl = root.querySelector(".blog");
   if (sceneEl && s) ["foe", "me"].forEach((side, k) => {          // already out when the battle shows up (a wild one appearing): its cry, once
     const m = s[side], key = `${msg.id}:${side}:${m && m.name}`;
@@ -3745,6 +3771,7 @@ function incubChip(inc) {
 
 function renderPlay(st) {
   if (animBusy && st && Date.now() - animStarted < ANIM_HOLD_MAX) { pendingPlay = st; return; }   // see animBusy
+  aniScene(st && st.main && st.main.scene);
   animBusy = false; pendingPlay = null;
   cancelNext();
   const sc = st && st.main && st.main.scene;

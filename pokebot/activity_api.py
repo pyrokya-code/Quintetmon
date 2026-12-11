@@ -443,8 +443,9 @@ def showdown_id(species, name):
     return toid(species) + (f"-{toid(forme)}" if forme else "")
 
 
-async def gen5_sprite(url):
-    """The Showdown Gen 5 picture for a PokeAPI sprite URL, as bytes (None: keep PokeAPI's)."""
+async def gen5_sprite(url, animated=False):
+    """The Showdown Gen 5 picture for a PokeAPI sprite URL, as bytes (None: keep PokeAPI's). `animated`: its animated
+    GIF (gen5ani) when Showdown has one (every Gen 1-5 Pokemon, many later ones), else the still picture."""
     m = SPRITE_PARTS.search(url)
     if not m:
         return None
@@ -459,9 +460,10 @@ async def gen5_sprite(url):
     if names[0].split("-")[0] != names[0]:
         names.append(names[0].split("-")[0])           # a form Showdown has no Gen 5 picture of: the base species
     session = await get_session()
-    for sid in names:
+    tries = [(f"{folder.replace('gen5', 'gen5ani', 1)}/{sid}.gif") for sid in names] if animated else []
+    for path in tries + [f"{folder}/{sid}.png" for sid in names]:
         try:
-            async with session.get(f"{SHOWDOWN_GEN5}{folder}/{sid}.png") as r:
+            async with session.get(f"{SHOWDOWN_GEN5}{path}") as r:
                 if r.status == 200:
                     data = await r.read()
                     if 0 < len(data) <= SPRITE_MAX_BYTES:
@@ -811,15 +813,16 @@ async def sprite(request):
     if not url.startswith(SPRITE_PREFIX) or ".." in url or "%" in url or "\\" in url or "?" in url or "#" in url:
         return web.Response(status=404)
     if request.query.get("s") == "gen5":            # Showdown's Gen 5 sprites (the player's choice); PokeAPI's when missing
-        key = "gen5:" + url
+        animated = request.query.get("a") == "1"         # the animated one where Showdown has it (battles, party, Box)
+        key = ("gen5ani:" if animated else "gen5:") + url
         data = SPRITE_CACHE.get(key)
         if data is None:
-            data = await gen5_sprite(url) or b""
+            data = await gen5_sprite(url, animated) or b""
             SPRITE_CACHE[key] = data
             while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
                 SPRITE_CACHE.popitem(last=False)
         if data:
-            return web.Response(body=data, content_type="image/png",
+            return web.Response(body=data, content_type="image/gif" if data[:4] == b"GIF8" else "image/png",
                                 headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
     data = SPRITE_CACHE.get(url)
     if data is None:
