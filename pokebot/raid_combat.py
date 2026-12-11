@@ -67,12 +67,12 @@ class TrackLog(list):
     def __init__(self, combat):
         super().__init__()
         self.combat, self.steps = combat, []
-        self.last = combat.state_now()
+        self.last = self.first = combat.state_now()       # (first: how everyone stood before the event's first line)
 
     def _mark(self):
         now = self.combat.state_now()
         if now != self.last:
-            self.steps.append([len(self) - 1, now[0], now[1]])
+            self.steps.append([len(self) - 1, *now])
             self.last = now
 
     def append(self, line):
@@ -196,7 +196,7 @@ class RaidCombat:
     def open(self):
         from pokebot.battle_items import apply_on_entry_item
         from pokebot.engine.core import apply_on_entry_abilities
-        log = []
+        log = TrackLog(self)
         if not self.guild:                                   # (the guild boss is a plain Pokemon: no Tera)
             terastallize(self.boss, log, self.field)
         everyone = [s.mon for s in self.seats] + [self.boss]
@@ -215,7 +215,8 @@ class RaidCombat:
             apply_on_entry_item(m, self.field, log)
         for s in self.seats:
             self.team_entry(s, log)
-        self.turns.append({"n": 0, "events": [{"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": "boss"}]})
+        self.turns.append({"n": 0, "events": [{"lines": list(log), "hp": self.hp_snapshot(), "looks": self.looks(), "actor": "boss",
+                                               "steps": log.steps, "start": log.first}]})
 
     # ---- choices ----------------------------------------------------------------------------------------------------
     def target_kind(self, move):
@@ -337,7 +338,7 @@ class RaidCombat:
     def play_turn(self, now=None):
         """Plays the turn (everyone's picks, then the boss's moves, in order). Returns the turn's events."""
         f, boss = self.field, self.boss
-        events, log = [], []
+        events, log = [], TrackLog(self)
         self.turn += 1
         self.center = None
         self.acted = set()
@@ -370,7 +371,7 @@ class RaidCombat:
             actions.append((move_priority(s.mon, choice["move"], f) + bracket, effective_speed(s.mon, f), random.random(),
                             "move", s, choice))
         if log:
-            events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None})
+            events.append({"lines": list(log), "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None, "steps": log.steps, "start": log.first})
         if self.skip_turns > 0:
             self.skip_turns -= 1
             events.append({"lines": [f"{boss['label']} is reeling from its broken shield and can't move this turn!"],
@@ -411,22 +412,24 @@ class RaidCombat:
             self.note_faints(log)
             self.reorder(queue)
             events.append({"lines": list(log), "hp": self.hp_snapshot(), "looks": self.looks(),
-                           "actor": seat.key if seat else "boss", "steps": log.steps})
+                           "actor": seat.key if seat else "boss", "steps": log.steps, "start": log.first})
         self.acted = {s.key for s in self.seats}            # the end of the turn: everyone's action is behind them
         if boss["current_hp"] > 0 and self.team():
-            log = []
+            log = TrackLog(self)
             self.end_of_turn(log)
             self.bar_check(log)
             self.symbiosis(log)
             self.receive_abilities(log)
             self.note_faints(log)
             if log:
-                events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None})
+                events.append({"lines": list(log), "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None,
+                               "steps": log.steps, "start": log.first})
         if boss["current_hp"] > 0:                          # back for the next turn now, so its trainer picks its move
-            log = []
+            log = TrackLog(self)
             self.revive(log, upcoming=True)
             if log:
-                events.append({"lines": log, "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None})
+                events.append({"lines": list(log), "hp": self.hp_snapshot(), "looks": self.looks(), "actor": None,
+                               "steps": log.steps, "start": log.first})
         self.choices = {}
         self.deadline = (now or time.time()) + CHOICE_TIME
         self.check_over()
@@ -847,7 +850,8 @@ class RaidCombat:
         from pokebot.activity_scene import _hex
         from pokebot.rendering import battle_tags
         mons = [("boss", self.boss)] + [(s.key, s.mon) for s in self.seats]
-        return (self.hp_snapshot(), {k: [[text, _hex(color)] for text, color in battle_tags(m)] for k, m in mons})
+        looks = {k: [v[0], v[1], v[3]] for k, v in self.looks().items()}
+        return (self.hp_snapshot(), {k: [[text, _hex(color)] for text, color in battle_tags(m)] for k, m in mons}, looks)
 
     def hp_snapshot(self):
         out = {"boss": [self.boss["current_hp"], self.boss["max_hp"]]}
@@ -929,9 +933,13 @@ class RaidCombat:
                                                                for k, v in (e.get("looks") or {}).items()},
                                                      "abilities": self.abilities_shown(e["lines"]),
                                                      "hp_line": hp_line(e["lines"]),
-                                                     "steps": [[i, hp, {k: [{"text": tr(x, lang), "color": c} for x, c in tg]
-                                                                        for k, tg in tags.items()}]
-                                                               for i, hp, tags in e.get("steps") or []]}
+                                                     "steps": [[st[0], st[1], {k: [{"text": tr(x, lang), "color": c} for x, c in tg]
+                                                                              for k, tg in st[2].items()}]
+                                                               + ([st[3]] if len(st) > 3 else [])
+                                                               for st in e.get("steps") or []],
+                                                     "start": [e["start"][0], {k: [{"text": tr(x, lang), "color": c} for x, c in tg]
+                                                                               for k, tg in e["start"][1].items()}, e["start"][2]]
+                                                              if e.get("start") else None}
                                                     for e in t["events"]]} for t in turns]}
 
     def abilities_shown(self, lines):
