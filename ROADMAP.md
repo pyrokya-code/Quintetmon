@@ -34,7 +34,8 @@ Nunca se reinician (las temporadas solo cambian el pase). Sección propia en la 
 - La página de la guild ya muestra la cuenta regresiva al lunes 14 de diciembre 00:00 (`guilds.WEEKLY_START`): las
   partes 3 y 4 tienen que estar listas antes, y desde ahí se activan solas.
 - **Parte 4 (hecha, salvo el tablero en Inicio): jefe semanal.** Un legendario de última etapa a nivel 100 por semana,
-  sin Tera, dos movimientos por turno, barras de vida cada vez más grandes (×N arriba), más fuerte con cada barra; un
+  sin Tera, dos movimientos por turno, intentos de 5 turnos fijos; la primera barra es la vida real del Pokémon y cada una es
+  más grande que la anterior (×N arriba), más fuerte con cada barra; un
   golpe puede sacar varias. Empieza el **lunes 00:00 (Argentina)**, como el resto del contenido semanal. Vida
   enorme, no se lo vence: cuenta el daño. Un intento por día por jugador, solo o en grupo de hasta 4 de la guild
   (motor de raids, turnos fijos). El daño se suma a un contador semanal por guild; el lunes se paga: top 1, 2 y 3

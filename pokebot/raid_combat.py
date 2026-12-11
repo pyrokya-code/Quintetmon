@@ -151,7 +151,7 @@ class RaidCombat:
         """The guild boss: (bars broken this week, HP left in the current bar, its size)."""
         from pokebot import guild_weekly as GW
         g = self.group
-        return GW.bars_at(g.start_total + max(0, g.pool_max - self.boss["current_hp"]))
+        return GW.bars_at(g.start_total + max(0, g.pool_max - self.boss["current_hp"]), getattr(g, "bar_base", GW.BAR_BASE))
 
     def bar_check(self, log):
         """The guild boss lost bars (a hit can break several): "xN" and it grows stronger."""
@@ -795,7 +795,7 @@ class RaidCombat:
     def turn_limit(self):
         if self.guild:                                       # the guild boss: a fixed number of turns
             from pokebot.guild_weekly import BOSS_TURNS
-            return max(self.turn, BOSS_TURNS - self.faints * FAINT_COST)
+            return max(self.turn, BOSS_TURNS)               # fixed: a faint doesn't cost turns here
         return max(self.turn, self.R.TURNS_PER_FLOOR - self.faints * FAINT_COST)
 
     def note_faints(self, log=None):

@@ -2458,10 +2458,11 @@ async def guild_page(user_id):
     """guilds.page plus the week (guild_weekly.week_json: missions, the boss with its name and sprite)."""
     from pokebot import guilds as G
     from pokebot.api import get_pokemon_base
-    from pokebot.guild_weekly import week_json
+    from pokebot.guild_weekly import week_base, week_json, week_of
     page = G.page(user_id)
     if page.get("guild"):
-        w = week_json(user_id, lang_of(user_id))
+        wk = week_of()[0]
+        w = week_json(user_id, lang_of(user_id), base=await week_base(wk)) if wk >= 0 else None
         if w:
             base = await get_pokemon_base(w["boss"]["dex"]) or {}
             w["boss"]["name"] = species_label(base.get("species") or base.get("name") or str(w["boss"]["dex"]))

@@ -301,8 +301,9 @@ class Group:
         if is_guild(self):                          # the guild boss: the guild's bars, stronger for each one broken
             from pokebot import guild_weekly as GW
             self.start_total = GW.guild_total(self.guild, self.week)
-            self.bars_seen = GW.bars_at(self.start_total)[0]
-            self.pool = self.pool_max = GW.pool_from(self.start_total)
+            self.bar_base = await GW.week_base(self.week)          # the first bar: the Pokemon's own HP
+            self.bars_seen = GW.bars_at(self.start_total, self.bar_base)[0]
+            self.pool = self.pool_max = GW.pool_from(self.start_total, self.bar_base)
             self.dealt = {}
             boss["heal_block"] = 10 ** 6            # it never heals (its HP is the guild's whole week)
             for k, v in GW.stages_for(self.bars_seen).items():
@@ -839,7 +840,8 @@ def guild_boss_over(g):
     total = max(0, g.pool_max - g.pool)
     by = {uid: g.dealt.get(uid, 0) for uid in g.members}
     GW.record(g.guild, g.week, total, by)
-    g.result = {"damage": total, "bars": GW.bars_at(g.start_total + total)[0] - GW.bars_at(g.start_total)[0]}
+    base = getattr(g, "bar_base", GW.BAR_BASE)
+    g.result = {"damage": total, "bars": GW.bars_at(g.start_total + total, base)[0] - GW.bars_at(g.start_total, base)[0]}
 
 
 def count_raid(g):
