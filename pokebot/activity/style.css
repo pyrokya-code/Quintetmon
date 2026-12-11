@@ -1798,3 +1798,10 @@ ol.hall-lb li.me { color: var(--accent); }
 .gd-pick { width: 100%; background: transparent; border: 0; border-top: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; }
 .gd-clock { text-align: center; font-size: 14px; }
 .gd-clock:empty { display: none; }
+.gd-ms { margin: 6px 0; }
+.gd-ms.done { opacity: .7; }
+.gd-boss-spr { width: 72px; height: 72px; image-rendering: pixelated; }
+.gd-bars { font-weight: 800; color: var(--warn, #ffb300); text-shadow: 0 0 6px rgba(255, 179, 0, .5); }
+.gd-bars.pop { animation: gdpop .5s ease; }
+@keyframes gdpop { 0% { transform: scale(1); } 40% { transform: scale(1.6); } 100% { transform: scale(1); } }
+.gd-hp i { background: linear-gradient(90deg, #e53935, #ff7043) !important; }

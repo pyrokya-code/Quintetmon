@@ -298,6 +298,15 @@ class Group:
         self.state = "floor"
         self.base_hp = boss["max_hp"]
         self.pool = self.pool_max = int(boss["max_hp"] * HP_MULT[self.floor_stars])
+        if is_guild(self):                          # the guild boss: the guild's bars, stronger for each one broken
+            from pokebot import guild_weekly as GW
+            self.start_total = GW.guild_total(self.guild, self.week)
+            self.bars_seen = GW.bars_at(self.start_total)[0]
+            self.pool = self.pool_max = GW.pool_from(self.start_total)
+            self.dealt = {}
+            boss["heal_block"] = 10 ** 6            # it never heals (its HP is the guild's whole week)
+            for k, v in GW.stages_for(self.bars_seen).items():
+                boss["stat_stages"][k] = max(boss["stat_stages"].get(k, 0), v)
         self.thrown = {}
         self.shield, self.shield_hp, self.actions_done = False, 0, 0
         self.tera_used = set()                      # the Tera Orb: once per floor (its charges carry over until used)
@@ -486,12 +495,43 @@ async def create(user_id, name, now=None, test_stars=None):
     return g
 
 
+async def create_guild_boss(user_id, name, now=None):
+    """A group for the guild's weekly boss (guild_weekly.py): alone with bots, or with up to 3 guild mates invited.
+    The floor: this week's legendary at level 100, no Tera; its HP is the guild's bars (guild_weekly.pool_from)."""
+    from pokebot import guild_weekly as GW
+    from pokebot.guilds import GuildError
+    cleanup(now)
+    if group_of(user_id):
+        raise RaidError("You're already in a raid group.")
+    try:
+        gid, week = GW.boss_check(user_id, None, now)
+    except GuildError as e:
+        raise RaidError(str(e))
+    raid = {"window": raid_window(now), "stars": 5, "guild": gid, "week": week,
+            "floors": [{"dex": GW.boss_dex(week), "tier": "legendary", "level": GW.BOSS_LEVEL, "tera": None, "stars": 5}]}
+    g = Group(user_id, name, raid)
+    g.guild, g.week = gid, week
+    GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
+    return g
+
+
+def is_guild(g):
+    return bool(getattr(g, "guild", None))
+
+
 def invite(leader_id, target_id):
     g = group_of(leader_id)
     if not g or g.leader != leader_id or g.state != "lobby":
         raise RaidError("Only the leader of a group that hasn't started can invite.")
     if len(g.members) >= GROUP_SIZE:
         raise RaidError("The group is full.")
+    if is_guild(g):
+        from pokebot import guild_weekly as GW
+        from pokebot.guilds import GuildError
+        try:
+            GW.boss_check(target_id, g.guild)
+        except GuildError as e:
+            raise RaidError(str(e))
     if target_id in g.members:
         raise RaidError("They're already in your group.")
     g.invited.add(target_id)
@@ -500,7 +540,7 @@ def invite(leader_id, target_id):
 
 def join(user_id, name, group_id):
     g = GROUPS.get(group_id)
-    if not (g and g.test):
+    if not (g and (g.test or is_guild(g))):
         _need_open()
     if not g or user_id not in g.invited or g.state != "lobby":
         raise RaidError("That invitation is gone.")
@@ -508,7 +548,14 @@ def join(user_id, name, group_id):
         raise RaidError("You're already in a raid group.")
     if len(g.members) >= GROUP_SIZE:
         raise RaidError("The group is full.")
-    if not g.test and ran_this_window(user_id, g.window):
+    if is_guild(g):
+        from pokebot import guild_weekly as GW
+        from pokebot.guilds import GuildError
+        try:
+            GW.boss_check(user_id, g.guild)
+        except GuildError as e:
+            raise RaidError(str(e))
+    elif not g.test and ran_this_window(user_id, g.window):
         g.helpers.add(user_id)                       # already did it: invited, they can still help (no catches or items)
     g.invited.discard(user_id)
     g.members.append(user_id)
@@ -562,14 +609,25 @@ def start(leader_id, now=None):
     g = group_of(leader_id)
     if not g or g.leader != leader_id or g.state != "lobby":
         raise RaidError("Only the leader can start, from the lobby.")
-    if not g.test:
+    if is_guild(g):
+        from pokebot import guild_weekly as GW
+        from pokebot.guilds import GuildError
+        try:
+            for uid in g.members:
+                GW.boss_check(uid, g.guild, now)
+        except GuildError as e:
+            raise RaidError(str(e))
+    elif not g.test:
         _need_open(now)
     missing = [g.names[u] for u in g.members if u not in g.picks]
     if missing:
         raise RaidError(f"Waiting for a Pokemon from: {', '.join(missing)}.")
     g.bots = GROUP_SIZE - len(g.members)
     g.invited.clear()
-    if not g.test:                                   # a test raid doesn't spend the window's
+    if is_guild(g):                                  # the guild boss: today's try is spent
+        from pokebot import guild_weekly as GW
+        GW.spend_tries(g.members, now)
+    elif not g.test:                                 # a test raid doesn't spend the window's
         with db() as conn:
             for uid in g.members:
                 conn.execute("INSERT OR IGNORE INTO raid_runs (window, user_id) VALUES (?, ?)", (g.window, uid))
@@ -721,7 +779,8 @@ async def build_floor_boss(floor, stars=None):
     if boss:
         strip_raid_moves(boss)                     # (a 5-star set: none has them, but never)
         await attach_forms(boss)
-        boss["tera_type"] = floor["tera"]
+        if floor.get("tera"):                      # (the guild boss has none)
+            boss["tera_type"] = floor["tera"]
     return boss
 
 
@@ -771,10 +830,22 @@ async def throw(user_id, now=None, rng=random):
     return caught, species_label(name)
 
 
+def guild_boss_over(g):
+    """A guild boss attempt ended (its turns ran out): the damage goes to the guild's week (once)."""
+    if getattr(g, "recorded", False):
+        return
+    g.recorded = True
+    from pokebot import guild_weekly as GW
+    total = max(0, g.pool_max - g.pool)
+    by = {uid: g.dealt.get(uid, 0) for uid in g.members}
+    GW.record(g.guild, g.week, total, by)
+    g.result = {"damage": total, "bars": GW.bars_at(g.start_total + total)[0] - GW.bars_at(g.start_total)[0]}
+
+
 def count_raid(g):
     """The battle pass's "take part in a raid": once per raid and trainer, as soon as their first floor battle ends
     (cleared or lost), so nobody depends on pressing "next" at the end. Helpers and test raids don't count."""
-    if g.test:
+    if g.test or is_guild(g):
         return
     counted = g.__dict__.setdefault("pass_counted", set())
     from pokebot import battlepass

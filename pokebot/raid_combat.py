@@ -143,6 +143,37 @@ class RaidCombat:
         self.over = None                     # None / "cleared" / "failed"
         self.acted = set()                   # seats that already had their action this turn (a faint costs one action)
 
+    @property
+    def guild(self):
+        return getattr(self.group, "guild", None)
+
+    def bar_state(self):
+        """The guild boss: (bars broken this week, HP left in the current bar, its size)."""
+        from pokebot import guild_weekly as GW
+        g = self.group
+        return GW.bars_at(g.start_total + max(0, g.pool_max - self.boss["current_hp"]))
+
+    def bar_check(self, log):
+        """The guild boss lost bars (a hit can break several): "xN" and it grows stronger."""
+        if not self.guild:
+            return
+        from pokebot import guild_weekly as GW
+        g, boss = self.group, self.boss
+        bars = self.bar_state()[0]
+        if bars <= g.bars_seen:
+            return
+        before, now = GW.stages_for(g.bars_seen), GW.stages_for(bars)
+        broken, g.bars_seen = bars - g.bars_seen, bars
+        log.append(f"{boss['label']} lost {broken} HP bar{'s' if broken > 1 else ''}! x{bars}")
+        stronger = False
+        for k, v in now.items():                         # each threshold crossed: that many stages up (max +6)
+            up = v - before.get(k, 0)
+            if up > 0:
+                boss["stat_stages"][k] = min(6, boss["stat_stages"].get(k, 0) + up)
+                stronger = True
+        if stronger:
+            log.append(f"{boss['label']} grows stronger!")
+
     # ---- who's who ----------------------------------------------------------------------------------------------
     def seat_of(self, user_id):
         return next((s for s in self.seats if s.user_id == user_id), None)
@@ -166,7 +197,8 @@ class RaidCombat:
         from pokebot.battle_items import apply_on_entry_item
         from pokebot.engine.core import apply_on_entry_abilities
         log = []
-        terastallize(self.boss, log, self.field)
+        if not self.guild:                                   # (the guild boss is a plain Pokemon: no Tera)
+            terastallize(self.boss, log, self.field)
         everyone = [s.mon for s in self.seats] + [self.boss]
         random.shuffle(everyone)
         everyone.sort(key=lambda m: effective_speed(m, self.field), reverse=True)
@@ -277,6 +309,8 @@ class RaidCombat:
                 "z": not seat.z_used and z_move_for(seat.mon, move) is not None}
 
     def orb_full(self, seat):
+        if self.guild:                                   # the guild boss: no Tera at all
+            return False
         key = seat.user_id if seat.user_id is not None else seat.key
         return self.group.charges.get(key, 0) >= self.R.TERA_CHARGES and key not in self.group.tera_used
 
@@ -368,6 +402,10 @@ class RaidCombat:
             if seat is not None:
                 self.acted.add(seat.key)
             self.after_action(seat, kind, choice, before, log)
+            if self.guild:
+                if seat is not None and seat.user_id is not None:
+                    self.group.dealt[seat.user_id] = self.group.dealt.get(seat.user_id, 0) + max(0, before - boss["current_hp"])
+                self.bar_check(log)
             self.symbiosis(log)
             self.receive_abilities(log)
             self.note_faints(log)
@@ -378,6 +416,7 @@ class RaidCombat:
         if boss["current_hp"] > 0 and self.team():
             log = []
             self.end_of_turn(log)
+            self.bar_check(log)
             self.symbiosis(log)
             self.receive_abilities(log)
             self.note_faints(log)
@@ -585,7 +624,7 @@ class RaidCombat:
                 boss["raid_shield"] = False
                 self.skip_turns = 1
                 log.append(f"{boss['label']}'s shield broke! It is stunned.")
-        stars = g.floor_stars                            # each floor plays as its own stars
+        stars = 0 if self.guild else g.floor_stars       # each floor plays as its own stars (the guild boss: no shield)
         if boss["current_hp"] > 0 and stars >= R.SHIELD_STARS and not self.shield_done \
                 and boss["current_hp"] <= boss["max_hp"] * R.SHIELD_AT:
             self.shield_done = g.shield = True
@@ -734,6 +773,12 @@ class RaidCombat:
 
     def check_over(self):
         g = self.group
+        if self.guild:                                       # the guild boss: only the clock ends an attempt
+            if self.turn >= self.turn_limit() or self.boss["current_hp"] <= 0 or not self.team():
+                self.over = "failed"
+                g.state = "failed"
+                self.R.guild_boss_over(g)
+            return
         if self.boss["current_hp"] <= 0:
             self.over = "cleared"
             g.pool = 0
@@ -748,6 +793,9 @@ class RaidCombat:
             g.state = "failed"
 
     def turn_limit(self):
+        if self.guild:                                       # the guild boss: a fixed number of turns
+            from pokebot.guild_weekly import BOSS_TURNS
+            return max(self.turn, BOSS_TURNS - self.faints * FAINT_COST)
         return max(self.turn, self.R.TURNS_PER_FLOOR - self.faints * FAINT_COST)
 
     def note_faints(self, log=None):
@@ -803,6 +851,9 @@ class RaidCombat:
 
     def hp_snapshot(self):
         out = {"boss": [self.boss["current_hp"], self.boss["max_hp"]]}
+        if self.guild:                                       # the guild boss: its current bar, and how many are gone
+            bars, left, size = self.bar_state()
+            out["boss"] = [left, size, bars]
         for s in self.seats:
             out[s.key] = [s.mon["current_hp"], s.mon["max_hp"]]
         return out
@@ -829,6 +880,10 @@ class RaidCombat:
         from pokebot.movedata import max_pp, pp_left
         g, mine = self.group, self.seat_of(viewer)
         boss = {**_mon(self.boss, False, lang, False), "shield": bool(g.shield), "cur": self.boss["current_hp"], "max": self.boss["max_hp"]}
+        if self.guild:                                       # the guild boss: its current bar, "xN" bars broken
+            bars, left, size = self.bar_state()
+            boss.update(cur=left, max=size, bars=bars, pct=round(100 * left / size, 1),
+                        dealt=max(0, g.pool_max - self.boss["current_hp"]))
         seats = []
         for s in self.seats:
             m = _mon(s.mon, True, lang, False)

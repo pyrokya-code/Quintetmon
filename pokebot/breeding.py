@@ -384,6 +384,8 @@ async def hatch(user_id, egg_id, now=None):
         feed.hatched(user_id, poke, mon=snap)                      # a shiny: Home's feed
     from pokebot.titles import track
     track(user_id, "hatch")
+    from pokebot.guild_weekly import mission_event
+    mission_event(user_id, "hatch", 1, now)
     if len(data["ivs"]) == 6 and all(v == 31 for v in data["ivs"].values()):
         track(user_id, "hatch_6iv")
     if data["shiny"]:
