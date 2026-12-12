@@ -72,6 +72,23 @@ assert thief["stat_stages"]["atk"] == 0 and normal["stat_stages"]["atk"] == 2, l
 assert not any("stole" in l for l in log), log
 print("spectral thief ok")
 
+# ---- nothing happens through a type immunity: Brick Break keeps Reflect, Feint keeps Protect, High Jump Kick crashes ----
+ghost = run(build_pokemon("gengar", level=50)); ghost["current_hp"] = ghost["max_hp"] = 9999
+fighter = run(build_pokemon("hariyama", level=50))
+f = new_field([fighter], ghost); f["sides"]["opp"]["reflect"] = 5
+for slug, typ, pw in (("brick-break", "Fighting", 75), ("feint", "Normal", 30), ("high-jump-kick", "Fighting", 130)):
+    api.MOVE_CACHE[slug] = make_move(slug=slug, name=slug.replace("-", " ").title(), power=pw, type=typ,
+                                     **{"class": "physical"})
+log = []; use_attack(fighter, ghost, api.MOVE_CACHE["brick-break"], log, f)
+assert f["sides"]["opp"]["reflect"] == 5 and not any("shattered" in l for l in log), log
+ghost["protected"] = "protect"
+log = []; use_attack(fighter, ghost, api.MOVE_CACHE["feint"], log, f)
+assert ghost["protected"] and not any("broke through" in l for l in log), log
+ghost["protected"] = None; hp = fighter["current_hp"]
+log = []; use_attack(fighter, ghost, {**api.MOVE_CACHE["high-jump-kick"], "accuracy": None}, log, f)
+assert fighter["current_hp"] < hp and any("crashed" in l for l in log), log
+print("immunity blocks side effects ok")
+
 # ---- Choice items lock the holder into its first move until it switches out ----
 from pokebot.engine.status_moves import execute_move
 sc = run(build_pokemon("pikachu", level=50, moves=["thunderbolt", "tackle"])); sc["held_item"] = "choice-scarf"

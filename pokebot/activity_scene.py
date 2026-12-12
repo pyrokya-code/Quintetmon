@@ -318,7 +318,18 @@ def _snapshot(battle):
     sides = (getattr(battle, "field", None) or {}).get("sides") or {}
     out["_fx"] = {key: field_fx(sides.get(key)) for key in ("player", "opp")}     # hazards / screens then
     from pokebot.engine.core import wx
-    out["_wx"] = wx(getattr(battle, "field", None) or {})                          # and the weather then
+    from pokebot.rendering import field_items, side_lines
+    field = getattr(battle, "field", None) or {}
+    out["_wx"] = wx(field)                                                          # and the weather then,
+    try:                                    # (never in the way of the battle: without them, the old way)
+        out["_terrain"] = field.get("terrain")                                      # the terrain,
+        out["_field"] = field_items(field)                                          # the field's chips,
+        out["_chips"] = {key: side_lines(sides.get(key) or {}) for key in ("player", "opp")}   # each side's,
+        out["_balls"] = {key: _balls([m for m in party if m])                       # and the party balls
+                         for key, party in _parties(battle).items()}
+    except Exception:
+        for key in ("_terrain", "_field", "_chips", "_balls"):
+            out.pop(key, None)
     return out
 
 
@@ -494,15 +505,18 @@ def _entering(line, side_labels):
 
 
 FX_WORDS = ("Stealth Rock", "Spikes", "Sticky Web", "Reflect", "Light Screen", "Aurora Veil", "hazards",
-            "battle effects", "wore off on", "Tidying up", "Pointed stones float", "scattered around")
+            "battle effects", "wore off on", "Tidying up", "Pointed stones float", "scattered around",
+            "shattered the barriers")
 
 
 def fx_target(line, actor, labels):
     """Which side(s) of the field a line changes the hazards / screens of: "me", "foe", "both" or None."""
     if not any(w in line for w in FX_WORDS) or HP_LOSS.search(line):
         return None
-    if ("foe's side" in line or "around the foe" in line) and actor:
-        return {"me": "foe", "foe": "me"}[actor]          # set by `actor` on its opponent's side
+    if re.search(r" used [^.!]+!$", line.strip()):       # "Gengar used Reflect!": the next line ("Reflect took effect
+        return None                                       # on ...", "But it failed!") says what it did
+    if ("foe's side" in line or "around the foe" in line or "shattered the barriers" in line) and actor:
+        return {"me": "foe", "foe": "me"}[actor]          # set (or broken) by `actor` on its opponent's side
     if "took effect on" in line:
         return _switch_side(line, labels) or "both"
     if "binding effects" in line and actor:                # Rapid Spin / Mortal Spin: its own side
@@ -543,6 +557,58 @@ def weather_change(line):
             or "cleared the weather" in text:
         return ""
     return None
+
+
+TERRAIN_STARTS = [(key, re.compile(pat)) for key, pat in (
+    ("electric", r"set Electric Terrain!|Electric Terrain spread across|lit up the battlefield"),
+    ("grassy", r"set Grassy Terrain!|Grassy Terrain spread across|Seed Sower spread grass!"),
+    ("psychic", r"set Psychic Terrain!|Psychic Terrain spread across|The battlefield got weird!"),
+    ("misty", r"set Misty Terrain!|Misty Terrain spread across"))]
+TERRAIN_ENDS = re.compile(r"(?:^The (?:electric|grassy|psychic|misty) terrain faded\.|^The terrain faded\.|"
+                          r"^The terrain was cleared away!|cleared the weather and terrain!)")
+
+
+def terrain_change(line):
+    """The terrain a log line sets ("Tapu Lele's Psychic Surge set Psychic Terrain!"), "" for one that ends it, or
+    None for a line that does neither."""
+    text = line.strip()
+    for key, pattern in TERRAIN_STARTS:
+        if pattern.search(text):
+            return key
+    return "" if TERRAIN_ENDS.search(text) else None
+
+
+# Lines that start / end the field's other lasting effects (each drawn as a chip on top of the field)
+FIELD_LINES = {"trick_room": (re.compile(r"twisted the dimensions!"), re.compile(r"twisted dimensions returned to normal")),
+               "gravity": (re.compile(r"^Gravity intensified!"), re.compile(r"^Gravity returned to normal!"))}
+
+
+def field_timeline(steps, lines, start, now):
+    """The field's chips (weather, terrain, Trick Room, Gravity) step by step: `start` / `now` are field_items as the
+    turn began and as it ended (English). A line that starts an effect shows it (with the turns it has at the end of
+    the turn, or none if it is already gone), one that ends it takes it off; every other line changes nothing. Sets
+    "field" (a list of texts) on the steps that change it and returns the starting list."""
+    from pokebot.gamedata import WEATHER_NAMES
+    cur = dict(start)
+    order = ("weather", "terrain", "trick_room", "gravity")
+    for st, line in zip(steps, lines):
+        changed = False
+        for key, value in (("weather", weather_change(line)), ("terrain", terrain_change(line))):
+            if value is None:
+                continue
+            cur[key] = (now.get(key) if now.get(key, "").startswith(WEATHER_NAMES.get(value, "?")) else
+                        WEATHER_NAMES.get(value)) if value else None
+            changed = True
+        for key, (on, off) in FIELD_LINES.items():
+            if on.search(line):
+                cur[key] = now.get(key) or {"trick_room": "Trick Room", "gravity": "Gravity"}[key]
+                changed = True
+            elif off.search(line):
+                cur[key] = None
+                changed = True
+        if changed:
+            st["field"] = [cur[k] for k in order if cur.get(k)]
+    return [start[k] for k in order if start.get(k)]
 
 
 WEATHER_STARTS = [(key, re.compile(pat)) for key, pat in (
@@ -723,12 +789,9 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         was, now_wx = weather
         changes = [(st, weather_change(line)) for st, line in zip(steps, lines)] if len(steps) == len(lines) else []
         changes = [(st, w) for st, w in changes if w is not None]
-        if changes and was != now_wx or any(w != (was or "") for _st, w in changes):
-            for st, w in changes:                        # the overlay comes in (or goes) on the line that does it
-                st["weather"] = w or None
-            out["start_weather"] = was
-        else:
-            out["start_weather"] = now_wx
+        for st, w in changes:                            # the overlay comes in (or goes) on the line that does it
+            st["weather"] = w or None
+        out["start_weather"] = was                       # (a change no line names shows when the turn has played)
     if tags_json:
         out["start_tags"] = start_tags
     if fx:                                                  # the field as the turn began: its own, unless a line changed it
@@ -883,7 +946,7 @@ def scene_json(msg, viewer_id, lang):
         "turn": len(turns),
         "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now,
                       fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
-                      weather=wx(field)) if turns else None,
+                      weather=wx(field), field=field) if turns else None,
         "over": bool(getattr(view, "over", False)),
         "chain": None if pvp else foe.get("shiny_chain"),    # the shiny chain this wild Pokemon was met at
         "eggs": None if pvp else _egg_names(foe.get("egg_groups"), lang),    # its egg groups, met on an egg route
@@ -938,11 +1001,14 @@ def _trainers(view, viewer_id, viewer_side):
         return {"me": None, "foe": None}
 
 
-def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None, weather=None):
+def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None, weather=None, field=None):
     """The newest turn's playback, plus how each side looked when it began if another Pokemon was out then."""
     from pokebot.pvp import other_side
     _turn, lines, snap = entry
     lines = group_stat_lines(lines)
+    if not snap and not _turn:              # the battle's opening: the field starts empty (an entry ability's weather /
+        snap = {"_wx": None, "_terrain": None, "_field": {}, "_chips": {"player": [], "opp": []},   # terrain on its line)
+                "_fx": {"player": field_fx(None), "opp": field_fx(None)}}
     snap = snap or {}
     before = {"me": snap.get(viewer_side), "foe": snap.get(other_side(viewer_side))}
     party = {"me": parties.get(viewer_side) or [me], "foe": parties.get(other_side(viewer_side)) or [foe]}
@@ -963,7 +1029,105 @@ def _anim(entry, me, foe, viewer_side, pvp, lang, parties, now=None, fx=None, we
             # (also when the same Pokemon is out again at the end, Mega Evolves, or looks different now for any other
             # reason: drawn as it was when the turn began, the new look only from the line that changes it, or at the end)
             out["before"][side] = then
+    try:
+        _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field or {})
+    except Exception:                       # (a scene must always come out: then these show as the turn ended)
+        import logging
+        logging.getLogger(__name__).exception("field timeline")
+        for st in out["steps"]:
+            for key in ("terrain", "field", "chips", "balls", "exp", "level"):
+                st.pop(key, None)
+        for key in ("start_terrain", "start_field", "start_chips", "start_balls", "start_exp", "start_level"):
+            out.pop(key, None)
     return out
+
+
+GAINED_EXP = re.compile(r" gained \d+ EXP!$")
+GREW = re.compile(r" grew to Level (\d+)!$")
+
+
+def _party_index(line, party):
+    """The index in `party` of the Pokemon the line names (the longest label in it), or None."""
+    best = None
+    for i, m in enumerate(party):
+        label = (m or {}).get("label")
+        if label and label in line and (best is None or len(label) > len(party[best]["label"])):
+            best = i
+    return best
+
+
+def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
+    """Everything else the field shows, as the turn began ("start_*") and changed on the line that changes it (on that
+    step): the terrain, the field's chips (weather / terrain / Trick Room / Gravity), each side's timed effects (Reflect
+    (5), Tailwind (3)...), the party balls (a faint or a status on its line), the EXP bar and the level. Nothing may show
+    before its line; what no line names changes when the turn has played."""
+    from pokebot.pvp import other_side
+    from pokebot.rendering import field_items, side_lines
+    steps = out["steps"]
+    if len(steps) != len(lines):
+        return
+    sides = {"me": viewer_side, "foe": other_side(viewer_side)}
+    terrain_now = field.get("terrain")
+    out["start_terrain"] = snap.get("_terrain", terrain_now) if "_wx" in snap else terrain_now
+    for st, line in zip(steps, lines):
+        t = terrain_change(line)
+        if t is not None:
+            st["terrain"] = t or None
+    now_items = field_items(field)
+    start_items = snap.get("_field", now_items)
+    start_field = field_timeline(steps, lines, start_items, now_items)
+    out["start_field"] = [tr(t, lang) for t in start_field]
+    for st in steps:
+        if "field" in st:
+            st["field"] = [tr(t, lang) for t in st["field"]]
+    # each side's timed effects: as the turn began, the turn's end ones from a line that changes that side's field on
+    chips_now = {side: [tr(t, lang) for t in side_lines((field.get("sides") or {}).get(key) or {})]
+                 for side, key in sides.items()}
+    chips_then = snap.get("_chips")
+    out["start_chips"] = {side: ([tr(t, lang) for t in chips_then.get(key) or []] if chips_then else chips_now[side])
+                          for side, key in sides.items()}
+    for st in steps:
+        if st.get("fx"):
+            st["chips"] = {side: chips_now[side] for side in st["fx"]}
+    # the party balls: a faint / a status / a cure on its own line
+    party = {side: [m for m in parties.get(key) or [] if m] for side, key in sides.items()}
+    balls_then = snap.get("_balls") or {}
+    balls = {side: list(balls_then.get(key) or _balls(party[side])) for side, key in sides.items()}
+    out["start_balls"] = {side: list(b) for side, b in balls.items()}
+    for st, line in zip(steps, lines):
+        side = st.get("target")
+        if side not in balls:
+            continue
+        if st["kind"] == "faint":
+            mark = "fainted"
+        elif st["kind"] == "status":
+            mark = "status"
+        elif CURED.search(line):
+            mark = "ok"
+        else:
+            continue
+        i = _party_index(line, party[side])
+        if i is None or i >= len(balls[side]) or (mark != "fainted" and balls[side][i] == "fainted"):
+            continue
+        balls[side][i] = mark
+        st["balls"] = {side: list(balls[side])}
+    # the EXP bar and the level (wild battles): as the turn began, the new ones on "gained EXP" / "grew to Level"
+    then = snap.get(viewer_side)
+    if pvp or not then or then.get("label") != me.get("label"):
+        return
+    try:
+        from pokebot.engine.ai import exp_progress
+        exp_then, exp_now = exp_progress(then), exp_progress(me)
+    except Exception:
+        return
+    pct = lambda v: None if v is None else round(v * 100, 1)
+    out["start_exp"], out["start_level"] = pct(exp_then), then.get("level")
+    for st, line in zip(steps, lines):
+        if GAINED_EXP.search(line):
+            st["exp"] = pct(exp_now)
+        grew = GREW.search(line)
+        if grew:
+            st["level"] = int(grew.group(1))
 
 
 _BG_CACHE = {}

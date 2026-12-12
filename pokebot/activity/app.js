@@ -3508,6 +3508,9 @@ function aniScene(s) {
     .forEach((m) => { if (m && m.sprite) m.sprite = ani(m.sprite); });
 }
 
+// the field's lasting effects (weather, terrain, Trick Room, Gravity) as chips on top of the field
+const fieldChips = (list) => (list || []).map((f) => `<span class="bfl">${esc(f)}</span>`).join("");
+
 function sceneHtml(s) {
   aniScene(s);
   TIPS = { foe: s.foe.team || [], me: s.me.team || [] };
@@ -3523,7 +3526,7 @@ function sceneHtml(s) {
     <div class="abil foe"></div><div class="abil me"></div>
     ${hudHtml(s.foe, "foe")}${hudHtml(s.me, "me")}
     ${fieldTeams(s)}
-    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}<span class="bincub-slot">${incubChip(s.incubator)}</span>${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${s.field.map((f) => `<span>${esc(f)}</span>`).join("")}</div>
+    <div class="bfield">${s.log.length && s.log[s.log.length - 1].turn ? `<span class="bturn">${t("turn")} ${s.log[s.log.length - 1].turn}</span>` : ""}${s.chain ? `<span class="bchain">✨ ${t("chainOn")} <b>${s.chain.n}</b> · 1/${Number(s.chain.odds).toLocaleString(state.lang)}</span>` : ""}${s.eggs ? `<span class="beggs">🥚 ${s.eggs.map(esc).join(" · ")}</span>` : ""}<span class="bincub-slot">${incubChip(s.incubator)}</span>${s.trace ? `<span class="btrace">🔍 ${t("traceBox")} <b>${esc(s.trace.ability || "?")}</b>${s.trace.hidden ? " (HA)" : ""}</span>` : ""}${fieldChips(s.field)}</div>
     <div class="bmsg hidden"></div>
   </div>`;
 }
@@ -3688,7 +3691,7 @@ function playScene(root, msg) {
   const show = (side, m, entering, at) => {
     cur[side] = at && at.tags ? { ...m, tags: at.tags } : m;
     const hud = sceneEl.querySelector(`.hud.${side}`), el = sceneEl.querySelector(`[data-spr="${side}"]`);
-    if (hud) hud.outerHTML = hudHtml({ ...cur[side], balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    if (hud) hud.outerHTML = hudHtml(hudOf(side), side);
     if (at && at.hp != null) setHp(side, at.hp, true);
     if (el) setSub(sceneEl, side, !!m.sub, false);
     if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
@@ -3696,12 +3699,30 @@ function playScene(root, msg) {
     if (entering && m.shiny) later(() => shinySparkle(sceneEl, side, msg.id, m.name, true), 300);   // sent in: sparkles
     if (entering) { CRY_SEEN.add(`${msg.id}:${side}:${m.name}`); later(() => playCry(m), 150); }      // and its cry
   };
+  // the HUD's party balls, timed effects (Reflect (5)...), EXP bar and level as the turn began: each changes on its line
+  const an = s.anim, live = {};
+  ["me", "foe"].forEach((side) => {
+    live[side] = { balls: (an.start_balls && an.start_balls[side]) || s[side].balls,
+                   chips: (an.start_chips && an.start_chips[side]) || s[side].chips,
+                   exp: side === "me" ? ("start_exp" in an ? an.start_exp : s.me.exp) : null };
+    if (side === "me" && an.start_level) live.me.level = an.start_level;
+  });
+  const hudOf = (side) => ({ ...cur[side], ...live[side] });
   ["me", "foe"].forEach((side) => { if (before[side]) show(side, before[side], false); });
   const setWeather = (w) => {                               // the weather overlay: w-rain, w-sun...
     [...sceneEl.classList].filter((c) => c.startsWith("w-")).forEach((c) => sceneEl.classList.remove(c));
     if (w) sceneEl.classList.add("w-" + w);
   };
   if ("start_weather" in s.anim) setWeather(s.anim.start_weather);   // as the turn began, not as it ended
+  const setTerrain = (tr) => { const el = sceneEl.querySelector(".bterr"); if (el) el.className = `bterr${tr ? ` tr-${tr}` : ""}`; };
+  const setField = (list) => {                              // the field's chips (weather, terrain, Trick Room...)
+    const fb = sceneEl.querySelector(".bfield");
+    if (!fb) return;
+    fb.querySelectorAll(".bfl").forEach((el) => el.remove());
+    fb.insertAdjacentHTML("beforeend", fieldChips(list));
+  };
+  if ("start_terrain" in s.anim) setTerrain(s.anim.start_terrain);
+  if (s.anim.start_field) setField(s.anim.start_field);
   ["me", "foe"].forEach((side) => {                         // hazards / screens / Substitute as the turn began
     if (s.anim.start_fx) setFx(sceneEl, side, s.anim.start_fx[side], false);
     if (s.anim.start_sub) setSub(sceneEl, side, s.anim.start_sub[side], false);
@@ -3721,7 +3742,12 @@ function playScene(root, msg) {
     const hud = sceneEl.querySelector(`.hud.${side}`);
     if (!hud || !tags) return;
     cur[side] = { ...cur[side], tags };
-    hud.outerHTML = hudHtml({ ...cur[side], balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null }, side);
+    redrawHud(side);
+  };
+  const redrawHud = (side) => {                             // the HUD again (balls, chips, EXP...), the HP bar kept
+    const hud = sceneEl.querySelector(`.hud.${side}`);
+    if (!hud) return;
+    hud.outerHTML = hudHtml(hudOf(side), side);
     if (lastHp[side] != null) setHp(side, lastHp[side], true);
   };
   const spr = (side) => sceneEl.querySelector(`[data-spr="${side}"]`);
@@ -3729,6 +3755,7 @@ function playScene(root, msg) {
   ["me", "foe"].forEach((side) => {
     setHp(side, s.anim.start[side], true);
     if (s.anim.start_tags && s.anim.start_tags[side]) setTags(side, s.anim.start_tags[side]);
+    else redrawHud(side);                                   // (its balls, timed effects and EXP as the turn began)
     const el = spr(side);
     // one that had fainted when the turn began (replaced now) stays down: it doesn't stand up again to leave
     const img = el && el.querySelector("img");
@@ -3773,6 +3800,10 @@ function playScene(root, msg) {
                                       if (cur[side] !== s[side]) show(side, s[side], false); });
     ["me", "foe"].forEach((side) => { if (s.fx) setFx(sceneEl, side, s.fx[side], false); setSub(sceneEl, side, !!s[side].sub, false); });
     setWeather(s.weather);
+    setTerrain(s.terrain);
+    setField(s.field);
+    ["me", "foe"].forEach((side) => { live[side] = { balls: s[side].balls, chips: s[side].chips, exp: side === "me" ? s.me.exp : null };
+                                      redrawHud(side); });
     sceneEl.classList.remove("playing");
     if (comps) comps.classList.remove("waiting");
     if (bact) bact.classList.remove("waiting");
@@ -3860,6 +3891,16 @@ function playScene(root, msg) {
     if (st.tags) Object.entries(st.tags).forEach(([side, tags]) => { if (side !== entered) setTags(side, tags); });
     if (st.fx) Object.entries(st.fx).forEach(([side, fx]) => { setFx(sceneEl, side, fx, true); sfx.play("field"); });
     if ("weather" in st) setWeather(st.weather);              // the ability / move that sets (or ends) it, right now
+    if ("terrain" in st) setTerrain(st.terrain);              // (the same for the terrain)
+    if (st.field) setField(st.field);                         // and the field's chips
+    ["me", "foe"].forEach((side) => {                         // party balls (a faint, a status), timed effects, EXP
+      let changed = false;
+      if (st.balls && st.balls[side]) { live[side] = { ...live[side], balls: st.balls[side] }; changed = true; }
+      if (st.chips && st.chips[side]) { live[side] = { ...live[side], chips: st.chips[side] }; changed = true; }
+      if (side === "me" && "exp" in st) { live.me = { ...live.me, exp: st.exp }; changed = true; }
+      if (side === "me" && st.level) { live.me = { ...live.me, level: st.level }; changed = true; }
+      if (changed && side !== entered) later(() => redrawHud(side), st.kind === "attack" ? 280 : swap + 80);
+    });
     if (st.sub) Object.entries(st.sub).forEach(([side, on]) => { setSub(sceneEl, side, on, true); sfx.play(on ? "subon" : "suboff"); });
     if (st.kind === "stat" && st.dir) { pulse(tgt, st.dir === "up" ? "statup" : "statdown"); sfx.play(st.dir === "up" ? "statup" : "statdown"); }
     if (st.kind === "status") { pulse(tgt, "statusfx"); sfx.play("status"); }

@@ -170,6 +170,9 @@ def _reach_target(att, dfn, move, log, field):
         log.append(f"{foe} couldn't fully protect itself and got hurt!")
         att["z_through_protect"] = True
     elif dfn["protected"]:
+        if slug in PROTECT_BREAKERS and type_immune(att, dfn, move, field):    # Feint / Shadow Force on an immune
+            log.append(f"It doesn't affect {foe}...")                          # target: its protection stays
+            return False
         if slug in PROTECT_BREAKERS or (ab(att) == "unseen-fist" and move.get("makes_contact")):
             log.append(f"{move['name']} broke through {foe}'s protection!")
             dfn["protected"] = None
@@ -363,7 +366,7 @@ def use_attack(att, dfn, move, log, field):
             return False
     if not reach_target(att, dfn, move, log, field):
         return False
-    if slug in SCREEN_BREAKERS:
+    if slug in SCREEN_BREAKERS and not type_immune(att, dfn, move, field):    # (not through a type immunity)
         s = side(field, dfn)
         if s["reflect"] or s["light-screen"] or s["aurora-veil"]:
             s["reflect"] = s["light-screen"] = s["aurora-veil"] = 0
@@ -511,6 +514,8 @@ def use_attack(att, dfn, move, log, field):
 
     if landed == 0:
         log.append(f"{who} used {move['name']}... it doesn't affect {foe}!")
+        if slug in CRASH_MOVES and mult == 0 and ab(att) != "magic-guard":       # High Jump Kick on a Ghost type
+            lose_hp(att, pct_hp(att) // 2, log, f"{who} kept going and crashed!")
         return False
 
     if multi:
