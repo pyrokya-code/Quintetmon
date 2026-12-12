@@ -302,15 +302,20 @@ async def _regional_sprite():
     import pokebot.activity_api as _AA
     asked = []
 
+    class _C:
+        def __init__(self, body): self.body = body
+        async def iter_chunked(self, n):
+            yield self.body
+
     class _R:
         def __init__(self, path):
             self.status = 200 if path.endswith("gen5/growlithe-hisui.png") or path.endswith("gen5ani/growlithe.gif") else 404
+            self.content = _C(path.rsplit("/", 2)[-2].encode() + b"/" + path.rsplit("/", 1)[-1].encode())
         async def __aenter__(self): return self
         async def __aexit__(self, *a): return False
-        async def read(self): return b"img"
 
     class _S:
-        def get(self, url):
+        def get(self, url, **kw):
             asked.append(url)
             return _R(url)
 
@@ -319,8 +324,8 @@ async def _regional_sprite():
     old = _AA.get_pokemon_base, _AA.get_session
     _AA.get_pokemon_base, _AA.get_session = _base, _sess
     try:
-        assert await _AA.gen5_sprite("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10229.png", True) == b"img"
-        assert asked[-1].endswith("gen5/growlithe-hisui.png") and not any(u.endswith("gen5ani/growlithe.gif") for u in asked), asked
+        got = await _AA.gen5_sprite("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10229.png", True)
+        assert got == b"gen5/growlithe-hisui.png", (got, asked)     # its own still one, not Kanto Growlithe's animation
     finally:
         _AA.get_pokemon_base, _AA.get_session = old
 asyncio.run(_regional_sprite())

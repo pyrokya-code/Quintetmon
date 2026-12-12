@@ -232,3 +232,4 @@ bin/
 # Quintetmon: the Firebase service-account key (push.py) stays on the host
 firebase-key.json
 *firebase-adminsdk*.json
+media_cache/
