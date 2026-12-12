@@ -209,10 +209,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Missions' line perks (`missions.py`): easier catch (`MISSION_CATCH`) and more spawns (`MISSION_SPAWN`) end when the
     goal is caught; x3 shiny and x3 Hidden Ability (`MISSION_SHINY` / `MISSION_HIDDEN`) last until the missions are
     replaced (`mark_daily_target`, `open_lines(finished=True)`).
-  - Species hunt (`hunt.py`): the Pokedex page of a caught species has a Hunt button (`POST /api/hunt`, one at a time,
-    `user_settings` "hunt"). Exploring (`wild.generate_wild(hunt=)`): when the rolled tier is the hunted species' tier
+  - Species hunt (`hunt.py`): the Pokedex page of a caught species has a Hunt button (`POST /api/hunt` {"id"} / {"stop"}):
+    two at a time, one per slot, a normal species (`user_settings` "hunt") and a legendary / mythical / paradox / UB one
+    ("hunt_legend", `slot_of`); a new one replaces only its own slot; `hunt.get` = the list. Exploring (`wild.generate_wild(hunt=)`): when the rolled tier is the hunted species' tier
     and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, each stage in its own tier
-    (`wild.hunt_by_tier` / `chain_ids`): hunting Pidgey, a very rare roll is Pidgeot 25% of the time. `/api/me` "hunt", a line under the route chips.
+    (`wild.hunt_by_tier` / `chain_ids`): hunting Pidgey, a very rare roll is Pidgeot 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
   - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
     zero); every 20 adds one extra shiny roll (max 9, ~1/410 at 180). Another route restarts it at 1; any shiny ends it.
     Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).
