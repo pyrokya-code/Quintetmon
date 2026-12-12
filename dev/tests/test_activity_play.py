@@ -72,6 +72,10 @@ assert status == 400
 # start: the command's text becomes a note, its battle message the main screen, with the picture behind a key
 status, st = run(P.start(5, "Ari", "explore", {"route_name": " fire ", "slot": ""}, "en"))
 assert status == 200 and CMD.calls[-1] == ("fire", None), (status, CMD.calls)
+from pokebot.activity_api import user_setting as _us
+assert _us(5, "last_route") == "fire"                         # Explore opens on it next time (/api/me "last_route")
+P.remember_route(5, "no-such-route")
+assert _us(5, "last_route") == "fire"                         # nonsense is never kept
 assert st["in_battle"] and st["notes"] == ["Searching..."] and st["main"]["embed"]["title"] == "Battle started"
 main = st["main"]
 labels = [c["label"] for c in main["components"]]

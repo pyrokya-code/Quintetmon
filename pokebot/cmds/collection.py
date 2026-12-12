@@ -77,7 +77,7 @@ async def party(ctx):
                                     "moves": [{"slug": s} for s in safe_json(r["moves"], [])]})
         shown = shown_name(r["nickname"], r["pokemon_name"])
         ability = f"**{r['ability'] or 'Unknown'}**{' [HA]' if r['is_hidden_ability'] else ''}"
-        if held_form:                                  # Primal Groudon / Kyogre, Mega Rayquaza: the form they battle in
+        if held_form:                                  # Primal Groudon / Kyogre: the form they battle in
             shown = f"{r['nickname']} ({held_form['label']})" if r["nickname"] else held_form["label"]
             ability = f"**{HELD_FORM_ABILITIES.get(held_form['form'], r['ability'] or 'Unknown')}**"
         details = f" | {r['nature']} | Ability: {ability}"

@@ -280,7 +280,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     fusion) for the party list and the Box cells (`activity_api._box_sprites`: only rows with a form or a stone are built;
     the still dex picture of that form's PokeAPI number). The summary of a Mega Stone holder shows the Mega (`builder.as_mega`)
     with `normal` holding the plain form; the page's "See normal form" / "See Mega" button flips them (`openPokemon(id, normalForm)`).
-    Forms change from the Box too (`action` "form" with `box_slot` -> `!form <form> box N`).
+    Forms change from the Box too (`action` "form" with `box_slot` -> `!form <form> box N`). Rayquaza knowing Dragon
+    Ascent counts as a Mega (a choice in battle, `MEGA_BY_MOVE`): summary as the Mega with "See normal form", Box cell
+    as the Mega (`_box_sprites` `by_move`); `held_form_info` is Primal only.
+  - Explore remembers the last route: `activity_play.remember_route` (user_settings "last_route", on every explore
+    start) -> `/api/me` "last_route" -> the Explore page opens on it when the page has no route picked yet.
   - Sprite / cry cache (`media_cache.py`): everything `/api/sprite` and `/api/cry` fetch is kept in memory (LRU,
     `MEM_BUDGET` bytes) and on disk (`media_cache/` next to the database, survives restarts); one download per file
     however many ask; "the source has none" remembered `MISSING_TTL`, a failed download only `FAIL_TTL` (2 min, in

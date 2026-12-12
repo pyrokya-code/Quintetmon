@@ -416,12 +416,11 @@ async def pokemon_from_row(row):
 
 
 def held_form_info(poke):
-    """Groudon / Kyogre holding their orb (Primal) and Rayquaza knowing Dragon Ascent (Mega): the form they always
-    take in battle, or None. Mega Stones and Ultra Burst are a choice in battle, so they don't count."""
+    """Groudon / Kyogre holding their orb (Primal): the form they always take in battle, or None. Mega Evolution
+    (a Mega Stone, or Rayquaza knowing Dragon Ascent) and Ultra Burst are a choice in battle, so they don't count:
+    the summary shows those as the Mega with a "See normal form" button (as_mega)."""
     info = mega_info(poke)
-    if info and (info["kind"] == "primal" or (info["kind"] == "mega" and not info["stone"])):
-        return info
-    return None
+    return info if info and info["kind"] == "primal" else None
 
 
 async def as_shown(poke):
@@ -446,7 +445,7 @@ async def as_mega(poke):
     """A Mega Stone holder as the summary shows it: in its Mega form (name, sprite, types, ability, stats), or None.
     A copy: the Mega is still a choice in battle."""
     info = mega_info(poke) if poke else None
-    if not info or info["kind"] != "mega" or not info["stone"]:
+    if not info or info["kind"] != "mega":              # a Mega Stone, or Rayquaza knowing Dragon Ascent
         return None
     data = await get_pokemon_base(info["form"])
     if not data:
