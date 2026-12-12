@@ -37,6 +37,16 @@ STATUS_CODES = (("badly poisoned", "tox"), ("burned", "brn"), ("paralyzed", "par
 PARADOX = re.compile(r"'s (?:Quark Drive|Protosynthesis|quark-drive|protosynthesis) boosted its (Atk|Def|SpA|SpD|Spe)!")
 PARADOX_OFF = re.compile(r"^The effects of .+'s (?:Quark Drive|Protosynthesis|quark-drive|protosynthesis) wore off!")
 PARADOX_STATS = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe"}
+# lines that set stat stages outright instead of raising / lowering them by an amount: the HUD's tags take the values
+# the battle ends the turn with (less any later change), on that line. "who": the Pokemon the line starts with,
+# "both": both sides.
+STAGE_SETS = ((re.compile(r" copied .+'s stat changes!"), "who"), (re.compile(r"'s stat changes were all reversed!"), "who"),
+              (re.compile(r"^All stat changes were eliminated!"), "both"),
+              (re.compile(r" stole the target's boosted stats!"), "both"),
+              (re.compile(r"'s White Herb restored its lowered stats!"), "who"),
+              (re.compile(r" returned its decreased stats to normal"), "who"),
+              (re.compile(r" maximised its Attack!|'s Anger Point maxed its Attack!"), "who"),
+              (re.compile(r" transformed into "), "who"), (re.compile(r" switched .+ with "), "both"))
 CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$| cured it!$"
                    r"|'s Hydration cured its status!$| shed its skin and cured its status!$")
 # one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
@@ -741,6 +751,22 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step.update(target=who, st="")
         elif USED.search(line) and who:
             step["kind"] = "move"
+        if who and " Synchronize passed " in line:           # "A's Synchronize passed paralyzed back to B!": B's
+            code = next((c for word, c in STATUS_CODES if word in line), None)
+            if code:
+                step.update(kind="status", target=other, st=code)
+        elif who and "st" not in step and STATUS.search(line):  # a status on a line that also moved HP (Rest)
+            code = next((c for word, c in STATUS_CODES if word in line), None)
+            if code:
+                step["st"] = code
+                step["target"] = step["target"] or who
+        for rx, whom in STAGE_SETS:
+            if rx.search(line):
+                sides = ("me", "foe") if whom == "both" else ((who,) if who else ())
+                if sides:
+                    step["reset"] = set(sides)
+                    step["target"] = step["target"] or sides[0]
+                break
         px = PARADOX.search(line)
         if px and who:
             step.update(target=who, px=PARADOX_STATS[px.group(1)])
@@ -795,7 +821,8 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             if n > 0 and mon_json:
                 steps[lo]["mon"] = mon_json(side, owner)
             if tags_json:                                        # the stat tags as they stand after each change
-                _stage_tags(side, owner, steps, lo, hi, n == 0 and before.get(side) is not None, start_tags, tags_json)
+                _stage_tags(side, owner, steps, lo, hi, n == 0 and before.get(side) is not None, start_tags, tags_json,
+                            mon if n == len(owners) - 1 else None)
     for k, step in enumerate(steps):
         if step["kind"] == "form" and mon_json:            # the new form, drawn as it is now (its sprite, its name)
             mon = _form_mon(steps, k, by_label[step["target"]], now[step["target"]])
@@ -808,6 +835,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
         step.pop("stages", None)
         step.pop("tera", None)
         step.pop("st", None)
+        step.pop("reset", None)
     out = {"steps": steps, "start": start}
     if weather is not None:                                 # (weather as the turn began, weather now)
         was, now_wx = weather
@@ -833,7 +861,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
     return out
 
 
-def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
+def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json, final=None):
     """Stat stages through one Pokemon's stretch of the turn: forwards from those it began the turn with, or backwards
     from those it has now; each stat step gets the tags for its side as they stand after it."""
     def clamp(st):
@@ -841,7 +869,8 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
     tera = next((st for st in steps[lo:hi] if st["kind"] == "tera" and st["target"] == side), None)
     plain = {**owner, "terastallized": False} if tera else owner       # not Terastallized yet before that line
     done = {**owner, "terastallized": True, "tera_type": tera["tera"]} if tera else owner
-    mine = [st for st in steps[lo:hi] if (st.get("stages") or st is tera or "st" in st or "px" in st) and st["target"] == side]
+    mine = [st for st in steps[lo:hi] if ((st.get("stages") or st is tera or "st" in st or "px" in st)
+                                          and st["target"] == side) or side in st.get("reset", ())]
     marks = [st["st"] for st in mine if "st" in st]
     if marks and not forwards:                         # before its first status line: none if that line gives one
         start = None if marks[0] else owner.get("status")
@@ -851,9 +880,11 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
         start = None if pxs[0] else owner.get("paradox_stat")
         plain, done = {**plain, "paradox_stat": start}, {**done, "paradox_stat": start}
     stages = dict(owner.get("stat_stages") or {})
+    def own(st):                                       # this side's stage changes on that step
+        return (st.get("stages") or {}) if st["target"] == side else {}
     if not forwards:                                   # undo the changes back to the start of its stretch
         for st in reversed(mine):
-            for k, v in (st.get("stages") or {}).items():
+            for k, v in own(st).items():
                 stages[k] = stages.get(k, 0) - v
     stages = clamp(stages)
     now = plain
@@ -868,7 +899,13 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
             now = {**now, "status": st["st"] or None}
         if "px" in st:
             now = {**now, "paradox_stat": st["px"] or None}
-        for k, v in (st.get("stages") or {}).items():
+        if side in st.get("reset", ()):                # set outright: how it ends the turn, less what comes after
+            later = mine[mine.index(st) + 1:]
+            stages = dict((final or {}).get("stat_stages") or {k: 0 for k in stages})
+            for nxt in later:
+                for k, v in own(nxt).items():
+                    stages[k] = stages.get(k, 0) - v
+        for k, v in own(st).items():
             stages[k] = stages.get(k, 0) + v
         stages = clamp(stages)
         st.setdefault("tags", {})[side] = tags_json(side, now, dict(stages))

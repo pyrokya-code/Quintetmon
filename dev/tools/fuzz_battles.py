@@ -93,7 +93,9 @@ def scene_check(seed, me, foe, log, turn, before):
     line it attributes to the wrong Pokemon, or HP no line reports, ends somewhere else)."""
     from pokebot.activity_scene import animation
     try:
-        anim = animation(list(log), me, foe, "player", False, "en", before=before)
+        anim = animation(list(log), me, foe, "player", False, "en", before=before,
+                         tags_json=lambda side, m, stages: {"status": m.get("status") or None,
+                                                            "stages": {k: v for k, v in stages.items() if v}})
     except Exception:
         problem(seed, f"turn {turn}: scene failed\n{traceback.format_exc(limit=4)}", log)
         return
@@ -103,6 +105,17 @@ def scene_check(seed, me, foe, log, turn, before):
         end = got[-1] if got else anim["start"].get(side)
         if end is not None and abs(end - want[side]) > (0 if side == "me" else 1):
             problem(seed, f"turn {turn}: scene ends {side} at {end}, battle has {want[side]}", log)
+    # statuses and stat changes too: the HUD's tags after the last line that changed them
+    for side, mon in (("me", me), ("foe", foe)):
+        if mon["current_hp"] <= 0:
+            continue
+        tags = [st["tags"][side] for st in anim["steps"] if side in st.get("tags", {})]
+        end = tags[-1] if tags else anim.get("start_tags", {}).get(side)
+        real = {"status": mon.get("status") or None,
+                "stages": {k: v for k, v in (mon.get("stat_stages") or {}).items() if v and k in STAGES}}
+        end = end and {"status": end["status"], "stages": {k: v for k, v in end["stages"].items() if k in STAGES}}
+        if end is not None and end != real:
+            problem(seed, f"turn {turn}: scene ends {side} tags {end}, battle has {real}", log)
 
 
 async def battle(seed):
@@ -114,7 +127,7 @@ async def battle(seed):
     field = new_field([me], foe)
     for turn in range(1, 61):
         log = []
-        before = {"me": dict(me), "foe": dict(foe)}
+        before = {k: {**p, "stat_stages": dict(p.get("stat_stages") or {})} for k, p in (("me", me), ("foe", foe))}
         try:
             pm, om = rng.choice(me["moves"]), rng.choice(foe["moves"])
             play_turn(me, foe, pm, om, log, field)
