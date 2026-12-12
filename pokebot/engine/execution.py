@@ -597,6 +597,9 @@ def use_attack(att, dfn, move, log, field):
                 dfn["flinched"] = True
             if slug == "salt-cure":
                 dfn["salt_cure"] = True
+            if slug == "syrup-bomb" and not dfn.get("syrup_bomb"):
+                dfn["syrup_bomb"] = 3                            # -1 Speed at the end of the next 3 turns
+                log.append(f"{foe} got covered in sticky candy syrup!")
             if slug == "psychic-noise" and def_ab(att, dfn) != "soundproof":
                 if not dfn.get("heal_block"):
                     log.append(f"{dfn['label']} was prevented from healing!")

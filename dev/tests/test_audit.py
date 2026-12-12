@@ -291,4 +291,16 @@ log = []; set_terrain(fz, "psychic", log, "The battlefield got weird!")
 assert y["stat_stages"]["spd"] == 1 and y["held_item"] is None and f"{y['label']} used its Psychic Seed!" in log, log
 assert not USED.search(log[1]) and USED.search("Pikachu used Thunderbolt!")      # an item line is no move
 print("terrain seeds ok")
+# Syrup Bomb: -1 Speed at the end of 3 turns; Blood Moon can't be used twice in a row
+from pokebot.engine.restrictions import move_blocker
+from pokebot.engine.turn import _eot_syrup_bomb
+x, y = mon(), mon("hariyama"); fz = new_field([x], y)
+log = []; random.seed(1); use_attack(x, y, make_move(slug="syrup-bomb", name="Syrup Bomb", power=60, type="Grass"), log, fz)
+assert y["syrup_bomb"] == 3 and y["stat_stages"]["spe"] == 0, log
+for _ in range(4):
+    _eot_syrup_bomb(y, x, log, fz)
+assert y["stat_stages"]["spe"] == -3, log
+x["last_move"] = "blood-moon"
+assert move_blocker(x, make_move(slug="blood-moon", name="Blood Moon", power=140, type="Normal"))
+print("syrup bomb / blood moon ok")
 print("AUDIT TESTS PASSED")

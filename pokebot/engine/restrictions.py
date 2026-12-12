@@ -215,7 +215,7 @@ def _move_blocker(p, move):
         return "tormented"
     if p["encore_turns"] > 0 and p["last_move"] and p["last_move"] != slug:
         return "encored"
-    if slug == "gigaton-hammer" and p.get("last_move") == "gigaton-hammer":
+    if slug in ("gigaton-hammer", "blood-moon") and p.get("last_move") == slug:     # not twice in a row
         return "gigaton_hammer"
     if p.get("heal_block") and slug in FLAG_HEAL:          # Heal Block: no healing moves (drains included)
         return "heal_blocked"
@@ -337,7 +337,7 @@ def can_act(att, move, log, field):
     if reason:
         text = {"taunted": f"can't use {move['name']} after the taunt!", "disabled": f"{move['name']} is disabled!",
                 "tormented": "can't use the same move twice in a row!", "encored": "must repeat its last move!",
-                "gigaton_hammer": "cannot use Gigaton Hammer twice in a row!",
+                "gigaton_hammer": f"cannot use {move['name']} twice in a row!",
                 "heal_blocked": f"can't use {move['name']} because of Heal Block!",
                 "throat_chopped": f"can't use {move['name']} because of the Throat Chop!"}[reason]
         log.append(f"{who}'s {text}" if reason == "disabled" else f"{who} {text}")

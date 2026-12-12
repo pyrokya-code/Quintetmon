@@ -182,6 +182,12 @@ def _eot_octolock(p, foe, log, field):
         change_stages(foe, p, [{"stat": "def", "change": -1}, {"stat": "spd", "change": -1}], log, field)
 
 
+def _eot_syrup_bomb(p, foe, log, field):
+    if p.get("syrup_bomb", 0) > 0:
+        p["syrup_bomb"] -= 1                       # a foe's drop: Clear Body / Mirror Armor apply
+        change_stages(foe if _alive(foe) else p, p, [{"stat": "spe", "change": -1}], log, field)
+
+
 def _eot_salt_cure(p, foe, log, field):
     if p.get("salt_cure"):
         _hurt(p, pct_hp(p) // (4 if any(t in p["types"] for t in ("Water", "Steel")) else 8), log,
@@ -274,7 +280,7 @@ def _eot_abilities(p, foe, log, field):
 
 EOT_BEFORE_FIELD = (_eot_weather, "future", _eot_wish, _eot_grassy, _eot_cures, _eot_items, _eot_aqua_ring,
                     _eot_ingrain, _eot_leech_seed, _eot_poison, _eot_burn, _eot_nightmare, _eot_curse, _eot_binding,
-                    _eot_octolock, _eot_salt_cure, _eot_timers, _eot_yawn, _eot_perish)
+                    _eot_octolock, _eot_syrup_bomb, _eot_salt_cure, _eot_timers, _eot_yawn, _eot_perish)
 EOT_AFTER_FIELD = (_eot_abilities,)
 
 
