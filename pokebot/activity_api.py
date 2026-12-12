@@ -2649,6 +2649,9 @@ async def guild_act(request, user_id):
             G.set_role(user_id, _int_field(body, "user") or 0, str(body.get("role") or ""))
         elif action == "settings":
             G.settings(user_id, open_=body.get("open") if "open" in body else None)
+        elif action == "rename":
+            if G.rename(user_id, body.get("name"), body.get("tag")):
+                notes.append("The guild's name changed.")
         elif action == "logo":                     # {"data": "data:image/...;base64,..."} (the page shrinks it first)
             import base64
             raw = str(body.get("data") or "")
