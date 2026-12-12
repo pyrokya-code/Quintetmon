@@ -268,6 +268,9 @@ MOVE_FIXES = {
     "twin-beam": {"min_hits": 2, "max_hits": 2},
     "triple-dive": {"min_hits": 3, "max_hits": 3},
     "wave-crash": {"drain": -33},
+    # Secret Power: 30% paralysis (the terrain changes it: try_inflict_status). PokeAPI gives it no effect, so
+    # Sheer Force didn't boost it either.
+    "secret-power": {"status_effect": "par", "effect_chance": 30},
 }
 
 
