@@ -136,7 +136,7 @@ const TEXT = {
     roulette: "Ruleta de entrenamiento", dailyPack: "{n} tiradas épicas/legendarias",
     dailyHint: "Reclamá todos los días (antes de 48 h) para no perder la racha: cada 3 días 1 tirada de la ruleta del voto, cada 7 días 2.", rouletteSpin: "Tirada", rouletteDone: "¡Listo!", roulettePack: "Pack de racha",
     buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
-    use: "Usar", pickMon: "¿En qué Pokémon?", pickStat: "¿Qué estadística?", cancel: "Cancelar", save: "Guardar",
+    use: "Usar", pickMon: "¿En qué Pokémon?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
@@ -304,7 +304,7 @@ const TEXT = {
     roulette: "Training roulette", dailyPack: "{n} epic/legendary spins",
     dailyHint: "Claim every day (within 48 h) to keep the streak: every 3 days 1 spin of the vote roulette, every 7 days 2.", rouletteSpin: "Spin", rouletteDone: "Done!", roulettePack: "Streak pack",
     buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
-    use: "Use", pickMon: "On which Pokémon?", pickStat: "Which stat?", cancel: "Cancel", save: "Save",
+    use: "Use", pickMon: "On which Pokémon?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
@@ -717,13 +717,6 @@ const gender = (g) => (g === "♂" || g === "M") ? `<span style="color:#6ea8ff">
 const heldIcon = (m) => m.item ? `<img class="held" src="${esc(m.item_icon || "")}" alt="" title="${esc(m.item)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'held held-dot',title:this.title,textContent:'🎒'}))">` : "";
 const sprite = (url, cls = "") => url ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy">` : `<img class="${cls}" alt="">`;
 
-function monCard(p) {
-  const lvl = p.battle_level ? `${t("level")} ${p.level} · <span class="muted">${t("battleAt")} ${p.battle_level}</span>` : `${t("level")} ${p.level}`;
-  return `<button class="card mon" data-id="${p.id}">${sprite(p.sprite)}
-    <div class="info"><div class="name">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}${p.fav ? ' <span class="fav">♥</span>' : ""}</div>
-    <div class="muted" style="font-size:13px">${lvl}</div>
-    <div class="row" style="margin-top:4px">${p.types.map(chip).join("")}${p.item ? `<span class="tag item-tag">${p.item_icon ? `<img src="${esc(p.item_icon)}" alt="">` : ""}${esc(p.item)}</span>` : ""}</div></div></button>`;
-}
 
 function bindMons(root) {
   root.querySelectorAll("[data-id]").forEach((el) => el.addEventListener("click", () => openPokemon(el.dataset.id)));
@@ -2065,11 +2058,6 @@ async function pickPartyMon(onPick) {
   $("#sheet-card").querySelectorAll("[data-slot]").forEach((b) => b.onclick = () => { closeSheet(); onPick(Number(b.dataset.slot)); });
 }
 
-function pickStat(onPick) {
-  openSheet(`<h2 style="margin-top:0">${t("pickStat")}</h2><div class="row">${STATS_FOR_CAP.map((s) =>
-    `<button class="btn" data-stat="${s}">${esc(s)}</button>`).join("")}</div>`);
-  $("#sheet-card").querySelectorAll("[data-stat]").forEach((b) => b.onclick = () => { closeSheet(); onPick(b.dataset.stat); });
-}
 
 // the bag's holdable items: a search box (name or effect, accents ignored) and one pill per kind you have
 // whether a held item does something on this Pokemon (item_fit.py): its own species' items, Eviolite if it evolves
@@ -2476,7 +2464,6 @@ async function openMoves(where, detailId, cls = "", text = "") {
   openSheet(`<div class="muted">${t("loading")}</div>`);
   const data = await api(where.box_slot ? `/api/moves/box/${where.box_slot}` : `/api/moves/${where.slot}`);
   const sorted = learnOrder(data.learnable);
-  const shown = sorted.filter((m) => moveMatch(m, cls, text));
   openSheet(`<h2 style="margin-top:0">${t("movesOf")} ${esc(data.name)}</h2>
     <div class="muted" style="font-size:13px">${t("current")}</div><div class="moves">${data.current.map((m, i) => `<div class="move-row">${moveRow(m, "disabled")}
       <div class="order"><button class="btn small" data-mup="${i + 1}" ${i === 0 ? "disabled" : ""}>▲</button>
@@ -2525,7 +2512,7 @@ async function openMoves(where, detailId, cls = "", text = "") {
 }
 
 // The Pokedex: every species, the caught ones in colour with a Poke Ball, the rest in grey; filters by name / number,
-// region, type, caught / seen and legendaries. A species opens its page (showDexDetail).
+// region, type, caught / seen and legendaries. A species opens its page.
 async function showDex() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const d = await api("/api/dex/all");                     // fresh each time: a catch shows up at once
@@ -2659,30 +2646,6 @@ function bindHunt(root, again) {
   };
 }
 
-// The search box's page: a species by name or number.
-async function showDexDetail(query) {
-  $("#view").innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn" id="dex-back">← ${t("dexBack")}</button>
-    <input id="dex-q" class="search" placeholder="${t("dexHint")}" value="${esc(query)}" style="flex:1">
-    <button class="btn primary" id="dex-go">${t("dexSearch")}</button></div><div id="dex-out"></div>`;
-  $("#dex-back").onclick = () => showDex();
-  let seq = 0, timer;
-  const run = async () => {
-    const q = $("#dex-q").value.trim(), mine = ++seq;
-    state.dexQuery = q;
-    if (!q) return;
-    $("#dex-out").innerHTML = `<div class="muted">${t("loading")}</div>`;
-    const d = await api(`/api/dex?q=${encodeURIComponent(q)}`);
-    if (mine !== seq || !$("#dex-out")) return;          // typed on since: a newer search answers
-    if (!d.found) { $("#dex-out").innerHTML = `<div class="muted">${t("dexNotFound")}</div>`; return; }
-    $("#dex-out").innerHTML = `<div class="card">${dexCardHtml(d)}</div>`;
-    bindDexAbilities($("#dex-out"));
-    bindHunt($("#dex-out"), run);
-  };
-  $("#dex-go").onclick = run;
-  $("#dex-q").oninput = () => { clearTimeout(timer); timer = setTimeout(run, 350); };
-  $("#dex-q").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(timer); run(); } };
-  if (query) run();
-}
 
 // the developer's PayPal (only when the bot has a link set)
 function donateCard() {
@@ -3263,7 +3226,6 @@ const sfx = (() => {
 // faints), with the whole log by turns next to it.
 const hpColor = (pct) => (pct > 50 ? "var(--good)" : pct > 20 ? "var(--warn)" : "var(--bad)");
 const pctText = (v) => `${v > 0 ? Math.max(1, Math.round(v)) : 0}%`;          // standing at 1 HP is never "0%"
-const BALL_TITLE = { ok: "", status: "status", fainted: "fainted" };
 
 function hudHtml(m, side) {
   // Showdown's box: name, gender, level; the HP bar with its number; types, status, stat changes and timed effects
