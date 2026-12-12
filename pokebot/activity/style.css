@@ -1907,6 +1907,7 @@ body.gen5 .spr.me img.ani { margin-bottom: 2cqw; }
 .tip-pop .tp-stats span { white-space: nowrap; color: var(--muted); } .tip-pop .tp-stats b { color: #eef1f6; }
 .tip-pop .tp-note { color: var(--muted); font-size: 11px; }
 .tip-pop .up { color: #6fdc8c; font-style: normal; font-weight: 800; } .tip-pop .dn { color: #ff7b7b; font-style: normal; font-weight: 800; }
+.tip-pop .tp-stats b.up { color: #6fdc8c; } .tip-pop .tp-stats b.dn { color: #ff7b7b; }   /* a stat changed on the field: only its current value */
 .tip-pop .tp-mv { list-style: none; margin: 6px 0 0; padding: 5px 11px 0; border-top: 1px dashed var(--line); display: grid; gap: 1px; }
 .tip-pop .tp-mv li::before { content: "• "; color: var(--accent); }
 .tip-pop .tp-mv b { color: var(--muted); font-variant-numeric: tabular-nums; float: right; margin-left: 12px; } .tip-pop .tp-mv .out { color: var(--bad); }

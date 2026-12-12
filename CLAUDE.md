@@ -95,7 +95,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `#tip-pop`, Showdown's tooltip in the theme; none while a turn plays) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
     + PP), the rival's only what was seen (revealed / possible abilities, revealed item, seen moves + PP, Speed as a
     range at its level: 0 IV / 0 EV / -nature .. 31 / 252 / +nature), stat changes and the next poison / burn tick
-    (Poison Heal +1/8). Your active one's stats also show as they stand now (`p.now` -> "200 → 390": `damage.shown_stats`,
+    (Poison Heal +1/8). Your active one's stats also show as they stand now (`p.now`: only the current value, green / red: `damage.shown_stats`,
     stages + its own ability / item / status / weather / terrain / Tailwind; foe- or move-dependent modifiers left out).
     Quark Drive / Protosynthesis: the engine logs the boosted stat when it turns on (also mid-turn, from `set_weather` /
     `set_terrain`) and "The effects of X's Quark Drive wore off!"; `paradox_stat` -> a gold HUD tag "Quark Drive: Atk"
