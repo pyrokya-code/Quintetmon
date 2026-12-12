@@ -588,3 +588,7 @@ a = SC.animation(["Comfey (rival) used Aromatherapy!", "A soothing bell cured th
                  tags_json=tj)
 assert a["start_tags"]["foe"]["st"] == "par" and a["steps"][1]["tags"]["foe"]["st"] is None, a
 print("team cure ok")
+# a terrain ending is not the weather ending (the sun overlay vanished when the terrain faded)
+assert SC.weather_change("The electric terrain faded.") is None and SC.terrain_change("The electric terrain faded.") == ""
+assert SC.weather_change("The sunlight faded.") == ""
+print("terrain end ok")

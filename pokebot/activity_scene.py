@@ -575,7 +575,8 @@ def weather_change(line):
     for key, pattern in WEATHER_STARTS:
         if pattern.search(text):
             return key
-    if text in WEATHER_END.values() or text in ("The extreme weather faded.", "The weather cleared.") \
+    ends = {v for k, v in WEATHER_END.items() if k not in ("electric", "grassy", "psychic", "misty")}   # (not terrain)
+    if text in ends or text in ("The extreme weather faded.", "The weather cleared.") \
             or "cleared the weather" in text:
         return ""
     return None
