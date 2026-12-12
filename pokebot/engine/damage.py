@@ -33,6 +33,15 @@ from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE
 from pokebot.movedata import PUNCHING_MOVES, SOUND_MOVES
 
 
+def poke_mod(value, mult):
+    """value x mult as the games do it: the multiplier in 4096ths, the result rounded to the nearest whole number
+    with an exact half rounded down (Showdown's modify / pokeRound)."""
+    if mult == 1:
+        return value
+    x = value * round(mult * 4096) / 4096
+    return int(x) + (1 if x - int(x) > 0.5 else 0)
+
+
 def dynamic_power(move, att, dfn, field=None):
     slug = move.get("slug", "")
     field = field or {}
@@ -337,12 +346,12 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if weather in ("rain", "sun") and "utility-umbrella" in (it(att), it(dfn)):
         weather = None                                               # Utility Umbrella: no sun / rain changes
     if weather == "rain":
-        dmg = int(dmg * (1.5 if mtype == "Water" else 0.5 if mtype == "Fire" else 1))
+        dmg = poke_mod(dmg, 1.5 if mtype == "Water" else 0.5 if mtype == "Fire" else 1)
     elif weather == "sun":
         if slug == "hydro-steam":
-            dmg = int(dmg * 1.5)
+            dmg = poke_mod(dmg, 1.5)
         else:
-            dmg = int(dmg * (1.5 if mtype == "Fire" else 0.5 if mtype == "Water" else 1))
+            dmg = poke_mod(dmg, 1.5 if mtype == "Fire" else 0.5 if mtype == "Water" else 1)
 
     if is_crit:
         dmg = int(dmg * (2.25 if a_hab in ("sniper", "born-to-rule") else 1.5))
@@ -350,18 +359,18 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         dmg = int(dmg * 4 / 3)
 
     dmg = int(dmg * random.randint(85, 100) / 100)
-    dmg = int(dmg * stab)
+    dmg = poke_mod(dmg, stab)
     dmg = int(dmg * type_mult)
-    if it(att) == "expert-belt" and type_mult > 1:
-        dmg = int(dmg * 4915 / 4096)
-    if it(att) == "life-orb":                         # a final damage modifier (x5324/4096), like the games
-        dmg = int(dmg * 5324 / 4096)
 
     if not special and att.get("status") == "brn" and slug != "facade" and a_hab != "guts":
         dmg //= 2
 
-    # ---- final modifiers
+    # ---- final modifiers (one chained modifier, rounded the games' way: poke_mod)
     fm = 1.0
+    if it(att) == "expert-belt" and type_mult > 1:
+        fm *= 4915 / 4096
+    if it(att) == "life-orb":
+        fm *= 5324 / 4096
     if field and not is_crit and a_hab != "infiltrator":
         s = side(field, dfn)
         if s["aurora-veil"] > 0 or (not special and s["reflect"] > 0) or (special and s["light-screen"] > 0):
@@ -402,7 +411,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         fm *= 0.75
     if dfn.get("raid_shield"):           # a Tera Raid boss's shield (raids.py)
         fm *= shield_mult(att, mtype)
-    return max(1, int(dmg * fm)), type_mult, stab
+    return max(1, poke_mod(dmg, fm)), type_mult, stab
 
 
 def shield_mult(att, mtype):

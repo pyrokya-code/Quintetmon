@@ -58,7 +58,8 @@ def calc_stats(base_stats, level, ivs=None, nature="Hardy", evs=None):
     for k in STAT_KEYS:
         b, iv, ev = base_stats[k], ivs.get(k, 31), evs.get(k, 0) // 4
         if k == "hp":
-            out["max_hp"] = math.floor((2 * b + iv + ev) * level / 100) + level + 10
+            # Shedinja (the only base 1 HP) always has 1 HP
+            out["max_hp"] = 1 if b == 1 else math.floor((2 * b + iv + ev) * level / 100) + level + 10
         else:
             raw = math.floor((2 * b + iv + ev) * level / 100) + 5
             mult = 1.1 if nat["plus"] == k else (0.9 if nat["minus"] == k else 1.0)

@@ -233,3 +233,5 @@ bin/
 firebase-key.json
 *firebase-adminsdk*.json
 media_cache/
+dev/tools/fuzz.db*
+dev/tools/calc_cases.jsonl

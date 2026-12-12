@@ -796,6 +796,13 @@ def try_inflict_status(att, dfn, move, log, field, serene=1):
         return
     if random.randint(1, 100) > min(100, (move.get("effect_chance") or 100) * serene):
         return
+    if move.get("slug") == "secret-power":       # the terrain picks its effect (no terrain: paralysis)
+        terr = (field or {}).get("terrain")
+        if terr in ("misty", "psychic"):
+            stat = "spa" if terr == "misty" else "spe"
+            change_stages(att, dfn, [{"stat": stat, "change": -1}], log, field)
+            return
+        code = "slp" if terr == "grassy" else "par"
     if status_block_reason(dfn, code, field, att) is None:
         inflict_status(dfn, code, log, att)
 
