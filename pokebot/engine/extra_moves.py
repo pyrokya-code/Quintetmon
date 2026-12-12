@@ -101,7 +101,7 @@ def _h_shed_tail(att, dfn, move, log, field):
         return False
     att["current_hp"] -= cost
     side(field, att)["shed_tail_sub"] = max(1, att["max_hp"] // 4)
-    log.append(f"{att['label']} shed its tail to create a decoy!")
+    log.append(f"{att['label']} shed its tail to create a decoy! (-{cost} HP)")
     field["events"].add(pivot_event(att))
     return True
 

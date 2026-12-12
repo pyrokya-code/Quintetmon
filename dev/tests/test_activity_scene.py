@@ -538,3 +538,19 @@ _b.__dict__["orders"] = {"player": [2, 0]}; _b.leads = {"player": 2}
 PVP.PvPBattleView.apply_orders(_b)
 assert _b.parties["player"] == ["c", "a", "b"] == _b.field["parties"]["player"] and _b.leads["player"] == 0
 print("team order ok")
+
+# HP lines the scene used to miss: confusion's self-hit names nobody, a faint after an explosion / Destiny Bond, Pain
+# Split / Rest / Belly Drum amounts. Played forwards, the bars end where the battle is.
+me_ = {"label": "Pawmi", "name": "Pawmi", "current_hp": 0, "max_hp": 100}
+foe_ = {"label": "Spheal (rival)", "name": "Spheal", "current_hp": 40, "max_hp": 100}
+a = SC.animation(["Spheal (rival) is confused!", "It hurt itself in its confusion! (-20 HP)",
+                  "Pawmi used Self Destruct for 40 DMG!", "Pawmi fainted from the explosion!", "Pawmi fainted!"],
+                 me_, foe_, "player", False, "en", {"me": dict(me_, current_hp=70), "foe": dict(foe_, current_hp=100)})
+assert a["steps"][1]["foe"] == 80.0 and a["steps"][-1]["me"] == 0 and a["steps"][-1]["foe"] == 40.0, a["steps"]
+me_ = {"label": "Pawmi", "name": "Pawmi", "current_hp": 50, "max_hp": 100}
+foe_ = {"label": "Cleffa (rival)", "name": "Cleffa", "current_hp": 50, "max_hp": 100}
+a = SC.animation(["Cleffa (rival) used Pain Split!", "The battlers shared their pain!", "Pawmi lost HP! (-30 HP)",
+                  "Cleffa (rival) restored HP! (+30 HP)"],
+                 me_, foe_, "player", False, "en", {"me": dict(me_, current_hp=80), "foe": dict(foe_, current_hp=20)})
+assert a["steps"][1]["me"] == 80 and a["steps"][2]["me"] == 50 and a["steps"][3]["foe"] == 50.0, a["steps"]
+print("scene hp lines ok")

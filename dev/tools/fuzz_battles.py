@@ -88,12 +88,21 @@ def check(seed, mons, log, turn):
         problem(seed, f"turn {turn}: log has non-text {bad[:2]}", log)
 
 
-def scene_check(seed, me, foe, log, turn):
+def scene_check(seed, me, foe, log, turn, before):
+    """The scene builds, and played forwards from the turn's start its HP bars end where the battle really is (a
+    line it attributes to the wrong Pokemon, or HP no line reports, ends somewhere else)."""
     from pokebot.activity_scene import animation
     try:
-        animation(list(log), me, foe, "player", False, "en")
+        anim = animation(list(log), me, foe, "player", False, "en", before=before)
     except Exception:
         problem(seed, f"turn {turn}: scene failed\n{traceback.format_exc(limit=4)}", log)
+        return
+    want = {"me": me["current_hp"], "foe": round(100 * foe["current_hp"] / max(1, foe["max_hp"]), 1)}
+    for side in ("me", "foe"):
+        got = [st[side] for st in anim["steps"] if st.get(side) is not None]
+        end = got[-1] if got else anim["start"].get(side)
+        if end is not None and abs(end - want[side]) > (0 if side == "me" else 1):
+            problem(seed, f"turn {turn}: scene ends {side} at {end}, battle has {want[side]}", log)
 
 
 async def battle(seed):
@@ -105,6 +114,7 @@ async def battle(seed):
     field = new_field([me], foe)
     for turn in range(1, 61):
         log = []
+        before = {"me": dict(me), "foe": dict(foe)}
         try:
             pm, om = rng.choice(me["moves"]), rng.choice(foe["moves"])
             play_turn(me, foe, pm, om, log, field)
@@ -121,7 +131,7 @@ async def battle(seed):
                           f"{traceback.format_exc(limit=6)}", log)
             return
         check(seed, (me, foe), log, turn)
-        scene_check(seed, me, foe, log, turn)
+        scene_check(seed, me, foe, log, turn, before)
         if me["current_hp"] <= 0 or foe["current_hp"] <= 0:
             return
 
