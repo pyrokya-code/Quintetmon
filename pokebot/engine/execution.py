@@ -179,6 +179,8 @@ def _reach_target(att, dfn, move, log, field):
         else:
             log.append(f"{foe} protected itself from {move['name']}!")
             contact_protection(att, dfn, move, log, field)
+            if slug in CRASH_MOVES and ab(att) != "magic-guard" and att["current_hp"] > 0:   # High Jump Kick into
+                lose_hp(att, pct_hp(att) // 2, log, f"{who} kept going and crashed!")          # Protect crashes too
             return False
     if slug in POWDER_MOVES and ("Grass" in dfn["types"] or def_ab(att, dfn) == "overcoat" or it(dfn) == "safety-goggles"):
         log.append(f"It doesn't affect {foe}...")

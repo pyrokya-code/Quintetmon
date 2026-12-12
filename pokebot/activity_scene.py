@@ -673,11 +673,13 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
     labels = {side: list(labs) for side, labs in by_label.items()}
     steps = []
     shown = shown or lines
-    last_actor = None
+    last_actor = prev_who = None
     for i, line in enumerate(lines):
         who = _subject(line, labels)
         if who is None and (HP_LOSS.search(line) or HP_GAIN.search(line) or FAINT.search(line)):
             who = _switch_side(line, labels)      # "Pointed stones dug into Kabutops! (-10 HP)": named, not first
+            if who is None and steps and HP_LOSS.search(line):
+                who = prev_who                    # "It hurt itself in its confusion! (-27 HP)": the one just named
         other = {"me": "foe", "foe": "me"}.get(who)
         step = {"text": _text(shown[i], viewer_side, pvp, lang), "actor": who, "kind": None, "target": None,
                 "delta": {"me": 0, "foe": 0}}
@@ -748,6 +750,7 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
                 step.update(target=px_side, px="")
         if USED.search(line) and who:
             last_actor = who
+        prev_who = who
         shows = _ability_shown(line, by_label)              # "Gyarados's Intimidate ...": the games' ability banner
         if shows and (not steps or steps[-1].get("ability") != shows):
             step["ability"] = shows
@@ -777,6 +780,8 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
                 start[side] = scale(max(0, min(top, hp)), owner)
                 for st in steps[lo:hi]:
                     hp += st["delta"][side]
+                    if st["kind"] == "faint" and st["target"] == side:
+                        hp = 0                           # whatever took it down (an explosion, Destiny Bond...)
                     st[side] = scale(max(0, min(top, hp)), owner)
             else:                                                # backwards from the HP it has now
                 hp = owner["current_hp"]

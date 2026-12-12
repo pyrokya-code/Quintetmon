@@ -124,8 +124,9 @@ def _h_rest(att, dfn, move, log, field):
             or att.get("heal_block") \
             or (is_grounded(att) and field.get("terrain") in ("electric", "misty")):
         return False
+    gained = att["max_hp"] - att["current_hp"]
     att["current_hp"], att["status"], att["status_turns"], att["tox_count"] = att["max_hp"], "slp", 2, 1
-    log.append(f"{att['label']} fell asleep and restored all its HP!")
+    log.append(f"{att['label']} fell asleep and restored all its HP! (+{gained} HP)")    # (the scene's HP bar)
     return True
 
 
@@ -225,7 +226,7 @@ def _h_belly_drum(att, dfn, move, log, field):
         return False
     att["current_hp"] -= att["max_hp"] // 2
     att["stat_stages"]["atk"] = 6
-    log.append(f"{att['label']} cut its HP and maximised its Attack!")
+    log.append(f"{att['label']} cut its HP and maximised its Attack! (-{att['max_hp'] // 2} HP)")
     return True
 
 
@@ -241,9 +242,10 @@ def _h_curse(att, dfn, move, log, field):
         return True
     if dfn["current_hp"] <= 0 or dfn.get("cursed") or dfn.get("protected"):
         return False
-    att["current_hp"] = max(0, att["current_hp"] - att["max_hp"] // 2)
+    paid = min(att["current_hp"], att["max_hp"] // 2)
+    att["current_hp"] -= paid
     dfn["cursed"] = True
-    log.append(f"{att['label']} cut its own HP and laid a curse on {dfn['label']}!")
+    log.append(f"{att['label']} cut its own HP and laid a curse on {dfn['label']}! (-{paid} HP)")
     return True
 
 
@@ -355,8 +357,15 @@ def _h_pain_split(att, dfn, move, log, field):
     if _sub_blocks(att, dfn, move):
         return False
     avg = (att["current_hp"] + dfn["current_hp"]) // 2
+    was = {id(att): att["current_hp"], id(dfn): dfn["current_hp"]}
     att["current_hp"], dfn["current_hp"] = min(att["max_hp"], avg), min(dfn["max_hp"], avg)
     log.append("The battlers shared their pain!")
+    for p in (att, dfn):                           # each one's change on its own line (the scene's HP bars)
+        diff = p["current_hp"] - was[id(p)]
+        if diff > 0:
+            log.append(f"{p['label']} restored HP! (+{diff} HP)")
+        elif diff < 0:
+            log.append(f"{p['label']} lost HP! ({diff} HP)")
     return True
 
 

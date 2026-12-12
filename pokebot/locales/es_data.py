@@ -893,6 +893,7 @@ TEMPLATES = {
     '{0} was seeded!': '¡{0} fue infectado con Leech Seed!',
     '{0} became drowsy!': '¡{0} empezó a tener sueño!',
     '{0} restored HP!': '¡{0} restauró sus HP!',
+    '{0} lost HP!': '¡{0} perdió HP!',
     '{0} fell asleep and restored all its HP!': '¡{0} se durmió y restauró todos sus HP!',
     '{0} protected itself!': '¡{0} se protegió!',
     "{0} began! ({1}'s {2})": '¡{0} comenzó! (de {1}: {2})',
