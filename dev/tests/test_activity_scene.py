@@ -607,4 +607,12 @@ SC._timeline(a, lines, {"_balls": {"player": ["status", "ok"], "opp": ["ok"]}}, 
 balls = [st.get("balls") for st in a["steps"]]
 assert balls[2] is None and balls[3] == {"me": ["ok", "ok"]}, balls     # confusion: nothing; leaving: Natural Cure
 assert SC.fx_target("Tailwind took effect on Tranquill's side!", "me", {"me": ["Tranquill"], "foe": []}) == "me"
+# two of one species share a label: the ball that falls is the one that fainted (the second Pikachu here)
+pk1, pk2, fo2 = _m("Pikachu"), _m("Pikachu", hp=0), _m("Sableye")
+lines = ["Sableye used Shadow Ball for 5 DMG!", "Pikachu fainted!"]
+a = SC.animation(lines, pk2, fo2, "player", False, "en", {"me": dict(pk2, current_hp=5), "foe": dict(fo2)},
+                 party={"me": [pk1, pk2], "foe": [fo2]})
+SC._timeline(a, lines, {"_balls": {"player": ["ok", "ok"], "opp": ["ok"]}}, pk2, "player", False, "en",
+             {"player": [pk1, pk2], "opp": [fo2]}, {"sides": {}})
+assert a["steps"][1]["balls"] == {"me": ["ok", "fainted"]}, a["steps"]
 print("balls ok")
