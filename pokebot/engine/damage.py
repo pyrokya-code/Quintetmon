@@ -155,7 +155,10 @@ def _base_type_mult(att, dfn, move, mtype, a_hab, field):
         d_types = [t for t in d_types if t != "Dark"] or ["Normal"]
     if it(dfn) == "ring-target" or (mtype == "Ground" and it(dfn) == "iron-ball"):
         ignore_imm = True                                   # Ring Target / Iron Ball: no type immunity
-    return d_types, get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
+    mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
+    if mtype == "Fire" and dfn.get("tar_shot") and not dfn.get("terastallized"):
+        mult *= 2                                           # Tar Shot
+    return d_types, mult
 
 
 def type_immune(att, dfn, move, field=None):

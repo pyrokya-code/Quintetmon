@@ -303,4 +303,18 @@ assert y["stat_stages"]["spe"] == -3, log
 x["last_move"] = "blood-moon"
 assert move_blocker(x, make_move(slug="blood-moon", name="Blood Moon", power=140, type="Normal"))
 print("syrup bomb / blood moon ok")
+# Toxic Thread poisons, Tar Shot makes Fire hit x2, Venom Drench needs a poisoned target (PokeAPI files them as Swagger)
+from pokebot.engine.extra_moves import EXTRA_HANDLERS as XH
+from pokebot.engine.damage import type_immune, _base_type_mult
+x, y = mon(), mon("hariyama"); fz = new_field([x], y)
+assert MF["toxic-thread"]["effect"] == "toxic-thread" and MF["tar-shot"]["effect"] == "tar-shot"
+log = []; XH["toxic-thread"](x, y, st("toxic-thread", "toxic-thread"), log, fz)
+assert y["status"] == "psn" and y["stat_stages"]["spe"] == -1 and not y["confused"], log
+fire = make_move(slug="flamethrower", name="Flamethrower", power=90, type="Fire")
+m0 = _base_type_mult(x, y, fire, "Fire", "", fz)[1]
+log = []; XH["tar-shot"](x, y, st("tar-shot", "tar-shot"), log, fz)
+assert y["tar_shot"] and _base_type_mult(x, y, fire, "Fire", "", fz)[1] == 2 * m0 and not y["confused"], log
+z = mon("hariyama"); assert not XH["venom-drench"](x, z, st("venom-drench", "venom-drench"), [], fz)
+z["status"] = "psn"; assert XH["venom-drench"](x, z, st("venom-drench", "venom-drench"), [], fz) and z["stat_stages"]["spa"] == -1
+print("swagger-filed moves ok")
 print("AUDIT TESTS PASSED")
