@@ -1738,6 +1738,7 @@ TEMPLATES = {
     'Pick at least one condition first.': 'Elegí al menos una condición primero.',
     '{0} was auto-released (your auto-release filters).': '{0} fue liberado automáticamente (tus filtros de liberación automática).',
     "The guild's picture changed.": 'La imagen de la guild cambió.',
+    "The guild's name changed.": 'El nombre de la guild cambió.',
     "That file isn't a picture.": 'Ese archivo no es una imagen.',
     'That picture is too big: pick a smaller one.': 'Esa imagen es muy grande: elegí una más chica.',
     'Your guild is ready!': '¡Tu guild está lista!',

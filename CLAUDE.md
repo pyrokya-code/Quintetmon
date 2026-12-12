@@ -343,7 +343,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write
     (`test_multidevice.py`).
   - Guilds (`guilds.py`, its own bottom-bar section `guild`: `showGuild` / `guildLobby` in `app.js`, `GET/POST /api/guild`):
-    never wiped. Found (`FOUND_COST` 30,000; name, tag; the emblem is a picture the leader uploads: placed / zoomed in a square (`cropLogo`: drag, slider, wheel, pinch) and sent as 128x128, `set_logo` stores a PNG in `guild_logos`, `guilds.logo` = version, public `GET /api/guild/logo/<id>?v=`, `guildEmblem` in `app.js` (the tag on a badge until one is set)), roles leader / officer / member, join by request
+    never wiped. Found (`FOUND_COST` 30,000; name, tag; the emblem is a picture the leader uploads: placed / zoomed in a square (`cropLogo`: drag, slider, wheel, pinch) and sent as 128x128, `set_logo` stores a PNG in `guild_logos`, `guilds.logo` = version, public `GET /api/guild/logo/<id>?v=`, `guildEmblem` in `app.js` (the tag on a badge until one is set)), the leader renames it (name + tag, free, unique: `rename`, logged; the header's emblem ✏️ opens the settings), roles leader / officer / member, join by request
     (staff answer) or straight in when open, `LEAVE_WAIT` 24 h after leaving or a kick, donations (`DONATE_MAX` 1,000 a
     day per player, Argentina's day, coins gone, `XP_PER_COIN`), `LEVELS` (members / storage slots), `guild_log`.
     Chat room `guild` (`chat_guild`, read mark peer -guild id). Storage (`guild_items`: one slot per item kind, any
@@ -353,6 +353,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Weekly clock `WEEKLY_START` (Mon Dec 14, 2026 00:00 ART) / `week_of`: the page counts down to it (`guildClock`),
     then shows the week's end. Members' tag: global chat lines (`chat._tags`, `tag`), Profile and top bar (`/api/me`
     `guild_tag`).
+    The guild page refreshes itself (`GD_LIVE`: `/api/guild` every 5 s, redrawn only when `guildSig` changes; not while a
+    sheet is open or a field has focus).
   - Guild week (`guild_weekly.py`, from `WEEKLY_START`; `week_json` -> the guild page's `weekly`, `guildWeeklyHtml`):
     missions (`POOL`, 3 a week drawn per guild, goal = per member x max(5, members); `mission_event` from
     `battlepass.event`, `breeding.hatch`, `guilds.donate`, the boss; a finished one: `MISSION_XP` + `MISSION_REWARD` to

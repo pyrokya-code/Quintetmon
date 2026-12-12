@@ -44,6 +44,16 @@ assert G.page(1, now=T0)["guild"]["logo"] == 1 and G.browse("qtm")[0]["logo"] ==
 assert "isn't a picture" in refused(G.set_logo, 1, b"<script>alert(1)</script>", now=T0)
 assert "too big" in refused(G.set_logo, 1, b"x" * (G.LOGO_MAX_BYTES + 1), now=T0)
 assert G.logo_of(9999) is None
+# renaming: the leader only, both still unique, logged
+assert G.rename(1, "Quintet", "QTM", now=T0) is False                        # nothing changed
+assert "2 to 4" in refused(G.rename, 1, "Quintet", "Q!", now=T0)
+assert G.rename(1, "Quintet Reload", "qr", now=T0) is True
+with db() as c:
+    row = c.execute("SELECT name, tag FROM guilds WHERE id = ?", (gid,)).fetchone()
+    assert (row["name"], row["tag"]) == ("Quintet Reload", "QR")
+    assert c.execute("SELECT 1 FROM guild_log WHERE guild_id = ? AND kind = 'rename'", (gid,)).fetchone()
+refused(G.rename, 4, "Mine", "MN", now=T0)                                 # not a leader
+assert G.rename(1, "Quintet", "QTM", now=T0) is True                        # back (its own old name is free)
 print("found ok")
 
 # ---- joining: a request an officer answers; open guilds take you straight in ------------------------------------------

@@ -314,6 +314,25 @@ def settings(leader_id, open_=None, emblem=None, now=None):
             conn.execute("UPDATE guilds SET open = ? WHERE id = ?", (1 if open_ else 0, gid))
 
 
+def rename(leader_id, name, tag, now=None):
+    """The leader changes the guild's name and / or tag (free; both stay unique). Returns True when something changed."""
+    now = time.time() if now is None else now
+    name, tag = clean_name(name), clean_tag(tag)
+    with db() as conn:
+        tables(conn)
+        gid = _leader(conn, leader_id)
+        old = conn.execute("SELECT name, tag FROM guilds WHERE id = ?", (gid,)).fetchone()
+        if (old["name"], old["tag"]) == (name, tag):
+            return False
+        if conn.execute("SELECT 1 FROM guilds WHERE name = ? COLLATE NOCASE AND id != ?", (name, gid)).fetchone():
+            raise GuildError("There's already a guild with that name.")
+        if conn.execute("SELECT 1 FROM guilds WHERE tag = ? AND id != ?", (tag, gid)).fetchone():
+            raise GuildError("There's already a guild with that tag.")
+        conn.execute("UPDATE guilds SET name = ?, tag = ? WHERE id = ?", (name, tag, gid))
+        log(conn, gid, "rename", leader_id, now, name=name, tag=tag, old=old["name"], old_tag=old["tag"])
+    return True
+
+
 LOGO_MAX_BYTES = 48 * 1024        # what the page sends (it shrinks the picture first)
 LOGO_SIZE = 128                   # the stored logo fits in LOGO_SIZE x LOGO_SIZE
 
