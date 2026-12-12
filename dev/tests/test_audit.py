@@ -353,4 +353,10 @@ z = mon("hariyama"); x["consumed_item"] = "flame-orb"; _after_hit_rules(x, z, ma
 log = []; execute_move(mon(), mon("hariyama"), make_move(slug="burn-up", name="Burn Up", power=130, type="Fire"), log, fz)
 assert log[-1].endswith("But it failed!"), log
 print("grounding / trapping / cures ok")
+# terrain / weather powers are part of dynamic_power, so the move buttons show them too
+fz = new_field([x], y); fz["terrain"] = "psychic"
+assert dynamic_power(make_move(slug="expanding-force", power=80, type="Psychic"), mon(), y, fz) == 120
+fz["terrain"] = "electric"; assert dynamic_power(make_move(slug="psyblade", power=80, type="Psychic"), mon(), y, fz) == 120
+fz["terrain"], fz["weather"] = None, "rain"; assert dynamic_power(make_move(slug="solar-beam", power=120, type="Grass"), mon(), y, fz) == 60
+print("field powers ok")
 print("AUDIT TESTS PASSED")

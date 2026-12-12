@@ -119,6 +119,17 @@ def dynamic_power(move, att, dfn, field=None):
     if slug in ("stomping-tantrum", "temper-flare") and att is not None:     # its move failed last turn
         ft = att.get("failed_turn")
         return base * 2 if ft is not None and ft == field.get("turn_id", 0) - 1 else base
+    if slug == "rage-fist" and att is not None:
+        return min(350, 50 + 50 * att.get("rage_fist_count", 0))
+    terrain = field.get("terrain")
+    if slug == "expanding-force" and terrain == "psychic" and att is not None and is_grounded(att):
+        return 120
+    if slug == "misty-explosion" and terrain == "misty" and att is not None and is_grounded(att):
+        return 150
+    if slug == "psyblade" and terrain == "electric":
+        return int(base * 1.5)
+    if slug in ("solar-beam", "solar-blade") and wx(field) in ("rain", "sand", "snow"):
+        return base // 2
     if slug == "grav-apple" and field.get("gravity"):
         return base * 3 // 2
     if slug in ("fusion-bolt", "fusion-flare"):                 # right after the other one this turn
@@ -188,7 +199,6 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         # Tera Blast (and Terapagos' Stellar Tera Starstorm) hit with the higher attacking stat
         special = not (att["attack"] * get_stage_multiplier(att["stat_stages"]["atk"])
                        > att["special-attack"] * get_stage_multiplier(att["stat_stages"]["spa"]))
-    a_ground = is_grounded(att)
 
     # ---- type effectiveness
     d_types, type_mult = _base_type_mult(att, dfn, move, mtype, a_hab, field)
@@ -228,18 +238,6 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         stab = 1.5 if mtype in att["types"] else 1.0
         if a_hab == "adaptability" and stab > 1.0:
             stab = 2.0
-
-    # ---- special-case base powers
-    if slug == "rage-fist":
-        power = min(350, 50 + 50 * att.get("rage_fist_count", 0))
-    elif slug == "expanding-force" and terrain == "psychic" and a_ground:
-        power = 120
-    elif slug == "misty-explosion" and terrain == "misty" and a_ground:
-        power = 150
-    elif slug == "psyblade" and terrain == "electric":
-        power = int(power * 1.5)
-    elif slug in ("solar-beam", "solar-blade") and weather in ("rain", "sand", "snow"):
-        power //= 2
 
     # ---- offensive / defensive stat selection
     if slug == "foul-play":
