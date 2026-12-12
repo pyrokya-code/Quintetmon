@@ -415,5 +415,6 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   fine.
 - **Bug: ranked battle stuck, no points awarded.** Likely cause fixed (Dec 6): `pvp.single_move_turn` used `FLEE_EVENTS`
   without importing it, so every PvP turn where one side switched and the other attacked crashed (`test_pvp_turn.py`).
+  `dev/tools/fuzz_pvp.py` (random ranked battles through the real turn code) finished 340 of 340 with ratings (Dec 12).
   Confirm with the owner that ranked battles finish now.
 - Other ideas (more world bosses, other regions...) are in `ROADMAP.md`.
