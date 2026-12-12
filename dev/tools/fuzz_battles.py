@@ -88,6 +88,24 @@ def check(seed, mons, log, turn):
     bad = [x for x in log if not isinstance(x, str)]
     if bad:
         problem(seed, f"turn {turn}: log has non-text {bad[:2]}", log)
+        return
+    for p in mons:
+        if p.get("status") not in (None, "brn", "par", "psn", "tox", "slp", "frz"):
+            problem(seed, f"turn {turn}: {p['label']} status {p.get('status')!r}", log)
+        low = {k: v for k, v in (p.get("pp") or {}).items() if v < 0}
+        if low:
+            problem(seed, f"turn {turn}: {p['label']} PP below 0 {low}", log)
+    # a Pokemon that fainted does nothing more this turn (unless it comes back: Revival Blessing), and says it once
+    for p in mons:
+        lab = p["label"]
+        faints = [i for i, x in enumerate(log) if x == f"{lab} fainted!"]
+        if len(faints) > 1 and not any("revived" in x for x in log):
+            problem(seed, f"turn {turn}: {lab} fainted {len(faints)} times", log)
+        if faints and not any("revived" in x or x.startswith(f"Go, {p['name']}") or f"sent out {lab}!" in x
+                              for x in log[faints[0]:]):
+            acted = [x for x in log[faints[0] + 1:] if x.startswith(f"{lab} used ")]
+            if acted:
+                problem(seed, f"turn {turn}: {lab} acted after fainting: {acted[0]}", log)
 
 
 def scene_check(seed, me, foe, log, turn, before, party=None):
