@@ -249,6 +249,36 @@ def _h_rototiller(att, dfn, move, log, field):
     return True
 
 
+def _h_toxic_thread(att, dfn, move, log, field):
+    """Toxic Thread: -1 Speed and poison; fails only when neither works."""
+    from pokebot.engine.core import inflict_status, status_block_reason
+    before = dict(dfn["stat_stages"])
+    change_stages(att, dfn, [{"stat": "spe", "change": -1}], log, field)
+    poisoned = status_block_reason(dfn, "psn", field, att) is None
+    if poisoned:
+        inflict_status(dfn, "psn", log, att)
+    return poisoned or dfn["stat_stages"] != before
+
+
+def _h_tar_shot(att, dfn, move, log, field):
+    """Tar Shot: -1 Speed and Fire moves hit it twice as hard (not a Terastallized one) until it switches out."""
+    before = dict(dfn["stat_stages"])
+    change_stages(att, dfn, [{"stat": "spe", "change": -1}], log, field)
+    tarred = not dfn.get("tar_shot") and not dfn.get("terastallized")
+    if tarred:
+        dfn["tar_shot"] = True
+        log.append(f"{dfn['label']} became weaker to fire!")
+    return tarred or dfn["stat_stages"] != before
+
+
+def _h_venom_drench(att, dfn, move, log, field):
+    """Venom Drench: -1 Atk / SpA / Spe, only on a poisoned target."""
+    if dfn.get("status") not in ("psn", "tox"):
+        return False
+    change_stages(att, dfn, [{"stat": s, "change": -1} for s in ("atk", "spa", "spe")], log, field)
+    return True
+
+
 # ---------------------------------------------------------------------------------------------- abilities
 def _ability_change(target, name):
     backup_stat(target, "ability")
@@ -781,7 +811,8 @@ EXTRA_HANDLERS = {
     "guard-split": _split(("defense", "special-defense"), "guard"),
     "power-split": _split(("attack", "special-attack"), "power"),
     "flower-shield": _h_flower_shield,
-    "rototiller": _h_rototiller,
+    "rototiller": _h_rototiller, "toxic-thread": _h_toxic_thread, "tar-shot": _h_tar_shot,
+    "venom-drench": _h_venom_drench,
     "worry-seed": _h_set_foe_ability("Insomnia"), "simple-beam": _h_set_foe_ability("Simple"),
     "entrainment": _h_entrainment, "role-play": _h_role_play, "doodle": _h_doodle,
     "team-guard": _h_team_guard, "after-you": _h_after_you, "quash": _h_quash, "instruct": _h_instruct,

@@ -287,6 +287,9 @@ def _st(target, chance, **ch):
 MOVE_FIXES = {
     # Rototiller boosts only grounded Grass types, both sides (PokeAPI files it as a plain stat raise on the target)
     "rototiller": {"effect": "rototiller", "target": "user", "stat_changes": [], "stat_target": None},
+    # PokeAPI files these as "swagger" (stats + an ailment): they'd confuse. Their own handlers (engine/extra_moves.py)
+    **{slug: {"effect": slug, "arg": None, "target": "target", "stat_changes": [], "stat_target": None}
+       for slug in ("toxic-thread", "tar-shot", "venom-drench")},
     # PokeAPI leaves these effects out (Showdown): Axe Kick 30% confusion; Alluring Voice confuses a target whose stats
     # rose this turn (core.try_inflict_status checks the "this turn" part, as for Burning Jealousy's burn)
     "axe-kick": {"status_effect": "conf", "effect_chance": 30},
@@ -445,6 +448,7 @@ SLUG_EFFECTS = {
         "splash", "sleep-talk", "destiny-bond", "tidy-up", "shed-tail", "fillet-away", "take-heart", "refresh", "purify",
         "psycho-shift", "psych-up", "guard-swap", "power-swap", "heart-swap", "topsy-turvy", "acupressure",
         "power-trick", "power-shift", "speed-swap", "guard-split", "power-split", "flower-shield", "rototiller", "worry-seed",
+        "toxic-thread", "tar-shot", "venom-drench",
         "simple-beam", "entrainment", "role-play", "doodle", "skill-swap", "gastro-acid", "soak", "trick-or-treat",
         "forests-curse", "reflect-type", "camouflage", "conversion", "conversion-2", "spite", "magnet-rise",
         "heal-block", "corrosive-gas", "recycle",
