@@ -129,6 +129,62 @@ THAW_MOVES = {"flame-wheel", "sacred-fire", "flare-blitz", "fusion-flare", "scal
 
 
 PROTECT_BREAKERS = {"phantom-force", "shadow-force", "feint", "hyperspace-fury", "hyperspace-hole", "mighty-cleave"}
+# aimed at the foe but not stopped by Protect (Showdown: no "protect" flag); they don't break it either
+PROTECT_IGNORERS = {"roar", "whirlwind", "mean-look", "block", "play-nice", "tearful-look", "confide",
+                    "bestow", "hyper-drill", "curse", "psych-up", "transform", "sketch", "perish-song", "haze"}
+# status moves Magic Bounce / Magic Coat send back (Showdown: "reflectable")
+REFLECTABLE = frozenset((
+    "attract", "baby-doll-eyes", "block", "captivate", "charm", "confide", "confuse-ray", "corrosive-gas",
+    "cotton-spore", "dark-void", "defog", "disable", "eerie-impulse", "embargo", "encore", "entrainment",
+    "fake-tears", "feather-dance", "flash", "flatter", "floral-healing", "foresight", "forests-curse", "gastro-acid",
+    "glare", "grass-whistle", "growl", "heal-block", "heal-pulse", "hypnosis", "kinesis", "leech-seed", "leer",
+    "lovely-kiss", "magic-powder", "mean-look", "metal-sound", "miracle-eye", "noble-roar", "odor-sleuth",
+    "parting-shot", "play-nice", "poison-gas", "poison-powder", "powder", "purify", "roar", "sand-attack",
+    "scary-face", "screech", "simple-beam", "sing", "sleep-powder", "smokescreen", "soak", "spicy-extract",
+    "spider-web", "spikes", "spite", "spore", "stealth-rock", "sticky-web", "strength-sap", "string-shot",
+    "stun-spore", "supersonic", "swagger", "sweet-kiss", "sweet-scent", "tail-whip", "tar-shot", "taunt",
+    "tearful-look", "telekinesis", "thunder-wave", "tickle", "topsy-turvy", "torment", "toxic", "toxic-spikes",
+    "toxic-thread", "trick-or-treat", "venom-drench", "whirlwind", "will-o-wisp", "worry-seed", "yawn",
+))
+
+# every other real status move (custom ones fall back to the effect-based rule)
+STATUS_MOVES_KNOWN = frozenset((
+    "acid-armor", "acupressure", "after-you", "agility", "ally-switch", "amnesia", "aqua-ring", "aromatherapy",
+    "aromatic-mist", "assist", "aurora-veil", "autotomize", "baneful-bunker", "barrier", "baton-pass", "belly-drum",
+    "bestow", "bulk-up", "burning-bulwark", "calm-mind", "camouflage", "celebrate", "charge", "chilly-reception",
+    "clangorous-soul", "coaching", "coil", "conversion", "conversion-2", "copycat", "cosmic-power", "cotton-guard",
+    "court-change", "crafty-shield", "curse", "decorate", "defend-order", "defense-curl", "destiny-bond", "detect",
+    "doodle", "double-team", "dragon-cheer", "dragon-dance", "electric-terrain", "electrify", "endure",
+    "extreme-evoboost", "fairy-lock", "fillet-away", "flower-shield", "focus-energy", "follow-me", "gear-up",
+    "geomancy", "grassy-terrain", "gravity", "growth", "grudge", "guard-split", "guard-swap", "hail", "happy-hour",
+    "harden", "haze", "heal-bell", "heal-order", "healing-wish", "heart-swap", "helping-hand", "hold-hands",
+    "hone-claws", "howl", "imprison", "ingrain", "instruct", "ion-deluge", "iron-defense", "jungle-healing",
+    "kings-shield", "laser-focus", "life-dew", "light-screen", "lock-on", "lucky-chant", "lunar-blessing",
+    "lunar-dance", "magic-coat", "magic-room", "magnet-rise", "magnetic-flux", "mat-block", "max-guard", "me-first",
+    "meditate", "memento", "metronome", "milk-drink", "mimic", "mind-reader", "minimize", "mirror-move", "mist",
+    "misty-terrain", "moonlight", "morning-sun", "mud-sport", "nasty-plot", "nature-power", "nightmare",
+    "no-retreat", "obstruct", "octolock", "pain-split", "perish-song", "power-shift", "power-split", "power-swap",
+    "power-trick", "protect", "psych-up", "psychic-terrain", "psycho-shift", "quash", "quick-guard", "quiver-dance",
+    "rage-powder", "rain-dance", "recover", "recycle", "reflect", "reflect-type", "refresh", "rest",
+    "revival-blessing", "rock-polish", "role-play", "roost", "rototiller", "safeguard", "sandstorm", "sharpen",
+    "shed-tail", "shell-smash", "shelter", "shift-gear", "shore-up", "silk-trap", "sketch", "skill-swap",
+    "slack-off", "sleep-talk", "snatch", "snowscape", "soft-boiled", "speed-swap", "spiky-shield", "splash",
+    "stockpile", "stuff-cheeks", "substitute", "sunny-day", "swallow", "switcheroo", "swords-dance", "synthesis",
+    "tail-glow", "tailwind", "take-heart", "teatime", "teeter-dance", "teleport", "tidy-up", "transform", "trick",
+    "trick-room", "victory-dance", "water-sport", "wide-guard", "wish", "withdraw", "wonder-room", "work-up",
+))
+
+
+# status moves aimed at the foe that go through its Substitute (Showdown: "bypasssub"; sound moves do too)
+BYPASS_SUB = {"after-you", "attract", "bestow", "conversion-2", "curse", "defog", "disable", "encore", "foresight",
+              "guard-swap", "heart-swap", "instruct", "me-first", "mimic", "miracle-eye", "odor-sleuth", "play-nice",
+              "powder", "power-swap", "psych-up", "reflect-type", "role-play", "sketch", "skill-swap", "speed-swap",
+              "spite", "taunt", "torment", "whirlwind"}
+# shields that stop only attacks: a status move goes through them (Showdown: checkMoveBypassesProtect(blockStatus=False))
+STATUS_THROUGH_SHIELDS = {"kings-shield", "obstruct", "silk-trap", "burning-bulwark"}
+# work on the user's side here but need to reach the foe, so Protect stops them (Showdown: "protect" flag)
+PROTECTED_SWAPS = {"guard-split", "power-split", "guard-swap", "power-swap", "heart-swap", "speed-swap",
+                   "reflect-type", "lock-on", "mind-reader"}
 
 
 SCREEN_BREAKERS = {"brick-break", "psychic-fangs", "raging-bull"}
@@ -229,6 +285,8 @@ def _st(target, chance, **ch):
 
 
 MOVE_FIXES = {
+    # Rototiller boosts only grounded Grass types, both sides (PokeAPI files it as a plain stat raise on the target)
+    "rototiller": {"effect": "rototiller", "target": "user", "stat_changes": [], "stat_target": None},
     # Pokemon Champions balance patch (Dec 2, 2026): five moves more accurate, Rock Slide flinches less
     "screech": {"accuracy": 100},
     "metal-sound": {"accuracy": 100},
@@ -379,7 +437,7 @@ SLUG_EFFECTS = {
     **{slug: (slug, None) for slug in (
         "splash", "sleep-talk", "destiny-bond", "tidy-up", "shed-tail", "fillet-away", "take-heart", "refresh", "purify",
         "psycho-shift", "psych-up", "guard-swap", "power-swap", "heart-swap", "topsy-turvy", "acupressure",
-        "power-trick", "power-shift", "speed-swap", "guard-split", "power-split", "flower-shield", "worry-seed",
+        "power-trick", "power-shift", "speed-swap", "guard-split", "power-split", "flower-shield", "rototiller", "worry-seed",
         "simple-beam", "entrainment", "role-play", "doodle", "skill-swap", "gastro-acid", "soak", "trick-or-treat",
         "forests-curse", "reflect-type", "camouflage", "conversion", "conversion-2", "spite", "magnet-rise",
         "heal-block", "corrosive-gas", "recycle",

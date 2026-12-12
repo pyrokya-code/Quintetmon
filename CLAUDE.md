@@ -47,6 +47,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
 
 - `pokebot/engine/`: battle engine. `core.py` (labels, faints, forms, Illusion), `turn.py`, `damage.py`, `ai.py`,
   `planner.py` (simulation AI: `best_action`, `score_actions`, `switch_in_scores`, `clone`).
+- Move flags follow Showdown's Gen 9 data (`movedata`): what goes through Protect (`PROTECT_IGNORERS`: Roar, Mean Look,
+  Ghost Curse...; King's Shield / Obstruct / Silk Trap / Burning Bulwark stop only attacks, `STATUS_THROUGH_SHIELDS`),
+  what Protect stops though it targets the user here (`PROTECTED_SWAPS`: Guard Split, Heart Swap, Lock-On...), Substitute
+  (any status move at the foe fails unless sound or `BYPASS_SUB`) and Magic Bounce (`REFLECTABLE`). `test_audit.py`.
 - The AI never sees the player's choice: wild / gym / boss views call `plan_opponent(PREDICT)` at the start of the turn,
   before the player's move, Mega / Tera / Z, switch or ball happens; `planner.PREDICT` makes it assume the player's
   best-scoring move (`predicted_player_move`). `best_action` still takes a real move for tests and tools

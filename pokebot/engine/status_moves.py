@@ -39,14 +39,15 @@ from pokebot.engine.core import (
 from pokebot.engine.execution import reach_target, use_attack
 from pokebot.engine.restrictions import can_act, cancel_charge, try_protect
 from pokebot.gamedata import CHOICE_ITEMS, GENDER_FEMALE, GENDER_MALE, SIDE_TURNS, STAGE_KEYS, WEATHER_NAMES
-from pokebot.movedata import CHARGE_BOOSTS, DANCE_MOVES, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, pp_left, spend_pp
+from pokebot.movedata import BYPASS_SUB, CHARGE_BOOSTS, DANCE_MOVES, PROTECTED_SWAPS, STATUS_THROUGH_SHIELDS, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, pp_left, spend_pp
 from pokebot.api import move_title, normalize_name
 from pokebot.items import item_name
 from pokebot.engine.stats import get_stage_multiplier
 
 
 def _sub_blocks(att, dfn, move):
-    return dfn["substitute"] > 0 and move["slug"] not in SOUND_MOVES and ab(att) not in ("infiltrator", "stalwart")
+    return dfn["substitute"] > 0 and move["slug"] not in SOUND_MOVES and move["slug"] not in BYPASS_SUB \
+        and ab(att) not in ("infiltrator", "stalwart")
 
 
 def _h_stats(att, dfn, move, log, field):
@@ -240,7 +241,7 @@ def _h_curse(att, dfn, move, log, field):
         change_stages(att, att, [{"stat": "atk", "change": 1}, {"stat": "def", "change": 1},
                                  {"stat": "spe", "change": -1}], log, field)
         return True
-    if dfn["current_hp"] <= 0 or dfn.get("cursed") or dfn.get("protected"):
+    if dfn["current_hp"] <= 0 or dfn.get("cursed"):     # (it goes through Protect)
         return False
     paid = min(att["current_hp"], att["max_hp"] // 2)
     att["current_hp"] -= paid
@@ -251,7 +252,7 @@ def _h_curse(att, dfn, move, log, field):
 
 def _h_memento(att, dfn, move, log, field):
     """Memento: the user faints and the foe's Attack and Sp. Atk drop by 2."""
-    if dfn["current_hp"] <= 0 or dfn.get("protected"):
+    if dfn["current_hp"] <= 0 or (dfn.get("protected") and dfn["protected"] not in STATUS_THROUGH_SHIELDS):
         return False
     change_stages(att, dfn, [{"stat": "atk", "change": -2}, {"stat": "spa", "change": -2}], log, field)
     att["current_hp"] = 0                    # the faint itself is announced by the turn, like Healing Wish's
@@ -499,6 +500,11 @@ SNATCHABLE = {"stats", "heal", "heal-cure", "screen", "substitute", "belly-drum"
 
 def is_reflectable(move):
     """Status moves Magic Bounce sends back to the user."""
+    from pokebot.movedata import REFLECTABLE, STATUS_MOVES_KNOWN
+    if move.get("slug") in REFLECTABLE:
+        return True
+    if move.get("slug") in STATUS_MOVES_KNOWN:
+        return False
     eff = move.get("effect")
     if eff == "hazard":
         return True
@@ -535,6 +541,11 @@ RAID_BOSS_FAILS = frozenset(("perish-song", "destiny-bond", "pain-split", "power
 def execute_status_move(att, dfn, move, log, field):
     if move.get("target") == "target" and not reach_target(att, dfn, move, log, field):
         return
+    if move.get("slug") in PROTECTED_SWAPS and dfn and dfn is not att and dfn.get("protected") \
+            and dfn["protected"] not in STATUS_THROUGH_SHIELDS:
+        log.append(f"{att['label']} used {move['name']}!")             # Guard Split, Heart Swap, Lock-On...: they
+        log.append(f"{dfn['label']} protected itself from {move['name']}!")   # need to reach the foe
+        return
     handler = STATUS_HANDLERS.get(move["effect"])
     if move.get("slug") in RAID_BOSS_FAILS and (att.get("raid_base_hp") or (dfn or {}).get("raid_base_hp")):
         log.append(f"{att['label']} used {move['name']}... But it failed!")     # as in Tera Raids
@@ -563,6 +574,11 @@ def execute_status_move(att, dfn, move, log, field):
         log.append(f"{dfn['label']} snatched {att['label']}'s move!")
         handler(dfn, att, move, log, field)
         return
+
+    if dfn is not None and dfn is not att and dfn.get("substitute", 0) > 0 and _sub_blocks(att, dfn, move) and (
+            move.get("target") == "target" or move.get("slug") in PROTECTED_SWAPS):
+        log.append(f"{att['label']} used {move['name']}... But it failed!")     # its Substitute takes no status move
+        return                                                                    # (Showdown: unless "bypasssub")
 
     # Announce the move BEFORE its effects so the log reads "used X" -> "stat rose"
     announce_idx = len(log)
