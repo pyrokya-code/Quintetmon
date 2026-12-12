@@ -426,6 +426,7 @@ def end_turn(player, opp, log, field):
 
 def begin_turn(player, opp, field):
     field["events"].clear()
+    field["turn_id"] = field.get("turn_id", 0) + 1     # (stat changes "this turn": Lash Out, Burning Jealousy...)
     field["turn_open"], field["pending_move"] = False, None
     field["ally_fainted_prev"], field["ally_fainted"] = field["ally_fainted"], {"player": False, "opp": False}
     for p in (player, opp):
