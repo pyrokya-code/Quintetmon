@@ -652,6 +652,7 @@ TEMPLATES = {
     "{0} is overflowing with space power!": '¡{0} rebosa de poder espacial!',
     "{0} boosted the accuracy of its next move!": '¡{0} aumentó la precisión de su próximo movimiento!',
     "{0} used its Mirror Herb to mirror its opponent's stat changes!": '¡{0} usó su Mirror Herb para copiar los cambios de características del rival!',
+    '{0} used its {1}!': '¡{0} usó su {1}!',
     "{0} restored a little HP using its Shell Bell!": '¡{0} recuperó un poco de HP con su Shell Bell!',
     "{0} is protected by its {1}!": '¡{0} está protegido por su {1}!',
     "{0} was hurt by its Sticky Barb!": '¡{0} se lastimó con su Sticky Barb!',
