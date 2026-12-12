@@ -733,6 +733,7 @@ TEMPLATES = {
     'frozen solid!': '¡congelado!',
     '{0} became confused!': '¡{0} se confundió!',
     "{0}'s Lum Berry cured the confusion!": '¡Lum Berry de {0} curó la confusión!',
+    "{0}'s Guard Dog turns Intimidate into power!": '¡Guard Dog de {0} convierte Intimidate en poder!',
     '{0} was paralyzed! It may be unable to move!': '¡{0} quedó paralizado! ¡Puede que no pueda moverse!',
     '{0} was burned!': '¡{0} quedó quemado!',
     '{0} was poisoned!': '¡{0} quedó envenenado!',

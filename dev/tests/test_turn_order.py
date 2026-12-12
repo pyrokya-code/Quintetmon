@@ -155,3 +155,12 @@ log = []
 end_turn(a, b, log, f)
 assert a["current_hp"] != hp and any("poison" in l.lower() for l in log), log
 print("decided battle ok")
+
+# ---- fixed damage says nothing of type matchups (Night Shade into a Psychic type: no "super effective", no STAB) ---------
+shade = make_move(slug="night-shade", name="Night Shade", power=0, type="Ghost", fixed="level", **{"class": "special"})
+a, b = mon("gengar", "player", 200, "Gengar"), mon("alakazam", "opp", 50, "Alakazam")
+f = new_field([a], b); log = []
+play_turn(a, b, shade, splash, log, f)
+hit = next(l for l in log if l.startswith("Gengar used Night Shade"))
+assert hit == "Gengar used Night Shade for 50 DMG!", log
+print("fixed damage text ok")

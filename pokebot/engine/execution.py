@@ -410,8 +410,9 @@ def use_attack(att, dfn, move, log, field):
                             # screen shows the state after every line: stat drops and HP move hit by hit)
 
     def hit_line(text, crit=False):
-        eff = (" It's super effective!" if mult >= 2 else " It's not very effective..." if 0 < mult < 1 else "") \
-            + (" (STAB)" if stab > 1 else "")
+        shown = mult if plain else 1.0        # fixed damage (Seismic Toss, Super Fang...) says nothing of type matchups
+        eff = (" It's super effective!" if shown >= 2 else " It's not very effective..." if 0 < shown < 1 else "") \
+            + (" (STAB)" if stab > 1 and plain else "")
         log.append(text + (" A critical hit!" if crit else "") + (eff if landed == 1 else "") + f" (hit {landed})")
 
     def flush():
@@ -524,8 +525,9 @@ def use_attack(att, dfn, move, log, field):
         flush()                                           # (a miss on a later hit, Triple Axel)
         log.append(f"Hit {landed} time!" if landed == 1 else f"Hit {landed} times!")
     else:
-        effect = (" It's super effective!" if mult >= 2 else " It's not very effective..." if 0 < mult < 1 else "") \
-            + (" (STAB)" if stab > 1 else "")
+        shown = mult if plain else 1.0        # fixed damage (Seismic Toss, Super Fang...) says nothing of type matchups
+        effect = (" It's super effective!" if shown >= 2 else " It's not very effective..." if 0 < shown < 1 else "") \
+            + (" (STAB)" if stab > 1 and plain else "")
         text = f"{who} used {move['name']} for {total} DMG!" if reached else f"{who} used {move['name']}! {block_note}"
         log.append(text + (" A critical hit!" if any_crit else "") + effect)
         log.extend(reactions)
