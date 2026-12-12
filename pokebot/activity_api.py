@@ -19,7 +19,6 @@ import os
 import re
 import secrets
 import time
-from collections import OrderedDict
 
 from aiohttp import web
 
@@ -93,8 +92,6 @@ class _Sessions(dict):
 
 SESSIONS = _Sessions()
 SPRITE_PREFIX = "https://raw.githubusercontent.com/PokeAPI/sprites/"
-SPRITE_CACHE = OrderedDict()
-SPRITE_CACHE_MAX = 400
 SPRITE_MAX_BYTES = 2 * 1024 * 1024
 BOX_PAGE = 30
 BOX_PAGE_MIN, BOX_PAGE_MAX = 12, 60      # the Activity asks for whole rows of its grid
@@ -375,19 +372,9 @@ async def cry_mp3(request):
     name = request.match_info["name"]
     if not CRY_NAME.match(name):
         return web.Response(status=404)
-    key = "cry:" + name
-    data = SPRITE_CACHE.get(key)
-    if data is None:
-        session = await get_session()
-        try:
-            async with session.get(f"https://play.pokemonshowdown.com/audio/cries/{name}.mp3") as r:
-                data = await r.read() if r.status == 200 else b""
-        except Exception:
-            data = b""
-        data = data if len(data) <= SPRITE_MAX_BYTES * 4 else b""
-        SPRITE_CACHE[key] = data
-        while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
-            SPRITE_CACHE.popitem(last=False)
+    from pokebot import media_cache
+    data = await media_cache.get("cry:" + name, lambda: _download(
+        f"https://play.pokemonshowdown.com/audio/cries/{name}.mp3", SPRITE_MAX_BYTES * 4))
     if not data:
         return web.Response(status=404)
     return web.Response(body=data, content_type="audio/mpeg",
@@ -452,7 +439,7 @@ async def gen5_sprite(url, animated=False):
         return None
     back, shiny, dex = bool(m.group(1)), bool(m.group(2)), int(m.group(3))
     if dex >= 90000:                                # custom Pokemon: their own pictures
-        return None
+        return b""
     base = await get_pokemon_base(dex)
     if not base:
         return None
@@ -460,21 +447,72 @@ async def gen5_sprite(url, animated=False):
     names = [showdown_id(base.get("species"), base.get("name"))]
     if names[0].split("-")[0] != names[0]:
         names.append(names[0].split("-")[0])           # a form Showdown has no Gen 5 picture of: the base species
-    session = await get_session()
     ani = folder.replace("gen5", "gen5ani", 1)
     tries = []
     for sid in names:                              # the form's own picture (animated, else still) before the base species'
         tries += ([f"{ani}/{sid}.gif"] if animated else []) + [f"{folder}/{sid}.png"]
-    for path in tries:
-        try:
-            async with session.get(f"{SHOWDOWN_GEN5}{path}") as r:
-                if r.status == 200:
-                    data = await r.read()
-                    if 0 < len(data) <= SPRITE_MAX_BYTES:
-                        return data
-        except Exception:
-            continue
-    return None
+    # all at once (a missing file answers fast, a big GIF can be slow), the first that exists in that order wins and the
+    # rest are dropped
+    tasks = [asyncio.ensure_future(_download(f"{SHOWDOWN_GEN5}{path}", SPRITE_MAX_BYTES)) for path in tries]
+    try:
+        for task in tasks:
+            data = await task
+            if data is None:                       # a try before it failed: unknown, don't settle for a worse one
+                return None
+            if data:
+                return data
+        return b""                                 # Showdown has none of them
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+# A download gives up only when it stalls (Showdown can send a big animated GIF slowly: a total limit cut those off every
+# time, so they were never kept); once it's in, media_cache keeps it on disk
+SPRITE_TIMEOUT = {"total": 120, "sock_connect": 10, "sock_read": 45}
+
+
+async def _download(url, limit):
+    """A file's bytes; b"" when the source answers it has none (or it is too big); None when the download failed."""
+    import aiohttp
+    session = await get_session()
+    try:
+        async with session.get(url, timeout=aiohttp.ClientTimeout(**SPRITE_TIMEOUT)) as r:
+            if r.status in (403, 404, 410):
+                return b""
+            if r.status != 200:
+                return None
+            data = bytearray()
+            async for chunk in r.content.iter_chunked(1 << 16):
+                data += chunk
+                if len(data) > limit:                    # sprites are a few KB; anything this big isn't one
+                    return b""
+            return bytes(data)
+    except Exception:                                    # noqa: BLE001 (timeout, connection: try again next time)
+        return None
+
+
+GEN5_WAIT = 3                                     # seconds a sprite request waits on Showdown before PokeAPI's picture
+
+
+def _gen5_job(url, animated):
+    """The Showdown picture for a PokeAPI sprite URL, through media_cache (a task: it goes on if nobody waits)."""
+    from pokebot import media_cache
+    return asyncio.ensure_future(media_cache.get(("gen5ani:" if animated else "gen5:") + url,
+                                                 lambda: gen5_sprite(url, animated)))
+
+
+def prewarm_sprites(urls):
+    """Starts fetching battle sprites (Showdown's animated ones) in the background: a battle's whole teams as it opens,
+    so a switch-in's picture is usually ready before it is needed. Needs the running event loop (does nothing without)."""
+    from pokebot import media_cache
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    for url in dict.fromkeys(u for u in urls if u and u.startswith(SPRITE_PREFIX)):
+        if "gen5ani:" + url not in media_cache._mem:
+            _gen5_job(url, True)
 
 
 def sprite_url(url):
@@ -818,38 +856,25 @@ async def sprite(request):
     # PokeAPI's sprites only: no way out of that folder (no "..", nor an encoded one, nor backslashes)
     if not url.startswith(SPRITE_PREFIX) or ".." in url or "%" in url or "\\" in url or "?" in url or "#" in url:
         return web.Response(status=404)
+    from pokebot import media_cache
+    # (kept by the browser for a month: a sprite's address never changes what it shows; ?v= bumps it when it must)
+    headers = {"Cache-Control": "public, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff"}
     if request.query.get("s") == "gen5":            # Showdown's Gen 5 sprites (the player's choice); PokeAPI's when missing
         animated = request.query.get("a") == "1"         # the animated one where Showdown has it (battles, party, Box)
-        key = ("gen5ani:" if animated else "gen5:") + url
-        data = SPRITE_CACHE.get(key)
-        if data is None:
-            data = await gen5_sprite(url, animated) or b""
-            SPRITE_CACHE[key] = data
-            while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
-                SPRITE_CACHE.popitem(last=False)
+        job = _gen5_job(url, animated)
+        try:
+            data = await asyncio.wait_for(asyncio.shield(job), GEN5_WAIT)
+        except asyncio.TimeoutError:                 # Showdown is slow: PokeAPI's picture now, not kept by the browser;
+            data = None                              # the download goes on, and the next look gets Showdown's from disk
+            headers = {**headers, "Cache-Control": "no-store"}
         if data:
             return web.Response(body=data, content_type="image/gif" if data[:4] == b"GIF8" else "image/png",
-                                headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
-    data = SPRITE_CACHE.get(url)
-    if data is None:
-        session = await get_session()
-        async with session.get(url) as r:
-            if r.status != 200:
-                return web.Response(status=404)
-            data = bytearray()
-            async for chunk in r.content.iter_chunked(1 << 16):
-                data += chunk
-                if len(data) > SPRITE_MAX_BYTES:            # sprites are a few KB; anything this big isn't one
-                    return web.Response(status=404)
-            data = bytes(data)
-        SPRITE_CACHE[url] = data
-        while len(SPRITE_CACHE) > SPRITE_CACHE_MAX:
-            SPRITE_CACHE.popitem(last=False)
-    else:
-        SPRITE_CACHE.move_to_end(url)
+                                headers=headers)
+    data = await media_cache.get(url, lambda: _download(url, SPRITE_MAX_BYTES))
+    if not data:
+        return web.Response(status=404, headers={"Cache-Control": "no-store"})
     ctype = "image/gif" if url.endswith(".gif") else "image/png"
-    return web.Response(body=data, content_type=ctype,
-                        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+    return web.Response(body=data, content_type=ctype, headers=headers)
 
 
 def lang_of(user_id):

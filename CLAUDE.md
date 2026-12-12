@@ -277,6 +277,13 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     the still dex picture of that form's PokeAPI number). The summary of a Mega Stone holder shows the Mega (`builder.as_mega`)
     with `normal` holding the plain form; the page's "See normal form" / "See Mega" button flips them (`openPokemon(id, normalForm)`).
     Forms change from the Box too (`action` "form" with `box_slot` -> `!form <form> box N`).
+  - Sprite / cry cache (`media_cache.py`): everything `/api/sprite` and `/api/cry` fetch is kept in memory (LRU,
+    `MEM_BUDGET` bytes) and on disk (`media_cache/` next to the database, survives restarts); one download per file
+    however many ask; "the source has none" remembered `MISSING_TTL`, a failed download only `FAIL_TTL` (2 min, in
+    memory). Downloads give up only on a stall (`SPRITE_TIMEOUT`: Showdown can be very slow), the Showdown tries run at
+    once (first in priority order wins). A sprite request waits `GEN5_WAIT` (3 s) for Showdown, then serves PokeAPI's
+    picture with no-store while the download goes on. `scene_json` prefetches both teams' battle sprites once per battle
+    (`prewarm_sprites`). Browsers keep sprites a month (`immutable`; bump `?v=` to change one).
   - Animated sprites: `/api/sprite?...&s=gen5&a=1` serves Showdown's `gen5ani` GIF where it exists (every Gen 1-5
     Pokemon, many later ones; else the still `gen5` PNG: `gen5_sprite(url, animated)`; a form's own GIF, then its own PNG, before the base species': Hisuian Growlithe stays still, never Kanto Growlithe moving; `ani()` adds `&v=2` to skip old browser copies). The page asks for it (`ani()`) on
     the battle field (`aniScene` over the scene and its steps), the party (`.pimg`), Box cells and the battle team bar (`teamHtml` `.tmi`); a GIF is cropped to the

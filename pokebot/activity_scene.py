@@ -928,6 +928,14 @@ def scene_json(msg, viewer_id, lang):
             exp = None
     sides = field.get("sides") or {}
     dex = _dex_mark(view, foe)
+    if not view.__dict__.get("_sprites_warmed"):                 # both teams' battle sprites, fetched ahead (once)
+        view._sprites_warmed = True
+        try:
+            from pokebot.activity_api import prewarm_sprites
+            prewarm_sprites([m.get(k) for party in parties.values() for m in party if m
+                             for k in ("front_sprite", "back_sprite")])
+        except Exception:                                         # noqa: BLE001 (only a head start)
+            pass
     seen = view.__dict__.setdefault("_web_seen", set())           # the rival Pokemon that have been on the field
     seen.add(foe.get("label"))
     return {
