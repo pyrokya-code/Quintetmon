@@ -202,7 +202,12 @@ def check_resist_berry_consumed(dfn, mtype, mult, log):
 
 
 def check_red_card(att, dfn, log, field):
-    if it(dfn) == "red-card" and dfn["current_hp"] > 0 and att["current_hp"] > 0:
+    """Red Card: the attacker is dragged out. Only when it can be: a wild one (it flees) or a trainer's with another
+    Pokemon able to come in (as in the games, otherwise the card stays and nothing is said)."""
+    key = side_key(att)
+    can_go = (key == "opp" and not field.get("pvp") and not field.get("trainer")) \
+        or any(x is not att and x["current_hp"] > 0 for x in (field.get("parties") or {}).get(key) or ())
+    if it(dfn) == "red-card" and dfn["current_hp"] > 0 and att["current_hp"] > 0 and can_go:
         dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None
         log.append(f"{dfn['label']}'s Red Card forces {att['label']} out!")
         force_out(att, log, field)

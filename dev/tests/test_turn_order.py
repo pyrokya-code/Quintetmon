@@ -92,6 +92,11 @@ reset_volatile(a2); f["active"]["player"] = a2
 continue_after_force(a2, b, log, f)
 assert a2["current_hp"] < a2["max_hp"] and a["current_hp"] == a["max_hp"], log       # the new one took the hit
 
+# ---- Red Card with nobody to come in: nothing happens, the card stays ----------------------------------------------------
+a, b, f = pair(slow_item="red-card"); log = []
+play_turn(a, b, tackle, tackle, log, f)
+assert not any("Red Card" in l for l in log) and b["held_item"] == "red-card" and "after_force" not in f, log
+
 # ---- Eject Button: a switch the trainer chooses (U-turn style), the holder's move is lost --------------------------------
 a, b, f = pair(slow_item="eject-button"); f["trainer"] = True
 f["parties"]["opp"] = [b, mon("gengar", "opp", 30, "Bench")]; log = []
