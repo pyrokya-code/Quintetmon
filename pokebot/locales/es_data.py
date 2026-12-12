@@ -652,6 +652,8 @@ TEMPLATES = {
     "{0} tucked in its head!": '¡{0} escondió la cabeza!',
     "{0} became cloaked in a harsh light!": '¡{0} se envolvió en una luz intensa!',
     "{0} is overflowing with space power!": '¡{0} rebosa de poder espacial!',
+    '{0} used the move instructed by {1}!': '¡{0} usó el movimiento que le indicó {1}!',
+    "{0}'s Ability is protected by the effects of its Ability Shield!": '¡La habilidad de {0} está protegida por su Ability Shield!',
     "{0} boosted the accuracy of its next move!": '¡{0} aumentó la precisión de su próximo movimiento!',
     "{0} used its Mirror Herb to mirror its opponent's stat changes!": '¡{0} usó su Mirror Herb para copiar los cambios de características del rival!',
     '{0} used its {1}!': '¡{0} usó su {1}!',
