@@ -137,7 +137,10 @@ dfn["current_hp"] = dfn["max_hp"] = 999; log = []
 random.seed(4); use_attack(atk, dfn, ko, log, fd)
 assert dfn["held_item"] is None and any("knocked off Hariyama's Leftovers" in l for l in log), log
 dfn["held_item"] = "garchompite"; dfn["ability"] = "Guts"
-random.seed(4); use_attack(atk, dfn, ko, [], fd); assert dfn["held_item"] == "garchompite"        # can't knock a Mega Stone
+random.seed(4); use_attack(atk, dfn, ko, [], fd); assert dfn["held_item"] is None     # another species' Mega Stone: off
+dfn["held_item"], species = "garchompite", dfn["species"]; dfn["species"] = "garchomp"
+random.seed(4); use_attack(atk, dfn, ko, [], fd); assert dfn["held_item"] == "garchompite"        # its own: stays
+dfn["species"] = species
 dfn["held_item"], dfn["ability"] = "leftovers", "Sticky Hold"
 random.seed(4); use_attack(atk, dfn, ko, [], fd); assert dfn["held_item"] == "leftovers"          # Sticky Hold
 dfn["ability"] = "Guts"
