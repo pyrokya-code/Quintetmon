@@ -3933,11 +3933,14 @@ function moveHintHtml(c) {
   if (!m.name) return `<span class="mty" style="background:${typeColor(m.type)}">${esc(m.type)}</span><span class="mvl">${esc(c.label)}</span>${eff}`;
   const low = m.max_pp && m.pp <= m.max_pp / 4 ? (m.pp ? " low" : " none") : "";
   const cat = { physical: "catPhys", special: "catSpec", status: "catStat" }[m.cls];
+  // the power counts STAB in (x1.5, Tera, Adaptability): a small "STAB" mark says so, the hover the listed power
+  const stab = m.stab ? `<i class="mstab">STAB${m.stab !== 1.5 ? ` ×${m.stab}` : ""}</i>` : "";
+  const why = [m.stab ? `STAB ×${m.stab}` : "", m.base ? `${t("mvBase")} ${m.base}` : ""].filter(Boolean).join(" · ");
   return `<span class="mvn">${esc(m.name)}</span>${eff}
     <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type)}</span>${cat ? `<span class="mcat c-${m.cls}">${t(cat)}</span>` : ""}
       ${m.power ? (m.power_max  // the foe's hidden Speed / ability / item: the range it could hit with
-        ? `<span class="mpow var" title="${t("mvRange")}${m.base ? ` · ${t("mvBase")} ${m.base}` : ""}">${t("mvPow")} ${m.power}-${m.power_max}</span>`
-        : `<span class="mpow${m.base && m.power !== m.base ? (m.power > m.base ? " up" : " down") : !m.base ? " var" : ""}"${m.base && m.power !== m.base ? ` title="${t("mvBase")} ${m.base}"` : ""}>${t("mvPow")} ${m.power}</span>`) : ""}${m.acc ? `<span class="macc">${m.acc}%</span>` : ""}<span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span></span>`;
+        ? `<span class="mpow var" title="${t("mvRange")}${why ? ` · ${why}` : ""}">${t("mvPow")} ${m.power}-${m.power_max}${stab}</span>`
+        : `<span class="mpow${m.base && m.power !== m.base ? (m.power > m.base ? " up" : " down") : !m.base ? " var" : ""}"${why && (m.stab || m.power !== m.base) ? ` title="${why}"` : ""}>${t("mvPow")} ${m.power}${stab}</span>`) : ""}${m.acc ? `<span class="macc">${m.acc}%</span>` : ""}<span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span></span>`;
 }
 
 function messageHtml(msg) {

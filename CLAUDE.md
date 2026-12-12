@@ -114,7 +114,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     teams from `scene_json`'s `team`; the rival's unseen ones are closed balls except after a team preview: PvP and views
     with `TEAM_PREVIEW`, i.e. bosses / gyms / Elite Four, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,
     power, accuracy, PP from `activity_play._move_facts`; the power is the real one now, `damage.shown_power`: Gyro Ball,
-    Hex, Facade, Eruption, Technician, items..., green / red when above / below the listed one). What the player can't know about the foe makes it a range ("Pow 40-80":
+    Hex, Facade, Eruption, Technician, items..., green / red when above / below the listed one; STAB counted in, `damage.stab_of`, with a small "STAB" mark: Tera's 60 floor on a Tera-Type move shows 90). With Mega / Tera toggled on, the buttons show the moves as they'd hit after it (`hints.gimmick_preview`: a copy of attacker / foe / field already Mega Evolved / Terastallized; wild / gym / boss `add_move_buttons` and PvP's panel). What the player can't know about the foe makes it a range ("Pow 40-80":
     `hints.power_range` over its possible Speed stats for Gyro / Electro Ball, its possible abilities while unrevealed,
     item or none while unseen). The rival's ability shows once revealed or when its species has only one
     (`hints.known_ability_of`); before that the intel lists the possible ones (`possible_abilities`). The scene draws animated weather (`.bwx`) and terrain

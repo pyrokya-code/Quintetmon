@@ -20,6 +20,7 @@ from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.config import LOGGER
 from pokebot.database import db
 from pokebot.engine.ai import describe_field, new_field, trim_log
+from pokebot.engine.hints import gimmick_preview
 from pokebot.engine.core import (
     announce_faints,
     FLEE_EVENTS,
@@ -208,6 +209,11 @@ class SidePanel(LocalizedView):
             else:
                 allowed = {m["slug"] for m in usable}
                 zs = z_options(p, z_base_moves(p)) if b.z_armed[s] and b.z_available(s) else None
+                try:                            # Mega / Tera toggled on: the buttons show the moves as they'd hit
+                    shown = gimmick_preview(p, foe, b.field, mega=b.mega_armed[s] and b.mega_available(s),
+                                            tera=b.tera_armed[s] and b.tera_available(s))
+                except Exception:               # noqa: BLE001 - a preview never breaks the buttons
+                    shown = (p, foe, b.field)
                 for i, move in enumerate(p["moves"]):
                     style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
                     if zs is not None:              # Z mode: each move shows its Z-Move; the others can't be picked
@@ -216,7 +222,7 @@ class SidePanel(LocalizedView):
                                     i // 2, disabled=z is None)
                         continue
                     self.button(move_label(move, p, foe, b.field), style, b.make_move_callback(s, move, turn), i // 2,
-                                disabled=move["slug"] not in allowed, hint=(p, foe, move, b.field))
+                                disabled=move["slug"] not in allowed, hint=(shown[0], shown[1], move, shown[2]))
             if b.mega_available(s):
                 name = "Ultra Burst" if is_ultra_burst(p) else "Mega Evolve"
                 self.button(f"{name}: ON" if b.mega_armed[s] else name,

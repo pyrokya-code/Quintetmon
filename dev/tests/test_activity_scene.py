@@ -407,8 +407,25 @@ assert power_range(_att, _dfn, _mv("knock-off", 65), _fld) == (65, 97)
 _dfn["held_item"], _dfn["item_revealed"] = "leftovers", "leftovers"
 assert power_range(_att, _dfn, _mv("knock-off", 65), _fld) == (97, 97)
 _f = _move_facts(_att, _mv("electro-ball", 1), "en", _dfn, _fld)
-assert (_f["power"], _f["power_max"]) == (40, 80), _f
+assert (_f["power"], _f["power_max"], _f["stab"]) == (60, 120, 1.5), _f      # STAB counted in (Electric Pikachu)
 assert _move_facts(_att, _mv("thunderbolt", 90), "en", _dfn, _fld)["power_max"] is None
+# the owner's case: a weak move of the Tera Type hits with 60 power, x Tera STAB = 90 on the button; with Terastallize
+# toggled on (gimmick_preview) the buttons show it already, and the real Pokemon doesn't change
+from pokebot.engine.hints import gimmick_preview
+_swipe = {"slug": "false-swipe", "name": "False Swipe", "class": "physical", "power": 40, "accuracy": 100, "type": "Normal", "pp": 40}
+_att["tera_type"] = "Normal"
+_f = _move_facts(_att, _swipe, "en", _dfn, _fld)
+assert (_f["power"], _f["stab"]) == (40, None), _f
+_p2, _d2, _f2 = gimmick_preview(_att, _dfn, _fld, tera=True)
+assert not _att.get("terastallized") and _att["types"] == ["Electric"] and _p2["terastallized"]
+_f = _move_facts(_p2, _swipe, "en", _d2, _f2)
+assert (_f["power"], _f["base"], _f["stab"]) == (90, 40, 1.5), _f
+assert _move_facts(_p2, _mv("thunderbolt", 90), "en", _d2, _f2)["power"] == 135     # its own type keeps x1.5
+assert gimmick_preview(_att, _dfn, _fld) == (_att, _dfn, _fld)                         # untoggled: the real ones
+_att["terastallized"], _att["pre_tera_types"], _att["types"] = True, ["Electric"], ["Normal"]
+assert _move_facts(_att, _swipe, "en", _dfn, _fld)["power"] == 90
+_att["terastallized"], _att["types"] = False, ["Electric"]
+_att.pop("pre_tera_types")
 _dfn["ability_revealed"] = False
 assert SC._mon(_dfn, False, "en", False)["ability"] is None
 assert SC._mon(_dfn, False, "en", False)["abilities"] == ["Thick Fat", "Guts", "Heavy Metal"]
