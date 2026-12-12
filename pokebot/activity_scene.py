@@ -48,7 +48,7 @@ STAGE_SETS = ((re.compile(r" copied .+'s stat changes!"), "who"), (re.compile(r"
               (re.compile(r" maximised its Attack!|'s Anger Point maxed its Attack!"), "who"),
               (re.compile(r" transformed into "), "who"), (re.compile(r" switched .+ with "), "both"))
 CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$| cured it!$"
-                   r"|'s Hydration cured its status!$| shed its skin and cured its status!$")
+                   r"|'s Hydration cured its status!$| shed its skin and cured its status!$|'s status returned to normal!$")
 # one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
 STAT_LINE = re.compile(r"^(?P<who>.+)'s (?P<stat>Atk|Def|SpA|SpD|Spe|Acc|Eva) (?P<deg>sharply |drastically )?"
                        r"(?P<dir>rose|fell)!$")
@@ -762,6 +762,8 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             if code:
                 step["st"] = code
                 step["target"] = step["target"] or who
+        if who and STAT.search(line) and " drastically " in line:
+            step["reset"] = {who}        # "drastically": 3 or more (Simple doubles a 2), so the value the battle has
         for rx, whom in STAGE_SETS:
             if rx.search(line):
                 sides = ("me", "foe") if whom == "both" else ((who,) if who else ())
@@ -901,14 +903,18 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json, fin
             now = {**now, "status": st["st"] or None}
         if "px" in st:
             now = {**now, "paradox_stat": st["px"] or None}
-        if side in st.get("reset", ()):                # set outright: how it ends the turn, less what comes after
+        if side in st.get("reset", ()) and (final is not None or not own(st)):
+            # set outright: how it ends the turn, less what comes after (with no end to read: back to 0)
             later = mine[mine.index(st) + 1:]
             stages = dict((final or {}).get("stat_stages") or {k: 0 for k in stages})
             for nxt in later:
+                if side in nxt.get("reset", ()):
+                    break                              # a later reset sets them again anyway
                 for k, v in own(nxt).items():
                     stages[k] = stages.get(k, 0) - v
-        for k, v in own(st).items():
-            stages[k] = stages.get(k, 0) + v
+        else:
+            for k, v in own(st).items():
+                stages[k] = stages.get(k, 0) + v
         stages = clamp(stages)
         st.setdefault("tags", {})[side] = tags_json(side, now, dict(stages))
 
