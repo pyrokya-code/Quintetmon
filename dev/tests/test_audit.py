@@ -317,4 +317,19 @@ assert y["tar_shot"] and _base_type_mult(x, y, fire, "Fire", "", fz)[1] == 2 * m
 z = mon("hariyama"); assert not XH["venom-drench"](x, z, st("venom-drench", "venom-drench"), [], fz)
 z["status"] = "psn"; assert XH["venom-drench"](x, z, st("venom-drench", "venom-drench"), [], fz) and z["stat_stages"]["spa"] == -1
 print("swagger-filed moves ok")
+# Charge powers the next Electric move, Clangorous Soul costs 1/3 HP, No Retreat traps once, Growth x2 in sun,
+# Stuff Cheeks eats the Berry (fails without one)
+from pokebot.engine.status_moves import _h_stats
+from pokebot.engine.core import is_trapped
+def sm(slug, changes):
+    return make_move(slug=slug, name=slug, effect="stats", target="user", stat_changes=[{"stat": a, "change": b} for a, b in changes], **{"class": "status"})
+x, y = mon(), mon("hariyama"); fz = new_field([x], y)
+_h_stats(x, y, sm("charge", [("spd", 1)]), [], fz); assert x["charged"]
+hp = x["current_hp"]; assert _h_stats(x, y, sm("clangorous-soul", [("atk", 1)]), [], fz) and x["current_hp"] == hp - x["max_hp"] // 3
+x["current_hp"] = 5; assert not _h_stats(x, y, sm("clangorous-soul", [("atk", 1)]), [], fz)
+assert _h_stats(x, y, sm("no-retreat", [("atk", 1)]), [], fz) and is_trapped(x) and not _h_stats(x, y, sm("no-retreat", [("atk", 1)]), [], fz)
+fz["weather"] = "sun"; z = mon(); _h_stats(z, y, sm("growth", [("atk", 1), ("spa", 1)]), [], fz); assert z["stat_stages"]["atk"] == 2
+z = mon(); assert not _h_stats(z, y, sm("stuff-cheeks", [("def", 2)]), [], fz)
+z["held_item"] = "sitrus-berry"; assert _h_stats(z, y, sm("stuff-cheeks", [("def", 2)]), [], fz) and z["held_item"] is None and z["stat_stages"]["def"] == 2
+print("special stat moves ok")
 print("AUDIT TESTS PASSED")

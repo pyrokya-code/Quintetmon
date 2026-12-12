@@ -266,7 +266,7 @@ def fresh_volatile():
             "last_move": None, "charging": None, "invulnerable": False, "turns_out": 0,
             "move_actions": 0, "fresh": False,
             "dmg_taken": {"physical": 0, "special": 0}, "roost_types": None, "moved": False,
-            "chosen_move": None, "salt_cure": False, "syrup_bomb": 0, "tar_shot": False, "rampage": None, "glaive_rush": False,
+            "chosen_move": None, "salt_cure": False, "syrup_bomb": 0, "tar_shot": False, "no_retreat": False, "rampage": None, "glaive_rush": False,
             "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False, "paradox_stat": None,
             "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False,
             "choice_lock": None, "gastro_acid": False, "magnet_rise": 0, "telekinesis": 0, "heal_block": 0, "throat_chop": 0,

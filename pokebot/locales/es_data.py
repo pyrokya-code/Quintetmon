@@ -630,6 +630,8 @@ TEMPLATES = {
     '{0} absorbed the toxic spikes!': '¡{0} absorbió las púas tóxicas!',
     '{0} was caught in a sticky web!': '¡{0} quedó atrapado en una red viscosa!',
     '{0} ate its {1}!': '¡{0} comió su {1}!',
+    '{0} began charging power!': '¡{0} comenzó a cargar energía!',
+    '{0} can no longer escape because it used No Retreat!': '¡{0} ya no puede huir por haber usado No Retreat!',
     "{0}'s Cheek Pouch restored HP!": '¡Cheek Pouch de {0} restauró sus HP!',
     '{0} was hurt by Spiky Shield!': '¡{0} se lastimó con Spiky Shield!',
     '{0} must recharge!': '¡{0} debe recargarse!',
