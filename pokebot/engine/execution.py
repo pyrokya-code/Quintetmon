@@ -41,7 +41,7 @@ from pokebot.engine.core import (
     status_block_reason,
     try_inflict_status,
 )
-from pokebot.engine.damage import calc_damage, roll_hits
+from pokebot.engine.damage import calc_damage, roll_hits, type_immune
 from pokebot.engine.restrictions import check_berry_trigger, contact_protection, crit_chance_for, hit_check
 from pokebot.engine.stats import get_type_multiplier
 from pokebot.items import item_name
@@ -369,7 +369,7 @@ def use_attack(att, dfn, move, log, field):
             s["reflect"] = s["light-screen"] = s["aurora-veil"] = 0
             log.append(f"{who} shattered the barriers!")
 
-    if slug == "spectral-thief":
+    if slug == "spectral-thief" and not type_immune(att, dfn, move, field):     # a Normal type keeps its boosts
         stolen = {k: v for k, v in dfn["stat_stages"].items() if v > 0}
         if stolen:
             for k, v in stolen.items():

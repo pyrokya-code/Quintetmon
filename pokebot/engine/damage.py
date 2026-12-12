@@ -122,6 +122,31 @@ def _team_of(p, field):
     return [m for m in team if m is not p and m["current_hp"] > 0]
 
 
+def _base_type_mult(att, dfn, move, mtype, a_hab, field):
+    """(the defender's types as this move sees them, their plain type multiplier): Scrappy / Mind's Eye, Foresight,
+    Miracle Eye, Ring Target / Iron Ball and the ignore_immunity hooks."""
+    d_types = dfn["types"]
+    if a_hab in ("scrappy", "minds-eye") and mtype in ("Normal", "Fighting"):
+        d_types = [t for t in d_types if t != "Ghost"]
+    ignore_imm = bool(run_ability_hook("ignore_immunity", a_hab, att, dfn, move, mtype, field))
+    if dfn.get("identified") and mtype in ("Normal", "Fighting"):      # Foresight / Odor Sleuth
+        d_types = [t for t in d_types if t != "Ghost"] or ["Normal"]
+    if dfn.get("miracle_eye") and mtype == "Psychic":                  # Miracle Eye
+        d_types = [t for t in d_types if t != "Dark"] or ["Normal"]
+    if it(dfn) == "ring-target" or (mtype == "Ground" and it(dfn) == "iron-ball"):
+        ignore_imm = True                                   # Ring Target / Iron Ball: no type immunity
+    return d_types, get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
+
+
+def type_immune(att, dfn, move, field=None):
+    """True when `dfn`'s type makes it immune to `move` (a Normal type against Spectral Thief...)."""
+    field = field or {}
+    mtype = move_type_for(att, move, field)
+    if mtype == "Stellar":
+        return False
+    return _base_type_mult(att, dfn, move, mtype, ab(att), field)[1] == 0
+
+
 def calc_damage(att, dfn, move, is_crit=False, field=None):
     """Returns (damage, type_multiplier, stab). Follows the Gen 5+ damage formula order."""
     field = field or {}
@@ -140,17 +165,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     a_ground, d_ground = is_grounded(att), is_grounded(dfn)
 
     # ---- type effectiveness
-    d_types = dfn["types"]
-    if a_hab in ("scrappy", "minds-eye") and mtype in ("Normal", "Fighting"):
-        d_types = [t for t in d_types if t != "Ghost"]
-    ignore_imm = bool(run_ability_hook("ignore_immunity", a_hab, att, dfn, move, mtype, field))
-    if dfn.get("identified") and mtype in ("Normal", "Fighting"):      # Foresight / Odor Sleuth
-        d_types = [t for t in d_types if t != "Ghost"] or ["Normal"]
-    if dfn.get("miracle_eye") and mtype == "Psychic":                  # Miracle Eye
-        d_types = [t for t in d_types if t != "Dark"] or ["Normal"]
-    if it(dfn) == "ring-target" or (mtype == "Ground" and it(dfn) == "iron-ball"):
-        ignore_imm = True                                   # Ring Target / Iron Ball: no type immunity
-    type_mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)
+    d_types, type_mult = _base_type_mult(att, dfn, move, mtype, a_hab, field)
     if mtype == "Stellar":                      # neutral against everything, super effective on Terastallized Pokemon
         type_mult = 2.0 if dfn.get("terastallized") else 1.0
     if slug == "freeze-dry" and "Water" in d_types:
