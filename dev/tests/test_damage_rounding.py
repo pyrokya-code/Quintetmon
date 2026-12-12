@@ -23,3 +23,32 @@ assert calc_stats({**base, "hp": 2}, 50)["max_hp"] > 1
 # Secret Power: a 30% secondary effect (so Sheer Force boosts it), picked by the terrain
 sp = api._with_fixes("secret-power", {"slug": "secret-power", "class": "physical", "power": 70})
 assert sp["status_effect"] == "par" and sp["effect_chance"] == 30 and core.has_secondary(sp)
+
+# Chilan Berry: any Normal-type hit; the other resist berries only super-effective ones
+from pokebot.battle_items import resist_berry_works
+assert resist_berry_works({"held_item": "chilan-berry"}, "Normal", 1.0)
+assert not resist_berry_works({"held_item": "chilan-berry"}, "Normal", 0)
+assert not resist_berry_works({"held_item": "occa-berry"}, "Fire", 1.0)
+assert resist_berry_works({"held_item": "occa-berry"}, "Fire", 2.0)
+
+# a Mega Stone is stuck only on its own species (Knock Off / Trick can take it from anyone else)
+from pokebot.engine.status_moves import _locked_item
+assert _locked_item({"held_item": "charizardite-x", "species": "charizard"})
+assert _locked_item({"held_item": "charizardite-x", "species": "charizard-mega-x"})
+assert not _locked_item({"held_item": "charizardite-x", "species": "pikachu"})
+assert _locked_item({"held_item": "red-orb", "species": "groudon"})
+assert not _locked_item({"held_item": "red-orb", "species": "kyogre"})
+assert not _locked_item({"held_item": "leftovers", "species": "charizard"})
+
+# Quark Drive / Protosynthesis: the highest stat counting stat changes, fixed once it turned on
+mon = {"ability": "Quark Drive", "attack": 66, "defense": 69, "special-attack": 36, "special-defense": 50,
+       "speed": 51, "stat_stages": {"atk": 1, "def": 0, "spa": 0, "spd": 0, "spe": 0}, "current_hp": 10,
+       "booster_active": False, "paradox_announced": False, "paradox_stat": None, "label": "X"}
+fld = {"terrain": "electric"}
+assert core.boosted_stat(mon, fld) == "atk"
+log = []
+core.announce_paradox_boost(mon, fld, log)
+assert mon["paradox_stat"] == "atk" and log
+mon["stat_stages"]["atk"] = -2                        # dropped later: the boost stays on Attack
+assert core.boosted_stat(mon, fld) == "atk"
+print("ok")

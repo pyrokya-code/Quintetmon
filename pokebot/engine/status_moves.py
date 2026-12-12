@@ -404,7 +404,13 @@ def _locked_item(p):
     from pokebot.zmoves import SIGNATURE_Z, TYPE_CRYSTALS
     item = it(p) or normalize_name(p.get("held_item") or "")
     masks = {f"{n.split('-')[1]}-mask" for n in OGERPON_MASKS if "-" in n}
-    return item in MEGA_STONES or item in PRIMAL_ORBS or item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES or item in MEMORIES \
+    # a Mega Stone / Primal Orb is stuck only on its own species (Showdown's onTakeItem): Charizardite on a Pikachu
+    # can be knocked off or tricked away
+    owner = (MEGA_STONES.get(item) or PRIMAL_ORBS.get(item) or (None,))[0]
+    if owner:
+        species = str(p.get("species") or p.get("name") or "").lower()
+        return species == owner or species.startswith(owner + "-")
+    return item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES or item in MEMORIES \
         or item in masks or item in ("rusted-sword", "rusted-shield", "griseous-core")
 
 

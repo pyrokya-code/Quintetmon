@@ -6,7 +6,7 @@ import random
 
 from pokebot.api import normalize_name
 from pokebot.custom.registry import ability_mult, run_ability_hook
-from pokebot.battle_items import TYPE_BOOST_ITEMS, TYPE_RESIST_BERRIES
+from pokebot.battle_items import TYPE_BOOST_ITEMS, resist_berry_works
 from pokebot.engine.core import (
     ATE_ABILITIES,
     ab,
@@ -241,8 +241,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         a_stage, d_stage = max(0, a_stage), min(0, d_stage)
     if d_hab == "unaware":
         a_stage = 0
-    if a_hab == "unaware":
-        d_stage = 0
+    if a_hab == "unaware" or slug in ("chip-away", "sacred-sword", "darkest-lariat"):
+        d_stage = 0                                  # these moves ignore the target's stat changes
     atk = int(a_owner[a_key] * get_stage_multiplier(a_stage))
     raw_def = {"defense": "special-defense", "special-defense": "defense"}[d_key] if field.get("wonder_room") else d_key
     defn = int(dfn[raw_def] * get_stage_multiplier(d_stage))        # Wonder Room swaps the raw Defense and Sp. Def
@@ -300,7 +300,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         am *= 2.0
     if a_hab == "fire-mane" and mtype == "Fire":                     # Fire Mane (Z-A)
         am *= 1.5
-    atk = max(1, int(atk * am))
+    atk = max(1, poke_mod(atk, am))
 
     # ---- defence-stat modifiers
     dm = 1.0
@@ -332,11 +332,11 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
             dm *= 1.5
         if a_hab == "beads-of-ruin" and d_hab != "beads-of-ruin":
             dm *= 0.75
-    defn = max(1, int(defn * dm))
+    defn = max(1, poke_mod(defn, dm))
 
     # ---- base power modifiers
     pm = power_mods(att, dfn, move, field, power, mtype, special, team)
-    power = max(1, int(power * pm))
+    power = max(1, poke_mod(power, pm))
 
     # ---- base damage
     dmg = ((2 * level // 5 + 2) * power * atk // defn) // 50 + 2
@@ -401,7 +401,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         fm *= 1.25
     if dfn.get("glaive_rush"):
         fm *= 2.0
-    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and type_mult > 1 and not dfn.get("unnerved"):
+    if resist_berry_works(dfn, mtype, type_mult):
         fm *= 0.5
     fm *= ability_mult("incoming_mult", d_hab, att, dfn, move, mtype, type_mult, field)
     if field and field.get("spread"):                   # a move hitting several targets at once

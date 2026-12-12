@@ -577,6 +577,7 @@ TEMPLATES = {
     'Your Party is empty. Move a Pokemon from your Box (Pokémon > Box) to lead!': 'Tu equipo está vacío. ¡Pasa un Pokémon de tu Caja (Pokémon > Caja) para que sea tu líder!',
     'Error starting battle. Please try again.': 'Error al iniciar el combate. Inténtalo de nuevo.',
     "Boosts the power of the holder's {0}-type moves by 20%.": 'Aumenta un 20 % la potencia de los movimientos de tipo {0} del portador.',
+    'Halves damage from a Normal-type move, once.': 'Reduce a la mitad el daño de un movimiento de tipo Normal, una vez.',
     'Halves damage from a super-effective {0}-type move, once.': 'Reduce a la mitad el daño de un movimiento de tipo {0} supereficaz, una vez.',
     "{0} was hurt by {1}'s Rocky Helmet!": '¡{0} se lastimó con el Rocky Helmet de {1}!',
     "{0}'s Air Balloon popped!": '¡El Air Balloon de {0} explotó!',

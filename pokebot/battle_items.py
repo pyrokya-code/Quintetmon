@@ -140,6 +140,7 @@ for _slug, _typ in TYPE_RESIST_BERRIES.items():
                                      "desc": f"Halves damage from a super-effective {_typ}-type move, once."}
 
 
+COMPETITIVE_HELD_ITEMS["chilan-berry"]["desc"] = "Halves damage from a Normal-type move, once."
 del _slug, _typ
 
 
@@ -184,8 +185,15 @@ def check_balloon_pop(dfn, log):
         log.append(f"{dfn['label']}'s Air Balloon popped!")
 
 
+def resist_berry_works(dfn, mtype, mult):
+    """A type-resist berry halves a super-effective hit of its type; the Chilan Berry any Normal-type hit."""
+    if TYPE_RESIST_BERRIES.get(it(dfn)) != mtype or dfn.get("unnerved") or mult <= 0:
+        return False
+    return mult > 1 or mtype == "Normal"
+
+
 def check_resist_berry_consumed(dfn, mtype, mult, log):
-    if TYPE_RESIST_BERRIES.get(it(dfn)) == mtype and mult > 1 and dfn["current_hp"] > 0 and not dfn.get("unnerved"):
+    if resist_berry_works(dfn, mtype, mult) and dfn["current_hp"] > 0:
         slug = it(dfn)
         log.append(f"{dfn['label']}'s {item_name(slug)} weakened the hit!")
         dfn["consumed_item"], dfn["held_item"] = dfn.get("held_item"), None

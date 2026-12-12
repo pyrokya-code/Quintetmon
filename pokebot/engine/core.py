@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 
 from pokebot.api import normalize_name, species_label
-from pokebot.engine.stats import apply_stats, get_type_multiplier
+from pokebot.engine.stats import apply_stats, get_stage_multiplier, get_type_multiplier
 from pokebot.gamedata import (
     WEATHER_NAMES, GENDER_FEMALE,
     GENDER_MALE,
@@ -685,7 +685,12 @@ def boosted_stat(p, field):
     if not ((hab == "protosynthesis" and (wx(field) == "sun" or p.get("booster_active")))
             or (hab == "quark-drive" and (field.get("terrain") == "electric" or p.get("booster_active")))):
         return None
-    st = {"atk": p["attack"], "def": p["defense"], "spa": p["special-attack"], "spd": p["special-defense"], "spe": p["speed"]}
+    if p.get("paradox_stat"):                   # picked when it turned on, kept until it wears off (as in the games)
+        return p["paradox_stat"]
+    stages = p.get("stat_stages") or {}
+    st = {k: int(p[key] * get_stage_multiplier(stages.get(k, 0)))      # the highest stat counting stat changes
+          for k, key in (("atk", "attack"), ("def", "defense"), ("spa", "special-attack"), ("spd", "special-defense"),
+                         ("spe", "speed"))}
     return max(st, key=st.get)
 
 
@@ -935,6 +940,8 @@ def announce_paradox_boost(poke, field, log):
     Energy), and re-announces if it turns off and later comes back on."""
     if poke["current_hp"] <= 0:
         return
+    if not poke.get("paradox_announced"):
+        poke["paradox_stat"] = None                 # a new activation picks the stat again
     stat = boosted_stat(poke, field)
     if stat and not poke.get("paradox_announced"):
         poke["paradox_announced"], poke["paradox_stat"] = True, stat      # the HUD's box: which stat (rendering)
