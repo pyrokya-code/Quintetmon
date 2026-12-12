@@ -64,6 +64,12 @@ target["current_hp"] = target["max_hp"] = 9999; target["stat_stages"]["atk"] = 2
 log = []; use_attack(thief, target, api.MOVE_CACHE["spectral-thief"], log, new_field([thief], target))
 assert thief["stat_stages"]["atk"] == 2 and target["stat_stages"]["atk"] == 0 and target["stat_stages"]["spe"] == -1
 assert "Gengar stole the target's boosted stats!" in log, log
+normal = run(build_pokemon("hariyama", level=50)); normal["types"] = ["Normal"]
+normal["current_hp"] = normal["max_hp"] = 9999; normal["stat_stages"]["atk"] = 2
+thief["stat_stages"]["atk"] = 0
+log = []; use_attack(thief, normal, api.MOVE_CACHE["spectral-thief"], log, new_field([thief], normal))
+assert thief["stat_stages"]["atk"] == 0 and normal["stat_stages"]["atk"] == 2, log    # immune: nothing stolen
+assert not any("stole" in l for l in log), log
 print("spectral thief ok")
 
 # ---- Choice items lock the holder into its first move until it switches out ----
