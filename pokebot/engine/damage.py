@@ -462,6 +462,80 @@ def effective_speed(p, field=None):
         spe *= 2
     return max(1, spe)
 
+def shown_stats(p, field=None):
+    """The Pokemon's stats as they stand on the field (Showdown's tooltip): stat stages plus its own ability, item,
+    status and the weather / terrain - Quark Drive / Protosynthesis, Huge Power, Guts, Choice Band / Specs / Scarf,
+    Eviolite, Assault Vest, sand / snow, Tailwind, paralysis... What depends on the foe or the move (Ruin abilities,
+    Stakeout, Unaware, a crit) is left out. Same rules as calc_damage / effective_speed."""
+    field = field or {}
+    hab, weather, terrain, status = ab(p), wx(field), field.get("terrain"), p.get("status")
+    stages = p.get("stat_stages") or {}
+    boosted = boosted_stat(p, field)
+    item = it(p)
+    out = {}
+    for key, st in (("attack", "atk"), ("defense", "def"), ("special-attack", "spa"), ("special-defense", "spd")):
+        v, m = int(p[key] * get_stage_multiplier(stages.get(st, 0))), 1.0
+        if boosted == st:
+            m *= 1.3
+        if key == "attack":
+            if hab in ("huge-power", "pure-power"):
+                m *= 2.0
+            if hab in ("hustle", "gorilla-tactics"):
+                m *= 1.5
+            if hab == "guts" and status:
+                m *= 1.5
+            if hab == "toxic-boost" and status in ("psn", "tox"):
+                m *= 2.0
+            if hab == "orichalcum-pulse" and weather == "sun":
+                m *= 4 / 3
+            if hab == "flower-gift" and weather == "sun":
+                m *= 1.5
+            if item == "choice-band":
+                m *= 1.5
+            if item == "thick-club" and (p.get("species") or "").startswith(("cubone", "marowak")):
+                m *= 2
+            if hab == "slow-start" and p.get("turns_out", 0) < 5:
+                m *= 0.5
+        elif key == "special-attack":
+            if hab == "solar-power" and weather == "sun":
+                m *= 1.5
+            if hab == "flare-boost" and status == "brn":
+                m *= 1.5
+            if hab == "hadron-engine" and terrain == "electric":
+                m *= 4 / 3
+            if item == "choice-specs":
+                m *= 1.5
+        elif key == "defense":
+            if hab == "marvel-scale" and status:
+                m *= 1.5
+            if hab == "grass-pelt" and terrain == "grassy":
+                m *= 1.5
+            if hab == "fur-coat":
+                m *= 2.0
+            if weather == "snow" and "Ice" in (p.get("types") or []):
+                m *= 1.5
+        else:
+            if hab == "flower-gift" and weather == "sun":
+                m *= 1.5
+            if weather == "sand" and "Rock" in (p.get("types") or []):
+                m *= 1.5
+            if item == "assault-vest":
+                m *= 1.5
+        if key in ("attack", "special-attack"):
+            if item == "light-ball" and normalize_name(p.get("species") or "").startswith("pikachu"):
+                m *= 2.0
+            if hab == "defeatist" and hp_frac(p) <= 0.5:
+                m *= 0.5
+        else:
+            if item == "eviolite" and p.get("not_fully_evolved"):
+                m *= 1.5
+            from pokebot.engine.more_items import defense_mult
+            m *= defense_mult(p, key)
+        out[key] = max(1, int(v * m))
+    out["speed"] = effective_speed(p, field)
+    return out
+
+
 def power_mods(att, dfn, move, field, power, mtype, special, team):
     """The base power multiplier (abilities, items, terrain, auras...): calc_damage's, and the move buttons' "real power"."""
     slug, a_hab = move.get("slug", ""), ab(att)

@@ -95,7 +95,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `#tip-pop`, Showdown's tooltip in the theme; none while a turn plays) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
     + PP), the rival's only what was seen (revealed / possible abilities, revealed item, seen moves + PP, Speed as a
     range at its level: 0 IV / 0 EV / -nature .. 31 / 252 / +nature), stat changes and the next poison / burn tick
-    (Poison Heal +1/8). An Illusion gets no tip. Screens show their turns left as side chips (`_side_chips`).
+    (Poison Heal +1/8). Your active one's stats also show as they stand now (`p.now` -> "200 → 390": `damage.shown_stats`,
+    stages + its own ability / item / status / weather / terrain / Tailwind; foe- or move-dependent modifiers left out).
+    Quark Drive / Protosynthesis: the engine logs the boosted stat when it turns on (also mid-turn, from `set_weather` /
+    `set_terrain`) and "The effects of X's Quark Drive wore off!"; `paradox_stat` -> a gold HUD tag "Quark Drive: Atk"
+    (`battle_tags`), on the scene's timeline (`PARADOX` / `PARADOX_OFF` -> step "px" in `_stage_tags`). An Illusion gets no tip. Screens show their turns left as side chips (`_side_chips`).
   - Battles (Showdown-like): `hudHtml` (HP, types, status, stat changes, side chips), `intelHtml` under the field (both
     teams from `scene_json`'s `team`; the rival's unseen ones are closed balls except after a team preview: PvP and views
     with `TEAM_PREVIEW`, i.e. bosses / gyms / Elite Four, ability / item, the rival's moves seen with PP), `moveHintHtml` (type, category,

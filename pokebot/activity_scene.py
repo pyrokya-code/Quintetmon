@@ -32,6 +32,11 @@ STATUS = re.compile(r" (?:was|is) (?:burned|paralyzed|poisoned|badly poisoned|fr
 # which status a STATUS line gives (None: not a major status, e.g. confusion) and the lines that cure one
 STATUS_CODES = (("badly poisoned", "tox"), ("burned", "brn"), ("paralyzed", "par"), ("poisoned", "psn"),
                 ("frozen", "frz"), ("asleep", "slp"), ("put to sleep", "slp"))
+# Quark Drive / Protosynthesis: the HUD's box for the boosted stat shows from the line that names it (and goes with
+# "The effects of X's Quark Drive wore off!")
+PARADOX = re.compile(r"'s (?:Quark Drive|Protosynthesis|quark-drive|protosynthesis) boosted its (Atk|Def|SpA|SpD|Spe)!")
+PARADOX_OFF = re.compile(r"^The effects of .+'s (?:Quark Drive|Protosynthesis|quark-drive|protosynthesis) wore off!")
+PARADOX_STATS = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe"}
 CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$| cured it!$"
                    r"|'s Hydration cured its status!$| shed its skin and cured its status!$")
 # one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
@@ -196,7 +201,7 @@ def _mon(p, own, lang, pvp):
     }
 
 
-def _team(party, active, own, seen, lang, preview=False):
+def _team(party, active, own, seen, lang, preview=False, field=None):
     """A side's Pokemon as small icons (Showdown's team bar): sprite, HP, status. The rival's stay a closed ball until
     they have been on the field (`seen`: labels), unless the battle had a team preview (ranked, PvP, gyms, the Elite Four,
     world bosses: views with TEAM_PREVIEW), where both teams
@@ -221,14 +226,14 @@ def _team(party, active, own, seen, lang, preview=False):
                     "status": STATUS_LABELS.get(st, st.upper()) if st else None,
                     "status_color": _hex(STATUS_COLORS[st]) if st in STATUS_COLORS else None,
                     "fainted": m.get("current_hp", 0) <= 0, "active": m is active, "i": i,
-                    "tip": None if look else _tip(m, own, lang)})
+                    "tip": None if look else _tip(m, own, lang, field if m is active else None)})
     return out
 
 
 SPEED_STAT = "speed"
 
 
-def _tip(m, own, lang):
+def _tip(m, own, lang, field=None):
     """What hovering / tapping a team icon shows (Showdown's tooltip): level, types, HP, status, ability (yours, or the
     rival's revealed / possible ones), item, moves with PP (the rival's seen ones), stats (yours; the rival's Speed as a
     range at its level), stat changes and the next poison / burn tick. Never more than the player could know."""
@@ -248,6 +253,13 @@ def _tip(m, own, lang):
         out["item"] = item_name(m["held_item"]) if m.get("held_item") else "-"
         moves = m.get("moves") or []
         out["stats"] = {k: m.get(k) for k in ("attack", "defense", "special-attack", "special-defense", "speed")}
+        if field is not None and alive:                    # on the field: what they are right now (stages, ability...)
+            try:
+                from pokebot.engine.damage import shown_stats
+                now = shown_stats(m, field)
+                out["now"] = {k: v for k, v in now.items() if v != out["stats"].get(k)} or None
+            except Exception:                              # noqa: BLE001 (the plain stats still show)
+                out["now"] = None
     else:
         a = known_ability_of(m)
         out["ability"] = (tr(a, lang), False) if a else None
@@ -727,6 +739,13 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step.update(target=who, st="")
         elif USED.search(line) and who:
             step["kind"] = "move"
+        px = PARADOX.search(line)
+        if px and who:
+            step.update(target=who, px=PARADOX_STATS[px.group(1)])
+        elif PARADOX_OFF.search(line):
+            px_side = _switch_side(line, labels)
+            if px_side:
+                step.update(target=px_side, px="")
         if USED.search(line) and who:
             last_actor = who
         shows = _ability_shown(line, by_label)              # "Gyarados's Intimidate ...": the games' ability banner
@@ -817,11 +836,15 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
     tera = next((st for st in steps[lo:hi] if st["kind"] == "tera" and st["target"] == side), None)
     plain = {**owner, "terastallized": False} if tera else owner       # not Terastallized yet before that line
     done = {**owner, "terastallized": True, "tera_type": tera["tera"]} if tera else owner
-    mine = [st for st in steps[lo:hi] if (st.get("stages") or st is tera or "st" in st) and st["target"] == side]
+    mine = [st for st in steps[lo:hi] if (st.get("stages") or st is tera or "st" in st or "px" in st) and st["target"] == side]
     marks = [st["st"] for st in mine if "st" in st]
     if marks and not forwards:                         # before its first status line: none if that line gives one
         start = None if marks[0] else owner.get("status")
         plain, done = {**plain, "status": start}, {**done, "status": start}
+    pxs = [st["px"] for st in mine if "px" in st]
+    if pxs and not forwards:                           # Quark Drive's box: not before the line that turns it on
+        start = None if pxs[0] else owner.get("paradox_stat")
+        plain, done = {**plain, "paradox_stat": start}, {**done, "paradox_stat": start}
     stages = dict(owner.get("stat_stages") or {})
     if not forwards:                                   # undo the changes back to the start of its stretch
         for st in reversed(mine):
@@ -838,6 +861,8 @@ def _stage_tags(side, owner, steps, lo, hi, forwards, start_tags, tags_json):
             now = {**done, "status": now.get("status")}
         if "st" in st:
             now = {**now, "status": st["st"] or None}
+        if "px" in st:
+            now = {**now, "paradox_stat": st["px"] or None}
         for k, v in (st.get("stages") or {}).items():
             stages[k] = stages.get(k, 0) + v
         stages = clamp(stages)
@@ -940,7 +965,7 @@ def scene_json(msg, viewer_id, lang):
     seen.add(foe.get("label"))
     return {
         "me": {**_mon(me, True, lang, pvp), "balls": _balls(my_party), "chips": _side_chips(sides.get("player"), lang),
-               "exp": None if exp is None else round(exp * 100, 1), "team": _team(my_party, me, True, seen, lang)},
+               "exp": None if exp is None else round(exp * 100, 1), "team": _team(my_party, me, True, seen, lang, field=field)},
         "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang),
                 "dex": dex, "team": _team(their_party, foe, False, seen, lang,
                                                      preview=pvp or getattr(view, "TEAM_PREVIEW", False))},

@@ -472,6 +472,34 @@ _f = SC._tip(_foe, False, "en")
 assert _f["hp"] is None and _f["item"] is None and _f["moves"] == [] and "stats" not in _f
 assert _f["speed"] == [94, 167], _f["speed"]                                   # 0 IV / 0 EV / -Spe .. 31 / 252 / +Spe
 assert _f["tick"] == -18.8, _f["tick"]                                         # toxic, 3rd turn: 3/16
+# on the field: the stats as they stand now (stat stages + Quark Drive on its highest stat + paralysis)
+_qd = {**_me, "ability": "quark-drive", "status": "par", "held_item": None, "turns_out": 1, "types": ["Electric"],
+       "stat_stages": {"atk": 1, "def": 0, "spa": 0, "spd": -1, "spe": 0, "accuracy": 0, "evasion": 0}}
+_t = SC._tip(_qd, True, "en", {"terrain": "electric", "sides": {"player": {"tailwind": 0}, "opp": {"tailwind": 0}}})
+assert _t["now"] == {"attack": 390, "special-defense": 53, "speed": 60}, _t["now"]    # 200 x1.5 x1.3; 80 x2/3; 120 / 2
+assert "now" not in SC._tip(_qd, True, "en")                                   # on the bench: plain stats
+_t = SC._tip(dict(_qd, ability="pressure", status=None, stat_stages={k: 0 for k in _qd["stat_stages"]}), True, "en", {"sides": {"player": {"tailwind": 0}, "opp": {"tailwind": 0}}})
+assert _t["now"] is None                                                       # nothing changed: no arrows
+# Quark Drive / Protosynthesis: the HUD box with the boosted stat shows from the line that names it, never before
+from pokebot.engine import core as _core
+from pokebot.rendering import battle_tags as _bt
+_iv = {**_me, "label": "Iron Valiant", "ability": "Quark Drive", "status": None, "held_item": None, "turns_out": 1,
+       "paradox_announced": False, "stat_stages": {k: 0 for k in ("atk", "def", "spa", "spd", "spe", "accuracy", "evasion")}}
+_pk = dict(_iv, label="Pikachu", ability="Static")
+_fd = {"sides": {"player": {"tailwind": 0}, "opp": {"tailwind": 0}}, "active": {"player": _iv, "opp": _pk}}
+_lg = []
+_core.set_terrain(_fd, "electric", _lg, "An electric current ran across the battlefield!")
+assert _lg[-1] == "Iron Valiant's Quark Drive boosted its Atk!" and _iv["paradox_stat"] == "atk", _lg
+assert ("Quark Drive: Atk", (214, 160, 20)) in _bt(_iv)
+_fd["terrain"] = None
+_core.announce_paradox_boost(_iv, _fd, _lg)
+assert _lg[-1] == "The effects of Iron Valiant's Quark Drive wore off!" and _iv["paradox_stat"] is None
+_tj = lambda side, mon, st: [t[0] for t in _bt({**mon, "stat_stages": st})]
+_a = SC.animation(["Pikachu used Electric Terrain!", "An electric current ran across the battlefield!",
+                   "Iron Valiant's Quark Drive boosted its Atk!"], dict(_iv, paradox_stat="atk"), dict(_pk), "player", False,
+                  "en", {"me": dict(_iv), "foe": dict(_pk)}, party={"me": [dict(_iv, paradox_stat="atk")], "foe": [dict(_pk)]},
+                  tags_json=_tj)
+assert _a["start_tags"]["me"] == [] and _a["steps"][2]["tags"]["me"] == ["Quark Drive: Atk"], (_a["start_tags"], _a["steps"])
 print("team tooltips ok")
 
 # ---- the team preview (Showdown's): both teams with their tooltips, your lead as buttons ----

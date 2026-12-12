@@ -9,6 +9,8 @@ import threading
 
 from PIL import Image
 from PIL import ImageDraw
+
+from pokebot.api import normalize_name
 from PIL import ImageFont
 from PIL import ImageSequence
 
@@ -175,6 +177,10 @@ def battle_tags(p):
         v = p["stat_stages"].get(stat, 0)
         if v:
             tags.append((f"{v:+d} {STAT_SHORT.get(stat, stat)}", (46, 112, 196) if v > 0 else (184, 64, 64)))
+    px = p.get("paradox_stat")                            # Quark Drive / Protosynthesis: which stat it boosts
+    if px and normalize_name(p.get("ability") or "") in ("quark-drive", "protosynthesis"):
+        name = "Quark Drive" if normalize_name(p["ability"]) == "quark-drive" else "Protosynthesis"
+        tags.append((f"{name}: {STAT_SHORT.get(px, px)}", (214, 160, 20)))
     for key, text in VOLATILE_TAGS:
         if p.get(key):
             tags.append((text, TAG_GREY))

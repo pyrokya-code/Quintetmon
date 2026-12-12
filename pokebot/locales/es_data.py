@@ -747,6 +747,7 @@ TEMPLATES = {
     'drastically ': 'drásticamente ',
     "{0}'s White Herb restored its lowered stats!": '¡White Herb de {0} restauró sus estadísticas reducidas!',
     "{0}'s {1} boosted its {2}!": '¡{1} de {0} aumentó su {2}!',
+    "The effects of {0}'s {1} wore off!": '¡Se acabaron los efectos de {1} de {0}!',
     "{0}'s Neutralizing Gas filled the area!": '¡Neutralizing Gas de {0} llenó la zona!',
     "{0}'s {1} blocks Intimidate!": '¡{1} de {0} bloquea Intimidate!',
     "{0}'s Intimidate cuts {1}'s Attack!": '¡Intimidate de {0} reduce el Attack de {1}!',

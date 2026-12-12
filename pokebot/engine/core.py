@@ -261,7 +261,7 @@ def fresh_volatile():
             "move_actions": 0, "fresh": False,
             "dmg_taken": {"physical": 0, "special": 0}, "roost_types": None, "moved": False,
             "chosen_move": None, "salt_cure": False, "rampage": None, "glaive_rush": False,
-            "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False,
+            "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False, "paradox_stat": None,
             "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False,
             "choice_lock": None, "gastro_acid": False, "magnet_rise": 0, "telekinesis": 0, "heal_block": 0, "throat_chop": 0,
             "embargo": 0, "destiny_bond": False, "stockpile": 0, "lock_on": False, "laser_focus": 0,
@@ -901,6 +901,8 @@ def set_weather(field, w, log, text, turns=5, primal=None, setter=None):
         turns = 8
     field["weather"], field["weather_turns"], field["primal"] = w, turns, primal
     log.append(text)
+    for m in active_mons(field):                # Protosynthesis / Quark Drive switch on as it starts
+        announce_paradox_boost(m, field, log)
     return True
 
 
@@ -915,6 +917,8 @@ def set_terrain(field, t, log, text, turns=5, setter=None):
         turns = 8
     field["terrain"], field["terrain_turns"] = t, turns
     log.append(text)
+    for m in active_mons(field):                # Protosynthesis / Quark Drive switch on as it starts
+        announce_paradox_boost(m, field, log)
     return True
 
 
@@ -926,10 +930,12 @@ def announce_paradox_boost(poke, field, log):
         return
     stat = boosted_stat(poke, field)
     if stat and not poke.get("paradox_announced"):
-        poke["paradox_announced"] = True
+        poke["paradox_announced"], poke["paradox_stat"] = True, stat      # the HUD's box: which stat (rendering)
         log.append(f"{poke['label']}'s {poke['ability']} boosted its {STAT_LABELS[stat]}!")
     elif not stat:
-        poke["paradox_announced"] = False
+        if poke.get("paradox_announced"):
+            log.append(f"The effects of {poke['label']}'s {poke['ability']} wore off!")
+        poke["paradox_announced"], poke["paradox_stat"] = False, None
 
 
 def update_forecast(p, field):
