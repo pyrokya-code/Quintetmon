@@ -3712,8 +3712,10 @@ function playScene(root, msg) {
     if (hud) hud.outerHTML = hudHtml(hudOf(side), side);
     if (at && at.hp != null) setHp(side, at.hp, true);
     if (el) setSub(sceneEl, side, !!m.sub, false);
+    // only one coming in stands up: redrawing a fainted one (its final look at the end of the turn, a tag change) must
+    // leave it down, or it popped back up and fainted a second time
     if (el && m.sprite) { const img = el.querySelector("img:not(.doll)"); if (img) setSprite(img, m.sprite);
-                          el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
+                          if (entering) { el.classList.remove("faint", "enter"); void el.offsetWidth; el.classList.add("enter"); } }
     if (entering && m.shiny) later(() => shinySparkle(sceneEl, side, msg.id, m.name, true), 300);   // sent in: sparkles
     if (entering) { CRY_SEEN.add(`${msg.id}:${side}:${m.name}`); later(() => playCry(m), 150); }      // and its cry
   };
