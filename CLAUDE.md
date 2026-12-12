@@ -297,7 +297,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     picture with no-store while the download goes on. `scene_json` prefetches both teams' battle sprites once per battle
     (`prewarm_sprites`). Browsers keep sprites a month (`immutable`; bump `?v=` to change one).
   - Animated sprites: `/api/sprite?...&s=gen5&a=1` serves Showdown's `gen5ani` GIF where it exists (every Gen 1-5
-    Pokemon, many later ones; else the still `gen5` PNG: `gen5_sprite(url, animated)`; a form's own GIF, then its own PNG, before the base species': Hisuian Growlithe stays still, never Kanto Growlithe moving; `ani()` adds `&v=2` to skip old browser copies). The page asks for it (`ani()`) on
+    Pokemon, many later ones; else the still `gen5` PNG: `gen5_sprite(url, animated)`; a form's own GIF, then its own PNG, before the base species': Hisuian Growlithe stays still, never Kanto Growlithe moving; `ani()` adds `&v=3` to skip old browser copies; `SPRITE_REVISION` re-keys a dex number whose cached picture was wrong; `showdown_id` drops a default forme only for its own species when it is another one's real form, `SPECIES_DEFAULT_FORMES`: Eiscue "ice" vs Calyrex Ice Rider). The page asks for it (`ani()`) on
     the battle field (`aniScene` over the scene and its steps), the party (`.pimg`), Box cells and the battle team bar (`teamHtml` `.tmi`); a GIF is cropped to the
     Pokemon, so `fitSprite` / `fitIcon` draw it at the scale its 96x96 frame would have (`isAni`: not 96x96) and battle
     ones get `img.ani` (lifted to where a still one's feet stand). Raids keep the still ones.

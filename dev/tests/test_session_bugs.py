@@ -295,6 +295,9 @@ assert [_sid(a, b) for a, b in (("mr-mime", "mr-mime"), ("charizard", "charizard
 assert [_sid(a, b) for a, b in (("darmanitan", "darmanitan-galar-standard"), ("darmanitan", "darmanitan-galar-zen"),
         ("tauros", "tauros-paldea-aqua-breed"), ("growlithe", "growlithe-hisui"))] == \
     ["darmanitan-galar", "darmanitan-galarzen", "tauros-paldeaaqua", "growlithe-hisui"]
+# "ice" is only Eiscue's default (Ice Face); Calyrex's Ice Rider has its own picture (it showed as plain Calyrex)
+assert [_sid(a, b) for a, b in (("calyrex", "calyrex-ice"), ("calyrex", "calyrex-shadow"), ("eiscue", "eiscue-ice"),
+        ("eiscue", "eiscue-noice"))] == ["calyrex-ice", "calyrex-shadow", "eiscue", "eiscue-noice"]
 
 
 # a regional form with no animated picture shows its own still one, never the base species' animation
