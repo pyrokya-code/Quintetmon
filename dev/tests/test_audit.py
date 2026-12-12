@@ -231,4 +231,11 @@ from pokebot.engine.core import force_out
 y["ability"], y["side"] = "suction-cups", "opp"; fz = new_field([x], y); fz["trainer"] = True; fz["parties"]["opp"] = [y, mon("hariyama")]
 assert not force_out(y, [], fz) and force_out(y, [], fz, x)
 print("breakable abilities ok")
+# a plate / memory / Rusted Sword is stuck only on its own Pokemon (Showdown's onTakeItem); Z-Crystals always
+from pokebot.engine.status_moves import _locked_item
+holder = mon("hariyama", held_item="rusted-sword"); other = mon()
+assert not _locked_item(holder, other)
+assert _locked_item(dict(holder, species="zacian"), other) and _locked_item(holder, dict(other, species="zacian"))
+assert _locked_item(dict(holder, held_item="firium-z"), other) and _locked_item(dict(holder, held_item="iron-plate"), other)
+print("locked items ok")
 print("AUDIT TESTS PASSED")

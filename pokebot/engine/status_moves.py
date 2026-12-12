@@ -408,27 +408,45 @@ def _h_baton_pass(att, dfn, move, log, field):
     return True
 
 
-def _locked_item(p):
-    """Items Trick can't move: Mega Stones, Primal Orbs, Z-Crystals, Ogerpon's masks, plates and the Rusted Sword /
-    Shield and the Griseous Orb, as in the games."""
+def _locked_item(p, other=None):
+    """Items that can't leave their holder (Trick, Knock Off, Thief, Fling...), as in the games (Showdown's onTakeItem):
+    Z-Crystals always; a Mega Stone / Primal Orb, plate, memory, Ogerpon's mask, the Rusted Sword / Shield and the
+    Griseous Core only on (or to) the Pokemon they belong to. `other`: the one that would take it (Arceus can't take a
+    plate either)."""
     from pokebot.gamedata import MEGA_STONES, MEMORIES, OGERPON_MASKS, PLATES, PRIMAL_ORBS
     from pokebot.zmoves import SIGNATURE_Z, TYPE_CRYSTALS
     item = it(p) or normalize_name(p.get("held_item") or "")
+    if not item:
+        return False
+    if item in TYPE_CRYSTALS or item in SIGNATURE_Z:
+        return True
+    from pokebot.items import ITEMS
+    if (ITEMS.get(item) or {}).get("built_in"):      # a picked plate / memory (type_items.py): never leaves its holder
+        return True
     masks = {f"{n.split('-')[1]}-mask" for n in OGERPON_MASKS if "-" in n}
-    # a Mega Stone / Primal Orb is stuck only on its own species (Showdown's onTakeItem): Charizardite on a Pikachu
-    # can be knocked off or tricked away
     owner = (MEGA_STONES.get(item) or PRIMAL_ORBS.get(item) or (None,))[0]
-    if owner:
-        species = str(p.get("species") or p.get("name") or "").lower()
-        return species == owner or species.startswith(owner + "-")
-    return item in TYPE_CRYSTALS or item in SIGNATURE_Z or item in PLATES or item in MEMORIES \
-        or item in masks or item in ("rusted-sword", "rusted-shield", "griseous-core")
+    if owner:                                       # Charizardite on a Pikachu can be knocked off or tricked away
+        owners = (owner,)
+    elif item in PLATES:
+        owners = ("arceus",)
+    elif item in MEMORIES:
+        owners = ("silvally",)
+    elif item in masks:
+        owners = ("ogerpon",)
+    else:
+        owners = {"rusted-sword": ("zacian",), "rusted-shield": ("zamazenta",), "griseous-core": ("giratina",)}.get(item)
+    if not owners:
+        return False
+    def is_owner(m):
+        species = str((m or {}).get("species") or (m or {}).get("name") or "").lower()
+        return any(species == o or species.startswith(o + "-") for o in owners)
+    return is_owner(p) or (owner is None and is_owner(other))
 
 
 def _h_trick(att, dfn, move, log, field):
     """Trick / Switcheroo: the user and the target swap held items."""
     a, b = att.get("held_item"), dfn.get("held_item")
-    if (not a and not b) or _locked_item(att) or _locked_item(dfn) or def_ab(att, dfn) == "sticky-hold" \
+    if (not a and not b) or _locked_item(att, dfn) or _locked_item(dfn, att) or def_ab(att, dfn) == "sticky-hold" \
             or dfn.get("substitute"):
         return False
     att["held_item"], dfn["held_item"] = b, a
