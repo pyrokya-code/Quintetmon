@@ -494,6 +494,13 @@ assert ("Quark Drive: Atk", (214, 160, 20)) in _bt(_iv)
 _fd["terrain"] = None
 _core.announce_paradox_boost(_iv, _fd, _lg)
 assert _lg[-1] == "The effects of Iron Valiant's Quark Drive wore off!" and _iv["paradox_stat"] is None
+# Booster Energy: the boosted stat is named on the same entry, not at the end of the next turn
+from pokebot.battle_items import apply_on_entry_item as _entry
+_be = dict(_iv, held_item="booster-energy", paradox_announced=False, paradox_stat=None, booster_active=False)
+_lg = []
+_entry(_be, {"sides": _fd["sides"], "active": {"player": _be}}, _lg)
+assert _lg == ["Iron Valiant's Booster Energy activated its Quark Drive!", "Iron Valiant's Quark Drive boosted its Atk!"], _lg
+assert _be["paradox_stat"] == "atk"
 _tj = lambda side, mon, st: [t[0] for t in _bt({**mon, "stat_stages": st})]
 _a = SC.animation(["Pikachu used Electric Terrain!", "An electric current ran across the battlefield!",
                    "Iron Valiant's Quark Drive boosted its Atk!"], dict(_iv, paradox_stat="atk"), dict(_pk), "player", False,
