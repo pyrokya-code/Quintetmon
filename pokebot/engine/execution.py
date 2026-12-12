@@ -321,7 +321,7 @@ def removable_item(p, by):
     ones Trick can't move), not through Sticky Hold. None if there is none."""
     from pokebot.engine.status_moves import _locked_item
     item = p.get("held_item")
-    if not item or _locked_item(p) or def_ab(by, p) == "sticky-hold":
+    if not item or _locked_item(p, by) or def_ab(by, p) == "sticky-hold":
         return None
     return item
 

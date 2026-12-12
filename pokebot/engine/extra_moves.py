@@ -411,7 +411,7 @@ def _h_corrosive_gas(att, dfn, move, log, field):
     if not item or def_ab(att, dfn) == "sticky-hold":
         return False
     from pokebot.engine.status_moves import _locked_item
-    if _locked_item(dfn):
+    if _locked_item(dfn, att):
         return False
     dfn["held_item"] = None
     log.append(f"{att['label']} corroded {dfn['label']}'s {item_name(item)}!")
@@ -602,7 +602,7 @@ def _h_magic_powder(att, dfn, move, log, field):
 def _h_bestow(att, dfn, move, log, field):
     from pokebot.engine.status_moves import _locked_item
     item = att.get("held_item")
-    if not item or dfn.get("held_item") or _locked_item(att):
+    if not item or dfn.get("held_item") or _locked_item(att, dfn):
         return False
     att["held_item"], dfn["held_item"] = None, item
     log.append(f"{dfn['label']} received {item_name(item)} from {att['label']}!")
