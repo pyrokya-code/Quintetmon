@@ -1024,9 +1024,7 @@ def scene_json(msg, viewer_id, lang):
         "fx": {"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
         "weather": wx(field), "terrain": field.get("terrain"),
         "background": f"/api/play/bg/{int(getattr(view, 'theme', 0) or 0)}.png",
-        "log": [{"turn": n, "lines": [_text(line, viewer_side, pvp, lang)
-                                      for line in percentify(group_stat_lines(lines), parties, snap, now)]}
-                for n, lines, snap in turns],
+        "log": _log_json(view, turns, parties, now, viewer_side, pvp, lang),
         "turn": len(turns),
         "anim": _anim(turns[-1], me, foe, viewer_side, pvp, lang, parties, now,
                       fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
@@ -1060,6 +1058,22 @@ def _music(view, viewer_id):
 
 GYM_TRAINERS = {"lt-surge": "ltsurge", "lorelei": "lorelei-gen3", "bruno": "bruno-gen3", "agatha": "agatha-gen3",
                 "lance": "lance-gen3"}                 # (the others: Showdown's name is the gym's key)
+
+
+def _log_json(view, turns, parties, now, viewer_side, pvp, lang):
+    """Every turn's lines as the page shows them. A finished turn never changes, so its text is kept on the view
+    (translating a long battle's whole log on every refresh took tens of milliseconds); the newest is done fresh."""
+    cache = view.__dict__.setdefault("_web_log_text", {})
+    out = []
+    for k, (n, lines, snap) in enumerate(turns):
+        key = (id(lines), len(lines), viewer_side, pvp, lang)
+        text = cache.get(key) if k < len(turns) - 1 else None
+        if text is None:
+            text = [_text(line, viewer_side, pvp, lang) for line in percentify(group_stat_lines(lines), parties, snap, now)]
+            if k < len(turns) - 1:
+                cache[key] = text
+        out.append({"turn": n, "lines": text})
+    return out
 
 
 def _trainers(view, viewer_id, viewer_side):
