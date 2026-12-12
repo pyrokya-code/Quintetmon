@@ -55,7 +55,32 @@ def _h_stats(att, dfn, move, log, field):
     tgt = dfn if move["target"] == "target" else att
     if tgt is dfn and _sub_blocks(att, dfn, move):
         return False
-    change_stages(att, tgt, move["stat_changes"], log, field)
+    slug, changes = move.get("slug"), move["stat_changes"]
+    if slug == "clangorous-soul":                      # costs a third of its HP; not with that little left
+        cost = max(1, att["max_hp"] // 3)
+        if att["current_hp"] <= cost:
+            return False
+        lose_hp(att, cost, log)
+    elif slug == "no-retreat":                         # once: then it can't switch out
+        if att.get("no_retreat"):
+            return False
+        att["no_retreat"] = att["no_escape"] = True
+        att["no_escape_by"] = None
+        log.append(f"{att['label']} can no longer escape because it used No Retreat!")
+    elif slug == "stuff-cheeks":                       # eats its Berry first; none, no move
+        berry = att.get("held_item") or ""
+        if not berry.endswith("-berry"):
+            return False
+        from pokebot.engine.core import berry_effect
+        att["consumed_item"], att["held_item"] = berry, None
+        log.append(f"{att['label']} ate its {item_name(berry)}!")
+        berry_effect(att, berry, log)
+    elif slug == "growth" and wx(field) == "sun":    # twice as much in the sun
+        changes = [{**c, "change": c["change"] * 2} for c in changes]
+    if slug == "charge":                               # its next Electric move hits twice as hard
+        att["charged"] = True
+        log.append(f"{att['label']} began charging power!")
+    change_stages(att, tgt, changes, log, field)
     return True
 
 
