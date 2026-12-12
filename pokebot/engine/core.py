@@ -993,6 +993,7 @@ def apply_on_entry_abilities(att, dfn, log, field):
         if def_ab(att, dfn) in ("inner-focus", "oblivious", "own-tempo", "scrappy"):
             log.append(f"{dfn['label']}'s {dfn['ability']} blocks Intimidate!")
         elif def_ab(att, dfn) == "guard-dog":
+            log.append(f"{dfn['label']}'s Guard Dog turns Intimidate into power!")
             change_stages(dfn, dfn, [{"stat": "atk", "change": 1}], log, field)
         else:
             log.append(f"{who}'s Intimidate cuts {dfn['label']}'s Attack!")
