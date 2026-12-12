@@ -238,6 +238,17 @@ def _h_flower_shield(att, dfn, move, log, field):
     return True
 
 
+def _h_rototiller(att, dfn, move, log, field):
+    """Rototiller: +1 Attack and Sp. Atk to every Grass type on the ground, on both sides."""
+    from pokebot.engine.core import is_grounded
+    grass = [m for m in (att, dfn) if m and "Grass" in m["types"] and m["current_hp"] > 0 and is_grounded(m)]
+    if not grass:
+        return False
+    for m in grass:
+        change_stages(att, m, [{"stat": "atk", "change": 1}, {"stat": "spa", "change": 1}], log, field)
+    return True
+
+
 # ---------------------------------------------------------------------------------------------- abilities
 def _ability_change(target, name):
     backup_stat(target, "ability")
@@ -770,6 +781,7 @@ EXTRA_HANDLERS = {
     "guard-split": _split(("defense", "special-defense"), "guard"),
     "power-split": _split(("attack", "special-attack"), "power"),
     "flower-shield": _h_flower_shield,
+    "rototiller": _h_rototiller,
     "worry-seed": _h_set_foe_ability("Insomnia"), "simple-beam": _h_set_foe_ability("Simple"),
     "entrainment": _h_entrainment, "role-play": _h_role_play, "doodle": _h_doodle,
     "team-guard": _h_team_guard, "after-you": _h_after_you, "quash": _h_quash, "instruct": _h_instruct,

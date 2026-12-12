@@ -47,6 +47,8 @@ from pokebot.engine.stats import get_type_multiplier
 from pokebot.items import item_name
 from pokebot.movedata import (
     CRASH_MOVES,
+    PROTECT_IGNORERS,
+    STATUS_THROUGH_SHIELDS,
     HAZARD_ON_HIT,
     LOSE_TYPE_MOVES,
     POWDER_MOVES,
@@ -169,7 +171,8 @@ def _reach_target(att, dfn, move, log, field):
             ab(att) == "piercing-drill" and move.get("makes_contact"))):   # Piercing Drill (Z-A): through, at 1/4
         log.append(f"{foe} couldn't fully protect itself and got hurt!")
         att["z_through_protect"] = True
-    elif dfn["protected"]:
+    elif dfn["protected"] and slug not in PROTECT_IGNORERS and not (
+            move["class"] == "status" and dfn["protected"] in STATUS_THROUGH_SHIELDS):
         if slug in PROTECT_BREAKERS and type_immune(att, dfn, move, field):    # Feint / Shadow Force on an immune
             log.append(f"It doesn't affect {foe}...")                          # target: its protection stays
             return False

@@ -188,4 +188,32 @@ _tk = make_move(slug="tackle", name="Tackle", power=40, type="Normal")
 x, y = mon(), mon("hariyama"); x["moves"], x["pp"] = [_tk, _lr], {"tackle": 30, "last-resort": 5}; fx = new_field([x], y)
 log = []; execute_move(x, y, _lr, log, fx); assert "But it failed!" in log[0], log
 execute_move(x, y, _tk, [], fx); log = []; execute_move(x, y, _lr, log, fx); assert "for" in log[0] and "DMG" in log[0], log
+# ---- Protect / Substitute / Magic Bounce follow Showdown's move flags ----
+from pokebot.movedata import PROTECT_IGNORERS, PROTECTED_SWAPS, BYPASS_SUB, REFLECTABLE, MOVE_FIXES
+from pokebot.engine.status_moves import is_reflectable
+st = lambda slug, eff, arg=None, target="target", **kw: make_move(slug=slug, name=slug.title(), power=None,
+                                                                **{"class": "status"}, effect=eff, arg=arg, target=target, **kw)
+assert {"roar", "mean-look", "curse", "hyper-drill"} <= PROTECT_IGNORERS and "spider-web" not in PROTECT_IGNORERS
+x, y = mon(), mon("hariyama"); fx = new_field([x], y)
+y["protected"] = "protect"
+log = []; execute_move(x, y, st("mean-look", "block"), log, fx)
+assert y["no_escape"] and not any("protected itself" in l for l in log), log          # Mean Look goes through Protect
+y["no_escape"] = False
+log = []; execute_move(x, y, st("guard-split", "guard-split", target="user"), log, fx)
+assert any("protected itself from" in l for l in log), log                            # Guard Split doesn't
+y["protected"] = "kings-shield"                                                       # King's Shield: attacks only
+log = []; random.seed(2); execute_move(x, y, st("thunder-wave", "ailment", "par", type="Electric"), log, fx)
+assert y["status"] == "par", log
+y["status"], y["protected"] = None, None
+y["substitute"] = 30                                                                  # a Substitute takes no status move
+for move in (st("gastro-acid", "gastro-acid"), st("soak", "soak"), st("heal-pulse", "heal-target", 0.5)):
+    log = []; execute_move(x, y, move, log, fx)
+    assert log == [f"{x['label']} used {move['name']}... But it failed!"], log
+log = []; execute_move(x, y, st("taunt", "volatile", "taunt"), log, fx)                # ...but Taunt goes through
+assert y["taunt"] > 0, log
+assert "taunt" in BYPASS_SUB and "gastro-acid" not in BYPASS_SUB
+assert is_reflectable(st("roar", "force-switch")) and is_reflectable(st("soak", "soak")) and "defog" in REFLECTABLE
+assert not is_reflectable(make_move(slug="teeter-dance", effect="ailment", arg="conf", target="target", **{"class": "status"}))
+assert MOVE_FIXES["rototiller"]["effect"] == "rototiller"
+print("move flags ok")
 print("AUDIT TESTS PASSED")
