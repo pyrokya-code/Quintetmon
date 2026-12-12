@@ -52,3 +52,14 @@ assert mon["paradox_stat"] == "atk" and log
 mon["stat_stages"]["atk"] = -2                        # dropped later: the boost stays on Attack
 assert core.boosted_stat(mon, fld) == "atk"
 print("ok")
+
+# log text: "X fell asleep!" (never "was fell asleep"), Synchronize names the Pokemon it hits first, moves as the games
+# spell them (U-turn, Will-O-Wisp, King's Shield)
+from pokebot.engine.core import status_line
+from pokebot.api import move_title
+from pokebot.i18n import tr
+assert status_line("Abra", "slp") == "Abra fell asleep!" and status_line("Abra", "brn") == "Abra was burned!"
+assert tr("Abra was burned!", "es") == "¡Abra quedó quemado!" and tr("Abra fell asleep!", "es") == "¡Abra se durmió!"
+assert move_title("u-turn") == "U-turn" and move_title("will-o-wisp") == "Will-O-Wisp" and move_title("kings-shield") == "King's Shield"
+assert move_title("thunderbolt") == "Thunderbolt" and move_title("made-up-move") == "Made Up Move"
+print("log text ok")

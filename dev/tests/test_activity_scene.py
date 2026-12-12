@@ -544,7 +544,7 @@ print("team order ok")
 me_ = {"label": "Pawmi", "name": "Pawmi", "current_hp": 0, "max_hp": 100}
 foe_ = {"label": "Spheal (rival)", "name": "Spheal", "current_hp": 40, "max_hp": 100}
 a = SC.animation(["Spheal (rival) is confused!", "It hurt itself in its confusion! (-20 HP)",
-                  "Pawmi used Self Destruct for 40 DMG!", "Pawmi fainted from the explosion!", "Pawmi fainted!"],
+                  "Pawmi used Self-Destruct for 40 DMG!", "Pawmi fainted from the explosion!", "Pawmi fainted!"],
                  me_, foe_, "player", False, "en", {"me": dict(me_, current_hp=70), "foe": dict(foe_, current_hp=100)})
 assert a["steps"][1]["foe"] == 80.0 and a["steps"][-1]["me"] == 0 and a["steps"][-1]["foe"] == 40.0, a["steps"]
 me_ = {"label": "Pawmi", "name": "Pawmi", "current_hp": 50, "max_hp": 100}
@@ -570,7 +570,7 @@ a = SC.animation(["Maractus used Rest!", "Maractus fell asleep and restored all 
 assert a["start_tags"]["me"]["st"] is None and a["steps"][1]["tags"]["me"]["st"] == "slp", a
 assert "foe" not in a["steps"][1].get("tags", {}) and a["steps"][3]["tags"]["foe"]["stages"] == {"spd": -2}, a
 a = SC.animation(["Ribombee (rival) used Stun Spore!", "Musharna was paralyzed! It may be unable to move!",
-                  "Musharna's Synchronize passed paralyzed back to Ribombee (rival)!"],
+                  "Ribombee (rival) was paralyzed by Musharna's Synchronize!"],
                  {"label": "Musharna", "current_hp": 9, "max_hp": 9, "status": "par", "stat_stages": dict(z)},
                  {"label": "Ribombee (rival)", "current_hp": 9, "max_hp": 9, "status": "par", "stat_stages": dict(z)},
                  "player", False, "en",

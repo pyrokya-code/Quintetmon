@@ -236,9 +236,30 @@ def is_contact_move(slug, dmg_class):
     return slug in SPECIAL_CONTACT
 
 
+_MOVE_TITLES = None
+
+
+def move_title(slug):
+    """A move's name as the games write it ("u-turn" -> "U-turn", "will-o-wisp" -> "Will-O-Wisp", from Showdown's
+    data/dexinfo.json), else the slug in title case. Only a name that turns back into its slug (normalize_name)."""
+    global _MOVE_TITLES
+    if _MOVE_TITLES is None:
+        import json
+        from pathlib import Path
+        try:
+            data = json.loads((Path(__file__).parent / "data" / "dexinfo.json").read_text(encoding="utf-8"))
+            _MOVE_TITLES = {m["id"]: m["name"] for m in data.get("moves", ())}
+        except (OSError, ValueError):
+            _MOVE_TITLES = {}
+    plain = str(slug).replace("-", " ").title()
+    name = _MOVE_TITLES.get(str(slug).replace("-", ""))
+    return name if name and normalize_name(name) == slug else plain
+
+
 def _with_fixes(slug, move):
     """The parsed move with movedata.MOVE_FIXES on top (what PokeAPI leaves out or has wrong)."""
     from pokebot.movedata import MOVE_FIXES
+    move["name"] = move_title(slug)
     fix = MOVE_FIXES.get(slug)
     if fix:
         move.update({k: (list(v) if isinstance(v, list) else v) for k, v in fix.items()})
@@ -328,7 +349,7 @@ def parse_move(data):
         min_hits = max_hits = 2
 
     return _with_fixes(slug, make_move(
-        slug=slug, name=slug.replace("-", " ").title(), power=power, accuracy=data.get("accuracy"),
+        slug=slug, name=move_title(slug), power=power, accuracy=data.get("accuracy"),
         type=data["type"]["name"].capitalize(), **{"class": dmg_class},
         min_hits=min_hits, max_hits=max_hits, drain=meta.get("drain") or 0,
         crit_rate=3 if slug in ALWAYS_CRIT_MOVES else (meta.get("crit_rate") or 0),
