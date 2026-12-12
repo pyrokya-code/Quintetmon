@@ -238,4 +238,20 @@ assert not _locked_item(holder, other)
 assert _locked_item(dict(holder, species="zacian"), other) and _locked_item(holder, dict(other, species="zacian"))
 assert _locked_item(dict(holder, held_item="firium-z"), other) and _locked_item(dict(holder, held_item="iron-plate"), other)
 print("locked items ok")
+# Lash Out doubles / Burning Jealousy burns / Alluring Voice confuses only after a stat change this turn
+from pokebot.engine.core import change_stages, stats_changed_this_turn, try_inflict_status
+from pokebot.engine.damage import dynamic_power
+from pokebot.movedata import MOVE_FIXES as MF
+x, y = mon(), mon("hariyama"); fz = new_field([x], y); fz["turn_id"] = 4
+lash = make_move(slug="lash-out", name="Lash Out", power=75, type="Dark")
+assert dynamic_power(lash, x, y, fz) == 75
+change_stages(y, x, [{"stat": "atk", "change": -1}], [], fz)
+assert stats_changed_this_turn(x, fz, raised=False) and dynamic_power(lash, x, y, fz) == 150
+fz["turn_id"] = 5
+assert dynamic_power(lash, x, y, fz) == 75                                       # next turn: back to normal
+bj = make_move(slug="burning-jealousy", name="Burning Jealousy", power=70, type="Fire", status_effect="brn", effect_chance=100)
+try_inflict_status(x, y, bj, [], fz); assert not y.get("status")
+change_stages(y, y, [{"stat": "atk", "change": 1}], [], fz); try_inflict_status(x, y, bj, [], fz); assert y.get("status") == "brn"
+assert MF["axe-kick"]["status_effect"] == "conf" and MF["alluring-voice"]["effect_chance"] == 100
+print("this-turn stat changes ok")
 print("AUDIT TESTS PASSED")

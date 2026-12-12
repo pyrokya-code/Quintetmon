@@ -50,6 +50,9 @@ def dynamic_power(move, att, dfn, field=None):
 
     if slug == "echoed-voice":
         return 40 * min(5, field.get("echoed_voice_count", 0) + 1)
+    if slug == "lash-out" and att is not None:      # double when one of its stats fell this turn
+        from pokebot.engine.core import stats_changed_this_turn
+        return base * 2 if stats_changed_this_turn(att, field, raised=False) else base
     if slug == "water-shuriken" and att is not None and att.get("form") == "ash":
         return 20                                    # Ash-Greninja's Water Shuriken: 20 power (and always 3 hits)
     if slug in ("magnitude", "present", "fling", "natural-gift", "spit-up") and move.get("_power"):

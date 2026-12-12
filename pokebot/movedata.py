@@ -287,6 +287,10 @@ def _st(target, chance, **ch):
 MOVE_FIXES = {
     # Rototiller boosts only grounded Grass types, both sides (PokeAPI files it as a plain stat raise on the target)
     "rototiller": {"effect": "rototiller", "target": "user", "stat_changes": [], "stat_target": None},
+    # PokeAPI leaves these effects out (Showdown): Axe Kick 30% confusion; Alluring Voice confuses a target whose stats
+    # rose this turn (core.try_inflict_status checks the "this turn" part, as for Burning Jealousy's burn)
+    "axe-kick": {"status_effect": "conf", "effect_chance": 30},
+    "alluring-voice": {"status_effect": "conf", "effect_chance": 100},
     # Pokemon Champions balance patch (Dec 2, 2026): five moves more accurate, Rock Slide flinches less
     "screech": {"accuracy": 100},
     "metal-sound": {"accuracy": 100},

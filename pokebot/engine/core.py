@@ -173,6 +173,12 @@ def pct_hp(p):
     return p.get("raid_base_hp") or p["max_hp"]
 
 
+def stats_changed_this_turn(p, field, raised=True):
+    """Whether one of `p`'s stats rose (fell) this turn (Burning Jealousy / Alluring Voice; Lash Out)."""
+    key = "raised_turn" if raised else "lowered_turn"
+    return field is not None and key in p and p[key] == field.get("turn_id", 0)
+
+
 def lose_hp(p, amount, log, text=None):
     amount = max(0, min(amount, p["current_hp"]))
     p["current_hp"] -= amount
@@ -804,6 +810,8 @@ def try_inflict_status(att, dfn, move, log, field, serene=1):
     code = move.get("status_effect")
     if not code or dfn["current_hp"] <= 0 or move["class"] == "status":
         return
+    if move.get("slug") in ("burning-jealousy", "alluring-voice") and not stats_changed_this_turn(dfn, field):
+        return                                    # only on a target whose stats rose this turn
     if random.randint(1, 100) > min(100, (move.get("effect_chance") or 100) * serene):
         return
     if move.get("slug") == "secret-power":       # the terrain picks its effect (no terrain: paralysis)
@@ -856,6 +864,8 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
             continue
         tgt["stat_stages"][stat] = new
         changed = True
+        if field is not None:                             # this turn's: Lash Out, Burning Jealousy, Alluring Voice
+            tgt["raised_turn" if new > cur else "lowered_turn"] = field.get("turn_id", 0)
         (ups if new > cur else downs).append({"stat": stat, "change": new - cur})
         amount = abs(chg)
         sharp = "sharply " if amount == 2 else "drastically " if amount >= 3 else ""
