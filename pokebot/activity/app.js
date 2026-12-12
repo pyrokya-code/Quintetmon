@@ -92,7 +92,7 @@ const TEXT = {
     passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
     passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", traceBox: "Trace:", incubLine: "Huevos en la incubadora:", incubReady: "¡listo para abrir!", incubWins: "faltan {0} victorias", incubWin1: "falta 1 victoria", incubPer: "cada victoria o captura resta {0} min", incubChip: "Huevos", incubChipReady: "listo", incubChipWins: "{0} vict.", huntBtn: "Cazar", huntStop: "Dejar de cazar", huntDesc: "Cazala junto con su familia: al explorar, cuando sale la rareza de una de sus etapas en una ruta donde vive, tiene más chance de ser esa. Una a la vez.", huntOn: "La estás cazando: ella y su familia aparecen más en las rutas donde viven.", huntStarted: "Ahora cazás a {0}.", huntStopped: "Dejaste de cazar.", huntLine: "Cazando a {0} y su familia: cada etapa sale más cuando toca su rareza en una ruta donde vive.", passBound: "Del pase de batalla: no se puede criar, intercambiar, regalar ni vender.", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco", xmas: "Adornos navideños", fireworks: "Fuegos artificiales de Año Nuevo" },
-    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
+    titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tier_mythical: "Mítico", tcat_mythical: "Hazañas míticas", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
     info: "Info", infoMoves: "Movimientos", infoAbilities: "Habilidades", infoItems: "Objetos",
@@ -260,7 +260,7 @@ const TEXT = {
     passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
     passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", traceBox: "Trace:", incubLine: "Eggs in the incubator:", incubReady: "ready to hatch!", incubWins: "{0} more wins", incubWin1: "1 more win", incubPer: "each win or catch takes {0} min off", incubChip: "Eggs", incubChipReady: "ready", incubChipWins: "{0} wins", huntBtn: "Hunt", huntStop: "Stop hunting", huntDesc: "Hunt it with its family: while exploring, when the rarity of one of its stages comes up on a route where it lives, it\'s likelier to be that one. One at a time.", huntOn: "You\'re hunting it: it and its family show up more on routes where they live.", huntStarted: "Now hunting {0}.", huntStopped: "You stopped hunting.", huntLine: "Hunting {0} and its family: each stage is likelier when its rarity comes up on a route where it lives.", passBound: "From the battle pass: it can\'t be bred, traded, given away or sold.", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti", xmas: "Christmas decorations", fireworks: "New Year fireworks" },
-    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
+    titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tier_mythical: "Mythical", tcat_mythical: "Mythical feats", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
     info: "Info", infoMoves: "Moves", infoAbilities: "Abilities", infoItems: "Items",
@@ -3467,12 +3467,14 @@ const AURA_SCATTER = [[37, -0.4, 3.9, 9], [82, -2.7, 3.1, -7], [12, -1.3, 4.6, 5
 
 // a trainer's title: a colored badge next to the name ({name, icon, style} or null)
 // tiers: common (plain), rare (solid color), epic (gradient + soft glow), legendary (glow, a shine sweeping over it,
-// a moving icon); `hue` colors the rare and epic ones
+// a moving icon), mythical (a spinning rainbow rim, a holographic background, sparkles, a light sweep, a double glow);
+// `hue` colors the rare and epic ones
 const titleName = (tl) => (state.lang === "es" && tl.name_es) || tl.name;
 function titleHtml(tl) {
   if (!tl) return "";
   const tier = tl.tier || "legendary";
-  return `<span class="ttl ttl-${esc(tl.style)} ttl-${esc(tier)}"${tl.hue != null ? ` style="--h:${Number(tl.hue)}"` : ""}><span class="ti">${esc(tl.icon)}</span> ${esc(titleName(tl))}</span>`;
+  const fx = tier === "mythical" ? `<i class="tm-fx"><i class="tm-shine"></i></i><i class="tm-spark"></i>` : "";
+  return `<span class="ttl ttl-${esc(tl.style)} ttl-${esc(tier)}"${tl.hue != null ? ` style="--h:${Number(tl.hue)}"` : ""}>${fx}<span class="ti">${esc(tl.icon)}</span> <span class="tn">${esc(titleName(tl))}</span></span>`;
 }
 
 // the title picker: every title by category; owned ones are tapped to wear, locked ones say how to get them
@@ -3981,7 +3983,7 @@ function messageHtml(msg) {
   const sw = msg.scene ? msg.components.find((c) => c.switch) : null;   // how to switch: drawn as the party row instead
   const pv = msg.preview;                                                // a team preview: the lead menu is drawn as buttons
   // a battle drawn here (Showdown's): the moves, the Mega / Tera / Z toggles as small chips above them, and the other
-  // actions (Catch, balls, Flee, Forfeit...) in their own compact box beside the log
+  // actions (Catch, balls, Flee, Forfeit...) as compact buttons on the same row as the toggles
   const actions = [], gimmicks = [];
   for (const c of msg.components) {
     if ((msg.scene && c.switch) || (pv && c.id === pv.lead)) continue;
@@ -4000,8 +4002,8 @@ function messageHtml(msg) {
     ${e.author ? `<div class="eauthor">${fmt(e.author)}</div>` : ""}${e.title ? `<div class="etitle">${fmt(e.title)}</div>` : ""}
     ${e.description ? `<div class="edesc">${fmt(e.description)}</div>` : ""}
     ${msg.scene                         // a battle drawn here (Showdown style): the scene, then the moves and the full log
-      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}<div class="comps">${gmk}${comps}${switchRowHtml(msg.scene, sw)}</div></div>
-          <div class="pright">${act}${battleLogHtml(msg.scene)}</div></div>`
+      ? `<div class="pbody"><div class="pleft">${sceneHtml(msg.scene)}<div class="comps">${gmk || act ? `<div class="bbar">${gmk}${act}</div>` : ""}${comps}${switchRowHtml(msg.scene, sw)}</div></div>
+          <div class="pright">${battleLogHtml(msg.scene)}</div></div>`
       : pv                              // a team preview (Showdown's): both teams on the arena, your lead as buttons
       ? `<div class="pbody"><div class="pleft">${previewHtml(pv)}<div class="comps">${leadRowHtml(pv)}${comps}</div></div>
           <div class="pright">${fields}${e.footer ? `<div class="efoot">${fmt(e.footer)}</div>` : ""}</div></div>`
