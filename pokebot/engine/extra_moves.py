@@ -14,6 +14,7 @@ import random
 from pokebot.engine.core import (
     ab,
     backup_stat,
+    def_ab,
     can_pivot,
     change_stages,
     heal_hp,
@@ -407,7 +408,7 @@ def _timer(key, turns, text, on_foe=False):
 
 def _h_corrosive_gas(att, dfn, move, log, field):
     item = dfn.get("held_item")
-    if not item or ab(dfn) == "sticky-hold":
+    if not item or def_ab(att, dfn) == "sticky-hold":
         return False
     from pokebot.engine.status_moves import _locked_item
     if _locked_item(dfn):

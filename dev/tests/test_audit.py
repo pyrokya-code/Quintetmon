@@ -216,4 +216,19 @@ assert is_reflectable(st("roar", "force-switch")) and is_reflectable(st("soak", 
 assert not is_reflectable(make_move(slug="teeter-dance", effect="ailment", arg="conf", target="target", **{"class": "status"}))
 assert MOVE_FIXES["rototiller"]["effect"] == "rototiller"
 print("move flags ok")
+# Liquid Ooze isn't "breakable": Mold Breaker drains still hurt; Strength Sap is oozed too
+from pokebot.engine.status_moves import STATUS_HANDLERS
+x, y = mon(ability="mold-breaker"), mon("hariyama", ability="liquid-ooze"); fx = new_field([x], y)
+x["current_hp"] = 50
+drain = make_move(slug="drain-punch", name="Drain Punch", power=75, type="Fighting", drain=50)
+log = []; random.seed(1); use_attack(x, y, drain, log, fx)
+assert x["current_hp"] < 50 and any("liquid ooze" in l for l in log), log
+x["current_hp"] = 50
+log = []; STATUS_HANDLERS["strength-sap"](x, y, st("strength-sap", "strength-sap"), log, fx)
+assert x["current_hp"] < 50 and any("liquid ooze" in l for l in log), log
+# Mold Breaker ignores Suction Cups (Roar) and Sticky Hold (Corrosive Gas)
+from pokebot.engine.core import force_out
+y["ability"], y["side"] = "suction-cups", "opp"; fz = new_field([x], y); fz["trainer"] = True; fz["parties"]["opp"] = [y, mon("hariyama")]
+assert not force_out(y, [], fz) and force_out(y, [], fz, x)
+print("breakable abilities ok")
 print("AUDIT TESTS PASSED")
