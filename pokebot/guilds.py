@@ -104,11 +104,6 @@ def membership(user_id, conn=None):
         return get(c)
 
 
-def guild_id_of(user_id):
-    m = membership(user_id)
-    return m["guild_id"] if m else None
-
-
 def tag_of(user_id):
     """"QTM" for a member of [QTM], or None (shown next to the trainer's name)."""
     with db() as conn:

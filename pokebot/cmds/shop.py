@@ -6,7 +6,7 @@ import json
 
 import discord
 
-from pokebot.api import get_pokemon_base, normalize_name
+from pokebot.api import normalize_name
 from pokebot.bot import bot
 from pokebot.builder import safe_json
 from pokebot.checks import not_busy
@@ -160,12 +160,6 @@ async def unhold_box(ctx, words):
         counts[item_name(r["held_item"])] = counts.get(item_name(r["held_item"]), 0) + 1
     listed = ", ".join(f"{n}x {name}" if n > 1 else name for name, n in counts.items())
     await ctx.send(f"Took back **{len(rows)} items** from your Storage Box: {listed}.")
-
-
-def current_form_key(row):
-    """What to look up for a stored Pokemon: its current form (Landorus-Therian, Calyrex-Shadow...) or its species."""
-    from pokebot.formchange import form_slug
-    return (form_slug(row["pokemon_id"], row.get("form")) if row.get("form") else None) or row["pokemon_id"]
 
 
 @bot.hybrid_command(name="use")

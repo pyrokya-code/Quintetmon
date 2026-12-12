@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import json
 import random
-import time
 
 from pokebot.database import db
 from pokebot.guilds import GuildError, add_xp, day, log, tables as guild_tables, week_of

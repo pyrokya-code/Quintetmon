@@ -25,20 +25,6 @@ def clean_evs(raw):
     return evs
 
 
-def add_evs(evs, gains):
-    """Adds EV gains respecting the 252 per stat / MAX_EV_TOTAL total caps. Returns {stat: points actually gained}."""
-    applied = {}
-    for stat, amount in gains.items():
-        if stat not in evs or amount <= 0:
-            continue
-        room = min(MAX_EV_PER_STAT - evs[stat], MAX_EV_TOTAL - sum(evs.values()))
-        got = max(0, min(amount, room))
-        if got:
-            evs[stat] += got
-            applied[stat] = got
-    return applied
-
-
 def remove_evs(evs, stat, amount):
     """Removes up to `amount` EVs from one stat. Returns the points actually removed."""
     removed = max(0, min(amount, evs.get(stat, 0)))

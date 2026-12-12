@@ -30,11 +30,6 @@ def _meta(conn, key):
     return row["value"] if row else None
 
 
-def random_time_in_day(day_start):
-    """A random moment of that UTC day that still leaves the boss its full stay inside the day."""
-    return int(day_start + random.randint(0, DAY - BOSS_DURATION))
-
-
 def next_spawn_time(now=None):
     """When the next boss appears: at once when none is up, else when today's leaves (the next UTC midnight)."""
     now = int(now if now is not None else time.time())

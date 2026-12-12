@@ -26,7 +26,6 @@ from pokebot.engine.core import (
     FORCE_EVENT,
     PASS_KEYS,
     PIVOT_EVENT,
-    STOP_EVENTS,
     STRUGGLE,
     apply_on_entry_abilities,
     can_mega,

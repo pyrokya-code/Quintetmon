@@ -492,7 +492,7 @@ async def players(ctx, *args):
         lines.append(f"`{i}.` **{plain(p['name'])}** `{p['id']}` - {when} - ⏱️ {hours_text(p['played'])} - "
                      f"{p['mons']} Pokemon, {p['coins']:,} coins, {p['quintetos']:,} Quintetos")
     if pages > 1:
-        lines.append(f"`!players <page>` for more, `!players <name>` to search.")
+        lines.append("`!players <page>` for more, `!players <name>` to search.")
     await ctx.send("\n".join(lines)[:1990], **no_pings())
 
 

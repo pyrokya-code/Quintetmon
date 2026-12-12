@@ -182,7 +182,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         # Tera Blast (and Terapagos' Stellar Tera Starstorm) hit with the higher attacking stat
         special = not (att["attack"] * get_stage_multiplier(att["stat_stages"]["atk"])
                        > att["special-attack"] * get_stage_multiplier(att["stat_stages"]["spa"]))
-    a_ground, d_ground = is_grounded(att), is_grounded(dfn)
+    a_ground = is_grounded(att)
 
     # ---- type effectiveness
     d_types, type_mult = _base_type_mult(att, dfn, move, mtype, a_hab, field)

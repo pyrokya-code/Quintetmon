@@ -5,7 +5,7 @@ from __future__ import annotations
 from pokebot.api import normalize_name
 from pokebot.database import db
 from pokebot.gamedata import (
-    ALL_TYPE_NAMES, LEGEND_ORB_PRICE, LEGEND_ORBS, MEGA_STONES, MEGA_STONE_PRICE, MEMORIES, NATURES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE, STAT_LABELS,
+    LEGEND_ORB_PRICE, LEGEND_ORBS, MEGA_STONES, MEGA_STONE_PRICE, MEMORIES, PLATES, PRIMAL_ORBS, PRIMAL_ORB_PRICE,
 )
 
 

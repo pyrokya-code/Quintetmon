@@ -12,7 +12,6 @@ from __future__ import annotations
 import random
 
 from pokebot.engine.core import (
-    ab,
     backup_stat,
     def_ab,
     can_pivot,

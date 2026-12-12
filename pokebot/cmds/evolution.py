@@ -75,7 +75,6 @@ async def evolve(ctx, *, args: str = None):
         elif len(options) > 1:
             names = ", ".join(f"**{evolution_label(o)}**" for o in options)
             ctx.choices = [{"value": o, "label": evolution_label(o)} for o in options]
-            slot_no = row["slot"]
             await ctx.send(f"**{pname}** can evolve into {names}. Choose one.")
             return
         else:
