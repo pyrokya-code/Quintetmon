@@ -528,7 +528,7 @@ def _entering(line, side_labels):
 
 FX_WORDS = ("Stealth Rock", "Spikes", "Sticky Web", "Reflect", "Light Screen", "Aurora Veil", "hazards",
             "battle effects", "wore off on", "Tidying up", "Pointed stones float", "scattered around",
-            "shattered the barriers", "took effect on")      # (Tailwind / Safeguard / Mist: their chips)
+            "shattered the barriers", "took effect on", "removed all screens")      # (Tailwind / Safeguard / Mist: their chips)
 
 
 def fx_target(line, actor, labels):
@@ -1209,6 +1209,11 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
                 balls[side][i] = "ok"
                 st["balls"] = {side: list(balls[side])}
             continue
+        if side not in balls and (line.startswith("The healing wish came true for ")
+                                  or " was revived and is ready to fight again!" in line):   # a benched one
+            named = {sd: _party_index(line, party[sd]) for sd in balls}       # the longest label: "X (rival)" over "X"
+            named = {sd: len(party[sd][i]["label"]) for sd, i in named.items() if i is not None}
+            side = max(named, key=named.get) if named else None
         if side not in balls:
             continue
         if st["kind"] == "faint":
@@ -1216,8 +1221,10 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
         elif (STATUS.search(line) or " Synchronize passed " in line) \
                 and any(word in line for word, _ in STATUS_CODES):
             mark = "status"                          # a major status (confusion isn't one), also on a line that heals
-        elif CURED.search(line) and "confusion" not in line:
-            mark = "ok"
+        elif (CURED.search(line) and "confusion" not in line) or line.startswith("The healing wish came true for "):
+            mark = "ok"                              # (Healing Wish / Lunar Dance: the one coming in, cured)
+        elif " was revived and is ready to fight again!" in line:
+            mark = "revived"                         # Revival Blessing: a fainted one back on the bench
         elif line.startswith("A soothing bell cured the team's status"):
             balls[side] = ["fainted" if b == "fainted" else "ok" for b in balls[side]]      # Heal Bell: the whole team
             st["balls"] = {side: list(balls[side])}
@@ -1227,10 +1234,15 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
         b, pt = balls[side], party[side]
         fits = {"fainted": lambda j: j < len(b) and b[j] != "fainted" and pt[j]["current_hp"] <= 0,
                 "status": lambda j: j < len(b) and b[j] == "ok" and bool(pt[j].get("status")),
-                "ok": lambda j: j < len(b) and b[j] == "status" and not pt[j].get("status")}[mark]
+                "ok": lambda j: j < len(b) and b[j] == "status" and not pt[j].get("status"),
+                "revived": lambda j: j < len(b) and b[j] == "fainted" and pt[j]["current_hp"] > 0}[mark]
         i = _party_index(line, pt, fits)
-        if i is None or i >= len(balls[side]) or (mark != "fainted" and balls[side][i] == "fainted"):
+        if i is None or i >= len(balls[side]) or (mark not in ("fainted", "revived") and balls[side][i] == "fainted"):
             continue
+        if mark == "revived":
+            if balls[side][i] != "fainted":
+                continue
+            mark = "status" if pt[i].get("status") else "ok"
         balls[side][i] = mark
         st["balls"] = {side: list(balls[side])}
     # the EXP bar and the level (wild battles): as the turn began, the new ones on "gained EXP" / "grew to Level"

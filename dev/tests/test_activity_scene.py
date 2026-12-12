@@ -623,4 +623,18 @@ a = SC.animation(lines, pk2, fo2, "player", False, "en", {"me": dict(pk2, curren
 SC._timeline(a, lines, {"_balls": {"player": ["ok", "ok"], "opp": ["ok"]}}, pk2, "player", False, "en",
              {"player": [pk1, pk2], "opp": [fo2]}, {"sides": {}})
 assert a["steps"][1]["balls"] == {"me": ["ok", "fainted"]}, a["steps"]
+# Healing Wish cures the one coming in, Revival Blessing brings a fainted ball back, each on its line
+hw1, hw2, hw3 = _m("Mesprit", hp=0), _m("Audino"), _m("Chi-Yu")
+fo3 = _m("Ninetales")
+lines = ["Mesprit used Healing Wish!", "Mesprit fainted!", "Go, Audino!", "The healing wish came true for Audino!",
+         "Pawmot used Revival Blessing!", "Mesprit was revived and is ready to fight again!"]
+hw1["current_hp"] = 2
+a = SC.animation(lines, hw2, fo3, "player", False, "en", {"me": dict(hw1, current_hp=5), "foe": dict(fo3)},
+                 party={"me": [hw1, hw2, hw3], "foe": [fo3]})
+SC._timeline(a, lines, {"_balls": {"player": ["ok", "status", "ok"], "opp": ["ok"]}}, hw2, "player", False, "en",
+             {"player": [hw1, hw2, hw3], "opp": [fo3]}, {"sides": {}})
+b = [st.get("balls") for st in a["steps"]]
+assert b[1] == {"me": ["fainted", "status", "ok"]} and b[3] == {"me": ["fainted", "ok", "ok"]}, b
+assert b[5] == {"me": ["ok", "ok", "ok"]}, b
+assert SC.fx_target("Mr. Rime's Screen Cleaner removed all screens!", "foe", {"me": [], "foe": ["Mr. Rime"]}) == "both"
 print("balls ok")
