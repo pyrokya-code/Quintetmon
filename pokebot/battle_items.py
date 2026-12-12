@@ -226,3 +226,5 @@ def apply_on_entry_item(poke, field, log):
         poke["booster_active"] = True
         poke["consumed_item"], poke["held_item"] = poke.get("held_item"), None
         log.append(f"{poke['label']}'s Booster Energy activated its {poke['ability']}!")
+        from pokebot.engine.core import announce_paradox_boost
+        announce_paradox_boost(poke, field, log)      # which stat, and the HUD's box, right away (not at the turn's end)
