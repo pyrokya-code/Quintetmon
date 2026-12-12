@@ -51,6 +51,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   Ghost Curse...; King's Shield / Obstruct / Silk Trap / Burning Bulwark stop only attacks, `STATUS_THROUGH_SHIELDS`),
   what Protect stops though it targets the user here (`PROTECTED_SWAPS`: Guard Split, Heart Swap, Lock-On...), Substitute
   (any status move at the foe fails unless sound or `BYPASS_SUB`) and Magic Bounce (`REFLECTABLE`). `test_audit.py`.
+- Engine rules added from Showdown (Dec 12, `test_audit.py`): stat changes carry the turn they happened (`turn_id`,
+  `core.stats_changed_this_turn`: Lash Out, Burning Jealousy, Alluring Voice); `execute_move` notes `failed_turn`
+  (Stomping Tantrum / Temper Flare); `core.forced_down` (Gravity, Iron Ball, Smack Down / Thousand Arrows) grounds a
+  Pokemon for Ground moves, Levitate and Air Balloon; `execution._after_hit_rules` (grounding, trapping attacks, Sparkling
+  Aria / Smelling Salts cures, Fling's item); PokeAPI files Toxic Thread / Tar Shot / Venom Drench as "swagger", so they
+  have their own handlers (`MOVE_FIXES`). Parsed moves are cached (`move12`): change a move's data through `MOVE_FIXES`.
 - The AI never sees the player's choice: wild / gym / boss views call `plan_opponent(PREDICT)` at the start of the turn,
   before the player's move, Mega / Tera / Z, switch or ball happens; `planner.PREDICT` makes it assume the player's
   best-scoring move (`predicted_player_move`). `best_action` still takes a real move for tests and tools
