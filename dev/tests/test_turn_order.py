@@ -164,3 +164,15 @@ play_turn(a, b, shade, splash, log, f)
 hit = next(l for l in log if l.startswith("Gengar used Night Shade"))
 assert hit == "Gengar used Night Shade for 50 DMG!", log
 print("fixed damage text ok")
+
+# ---- Encore before the target moves: it uses the encored move this turn (not a lost turn) ---------------------------------
+encore = make_move(slug="encore", name="Encore", power=0, type="Normal", effect="volatile", arg="encore", **{"class": "status"})
+a, b = mon("pikachu", "player", 200, "Fast"), mon("hariyama", "opp", 50, "Slow")
+a["moves"], b["moves"] = [encore, splash], [tackle, splash]
+f = new_field([a], b); log = []
+play_turn(a, b, splash, splash, log, f)                       # the slow one's last move: Splash
+log = []
+play_turn(a, b, encore, tackle, log, f)
+assert any("received an encore" in l for l in log) and "Slow used Splash!" in " ".join(log) \
+    and not any("Tackle" in l or "must repeat" in l for l in log), log
+print("encore ok")
