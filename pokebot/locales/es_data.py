@@ -956,6 +956,8 @@ TEMPLATES = {
     '{0} made a wish!': '¡{0} pidió un deseo!',
     "A soothing bell cured the team's status conditions!": '¡Una campana relajante curó los problemas de estado del equipo!',
     '{0} used {1}... But it failed!': '¡{0} usó {1}... ¡Pero falló!',
+    "{0} used {1}... But {2} can't use the move!": '¡{0} usó {1}... ¡Pero {2} no puede usar este movimiento!',
+    "{0}'s stat changes were removed!": '¡Se eliminaron los cambios de estadísticas de {0}!',
     "{0}'s {1} was bounced back by {2}'s Magic Bounce!": '¡{1} de {0} fue devuelto por Magic Bounce de {2}!',
     '{0} used {1}!': '¡{0} usó {1}!',
     "{0}'s Power Herb let it skip its charging turn!": '¡Power Herb de {0} le permitió saltarse el turno de carga!',

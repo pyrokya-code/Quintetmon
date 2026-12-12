@@ -265,4 +265,22 @@ fz["turn_id"] = 8; assert dynamic_power(st_, x, y, fz) == 150
 fz["turn_id"] = 9; assert dynamic_power(st_, x, y, fz) == 75
 assert {"axe-kick", "supercell-slam"} <= CRASH_MOVES
 print("failed-move moves ok")
+# Clear Smog / Fell Stinger / Ice Spinner / Steel Roller / Comeuppance / Dragon Energy / Aura Wheel
+x, y = mon(), mon("hariyama"); fz = new_field([x], y); y["stat_stages"]["atk"] = 2
+log = []; random.seed(2); use_attack(x, y, make_move(slug="clear-smog", name="Clear Smog", power=50, type="Poison"), log, fz)
+assert y["stat_stages"]["atk"] == 0 and any("stat changes were removed" in l for l in log), log
+fz["terrain"], fz["terrain_turns"] = "psychic", 4
+log = []; use_attack(x, y, make_move(slug="ice-spinner", name="Ice Spinner", power=80, type="Ice"), log, fz)
+assert fz["terrain"] is None and "The psychic terrain faded." in log, log
+log = []; execute_move(x, y, make_move(slug="steel-roller", name="Steel Roller", power=130, type="Steel"), log, fz)
+assert log[-1].endswith("But it failed!"), log
+y["current_hp"] = 1
+log = []; use_attack(x, y, make_move(slug="fell-stinger", name="Fell Stinger", power=50, type="Bug"), log, fz)
+assert x["stat_stages"]["atk"] == 3, log
+x["current_hp"] = x["max_hp"] // 2
+assert dynamic_power(make_move(slug="dragon-energy", power=150, type="Dragon"), x, y, fz) == 75
+assert MF["comeuppance"]["counter"] == "both"
+log = []; execute_move(x, mon("hariyama"), make_move(slug="aura-wheel", name="Aura Wheel", power=110, type="Electric"), log, fz)
+assert "can't use the move" in log[-1], log
+print("special moves ok")
 print("AUDIT TESTS PASSED")

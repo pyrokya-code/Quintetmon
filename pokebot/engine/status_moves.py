@@ -658,6 +658,15 @@ def z_after_effect(att, dfn, move, log, field):
         log.append("The terrain was cleared away!")
 
 
+def _side_arm_physical(att, dfn):
+    """Shell Side Arm is physical when that would hit harder (stats with their stages, as Showdown)."""
+    def st(p, key, stage):
+        s = (p.get("stat_stages") or {}).get(stage, 0)
+        return p.get(key, 1) * ((2 + s) / 2 if s >= 0 else 2 / (2 - s))
+    return st(att, "attack", "atk") / max(1, st(dfn, "defense", "def")) > \
+        st(att, "special-attack", "spa") / max(1, st(dfn, "special-defense", "spd"))
+
+
 FAIL_WORDS = ("But it failed", "doesn't affect", " missed!", "protected itself", "avoided the attack",
               "no target", "unaffected")
 
@@ -759,6 +768,12 @@ def _execute_move(att, dfn, move, log, field):
         if not others or not others <= set(att.get("moves_used") or ()):
             log.append(f"{who} used {move['name']}... But it failed!")
             return
+    if slug == "aura-wheel" and (att.get("species") or "").split("-")[0] != "morpeko":
+        log.append(f"{who} used {move['name']}... But {who} can't use the move!")
+        return
+    if slug == "steel-roller" and not field.get("terrain"):
+        log.append(f"{who} used {move['name']}... But it failed!")
+        return
     if slug not in (att.get("moves_used") or []):
         att.setdefault("moves_used", []).append(slug)
     if slug == "focus-punch" and sum(att["dmg_taken"].values()) > 0:
@@ -784,10 +799,14 @@ def _execute_move(att, dfn, move, log, field):
         execute_status_move(att, dfn, move, log, field)
         att["mm_active"] = False
     else:
+        if slug == "shell-side-arm" and _side_arm_physical(att, dfn):
+            move = dict(move, makes_contact=True, **{"class": "physical"})
         if slug == "fickle-beam" and random.random() < 0.3:     # 30%: double power
             move = dict(move, power=(move.get("power") or 80) * 2)
             log.append(f"{who} is going all out for this attack!")
         connected = use_attack(att, dfn, move, log, field)
+        if slug in ("fusion-bolt", "fusion-flare"):
+            field["fusion_used"] = (field.get("turn_id", 0), slug)
         if connected and slug == "relic-song" and att["current_hp"] > 0 and "pirouette" in (att.get("forms") or {}):
             pir = att.get("form") != "pirouette"             # Meloetta: Aria <-> Pirouette (for this battle)
             change_form(att, "pirouette" if pir else "base", log,
