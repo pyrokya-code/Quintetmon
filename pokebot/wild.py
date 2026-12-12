@@ -245,8 +245,9 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `spawn(pool)`: an async hook that can
     pick the species first (the trainer's mission lines, missions.mission_spawn). `party`: the trainer's Pokemon, for
     the overworld abilities (Synchronize: the nature, SYNCHRONIZE_CHANCE; Cute Charm: the other gender, CUTE_CHARM_CHANCE).
-    Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py): its family's
-    stage of the rolled tier is picked HUNT_CHANCE of the time, when the route has one (hunt_by_tier)."""
+    Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py: a number or a
+    list, a normal one and a legendary one): a hunted family's stage of the rolled tier is picked HUNT_CHANCE of the
+    time, when the route has one (hunt_by_tier)."""
     sync = party_ability(party, "synchronize")
     nature = sync["nature"] if sync and random.random() < SYNCHRONIZE_CHANCE else None
     charm = party_ability(party, "cute-charm")
@@ -260,7 +261,10 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
     forced = await spawn(pool) if spawn else None
-    hunted = await hunt_by_tier(hunt, pool) if hunt else {}
+    hunted = {}                                       # the hunted families (a normal one and a legendary one)
+    for h in ([hunt] if isinstance(hunt, int) else hunt or []):
+        for tier, ids in (await hunt_by_tier(h, pool)).items():
+            hunted.setdefault(tier, []).extend(i for i in ids if i not in hunted.get(tier, []))
     from pokebot.hunt import HUNT_CHANCE
     for attempt in range(attempts):
         if forced and attempt == 0:

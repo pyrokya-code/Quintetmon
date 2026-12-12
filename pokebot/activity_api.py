@@ -2107,7 +2107,8 @@ async def dex(request, user_id):
         "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,
         "dex": "caught" if mark else "seen" if mark is not None else None,
         "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
-        "hunting": _hunt_of(user_id) == base["id"],
+        "hunting": base["id"] in _hunt_of(user_id),
+        "hunt_legend": base["id"] in ALL_LEGENDARY_MYTHICAL_SET,       # which hunt it takes (hunt.py: one of each)
         **await dex_extras(base, species, lang_of(user_id)),
     })
 
@@ -2173,18 +2174,18 @@ async def dex_extras(base, species, lang):
 
 
 async def hunt_json(user_id):
-    """The hunted species for the page: {"id", "name", "sprite"}, or None."""
+    """The hunted species for the page: [{"id", "name", "sprite", "legend"}] (the normal one first; none, one or two)."""
     from pokebot.api import get_pokemon_base
-    from pokebot.hunt import get
-    dex = get(user_id)
-    if not dex:
-        return None
-    try:
-        base = await get_pokemon_base(dex)
-    except Exception:
-        base = None
-    name = tr(species_label(base["name"]), lang_of(user_id)) if base else f"#{dex}"
-    return {"id": dex, "name": name, "sprite": dex_sprite(dex)}
+    from pokebot.hunt import LEGEND_KEY, hunts
+    out = []
+    for slot, dex in sorted(hunts(user_id).items(), key=lambda kv: kv[0] == LEGEND_KEY):
+        try:
+            base = await get_pokemon_base(dex)
+        except Exception:
+            base = None
+        name = tr(species_label(base["name"]), lang_of(user_id)) if base else f"#{dex}"
+        out.append({"id": dex, "name": name, "sprite": dex_sprite(dex), "legend": slot == LEGEND_KEY})
+    return out
 
 
 def _hunt_of(user_id):
@@ -2208,13 +2209,17 @@ async def set_autorelease(request, user_id):
 
 @need_user
 async def set_hunt(request, user_id):
-    """POST /api/hunt {"id"}: hunts that caught species while exploring (hunt.py); no id stops it."""
-    from pokebot.hunt import HuntError, set_hunt as _set
+    """POST /api/hunt {"id"}: hunts that caught species while exploring (hunt.py: in its slot, normal or legendary);
+    {"stop": id} stops that one; no id stops both."""
+    from pokebot.hunt import HuntError, set_hunt as _set, stop as _stop
     body = await _body(request)
     lang = lang_of(user_id)
     raw = body.get("id")
     try:
-        _set(user_id, int(raw) if raw not in (None, "", 0, "0") else None)
+        if body.get("stop") not in (None, "", 0, "0"):
+            _stop(user_id, int(body["stop"]))
+        else:
+            _set(user_id, int(raw) if raw not in (None, "", 0, "0") else None)
     except (TypeError, ValueError):
         return web.json_response({"ok": False, "messages": [tr("That doesn't look right. Check the values and try again.", lang)]}, status=400)
     except HuntError as e:

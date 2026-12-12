@@ -13,10 +13,10 @@ def run(coro): return LOOP.run_until_complete(coro)
 
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 0)")
-    c.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught) VALUES (1, 297, 1), (1, 94, 0)")
+    c.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught) VALUES (1, 297, 1), (1, 94, 0), (1, 150, 1), (1, 25, 1), (1, 144, 1)")
 
 # ---- choosing ---------------------------------------------------------------------------------------------------------
-assert H.get(1) is None
+assert H.get(1) == []
 for dex in (94, 65):                                             # only seen / never seen: no
     try:
         H.set_hunt(1, dex)
@@ -24,12 +24,24 @@ for dex in (94, 65):                                             # only seen / n
     except H.HuntError as e:
         assert str(e) == "Catch that species first to hunt it."
 H.set_hunt(1, 297)
-assert H.get(1) == 297
+assert H.get(1) == [297]
 H.set_hunt(1, 297)                                               # again: still one
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM user_settings WHERE user_id = 1 AND key = 'hunt'").fetchone()[0] == 1
-H.set_hunt(1, None)
-assert H.get(1) is None
+# a legendary takes its own slot: one normal and one legendary hunt at a time; each replaces only its own slot
+H.set_hunt(1, 150)
+assert H.get(1) == [297, 150] and H.slot_of(150) == "hunt_legend"
+H.set_hunt(1, 25)
+assert H.get(1) == [25, 150]
+H.set_hunt(1, 144)
+assert H.get(1) == [25, 144]
+H.stop(1, 25)
+assert H.get(1) == [144]
+H.stop(1, 150)                                                   # not the hunted legend: nothing changes
+assert H.get(1) == [144]
+H.set_hunt(1, 297)
+H.set_hunt(1, None)                                              # no id: both stop
+assert H.get(1) == []
 print("choosing ok")
 
 # ---- exploring --------------------------------------------------------------------------------------------------------
@@ -55,6 +67,15 @@ W.rarity_of = lambda i, sp: "rare" if i == 297 else real(i, sp)  # another tier 
 assert all(run(W.generate_wild(hunt=297, weights=UNC))["id"] != 297
            for _ in range(10))
 W.rarity_of = real
+# two hunts: a normal family and a legendary one, each picked when its own tier comes up
+species(150, "mewtwo", ["Psychic"], [106, 110, 90, 154, 90, 130])            # (a legend for the test data)
+NAMES[150] = "mewtwo"
+pool = [25, 297, 94, 65, 150]
+LEG = {"common": 0, "uncommon": 0, "rare": 0, "very_rare": 0, "legendary": 1}
+assert all(run(W.generate_wild(hunt=[297, 150], weights=UNC))["id"] == 297 for _ in range(10))
+assert all(run(W.generate_wild(hunt=[297, 150], weights=LEG))["id"] == 150 for _ in range(5))
+assert all(run(W.generate_wild(hunt=[], weights=UNC))["id"] != 150 for _ in range(10))
+pool = [25, 297, 94, 65]
 # the family: every stage counts, each in its own tier (Pidgey common, Pidgeot very rare)
 U = "https://pokeapi.co/api/v2/pokemon-species/{}/"
 FAMILY = {"species": {"name": "pidgey", "url": U.format(16)}, "evolves_to": [
@@ -86,12 +107,16 @@ def call(handler, **kw):
     r = run(handler(Req(ses, **kw)))
     return r.status, json.loads(r.text)
 st, out = call(A.set_hunt, body={"id": 297})
-assert st == 200 and out["hunt"]["id"] == 297 and out["hunt"]["name"] == "Hariyama", out
+assert st == 200 and out["hunt"] == [{"id": 297, "name": "Hariyama", "sprite": out["hunt"][0]["sprite"], "legend": False}], out
 st, out = call(A.set_hunt, body={"id": 94})
 assert st == 400 and out["messages"] == ["Primero atrapá esa especie para poder cazarla."], out
-assert H.get(1) == 297
+assert H.get(1) == [297]
 st, out = call(A.dex, query={"q": "hariyama"})
-assert out["hunting"] is True, out
+assert out["hunting"] is True and out["hunt_legend"] is False, out
+st, out = call(A.set_hunt, body={"id": 150})
+assert st == 200 and [(h["id"], h["legend"]) for h in out["hunt"]] == [(297, False), (150, True)], out
+st, out = call(A.set_hunt, body={"stop": 297})
+assert st == 200 and [h["id"] for h in out["hunt"]] == [150] and H.get(1) == [150]
 st, out = call(A.set_hunt, body={"id": None})
-assert st == 200 and out["hunt"] is None and H.get(1) is None
+assert st == 200 and out["hunt"] == [] and H.get(1) == []
 print("HUNT TESTS PASSED")
