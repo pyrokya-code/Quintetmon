@@ -827,6 +827,9 @@ async def pokemon(request, user_id):
     data["egg_groups"] = await egg_groups_json(poke)
     from pokebot import item_fit                     # the equip picker hides items that do nothing on it
     data["fit"] = {"names": item_fit.names_of(poke, dict(row)), "evolves": bool(poke.get("not_fully_evolved"))}
+    if poke.get("skin"):                             # a skin never Mega Evolves: its stone does nothing on it
+        from pokebot.gamedata import MEGA_STONES
+        data["fit"]["skip"] = sorted(MEGA_STONES)
     from pokebot.evolution import evolution_status
     try:
         data["evolution"] = await evolution_status(row["pokemon_id"], row["level"], row["gender"] or None)
@@ -1665,6 +1668,11 @@ async def pass_view(request, user_id):
         r["text"] = tr(r["text"], lang)
         if r["kind"] == "item":
             r["icon"] = item_icon_src(item_icon_url(r["arg"]))
+        elif r["kind"] == "pokemon" and BP.PASS_POKEMON[r["arg"]].get("skin"):     # the skin's own picture
+            from pokebot.activity_scene import skin_sprite
+            r["icon"] = skin_sprite(BP.PASS_POKEMON[r["arg"]]["skin"])
+    if st.get("season"):
+        st["season"]["name"] = tr(st["season"]["name"], lang)
     if st.get("next"):
         st["next"]["name"] = tr(st["next"]["name"], lang)
     return web.json_response(st)

@@ -2,22 +2,22 @@
 
 Ideas para más adelante, con notas sobre lo que ya existe y lo que hay que decidir antes de empezar.
 
-## 0. Próximo pase de batalla (antes del 14 de diciembre de 2026)
+## 0. Pases de batalla
 
-El pase **Argentina** termina el lunes 21 de diciembre de 2026 a las 00:00 (Argentina). El siguiente tiene que estar
-listo **una semana antes** (14 de diciembre) para probarlo y que empiece justo cuando termina el actual. Regla de
-ahora en adelante: cada pase nuevo queda listo una semana antes de que termine el que está corriendo.
+**Fiestas / Holidays** (hecho): del 21 de diciembre de 2026 00:00 al 4 de enero de 2027 (Argentina). Delibird Santa
+(nivel 3), Starmie navideño (8), Chandelure de fuegos artificiales (20) y Gholdengo de gala (30); auras de adornos
+navideños (5) y fuegos artificiales (15); títulos Feliz Navidad (10) y Feliz Año Nuevo (25). Los Pokémon con aspecto
+no megaevolucionan.
+
+El siguiente pase tiene que estar listo **una semana antes** de que termine el que corre (28 de diciembre).
 
 **Qué lleva cada pase** (todo en `pokebot/battlepass.py`, `titles.py` y el CSS de las auras):
 - Una entrada en `SEASONS` (clave, nombre, inicio = fin del anterior, 14 días).
-- 30 niveles en `REWARDS`: tiradas, Teralitos, Cápsulas, Chapas, un Parche, **dos auras** (niveles 5 y 15),
-  **un título legendario** (nivel 25) y **tres Pokémon** especiales (niveles 10, 20 y 30: movimiento extra y/o
-  aspecto propio, en `PASS_POKEMON`).
-- Las dos auras: partículas en CSS (`.a-<clave>`) y su nombre en las dos lenguas.
+- 30 niveles en `SEASON_REWARDS[clave]`: tiradas, Quintetos, **dos auras**, título(s) y Pokémon especiales
+  (movimiento extra y/o aspecto propio, en `PASS_POKEMON`).
+- Las auras: partículas en CSS (`.a-<clave>`), en `AURAS` de `app.js` y su nombre en las dos lenguas.
 - El título: entrada en `titles.TITLES` (nivel legendario, colores e ícono del tema).
 - Los sprites de los aspectos nuevos los pasás vos (`activity/skins/`).
-
-**A decidir:** el tema y nombre del próximo pase, sus dos auras, su título y sus tres Pokémon.
 
 ## 0b. Guilds (en curso)
 

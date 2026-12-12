@@ -2,7 +2,7 @@
 
 A season runs between two dates (SEASONS). Each trainer gets PASS_DAILY missions a day and PASS_WEEKLY a week (days and
 weeks are Argentina's, like missions.py), picked from DAILY_POOL / WEEKLY_POOL. A finished daily mission gives DAILY_XP,
-a weekly one WEEKLY_XP; every LEVEL_XP of XP is a level (LEVELS of them). Each level has a reward (REWARDS) the trainer
+a weekly one WEEKLY_XP; every LEVEL_XP of XP is a level (LEVELS of them). Each level has a reward (SEASON_REWARDS) the trainer
 claims in the Activity's Pass tab. When the season ends whatever was not claimed is lost (the claims are per season).
 
 Progress comes from the game itself: battlepass.event(user_id, kind, ...) is called where things happen (a catch, a
@@ -26,6 +26,7 @@ ARG = -3 * 3600                    # Argentina: UTC-3 all year
 # XP, missions, claims, auras, titles but Beta Tester - so it starts over on 2026-12-07.
 SEASONS = (
     {"key": "argentina", "name": "Argentina", "open": 1796094000, "start": 1796612400, "end": 1797822000},
+    {"key": "holidays", "name": "Holidays", "start": 1797822000, "end": 1799031600},    # 12-21 .. 2027-01-04
 )                                                                                      # 12-01 / 12-07 .. 12-21
 
 
@@ -58,21 +59,40 @@ MISSION_TEXT = {
 # (giving up doesn't count). The game sends the "...fought" events on a loss.
 COUNTS_AS = {"raid_fought": "raid", "boss_fought": "boss", "trainer_fought": "trainer_win"}
 
-# Level -> reward. kinds: spin (the daily roulette), vote_spin (the vote's),
-# item (slug), aura (particles), title (titles.TITLES key), pokemon (PASS_POKEMON key). Each pass: two auras, one title.
-REWARDS = {
-    1: ("spin", 1), 2: ("spin", 1), 3: ("spin", 1), 4: ("spin", 1), 5: ("aura", "yerba"),     # (Tera Shards were 2, 4, 7, 11, 14, 21)
-    6: ("spin", 1), 7: ("spin", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
-    11: ("spin", 1), 12: ("item", "quintetos-5"), 13: ("spin", 1), 14: ("spin", 1), 15: ("aura", "papeles"),
-    16: ("spin", 1), 17: ("item", "quintetos-3"), 18: ("item", "quintetos-5"), 19: ("spin", 1),
-    20: ("pokemon", "cinderace-messi"), 21: ("spin", 1), 22: ("item", "quintetos-15"), 23: ("spin", 1),
-    24: ("item", "quintetos-5"), 25: ("title", "campeon"), 26: ("item", "quintetos-3"), 27: ("spin", 2),
-    28: ("item", "quintetos-12"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
+# Level -> reward, per season. kinds: spin (the daily roulette), vote_spin (the vote's),
+# item (slug), aura (particles), title (titles.TITLES key), pokemon (PASS_POKEMON key). Each pass: two auras.
+SEASON_REWARDS = {
+    "argentina": {
+        1: ("spin", 1), 2: ("spin", 1), 3: ("spin", 1), 4: ("spin", 1), 5: ("aura", "yerba"),     # (Tera Shards were 2, 4, 7, 11, 14, 21)
+        6: ("spin", 1), 7: ("spin", 1), 8: ("spin", 1), 9: ("spin", 1), 10: ("pokemon", "primarina"),
+        11: ("spin", 1), 12: ("item", "quintetos-5"), 13: ("spin", 1), 14: ("spin", 1), 15: ("aura", "papeles"),
+        16: ("spin", 1), 17: ("item", "quintetos-3"), 18: ("item", "quintetos-5"), 19: ("spin", 1),
+        20: ("pokemon", "cinderace-messi"), 21: ("spin", 1), 22: ("item", "quintetos-15"), 23: ("spin", 1),
+        24: ("item", "quintetos-5"), 25: ("title", "campeon"), 26: ("item", "quintetos-3"), 27: ("spin", 2),
+        28: ("item", "quintetos-12"), 29: ("vote_spin", 1), 30: ("pokemon", "corviknight-gaucho"),
+    },
+    # Holidays (Dec 21 - Jan 4): the Christmas skins, aura and title come early (Christmas is day 4-5 of the pass:
+    # level 8 is ~1,600 XP), the New Year ones later (New Year's Day is day 12)
+    "holidays": {
+        1: ("spin", 1), 2: ("spin", 1), 3: ("pokemon", "delibird-santa"), 4: ("spin", 1), 5: ("aura", "xmas"),
+        6: ("spin", 1), 7: ("item", "quintetos-3"), 8: ("pokemon", "starmie-xmas"), 9: ("spin", 1),
+        10: ("title", "merry-xmas"), 11: ("spin", 1), 12: ("item", "quintetos-5"), 13: ("spin", 1), 14: ("spin", 1),
+        15: ("aura", "fireworks"), 16: ("spin", 1), 17: ("item", "quintetos-5"), 18: ("spin", 1), 19: ("spin", 1),
+        20: ("pokemon", "chandelure-fireworks"), 21: ("spin", 1), 22: ("item", "quintetos-15"), 23: ("spin", 1),
+        24: ("item", "quintetos-5"), 25: ("title", "happy-new-year"), 26: ("item", "quintetos-3"), 27: ("spin", 2),
+        28: ("item", "quintetos-12"), 29: ("vote_spin", 1), 30: ("pokemon", "gholdengo-gallant"),
+    },
 }
+
+
+def rewards(season_key):
+    return SEASON_REWARDS[season_key]
+
 
 from pokebot.titles import TITLES  # noqa: E402
 
-AURAS = {"yerba": "Yerba mate aura", "papeles": "Sky-blue and white confetti aura"}
+AURAS = {"yerba": "Yerba mate aura", "papeles": "Sky-blue and white confetti aura",
+         "xmas": "Christmas decoration aura", "fireworks": "New Year fireworks aura"}
 
 # The season's Pokemon: real species with an extra move they keep for good (extra_moves) and/or a skin
 PASS_POKEMON = {
@@ -85,6 +105,19 @@ PASS_POKEMON = {
     "corviknight-gaucho": dict(species="corviknight", level=50, ability="Mirror Armor",
                                moves=["brave-bird", "body-press", "roost", "parting-shot"], extra_moves=["parting-shot"],
                                skin="gaucho", label="Corviknight Gaucho (Parting Shot)"),
+    # Holidays: the four skins (a skin never Mega Evolves: engine.core.mega_info)
+    "delibird-santa": dict(species="delibird", level=50, ability="Hustle",
+                           moves=["present", "ice-shard", "brave-bird", "drill-run"], skin="delibird-santa",
+                           label="Delibird Santa"),
+    "starmie-xmas": dict(species="starmie", level=50, ability="Analytic",
+                         moves=["hydro-pump", "psychic", "ice-beam", "thunderbolt"], skin="starmie-xmas",
+                         label="Christmas Starmie"),
+    "chandelure-fireworks": dict(species="chandelure", level=50, ability="Flash Fire",
+                                 moves=["shadow-ball", "flamethrower", "energy-ball", "calm-mind"],
+                                 skin="chandelure-fireworks", label="Fireworks Chandelure"),
+    "gholdengo-gallant": dict(species="gholdengo", level=50, ability="Good as Gold",
+                              moves=["make-it-rain", "shadow-ball", "nasty-plot", "recover"],
+                              skin="gholdengo-gallant", label="Gallant Gholdengo"),
 }
 
 
@@ -218,8 +251,8 @@ def _event(user_id, kind, amount, types, now):
 
 
 # ---- rewards --------------------------------------------------------------------------------------------------------
-def reward_text(level):
-    kind, arg = REWARDS[level]
+def reward_text(level, season_key):
+    kind, arg = rewards(season_key)[level]
     from pokebot.items import item_name
     return {"spin": lambda: f"{arg} spin(s) of the daily roulette", "vote_spin": lambda: f"{arg} spin(s) of the vote roulette",
             "item": lambda: item_name(arg),
@@ -233,7 +266,7 @@ async def claim(user_id, level, now=None, rng=random):
     season = season_at(now)
     if not season:
         return False, ["No battle pass season is running."], []
-    if level not in REWARDS:
+    if level not in rewards(season["key"]):
         return False, ["That level doesn't exist."], []
     xp, claimed = progress(user_id, season["key"])
     if level_of(xp) < level:
@@ -248,7 +281,7 @@ async def claim(user_id, level, now=None, rng=random):
         conn.execute("UPDATE pass_progress SET claimed = ? WHERE user_id = ? AND season = ?",
                      (json.dumps(sorted(now_claimed | {level})), user_id, season["key"]))
     try:
-        lines, won = await _give(user_id, level, rng)
+        lines, won = await _give(user_id, level, rng, season["key"])
     except Exception:
         with db() as conn:                   # it failed: the level can be claimed again
             conn.execute("UPDATE pass_progress SET claimed = ? WHERE user_id = ? AND season = ?",
@@ -257,9 +290,9 @@ async def claim(user_id, level, now=None, rng=random):
     return True, lines, won
 
 
-async def _give(user_id, level, rng):
+async def _give(user_id, level, rng, season_key):
     from pokebot.items import ITEMS, add_item, item_name
-    kind, arg = REWARDS[level]
+    kind, arg = rewards(season_key)[level]
     won = []
     if kind in ("spin", "vote_spin", "item"):
         if kind == "spin":
@@ -330,6 +363,7 @@ def status(user_id, now=None):
             "xp": xp, "level": level_of(xp), "level_xp": LEVEL_XP, "levels": LEVELS,
             "daily": [mission(r, DAILY_XP) for r in daily], "weekly": [mission(r, WEEKLY_XP) for r in weekly],
             "daily_ends": next_day(now), "weekly_ends": next_draw(now),
-            "rewards": [{"level": lv, "kind": REWARDS[lv][0], "arg": REWARDS[lv][1], "text": reward_text(lv),
+            "rewards": [{"level": lv, "kind": rewards(season["key"])[lv][0], "arg": rewards(season["key"])[lv][1],
+                         "text": reward_text(lv, season["key"]),
                          "claimed": lv in claimed, "ready": level_of(xp) >= lv and lv not in claimed}
                         for lv in range(1, LEVELS + 1)]}

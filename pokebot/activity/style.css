@@ -673,6 +673,39 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
   30% { transform: translate(var(--w), 70px) rotate(90deg) rotateX(180deg); }
   60% { transform: translate(calc(var(--w) * -1), 150px) rotate(200deg) rotateX(360deg); } 90% { opacity: 1; }
   100% { transform: translate(calc(var(--w) * 0.5), 250px) rotate(300deg) rotateX(540deg); opacity: 0; } }
+/* Christmas decorations (Holidays): little baubles (red, gold, green, each with its cap) and snowflakes drifting
+   down, the baubles swinging and glinting */
+.a-xmas i { top: -8%; left: var(--x); width: 7px; height: 7px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fff 0 12%, #e23b3b 13% 60%, #8f1515);
+            animation: xmas-fall var(--t) linear infinite; animation-delay: var(--d); }
+.a-xmas i::before { content: ""; position: absolute; left: 2px; top: -2px; width: 3px; height: 2px; border-radius: 1px;
+                    background: #d8c27a; }
+.a-xmas i:nth-child(4n + 2) { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #f3c742 13% 60%, #a8781a); }
+.a-xmas i:nth-child(4n + 3) { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #3cb562 13% 60%, #17652f); }
+.a-xmas i:nth-child(4n) { width: 4px; height: 4px; background: #fff; box-shadow: 0 0 3px #fff; }      /* snow */
+.a-xmas i:nth-child(4n)::before { display: none; }
+@keyframes xmas-fall { 0% { transform: translate(0, 0) rotate(-20deg); opacity: 0; } 8% { opacity: 1; }
+  30% { transform: translate(var(--w), 75px) rotate(20deg); filter: brightness(1.5); }
+  60% { transform: translate(calc(var(--w) * -0.7), 160px) rotate(-20deg); filter: brightness(1); } 92% { opacity: 1; }
+  100% { transform: translate(calc(var(--w) * 0.4), 250px) rotate(15deg); opacity: 0; } }
+.spr:has(.a-xmas) img:not(.doll), .aura-prev:has(.a-xmas) img { filter: drop-shadow(0 0 3px rgba(255, 215, 120, .55)); }
+/* New Year fireworks (Holidays): bursts of sparks popping open above and around the Pokemon, each its own color */
+.a-fireworks i { left: var(--x); top: calc(4% + var(--i) * 3%); width: 3px; height: 3px; border-radius: 50%;
+                 color: #ffd34d; background: currentColor; opacity: 0;
+                 box-shadow: 0 -11px 0 -.5px currentColor, 8px -8px 0 -.5px currentColor, 11px 0 0 -.5px currentColor,
+                   8px 8px 0 -.5px currentColor, 0 11px 0 -.5px currentColor, -8px 8px 0 -.5px currentColor,
+                   -11px 0 0 -.5px currentColor, -8px -8px 0 -.5px currentColor;
+                 filter: drop-shadow(0 0 2px currentColor); animation: fw-burst var(--t) ease-out infinite;
+                 animation-delay: var(--d); }
+.a-fireworks i:nth-child(n + 9) { display: none; }                                   /* 8 bursts: never a blur */
+.a-fireworks i:nth-child(4n + 1) { color: #ff5a6e; }
+.a-fireworks i:nth-child(4n + 2) { color: #6fc3ff; }
+.a-fireworks i:nth-child(4n + 3) { color: #ffffff; }
+@keyframes fw-burst { 0% { transform: translateY(18px) scale(.1); opacity: 0; }
+  12% { transform: translateY(0) scale(.15); opacity: 1; }          /* the rocket up, then it pops */
+  30% { transform: scale(1.2); opacity: 1; } 55% { transform: translateY(5px) scale(1.5); opacity: .6; }
+  70%, 100% { transform: translateY(9px) scale(1.6); opacity: 0; } }
+.spr:has(.a-fireworks) img:not(.doll), .aura-prev:has(.a-fireworks) img { filter: drop-shadow(0 0 3px rgba(255, 210, 90, .6)); }
 /* ---- titles */
 .ttl { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; vertical-align: middle;
        white-space: nowrap; line-height: 18px; }
@@ -698,6 +731,17 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
                  --ttl-glow: rgba(246, 180, 14, .85); --ttl-ring: rgba(246, 180, 14, .9); }
 .ttl-argentina .ti { animation: ttl-sun 6s linear infinite; filter: drop-shadow(0 0 2px #f6b40e); }
 @keyframes ttl-sun { to { transform: rotate(360deg); } }
+/* Merry Xmas (Holidays): red and green with a gold edge, the tree twinkling */
+.ttl-xmas { background: linear-gradient(135deg, #c8202f, #e2433f 45%, #1f8a45 55%, #146a33); color: #fff;
+            border: 1px solid #f3c742; text-shadow: 0 1px 1px rgba(0, 0, 0, .4); font-weight: 800;
+            --ttl-glow: rgba(243, 199, 66, .8); --ttl-ring: rgba(255, 255, 255, .5); }
+.ttl-xmas .ti { animation: ttl-twinkle 1.6s ease-in-out infinite; }
+@keyframes ttl-twinkle { 0%, 100% { filter: drop-shadow(0 0 1px #fff3a0); } 50% { filter: drop-shadow(0 0 4px #fff3a0) brightness(1.3); } }
+/* Happy New Year (Holidays): midnight blue and gold, the firework popping */
+.ttl-newyear { background: linear-gradient(135deg, #10163a, #27306b 55%, #10163a); color: #ffd760;
+               border: 1px solid #ffd760; text-shadow: 0 0 3px rgba(255, 215, 96, .6); font-weight: 800;
+               --ttl-glow: rgba(255, 215, 96, .85); --ttl-ring: rgba(255, 215, 96, .8); }
+.ttl-newyear .ti { animation: ttl-beat 1.4s ease-in-out infinite; }
 /* common: plain; rare: a solid color; epic: a gradient with a soft glow and a slowly floating icon */
 .ttl-common { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); line-height: 16px; }
 .ttl-rare { background: hsl(var(--h, 210) 55% 42%); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
