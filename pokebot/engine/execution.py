@@ -43,7 +43,7 @@ from pokebot.engine.core import (
     try_inflict_status,
 )
 from pokebot.engine.damage import calc_damage, roll_hits, type_immune
-from pokebot.engine.restrictions import check_berry_trigger, contact_protection, crit_chance_for, hit_check
+from pokebot.engine.restrictions import cancel_charge, check_berry_trigger, contact_protection, crit_chance_for, hit_check
 from pokebot.engine.stats import get_type_multiplier
 from pokebot.items import item_name
 from pokebot.movedata import (
@@ -325,6 +325,50 @@ def removable_item(p, by):
     if not item or _locked_item(p, by) or def_ab(by, p) == "sticky-hold":
         return None
     return item
+
+
+FLING_STATUS = {"flame-orb": "brn", "toxic-orb": "tox", "light-ball": "par", "poison-barb": "psn"}
+TRAP_ON_HIT = {"thousand-waves", "anchor-shot", "spirit-shackle"}
+
+
+def _trap(p, by, log):
+    if p["no_escape"] or "Ghost" in p["types"] or p["current_hp"] <= 0:
+        return
+    p["no_escape"], p["no_escape_by"] = True, by           # ends when `by` leaves (core.release_stale_traps)
+    log.append(f"{p['label']} can no longer escape!")
+
+
+def _after_hit_rules(att, dfn, move, log, field, sheer):
+    """What some attacks do to a target still standing: ground it (Smack Down), trap it (Thousand Waves, Jaw Lock), cure
+    it (Sparkling Aria, Smelling Salts), Fling's item."""
+    slug, foe = move.get("slug"), dfn["label"]
+    if slug in ("smack-down", "thousand-arrows") and not dfn["smacked_down"] \
+            and (not is_grounded(dfn) or dfn.get("charging") in ("fly", "bounce")):
+        dfn["smacked_down"], dfn["magnet_rise"], dfn["telekinesis"] = True, 0, 0
+        if dfn.get("charging") in ("fly", "bounce"):
+            cancel_charge(dfn)
+        log.append(f"{foe} fell straight down!")
+    if slug in TRAP_ON_HIT and att["current_hp"] > 0:
+        _trap(dfn, att, log)
+    if slug == "jaw-lock" and att["current_hp"] > 0:      # neither can switch out while both are in
+        _trap(att, dfn, log)
+        _trap(dfn, att, log)
+    if slug == "sparkling-aria" and not sheer and dfn["status"] == "brn":
+        dfn["status"] = None
+        log.append(f"{foe}'s burn was healed.")
+    if slug == "smelling-salts" and dfn["status"] == "par":
+        dfn["status"] = None
+        log.append(f"{foe} was cured of paralysis.")
+    if slug == "fling" and not sheer:
+        item = att.get("consumed_item") or ""
+        shield = def_ab(att, dfn) == "shield-dust" or it(dfn) == "covert-cloak"
+        if item in FLING_STATUS and not shield and status_block_reason(dfn, FLING_STATUS[item], field, att) is None:
+            inflict_status(dfn, FLING_STATUS[item], log, att)
+        elif item in ("kings-rock", "razor-fang") and not shield and not dfn["moved"] and def_ab(att, dfn) != "inner-focus":
+            dfn["flinched"] = True
+        elif item.endswith("-berry"):                     # the target gets the Berry's effect
+            from pokebot.engine.core import berry_effect
+            berry_effect(dfn, item, log)
 
 
 def item_move_effect(att, dfn, slug, log):
@@ -620,6 +664,8 @@ def use_attack(att, dfn, move, log, field):
                 elif hz == "stealth-rock" and not s["stealth-rock"]:
                     s["stealth-rock"] = True
                     log.append("Pointed stones float in the air around the foe!")
+    if reached and dfn["current_hp"] > 0:
+        _after_hit_rules(att, dfn, move, log, field, sheer)
     if reached and att["current_hp"] > 0 and slug in ITEM_MOVES:
         item_move_effect(att, dfn, slug, log)
     if reached and ab(att) == "magician" and att["current_hp"] > 0 and not att["held_item"] \
