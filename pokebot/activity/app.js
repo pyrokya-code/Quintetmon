@@ -3347,7 +3347,7 @@ function tipHtml(m, own) {
   const mult = (n) => n > 0 ? (2 + n) / 2 : 2 / (2 - n);
   const boost = (k) => p.boosts && p.boosts[k] ? ` <i class="${p.boosts[k] > 0 ? "up" : "dn"}">${p.boosts[k] > 0 ? "+" : ""}${p.boosts[k]}</i>` : "";
   // yours on the field: the stat as it stands now (stages, Quark Drive, Choice Band, Tailwind...: p.now from the server)
-  const stat = (k, v) => p.now && p.now[k] != null && v ? `<b>${v}</b> <i class="${p.now[k] > v ? "up" : "dn"}">→ ${p.now[k]}</i>`
+  const stat = (k, v) => p.now && p.now[k] != null && v ? `<b class="${p.now[k] > v ? "up" : "dn"}">${p.now[k]}</b>`
     : p.boosts && p.boosts[k] && v && !p.stats ? `<b>${v}</b> <i class="${p.boosts[k] > 0 ? "up" : "dn"}">→ ${Math.floor(v * mult(p.boosts[k]))}</i>` : `<b>${v ?? "?"}</b>`;
   const types = (p.tera ? [p.tera] : p.types).map((ty) => `<span class="mty" style="background:${typeColor(ty)}">${p.tera ? "Tera " : ""}${esc(ty)}</span>`).join("");
   const rows = [];
