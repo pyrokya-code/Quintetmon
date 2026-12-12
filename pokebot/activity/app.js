@@ -3581,6 +3581,13 @@ const SPR_SCALE = { foe: 0.16, me: 0.2 };
 // Showdown's animated Gen 5 sprite where it has one (&a=1); the still 96x96 picture otherwise
 const ani = (url) => url && url.includes("&s=gen5") && !url.includes("&a=1") ? `${url}&a=1&v=2` : url;
 const isAni = (img) => !(img.naturalWidth === 96 && img.naturalHeight === 96);   // a still Gen 5 picture is 96x96
+// a battle sprite's new picture: hidden until it has loaded and fitSprite has scaled it (no giant flash, and the one
+// that left never shows again in the meantime)
+function setSprite(img, url) {
+  if (img.getAttribute("src") === url) return;
+  img.classList.remove("sized");
+  img.src = url;
+}
 function fitSprite(img) {
   const box = img && img.closest && img.closest(".spr");
   if (!box || img.classList.contains("doll") || !img.naturalWidth) return;
@@ -3694,7 +3701,7 @@ function playScene(root, msg) {
     if (hud) hud.outerHTML = hudHtml(hudOf(side), side);
     if (at && at.hp != null) setHp(side, at.hp, true);
     if (el) setSub(sceneEl, side, !!m.sub, false);
-    if (el && m.sprite) { const img = el.querySelector("img"); if (img) img.src = m.sprite;
+    if (el && m.sprite) { const img = el.querySelector("img:not(.doll)"); if (img) setSprite(img, m.sprite);
                           el.classList.toggle("faint", false); if (entering) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
     if (entering && m.shiny) later(() => shinySparkle(sceneEl, side, msg.id, m.name, true), 300);   // sent in: sparkles
     if (entering) { CRY_SEEN.add(`${msg.id}:${side}:${m.name}`); later(() => playCry(m), 150); }      // and its cry

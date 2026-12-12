@@ -226,6 +226,8 @@ main:has(.play .pbody) { max-width: 1240px; }
 /* once the picture has loaded it is drawn at ONE scale for every Pokemon (its own size x SPR_SCALE, fitSprite), so a
    small one stays small; the box above is only the upper limit */
 .spr img.sized { height: auto; }
+/* not loaded / scaled yet: invisible (unscaled it fills the whole box: a giant flash before fitSprite) */
+.spr img:not(.sized):not(.doll) { visibility: hidden; }
 .spr.foe { left: 63.75%; bottom: 48.9%; width: 22.5%; height: 40%; }
 .spr.me { left: 15.6%; bottom: 18.2%; width: 26.25%; height: 46.7%; }
 .spr { overflow: hidden; }
