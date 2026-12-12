@@ -340,7 +340,8 @@ def _move_facts(attacker, move, lang, foe=None, field=None):
     is the one it would hit with right now (damage.shown_power: Gyro Ball's speeds, Low Kick's weight, Hex on a
     statused foe, Facade, Acrobatics, abilities like Technician, items, terrain...); "base" keeps the listed one. What
     the player can't see of the foe (its Speed stat, an unrevealed ability, an unseen item) makes it a range: "power"
-    the lowest, "power_max" the highest (hints.power_range)."""
+    the lowest, "power_max" the highest (hints.power_range). Both count STAB in ("stab": the multiplier when not 1), so a
+    move's number is what it is really worth on this Pokemon (Tera's 60 floor x Tera STAB...)."""
     from pokebot.movedata import max_pp, pp_left
     base = move.get("power") or None
     power = top = base
@@ -350,7 +351,19 @@ def _move_facts(attacker, move, lang, foe=None, field=None):
             power, top = power_range(attacker, foe, move, field) or (base, base)
         except Exception as e:                       # a power that can't be worked out shows the listed one
             LOGGER.warning("Activity: shown power failed for %s (%s)", move.get("slug"), e)
+    stab = 1.0
+    if power and move.get("class") != "status":
+        try:                                         # STAB counted in, as the damage formula does (x1.5, Tera, Adaptability)
+            from pokebot.engine.core import move_type_for
+            from pokebot.engine.damage import stab_of
+            stab = stab_of(attacker, move_type_for(attacker, move, field or {}))[0]
+        except Exception as e:                       # noqa: BLE001
+            LOGGER.warning("Activity: STAB failed for %s (%s)", move.get("slug"), e)
+    if stab != 1.0:
+        power = round(power * stab)
+        top = round(top * stab) if top else top
     return {"name": tr(move.get("name") or "", lang), "cls": move.get("class"), "power": power, "base": base,
+            "stab": stab if stab != 1.0 else None,
             "power_max": top if top and top != power else None,
             "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
 

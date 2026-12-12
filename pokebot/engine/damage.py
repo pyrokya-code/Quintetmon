@@ -184,6 +184,27 @@ def type_immune(att, dfn, move, field=None):
     return _base_type_mult(att, dfn, move, mtype, ab(att), field)[1] == 0
 
 
+def stab_of(att, mtype, a_hab=None):
+    """(STAB multiplier, is a Tera Type move) of `att` using a move of type `mtype`, as the damage formula counts it:
+    1.5x for its own types, Adaptability 2x; Terastallized: the Tera rules (core.tera_stab), Adaptability on the
+    Tera Type 2x / 2.25x, Stellar's boost as it is."""
+    if a_hab is None:
+        a_hab = ab(att)
+    if att.get("terastallized"):
+        stab, tera_move = tera_stab(att, mtype, adaptability=a_hab == "adaptability")
+        if att["tera_type"] == "Stellar":
+            pass                               # the Stellar boost already includes everything
+        elif a_hab == "adaptability" and tera_move:
+            stab = 2.25 if stab == 2.0 else 2.0
+        elif a_hab == "adaptability" and stab > 1.0:
+            stab = 2.0
+        return stab, tera_move
+    stab = 1.5 if mtype in att["types"] else 1.0
+    if a_hab == "adaptability" and stab > 1.0:
+        stab = 2.0
+    return stab, False
+
+
 def calc_damage(att, dfn, move, is_crit=False, field=None):
     """Returns (damage, type_multiplier, stab). Follows the Gen 5+ damage formula order."""
     field = field or {}
@@ -223,21 +244,10 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
 
     if slug == "tera-blast" and mtype == "Stellar":
         power = 100
-    if att.get("terastallized"):
-        stab, tera_move = tera_stab(att, mtype, adaptability=a_hab == "adaptability")
-        if att["tera_type"] == "Stellar":
-            pass                               # the Stellar boost already includes everything
-        elif a_hab == "adaptability" and tera_move:
-            stab = 2.25 if stab == 2.0 else 2.0
-        elif a_hab == "adaptability" and stab > 1.0:
-            stab = 2.0
-        # weak moves of the Tera Type hit with at least 60 power (not multi-hit or priority moves)
-        if tera_move and 0 < power < 60 and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
-            power = 60
-    else:
-        stab = 1.5 if mtype in att["types"] else 1.0
-        if a_hab == "adaptability" and stab > 1.0:
-            stab = 2.0
+    stab, tera_move = stab_of(att, mtype, a_hab)
+    # weak moves of the Tera Type hit with at least 60 power (not multi-hit or priority moves)
+    if tera_move and 0 < power < 60 and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
+        power = 60
 
     # ---- offensive / defensive stat selection
     if slug == "foul-play":

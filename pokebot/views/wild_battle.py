@@ -44,6 +44,7 @@ from pokebot.engine.core import (
 )
 from pokebot.engine import smogon_sets
 from pokebot.engine.planner import PREDICT, best_action
+from pokebot.engine.hints import gimmick_preview
 from pokebot.gyms import progress, rarity_weights, wild_ceiling
 from pokebot.zmoves import can_z, z_label, z_move_for, z_options
 from pokebot.engine.restrictions import LOCKED_TEXT, apply_hazards, forced_move, is_locked_in, usable_moves, z_base_moves
@@ -188,6 +189,11 @@ class BattleView(LocalizedView):
             self.add_button("Struggle (50 PWR)", discord.ButtonStyle.secondary, self.make_move_callback(STRUGGLE, turn), 0)
         else:
             zs = z_options(p, z_base_moves(p)) if self.z_armed and self.z_available() else None
+            try:                                # Mega / Tera toggled on: the buttons show the moves as they'd hit
+                shown = gimmick_preview(p, self.opp, self.field, mega=self.mega_armed and self.mega_available(),
+                                        tera=self.tera_armed and self.tera_available())
+            except Exception:                   # noqa: BLE001 - a preview never breaks the buttons
+                shown = (p, self.opp, self.field)
             for i, move in enumerate(p["moves"]):
                 style = TYPE_BUTTON_STYLES.get(move["type"], discord.ButtonStyle.secondary)
                 if zs is not None:                  # Z mode: each move shows its Z-Move; the others can't be picked
@@ -197,7 +203,7 @@ class BattleView(LocalizedView):
                     continue
                 self.add_button(move_label(move, p, self.opp, self.field)[:80], style,
                                 self.make_move_callback(move, turn), i // 2, disabled=move["slug"] not in allowed,
-                                hint=(p, self.opp, move, self.field))
+                                hint=(shown[0], shown[1], move, shown[2]))
         if self.mega_available():
             name = "Ultra Burst" if is_ultra_burst(p) else "Mega Evolve"
             self.add_button(f"{name}: ON" if self.mega_armed else name,

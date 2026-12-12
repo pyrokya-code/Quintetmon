@@ -118,3 +118,30 @@ def move_hint(att, dfn, move, field):
         out["immune"] = "type"
     out["mult"] = mult
     return out
+
+
+def gimmick_preview(att, foe, field, mega=False, tera=False):
+    """The move buttons while Mega Evolve / Terastallize is toggled on: copies of (attacker, foe, field) with the
+    attacker already Mega Evolved / Terastallized (its new types, ability, stats, Tera STAB), so each button shows
+    the move as it would hit this turn. Nothing of the real battle changes; untoggled, the real ones come back."""
+    if not (mega or tera):
+        return att, foe, field
+    import copy
+    from pokebot.engine.core import mega_evolve, terastallize
+    from pokebot.engine.planner import STATIC_KEYS
+    memo = {}
+    for mon in [att, foe] + [m for party in ((field or {}).get("parties") or {}).values() for m in party]:
+        if not mon:
+            continue
+        for key in STATIC_KEYS:
+            if key in mon:
+                memo[id(mon[key])] = mon[key]
+        for move in mon.get("moves", []):
+            memo[id(move)] = move               # shared: the button's move stays the same object
+    att2, foe2, field2 = copy.deepcopy((att, foe, field), memo)
+    scratch = []                                # what it would say: not shown
+    if mega:
+        mega_evolve(att2, foe2, field2 if field2 is not None else {}, scratch)
+    if tera:
+        terastallize(att2, scratch, field2)
+    return att2, foe2, field2
