@@ -409,8 +409,11 @@ async def set_sprites(request, user_id):
 SHOWDOWN_GEN5 = "https://play.pokemonshowdown.com/sprites/"
 SPRITE_PARTS = re.compile(r"/sprites/pokemon/(?:other/showdown/)?((?:back/)?)((?:shiny/)?)(\d+)\.(?:png|gif)$")
 DEFAULT_FORMES = {"incarnate", "normal", "altered", "land", "ordinary", "aria", "standard", "shield", "red-striped", "midday",
-                  "disguised", "amped", "single-strike", "ice", "full-belly", "baile", "50", "average", "plant", "zero",
+                  "disguised", "amped", "single-strike", "full-belly", "baile", "50", "average", "plant", "zero",
                   "curly", "family-of-four", "two-segment", "green-plumage", "male", "solo", "red-meteor", "meteor"}
+# default formes that are a real form of another species: only dropped for their own ("ice" is Eiscue's Ice Face, but
+# Calyrex's Ice Rider has its own picture)
+SPECIES_DEFAULT_FORMES = {"eiscue": "ice"}
 FORME_RENAMES = {"female": "f", "dusk": "duskmane", "dawn": "dawnwings", "ultra": "ultra", "10-power-construct": "10",
                  "50-power-construct": "", "galar-standard": "galar", "galar-zen": "galarzen",
                  "paldea-combat-breed": "paldeacombat", "paldea-blaze-breed": "paldeablaze", "paldea-aqua-breed": "paldeaaqua"}
@@ -426,7 +429,7 @@ def showdown_id(species, name):
         if forme.endswith(tail):
             forme = forme[:-len(tail)]
     forme = FORME_RENAMES.get(forme, forme)
-    if forme in DEFAULT_FORMES:
+    if forme in DEFAULT_FORMES or SPECIES_DEFAULT_FORMES.get(species) == forme:
         forme = ""
     return toid(species) + (f"-{toid(forme)}" if forme else "")
 
@@ -495,11 +498,21 @@ async def _download(url, limit):
 GEN5_WAIT = 3                                     # seconds a sprite request waits on Showdown before PokeAPI's picture
 
 
+# PokeAPI numbers whose Showdown picture was looked up wrong once (kept in media_cache): a new revision makes a new key,
+# so the right one is fetched again (10193 Calyrex Ice Rider came out as plain Calyrex: "ice" was dropped as a default)
+SPRITE_REVISION = {10193: 2}
+
+
+def _gen5_key(url, animated):
+    m = SPRITE_PARTS.search(url)
+    rev = SPRITE_REVISION.get(int(m.group(3))) if m else None
+    return ("gen5ani:" if animated else "gen5:") + url + (f"#{rev}" if rev else "")
+
+
 def _gen5_job(url, animated):
     """The Showdown picture for a PokeAPI sprite URL, through media_cache (a task: it goes on if nobody waits)."""
     from pokebot import media_cache
-    return asyncio.ensure_future(media_cache.get(("gen5ani:" if animated else "gen5:") + url,
-                                                 lambda: gen5_sprite(url, animated)))
+    return asyncio.ensure_future(media_cache.get(_gen5_key(url, animated), lambda: gen5_sprite(url, animated)))
 
 
 def prewarm_sprites(urls):
@@ -511,7 +524,7 @@ def prewarm_sprites(urls):
     except RuntimeError:
         return
     for url in dict.fromkeys(u for u in urls if u and u.startswith(SPRITE_PREFIX)):
-        if "gen5ani:" + url not in media_cache._mem:
+        if _gen5_key(url, True) not in media_cache._mem:
             _gen5_job(url, True)
 
 

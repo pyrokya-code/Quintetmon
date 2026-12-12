@@ -3590,7 +3590,7 @@ const SHINY_SEEN = new Set();
 // player's back sprite a little bigger, as in the games; the sprite's box is only the upper limit
 const SPR_SCALE = { foe: 0.16, me: 0.2 };
 // Showdown's animated Gen 5 sprite where it has one (&a=1); the still 96x96 picture otherwise
-const ani = (url) => url && url.includes("&s=gen5") && !url.includes("&a=1") ? `${url}&a=1&v=2` : url;
+const ani = (url) => url && url.includes("&s=gen5") && !url.includes("&a=1") ? `${url}&a=1&v=3` : url;   // v: skip old browser copies
 const isAni = (img) => !(img.naturalWidth === 96 && img.naturalHeight === 96);   // a still Gen 5 picture is 96x96
 // a battle sprite's new picture: hidden until it has loaded and fitSprite has scaled it (no giant flash, and the one
 // that left never shows again in the meantime)
