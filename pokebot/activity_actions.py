@@ -97,7 +97,7 @@ def busy_for(user_id, boxed):
 
 
 # actions that only touch the Pokemon they name: with a box target they work during a battle
-BOX_SAFE = {"hold", "unhold", "use", "nickname", "lower_evs", "set_evs", "evolve", "form"}
+BOX_SAFE = {"hold", "unhold", "use", "nickname", "lower_evs", "set_evs", "evolve", "form", "learn", "swap_moves"}
 
 
 def _int(value, lo=None, hi=None):
@@ -127,14 +127,14 @@ ACTIONS = {
     "withdraw": ("withdraw", True, lambda d: ((_int(d.get("box_slot"), 1),), {})),
     "deposit": ("deposit", True, lambda d: ((_int(d.get("party_slot"), 1, 6),), {})),
     "reorder": ("reorder", True, lambda d: ((_int(d.get("a"), 1, 6), _int(d.get("b"), 1, 6)), {})),
-    "swap_moves": ("swapmoves", True, lambda d: ((_int(d.get("a"), 1, 4), _int(d.get("b"), 1, 4)), {"slot": str(_int(d.get("slot"), 1, 6))})),
+    "swap_moves": ("swapmoves", True, lambda d: ((_int(d.get("a"), 1, 4), _int(d.get("b"), 1, 4)), {"slot": _target(d)})),
     "set_level": ("set", False, lambda d: ((_level(d.get("level")),), {"slot": str(_int(d.get("slot"), 1, 6))})),
     "nickname": ("nickname", True, lambda d: ((), {"args": _nickname_args(d)})),
     "lower_evs": ("lowerevs", True, lambda d: ((), {"args": _lower_evs_args(d)})),
     "set_evs": ("setevs", True, lambda d: ((), {"args": f"{_stat(d.get('stat'))} {_int(d.get('value'), 0, 252)} "
                                                          f"{_target(d)}"})),
     "learn": ("learn", True, lambda d: ((_slug(d.get("move")), _slug(d.get("forget")) if d.get("forget") else None),
-                                        {"slot": str(_int(d.get("slot"), 1, 6))})),
+                                        {"slot": _target(d)})),
     "evolve": ("evolve", True, lambda d: ((), {"args": (f"{_slug(d.get('target'))} " if d.get("target") else "")
                                                      + (f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot")
                                                         else str(_int(d.get("slot"), 1, 6)))})),

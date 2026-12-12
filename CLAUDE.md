@@ -329,7 +329,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Menus during a battle: only Explore (`showFight`) opens the open battle by itself; every other page loads normally
     and the lobby banner ("battle in progress", `vs-banner`, target `fight`) leads back. A battle only holds the party,
     so changes to a boxed Pokemon work mid-battle (breeding boxed parents too: `breeding.breed` refuses only party ones; `activity_actions.busy_for(uid, boxed)`, `BOX_SAFE` actions with a
-    `box_slot`, release / release_many from the box, guild storage put from the box / take out); party changes and any
+    `box_slot` (moves too: `learn` / `swap_moves`, `/api/moves/box/<n>`, the boxed page's Manage moves), release / release_many from the box, guild storage put from the box / take out); party changes and any
     trade still block.
   - Multi-device: `activity_api.need_user` runs one player's POSTs one at a time (`USER_LOCKS`; chat, assistant, dev,
     lobby, push stay outside). Anything that awaits between a check and a write must re-check inside the write

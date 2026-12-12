@@ -2017,7 +2017,7 @@ def move_json(m, level=None, lang="en"):
 
 @need_user
 async def moves(request, user_id):
-    """A party Pokemon's moves and every move it can learn now (what !moves lists)."""
+    """A party Pokemon's moves and every move it can learn now (what !moves lists); `/api/moves/box/<n>`: a boxed one's."""
     import asyncio
     from pokebot.api import get_move
     from pokebot.builder import build_move_entries, learnable_names
@@ -2025,8 +2025,9 @@ async def moves(request, user_id):
         slot = int(request.match_info["slot"])
     except ValueError:
         return web.json_response({"error": "slot"}, status=404)
+    col = "box_slot" if request.match_info.get("box") else "slot"
     with db() as conn:
-        row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND slot = ?", (user_id, slot)).fetchone()
+        row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND {col} = ?", (user_id, slot)).fetchone()
     poke = await pokemon_from_row(row) if row else None
     if not poke:
         return web.json_response({"error": "slot"}, status=404)
@@ -2768,6 +2769,7 @@ def add_routes(app):
     app.router.add_get("/api/chat", chat_view)
     app.router.add_post("/api/chat", chat_send)
     app.router.add_get("/api/moves/{slot}", moves)
+    app.router.add_get("/api/moves/{box:box}/{slot}", moves)
     app.router.add_get("/api/dex", dex)
     app.router.add_get("/api/dex/all", dex_all)
     app.router.add_get("/api/ability", ability)

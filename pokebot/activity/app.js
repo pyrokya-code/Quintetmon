@@ -2196,7 +2196,7 @@ async function openPokemon(id, normalForm) {
         ${state.me.counts.party > p.slot ? `<button class="btn" id="a-down">${t("moveDown")}</button>` : ""}</div>
       <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
         <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
-    : `<div class="row"><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
+    : `<div class="row"><button class="btn" id="a-moves">${t("manageMoves")}</button><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
         ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}${evoBtn}</div>${evoNote}${formSel}`;
   openSheet(`
     <div class="detail-head"><div class="aura-prev" id="a-aura-prev">${auraHtml(p.aura)}${sprite(p.sprite)}</div><div>
@@ -2261,7 +2261,7 @@ async function openPokemon(id, normalForm) {
   });
   on("#a-megaview", () => openPokemon(id, !normalForm));
   on("#a-form-save", async () => { await act("form", { ...where, form: $("#a-form").value }); refresh(); });
-  on("#a-moves", () => openMoves(p.slot, id));
+  on("#a-moves", () => openMoves(where, id));
   // picking an aura previews it on the sprite above; owned ones can then be applied, locked ones are preview only
   const auraSel = $("#a-aura");
   if (auraSel) auraSel.onchange = () => {
@@ -2467,9 +2467,11 @@ const learnOrder = (list) => [...list].sort((a, b) => (!a.eff - !b.eff) || ((b.e
 const moveMatch = (m, cls, text) => (!cls || m.class.toLowerCase() === cls) &&
   (!text || [m.name, m.type, m.desc || ""].some((x) => fold(x).includes(fold(text))));
 
-async function openMoves(slot, detailId, cls = "", text = "") {
+// `where`: {slot} (party) or {box_slot} (a boxed Pokemon: its moves change from the Box too, even mid-battle)
+async function openMoves(where, detailId, cls = "", text = "") {
+  if (typeof where !== "object") where = { slot: where };
   openSheet(`<div class="muted">${t("loading")}</div>`);
-  const data = await api(`/api/moves/${slot}`);
+  const data = await api(where.box_slot ? `/api/moves/box/${where.box_slot}` : `/api/moves/${where.slot}`);
   const sorted = learnOrder(data.learnable);
   const shown = sorted.filter((m) => moveMatch(m, cls, text));
   openSheet(`<h2 style="margin-top:0">${t("movesOf")} ${esc(data.name)}</h2>
@@ -2496,24 +2498,24 @@ async function openMoves(slot, detailId, cls = "", text = "") {
   const reorderMove = async (a, b) => {                // the order of the move buttons in battle
     $("#sheet-card").querySelectorAll(".order .btn").forEach((x) => (x.disabled = true));
     await api("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
-                               body: JSON.stringify({ action: "swap_moves", slot, a, b }) });
-    openMoves(slot, detailId, cls, $("#mv-filter") ? $("#mv-filter").value : text); refreshView();
+                               body: JSON.stringify({ action: "swap_moves", ...where, a, b }) });
+    openMoves(where, detailId, cls, $("#mv-filter") ? $("#mv-filter").value : text); refreshView();
   };
   $("#sheet-card").querySelectorAll("[data-mup]").forEach((b) => (b.onclick = () => reorderMove(Number(b.dataset.mup), Number(b.dataset.mup) - 1)));
   $("#sheet-card").querySelectorAll("[data-mdown]").forEach((b) => (b.onclick = () => reorderMove(Number(b.dataset.mdown), Number(b.dataset.mdown) + 1)));
-  const done = async () => { await openMoves(slot, detailId, cls, text); refreshView(); };
+  const done = async () => { await openMoves(where, detailId, cls, text); refreshView(); };
   function bindLearn() { $("#mv-learn").querySelectorAll("[data-learn]").forEach((b) => (b.onclick = () => {
     const move = b.dataset.learn, name = b.dataset.name;
     if (data.current.length < 4) {
       openSheet(`<h2 style="margin-top:0">${t("learnConfirm")} ${esc(name)}?</h2>
         <div class="row"><button class="btn primary" id="lr-yes">${t("yes")}</button></div>`);
-      $("#lr-yes").onclick = async () => { await act("learn", { slot, move }); done(); };
+      $("#lr-yes").onclick = async () => { await act("learn", { ...where, move }); done(); };
       return;
     }
     openSheet(`<h2 style="margin-top:0">${t("forgetWhich")} ${esc(name)}?</h2>
       <div class="moves">${data.current.map((m) => moveRow(m, `data-forget="${m.slug}"`)).join("")}</div>`);
     $("#sheet-card").querySelectorAll("[data-forget]").forEach((f) => (f.onclick = async () => {
-      await act("learn", { slot, move, forget: f.dataset.forget }); done();
+      await act("learn", { ...where, move, forget: f.dataset.forget }); done();
     }));
   })); }
   paint();
