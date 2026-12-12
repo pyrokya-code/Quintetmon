@@ -51,7 +51,7 @@ async def fake_give(uid, species, level=50, **kw):
                   "VALUES (?, 9, 823, 'corviknight', ?, 9, ?, '{}', '[]')", (uid, level, json.dumps(kw["ivs"])))
     return {"db_id": 9}, None, 9
 T.give_pokemon = fake_give
-lines, _ = run(BP._give(1, 30, None))
+lines, _ = run(BP._give(1, 30, None, "argentina"))
 assert made[0]["ivs"] == PERFECT and lines == ["Level 30: **Corviknight Gaucho (Parting Shot)** joined your box!"], lines
 r = row(9)
 assert r["no_breed"] == 1 and r["favorite"] == 1 and r["skin"] == "gaucho" and json.loads(r["ivs"]) == PERFECT

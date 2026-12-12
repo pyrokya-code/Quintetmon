@@ -13,26 +13,54 @@ LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)
 
 S = BP.SEASONS[0]
+from pokebot.titles import TITLES as _TT
+TITLES_OK = lambda k: _TT[k]['tier'] == 'legendary'
 IN = S["start"] + 3600                     # a moment inside the season
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (501, 'Pia', 0), (502, 'Leo', 0)")
 
 # ---- the season and its numbers ----
 assert S["key"] == "argentina" and S["end"] - S["start"] == 14 * 86400
-assert BP.season_at(S["open"] - 1) is None and BP.season_at(IN) is S and BP.season_at(S["end"]) is None
+assert BP.season_at(S["open"] - 1) is None and BP.season_at(IN) is S and BP.season_at(BP.SEASONS[-1]["end"]) is None
 assert BP.season_at(S["start"] - 1) is S and S["open"] < S["start"]          # open now as a preview (point zero resets it)
 assert BP.next_season(S["open"] - 10) is S
 assert BP.status(501, now=S["start"] - 100)["season"]["preview_until"] == S["start"] and BP.status(501, now=IN)["season"]["preview_until"] is None
-assert len(BP.REWARDS) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= 0.75 * (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)   # skip a quarter, still finish
+assert len(BP.SEASON_REWARDS["argentina"]) == BP.LEVELS == 30 and BP.LEVEL_XP * BP.LEVELS <= 0.75 * (3 * 14 * BP.DAILY_XP + 2 * 5 * BP.WEEKLY_XP)   # skip a quarter, still finish
 assert BP.level_of(0) == 0 and BP.level_of(199) == 0 and BP.level_of(200) == 1 and BP.level_of(10**6) == 30
-assert BP.REWARDS[10] == ("pokemon", "primarina") and BP.REWARDS[20] == ("pokemon", "cinderace-messi")
-assert BP.REWARDS[30] == ("pokemon", "corviknight-gaucho")
-assert [BP.REWARDS[l] for l in (5, 15, 25)] == [("aura", "yerba"), ("aura", "papeles"), ("title", "campeon")]
-assert sum(1 for k, a in BP.REWARDS.values() if k == "aura") == 2 and sum(1 for k, a in BP.REWARDS.values() if k == "title") == 1
-for lv, (kind, arg) in BP.REWARDS.items():
+assert BP.SEASON_REWARDS["argentina"][10] == ("pokemon", "primarina") and BP.SEASON_REWARDS["argentina"][20] == ("pokemon", "cinderace-messi")
+assert BP.SEASON_REWARDS["argentina"][30] == ("pokemon", "corviknight-gaucho")
+assert [BP.SEASON_REWARDS["argentina"][l] for l in (5, 15, 25)] == [("aura", "yerba"), ("aura", "papeles"), ("title", "campeon")]
+assert sum(1 for k, a in BP.SEASON_REWARDS["argentina"].values() if k == "aura") == 2 and sum(1 for k, a in BP.SEASON_REWARDS["argentina"].values() if k == "title") == 1
+for lv, (kind, arg) in BP.SEASON_REWARDS["argentina"].items():
     if kind == "item":
         assert arg in ITEMS, arg
-    BP.reward_text(lv)
+    BP.reward_text(lv, "argentina")
+# the Holidays pass: right after Argentina, 14 days, its 4 skins (sprites on disk), 2 auras, 2 titles
+import os
+H = BP.SEASONS[1]
+assert H["key"] == "holidays" and H["start"] == S["end"] and H["end"] - H["start"] == 14 * 86400
+assert BP.season_at(S["end"]) is H and BP.next_season(S["end"] - 10) is H
+HR = BP.rewards("holidays")
+assert sorted(HR) == list(range(1, 31))
+assert [HR[l] for l in (3, 8, 20, 30)] == [("pokemon", "delibird-santa"), ("pokemon", "starmie-xmas"),
+                                          ("pokemon", "chandelure-fireworks"), ("pokemon", "gholdengo-gallant")]
+assert [HR[l] for l in (5, 15)] == [("aura", "xmas"), ("aura", "fireworks")]
+assert [HR[l] for l in (10, 25)] == [("title", "merry-xmas"), ("title", "happy-new-year")]
+SKINS = os.path.join(os.path.dirname(BP.__file__), "activity", "skins")
+for lv, (kind, arg) in HR.items():
+    if kind == "item":
+        assert arg in ITEMS, arg
+    if kind == "pokemon":
+        for side in ("front", "back"):
+            assert os.path.exists(os.path.join(SKINS, f"{BP.PASS_POKEMON[arg]['skin']}-{side}.png")), arg
+    if kind == "title":
+        assert TITLES_OK(arg)
+    BP.reward_text(lv, "holidays")
+assert tr("Christmas decoration aura", "es") == "Aura de adornos navideños" and tr("Holidays", "es") == "Fiestas"
+# a skin never Mega Evolves: holding its stone, a skinned Starmie has no Mega (a plain one does)
+from pokebot.engine.core import mega_info
+assert mega_info({"species": "starmie", "held_item": "starminite", "moves": []})["form"] == "starmie-mega"
+assert mega_info({"species": "starmie", "held_item": "starminite", "moves": [], "skin": "starmie-xmas"}) is None
 print("season ok")
 
 # ---- missions: none outside a season; 3 daily + 5 weekly inside, the same ones when asked again ----
@@ -81,11 +109,11 @@ assert (get_inventory(501).get(won[0]) == 1) if ITEMS[won[0]]["category"] == "tr
 assert lines[0].startswith("Level 1: **")
 assert run(BP.claim(501, 1, now=IN))[:2] == (False, ["You already claimed that reward."])
 assert run(BP.claim(501, 99, now=IN))[1] == ["That level doesn't exist."]
-assert run(BP.claim(501, 1, now=S["end"] + 5))[1] == ["No battle pass season is running."]
+assert run(BP.claim(501, 1, now=BP.SEASONS[-1]["end"] + 5))[1] == ["No battle pass season is running."]
 BP.add_xp(501, "argentina", 30 * BP.LEVEL_XP)
 ok, lines, won = run(BP.claim(501, 2, now=IN, rng=random.Random(4)))          # a daily spin (was a Tera Shard)
 assert ok and won[0].startswith("quintetos-")
-assert not any(k == "tera" for k, _a in BP.REWARDS.values())
+assert not any(k == "tera" for k, _a in BP.SEASON_REWARDS["argentina"].values())
 ok, lines, won = run(BP.claim(501, 12, now=IN))
 _before = _qt(501)
 assert ok and won == [] and "5 Quintetos" in lines[0] and not get_inventory(501).get("quintetos-5")   # fixed: no roulette

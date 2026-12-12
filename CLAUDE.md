@@ -391,13 +391,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
 
 ## Pending
 
-- **Next battle pass** (Christmas / New Year): it must be ready by **Dec 14, 2026**; it goes live Dec 21 00:00 ART,
-  when the current "Argentina" pass ends. `ROADMAP.md` §0 lists what a pass needs. Chosen so far: 4 skins (sprites
-  drawn by the owner, like `activity/skins/gaucho-front.png`), two Christmas ones EARLY in the pass (Christmas is Dec
-  24/25): Delibird Santa and Starmie Christmas decorations; two New Year ones later: Chandelure fireworks and Gallant
-  Gholdengo (tuxedo, champagne). Sketches to pick from (3 ideas each) are in a design canvas artifact:
-  https://claude.ai/artifact/ABCWp9Ec6PFMqM6zWMQwvz (slug `4a4ec80a-05ea-41cc-bd24-f76a6478f08b`). Still waiting on the
-  owner: which sketch per skin, the pass name, two auras, title and Pokémon rewards.
+- **Holidays pass** (built Dec 12, live Dec 21 00:00 ART -> Jan 4): `SEASONS[1]`, rewards per season in
+  `battlepass.SEASON_REWARDS` (`rewards(key)`). Skins Delibird Santa (3), Christmas Starmie (8), Fireworks Chandelure
+  (20), Gallant Gholdengo (30), sprites cut from the owner's sheet; auras `xmas` (5) / `fireworks` (15); titles
+  `merry-xmas` (10) / `happy-new-year` (25). A Pokemon with a skin never Mega Evolves (`core.mega_info`; its stone is
+  hidden from the equip picker, `fit.skip`). Spanish name "Fiestas". Next pass: ready a week before Jan 4.
 - **Host was off** (Dec 11, power outage while the owner was at work): the merges up to #493 (battle-pass fixed
   Quintetos without a roulette) need `!reload` / a restart once the PC is back; check the bot came up and the data is
   fine.

@@ -36,6 +36,10 @@ TITLES = {
                "Play before point zero (Dec 7, 2026).", "Jugar antes del punto cero (7 de dic. de 2026).", style="beta"),
     "campeon": _t("Campeón", "Campeón", "☀️", "legendary", "special", None,
                   "Reach level 25 of the Argentina battle pass.", "Llegar al nivel 25 del pase Argentina.", style="argentina"),
+    "merry-xmas": _t("Merry Xmas", "Feliz Navidad", "🎄", "legendary", "special", None,
+                     "Reach level 10 of the Holidays battle pass.", "Llegar al nivel 10 del pase Fiestas.", style="xmas"),
+    "happy-new-year": _t("Happy New Year", "Feliz Año Nuevo", "🎆", "legendary", "special", None,
+                         "Reach level 25 of the Holidays battle pass.", "Llegar al nivel 25 del pase Fiestas.", style="newyear"),
 
     # ---- battle ----
     "rookie": _t("Rookie", "Novato", "🌱", "common", "battle", ("wild_win", 25),

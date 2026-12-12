@@ -421,6 +421,8 @@ def mega_label(form_slug):
 
 def mega_info(poke):
     """The Mega Evolution / Primal Reversion this Pokemon can use with its held item and moves, or None."""
+    if poke.get("skin"):                                 # a battle pass skin keeps its look: no Mega / Primal form
+        return None
     species = poke.get("species")
     held = normalize_name(poke.get("held_item") or "")      # Klutz does not stop a Mega Stone from working
     entry = MEGA_STONES.get(held)
