@@ -714,6 +714,7 @@ async def me(request, user_id):
         "dev": user_id in DEV_IDS,
         "played": playtime.played(user_id),
         "shiny_chain": shiny_chain_of(user_id),
+        "last_route": user_setting(user_id, "last_route"),   # Explore opens on the route used last
         "hunt": await hunt_json(user_id),                  # the hunted species (hunt.py), shown on Explore
         "incubator": incubator_status(user_id, lang),   # the eggs' progress, shown on Explore and in battles
         "autorelease": autorelease_settings(user_id),       # the Box's auto-release of new catches
@@ -740,12 +741,15 @@ async def party(request, user_id):
 async def _box_sprites(user_id, rows):
     """{id: picture} for the Box cells the plain dex picture would get wrong: another form, a fusion, or a Mega Stone /
     Primal orb held (shown_sprite). Only those rows are built."""
-    from pokebot.gamedata import MEGA_STONES, PRIMAL_ORBS
+    from pokebot.gamedata import MEGA_BY_MOVE, MEGA_STONES, PRIMAL_ORBS
     from pokebot.api import normalize_name
     stones = set(MEGA_STONES) | set(PRIMAL_ORBS)
     rows = [dict(r) for r in rows]
+    def by_move(r):                                      # Rayquaza knowing Dragon Ascent: shown as its Mega
+        need = MEGA_BY_MOVE.get(normalize_name(r.get("pokemon_name") or ""))
+        return bool(need) and need[1] in str(r.get("moves") or "")
     ids = [r["id"] for r in rows if (r.get("form") or "") not in ("", "normal")
-           or normalize_name(r.get("held_item") or "") in stones]
+           or normalize_name(r.get("held_item") or "") in stones or by_move(r)]
     if not ids:
         return {}
     with db() as conn:
@@ -774,7 +778,7 @@ async def box(request, user_id):
     per = min(BOX_PAGE_MAX, max(BOX_PAGE_MIN, int(per))) if per.isdigit() else BOX_PAGE     # whole rows on the screen
     with db() as conn:
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
-                            "is_hidden_ability, gender, ivs, evs, held_item, favorite, form FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
+                            "is_hidden_ability, gender, ivs, evs, held_item, favorite, form, moves FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
         from pokebot.teams import team_ids
         in_team = team_ids(conn, user_id)

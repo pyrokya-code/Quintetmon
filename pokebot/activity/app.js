@@ -2327,6 +2327,9 @@ async function showFight(menu = false) {
   // explore everything, or by type, region or egg group: one row of chips per mode
   const ROUTE_MODES = { all, type: types, region: regions, egg: eggs };
   const modeOf = (key) => Object.keys(ROUTE_MODES).find((m) => ROUTE_MODES[m].some((r) => r.key === key));
+  if (!state.route && state.me && modeOf(state.me.last_route)) {     // the route explored last (kept by the server)
+    state.route = state.me.last_route; state.routeMode = modeOf(state.route);
+  }
   if (!ROUTE_MODES[state.routeMode] || !ROUTE_MODES[state.routeMode].length) state.routeMode = modeOf(state.route) || "type";
   const inMode = (m) => ROUTE_MODES[m].some((r) => r.key === state.route) ? state.route : (ROUTE_MODES[m][0] || {}).key;
   const route = inMode(state.routeMode);

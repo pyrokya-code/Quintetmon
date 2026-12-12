@@ -45,7 +45,19 @@ _ids = itertools.count(1)
 START_COMMANDS = {"battle": ("slot",), "explore": ("route_name", "slot"), "legendary": ("slot",),
                   "boss": ("slot",), "gym": ("leader", "slot"), "ranked": ("action",),
                   "devbattle": ("pokemon", "level"), "testgym": ("leader", "mode")}
-DEV_ONLY = ("devbattle", "testgym")                # the developer panel's test battle (activity_dev.py)
+DEV_ONLY = ("devbattle", "testgym")
+
+
+def remember_route(user_id, key):
+    """The last Explore route (user_settings "last_route"): the Explore page starts on it (/api/me "last_route")."""
+    from pokebot.database import db
+    from pokebot.wild import find_route
+    route = find_route(key)
+    if not route:
+        return
+    with db() as conn:
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'last_route', ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, route["key"]))                # the developer panel's test battle (activity_dev.py)
 
 
 LOOPING = ("explore",)                 # starts again by itself until the player flees
@@ -515,6 +527,8 @@ async def start(user_id, name, command, args, lang):
         params = {k: (str(args.get(k)).strip()[:40] if args.get(k) not in (None, "") else None)
                   for k in START_COMMANDS[command]}
         screen.hunt = {"command": command, "params": params} if command in LOOPING else None
+        if command == "explore" and params.get("route_name"):     # Explore opens on this route next time (any device)
+            remember_route(user_id, params["route_name"])
         await _run(screen, command, params)
         return 200, state_json(screen, lang)
 
