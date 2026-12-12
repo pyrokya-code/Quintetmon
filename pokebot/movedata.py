@@ -271,6 +271,7 @@ MOVE_FIXES = {
     # Secret Power: 30% paralysis (the terrain changes it: try_inflict_status). PokeAPI gives it no effect, so
     # Sheer Force didn't boost it either.
     "secret-power": {"status_effect": "par", "effect_chance": 30},
+    "take-heart": {"pp": 15},                  # (Showdown; PokeAPI has 10)
 }
 
 
