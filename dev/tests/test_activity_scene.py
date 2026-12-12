@@ -149,6 +149,14 @@ a = SC.animation(lines, mine, gen, "player", False, "en", party={"me": [mine], "
 assert a["start_fx"]["foe"]["rocks"] is False and a["steps"][1]["fx"] == {"foe": fx_end["foe"]}, a["steps"][1]
 assert a["steps"][3]["fx"] == {"foe": fx_end["foe"]} and a["steps"][5]["sub"] == {"me": True}
 assert a["start_sub"]["me"] is False
+# a bounced hazard (Magic Bounce) lands on the user's own side, on its line
+bouncer = dict(gen, label="Espeon")
+lines = ["Makuhita's Stealth Rock was bounced back by Espeon's Magic Bounce!", "Stealth Rock was set on the foe's side!",
+         "Espeon used Splash!", "But nothing happened!"]
+fx_end = {"me": SC.field_fx({"stealth-rock": True}), "foe": SC.field_fx({})}
+a = SC.animation(lines, mine, bouncer, "player", False, "en", party={"me": [mine], "foe": [bouncer]}, fx=fx_end,
+                 fx_start={"me": SC.field_fx({}), "foe": SC.field_fx({})})
+assert a["steps"][1]["fx"] == {"me": fx_end["me"]}, a["steps"]
 # the weather overlay comes in on the line that sets it (Drizzle on entry, a move), not when the turn starts
 assert SC.weather_change("Kyogre's Drizzle made it rain!") == "rain"
 assert SC.weather_change("Harsh Sunlight began! (Gengar's Sunny Day)") == "sun"

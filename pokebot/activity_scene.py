@@ -781,6 +781,8 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
                 step.update(target=px_side, px="")
         if USED.search(line) and who:
             last_actor = who
+        elif " was bounced back by " in line and who:        # Magic Bounce / Coat: the move now works for the other side
+            last_actor = {"me": "foe", "foe": "me"}[who]
         prev_who = who
         shows = _ability_shown(line, by_label)              # "Gyarados's Intimidate ...": the games' ability banner
         if shows and (not steps or steps[-1].get("ability") != shows):
