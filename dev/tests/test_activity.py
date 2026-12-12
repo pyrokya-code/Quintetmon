@@ -273,6 +273,17 @@ assert moves_of() == ["thunderbolt", "ember", "tackle"] and "switched places" in
 status, msgs = do(action="swap_moves", slot=1, a=2, b=4)                       # only 3 moves
 assert moves_of() == ["thunderbolt", "ember", "tackle"] and "between 1 and 3" in msgs[0], msgs
 assert do(action="swap_moves", slot=1, a=1, b=9)[0] == 400
+# a boxed Pokemon's moves change from the Box, even during a battle (only that Pokemon is touched)
+with db() as c:
+    c.execute("UPDATE pokedex SET moves = ? WHERE user_id = 80 AND box_slot = 1", (json.dumps(["tackle", "ember"]),))
+def box_moves():
+    with db() as c:
+        return json.loads(c.execute("SELECT moves FROM pokedex WHERE user_id = 80 AND box_slot = 1").fetchone()[0])
+ACTIVE_BATTLES.add(80)
+status, msgs = do(action="swap_moves", box_slot=1, a=1, b=2)
+assert status == 200 and box_moves() == ["ember", "tackle"] and "switched places" in msgs[0], (status, msgs)
+assert do(action="swap_moves", slot=1, a=1, b=2)[0] == 409                    # the party still waits for the battle
+ACTIVE_BATTLES.discard(80)
 
 # ---- expired sessions are forgotten (they would pile up in memory otherwise) ----
 fresh, stale = A.new_session(91, "x"), A.new_session(92, "y")
