@@ -751,7 +751,9 @@ def animation(lines, me, foe, viewer_side, pvp, lang, before=None, shown=None, p
             step.update(target=who, st="")
         elif USED.search(line) and who:
             step["kind"] = "move"
-        if who and " Synchronize passed " in line:           # "A's Synchronize passed paralyzed back to B!": B's
+        if who is None and line.startswith("A soothing bell cured the team's status") and last_actor:
+            step.update(target=last_actor, st="")          # Heal Bell / Aromatherapy: the user's side
+        elif who and " Synchronize passed " in line:           # "A's Synchronize passed paralyzed back to B!": B's
             code = next((c for word, c in STATUS_CODES if word in line), None)
             if code:
                 step.update(kind="status", target=other, st=code)
