@@ -1144,14 +1144,18 @@ GAINED_EXP = re.compile(r" gained \d+ EXP!$")
 GREW = re.compile(r" grew to Level (\d+)!$")
 
 
-def _party_index(line, party):
-    """The index in `party` of the Pokemon the line names (the longest label in it), or None."""
+def _party_index(line, party, prefer=None):
+    """The index in `party` of the Pokemon the line names (the longest label in it), or None. Two of one species share
+    a label: then the first one `prefer(i)` accepts (the one whose end-of-turn state fits the line), else the first."""
     best = None
     for i, m in enumerate(party):
         label = (m or {}).get("label")
         if label and label in line and (best is None or len(label) > len(party[best]["label"])):
             best = i
-    return best
+    if best is None or prefer is None:
+        return best
+    same = [i for i, m in enumerate(party) if (m or {}).get("label") == party[best]["label"]]
+    return next((i for i in same if prefer(i)), best) if len(same) > 1 else best
 
 
 def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
@@ -1195,7 +1199,9 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
     for st, line in zip(steps, lines):
         side = st.get("target")
         if st["kind"] == "switch" and side in balls and ("Come back, " in line or " withdrew " in line):
-            i = _party_index(line, party[side])             # Natural Cure: cured as it leaves (silently, as in the games)
+            i = _party_index(line, party[side], lambda j, b=balls[side], pt=party[side]:
+                             j < len(b) and b[j] == "status" and not pt[j].get("status") and pt[j]["current_hp"] > 0)
+                                                              # Natural Cure: cured as it leaves (silently, as in the games)
             if i is not None and i < len(balls[side]) and balls[side][i] == "status" \
                     and not party[side][i].get("status") and party[side][i]["current_hp"] > 0:
                 balls[side][i] = "ok"
@@ -1216,7 +1222,11 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
             continue
         else:
             continue
-        i = _party_index(line, party[side])
+        b, pt = balls[side], party[side]
+        fits = {"fainted": lambda j: j < len(b) and b[j] != "fainted" and pt[j]["current_hp"] <= 0,
+                "status": lambda j: j < len(b) and b[j] == "ok" and bool(pt[j].get("status")),
+                "ok": lambda j: j < len(b) and b[j] == "status" and not pt[j].get("status")}[mark]
+        i = _party_index(line, pt, fits)
         if i is None or i >= len(balls[side]) or (mark != "fainted" and balls[side][i] == "fainted"):
             continue
         balls[side][i] = mark
