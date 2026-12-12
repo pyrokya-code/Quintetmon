@@ -882,6 +882,7 @@ TEMPLATES = {
     '{0} took the {1} attack!': '¡{0} recibió el ataque de {1}!',
     "{0}'s {1} missed!": '¡{1} de {0} falló!',
     '{0} kept going and crashed!': '¡{0} siguió adelante y se estrelló!',
+    '{0} is going all out for this attack!': '¡{0} lo da todo en este ataque!',
     '{0} shattered the barriers!': '¡{0} destruyó las barreras!',
     'It hit the substitute.': 'Golpeó al sustituto.',
     "{0}'s {1} missed on hit #{2}!": '¡{1} de {0} falló en el golpe n.º {2}!',

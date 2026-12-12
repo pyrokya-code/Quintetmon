@@ -254,4 +254,15 @@ try_inflict_status(x, y, bj, [], fz); assert not y.get("status")
 change_stages(y, y, [{"stat": "atk", "change": 1}], [], fz); try_inflict_status(x, y, bj, [], fz); assert y.get("status") == "brn"
 assert MF["axe-kick"]["status_effect"] == "conf" and MF["alluring-voice"]["effect_chance"] == 100
 print("this-turn stat changes ok")
+# Stomping Tantrum / Temper Flare double after the user's move failed last turn; Axe Kick / Supercell Slam crash
+from pokebot.engine.status_moves import execute_move
+from pokebot.movedata import CRASH_MOVES
+x, y = mon(), mon("hariyama"); fz = new_field([x], y); fz["turn_id"] = 7
+log = []; execute_move(x, y, make_move(slug="dream-eater", name="Dream Eater", power=100, type="Psychic"), log, fz)
+assert x["failed_turn"] == 7, log
+st_ = make_move(slug="stomping-tantrum", name="Stomping Tantrum", power=75, type="Ground")
+fz["turn_id"] = 8; assert dynamic_power(st_, x, y, fz) == 150
+fz["turn_id"] = 9; assert dynamic_power(st_, x, y, fz) == 75
+assert {"axe-kick", "supercell-slam"} <= CRASH_MOVES
+print("failed-move moves ok")
 print("AUDIT TESTS PASSED")

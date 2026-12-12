@@ -118,7 +118,7 @@ FIRST_TURN_ONLY = {"fake-out", "first-impression", "mat-block"}
 HP_RECOIL = {"steel-beam": 0.5, "mind-blown": 0.5, "chloroblast": 0.5}      # % of MAX hp (not of damage)
 
 
-CRASH_MOVES = {"jump-kick", "high-jump-kick"}                              # lose 1/2 max HP on miss
+CRASH_MOVES = {"jump-kick", "high-jump-kick", "axe-kick", "supercell-slam"}                              # lose 1/2 max HP on miss
 
 
 RAMPAGE_MOVES = {"outrage", "thrash", "petal-dance", "raging-fury"}

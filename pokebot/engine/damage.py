@@ -115,6 +115,9 @@ def dynamic_power(move, att, dfn, field=None):
         return 140 if field.get("ally_fainted_prev", {}).get(side_key(att)) else 70
     if slug == "last-respects":
         return 50 + 50 * sum(1 for x in field.get("parties", {}).get(side_key(att), []) if x["current_hp"] <= 0)
+    if slug in ("stomping-tantrum", "temper-flare") and att is not None:     # its move failed last turn
+        ft = att.get("failed_turn")
+        return base * 2 if ft is not None and ft == field.get("turn_id", 0) - 1 else base
     if slug == "payback":
         return 100 if dfn.get("moved") else 50
     if slug in ("bolt-beak", "fishious-rend"):
