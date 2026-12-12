@@ -772,7 +772,58 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
               animation: ttl-marquee 1.2s steps(2) infinite; --ttl-glow: rgba(255, 62, 200, .85); --ttl-ring: rgba(255, 216, 77, .8); }
 .ttl-casino .ti { animation: ttl-beat 1.6s ease-in-out infinite; }
 @keyframes ttl-marquee { 50% { box-shadow: 0 0 10px rgba(255, 62, 200, .9), inset 0 0 6px rgba(255, 216, 77, .6); } }
-@media (prefers-reduced-motion: reduce) { .ttl-legendary, .ttl-legendary::after, .ttl .ti, .ttl-prism, .ttl-casino { animation: none; } }
+/* mythical: the super achievements. A rainbow rim spinning around it, a holographic background drifting, a light
+   sweep, sparkles twinkling around it, a double glow breathing and the icon floating with a halo. Each title picks
+   its colors (--m1..--m3 background, --mg glow, --mt text). */
+@property --tm-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.ttl-mythical { position: relative; isolation: isolate; padding: 2px 12px; margin: 3px 2px; font-weight: 900; letter-spacing: .4px;
+                color: var(--mt, #fff); text-shadow: 0 0 6px var(--mg), 0 1px 2px rgba(0, 0, 0, .55);
+                background: linear-gradient(110deg, var(--m1), var(--m2) 30%, var(--m3) 50%, var(--m2) 70%, var(--m1));
+                background-size: 300% 100%; animation: ttl-slide 7s linear infinite, tm-glow 2.2s ease-in-out infinite; }
+.ttl-mythical::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; z-index: -1;
+                        background: conic-gradient(from var(--tm-ang), #ff4f6d, #ffcf4d, #6dff9b, #4fd8ff, #b06dff, #ff4fd8, #ff4f6d);
+                        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+                        -webkit-mask-composite: xor; mask-composite: exclude; animation: tm-spin 2.6s linear infinite; }
+.ttl-mythical .tm-fx { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; }
+.ttl-mythical .tm-shine { position: absolute; top: 0; bottom: 0; left: -50%; width: 35%; transform: skewX(-20deg);
+                          background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .9), transparent);
+                          animation: tm-sweep 2.8s ease-in-out infinite; }
+.ttl-mythical .tm-spark { position: absolute; inset: -7px -6px; pointer-events: none; z-index: 2;
+                          background: radial-gradient(circle, #fff 0 1px, transparent 1.6px) 8% 18% / 12px 12px no-repeat,
+                                      radial-gradient(circle, #fff 0 1.2px, transparent 1.8px) 93% 12% / 12px 12px no-repeat,
+                                      radial-gradient(circle, #fff 0 1px, transparent 1.6px) 72% 92% / 12px 12px no-repeat,
+                                      radial-gradient(circle, #fff 0 .8px, transparent 1.4px) 22% 95% / 12px 12px no-repeat,
+                                      radial-gradient(circle, #fff 0 1px, transparent 1.6px) 50% 2% / 12px 12px no-repeat;
+                          filter: drop-shadow(0 0 2px var(--mg)); animation: tm-twinkle 1.7s ease-in-out infinite; }
+.ttl-mythical .ti, .ttl-mythical .tn { position: relative; z-index: 1; }
+.ttl-mythical .ti { animation: tm-float 2s ease-in-out infinite; filter: drop-shadow(0 0 4px var(--mg)); }
+@keyframes tm-spin { to { --tm-ang: 360deg; } }
+@keyframes tm-sweep { 0%, 45% { left: -50%; } 100% { left: 130%; } }
+@keyframes tm-glow { 0%, 100% { box-shadow: 0 0 6px 1px var(--mg), 0 0 14px 2px color-mix(in srgb, var(--mg) 40%, transparent); }
+                     50% { box-shadow: 0 0 10px 3px var(--mg), 0 0 26px 6px color-mix(in srgb, var(--mg) 55%, transparent); } }
+@keyframes tm-twinkle { 0%, 100% { opacity: .25; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes tm-float { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-2px) rotate(-8deg); }
+                      75% { transform: translateY(-1px) rotate(8deg); } }
+/* Pokémon Master: deep space with a nebula */
+.ttl-m-master { --m1: #120a33; --m2: #4a23c9; --m3: #ff4fd8; --mg: rgba(190, 110, 255, .9); }
+/* Pantheon: marble white and gold */
+.ttl-m-pantheon { --m1: #8a6a14; --m2: #e8c547; --m3: #fff6d0; --mg: rgba(255, 214, 90, .95); --mt: #3a2600;
+                  text-shadow: 0 0 4px #fff6d0, 0 0 8px rgba(255, 214, 90, .8); }
+/* Prismatic: a shiny's rainbow */
+.ttl-m-prism { --m1: #ff5f8f; --m2: #6fd6ff; --m3: #b6ff7a; --mg: rgba(140, 220, 255, .95);
+                text-shadow: 0 0 3px rgba(0, 0, 0, .7), 0 1px 2px rgba(0, 0, 0, .8), 0 0 8px rgba(140, 220, 255, .9); }
+/* Eternal Champion: royal purple and gold */
+.ttl-m-champion { --m1: #2a0f52; --m2: #7b2fe0; --m3: #ffd24d; --mg: rgba(255, 200, 70, .9); }
+/* Sovereign: a falling star, fire on black */
+.ttl-m-sovereign { --m1: #160404; --m2: #b3170f; --m3: #ffb02e; --mg: rgba(255, 110, 40, .95); }
+/* Genesis: the first light, pink and sea green */
+.ttl-m-genesis { --m1: #0f4a46; --m2: #22c3a6; --m3: #ff9ad5; --mg: rgba(120, 255, 210, .9); }
+/* Arceus' Chosen: white and gold light */
+.ttl-m-arceus { --m1: #6b5310; --m2: #f2f2f2; --m3: #ffd24d; --mg: rgba(255, 245, 190, 1); --mt: #2b2000;
+                text-shadow: 0 0 5px #fff, 0 0 10px rgba(255, 220, 110, .9); }
+.tl-card.locked .ttl-mythical, .tl-card.locked .ttl-mythical * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ttl-legendary, .ttl-legendary::after, .ttl .ti, .ttl-prism, .ttl-casino,
+  .ttl-mythical, .ttl-mythical::before, .ttl-mythical .tm-shine, .ttl-mythical .tm-spark { animation: none; } }
 /* the title picker */
 .tl-cat { margin: 14px 0 6px; font-size: 15px; }
 .tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -784,6 +835,8 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .tl-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tl-tier { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .tl-tier.tl-rare { color: #5fa8ff; } .tl-tier.tl-epic { color: #c084fc; } .tl-tier.tl-legendary { color: var(--gold); }
+.tl-tier.tl-mythical { background: linear-gradient(90deg, #ff4f6d, #ffcf4d, #6dff9b, #4fd8ff, #b06dff); -webkit-background-clip: text;
+                       background-clip: text; color: transparent; }
 .tl-how { font-size: 12px; color: var(--muted); line-height: 1.4; }
 .tl-how.tl-got { color: var(--dim); font-size: 11px; margin-top: 2px; }
 .tl-bar { height: 6px; border-radius: 9px; background: var(--panel-2); overflow: hidden; }
@@ -1984,11 +2037,13 @@ main { padding-bottom: calc(86px + var(--sab)); }
 .gmk-b.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, #151a25); }
 .gmk-b.on .gmk-x { background: var(--accent); border-color: var(--accent); color: #fff; }
 .gmk-b:disabled { opacity: .45; cursor: default; }
-/* the other actions (Catch, balls, Flee, Forfeit...): a compact box at the top of the log column, near the field */
-.bact { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.bact .btn { flex: 1 1 110px; min-height: 0; padding: 9px 10px; font-size: 13.5px; border-radius: 12px; }
+/* the other actions (Catch, balls, Flee, Forfeit...): compact buttons on the Mega / Tera row, right above the moves
+   (`.bbar`), so the log column starts at the top and never moves when they hide or go */
+.bbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 34px; }
+.bact { display: flex; gap: 6px; margin-left: auto; }
+.bact .btn { flex: none; min-height: 0; padding: 6px 14px; font-size: 13px; border-radius: 10px; }
 .bact.waiting { visibility: hidden; }
-@media (max-width: 859px) { .play .bact { order: 3; margin: 0; } }
+@media (max-width: 520px) { .bact { margin-left: 0; width: 100%; } .bact .btn { flex: 1 1 0; padding: 7px 6px; } }
 /* the field chips: an empty slot (no eggs incubating, nothing to say) draws nothing, not a dark dot */
 .bfield span:empty { display: none; }
 .bfield .bincub-slot { background: none; padding: 0; border: 0; box-shadow: none; }

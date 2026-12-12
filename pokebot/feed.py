@@ -19,7 +19,7 @@ from pokebot.database import db
 
 KEEP = 100
 SHOWN = 15
-TITLE_TIERS = ("epic", "legendary")
+TITLE_TIERS = ("epic", "legendary", "mythical")
 
 
 def _table(conn):

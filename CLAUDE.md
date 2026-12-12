@@ -79,9 +79,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battle layout (Showdown style): left column = field, Mega / Tera / Z as small toggle chips (`.gmk`: components marked
-    `gimmick` by `activity_play.GIMMICKS`), the moves, then the switch row; right column = the other actions (Catch, balls,
-    Flee, Forfeit: `.bact`, hidden while a turn plays) above the log
-    (phones stack them). Both teams sit on the field (`fieldTeams`: rival top right corner, yours bottom left; the sound switch is on the log header, `.blog-head`; hidden while a
+    `gimmick` by `activity_play.GIMMICKS`) with the other actions (Catch, balls, Flee, Forfeit: `.bact`, hidden while a
+    turn plays) on the same row (`.bbar`), the moves, then the switch row; right column = only the log, so it never
+    moves (phones stack them). Both teams sit on the field (`fieldTeams`: rival top right corner, yours bottom left; the sound switch is on the log header, `.blog-head`; hidden while a
     turn plays). The HUD shows stat changes and the known ability / item (`.hab`, hidden while a turn plays). The switch
     row (`switchRowHtml`) replaces the battle's "Pokemon" button / PvP's switch menu (`activity_play.switch_item`, which
     marks that component `switch` = the party slots it takes + `forced`): a tap posts component "switch" and
@@ -142,8 +142,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     the carried HP / status (`PreviewFightView.prepare_party` -> `elite.apply(reorder=False)`).
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
-  - Titles (`titles.py`): ~45, tiers common / rare / epic / legendary (fancier badge each), categories battle /
-    collection / economy / social / breeding / special. Rules unlock by themselves (`check` on /api/me): counters in
+  - Titles (`titles.py`): ~77, tiers common / rare / epic / legendary / mythical (fancier badge each), categories
+    mythical / battle / collection / economy / social / breeding / special. A region title per `REGION_ROUTES` entry
+    (`dex-<region>`, stat `dex:<region>`, epic). Mythical = super achievements (`.ttl-mythical`: spinning conic rim,
+    holo background, sparkles, sweep; `titleHtml` adds `.tm-fx` / `.tm-spark`; each `style` m-* sets its colors):
+    whole dex, `legends_caught`, `shiny_species`, ..., Arceus' Chosen = every `EARNABLE` title (`check` gives it with
+    the last one). Rules unlock by themselves (`check` on /api/me): counters in
     `title_stats` (`track`, from `battlepass.event` and a few hooks) or the trainer's data (badges, dex, coins...).
     The Profile's picker (`pickTitle`) shows locked ones with how to get them and the progress.
   - Time played (`playtime.py`): the page sends `POST /api/played` once a minute while visible and touched in the last

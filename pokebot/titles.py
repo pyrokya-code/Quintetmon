@@ -7,6 +7,8 @@ Tiers, from the easiest tasks to the hardest (the badge gets fancier with each o
     epic        a gradient with a soft glow             (the 8 badges, the Champion, 1,000,000 coins...)
     legendary   animated: a glow, a shine sweeping over it, a moving icon (the Champion's rematch, 1800 rating,
                 Beta Tester, each battle pass's title...)
+    mythical    the super achievements (the whole National Dex, every legend, 100 shiny species, every other title...):
+                a spinning rainbow rim, a holographic background, sparkles, a light sweep and a double glow
 
 Most titles unlock by themselves: `check` (run on /api/me) compares each rule with the trainer's numbers. A rule is
 (stat, goal); a stat is either a counter kept in title_stats (`track`, called by battlepass.event for every battle won /
@@ -18,17 +20,20 @@ from __future__ import annotations
 
 import time
 
-from pokebot.config import LOGGER
+from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, LOGGER, MAX_POKEDEX_ID
+from pokebot.route_data import REGION_ROUTES
 from pokebot.database import db
 
-CATEGORIES = ("battle", "collection", "economy", "social", "breeding", "casino", "time", "special")
-TIERS = ("common", "rare", "epic", "legendary")
+CATEGORIES = ("mythical", "battle", "collection", "economy", "social", "breeding", "casino", "time", "special")
+TIERS = ("common", "rare", "epic", "legendary", "mythical")
 
 
 def _t(name, es, icon, tier, cat, rule, how, how_es, style=None, hue=None):
     return {"name": name, "name_es": es, "icon": icon, "tier": tier, "category": cat, "rule": rule,
             "how": how, "how_es": how_es, "style": style or tier, "hue": hue}
 
+
+LEGENDS = frozenset(i for i in ALL_LEGENDARY_MYTHICAL_SET if i <= MAX_POKEDEX_ID)
 
 TITLES = {
     # ---- special: given by their own feature ----
@@ -101,6 +106,12 @@ TITLES = {
     "legend-keeper": _t("Legend Keeper", "Guardián de Leyendas", "🏺", "epic", "collection", ("legends", 10),
                         "Own 10 different legendary or mythical species.", "Tener 10 especies legendarias o míticas distintas.",
                         hue=255),
+    # one per region: every species of its Pokedex range caught (route_data.REGION_ROUTES; stat "dex:<region>")
+    **{f"dex-{key}": _t(f"{label} Sage", f"Sabio de {label}", icon, "epic", "collection", (f"dex:{key}", hi - lo + 1),
+                        f"Complete the {label} Pokédex: all {hi - lo + 1} species (#{lo}-#{hi}) caught.",
+                        f"Completar la Pokédex de {label}: las {hi - lo + 1} especies (#{lo}-#{hi}) atrapadas.", hue=hue)
+       for (key, label, lo, hi), icon, hue in zip(REGION_ROUTES, ("🗻", "🔔", "🌋", "⏳", "🌉", "🗼", "🌺", "🏰", "🍇"),
+                                                   (0, 35, 200, 230, 260, 310, 330, 285, 20))},
     "living-dex": _t("Living Pokédex", "Pokédex Viviente", "📚", "legendary", "collection", ("species", 500),
                      "Register 500 species as caught.", "Registrar 500 especies atrapadas.", style="prism"),
 
@@ -170,7 +181,33 @@ TITLES = {
                    "Play for 250 hours.", "Jugar 250 horas.", hue=270),
     "living-legend": _t("Living Legend", "Leyenda Viviente", "🌟", "legendary", "time", ("played", 500 * 3600),
                         "Play for 500 hours.", "Jugar 500 horas."),
+
+    # ---- mythical: the super achievements ----
+    "pokemon-master": _t("Pokémon Master", "Maestro Pokémon", "🌌", "mythical", "mythical", ("species", MAX_POKEDEX_ID),
+                         f"Complete the National Pokédex: all {MAX_POKEDEX_ID:,} species caught.",
+                         f"Completar la Pokédex Nacional: las {MAX_POKEDEX_ID:,} especies atrapadas.".replace(",", "."),
+                         style="m-master"),
+    "pantheon": _t("Pantheon", "Panteón", "🔱", "mythical", "mythical", ("legends_caught", len(LEGENDS)),
+                   f"Catch every legendary, mythical, paradox Pokémon and Ultra Beast ({len(LEGENDS)} species).",
+                   f"Atrapar todos los legendarios, singulares, paradoja y Ultraentes ({len(LEGENDS)} especies).",
+                   style="m-pantheon"),
+    "prismatic": _t("Prismatic", "Prismático", "💫", "mythical", "mythical", ("shiny_species", 100),
+                    "Register 100 different species as shiny in your Pokédex.",
+                    "Registrar 100 especies distintas shiny en tu Pokédex.", style="m-prism"),
+    "eternal-champion": _t("Eternal Champion", "Campeón Eterno", "🏵️", "mythical", "mythical", ("champion_rematch", 50),
+                           "Beat the Champion's rematch 50 times.", "Ganar la revancha del Campeón 50 veces.",
+                           style="m-champion"),
+    "sovereign": _t("Sovereign", "Soberano", "☄️", "mythical", "mythical", ("ranked_peak", 2000),
+                    "Reach a ranked rating of 2000.", "Llegar a 2000 de puntaje clasificatorio.", style="m-sovereign"),
+    "genesis": _t("Genesis", "Génesis", "🧬", "mythical", "mythical", ("hatch_shiny", 10),
+                  "Hatch 10 shiny babies.", "Que nazcan 10 bebés shiny.", style="m-genesis"),
+    "arceus-chosen": _t("Arceus' Chosen", "Elegido de Arceus", "⚜️", "mythical", "mythical", ("titles", 0),
+                        "Earn every other title you can unlock by playing.",
+                        "Conseguir todos los demás títulos que se desbloquean jugando.", style="m-arceus"),
 }
+# Arceus' Chosen: every other title with a rule (not the mythical ones)
+EARNABLE = tuple(k for k, t in TITLES.items() if t["rule"] and t["tier"] != "mythical")
+TITLES["arceus-chosen"]["rule"] = ("titles", len(EARNABLE))
 KEPT_AT_RESET = ("title:beta",)
 TRACKED = {"wild_win", "trainer_win", "boss", "raid", "catch", "daily", "rematch", "champion_rematch", "ranked_win",
            "market_sale", "market_buy", "gift", "hatch", "hatch_6iv", "hatch_shiny",
@@ -253,7 +290,6 @@ def track(user_id, key, amount=1):
 
 def stats(user_id):
     """Every number the rules look at."""
-    from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
     from pokebot.gyms import GYM_KEYS, badges_of
     out = {}
     with db() as conn:
@@ -263,6 +299,16 @@ def stats(user_id):
         sync_owned(conn, user_id)                      # what they own now counts as caught (an evolution, a trade...)
         out["species"] = conn.execute("SELECT COUNT(*) FROM dex_entries WHERE user_id = ? AND caught = 1",
                                       (user_id,)).fetchone()[0]
+        caught = {r[0] for r in conn.execute("SELECT pokemon_id FROM dex_entries WHERE user_id = ? AND caught = 1 "
+                                             "AND pokemon_id BETWEEN 1 AND ?", (user_id, MAX_POKEDEX_ID))}
+        for key, _label, lo, hi in REGION_ROUTES:
+            out[f"dex:{key}"] = sum(1 for i in caught if lo <= i <= hi)
+        out["legends_caught"] = len(caught & LEGENDS)
+        out["shiny_species"] = conn.execute("SELECT COUNT(*) FROM dex_entries WHERE user_id = ? AND shiny = 1 "
+                                            "AND pokemon_id BETWEEN 1 AND ?", (user_id, MAX_POKEDEX_ID)).fetchone()[0]
+        have = {r[0][6:] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ? AND key LIKE 'title:%'",
+                                               (user_id,))}
+        out["titles"] = len(have & set(EARNABLE))
         out["shinies"] = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND shiny = 1", (user_id,)).fetchone()[0]
         dexes = {r[0] for r in conn.execute("SELECT DISTINCT pokemon_id FROM pokedex WHERE user_id = ?", (user_id,))}
         out["legends"] = len(dexes & set(ALL_LEGENDARY_MYTHICAL_SET))
@@ -291,6 +337,10 @@ def check(user_id):
         numbers = stats(user_id)
         new = [k for k in todo if numbers.get(TITLES[k]["rule"][0], 0) >= TITLES[k]["rule"][1]]
         if new:
+            numbers["titles"] = numbers.get("titles", 0) + len(set(new) & set(EARNABLE))  # the last earnable one can complete Arceus' Chosen
+            t = TITLES["arceus-chosen"]
+            if "arceus-chosen" in todo and "arceus-chosen" not in new and numbers["titles"] >= t["rule"][1]:
+                new.append("arceus-chosen")
             with db() as conn:
                 for k in new:
                     give(conn, user_id, k, show=False)
