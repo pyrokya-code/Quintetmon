@@ -796,6 +796,10 @@ def _execute_move(att, dfn, move, log, field):
     if slug == "aura-wheel" and (att.get("species") or "").split("-")[0] != "morpeko":
         log.append(f"{who} used {move['name']}... But {who} can't use the move!")
         return
+    if (slug in ("burn-up", "double-shock") and {"burn-up": "Fire", "double-shock": "Electric"}[slug] not in att["types"]) \
+            or (slug == "belch" and not (att.get("consumed_item") or "").endswith("-berry")):
+        log.append(f"{who} used {move['name']}... But it failed!")     # not that type (any more) / no Berry eaten yet
+        return
     if slug == "steel-roller" and not field.get("terrain"):
         log.append(f"{who} used {move['name']}... But it failed!")
         return

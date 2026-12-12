@@ -332,4 +332,25 @@ fz["weather"] = "sun"; z = mon(); _h_stats(z, y, sm("growth", [("atk", 1), ("spa
 z = mon(); assert not _h_stats(z, y, sm("stuff-cheeks", [("def", 2)]), [], fz)
 z["held_item"] = "sitrus-berry"; assert _h_stats(z, y, sm("stuff-cheeks", [("def", 2)]), [], fz) and z["held_item"] is None and z["stat_stages"]["def"] == 2
 print("special stat moves ok")
+# grounding: Gravity / Smack Down / Thousand Arrows let Ground moves hit Flying types and Levitate; trapping attacks;
+# Sparkling Aria / Smelling Salts cures; Fling's orbs; Burn Up needs a Fire type
+from pokebot.engine.core import set_gravity, avoids_move
+from pokebot.engine.execution import _after_hit_rules
+eq = make_move(slug="earthquake", name="Earthquake", power=100, type="Ground")
+x, y = mon(), mon("hariyama"); y["types"] = ["Fighting", "Flying"]; fz = new_field([x], y)
+assert type_immune(x, y, eq, fz)
+y["smacked_down"] = True; assert not type_immune(x, y, eq, fz) and _base_type_mult(x, y, eq, "Ground", "", fz)[1] == 1
+y["smacked_down"] = False; y["ability"] = "levitate"; assert avoids_move(x, y, eq, fz)
+set_gravity(fz, True); assert not avoids_move(x, y, eq, fz) and not type_immune(x, y, eq, fz)
+fl = mon("hariyama"); fl["types"] = ["Flying"]
+assert not type_immune(x, fl, make_move(slug="thousand-arrows", name="Thousand Arrows", power=90, type="Ground"), fz)
+x, y = mon(), mon("hariyama"); fz = new_field([x], y)
+y["types"] = ["Flying"]; log = []; _after_hit_rules(x, y, make_move(slug="smack-down"), log, fz, False); assert y["smacked_down"], log
+log = []; _after_hit_rules(x, y, make_move(slug="jaw-lock"), log, fz, False); assert x["no_escape"] and y["no_escape"], log
+z = mon("hariyama"); z["status"] = "brn"; _after_hit_rules(x, z, make_move(slug="sparkling-aria"), [], fz, False); assert z["status"] is None
+z = mon("hariyama"); z["status"] = "par"; _after_hit_rules(x, z, make_move(slug="smelling-salts"), [], fz, False); assert z["status"] is None
+z = mon("hariyama"); x["consumed_item"] = "flame-orb"; _after_hit_rules(x, z, make_move(slug="fling"), [], fz, False); assert z["status"] == "brn"
+log = []; execute_move(mon(), mon("hariyama"), make_move(slug="burn-up", name="Burn Up", power=130, type="Fire"), log, fz)
+assert log[-1].endswith("But it failed!"), log
+print("grounding / trapping / cures ok")
 print("AUDIT TESTS PASSED")

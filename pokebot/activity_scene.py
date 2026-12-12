@@ -49,7 +49,7 @@ STAGE_SETS = ((re.compile(r" copied .+'s stat changes!"), "who"), (re.compile(r"
               (re.compile(r" maximised its Attack!|'s Anger Point maxed its Attack!"), "who"),
               (re.compile(r" transformed into "), "who"), (re.compile(r" switched .+ with "), "both"))
 CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$|(?<!Mental Herb) cured it!$"
-                   r"|'s Hydration cured its status!$| shed its skin and cured its status!$|'s status returned to normal!$")
+                   r"|'s Hydration cured its status!$| shed its skin and cured its status!$|'s status returned to normal!$|'s burn was healed\.$| was cured of paralysis\.$")
 # one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
 STAT_LINE = re.compile(r"^(?P<who>.+)'s (?P<stat>Atk|Def|SpA|SpD|Spe|Acc|Eva) (?P<deg>sharply |drastically )?"
                        r"(?P<dir>rose|fell)!$")

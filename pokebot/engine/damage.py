@@ -11,6 +11,7 @@ from pokebot.engine.core import (
     ATE_ABILITIES,
     ab,
     aura_mult,
+    forced_down,
     boosted_stat,
     def_ab,
     eff_weight,
@@ -153,6 +154,8 @@ def _base_type_mult(att, dfn, move, mtype, a_hab, field):
         d_types = [t for t in d_types if t != "Ghost"] or ["Normal"]
     if dfn.get("miracle_eye") and mtype == "Psychic":                  # Miracle Eye
         d_types = [t for t in d_types if t != "Dark"] or ["Normal"]
+    if mtype == "Ground" and "Flying" in d_types and (forced_down(dfn) or move.get("slug") == "thousand-arrows"):
+        d_types = [t for t in d_types if t != "Flying"] or ["Normal"]      # grounded: Ground hits it, neutral
     if it(dfn) == "ring-target" or (mtype == "Ground" and it(dfn) == "iron-ball"):
         ignore_imm = True                                   # Ring Target / Iron Ball: no type immunity
     mult = get_type_multiplier(mtype, d_types, ignore_immunity=ignore_imm)

@@ -136,8 +136,13 @@ def refresh_gas(field):
             and it(m) != "ability-shield"
 
 
+def forced_down(p):
+    """Gravity, an Iron Ball or Smack Down / Thousand Arrows: grounded whatever its type, ability or Air Balloon."""
+    return bool(p.get("gravity") or p.get("smacked_down") or it(p) == "iron-ball")
+
+
 def is_grounded(p):
-    if p.get("gravity") or it(p) == "iron-ball":   # Gravity / an Iron Ball pull it down
+    if forced_down(p):                              # Gravity / an Iron Ball / Smack Down pull it down
         return True
     if p.get("magnet_rise") or p.get("telekinesis"):    # Magnet Rise / Telekinesis: floating for a few turns
         return False
@@ -266,7 +271,7 @@ def fresh_volatile():
             "last_move": None, "charging": None, "invulnerable": False, "turns_out": 0,
             "move_actions": 0, "fresh": False,
             "dmg_taken": {"physical": 0, "special": 0}, "roost_types": None, "moved": False,
-            "chosen_move": None, "salt_cure": False, "syrup_bomb": 0, "tar_shot": False, "no_retreat": False, "rampage": None, "glaive_rush": False,
+            "chosen_move": None, "salt_cure": False, "syrup_bomb": 0, "tar_shot": False, "no_retreat": False, "smacked_down": False, "rampage": None, "glaive_rush": False,
             "flash_fire": False, "truant_skip": False, "booster_active": False, "paradox_announced": False, "paradox_stat": None,
             "protean_used": False, "charged": False, "mm_active": False, "ability_suppressed": False,
             "choice_lock": None, "gastro_acid": False, "magnet_rise": 0, "telekinesis": 0, "heal_block": 0, "throat_chop": 0,
@@ -1267,7 +1272,7 @@ def on_ko(att, dfn, log, field):
 def avoids_move(att, dfn, move, field):
     """Ability/item-based immunity. Returns a reason string that negates the move, else False."""
     status = move["class"] == "status"
-    if not status and it(dfn) == "air-balloon" \
+    if not status and it(dfn) == "air-balloon" and not forced_down(dfn) \
             and move_type_for(att, move, field) == "Ground" and move.get("slug") != "thousand-arrows":
         return "air-balloon"
     hab = def_ab(att, dfn)
@@ -1296,7 +1301,7 @@ def avoids_move(att, dfn, move, field):
         return hab
     if status:
         return False
-    if hab == "levitate" and mtype == "Ground" and slug != "thousand-arrows":
+    if hab == "levitate" and mtype == "Ground" and slug != "thousand-arrows" and not forced_down(dfn):
         return hab
     if hab == "earth-eater" and mtype == "Ground":
         return hab
