@@ -165,6 +165,47 @@ assert a["start_weather"] == "rain" and a["steps"][2]["weather"] is None
 a = SC.animation(lines[:2], mine, gen, "player", False, "en", party={"me": [mine], "foe": [gen]}, weather=("sun", "sun"))
 assert a["start_weather"] == "sun" and all("weather" not in st for st in a["steps"])
 print("weather timing ok")
+# a ball that fails, then the wild one sets Psychic Terrain and Reflect, faints to recoil...: nothing shows before its line
+assert SC.terrain_change("Psychic Terrain spread across the battlefield!") == "psychic"
+assert SC.terrain_change("Tapu Koko's Electric Surge set Electric Terrain!") == "electric"
+assert SC.terrain_change("The psychic terrain faded.") == "" and SC.terrain_change("Gengar used Psychic!") is None
+from pokebot.engine.ai import new_field
+me2, foe2 = dict(mine, substitute=0), dict(gen)
+fld = new_field([me2], foe2)
+fld.update(terrain="psychic", terrain_turns=4, trick_room=4)
+fld["sides"]["opp"]["reflect"] = 4
+snap = {"player": dict(me2, stat_stages=dict(me2["stat_stages"])), "opp": dict(foe2, stat_stages=dict(foe2["stat_stages"])),
+        "_wx": None, "_terrain": None, "_field": {}, "_chips": {"player": [], "opp": []},
+        "_fx": {"player": SC.field_fx(None), "opp": SC.field_fx(None)}, "_balls": {"player": ["ok"], "opp": ["ok"]}}
+lines = ["You threw a Poke Ball! Shake...", "Oh no! The Pokemon broke free!", "Gengar used Psychic Terrain!",
+         "Psychic Terrain spread across the battlefield!", "Gengar used Trick Room!", "Gengar twisted the dimensions!",
+         "Gengar used Reflect!", "Reflect took effect on Gengar's side!", "Gengar was badly poisoned!"]
+foe2["status"] = "tox"
+a = SC._anim((3, lines, snap), me2, foe2, "player", False, "en", {"player": [me2], "opp": [foe2]}, field=fld,
+            fx={"me": SC.field_fx(fld["sides"]["player"]), "foe": SC.field_fx(fld["sides"]["opp"])})
+st = a["steps"]
+assert a["start_terrain"] is None and a["start_field"] == [] and a["start_chips"]["foe"] == [], a
+assert all("terrain" not in x and "field" not in x for x in st[:3]), st[:3]
+assert st[3]["terrain"] == "psychic" and st[3]["field"] == ["Psychic Terrain (4)"], st[3]
+assert st[5]["field"] == ["Psychic Terrain (4)", "Trick Room (4)"], st[5]
+assert "chips" not in st[5] and st[7]["chips"] == {"foe": ["Reflect (4)"]}, st[7]
+assert a["start_balls"]["foe"] == ["ok"] and st[8]["balls"] == {"foe": ["status"]}, st[8]
+# the EXP bar and the level wait for their lines
+me2["exp"] = me2.get("exp", 0)
+won = ["Makuhita used Close Combat for 999 DMG!", "Gengar fainted!", f"{me2['name']} gained 50 EXP!",
+       f"{me2['name']} grew to Level 61!"]
+then = dict(me2, stat_stages=dict(me2["stat_stages"]))
+me3 = dict(me2, level=61)
+foe2["current_hp"] = 0
+a = SC._anim((4, won, {**snap, "player": then}), me3, foe2, "player", False, "en", {"player": [me3], "opp": [foe2]},
+             field=new_field([me3], foe2))
+assert a["start_level"] == 60 and a["steps"][3]["level"] == 61 and "exp" in a["steps"][2], a
+assert a["steps"][1]["balls"] == {"foe": ["fainted"]} and a["start_balls"]["foe"] == ["ok"]
+# the battle's opening: an entry ability's terrain shows on its line, not before "Go!"
+a = SC._anim((0, ["Go, Makuhita!", "Gengar's Psychic Surge set Psychic Terrain!"], None), me2, gen, "player", False,
+             "en", {"player": [me2], "opp": [gen]}, field=fld)
+assert a["start_terrain"] is None and a["steps"][1]["terrain"] == "psychic"
+print("field timeline ok")
 # an ability at work gets the games' banner on its step (once for a run of lines about it)
 gya = run(build_pokemon("hariyama", level=50)); gya["side"] = "player"; gya["label"] = "Gyarados"; gya["ability"] = "Intimidate"
 a = SC.animation(["Go, Gyarados!", "Gyarados's Intimidate cuts Gengar's Attack!", "Gengar's Atk fell!"], gya, gen,

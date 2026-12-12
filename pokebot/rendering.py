@@ -193,19 +193,25 @@ def side_lines(side):
                                                        ("safeguard", "Safeguard"), ("mist", "Mist")) if side.get(key)]
 
 
-def field_lines(field):
-    out = []
+def field_items(field):
+    """The field's lasting effects by kind ("weather", "terrain", "trick_room", "gravity") -> their text with the
+    turns left, in the order they are shown."""
+    out = {}
     w = field.get("weather")
     if w:
         text = WEATHER_NAMES[w] if field.get("primal") else f"{WEATHER_NAMES[w]} ({field['weather_turns']})"
-        out.append(text + (" (suppressed)" if wx(field) is None else ""))
+        out["weather"] = text + (" (suppressed)" if wx(field) is None else "")
     if field.get("terrain"):
-        out.append(f"{WEATHER_NAMES[field['terrain']]} ({field['terrain_turns']})")
+        out["terrain"] = f"{WEATHER_NAMES[field['terrain']]} ({field['terrain_turns']})"
     if field.get("trick_room"):
-        out.append(f"Trick Room ({field['trick_room']})")
+        out["trick_room"] = f"Trick Room ({field['trick_room']})"
     if field.get("gravity"):
-        out.append(f"Gravity ({field['gravity']})")
+        out["gravity"] = f"Gravity ({field['gravity']})"
     return out
+
+
+def field_lines(field):
+    return list(field_items(field).values())
 
 
 class StatBox:
