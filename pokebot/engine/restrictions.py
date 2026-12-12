@@ -340,7 +340,7 @@ def can_act(att, move, log, field):
                 "gigaton_hammer": "cannot use Gigaton Hammer twice in a row!",
                 "heal_blocked": f"can't use {move['name']} because of Heal Block!",
                 "throat_chopped": f"can't use {move['name']} because of the Throat Chop!"}[reason]
-        log.append(f"{who} {text}")
+        log.append(f"{who}'s {text}" if reason == "disabled" else f"{who} {text}")
         return False
     if att["confused"] > 0:
         att["confused"] -= 1

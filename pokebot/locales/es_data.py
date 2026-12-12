@@ -641,6 +641,7 @@ TEMPLATES = {
     '{0} is loafing around!': '¡{0} está holgazaneando!',
     "can't use {0} after the taunt!": '¡no puede usar {0} por la mofa!',
     '{0} is disabled!': '¡{0} está anulado!',
+    "{0}'s {1} is disabled!": '¡{1} de {0} está anulado!',
     "can't use the same move twice in a row!": '¡no puede usar el mismo movimiento dos veces seguidas!',
     'must repeat its last move!': '¡debe repetir su último movimiento!',
     'cannot use Gigaton Hammer twice in a row!': '¡no puede usar Gigaton Hammer dos veces seguidas!',

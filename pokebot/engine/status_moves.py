@@ -39,7 +39,7 @@ from pokebot.engine.core import (
 from pokebot.engine.execution import reach_target, use_attack
 from pokebot.engine.restrictions import can_act, cancel_charge, try_protect
 from pokebot.gamedata import CHOICE_ITEMS, GENDER_FEMALE, GENDER_MALE, SIDE_TURNS, STAGE_KEYS, WEATHER_NAMES
-from pokebot.movedata import CHARGE_BOOSTS, DANCE_MOVES, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, spend_pp
+from pokebot.movedata import CHARGE_BOOSTS, DANCE_MOVES, RAMPAGE_MOVES, SEMI_INVULNERABLE, SOUND_MOVES, pp_left, spend_pp
 from pokebot.api import move_title, normalize_name
 from pokebot.items import item_name
 from pokebot.engine.stats import get_stage_multiplier
@@ -628,6 +628,10 @@ def execute_move(att, dfn, move, log, field):
         att["destiny_bond_used"] = False
     att["moved"] = True
     att["glaive_rush"] = False
+    if not move.get("z_base") and att["encore_turns"] > 0 and att["last_move"] and slug != att["last_move"]:
+        encored = next((m for m in att["moves"] if m["slug"] == att["last_move"] and pp_left(att, m) > 0), None)
+        if encored is not None:                    # encored before it moved this turn: it uses the encored move instead
+            move, slug = encored, encored["slug"]
     if not can_act(att, move, log, field):
         cancel_charge(att)
         att["rampage"] = None
