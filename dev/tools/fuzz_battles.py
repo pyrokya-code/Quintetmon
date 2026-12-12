@@ -67,7 +67,7 @@ async def random_mon(rng, side):
         mon = await build_pokemon(dex, level=rng.randint(30, 100), moves=moves,
                                   ability=rng.choice(abilities) if abilities else None,
                                   held_item=rng.choice(sorted(HELD_ITEMS)) if rng.random() < 0.8 else None)
-        if mon and mon.get("moves"):
+        if mon and mon.get("moves") and str(mon.get("ability")).lower() != "illusion":   # (the views disguise it)
             mon["side"] = side
             if side == "opp":
                 mon["label"] = f"{mon['name']} (rival)"
@@ -97,7 +97,8 @@ def scene_check(seed, me, foe, log, turn, before, party=None):
     try:
         tj = lambda side, m, stages: {"status": m.get("status") or None,                      # noqa: E731
                                       "stages": {k: v for k, v in stages.items() if v}}
-        anim = animation(list(log), me, foe, "player", False, "en", before=before, party=party, tags_json=tj,
+        anim = animation(list(log), me, foe, "player", False, "en", before={k: before[k] for k in ("me", "foe")},
+                         party=party, tags_json=tj,
                          mon_json=lambda side, m: {"tags": tj(side, m, m.get("stat_stages") or {})})
     except Exception:
         problem(seed, f"turn {turn}: scene failed\n{traceback.format_exc(limit=4)}", log)
@@ -108,6 +109,15 @@ def scene_check(seed, me, foe, log, turn, before, party=None):
         end = got[-1] if got else anim["start"].get(side)
         if end is not None and abs(end - want[side]) > (0 if side == "me" else 1):
             problem(seed, f"turn {turn}: scene ends {side} at {end}, battle has {want[side]}", log)
+    # weather / terrain: when the battle's changed during the turn, the last line that changes it names where it ends
+    from pokebot.activity_scene import terrain_change, weather_change
+    for what, read, was, now in (("weather", weather_change, before.get("_weather"), before.get("_weather_now")),
+                                 ("terrain", terrain_change, before.get("_terrain"), before.get("_terrain_now"))):
+        if was == now:
+            continue
+        changes = [c for c in (read(x) for x in log) if c is not None]
+        if not changes or (changes[-1] or None) != now:
+            problem(seed, f"turn {turn}: {what} went {was} -> {now}, the lines say {changes}", log)
     # statuses and stat changes too: the HUD's tags after the last line that changed them
     for side, mon in (("me", me), ("foe", foe)):
         if mon["current_hp"] <= 0:
@@ -133,6 +143,7 @@ async def battle(seed):
     for turn in range(1, 61):
         log = []
         before = {k: {**p, "stat_stages": dict(p.get("stat_stages") or {})} for k, p in (("me", me), ("foe", foe))}
+        before.update(_weather=field.get("weather"), _terrain=field.get("terrain"))
         try:
             pm, om = rng.choice(me["moves"]), rng.choice(foe["moves"])
             play_turn(me, foe, pm, om, log, field)
@@ -149,6 +160,7 @@ async def battle(seed):
                           f"{traceback.format_exc(limit=6)}", log)
             return
         check(seed, (me, foe), log, turn)
+        before.update(_weather_now=field.get("weather"), _terrain_now=field.get("terrain"))
         scene_check(seed, me, foe, log, turn, before)
         if me["current_hp"] <= 0 or foe["current_hp"] <= 0:
             return
@@ -205,6 +217,7 @@ async def party_battle(seed):
         act = field["active"]
         before = {k: {**p, "stat_stages": dict(p.get("stat_stages") or {})}
                   for k, p in (("me", act["player"]), ("foe", act["opp"]))}
+        before.update(_weather=field.get("weather"), _terrain=field.get("terrain"))
         try:
             sw = {k: (rng.choice(bench(field, k)) if bench(field, k) and rng.random() < 0.15 else None)
                   for k in ("player", "opp")}
@@ -250,6 +263,7 @@ async def party_battle(seed):
             problem(seed, f"turn {turn}: party battle crashed\n{traceback.format_exc(limit=6)}", log)
             return
         check(seed, mine + theirs, log, turn)
+        before.update(_weather_now=field.get("weather"), _terrain_now=field.get("terrain"))
         scene_check(seed, act["player"], act["opp"], log, turn, before, party={"me": mine, "foe": theirs})
         if not any(m["current_hp"] > 0 for m in mine) or not any(m["current_hp"] > 0 for m in theirs):
             return
