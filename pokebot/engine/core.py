@@ -1312,9 +1312,10 @@ def absorb_effect(att, dfn, reason, move, log, field):
         log.append(f"{foe}'s {dfn.get('ability', 'ability')} negated {att['label']}'s {move['name']}!")
 
 
-def force_out(dfn, log, field):
-    """Roar / Whirlwind / Dragon Tail / Circle Throw. Returns True if the target was forced out."""
-    if dfn["ingrain"] or ab(dfn) == "suction-cups":
+def force_out(dfn, log, field, att=None):
+    """Roar / Whirlwind / Dragon Tail / Circle Throw. Returns True if the target was forced out. (`att`: the user, whose
+    Mold Breaker ignores Suction Cups.)"""
+    if dfn["ingrain"] or (def_ab(att, dfn) if att else ab(dfn)) == "suction-cups":
         log.append(f"{dfn['label']} anchored itself!")
         return False
     key = side_key(dfn)

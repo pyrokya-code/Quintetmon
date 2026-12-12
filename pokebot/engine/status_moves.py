@@ -22,6 +22,7 @@ from pokebot.engine.core import (
     force_out,
     gulp_prey,
     heal_hp,
+    lose_hp,
     inflict_status,
     is_grounded,
     it,
@@ -342,7 +343,7 @@ def _h_volatile(att, dfn, move, log, field):
 
 
 def _h_force_switch(att, dfn, move, log, field):
-    return force_out(dfn, log, field)
+    return force_out(dfn, log, field, att)
 
 
 def _h_block(att, dfn, move, log, field):
@@ -447,7 +448,11 @@ def _h_strength_sap(att, dfn, move, log, field):
         return False
     amount = max(1, int(dfn["attack"] * get_stage_multiplier(stage)))
     change_stages(att, dfn, [{"stat": "atk", "change": -1}], log, field)
-    heal_hp(att, amount, log, f"{att['label']} sapped {dfn['label']}'s strength!")
+    if ab(dfn) == "liquid-ooze":                         # Liquid Ooze turns the healing into damage, as with drains
+        if ab(att) != "magic-guard":
+            lose_hp(att, amount, log, f"{att['label']} sucked up liquid ooze!")
+    else:
+        heal_hp(att, int(amount * (1.3 if it(att) == "big-root" else 1)), log, f"{att['label']} sapped {dfn['label']}'s strength!")
     return True
 
 

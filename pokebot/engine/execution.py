@@ -552,8 +552,9 @@ def use_attack(att, dfn, move, log, field):
     drain = move.get("drain", 0)
     if drain > 0:
         amount = max(1, total * drain // 100)
-        if def_ab(att, dfn) == "liquid-ooze":
-            lose_hp(att, amount, log, f"{who} sucked up liquid ooze!")
+        if ab(dfn) == "liquid-ooze":                 # (Mold Breaker doesn't ignore it: not a "breakable" ability)
+            if ab(att) != "magic-guard":
+                lose_hp(att, amount, log, f"{who} sucked up liquid ooze!")
         else:
             heal_hp(att, int(amount * (1.3 if it(att) == "big-root" else 1)), log, f"{who} drained energy from {foe}!")
     elif drain < 0 and ab(att) not in ("rock-head", "magic-guard"):
@@ -637,7 +638,7 @@ def use_attack(att, dfn, move, log, field):
             att["pp"][slug] = 0
             log.append(f"{who}'s {move['name']} lost all its PP due to the grudge!")
     elif move.get("force_switch") and reached and att["current_hp"] > 0:
-        force_out(dfn, log, field)
+        force_out(dfn, log, field, att)
     elif reached and att["current_hp"] > 0 and dfn["current_hp"] > 0:
         check_red_card(att, dfn, log, field)
         if dfn["current_hp"] > 0:
