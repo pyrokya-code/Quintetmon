@@ -121,6 +121,16 @@ def scene_check(seed, me, foe, log, turn, before, party=None):
     except Exception:
         problem(seed, f"turn {turn}: scene failed\n{traceback.format_exc(limit=4)}", log)
         return
+    # the other trainer's screen (PvP): the same lines with the sides swapped
+    try:
+        flip = animation(list(log), foe, me, "opp", True, "en", before={"me": before["foe"], "foe": before["me"]},
+                         party={"me": party["foe"], "foe": party["me"]} if party else None)
+        got = [st["me"] for st in flip["steps"] if st.get("me") is not None]
+        end = got[-1] if got else flip["start"].get("me")
+        if end is not None and end != foe["current_hp"]:
+            problem(seed, f"turn {turn}: the rival's scene ends its HP at {end}, battle has {foe['current_hp']}", log)
+    except Exception:
+        problem(seed, f"turn {turn}: the rival's scene failed\n{traceback.format_exc(limit=4)}", log)
     want = {"me": me["current_hp"], "foe": round(100 * foe["current_hp"] / max(1, foe["max_hp"]), 1)}
     for side in ("me", "foe"):
         got = [st[side] for st in anim["steps"] if st.get(side) is not None]
