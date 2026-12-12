@@ -248,3 +248,19 @@ _, st = run(P.start(7, "Cy", "battle", {}, "en"))
 assert not st["hunt"]
 st = press(st, "Win"); assert not st["next"]
 print("test_activity_play OK")
+
+# a battle drawn as a scene has no "Pikachu vs Pidgey" title: it names the Pokemon out at the END of the turn (a spoiler
+# while a switch or faint still plays); PvP keeps its trainers' names
+import pokebot.activity_play as _AP
+_old = (_AP._scene, _AP._embed_json, _AP._preview)
+_AP._scene, _AP._preview = (lambda m, v, l: {"turn": 1}), (lambda m, v, l: None)
+_AP._embed_json = lambda e, l: {"title": "Pikachu vs Pidgey", "author": "Route"}
+class _Msg:
+    id, version, content, deleted, view, watchers, image, embed, key = 1, 1, None, False, None, [], None, object(), "k"
+    battle = type("BattleView", (), {})()
+j = _AP._message_json(_Msg(), "en")
+assert j["embed"]["title"] is None and j["embed"]["author"] == "Route", j
+_Msg.battle = type("PvPBattleView", (), {})()
+assert _AP._message_json(_Msg(), "en")["embed"]["title"] == "Pikachu vs Pidgey"
+_AP._scene, _AP._embed_json, _AP._preview = _old
+print("scene title ok")

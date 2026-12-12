@@ -404,12 +404,15 @@ def _message_json(msg, lang, viewer_id=None):
     view = msg.view
     finished = view is None or (hasattr(view, "over") and view.over) or (view.is_finished() if hasattr(view, "is_finished") else False)
     kind = VIEW_KINDS.get(type(view).__name__) or VIEW_KINDS.get(type(msg.battle).__name__ if msg.battle else "")
+    scene, embed = _scene(msg, viewer_id, lang), _embed_json(msg.embed, lang)
+    if scene is not None and embed and kind != "pvp":
+        embed["title"] = None     # "Pikachu vs Pidgey": the Pokemon out when the turn ENDED, named before its switch plays
     return {"id": msg.id, "version": msg.version, "content": names(tr(msg.content, lang)) if msg.content else None,
             "kind": kind, "shared": len(msg.watchers) > 1,
             "trade_open": kind == "trade" and view.session.accepted and not view.session.done,
-            "embed": _embed_json(msg.embed, lang),
+            "embed": embed,
             "image": f"/api/play/image/{msg.id}/{msg.version}?k={msg.key}" if msg.image else None,
-            "scene": _scene(msg, viewer_id, lang), "preview": _preview(msg, viewer_id, lang),
+            "scene": scene, "preview": _preview(msg, viewer_id, lang),
             "components": [] if finished and view is not None and not view.children else _components_json(view, lang)}
 
 
