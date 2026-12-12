@@ -112,8 +112,11 @@ async def main():
     assert "More Pokeballs" in labels
     cb = next(i for i in view.children if i.label == "Catch")
     inter = FakeInteraction(user); await cb.callback(inter)
-    assert get_inventory(77)["great-ball"] == 2, "the Catch button must not use up a Great Ball"
-    assert get_inventory(77)["poke-ball"] == 2, "the Catch button throws (and uses up) a Poke Ball"
+    import re as _re                                     # (a catch can also drop balls as loot)
+    loot = lambda ball: sum(int(n) for n in _re.findall(rf"Item found: \*\*{ball} x(\d+)\*\*", "\n".join(view.log)))
+    assert get_inventory(77)["great-ball"] == 2 + loot("Great Ball"), "the Catch button must not use up a Great Ball"
+    found = loot("Poke Ball")
+    assert get_inventory(77)["poke-ball"] == 2 + found, "the Catch button throws (and uses up) a Poke Ball"
     if not view.over:
         more = next(i for i in view.children if i.label == "More Pokeballs")
         inter = FakeInteraction(user); await more.callback(inter)
