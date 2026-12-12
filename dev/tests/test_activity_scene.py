@@ -592,3 +592,19 @@ print("team cure ok")
 assert SC.weather_change("The electric terrain faded.") is None and SC.terrain_change("The electric terrain faded.") == ""
 assert SC.weather_change("The sunlight faded.") == ""
 print("terrain end ok")
+
+# party balls: confusion isn't a status, Rest's sleep is (on a line that heals), Mental Herb cures no status, Natural
+# Cure clears it as the Pokemon leaves; Tailwind's chip shows on its line
+assert not SC.CURED.search("Archaludon's Mental Herb cured it!") and SC.CURED.search("Pikachu's Cheri Berry cured it!")
+_m = lambda lab, hp=5, st=None: {"label": lab, "name": lab, "current_hp": hp, "max_hp": 5, "status": st, "stat_stages": dict(z)}
+me1, me2 = _m("Swablu"), _m("Garchomp")
+fo1 = _m("Sableye")
+lines = ["Sableye used Swagger!", "Swablu's Atk sharply rose!", "Swablu became confused!", "Come back, Swablu!", "Go, Garchomp!"]
+a = SC.animation(lines, me2, fo1, "player", False, "en", {"me": dict(me1), "foe": dict(fo1)},
+                 party={"me": [me1, me2], "foe": [fo1]})
+SC._timeline(a, lines, {"_balls": {"player": ["status", "ok"], "opp": ["ok"]}}, me2, "player", False, "en",
+             {"player": [me1, me2], "opp": [fo1]}, {"sides": {}})
+balls = [st.get("balls") for st in a["steps"]]
+assert balls[2] is None and balls[3] == {"me": ["ok", "ok"]}, balls     # confusion: nothing; leaving: Natural Cure
+assert SC.fx_target("Tailwind took effect on Tranquill's side!", "me", {"me": ["Tranquill"], "foe": []}) == "me"
+print("balls ok")

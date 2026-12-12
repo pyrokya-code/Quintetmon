@@ -42,6 +42,7 @@ from pokebot.engine.ai import new_field  # noqa: E402
 from pokebot.engine.turn import play_turn, resume_turn, continue_after_force  # noqa: E402
 from pokebot.items import HELD_ITEMS  # noqa: E402
 
+DEBUG = bool(os.environ.get("FUZZ_DEBUG"))
 STAGES = ("atk", "def", "spa", "spd", "spe", "accuracy", "evasion")
 problems = []
 
@@ -223,6 +224,58 @@ def bench(field, key):
     return [m for m in field["parties"][key] if m is not field["active"][key] and m["current_hp"] > 0]
 
 
+class FakeBattle:
+    """What activity_scene reads off a view: the active Pokemon, the field and the parties."""
+    def __init__(self, field, party):
+        self.field, self.party = field, party
+
+    @property
+    def player(self):
+        return self.field["active"]["player"]
+
+    @property
+    def opp(self):
+        return self.field["active"]["opp"]
+
+
+def timeline_check(seed, fb, snap, log, turn, mine, theirs):
+    """The real scene (_anim, _timeline): hazards / screens, each side's chips, the field's chips and the party balls
+    end the turn as the battle does; anything else means it changed without a line saying so (it shows late)."""
+    import re
+    from pokebot.activity_scene import _anim, _balls, field_fx
+    from pokebot.engine.core import wx
+    from pokebot.rendering import field_items, side_lines
+    field = fb.field
+    sides = field["sides"]
+    try:
+        out = _anim((turn, log, snap), fb.player, fb.opp, "player", False, "en", {"player": mine, "opp": theirs},
+                    None, fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
+                    weather=wx(field), field=field)
+    except Exception:
+        problem(seed, f"turn {turn}: _anim failed\n{traceback.format_exc(limit=4)}", log)
+        return
+    # timers tick without a line, and Cloud Nine / Air Lock leaving un-suppresses the weather silently (as in the games)
+    plain = lambda xs: sorted(re.sub(r" \((?:\d+|suppressed)\)", "", x) for x in xs)      # noqa: E731
+    steps = out["steps"]
+    for side, key in (("me", "player"), ("foe", "opp")):
+        last = lambda name, start: next((st[name][side] for st in reversed(steps) if side in st.get(name, {})),  # noqa
+                                        (out.get(start) or {}).get(side))
+        want = field_fx(sides.get(key))
+        got = last("fx", "start_fx")
+        if got is not None and got != want:
+            problem(seed, f"turn {turn}: {side} hazards / screens end {got}, battle has {want}", log)
+        got = last("chips", "start_chips")
+        if got is not None and plain(got) != plain(side_lines(sides.get(key) or {})):
+            problem(seed, f"turn {turn}: {side} chips end {got}, battle has {side_lines(sides.get(key) or {})}", log)
+        got = last("balls", "start_balls")
+        want = _balls(mine if key == "player" else theirs)
+        if got is not None and got != want:
+            problem(seed, f"turn {turn}: {side} balls end {got}, battle has {want} {[(st.get('kind'), st.get('target'), st.get('balls')) for st in steps] if DEBUG else ''}", log)
+    got = next((st["field"] for st in reversed(steps) if "field" in st), out.get("start_field"))
+    if got is not None and plain(got) != plain(field_items(field).values()):
+        problem(seed, f"turn {turn}: field chips end {got}, battle has {field_items(field)}", log)
+
+
 async def party_battle(seed):
     """3 against 3 against a trainer: random switches (15%), pivots, drags and replacements, the scene checked on
     every turn with both parties' labels (a species on both sides is "X (rival)")."""
@@ -233,15 +286,18 @@ async def party_battle(seed):
     random.seed(seed)
     mine = [await random_mon(rng, "player") for _ in range(3)]
     theirs = [await random_mon(rng, "opp") for _ in range(3)]
-    if not all(mine) or not all(theirs):
-        return
+    if not all(mine) or not all(theirs) or len({m["name"] for m in mine}) < 3 or len({m["name"] for m in theirs}) < 3:
+        return                                   # (one species twice on a side: two Pokemon with one label)
     names = {m["name"] for m in mine}
     for m in theirs:                                     # (views/wild_battle.mark_rivals)
         m["label"] = f"{m['name']} (rival)" if m["name"] in names else m["name"]
     field = new_field(mine, theirs[0])
     field["parties"]["opp"], field["trainer"] = theirs, True
+    fb = FakeBattle(field, mine)
+    from pokebot.activity_scene import _snapshot
     for turn in range(1, 81):
         log = []
+        snap = _snapshot(fb)
         act = field["active"]
         before = {k: {**p, "stat_stages": dict(p.get("stat_stages") or {})}
                   for k, p in (("me", act["player"]), ("foe", act["opp"]))}
@@ -293,6 +349,7 @@ async def party_battle(seed):
         check(seed, mine + theirs, log, turn)
         before.update(_weather_now=field.get("weather"), _terrain_now=field.get("terrain"))
         scene_check(seed, act["player"], act["opp"], log, turn, before, party={"me": mine, "foe": theirs})
+        timeline_check(seed, fb, snap, log, turn, mine, theirs)
         if not any(m["current_hp"] > 0 for m in mine) or not any(m["current_hp"] > 0 for m in theirs):
             return
 

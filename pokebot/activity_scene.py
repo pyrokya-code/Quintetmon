@@ -47,7 +47,7 @@ STAGE_SETS = ((re.compile(r" copied .+'s stat changes!"), "who"), (re.compile(r"
               (re.compile(r" returned its decreased stats to normal"), "who"),
               (re.compile(r" maximised its Attack!|'s Anger Point maxed its Attack!"), "who"),
               (re.compile(r" transformed into "), "who"), (re.compile(r" switched .+ with "), "both"))
-CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$| cured it!$"
+CURED = re.compile(r" woke up!$| thawed out!$| was cured!$|'s Lum Berry cured the status!$|(?<!Mental Herb) cured it!$"
                    r"|'s Hydration cured its status!$| shed its skin and cured its status!$|'s status returned to normal!$")
 # one stat change line: "Omastar's Atk sharply rose!" (engine/core.change_stages)
 STAT_LINE = re.compile(r"^(?P<who>.+)'s (?P<stat>Atk|Def|SpA|SpD|Spe|Acc|Eva) (?P<deg>sharply |drastically )?"
@@ -528,7 +528,7 @@ def _entering(line, side_labels):
 
 FX_WORDS = ("Stealth Rock", "Spikes", "Sticky Web", "Reflect", "Light Screen", "Aurora Veil", "hazards",
             "battle effects", "wore off on", "Tidying up", "Pointed stones float", "scattered around",
-            "shattered the barriers")
+            "shattered the barriers", "took effect on")      # (Tailwind / Safeguard / Mist: their chips)
 
 
 def fx_target(line, actor, labels):
@@ -1180,14 +1180,26 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
     out["start_balls"] = {side: list(b) for side, b in balls.items()}
     for st, line in zip(steps, lines):
         side = st.get("target")
+        if st["kind"] == "switch" and side in balls and ("Come back, " in line or " withdrew " in line):
+            i = _party_index(line, party[side])             # Natural Cure: cured as it leaves (silently, as in the games)
+            if i is not None and i < len(balls[side]) and balls[side][i] == "status" \
+                    and not party[side][i].get("status") and party[side][i]["current_hp"] > 0:
+                balls[side][i] = "ok"
+                st["balls"] = {side: list(balls[side])}
+            continue
         if side not in balls:
             continue
         if st["kind"] == "faint":
             mark = "fainted"
-        elif st["kind"] == "status":
-            mark = "status"
-        elif CURED.search(line):
+        elif (STATUS.search(line) or " Synchronize passed " in line) \
+                and any(word in line for word, _ in STATUS_CODES):
+            mark = "status"                          # a major status (confusion isn't one), also on a line that heals
+        elif CURED.search(line) and "confusion" not in line:
             mark = "ok"
+        elif line.startswith("A soothing bell cured the team's status"):
+            balls[side] = ["fainted" if b == "fainted" else "ok" for b in balls[side]]      # Heal Bell: the whole team
+            st["balls"] = {side: list(balls[side])}
+            continue
         else:
             continue
         i = _party_index(line, party[side])
