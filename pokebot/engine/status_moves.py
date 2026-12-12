@@ -658,7 +658,21 @@ def z_after_effect(att, dfn, move, log, field):
         log.append("The terrain was cleared away!")
 
 
+FAIL_WORDS = ("But it failed", "doesn't affect", " missed!", "protected itself", "avoided the attack",
+              "no target", "unaffected")
+
+
 def execute_move(att, dfn, move, log, field):
+    """Runs a move, then notes whether it failed (Stomping Tantrum / Temper Flare double next turn). Not moving at
+    all (sleep, paralysis, flinch...) doesn't count, as in Gen 8+."""
+    start, att["_acted"] = len(log), False
+    _execute_move(att, dfn, move, log, field)
+    if att.pop("_acted", False):
+        failed = any(w in line for line in log[start:] for w in FAIL_WORDS)
+        att["failed_turn"] = field.get("turn_id", 0) if failed else None
+
+
+def _execute_move(att, dfn, move, log, field):
     who, slug = att["label"], move.get("slug", "")
     if att["current_hp"] <= 0:
         return
@@ -675,6 +689,7 @@ def execute_move(att, dfn, move, log, field):
         cancel_charge(att)
         att["rampage"] = None
         return
+    att["_acted"] = True
     base = move.get("z_base")                 # a Z-Move: PP, last move and Choice lock are the base move's
     if base is not None:
         if move.get("needs_ultra_burst") and is_ultra_burst(att) and can_mega(att):
@@ -769,6 +784,9 @@ def execute_move(att, dfn, move, log, field):
         execute_status_move(att, dfn, move, log, field)
         att["mm_active"] = False
     else:
+        if slug == "fickle-beam" and random.random() < 0.3:     # 30%: double power
+            move = dict(move, power=(move.get("power") or 80) * 2)
+            log.append(f"{who} is going all out for this attack!")
         connected = use_attack(att, dfn, move, log, field)
         if connected and slug == "relic-song" and att["current_hp"] > 0 and "pirouette" in (att.get("forms") or {}):
             pir = att.get("form") != "pirouette"             # Meloetta: Aria <-> Pirouette (for this battle)
