@@ -946,8 +946,10 @@ def set_terrain(field, t, log, text, turns=5, setter=None):
         turns = 8
     field["terrain"], field["terrain_turns"] = t, turns
     log.append(text)
-    for m in active_mons(field):                # Protosynthesis / Quark Drive switch on as it starts
+    from pokebot.battle_items import use_terrain_seed
+    for m in active_mons(field):                # Protosynthesis / Quark Drive switch on as it starts, Seeds are used
         announce_paradox_boost(m, field, log)
+        use_terrain_seed(m, log, field)
     return True
 
 

@@ -21,7 +21,7 @@ from pokebot.items import item_name
 
 # what a log line does (the engine's English text, before it is translated)
 ATTACK = re.compile(r" used (?P<move>.+?) for (?P<dmg>\d+) DMG")
-USED = re.compile(r" used (?P<move>[^.!]+)")
+USED = re.compile(r" used (?![i]ts )(?P<move>[^.!]+)")       # never "X used its Mirror Herb ...": an item, not a move
 HP_LOSS = re.compile(r"\(-(\d+) HP\)\s*$")
 HP_GAIN = re.compile(r"\(\+(\d+) HP\)\s*$")
 FAINT = re.compile(r" fainted!(?:\s|$)")         # also "Torracat fainted! You earned 290 PokeCoins."

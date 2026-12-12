@@ -222,6 +222,17 @@ def check_eject_button(dfn, log, field):
         field["events"].add(PIVOT_EVENT[key])        # its trainer picks who comes in (like U-turn); its move is lost
 
 
+def use_terrain_seed(poke, log, field):
+    """A Seed matching the terrain: +1 Def / SpD, then it's used up. On entry and when that terrain starts."""
+    seed = TERRAIN_SEEDS.get(it(poke))
+    if not seed or poke["current_hp"] <= 0 or field.get("terrain") != seed[0]:
+        return
+    name = item_name(poke["held_item"])
+    poke["consumed_item"], poke["held_item"] = poke.get("held_item"), None
+    log.append(f"{poke['label']} used its {name}!")
+    change_stages(poke, poke, [{"stat": seed[1], "change": 1}], log, field)
+
+
 def apply_on_entry_item(poke, field, log):
     """Entry-only held-item effects: the Air Balloon's announcement, terrain seeds and Booster Energy. Called alongside
     apply_on_entry_abilities."""
@@ -231,10 +242,7 @@ def apply_on_entry_item(poke, field, log):
     if slug == "air-balloon":                         # announced on entry, as in the games: no Ground moves until it pops
         log.append(f"{poke['label']} floats in the air with its Air Balloon!")
     elif slug in TERRAIN_SEEDS:
-        terrain, stat = TERRAIN_SEEDS[slug]
-        if field.get("terrain") == terrain:
-            change_stages(poke, poke, [{"stat": stat, "change": 1}], log, field)
-            poke["consumed_item"], poke["held_item"] = poke.get("held_item"), None
+        use_terrain_seed(poke, log, field)
     elif slug == "booster-energy" and ab(poke) in ("protosynthesis", "quark-drive"):
         poke["booster_active"] = True
         poke["consumed_item"], poke["held_item"] = poke.get("held_item"), None

@@ -283,4 +283,12 @@ assert MF["comeuppance"]["counter"] == "both"
 log = []; execute_move(x, mon("hariyama"), make_move(slug="aura-wheel", name="Aura Wheel", power=110, type="Electric"), log, fz)
 assert "can't use the move" in log[-1], log
 print("special moves ok")
+# a terrain Seed works when its terrain starts mid-battle too, not only on entry
+from pokebot.engine.core import set_terrain
+from pokebot.activity_scene import USED
+x, y = mon(), mon("hariyama", held_item="psychic-seed"); fz = new_field([x], y)
+log = []; set_terrain(fz, "psychic", log, "The battlefield got weird!")
+assert y["stat_stages"]["spd"] == 1 and y["held_item"] is None and f"{y['label']} used its Psychic Seed!" in log, log
+assert not USED.search(log[1]) and USED.search("Pikachu used Thunderbolt!")      # an item line is no move
+print("terrain seeds ok")
 print("AUDIT TESTS PASSED")
