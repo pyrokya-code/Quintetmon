@@ -579,3 +579,12 @@ a = SC.animation(["Ribombee (rival) used Stun Spore!", "Musharna was paralyzed! 
                  tags_json=tj)
 assert a["start_tags"]["foe"]["st"] is None and a["steps"][2]["tags"]["foe"]["st"] == "par", a
 print("scene tags ok")
+a = SC.animation(["Comfey (rival) used Aromatherapy!", "A soothing bell cured the team's status conditions!"],
+                 {"label": "Bisharp", "current_hp": 9, "max_hp": 9, "status": None, "stat_stages": dict(z)},
+                 {"label": "Comfey (rival)", "current_hp": 9, "max_hp": 9, "status": None, "stat_stages": dict(z)},
+                 "player", False, "en",
+                 {"me": {"label": "Bisharp", "current_hp": 9, "max_hp": 9, "status": None, "stat_stages": dict(z)},
+                  "foe": {"label": "Comfey (rival)", "current_hp": 9, "max_hp": 9, "status": "par", "stat_stages": dict(z)}},
+                 tags_json=tj)
+assert a["start_tags"]["foe"]["st"] == "par" and a["steps"][1]["tags"]["foe"]["st"] is None, a
+print("team cure ok")

@@ -1,6 +1,6 @@
 """Random battles with real Pokemon data, to find engine crashes and impossible states.
 
-    python3 dev/tools/fuzz_battles.py [battles] [seed]
+    python3 dev/tools/fuzz_battles.py [battles] [seed] [--party]      # --party: 3 v 3 against a trainer, switching
 
 Builds random Pokemon (any species, random level, ability from its own, a random held item, four random moves it can
 learn) through PokeAPI (cached in its own database next to this file: fuzz.db), and plays 1v1 battles with random
@@ -71,6 +71,8 @@ async def random_mon(rng, side):
             mon["side"] = side
             if side == "opp":
                 mon["label"] = f"{mon['name']} (rival)"
+            else:
+                mon["label"] = mon["name"]
             return mon
     return None
 
@@ -88,14 +90,15 @@ def check(seed, mons, log, turn):
         problem(seed, f"turn {turn}: log has non-text {bad[:2]}", log)
 
 
-def scene_check(seed, me, foe, log, turn, before):
+def scene_check(seed, me, foe, log, turn, before, party=None):
     """The scene builds, and played forwards from the turn's start its HP bars end where the battle really is (a
     line it attributes to the wrong Pokemon, or HP no line reports, ends somewhere else)."""
     from pokebot.activity_scene import animation
     try:
-        anim = animation(list(log), me, foe, "player", False, "en", before=before,
-                         tags_json=lambda side, m, stages: {"status": m.get("status") or None,
-                                                            "stages": {k: v for k, v in stages.items() if v}})
+        tj = lambda side, m, stages: {"status": m.get("status") or None,                      # noqa: E731
+                                      "stages": {k: v for k, v in stages.items() if v}}
+        anim = animation(list(log), me, foe, "player", False, "en", before=before, party=party, tags_json=tj,
+                         mon_json=lambda side, m: {"tags": tj(side, m, m.get("stat_stages") or {})})
     except Exception:
         problem(seed, f"turn {turn}: scene failed\n{traceback.format_exc(limit=4)}", log)
         return
@@ -109,7 +112,9 @@ def scene_check(seed, me, foe, log, turn, before):
     for side, mon in (("me", me), ("foe", foe)):
         if mon["current_hp"] <= 0:
             continue
-        tags = [st["tags"][side] for st in anim["steps"] if side in st.get("tags", {})]
+        # (a switch-in without its own tags shows the Pokemon's: the client's show(side, step.mon, ...))
+        tags = [st["tags"][side] if side in st.get("tags", {}) else st["mon"]["tags"] for st in anim["steps"]
+                if side in st.get("tags", {}) or (st.get("mon") and st.get("target") == side)]
         end = tags[-1] if tags else anim.get("start_tags", {}).get(side)
         real = {"status": mon.get("status") or None,
                 "stages": {k: v for k, v in (mon.get("stat_stages") or {}).items() if v and k in STAGES}}
@@ -149,11 +154,113 @@ async def battle(seed):
             return
 
 
+TRAINER = "Brock"
+
+
+def send_in(field, key, target, log, dragged=False):
+    """A switch the way the views write it: Come back / Go (yours), withdrew / sent out (the trainer's)."""
+    from pokebot.engine.core import apply_on_entry_abilities, on_switch_out, refresh_gas, reset_volatile
+    from pokebot.engine.restrictions import apply_hazards
+    from pokebot.battle_items import apply_on_entry_item
+    old = field["active"][key]
+    if old["current_hp"] > 0 and not dragged:
+        log.append(f"Come back, {old['name']}!" if key == "player" else f"{TRAINER} withdrew {old['label']}!")
+    on_switch_out(old)
+    reset_volatile(old)
+    field["active"][key] = target
+    reset_volatile(target)
+    name = target["name"] if key == "player" else target["label"]
+    log.append(f"{name} was dragged out!" if dragged else f"Go, {name}!" if key == "player"
+               else f"{TRAINER} sent out {name}!")
+    refresh_gas(field)
+    apply_hazards(target, field, log)
+    if target["current_hp"] > 0:
+        apply_on_entry_abilities(target, field["active"]["opp" if key == "player" else "player"], log, field)
+        apply_on_entry_item(target, field, log)
+
+
+def bench(field, key):
+    return [m for m in field["parties"][key] if m is not field["active"][key] and m["current_hp"] > 0]
+
+
+async def party_battle(seed):
+    """3 against 3 against a trainer: random switches (15%), pivots, drags and replacements, the scene checked on
+    every turn with both parties' labels (a species on both sides is "X (rival)")."""
+    from pokebot.engine.core import announce_faints
+    from pokebot.engine.planner import one_sided_turn
+    from pokebot.engine.turn import begin_turn, end_turn
+    rng = random.Random(seed)
+    random.seed(seed)
+    mine = [await random_mon(rng, "player") for _ in range(3)]
+    theirs = [await random_mon(rng, "opp") for _ in range(3)]
+    if not all(mine) or not all(theirs):
+        return
+    names = {m["name"] for m in mine}
+    for m in theirs:                                     # (views/wild_battle.mark_rivals)
+        m["label"] = f"{m['name']} (rival)" if m["name"] in names else m["name"]
+    field = new_field(mine, theirs[0])
+    field["parties"]["opp"], field["trainer"] = theirs, True
+    for turn in range(1, 81):
+        log = []
+        act = field["active"]
+        before = {k: {**p, "stat_stages": dict(p.get("stat_stages") or {})}
+                  for k, p in (("me", act["player"]), ("foe", act["opp"]))}
+        try:
+            sw = {k: (rng.choice(bench(field, k)) if bench(field, k) and rng.random() < 0.15 else None)
+                  for k in ("player", "opp")}
+            for k in ("player", "opp"):
+                if sw[k]:
+                    send_in(field, k, sw[k], log)
+            me, foe = act["player"], act["opp"]
+            pm, om = rng.choice(me["moves"]), rng.choice(foe["moves"])
+            if not sw["player"] and not sw["opp"]:
+                play_turn(me, foe, pm, om, log, field)
+            elif sw["player"] and not sw["opp"]:
+                one_sided_turn(foe, me, om, log, field)
+            elif sw["opp"] and not sw["player"]:
+                one_sided_turn(me, foe, pm, log, field)
+            else:
+                begin_turn(me, foe, field)
+                end_turn(me, foe, log, field)
+            ev = field["events"]
+            for _ in range(8):
+                for k, flag in (("player", "force_player_switch"), ("opp", "force_opp_switch")):
+                    if flag in ev:
+                        ev.discard(flag)
+                        if act["player"]["current_hp"] > 0 and act["opp"]["current_hp"] > 0 and bench(field, k):
+                            send_in(field, k, rng.choice(bench(field, k)), log, dragged=True)
+                if field.get("turn_open"):
+                    for k, flag in (("player", "pivot"), ("opp", "pivot_opp")):
+                        if flag in ev:
+                            ev.discard(flag)
+                            if bench(field, k) and act[k]["current_hp"] > 0:
+                                send_in(field, k, rng.choice(bench(field, k)), log)
+                    resume_turn(act["player"], act["opp"], log, field)
+                elif "after_force" in field:
+                    continue_after_force(act["player"], act["opp"], log, field)
+                else:
+                    break
+            ev.clear()
+            announce_faints(log, act["player"], act["opp"])
+            for k in ("player", "opp"):                  # a fainted one is replaced on the same screen
+                if act[k]["current_hp"] <= 0 and bench(field, k):
+                    send_in(field, k, rng.choice(bench(field, k)), log)
+            announce_faints(log, act["player"], act["opp"])
+        except Exception:
+            problem(seed, f"turn {turn}: party battle crashed\n{traceback.format_exc(limit=6)}", log)
+            return
+        check(seed, mine + theirs, log, turn)
+        scene_check(seed, act["player"], act["opp"], log, turn, before, party={"me": mine, "foe": theirs})
+        if not any(m["current_hp"] > 0 for m in mine) or not any(m["current_hp"] > 0 for m in theirs):
+            return
+
+
 async def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 50
     first = int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(10 ** 6)
+    party = "--party" in sys.argv
     for seed in range(first, first + n):
-        await battle(seed)
+        await (party_battle(seed) if party else battle(seed))
     print(f"{n} battles from seed {first}: {len(problems)} problems")
 
 
