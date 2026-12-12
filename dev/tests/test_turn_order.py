@@ -176,3 +176,16 @@ play_turn(a, b, encore, tackle, log, f)
 assert any("received an encore" in l for l in log) and "Slow used Splash!" in " ".join(log) \
     and not any("Tackle" in l or "must repeat" in l for l in log), log
 print("encore ok")
+
+# ---- Sheer Force: a move with a secondary effect takes no Life Orb recoil ------------------------------------------------
+wave = make_move(slug="sludge-wave", name="Sludge Wave", power=95, type="Poison", status_effect="psn", effect_chance=10,
+                 **{"class": "special"})
+a, b = mon("pikachu", "player", 200, "Fast", "life-orb", "sheer-force"), mon("hariyama", "opp", 50, "Slow")
+f = new_field([a], b); log = []
+play_turn(a, b, wave, splash, log, f)
+assert a["current_hp"] == a["max_hp"] and not any("Life Orb" in l for l in log), log
+a, b = mon("pikachu", "player", 200, "Fast", "life-orb", "sheer-force"), mon("hariyama", "opp", 50, "Slow")
+f = new_field([a], b); log = []
+play_turn(a, b, tackle, splash, log, f)                       # no secondary effect: the recoil stays
+assert any("Life Orb" in l for l in log), log
+print("sheer force life orb ok")

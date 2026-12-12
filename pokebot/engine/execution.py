@@ -559,7 +559,8 @@ def use_attack(att, dfn, move, log, field):
         lose_hp(att, max(1, int(pct_hp(att) * move["recoil_max"])), log, f"{who} is damaged by recoil!")
     from pokebot.engine.more_items import after_attack
     after_attack(att, dfn, move, total if reached else 0, log, field)      # Shell Bell, Throat Spray
-    if it(att) == "life-orb" and total > 0 and ab(att) != "magic-guard":
+    if it(att) == "life-orb" and total > 0 and ab(att) != "magic-guard" \
+            and not (ab(att) == "sheer-force" and has_secondary(move)):        # Sheer Force: no recoil, as in the games
         lose_hp(att, max(1, pct_hp(att) // 10), log, f"{who} is hurt by its Life Orb!")
 
     if move.get("is_recharge"):
