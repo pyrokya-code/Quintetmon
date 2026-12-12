@@ -9,6 +9,8 @@ coins and a rare item; giving up or blacking out uses up the try. No EXP: it is 
 
 from __future__ import annotations
 
+import asyncio
+
 import random
 
 import discord
@@ -185,7 +187,7 @@ class BossBattleView(BattleView):
     async def resolve(self, interaction, log):
         while self.opp["current_hp"] <= 0 and not self.over:   # a replacement can faint on entry hazards too
             announce_faints(log, self.opp)
-            nxt = self.best_next()
+            nxt = await asyncio.to_thread(self.best_next)   # (a few hundred ms of simulation: off the event loop)
             if nxt is None:
                 self.pay_victory(log)
                 await self.give_first_win(log)

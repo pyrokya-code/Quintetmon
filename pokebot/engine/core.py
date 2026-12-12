@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from pokebot.api import normalize_name, species_label
+from pokebot.api import move_title, normalize_name, species_label
 from pokebot.engine.stats import apply_stats, get_stage_multiplier, get_type_multiplier
 from pokebot.gamedata import (
     WEATHER_NAMES, GENDER_FEMALE,
@@ -718,6 +718,11 @@ STATUS_TEXT = {"par": "paralyzed! It may be unable to move!", "brn": "burned!", 
                "tox": "badly poisoned!", "slp": "fell asleep!", "frz": "frozen solid!"}
 
 
+def status_line(label, code):
+    """The line that inflicts a major status: "X was burned!", but "X fell asleep!" (not "was fell asleep")."""
+    return f"{label} fell asleep!" if code == "slp" else f"{label} was {STATUS_TEXT[code]}"
+
+
 def flower_veil(p, field, src=None):
     """Flower Veil: a Grass-type Pokemon (with it, or with a raid teammate that has it) is safe from the foe's stat drops
     and status. Returns the Pokemon whose Flower Veil works, or None. Mold Breaker and co. ignore it."""
@@ -771,7 +776,7 @@ def inflict_status(p, code, log, src=None):
     p["status"], p["tox_count"] = code, 1
     # Pokemon Champions: asleep 1 turn (1/3) or 2 (2/3), wakes on the 3rd at the latest; frozen at most 2 turns
     p["status_turns"] = random.choice((1, 2, 2)) if code == "slp" else FREEZE_TURNS if code == "frz" else 0
-    log.append(f"{p['label']} was {STATUS_TEXT[code]}")
+    log.append(status_line(p["label"], code))
     if it(p) == "lum-berry" and not p.get("unnerved"):
         ate_berry(p, "lum-berry")
         p["status"] = None
@@ -786,7 +791,7 @@ def inflict_status(p, code, log, src=None):
     if (ab(p) == "synchronize" and src is not None and src is not p and code in ("par", "brn", "psn", "tox")
             and not src["status"] and not any(t in STATUS_IMMUNE_TYPES[code] for t in src["types"])):
         src["status"], src["tox_count"], src["status_turns"] = code, 1, 0
-        log.append(f"{p['label']}'s Synchronize passed {STATUS_TEXT[code].split('!')[0]} back to {src['label']}!")
+        log.append(f"{src['label']} was {STATUS_TEXT[code].split('!')[0]} by {p['label']}'s Synchronize!")
 
 
 def explain_block(dfn, reason, log):
@@ -1194,7 +1199,7 @@ def after_hit_abilities(att, dfn, move, is_crit, hp_before, log, field):
         log.append(f"{foe}'s Color Change made it a {mtype} type!")
     elif hab == "cursed-body" and att["last_move"] and not att["disable_turns"] and random.randint(1, 100) <= 30:
         att["disable_slug"], att["disable_turns"] = att["last_move"], 4
-        log.append(f"{foe}'s Cursed Body disabled {att['last_move'].replace('-', ' ').title()}!")
+        log.append(f"{foe}'s Cursed Body disabled {move_title(att['last_move'])}!")
     elif hab == "electromorphosis" or (hab == "wind-power" and move.get("slug") in WIND_MOVES):
         dfn["charged"] = True
         log.append(f"{foe} became charged with power!")

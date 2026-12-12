@@ -25,6 +25,7 @@ from pokebot.engine.core import (
 from pokebot.gamedata import STAGE_KEYS
 from pokebot.engine.ability_flags import aid, cant_suppress, no_entrain, no_role_play, no_skill_swap
 from pokebot.items import item_name
+from pokebot.api import move_title
 
 TYPES = ("Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug",
          "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy")
@@ -374,7 +375,7 @@ def _h_spite(att, dfn, move, log, field):
         return False
     cut = min(4, pp[last])
     pp[last] -= cut
-    name = next((m["name"] for m in dfn["moves"] if m["slug"] == last), last.replace("-", " ").title())
+    name = next((m["name"] for m in dfn["moves"] if m["slug"] == last), move_title(last))
     log.append(f"It reduced the PP of {dfn['label']}'s {name} by {cut}!")
     return True
 
