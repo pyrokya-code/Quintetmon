@@ -17,7 +17,7 @@ import time
 
 from pokebot.database import db
 from pokebot.items import ITEMS, add_item, item_name, remove_item
-from pokebot.loot import RARITIES, RARITY, RARITY_NAMES
+from pokebot.loot import RARITIES, RARITY
 
 TAX = 0.05
 LISTING_HOURS = 48
@@ -164,12 +164,6 @@ def listings(search=None, rarity=None, seller_id=None, exclude_seller=None, now=
     return out
 
 
-def rarity_label(slug):
-    tier = RARITY.get(slug)
-    return RARITY_NAMES.get(tier, "")
-
-
-# ---- Pokemon ----------------------------------------------------------------------------------------------------------
 KEPT = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny", "ability",
         "is_hidden_ability", "gender", "nickname", "form", "tera_type", "battle_level", "fused_with", "capture_date",
         "ot_id", "ot_name", "no_breed", "met")

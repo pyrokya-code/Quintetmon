@@ -262,10 +262,6 @@ def after_attack(att, dfn, move, total, log, field):
         change_stages(att, att, [{"stat": "spa", "change": 1}], log, field)
 
 
-def drain_mult(p):
-    return 1.3 if _it(p) == "big-root" else 1.0
-
-
 def loaded_dice_hits(att, move, n_hits):
     """Loaded Dice: a 2-5 hit move hits 4 or 5 times; a 10-hit one (Population Bomb) 4 to 10."""
     if _it(att) != "loaded-dice":

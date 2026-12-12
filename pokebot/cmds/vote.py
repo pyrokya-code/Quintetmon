@@ -20,7 +20,7 @@ from pokebot.bot import bot
 from pokebot.config import LOGGER, TOPGG_TOKEN
 from pokebot.database import db
 from pokebot.i18n import LocalizedView
-from pokebot.items import ITEMS, add_item, item_name
+from pokebot.items import add_item, item_name
 
 VOTE_COOLDOWN = 12 * 3600                # top.gg lets a user vote once every 12 hours
 TOPGG_API = "https://top.gg/api"

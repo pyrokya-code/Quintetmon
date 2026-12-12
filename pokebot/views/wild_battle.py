@@ -25,7 +25,6 @@ from pokebot.engine.ai import (
     trim_log,
 )
 from pokebot.engine.core import (
-    ab,
     raw_ab,
     announce_faints,
     FLEE_EVENTS,

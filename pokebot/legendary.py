@@ -4,7 +4,6 @@ window opens. There are no channel announcements: alerts go to the players who s
 from __future__ import annotations
 
 import random
-import time
 
 import discord
 from discord.ext import commands

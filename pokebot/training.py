@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unicodedata
 
-from pokebot.gamedata import NATURES, STAT_KEYS, STAT_LABELS
+from pokebot.gamedata import STAT_KEYS, STAT_LABELS
 
 
 def _fold(text):

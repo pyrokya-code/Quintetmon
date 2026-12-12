@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import random
 
-from pokebot.engine.core import PIVOT_EVENT, STOP_EVENTS, avoids_move, foe_side, hp_frac, side, status_block_reason, wx
+from pokebot.engine.core import PIVOT_EVENT, STOP_EVENTS, avoids_move, hp_frac, side, status_block_reason, wx
 from pokebot.engine.execution import hit_damage
 from pokebot.engine.restrictions import locked_move, usable_moves
 from pokebot.engine.stats import exp_for_level, get_type_multiplier

@@ -291,7 +291,7 @@ async def claim(user_id, level, now=None, rng=random):
 
 
 async def _give(user_id, level, rng, season_key):
-    from pokebot.items import ITEMS, add_item, item_name
+    from pokebot.items import add_item, item_name
     kind, arg = rewards(season_key)[level]
     won = []
     if kind in ("spin", "vote_spin", "item"):
