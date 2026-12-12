@@ -554,3 +554,28 @@ a = SC.animation(["Cleffa (rival) used Pain Split!", "The battlers shared their 
                  me_, foe_, "player", False, "en", {"me": dict(me_, current_hp=80), "foe": dict(foe_, current_hp=20)})
 assert a["steps"][1]["me"] == 80 and a["steps"][2]["me"] == 50 and a["steps"][3]["foe"] == 50.0, a["steps"]
 print("scene hp lines ok")
+
+# statuses and stat stages on the right line: Rest's sleep (a line that also heals), Synchronize passing it back, Haze /
+# Psych Up setting stages outright
+tj = lambda side, m, stages: {"st": m.get("status"), "stages": {k: v for k, v in stages.items() if v}}
+z = {k: 0 for k in ("atk", "def", "spa", "spd", "spe", "accuracy", "evasion")}
+me_ = {"label": "Maractus", "name": "Maractus", "current_hp": 100, "max_hp": 100, "status": "slp", "stat_stages": dict(z)}
+foe_ = {"label": "Alcremie (rival)", "name": "Alcremie", "current_hp": 100, "max_hp": 100, "status": None,
+        "stat_stages": dict(z, spd=-2)}
+a = SC.animation(["Maractus used Rest!", "Maractus fell asleep and restored all its HP! (+40 HP)",
+                  "Alcremie (rival) used Psych Up!", "Alcremie (rival) copied Maractus's stat changes!"],
+                 dict(me_, stat_stages=dict(z, spd=-2)), foe_, "player", False, "en",
+                 {"me": dict(me_, current_hp=60, status=None, stat_stages=dict(z, spd=-2)),
+                  "foe": dict(foe_, stat_stages=dict(z))}, tags_json=tj)
+assert a["start_tags"]["me"]["st"] is None and a["steps"][1]["tags"]["me"]["st"] == "slp", a
+assert "foe" not in a["steps"][1].get("tags", {}) and a["steps"][3]["tags"]["foe"]["stages"] == {"spd": -2}, a
+a = SC.animation(["Ribombee (rival) used Stun Spore!", "Musharna was paralyzed! It may be unable to move!",
+                  "Musharna's Synchronize passed paralyzed back to Ribombee (rival)!"],
+                 {"label": "Musharna", "current_hp": 9, "max_hp": 9, "status": "par", "stat_stages": dict(z)},
+                 {"label": "Ribombee (rival)", "current_hp": 9, "max_hp": 9, "status": "par", "stat_stages": dict(z)},
+                 "player", False, "en",
+                 {"me": {"label": "Musharna", "current_hp": 9, "max_hp": 9, "status": None, "stat_stages": dict(z)},
+                  "foe": {"label": "Ribombee (rival)", "current_hp": 9, "max_hp": 9, "status": None, "stat_stages": dict(z)}},
+                 tags_json=tj)
+assert a["start_tags"]["foe"]["st"] is None and a["steps"][2]["tags"]["foe"]["st"] == "par", a
+print("scene tags ok")
