@@ -80,7 +80,7 @@ def dynamic_power(move, att, dfn, field=None):
     if slug in ("flail", "reversal"):
         p = 48 * att["current_hp"] // max(1, att["max_hp"])
         return 200 if p <= 1 else 150 if p <= 4 else 100 if p <= 9 else 80 if p <= 16 else 40 if p <= 32 else 20
-    if slug in ("eruption", "water-spout"):
+    if slug in ("eruption", "water-spout", "dragon-energy"):
         return max(1, int(150 * att["current_hp"] / max(1, att["max_hp"])))
     if slug == "gyro-ball":
         return min(150, max(1, int(25 * dfn["speed"] / max(1, att["speed"])) + 1))
@@ -118,6 +118,11 @@ def dynamic_power(move, att, dfn, field=None):
     if slug in ("stomping-tantrum", "temper-flare") and att is not None:     # its move failed last turn
         ft = att.get("failed_turn")
         return base * 2 if ft is not None and ft == field.get("turn_id", 0) - 1 else base
+    if slug == "grav-apple" and field.get("gravity"):
+        return base * 3 // 2
+    if slug in ("fusion-bolt", "fusion-flare"):                 # right after the other one this turn
+        last = field.get("fusion_used")
+        return base * 2 if last and last[0] == field.get("turn_id", 0) and last[1] != slug else base
     if slug == "payback":
         return 100 if dfn.get("moved") else 50
     if slug in ("bolt-beak", "fishious-rend"):

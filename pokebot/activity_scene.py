@@ -41,6 +41,7 @@ PARADOX_STATS = {"Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": 
 # the battle ends the turn with (less any later change), on that line. "who": the Pokemon the line starts with,
 # "both": both sides.
 STAGE_SETS = ((re.compile(r" copied .+'s stat changes!"), "who"), (re.compile(r"'s stat changes were all reversed!"), "who"),
+              (re.compile(r"'s stat changes were removed!"), "who"),
               (re.compile(r"^All stat changes were eliminated!"), "both"),
               (re.compile(r" stole the target's boosted stats!"), "both"),
               (re.compile(r"'s White Herb restored its lowered stats!"), "who"),

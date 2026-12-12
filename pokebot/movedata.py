@@ -290,6 +290,7 @@ MOVE_FIXES = {
     # PokeAPI leaves these effects out (Showdown): Axe Kick 30% confusion; Alluring Voice confuses a target whose stats
     # rose this turn (core.try_inflict_status checks the "this turn" part, as for Burning Jealousy's burn)
     "axe-kick": {"status_effect": "conf", "effect_chance": 30},
+    "comeuppance": {"counter": "both"},                   # 1.5x the damage it took this turn, like Metal Burst
     "alluring-voice": {"status_effect": "conf", "effect_chance": 100},
     # Pokemon Champions balance patch (Dec 2, 2026): five moves more accurate, Rock Slide flinches less
     "screech": {"accuracy": 100},

@@ -21,6 +21,7 @@ from pokebot.engine.core import (
     avoids_move,
     can_pivot,
     change_form,
+    clear_terrain,
     check_contact_abilities,
     def_ab,
     foe_side,
@@ -623,6 +624,11 @@ def use_attack(att, dfn, move, log, field):
         att["held_item"], dfn["held_item"] = dfn["held_item"], None
         log.append(f"{who} stole {foe}'s {item_name(att['held_item'])} with Magician!")
 
+    if reached and slug == "clear-smog" and dfn["current_hp"] > 0 and any((dfn.get("stat_stages") or {}).values()):
+        dfn["stat_stages"] = {k: 0 for k in dfn["stat_stages"]}
+        log.append(f"{foe}'s stat changes were removed!")
+    if reached and slug in ("ice-spinner", "steel-roller") and att["current_hp"] > 0:
+        clear_terrain(field, log)
     if slug == "final-gambit" and reached:
         att["current_hp"] = 0
     if slug == "spit-up":
@@ -630,6 +636,8 @@ def use_attack(att, dfn, move, log, field):
         if n:
             change_stages(att, att, [{"stat": "def", "change": -n}, {"stat": "spd", "change": -n}], log, field)
     if dfn["current_hp"] <= 0:
+        if slug == "fell-stinger" and reached and att["current_hp"] > 0:
+            change_stages(att, att, [{"stat": "atk", "change": 3}], log, field)
         on_ko(att, dfn, log, field)
         if dfn.get("destiny_bond") and att["current_hp"] > 0 and not att.get("raid_base_hp"):
             att["current_hp"] = 0

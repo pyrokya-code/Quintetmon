@@ -656,6 +656,8 @@ def move_type_for(att, move, field=None):
             return multitype_type(att.get("held_item"), att.get("ability"))
     if slug == "ivy-cudgel" and ogerpon_mask(att):
         return OGERPON_MASKS[ogerpon_mask(att)][0]
+    if slug == "aura-wheel" and att.get("form") == "hangry":     # Morpeko: Dark while Hangry
+        return "Dark"
     if slug == "terrain-pulse" and is_grounded(att):
         return {"electric": "Electric", "grassy": "Grass", "psychic": "Psychic", "misty": "Fairy"}.get(field.get("terrain"), t)
     if att.get("electrified"):                       # Electrify: this turn's move is Electric
@@ -945,6 +947,17 @@ def set_terrain(field, t, log, text, turns=5, setter=None):
     field["terrain"], field["terrain_turns"] = t, turns
     log.append(text)
     for m in active_mons(field):                # Protosynthesis / Quark Drive switch on as it starts
+        announce_paradox_boost(m, field, log)
+    return True
+
+
+def clear_terrain(field, log):
+    """Ice Spinner / Steel Roller / Mind's Eye-free terrain removal: ends it now (a locked one stays)."""
+    if not field.get("terrain") or field.get("terrain_locked"):
+        return False
+    log.append(WEATHER_END.get(field["terrain"], "The terrain faded."))
+    field["terrain"], field["terrain_turns"] = None, 0
+    for m in active_mons(field):                # Quark Drive wears off on that line
         announce_paradox_boost(m, field, log)
     return True
 
