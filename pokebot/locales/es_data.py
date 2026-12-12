@@ -645,6 +645,8 @@ TEMPLATES = {
     "{0} can't use {1} because of the Throat Chop!": '¡{0} no puede usar {1} por el Throat Chop!',
     "{0} can't use {1} because of Heal Block!": '¡{0} no puede usar {1} por Heal Block!',
     "{0} cannot use Gigaton Hammer twice in a row!": '¡{0} no puede usar Gigaton Hammer dos veces seguidas!',
+    "{0} cannot use {1} twice in a row!": '¡{0} no puede usar {1} dos veces seguidas!',
+    "{0} got covered in sticky candy syrup!": '¡{0} quedó cubierto de almíbar pegajoso!',
     "{0} must repeat its last move!": '¡{0} debe repetir su último movimiento!',
     "{0} took the kind offer!": '¡{0} aceptó la amable oferta!',
     "{0} tucked in its head!": '¡{0} escondió la cabeza!',
