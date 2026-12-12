@@ -666,6 +666,8 @@ def shown_power(att, dfn, move, field=None):
         return None
     mtype = move_type_for(att, move, field)
     special = move.get("class") == "special"
+    if move.get("slug") == "tera-blast" and mtype == "Stellar":       # (as calc_damage)
+        power = 100
     if att.get("terastallized") and att.get("tera_type") == mtype and 0 < power < 60 \
             and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
         power = 60
