@@ -66,7 +66,7 @@ const TEXT = {
     mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
     mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
     mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
-    mktQuick: "Vender a la tienda", mktEach: "c/u", mktCoinsNow: "monedas al instante",
+    mktQuick: "Vender a la tienda", mktEach: "c/u",
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     signInTitle: "Iniciá sesión para jugar", signInHint: "Con Discord usás la misma cuenta que en el bot. Con Google podés jugar sin Discord.",
@@ -235,7 +235,7 @@ const TEXT = {
     mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
     mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
     mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
-    mktQuick: "Sell to the shop", mktEach: "each", mktCoinsNow: "coins right away",
+    mktQuick: "Sell to the shop", mktEach: "each",
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     signInTitle: "Sign in to play", signInHint: "With Discord you use the same account as in the bot. With Google you can play without Discord.",
@@ -1942,29 +1942,43 @@ function sellSheet(i, done) {
     <div class="field"><label>${t("mktQty")} (1-${i.owned})</label><input type="number" id="sell-qty" min="1" max="${i.owned}" value="1"></div>
     <div class="field"><label>${t("mktPrice")}</label><input type="number" id="sell-price" min="1" value=""></div>
     <div class="muted" style="font-size:13px" id="sell-note"></div>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="sell-ok">${t("mktList")}</button>
-      ${i.quick_price ? `<button class="btn" id="sell-quick">${t("mktQuick")} · ${i.quick_price} ${t("mktEach")}</button>` : ""}</div>
-    <div class="muted" style="font-size:13px" id="quick-note"></div>`);
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="sell-ok">${t("mktList")}</button></div>`);
   const note = () => {
     const qty = Number($("#sell-qty").value) || 0, price = Number($("#sell-price").value) || 0;
     const total = qty * price, tax = Math.floor(total * 0.05);
     $("#sell-note").textContent = price ? `${t("mktYouGet")}: ${(total - tax).toLocaleString()} (${t("mktTax")} ${tax.toLocaleString()})` : "";
   };
-  const qnote = () => {
-    if (!i.quick_price) return;
-    const qty = Number($("#sell-qty").value) || 0;
-    $("#quick-note").textContent = `${t("mktQuick")}: ${(qty * i.quick_price).toLocaleString()} ${t("mktCoinsNow")}`;
-  };
-  $("#sell-qty").oninput = () => { note(); qnote(); }; $("#sell-price").oninput = note; qnote();
-  if ($("#sell-quick")) $("#sell-quick").onclick = async () => {
-    const res = await api("/api/market/quick", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ item: i.slug, qty: Number($("#sell-qty").value) }) });
-    toast(res.messages || []); closeSheet(); state.me = await api("/api/me"); renderTop(); done();
-  };
+  $("#sell-qty").oninput = note; $("#sell-price").oninput = note;
   $("#sell-ok").onclick = async () => {
     const res = await api("/api/market/sell", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ item: i.slug, qty: Number($("#sell-qty").value), price: Number($("#sell-price").value) }) });
     toast(res.messages || []); closeSheet(); done();
+  };
+}
+
+// selling a ball straight to the shop: pick how many (slider, -10 / +10 / all), see the coins, sell
+function quickSellSheet(i, done) {
+  openSheet(`<h2 style="margin-top:0">${t("mktQuick")}</h2>
+    <div class="qs-item">${itemPic(i)}<div><b>${esc(i.name)}</b><div class="muted">${i.quick_price} <i class="coin-i"></i> ${t("mktEach")} · x${i.owned}</div></div></div>
+    <div class="qs-qty"><button class="btn" data-qs="-10">−10</button><button class="btn" data-qs="-1">−1</button>
+      <b id="qs-n">1</b><button class="btn" data-qs="1">+1</button><button class="btn" data-qs="10">+10</button></div>
+    <input type="range" id="qs-range" min="1" max="${i.owned}" value="1" class="qs-range">
+    <div class="row" style="justify-content:center;margin:2px 0 10px"><button class="pill" data-qs="all">${t("mktAll")} (${i.owned})</button></div>
+    <div class="qs-total"><span id="qs-total">${i.quick_price}</span> <i class="coin-i"></i></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="qs-ok" style="flex:1">${t("mktSell")}</button></div>`);
+  let n = 1;
+  const set = (v) => {
+    n = Math.max(1, Math.min(i.owned, v));
+    $("#qs-n").textContent = n; $("#qs-range").value = n;
+    $("#qs-total").textContent = (n * i.quick_price).toLocaleString();
+  };
+  document.querySelectorAll("[data-qs]").forEach((b) => (b.onclick = () => set(b.dataset.qs === "all" ? i.owned : n + Number(b.dataset.qs))));
+  $("#qs-range").oninput = (e) => set(Number(e.target.value));
+  $("#qs-ok").onclick = async () => {
+    $("#qs-ok").disabled = true;
+    const res = await api("/api/market/quick", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item: i.slug, qty: n }) });
+    toast(res.messages || []); closeSheet(); state.me = await api("/api/me"); renderTop(); done();
   };
 }
 
@@ -1987,7 +2001,8 @@ async function showBag(cached) {
   for (const i of inCat.filter((x) => !state.bagGroup || x.group === state.bagGroup)) {
     const button = i.holdable ? `<button class="btn" data-hold="${i.slug}">${t("equip")}</button>`
       : i.category === "training" ? `<button class="btn" data-use="${i.slug}" data-kind="${i.kind}">${t("use")}</button>` : "";
-    const sell = i.sellable ? `<button class="btn" data-sell="${i.slug}">${t("mktSell")}</button>` : "";
+    const sell = i.quick_price ? `<button class="btn" data-qsell="${i.slug}">${t("mktSell")} · ${i.quick_price} <i class="coin-i"></i></button>`
+      : i.sellable ? `<button class="btn" data-sell="${i.slug}">${t("mktSell")}</button>` : "";
     html += `<div class="card item"><div class="item-main"><div class="m">${itemPic(i)}${esc(i.name)} <span class="dim">x${i.owned}</span> ${rarityTag(i)}</div>
       <div class="d">${esc(i.desc)}</div></div><div class="item-buy"><div class="row">${button}${sell}</div></div></div>`;
   }
@@ -1998,6 +2013,7 @@ async function showBag(cached) {
     await act("hold", { item: b.dataset.hold, ...where }); showBag();
   }));
   $("#view").querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => sellSheet(data.items.find((x) => x.slug === b.dataset.sell), showBag)));
+  $("#view").querySelectorAll("[data-qsell]").forEach((b) => (b.onclick = () => quickSellSheet(data.items.find((x) => x.slug === b.dataset.qsell), showBag)));
   $("#view").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
     await act("use", { item: b.dataset.use, ...where }); showBag();
   }));
@@ -5505,7 +5521,7 @@ async function guildStorage(data = null) {
   $("#gd-put").onclick = async () => {
     if (GSTORE.tab === "mons") return pickAnyMon((where, id) => send({ action: "put_mon", mon: id }));
     const bag = await api("/api/bag");
-    const ok = (bag.items || []).filter((i) => i.sellable && i.owned > 0);
+    const ok = (bag.items || []).filter((i) => (i.sellable || i.quick_price) && i.owned > 0);
     openSheet(`<h2 style="margin-top:0">${t("gdPutItem")}</h2><input id="gd-iq" class="search" placeholder="${t("search")}" style="width:100%;margin-bottom:8px">
       <div id="gd-ilist">${ok.map((i) => `<button class="row gd-row gd-pick" data-pi="${esc(i.slug)}" data-n="${esc(fold(i.name))}"><img class="gd-ico" src="${esc(i.icon)}" alt="">
         <b style="flex:1;text-align:left">${esc(i.name)}</b><span class="dim">×${i.owned}</span></button>`).join("") || `<div class="dim">${t("gdNoBagItems")}</div>`}</div>`);

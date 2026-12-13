@@ -29,12 +29,19 @@ class MarketError(Exception):
     """A refused market action; the message is shown to the player."""
 
 
-def sellable(slug):
-    """Only items with a rarity (every item that drops, balls included) can be sold."""
-    return slug in RARITY and slug in ITEMS and ITEMS[slug]["category"] != "currency"      # (Quintetos: never)
-
-
 QUICK_SELL = {"poke-ball": 5, "great-ball": 10}       # coins each when sold straight to the shop from the bag
+
+
+def tradable(slug):
+    """Items with a rarity (every item that drops, balls included), never Quintetos: guild storage takes these."""
+    return slug in RARITY and slug in ITEMS and ITEMS[slug]["category"] != "currency"
+
+
+def sellable(slug):
+    """Can be listed on the market: tradable, except the QUICK_SELL balls (sold straight to the shop instead)."""
+    return tradable(slug) and slug not in QUICK_SELL
+
+
 
 
 def quick_sell(user_id, slug, qty):

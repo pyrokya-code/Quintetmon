@@ -436,14 +436,14 @@ def _move_check(user_id, boxed=False):
 def put_item(user_id, slug, qty, now=None):
     """Items from the bag into the storage: one slot per kind, any amount."""
     from pokebot.items import ITEMS, item_name, remove_item
-    from pokebot.market import sellable
+    from pokebot.market import tradable
     try:
         qty = int(qty)
     except (TypeError, ValueError):
         raise GuildError("Bad amount.")
     if qty <= 0:
         raise GuildError("Bad amount.")
-    if slug not in ITEMS or not sellable(slug):
+    if slug not in ITEMS or not tradable(slug):
         raise GuildError("That item can't go into the storage.")
     with db() as conn:
         tables(conn)

@@ -109,7 +109,7 @@ assert abs(great - 1 / (n + L.BALL_WEIGHT - 1)) < 0.006, great
 assert all(t in ("rare", "epic", "legendary") for _, t, _ in (L.roll(2, "boss", rng=rng) for _ in range(50)))
 assert L.drop_line(("leftovers", "epic", 1)) == "Item found: **Leftovers** (Epic)!"
 assert L.drop_line(("ultra-ball", "uncommon", 7)) == "Item found: **Ultra Ball x7** (Uncommon)!"
-# balls come in packs of 20 (Ultra Balls 10), the Master Ball alone; Poke Balls can be sold
+# balls come in packs of 20 (Ultra Balls 10), the Master Ball alone; Poke / Great Balls: shop only
 for _ in range(200):
     d = L.roll(2, "wild", rng=rng)
     if d and d[0] in L.BALL_PACKS:
@@ -117,7 +117,12 @@ for _ in range(200):
     elif d:
         assert d[2] == 1, d
 with db() as c: add_item(c, 2, "poke-ball", 5)
-assert M.sellable("poke-ball") and M.sellable("master-ball")
+assert not M.sellable("poke-ball") and not M.sellable("great-ball") and M.sellable("master-ball") and M.sellable("ultra-ball")
+assert M.tradable("poke-ball")                                       # (guild storage still takes them)
+try:
+    M.create_listing(2, "poke-ball", 5, 10); raise SystemExit("listed Poke Balls")
+except M.MarketError:
+    pass
 # the beaten Pokemon's rarity: rare / epic / legendary weights up, out of common, the total unchanged
 w = L.SOURCES["wild"][1]
 for tier, mult in L.SPECIES_BOOST.items():

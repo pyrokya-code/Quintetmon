@@ -2066,3 +2066,11 @@ main { padding-bottom: calc(86px + var(--sab)); }
 .breed .egg-facts .iv b { font-size: 12px; }
 .breed .egg-facts .iv { cursor: default; }
 .egg-facts .ef31 { color: var(--gold); font-weight: 800; }
+
+/* quick sell sheet (bag: Poke / Great Balls to the shop) */
+.qs-item { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.qs-item .ipic { width: 44px; height: 44px; }
+.qs-qty { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.qs-qty b { min-width: 64px; text-align: center; font-size: 26px; }
+.qs-range { display: block; width: 100%; margin: 12px 0 6px; }
+.qs-total { text-align: center; font-size: 30px; font-weight: 800; color: var(--gold, #f0b429); }
