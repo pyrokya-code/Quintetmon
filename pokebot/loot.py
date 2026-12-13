@@ -52,7 +52,7 @@ MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", 
                   "starminite", "baxcalibrite", "lucarionite-z", "heatranite")
 
 MINTS = ("quintetos-1",) * 21       # Quintetos where the 21 Mints were (quintetos.py); each Quintetos pack sits one
-                                    # tier above where it started (Dec 13): 1 rare, 3 epic, 5 legendary (12 / 15 stay)
+                                    # tier above where it started (Dec 13): 1 rare, 3 epic, 5 legendary; 12 / 15 no longer drop
 EXCLUSIVE_Z = tuple(s for s, m in ITEMS.items() if m["category"] == "z" and s not in TYPE_Z.values())
 MORE_COMMON = ('figy-berry', 'wiki-berry', 'mago-berry', 'aguav-berry', 'iapapa-berry', 'cheri-berry', 'chesto-berry', 'pecha-berry', 'rawst-berry', 'aspear-berry', 'persim-berry', 'leppa-berry')
 MORE_UNCOMMON = ('quick-claw', 'bright-powder', 'lax-incense', 'shed-shell', 'iron-ball', 'lagging-tail', 'ring-target', 'sticky-barb', 'grip-claw', 'binding-band', 'big-root', 'shell-bell', 'lucky-punch', 'metal-powder', 'quick-powder', 'liechi-berry', 'ganlon-berry', 'salac-berry', 'petaya-berry', 'apicot-berry', 'micle-berry', 'lansat-berry', 'kee-berry', 'maranga-berry', 'jaboca-berry', 'rowap-berry')
@@ -70,11 +70,13 @@ POOLS = {
              *TYPE_Z.values(), *EXCLUSIVE_Z, *MINTS, *MEGA_RARE, *MORE_RARE),
     "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, *MORE_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
              "quintetos-3", "adamant-orb", "lustrous-orb", "griseous-orb"),
-    "legendary": ("master-ball", "quintetos-5", "quintetos-12", "quintetos-15", "red-orb", "blue-orb",
+    "legendary": ("master-ball", "quintetos-5", "red-orb", "blue-orb",
                   "rusted-sword", "adamant-crystal", "lustrous-globe", "griseous-core",
                   *MEGA_LEGENDARY),
 }
 RARITY = {slug: tier for tier, slugs in POOLS.items() for slug in slugs}
+# prizes that never drop (roulettes, the battle pass) but still show a rarity color: item_json only
+PRIZE_RARITY = {"quintetos-12": "legendary", "quintetos-15": "legendary"}
 
 
 def rarity_of(slug):

@@ -905,9 +905,9 @@ def lang_of(user_id):
 
 def item_json(slug, lang, owned=0):
     from pokebot.battle_items import HELD_ITEMS
-    from pokebot.loot import RARITY, RARITY_NAMES
+    from pokebot.loot import PRIZE_RARITY, RARITY, RARITY_NAMES
     meta = ITEMS[slug]
-    tier = RARITY.get(slug)
+    tier = RARITY.get(slug) or PRIZE_RARITY.get(slug)
     return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
             "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_src(item_icon_url(slug)),
             "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None,
