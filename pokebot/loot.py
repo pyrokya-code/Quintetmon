@@ -10,7 +10,8 @@ source rolls a rarity from its own table, then an item of that rarity. Bad luck 
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
 A berry the trainer already has in the bag is less likely to drop (its weight / (1 + how many they have): pick_item).
 An item a team only ever needs one of (SINGLE_COPY: Mega Stones, orbs, Z-Crystals, species items, weather rocks...)
-that the trainer already has, in the bag or held, is much less likely: its weight x DUP_FACTOR per copy.
+that the trainer already has, in the bag or held, is much less likely: its weight x DUP_FACTOR per copy. Any other
+item is damped the same way from its 6th copy (TEAM_SIZE: a party can't use more). Balls and Quintetos never are.
 """
 
 from __future__ import annotations
@@ -132,15 +133,25 @@ SINGLE_COPY = _single_copy()     # a team only uses one: Mega Stones, orbs, Z-Cr
 DUP_FACTOR = 0.15                # each copy the trainer already has multiplies such an item's weight by this
 
 
+TEAM_SIZE = 6                    # any other held item: a party never uses more than 6, so from the 6th copy on it's damped too
+
+
+def _consumable(slug):
+    """Balls and Quintetos get used up: never damped."""
+    return slug.endswith("-ball") or slug.startswith("quintetos-")
+
+
 def _weight(slug, owned):
     n = owned.get(slug, 0)
     w = BALL_WEIGHT if slug == "poke-ball" else 1
-    if not n:
+    if not n or _consumable(slug):
         return w
     if slug in SINGLE_COPY:
         return w * DUP_FACTOR ** n
     if slug.endswith("-berry"):
-        return w / (1 + n)
+        w = w / (1 + n)
+    if n >= TEAM_SIZE:
+        w = w * DUP_FACTOR ** (n - TEAM_SIZE + 1)
     return w
 
 
@@ -154,15 +165,12 @@ def pick_item(tier, rng=random, owned=None):
 
 
 def owned_items(conn, user_id):
-    """{slug: copies} for pick_item: berries in the bag, SINGLE_COPY items in the bag or held by any of the trainer's
-    Pokemon."""
+    """{slug: copies} for pick_item: every item in the bag or held by any of the trainer's Pokemon."""
     out = {}
     for r in conn.execute("SELECT item_slug, quantity FROM items WHERE user_id = ? AND quantity > 0", (user_id,)):
-        if r["item_slug"].endswith("-berry") or r["item_slug"] in SINGLE_COPY:
-            out[r["item_slug"]] = out.get(r["item_slug"], 0) + r["quantity"]
+        out[r["item_slug"]] = out.get(r["item_slug"], 0) + r["quantity"]
     for r in conn.execute("SELECT held_item FROM pokedex WHERE user_id = ? AND held_item IS NOT NULL", (user_id,)):
-        if r["held_item"] in SINGLE_COPY:
-            out[r["held_item"]] = out.get(r["held_item"], 0) + 1
+        out[r["held_item"]] = out.get(r["held_item"], 0) + 1
     return out
 
 
