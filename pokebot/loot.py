@@ -3,7 +3,7 @@ battles and exploring, gyms, the world boss) and from other players (the market,
 
   common -> uncommon -> rare -> epic -> legendary
 
-Poke, Great and Quick Balls drop as a pack of 20, Ultra Balls as a pack of 10 (a Master Ball alone).
+Poke and Great Balls drop as a pack of 5, Quick Balls 20, Ultra Balls 10 (a Master Ball alone).
 Wild battles and exploring drop an item a third of the time (33%), slightly better the rarer the beaten Pokemon
 (SPECIES_BOOST) (an epic one in 50 drops, a legendary one in 100). Each
 source rolls a rarity from its own table, then an item of that rarity. Bad luck is capped: 15 rolls in a row without a
@@ -100,7 +100,7 @@ SOURCES = {
 # a wild Pokemon's own (hidden) rarity nudges the drop: its rare / epic / legendary weights x this, out of "common"
 SPECIES_BOOST = {"common": 1.0, "uncommon": 1.15, "rare": 1.3, "very_rare": 1.5, "legendary": 2.0}
 PITY_RARE, PITY_EPIC = 20, 60          # rolls in a row without a rare+ / an epic+ before one is guaranteed
-BALL_PACKS = {"poke-ball": 20, "great-ball": 20, "ultra-ball": 10, "quick-ball": 20}   # balls drop as packs (the Master Ball alone)
+BALL_PACKS = {"poke-ball": 5, "great-ball": 5, "ultra-ball": 10, "quick-ball": 20}   # balls drop as packs (the Master Ball alone)
 
 
 def _pity(conn, user_id):
