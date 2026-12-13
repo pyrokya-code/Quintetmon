@@ -2181,14 +2181,14 @@ async function openPokemon(id, normalForm) {
       <button class="btn" id="a-form-save">${t("changeForm")}</button></div>` : "";
   const partyActions = inParty ? `
       <div class="row"><button class="btn" id="a-moves">${t("manageMoves")}</button>${evoBtn}</div>${evoNote}${formSel}
-      <div class="row"><button class="btn" id="a-hold">${t("equip")}</button>${p.item ? `<button class="btn" id="a-unhold">${t("unequip")}</button>` : ""}
+      <div class="row"><button class="btn" id="a-hold">${t("equip")}</button>${p.item && !p.item_built_in ? `<button class="btn" id="a-unhold">${t("unequip")}</button>` : ""}
         <button class="btn" id="a-deposit">${t("toBox")}</button>
         ${p.slot > 1 ? `<button class="btn" id="a-up">${t("moveUp")}</button>` : ""}
         ${state.me.counts.party > p.slot ? `<button class="btn" id="a-down">${t("moveDown")}</button>` : ""}</div>
       <div class="field"><label>${t("battleLevel")}</label><input type="number" id="a-level" min="1" max="${p.level}" value="${p.battle_level || p.level}">
         <button class="btn" id="a-level-save">${t("save")}</button>${p.battle_level ? `<button class="btn" id="a-level-off">${t("reset")}</button>` : ""}</div>`
     : `<div class="row"><button class="btn" id="a-moves">${t("manageMoves")}</button><button class="btn" id="a-withdraw">${t("toParty")}</button><button class="btn" id="a-swap">${t("swapWith")}</button>
-        ${p.item ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}${evoBtn}</div>${evoNote}${formSel}`;
+        ${p.item && !p.item_built_in ? `<button class="btn" id="a-unhold-box">${t("unequip")}</button>` : ""}${evoBtn}</div>${evoNote}${formSel}`;
   openSheet(`
     <div class="detail-head"><div class="aura-prev" id="a-aura-prev">${auraHtml(p.aura)}${sprite(p.sprite)}</div><div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}

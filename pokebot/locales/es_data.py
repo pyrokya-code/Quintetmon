@@ -187,6 +187,7 @@ TEMPLATES = {
     ' (returned its **{0}** to your bag)': ' (devolvió su **{0}** a tu mochila)',
     '**{0}** is now holding a **{1}**{2}!': '¡**{0}** ahora lleva un **{1}**{2}!',
     "**{0}** isn't holding anything.": '**{0}** no lleva nada equipado.',
+    "**{0}**'s type comes with it: change it on its page.": 'El tipo de **{0}** viene con él: cambialo en su página.',
     'Took the **{0}** back from **{1}**.': 'Recuperaste el **{0}** de **{1}**.',
     "**{0}**'s moves {1} and {2} switched places.": 'Los movimientos {1} y {2} de **{0}** cambiaron de lugar.',
     'Pick two different move numbers between 1 and {0}.': 'Elige dos números de movimiento distintos entre 1 y {0}.',
