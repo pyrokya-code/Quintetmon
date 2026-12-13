@@ -260,8 +260,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Public profiles (`profiles.py`, `GET /api/profile/<id|me>`, `openProfile` in `app.js`; the friend list's 👤): avatar,
     guild, title, time played, numbers (`titles.stats`, Elo, badges, pass level), the trainer's latest feed lines
     (`feed.recent(user=)`) and a showcase of up to `SHOWCASE_MAX` (6) of their Pokemon (`user_settings` "showcase", ids
-    per trainer; `POST /api/showcase`; drawn live with `chat_mon`, a released one drops out). Home's `#showcase-slot`
-    (`fillShowcase`: one compact button with the six as icons) opens the editor sheet (`editShowcase`). `chat_mon` / feed snapshots carry the whole summary (`CHAT_MON_KEYS`: item, friendship,
+    per trainer; `POST /api/showcase`; drawn live with `chat_mon`, a released one drops out). Home's profile card
+    (`.hero`: a CSS scene in the theme's colors, `.hero-sky` rays / stage / sparks) has a "⭐ Showcase N/6" pill (`#pf-open`, `fillShowcase` fills the count) that opens the editor sheet (`editShowcase`). `chat_mon` / feed snapshots carry the whole summary (`CHAT_MON_KEYS`: item, friendship,
     met, egg groups, aura...), drawn by `monInfoHtml`.
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
     season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species (caught in `dex_entries`, released ones too, plus owned ones), coins, pass XP; devs included
