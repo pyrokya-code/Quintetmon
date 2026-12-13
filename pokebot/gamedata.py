@@ -188,6 +188,11 @@ NATURES = {
     "Quirky":  {"plus": None, "minus": None},
 }
 
+# natures nobody hunts for: the neutral ones and Lax / Gentle (+Def -SpD / +SpD -Def). Never rolled on a new Pokemon
+# (build_pokemon), free on the Training page (quintetos.plan).
+FREE_NATURES = ("Hardy", "Docile", "Serious", "Bashful", "Quirky", "Lax", "Gentle")
+ROLLED_NATURES = tuple(n for n in NATURES if n not in FREE_NATURES)
+
 
 STAT_KEYS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"]
 

@@ -181,7 +181,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Ability Capsule / Patch. Rewards hand out `quintetos-N` pseudo items (category currency; `add_item` turns them into
     balance). Spent on the Team > Training page (`showTraining`, together with the free EVs; a Pokemon's page jumps
     there, boxed ones too: their EVs as well, `set_evs` / `lower_evs` take `box_slot`) on IVs (1.5 per point raised), nature 30,
-    ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write). Ditto's IVs can't be edited (it stays after breeding). The Tera Type changes there for free (`plan` "tera"; no Tera Shards: `convert_tera_shards_once` gave 1 Quinteto per shard). Tuned for 2-3 perfect Pokemon a month.
+    ability 15 / hidden 40, gender 10 (`plan`, priced again inside the write); a neutral nature, Lax or Gentle is free (`gamedata.FREE_NATURES`: never rolled on a new Pokemon or a random-nature egg, `ROLLED_NATURES`). Ditto's IVs can't be edited (it stays after breeding). The Tera Type changes there for free (`plan` "tera"; no Tera Shards: `convert_tera_shards_once` gave 1 Quinteto per shard). Tuned for 2-3 perfect Pokemon a month.
   - Arceus / Silvally (`type_items.py`): no plates or memories to find, buy or trade. The type is picked on the
     Pokemon's page (`type_choice` in `pokemon_json`, `POST /api/type_item`): it puts that type's plate / memory on it
     as a built-in item (`ITEMS[..]["built_in"]`: `add_item` drops it, so it never reaches a bag; Knock Off / Trick

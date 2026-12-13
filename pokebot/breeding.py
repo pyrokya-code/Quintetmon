@@ -27,7 +27,7 @@ import time
 
 from pokebot.config import LOGGER, SHINY_ODDS
 from pokebot.database import db
-from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_KEYS
+from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, ROLLED_NATURES, STAT_KEYS
 
 BASE_COST = 1_000
 LOCK_COST = 2_000
@@ -326,7 +326,7 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
     mom_base = await get_pokemon_base(rows[mom]["pokemon_id"])
     passed = None if hidden else inherit_ability(rows[mom]["ability"], (mom_base or {}).get("std_abilities") or [], std)
     kept = shiny_kept(rows, facts, info)                           # a shiny parent's: guaranteed, not luck
-    data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(list(NATURES)),
+    data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(ROLLED_NATURES),
             "gender": gender or roll_gender(info["gender_rate"], rng),
             "ability": base["hidden_abilities"][0] if hidden else passed or rng.choice(std), "hidden": hidden,
             "shiny": kept or rng.randint(1, SHINY_ODDS) == 1, "shiny_kept": kept, "hours": hatch_hours(info["hatch_counter"]),

@@ -172,7 +172,7 @@ const TEXT = {
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", 
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", 
-    qtEdit: "Entrenar (Quintetos)", qtTeraFree: "Gratis", qtTeraFixed: "no se puede cambiar", qtDittoIvs: "Los IVs de Ditto no se cambian: se queda al criar.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} · habilidad {ab} · habilidad oculta {ha} · género {g} · teratipo gratis", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
+    qtEdit: "Entrenar (Quintetos)", qtTeraFree: "Gratis", qtTeraFixed: "no se puede cambiar", qtDittoIvs: "Los IVs de Ditto no se cambian: se queda al criar.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} (neutras, Lax y Gentle gratis) · habilidad {ab} · habilidad oculta {ha} · género {g} · teratipo gratis", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
@@ -341,7 +341,7 @@ const TEXT = {
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", 
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.",
-    qtEdit: "Train (Quintetos)", qtTeraFree: "Free", qtTeraFixed: "can't be changed", qtDittoIvs: "Ditto's IVs can't be changed: it stays after breeding.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} · ability {ab} · Hidden Ability {ha} · gender {g} · Tera Type free", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
+    qtEdit: "Train (Quintetos)", qtTeraFree: "Free", qtTeraFixed: "can't be changed", qtDittoIvs: "Ditto's IVs can't be changed: it stays after breeding.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} (neutral, Lax and Gentle free) · ability {ab} · Hidden Ability {ha} · gender {g} · Tera Type free", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
     alerts: "DM alerts", alertsDesc: "We let you know by Discord private message. All of them start off.",
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
@@ -3116,7 +3116,7 @@ async function showTraining(menu = false) {
           <span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
           <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div>
         <div class="field" style="margin-top:10px"><label>${t("nature")}</label><select id="qt-nat">${o.natures.map((n) =>
-          `<option ${n === o.nature ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+          `<option value="${esc(n)}" ${n === o.nature ? "selected" : ""}>${esc(n)}${(o.free_natures || []).includes(n) ? ` (${t("qtTeraFree")})` : ""}</option>`).join("")}</select></div>
         ${abil}${sex}
         <div class="field"><label>${t("tera")}</label>${o.tera_locked ? `<span>${o.tera_type ? chip(o.tera_type) : "-"} <span class="dim">· ${t("qtTeraFixed")}</span></span>`
           : `<select id="qt-tera">${(o.tera_types || []).map((x) => `<option ${x === o.tera_type ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
@@ -3135,7 +3135,7 @@ async function showTraining(menu = false) {
   };
   const changed = (w) => QT_STATS.some((k) => w.ivs[k] !== o.ivs[k]) || w.nature !== o.nature || !!w.ability || w.gender !== o.gender || w.tera !== o.tera_type;
   const price = (w) => Math.ceil(QT_STATS.reduce((n, k) => n + Math.max(0, w.ivs[k] - o.ivs[k]), 0) * c.iv_point)
-    + (w.nature !== o.nature ? c.nature : 0) + (w.ability ? (w.ability.hidden ? c.hidden : c.ability) : 0) + (w.gender !== o.gender ? c.gender : 0);
+    + (w.nature !== o.nature && !(o.free_natures || []).includes(w.nature) ? c.nature : 0) + (w.ability ? (w.ability.hidden ? c.hidden : c.ability) : 0) + (w.gender !== o.gender ? c.gender : 0);
   const bill = () => {
     const w = want(), cost = price(w), poor = cost > o.balance;
     $("#qt-bill").innerHTML = `${t("qtCost")}: <b>${cost}</b> · ${t("qtHave")}: <b class="${poor ? "bad" : ""}">${o.balance}</b>`;
