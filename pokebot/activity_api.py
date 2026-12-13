@@ -628,7 +628,8 @@ def pokemon_json(poke, row):
         "item_icon": item_icon_src(item_icon_url(poke.get("held_item"))),
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
         "moves": [{"name": m["name"], "type": move_type_for(poke, m), "class": m["class"], "power": m.get("power") or None,
-                   "accuracy": m.get("accuracy"), "pp": m.get("pp")} for m in poke["moves"]],     # (Judgment + a plate...)
+                   "accuracy": m.get("accuracy"), "pp": m.get("pp"), "desc": move_descs(m.get("slug") or "")}
+                  for m in poke["moves"]],     # (Judgment + a plate...); its effect in both languages (snapshots are shared)
         "sprite": skin_sprite(poke["skin"]) if poke.get("skin") else sprite_url(poke.get("front_sprite")),
         "skin": poke.get("skin"), "aura": poke.get("aura"), "extra_moves": poke.get("extra_moves") or [],
         "form": row.get("form"), "forms": forms_of(row["pokemon_id"]),
@@ -2027,6 +2028,18 @@ def move_desc(slug, lang):
     if not found:
         return ""
     return move_short.short(found.get("desc") or "", found.get("prio") or 0, lang)
+
+
+def move_descs(slug):
+    """{en, es}: a move's effect in both languages (a summary snapshot is read by players of either)."""
+    if not slug:
+        return None
+    try:
+        out = {lang: move_desc(slug, lang) for lang in ("en", "es")}
+    except Exception as e:                       # a description never breaks a summary
+        LOGGER.warning("move description for %s: %s", slug, e)
+        return None
+    return out if out["en"] or out["es"] else None
 
 
 _DEX_MOVES = None

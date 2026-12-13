@@ -1257,11 +1257,19 @@ def _timeline(out, lines, snap, me, viewer_side, pvp, lang, parties, field):
         return
     pct = lambda v: None if v is None else round(v * 100, 1)
     out["start_exp"], out["start_level"] = pct(exp_then), then.get("level")
+    # only the active Pokemon's lines: the Exp. Share gives the rest of the party their own "gained EXP" / "grew to
+    # Level" lines after it, and those must not move this bar or level. The active one's come first (grant_kill_rewards).
+    names = {me.get("name"), me.get("label")} - {None}
+    ours, seen_gain = False, False
     for st, line in zip(steps, lines):
-        if GAINED_EXP.search(line):
-            st["exp"] = pct(exp_now)
+        gained = GAINED_EXP.search(line)
+        if gained:
+            ours = not seen_gain and line[:gained.start()] in names
+            seen_gain = True
+            if ours:
+                st["exp"] = pct(exp_now)
         grew = GREW.search(line)
-        if grew:
+        if grew and ours and line[:grew.start()] in names:
             st["level"] = int(grew.group(1))
 
 

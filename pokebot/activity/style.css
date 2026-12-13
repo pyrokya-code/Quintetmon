@@ -1370,7 +1370,7 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .play .comps { gap: 8px; }
 .play .crow { gap: 8px; }
 .play .crow .btn { border-radius: calc(var(--radius) * .6); font-weight: 800; }
-.btn.mvb.mv2 { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 6px;
+.btn.mvb.mv2 { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 6px;
   min-height: 60px; padding: 8px 11px; text-align: left; color: #fff; border: 1px solid color-mix(in srgb, var(--mt) 70%, #fff 0%);
   background: linear-gradient(135deg, color-mix(in srgb, var(--mt) 62%, #0a0a14), color-mix(in srgb, var(--mt) 26%, #0a0a14));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 14px rgba(0, 0, 0, .25); text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
@@ -2076,3 +2076,12 @@ main { padding-bottom: calc(86px + var(--sab)); }
 .qs-qty b { min-width: 64px; text-align: center; font-size: 26px; }
 .qs-range { display: block; width: 100%; margin: 12px 0 6px; }
 .qs-total { text-align: center; font-size: 30px; font-weight: 800; color: var(--gold, #f0b429); }
+
+/* a move button's ⓘ (bindMoveTips): what the move does, in the battle's tooltip box */
+.mvq { width: 16px; height: 16px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font: italic 700 11px/1 Georgia, serif; color: #fff;
+  background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .35); cursor: help; }
+.mvq:hover { background: rgba(0, 0, 0, .6); }
+.tip-pop .tp-desc { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--line); font-size: 12.5px; line-height: 1.4; }
+.tip-pop .mcat { font-size: 9.5px; padding: 1px 6px; border-radius: 5px; font-weight: 800; }
+.share-bar { justify-content: space-between; margin: 8px 0; }
