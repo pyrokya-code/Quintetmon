@@ -440,4 +440,15 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   without importing it, so every PvP turn where one side switched and the other attacked crashed (`test_pvp_turn.py`).
   `dev/tools/fuzz_pvp.py` (random ranked battles through the real turn code) finished 340 of 340 with ratings (Dec 12).
   Confirm with the owner that ranked battles finish now.
+- **Open questions left with the owner (Dec 13)**, not decided, don't change without asking:
+  - Random-nature eggs also skip `FREE_NATURES` (done on my own, the ask was only wild Pokemon): revert if they want all 25.
+  - Giving an item to a boxed Pokemon from its page still works (the box rule only strips on the way in): block it?
+  - Arceus / Silvally that lost their plate before #554 stay Normal until the type is picked again on their page (free).
+  - Poke / Great Balls listed on the market before #558 stay listed (buyable / cancellable).
+- **Lessons from the long Dec 12-13 session:**
+  - Run the WHOLE suite and read its output before every merge (#558 was merged with `test_security` failing, fixed in #559).
+  - Changing what the battle screen draws: check it in Chromium (the giant-sprite flash and the double faint came from
+    client changes no Python test covers). Mechanics: compare with Showdown's data / code read as text; running
+    Showdown's simulator here was refused by the sandbox, don't retry it.
+  - Keep sessions short: one topic or one evening per session. Put anything the next session needs here.
 - Other ideas (more world bosses, other regions...) are in `ROADMAP.md`.
