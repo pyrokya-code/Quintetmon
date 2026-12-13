@@ -15,7 +15,7 @@ from pokebot.engine.core import inflict_status, is_grounded
 from pokebot.engine.restrictions import apply_hazards, hit_check
 from pokebot.engine.status_moves import execute_move
 from pokebot.engine.turn import end_turn
-from pokebot.gyms import GYMS
+from pokebot.gyms import GYMS; import pokebot.gyms as _G; _G.current_region = lambda now=None: "kanto"   # (these tests are Kanto's season)
 from pokebot.movedata import make_move
 
 LOOP = asyncio.new_event_loop()

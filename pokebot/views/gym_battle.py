@@ -1,5 +1,5 @@
 """A gym leader battle: the world boss battle (views/boss_battle.py: trainer AI that plans ahead, switches, Terastallizes
-and uses a Z-Move once) against a Kanto leader's team, with the gym's rewards instead of the boss's.
+and uses a Z-Move once) against a gym leader's team (Kanto, Johto...), with the gym's rewards instead of the boss's.
 
 The first win gives the badge and gyms.FIRST_WIN_COINS; a rematch win gives coins and items (gyms.rematch_rewards).
 """
@@ -70,8 +70,9 @@ class GymBattleView(BossBattleView):
         its win and FIRST_WIN_COINS as it falls (the Champion also gives any member's still missing, from runs before
         this rule). The Champion completes it, then the Hall of Fame DM. (Rematches are separate battles: pay_victory.)"""
         from pokebot import elite
-        from pokebot.gyms import ELITE_KEYS, title_of
+        from pokebot.gyms import elite_keys, title_of
         key, gym = self.boss_key, self.boss
+        ELITE_KEYS = elite_keys(gym["region"])
         log.append(f"You defeated {title_of(key)} {gym['name']}!")
         for k in ELITE_KEYS if elite.is_champion(key) else [key]:     # this member's win and coins, once
             if give_badge(self.owner.id, k):
@@ -95,10 +96,12 @@ class GymBattleView(BossBattleView):
         """The winning party, as a picture, by DM (the Champion beaten)."""
         import asyncio
         from pokebot import elite
+        from pokebot.gyms import REGIONS
         try:
             asyncio.get_running_loop().create_task(
                 elite.send_hall_of_fame(self.owner.id, getattr(self.owner, "display_name", None) or self.owner.name,
-                                        [dict(p) for p in self.party], self.rematch))
+                                        [dict(p) for p in self.party], self.rematch,
+                                        REGIONS[self.boss["region"]]["name"]))
         except RuntimeError:                              # no running loop (a test): no DM
             pass
 

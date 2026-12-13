@@ -8,7 +8,7 @@ init_db()
 import pokebot.app as app
 app.load_features()
 from pokebot.builder import build_pokemon
-from pokebot import elite as E, gyms as G
+from pokebot import elite as E, gyms as G; import pokebot.gyms as _G; _G.current_region = lambda now=None: "kanto"   # (these tests are Kanto's season)
 from pokebot.views.gym_battle import GymBattleView
 
 
@@ -20,7 +20,7 @@ def mon(name, db_id):
 UID = 70
 with db() as c:
     c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins) VALUES (?, 'Ace', 0)", (UID,))
-for k in G.GYM_KEYS:
+for k in G.gym_keys("kanto"):
     G.give_badge(UID, k)
 
 # ---- in order, one run ----
@@ -79,7 +79,7 @@ for key in ("bruno", "agatha", "lance"):
 lost = battle("blue"); lost.end_elite_run()                 # the Champion isn't part of the run: losing keeps it open
 assert E.current(UID) is not None and E.next_key(UID) == "blue" and G.locked_reason(UID, "blue") is None
 log = []; battle("blue").pay_victory(log)                    # Lorelei (won outside pay_victory above) is made up here
-assert set(G.ELITE_KEYS) <= G.badges_of(UID) and E.current(UID) is None, log
+assert set(G.elite_keys("kanto")) <= G.badges_of(UID) and E.current(UID) is None, log
 assert any("for beating Lorelei" in l for l in log), log
 with db() as c:
     assert c.execute("SELECT coins FROM trainers WHERE user_id = ?", (UID,)).fetchone()[0] == 5 * G.FIRST_WIN_COINS
@@ -88,8 +88,8 @@ print("first clear ok")
 
 # ---- rematches: each member and the Champion its own battle (any order, own daily try, no run) ----
 won = G.badges_of(UID)
-assert all(G.is_rematch(k, won) for k in G.ELITE_KEYS) and all(G.locked_reason(UID, k) is None for k in G.ELITE_KEYS)
-assert set(G.ELITE_KEYS) <= set(G.rematches_of(UID))
+assert all(G.is_rematch(k, won) for k in G.elite_keys("kanto")) and all(G.locked_reason(UID, k) is None for k in G.elite_keys("kanto"))
+assert set(G.elite_keys("kanto")) <= set(G.rematches_of(UID))
 log = []; battle("agatha", rematch=True).pay_victory(log)     # Agatha first: no run, no order
 assert any("rematch" in l and "coins" in l for l in log) and E.current(UID) is None, log
 lost = battle("bruno", rematch=True); lost.end_elite_run()

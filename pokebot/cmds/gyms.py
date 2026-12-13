@@ -1,4 +1,4 @@
-"""!gym (Spanish !gimnasio) and !badges (!medallas): the gym leaders (gyms.py; Kanto for now, more regions later).
+"""!gym (Spanish !gimnasio) and !badges (!medallas): the gym leaders (gyms.py; this season's region).
 
 `!gym` lists the leaders; `!gym brock [party slot]` challenges one: the first time for the badge, after that the daily
 rematch against the leader's legendary team. Both open with the team preview (views/team_preview.py).
@@ -14,13 +14,15 @@ from pokebot.bot import bot
 from pokebot.database import db
 from pokebot.gyms import (
     FIRST_WIN_COINS, GYMS, cap_party, gym_level, REMATCH_COINS, badges_of, build_gym_team, claim_rematch, find_gym, give_rematch_back,
-    ready, rematch_ready_at, wild_ceiling, GYM_KEYS, elite_done, locked_reason, title_of, region_block, is_rematch,
+    ready, rematch_ready_at, wild_ceiling, gym_keys, open_keys, current_region, REGIONS, is_open, elite_done, locked_reason, title_of, region_block, is_rematch,
 )
 from pokebot.views.gym_battle import GymBattleView
 from pokebot.views.team_preview import PreviewFightView
 
 TYPE_COLORS = {"Rock": 0xB8A038, "Water": 0x6890F0, "Electric": 0xF8D030, "Grass": 0x78C850, "Poison": 0xA040A0,
-               "Psychic": 0xF85888, "Fire": 0xF08030, "Ground": 0xE0C068}
+               "Psychic": 0xF85888, "Fire": 0xF08030, "Ground": 0xE0C068, "Flying": 0xA890F0, "Bug": 0xA8B820,
+               "Normal": 0xA8A878, "Ghost": 0x705898, "Fighting": 0xC03028, "Steel": 0xB8B8D0, "Ice": 0x98D8D8,
+               "Dragon": 0x7038F8, "Dark": 0x705848}
 
 
 class GymView(PreviewFightView):
@@ -44,7 +46,7 @@ class GymView(PreviewFightView):
     def preview_text(self):
         if self.elite:
             return ("Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between "
-                    "battles, and losing sends you back to Lorelei.")
+                    f"battles, and losing sends you back to {self.first_member()}.")
         if self.test:
             return ("Test battle: choose your lead below. No badge, coins or items, and no rematch is used.")
         if self.rematch:
@@ -53,6 +55,11 @@ class GymView(PreviewFightView):
         return (f"Team preview: choose your lead below. The leader has already picked its own (it can't see yours). "
                 f"Win to earn the {self.gym['badge']}.")
 
+    def first_member(self):
+        """The name of the Elite Four's first member in this leader's region (Lorelei, Will...)."""
+        from pokebot.gyms import elite_keys
+        return GYMS[elite_keys(self.gym["region"])[0]]["name"]
+
     @property
     def elite(self):
         """Part of the Elite Four run: the four members' first battles (not the Champion, rematches or tests)."""
@@ -60,6 +67,8 @@ class GymView(PreviewFightView):
         return bool(self.gym.get("elite")) and not self.test and not self.rematch and not elite.is_champion(self.key)
 
     def blocked(self):
+        if not self.test and not is_open(self.key):           # another season's region (rematches too; a dev's test: any)
+            return locked_reason(self.user_id, self.key)
         region = region_block(self.user_id, self.key)        # only that region's Pokemon (tests too: same rules)
         if region:
             return region
@@ -70,7 +79,7 @@ class GymView(PreviewFightView):
             run = elite.current(self.user_id)
             if run and run["party"] != elite.party_ids(self.user_id):   # no swapping halfway
                 elite.end(self.user_id)
-                return "Your party changed, so your Elite Four run is over. Start again with Lorelei."
+                return f"Your party changed, so your Elite Four run is over. Start again with {self.first_member()}."
         if self.gym.get("elite") and not self.rematch:      # the run's order (the Champion: after Lance)
             reason = locked_reason(self.user_id, self.key)
             if reason:
@@ -131,12 +140,14 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
     badges, now = badges_of(ctx.author.id), time.time()
     if leader is None:
         embed = discord.Embed(title="Gym Leaders", color=discord.Color.blue(),
-                              description=f"Each leader has a level (Brock the lowest, Giovanni the highest): your Pokemon fight at "
+                              description=f"Each leader has a level (the first gym the lowest, the Champion the highest): your Pokemon fight at "
                                           f"that level at most. First win: the badge and {FIRST_WIN_COINS:,} coins. "
                                           f"After that, a daily level 100 rematch against a legendary team: "
                                           f"{REMATCH_COINS:,} coins and an item.")
-        embed.add_field(name="Rule", value="Kanto Pokemon only (#1-151 and their forms), on both sides.", inline=False)
-        for key, g in GYMS.items():
+        region = REGIONS[current_region()]
+        embed.add_field(name="Rule", value=f"{region['name']} Pokemon only (#{region['dex'][0]}-{region['dex'][1]} and their "
+                                           f"forms), on both sides.", inline=False)
+        for key, g in ((k, GYMS[k]) for k in open_keys()):
             if not ready(key):
                 status = "Coming soon"
             elif key not in badges and locked_reason(ctx.author.id, key, badges):
@@ -150,15 +161,18 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
                 status = (f"{g['badge']} won. Rematch ready" if at <= now
                           else f"{g['badge']} won. Next rematch <t:{int(at)}:R>")
             embed.add_field(name=f"{'✅ ' if key in badges else ''}{g['name']} ({g['type']})", value=status, inline=False)
-        embed.set_footer(text=f"Badges: {len(badges & set(GYM_KEYS))}/{len(GYM_KEYS)}"
+        embed.set_footer(text=f"Badges: {len(badges & set(gym_keys()))}/{len(gym_keys())}"
                               + (" · Champion" if elite_done(badges) else ""))
         await ctx.send(embed=embed)
         return
     key = find_gym(leader)
     if key is None:
-        await ctx.send(f"There is no gym leader called **{leader}**. Leaders: {', '.join(g['name'] for g in GYMS.values())}.")
+        await ctx.send(f"There is no gym leader called **{leader}**. Leaders: {', '.join(GYMS[k]['name'] for k in open_keys())}.")
         return
     g = GYMS[key]
+    if not is_open(key):                                       # another season's region (rematches too)
+        await ctx.send(locked_reason(ctx.author.id, key, badges))
+        return
     rematch = is_rematch(key, badges)
     if not rematch and locked_reason(ctx.author.id, key, badges):
         await ctx.send(locked_reason(ctx.author.id, key, badges))
@@ -190,9 +204,9 @@ async def gym_cmd(ctx, leader: str = None, slot: str = None):
 async def badges_cmd(ctx):
     """Your gym badges and what they do for wild encounters."""
     won = badges_of(ctx.author.id)
-    badges = won & set(GYM_KEYS)
-    lines = [f"{'✅' if k in won else '⬜'} {g['badge']} ({g['name']})" for k, g in GYMS.items()]
-    embed = discord.Embed(title=f"{ctx.author.display_name}'s badges: {len(badges)}/{len(GYM_KEYS)}",
+    badges = won & set(gym_keys())
+    lines = [f"{'✅' if k in won else '⬜'} {GYMS[k]['badge']} ({GYMS[k]['name']})" for k in open_keys()]
+    embed = discord.Embed(title=f"{ctx.author.display_name}'s badges: {len(badges)}/{len(gym_keys())}",
                           color=discord.Color.gold(), description="\n".join(lines))
     embed.add_field(name="Effect", value=(f"Wild Pokemon up to level {wild_ceiling(len(badges), elite_done(won))}, and rare "
                                           "Pokemon appear more often with every badge (and once you beat the Champion)."),

@@ -35,7 +35,8 @@ from pokebot.battlepass import owned_cosmetics
 from pokebot.point_zero import pending as point_zero_pending
 from pokebot.schedule import hours as window_hours
 from pokebot.database import db, exp_share_enabled
-from pokebot.gyms import GYMS, GYM_KEYS, badges_of, elite_done, gym_level, is_rematch, locked_reason, rematches_of, title_of, wild_ceiling
+from pokebot.gyms import (GYMS, REGIONS, badges_of, current_region, elite_done, gym_keys, gym_level, history as badge_history,
+                          is_rematch, locked_reason, open_keys, rematches_of, title_of, wild_ceiling)
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.engine.core import move_type_for
@@ -698,7 +699,7 @@ async def me(request, user_id):
         species = caught_species(conn, user_id)
     rank = get_rating(user_id)
     won_all = badges_of(user_id)
-    badges = won_all & set(GYM_KEYS)
+    badges = won_all & set(gym_keys())                  # this season's region's
     lang = get_pref(user_id)[0] or "es"
     from pokebot.breeding import incubator_status
     from pokebot.autorelease import get as autorelease_settings
@@ -708,7 +709,7 @@ async def me(request, user_id):
         "rank": {"rating": rank["rating"], "tier": tier_of(rank["rating"]), "wins": rank["wins"], "losses": rank["losses"],
                  "draws": rank["draws"], "peak": rank["peak"]},
         "counts": {"party": party, "box": box, "species": species},
-        "badges": len(badges), "badges_total": len(GYM_KEYS), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
+        "badges": len(badges), "badges_total": len(gym_keys()), "wild_ceiling": wild_ceiling(len(badges), elite_done(won_all)),
         "champion": elite_done(won_all),
         "auras": sorted(k.split(":", 1)[1] for k in owned_cosmetics(user_id) if k.startswith("aura:")),
         "titles": [shown(k) for k in titles_owned(user_id)], "title": title_badge(user_id),
@@ -868,9 +869,13 @@ async def badges(request, user_id):
                                           "rematch_at": rematch.get(k), "title": title_of(k), "elite": bool(g.get("elite")),
                                           "locked": None if not locked_reason(user_id, k, won)
                                           else tr(locked_reason(user_id, k, won), lang)}
-                                         for k, g in GYMS.items()],
-                              "wild_ceiling": wild_ceiling(len(won & set(GYM_KEYS)), elite_done(won)),
-                              "champion": elite_done(won)})
+                                         for k, g in ((k, GYMS[k]) for k in open_keys())],
+                              "wild_ceiling": wild_ceiling(len(won & set(gym_keys())), elite_done(won)),
+                              "champion": elite_done(won),
+                              # this season's region (its Pokedex rule) and the badges kept from earlier ones
+                              "region": {"key": current_region(), "name": REGIONS[current_region()]["name"],
+                                         "dex": list(REGIONS[current_region()]["dex"])},
+                              "history": badge_history(user_id, won)})
 
 
 async def sprite(request):

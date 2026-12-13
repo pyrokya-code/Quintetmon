@@ -1,4 +1,5 @@
-"""The Elite Four run: Lorelei, Bruno, Agatha, Lance and the Champion, Blue, in one go, with a short rest in between.
+"""The Elite Four run (this season's region, gyms.current_region): Kanto's Lorelei, Bruno, Agatha, Lance and the Champion,
+Blue (Johto's Will, Koga, Bruno, Karen and Lance), in one go, with a short rest in between.
 
     a run         starts with Lorelei; each win moves it on to the next member, and between the four members the party
                   carries over as it ended the battle before, after a rest (REST_HP): status cured, PP restored, half the
@@ -39,9 +40,16 @@ def rest(state):
 
 
 def current(user_id):
+    """The trainer's run, only when it is this season's region's (a run left from an earlier region is over: runs from
+    before regions are Kanto's)."""
+    from pokebot.gyms import current_region
     with db() as conn:
         row = conn.execute("SELECT data FROM elite_runs WHERE user_id = ?", (user_id,)).fetchone()
-    return json.loads(row["data"]) if row else None
+    run = json.loads(row["data"]) if row else None
+    if run and run.get("region", "kanto") != current_region():
+        end(user_id)
+        return None
+    return run
 
 
 def save(user_id, run):
@@ -63,20 +71,22 @@ def party_ids(user_id):
 
 def is_champion(key):
     """The Champion isn't part of the run: once the four are beaten it's a battle of its own (fresh, any party, retries)."""
-    from pokebot.gyms import ELITE_KEYS
-    return key == ELITE_KEYS[-1]
+    from pokebot.gyms import GYMS, elite_keys
+    return key in GYMS and key == elite_keys(GYMS[key]["region"])[-1]
 
 
 def next_key(user_id):
-    """The member this trainer's run faces next (Lorelei when there's no run)."""
-    from pokebot.gyms import ELITE_KEYS
+    """The member this trainer's run faces next (the first member, Lorelei / Will, when there's no run)."""
+    from pokebot.gyms import elite_keys
+    keys = elite_keys()
     run = current(user_id)
-    return ELITE_KEYS[run["next"]] if run else ELITE_KEYS[0]
+    return keys[run["next"]] if run else keys[0]
 
 
 def start(user_id, rematch, party):
+    from pokebot.gyms import current_region
     run = {"rematch": bool(rematch), "next": 0, "party": sorted(p["db_id"] for p in party if p.get("db_id")),
-           "state": {}, "started": int(time.time())}
+           "state": {}, "started": int(time.time()), "region": current_region()}
     save(user_id, run)
     return run
 
@@ -112,10 +122,11 @@ def apply(party, run, reorder=True):
 
 def won_member(user_id, key, party):
     """A member beaten: the run moves on. Returns the next member's key, or None when the Champion fell (run over)."""
-    from pokebot.gyms import ELITE_KEYS
+    from pokebot.gyms import GYMS, elite_keys
     run = current(user_id)
     if run is None:
         return None
+    ELITE_KEYS = elite_keys(GYMS[key]["region"])
     i = ELITE_KEYS.index(key)
     if i + 1 >= len(ELITE_KEYS):
         end(user_id)
@@ -129,8 +140,8 @@ def won_member(user_id, key, party):
 
 
 # ---- the Hall of Fame -------------------------------------------------------------------------------------------------
-async def send_hall_of_fame(user_id, trainer_name, party, rematch=False):
-    """The winning party, as a picture, by DM."""
+async def send_hall_of_fame(user_id, trainer_name, party, rematch=False, region="Kanto"):
+    """The winning party, as a picture, by DM (region: the Elite Four's region's name)."""
     import discord
     from pokebot.bot import bot
     from pokebot.i18n import get_pref, tr, use_user
@@ -143,8 +154,8 @@ async def send_hall_of_fame(user_id, trainer_name, party, rematch=False):
         use_user(user_id)
         user = bot.get_user(user_id) or await bot.fetch_user(user_id)
         embed = discord.Embed(title=tr("Hall of Fame", lang), color=discord.Color.gold(),
-                              description=tr("Congratulations! {0} and this team beat the Kanto Elite Four and the Champion.",
-                                             lang).format(trainer_name)
+                              description=tr("Congratulations! {0} and this team beat the {1} Elite Four and the Champion.",
+                                             lang).format(trainer_name, region)
                               + ("" if not rematch else "\n" + tr("(Rematch at level 100.)", lang)))
         embed.set_image(url="attachment://hall_of_fame.png")
         await user.send(embed=embed, file=discord.File(buf, "hall_of_fame.png"))

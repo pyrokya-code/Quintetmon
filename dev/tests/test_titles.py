@@ -34,7 +34,7 @@ with db() as c:
     assert not c.execute("SELECT 1 FROM title_stats WHERE key = 'not-a-stat'").fetchone()
 
 # the trainer's data: badges, coins, friends, ranked peak
-from pokebot.gyms import give_badge
+from pokebot.gyms import give_badge; import pokebot.gyms as _G; _G.current_region = lambda now=None: "kanto"   # (these tests are Kanto's season)
 give_badge(U, "brock")
 with db() as c:
     c.execute("UPDATE trainers SET coins = 150000 WHERE user_id = ?", (U,))
