@@ -1,6 +1,6 @@
 """The Johto gym leaders', Elite Four's and Champion's teams in Showdown's format (gyms.py loads them), for the
-seasons whose region is Johto (gyms.REGION_ORDER). Johto Pokemon only: the Johto Pokedex, #1-251 and their forms
-(regional forms, Mega Evolutions); the challenger too (gyms.region_block).
+seasons whose region is Johto (gyms.REGION_ORDER). Johto's own Pokemon only: #152-251, no regional forms (Hisuian,
+Galarian, Paldean...), Mega Evolutions allowed; the challenger too (gyms.region_block).
 "team" is the badge battle: the leader's own Pokemon, full IVs / EVs, at the leader's level (gyms.BADGE_LEVELS), no
 legendaries, at most one Mega. "rematch" is the daily rematch at level 100 in the same bulky-offense style as Kanto's
 (dev/kanto_teams_proposal.md): pivots with immunities, Sucker Punch / Protect users, one setup sweeper, at most one Mega
@@ -9,23 +9,14 @@ and at most one legendary. Every move and ability is checked against data/learne
 TEAMS = {
     "falkner": {
         "team": """
-Pidgeot @ Pidgeotite
-Ability: Big Pecks
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Hurricane
-- Heat Wave
-- U-turn
-- Roost
-
-Skarmory @ Rocky Helmet
+Skarmory @ Skarmorite
 Ability: Sturdy
-EVs: 252 HP / 4 Atk / 252 Def
-Impish Nature
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
 - Brave Bird
-- Spikes
+- Iron Head
+- Swords Dance
 - Roost
-- Whirlwind
 
 Crobat @ Heavy-Duty Boots
 Ability: Inner Focus
@@ -62,17 +53,26 @@ Calm Nature
 - Dazzling Gleam
 - Roost
 - Thunder Wave
+
+Mantine @ Leftovers
+Ability: Water Absorb
+EVs: 252 HP / 4 SpA / 252 SpD
+Calm Nature
+- Scald
+- Hurricane
+- Roost
+- Haze
 """,
         "rematch": """
-Ho-Oh @ Heavy-Duty Boots
-Ability: Regenerator
-Tera Type: Ground
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Sacred Fire
-- Brave Bird
-- Earthquake
-- Recover
+Lugia @ Leftovers
+Ability: Multiscale
+Tera Type: Steel
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Aeroblast
+- Psychic
+- Calm Mind
+- Roost
 
 Skarmory @ Skarmorite
 Ability: Sturdy
@@ -91,16 +91,6 @@ EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
 - Brave Bird
 - Cross Poison
-- U-turn
-- Roost
-
-Pidgeot @ Life Orb
-Ability: Keen Eye
-Tera Type: Normal
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Hurricane
-- Heat Wave
 - U-turn
 - Roost
 
@@ -123,6 +113,16 @@ Impish Nature
 - Knock Off
 - U-turn
 - Roost
+
+Jumpluff @ Heavy-Duty Boots
+Ability: Infiltrator
+Tera Type: Flying
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Acrobatics
+- Sleep Powder
+- Leech Seed
+- U-turn
 """,
     },
     "bugsy": {
@@ -172,14 +172,14 @@ Adamant Nature
 - Megahorn
 - Toxic Thread
 
-Butterfree @ Heavy-Duty Boots
-Ability: Tinted Lens
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Quiver Dance
-- Bug Buzz
-- Hurricane
-- Sleep Powder
+Shuckle @ Mental Herb
+Ability: Sturdy
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Sticky Web
+- Stealth Rock
+- Encore
+- Toxic
 """,
         "rematch": """
 Heracross @ Heracronite
@@ -222,16 +222,6 @@ Impish Nature
 - Encore
 - Toxic
 
-Pinsir @ Life Orb
-Ability: Moxie
-Tera Type: Flying
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- X-Scissor
-- Close Combat
-- Earthquake
-- Stone Edge
-
 Yanma @ Eviolite
 Ability: Speed Boost
 Tera Type: Bug
@@ -241,6 +231,16 @@ Timid Nature
 - Air Slash
 - Giga Drain
 - Protect
+
+Ledian @ Heavy-Duty Boots
+Ability: Early Bird
+Tera Type: Fighting
+EVs: 252 HP / 4 SpA / 252 SpD
+Calm Nature
+- Bug Buzz
+- Roost
+- Encore
+- Reflect
 """,
     },
     "whitney": {
@@ -254,15 +254,6 @@ Impish Nature
 - Stealth Rock
 - Earthquake
 
-Kangaskhan @ Kangaskhanite
-Ability: Scrappy
-EVs: 252 Atk / 4 Def / 252 Spe
-Adamant Nature
-- Fake Out
-- Double-Edge
-- Sucker Punch
-- Earthquake
-
 Ursaring @ Flame Orb
 Ability: Guts
 EVs: 252 HP / 252 Atk / 4 SpD
@@ -281,35 +272,34 @@ Bold Nature
 - Recover
 - Thunder Wave
 
-Tauros @ Life Orb
+Granbull @ Leftovers
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Play Rough
+- Earthquake
+- Close Combat
+- Thunder Wave
+
+Stantler @ Life Orb
 Ability: Intimidate
 EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
-- Body Slam
-- Close Combat
+- Double-Edge
+- Megahorn
 - Earthquake
-- Zen Headbutt
+- Jump Kick
 
-Clefable @ Leftovers
-Ability: Magic Guard
-EVs: 252 HP / 252 Def / 4 SpA
-Bold Nature
-- Calm Mind
-- Moonblast
-- Flamethrower
-- Moonlight
+Furret @ Choice Band
+Ability: Frisk
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Double-Edge
+- Knock Off
+- U-turn
+- Trick
 """,
         "rematch": """
-Kangaskhan @ Kangaskhanite
-Ability: Scrappy
-Tera Type: Normal
-EVs: 252 Atk / 4 Def / 252 Spe
-Adamant Nature
-- Fake Out
-- Double-Edge
-- Sucker Punch
-- Power-Up Punch
-
 Miltank @ Leftovers
 Ability: Thick Fat
 Tera Type: Normal
@@ -320,25 +310,15 @@ Impish Nature
 - Stealth Rock
 - Earthquake
 
-Snorlax @ Leftovers
-Ability: Thick Fat
-Tera Type: Ghost
-EVs: 252 HP / 252 Atk / 4 SpD
-Careful Nature
-- Body Slam
-- Curse
-- Heavy Slam
-- Rest
-
-Porygon2 @ Eviolite
-Ability: Download
+Blissey @ Leftovers
+Ability: Natural Cure
 Tera Type: Ghost
 EVs: 252 HP / 252 Def / 4 SpA
 Bold Nature
-- Tri Attack
-- Ice Beam
-- Recover
+- Seismic Toss
+- Soft-Boiled
 - Thunder Wave
+- Calm Mind
 
 Ursaring @ Flame Orb
 Ability: Guts
@@ -350,46 +330,39 @@ Adamant Nature
 - Crunch
 - Swords Dance
 
-Clefable @ Leftovers
-Ability: Magic Guard
-Tera Type: Steel
+Porygon2 @ Eviolite
+Ability: Download
+Tera Type: Ghost
 EVs: 252 HP / 252 Def / 4 SpA
 Bold Nature
-- Calm Mind
-- Moonblast
-- Flamethrower
-- Moonlight
+- Tri Attack
+- Ice Beam
+- Recover
+- Thunder Wave
+
+Girafarig @ Life Orb
+Ability: Sap Sipper
+Tera Type: Psychic
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Nasty Plot
+- Psychic
+- Hyper Voice
+- Thunderbolt
+
+Granbull @ Leftovers
+Ability: Intimidate
+Tera Type: Fairy
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Play Rough
+- Earthquake
+- Close Combat
+- Thunder Wave
 """,
     },
     "morty": {
         "team": """
-Gengar @ Gengarite
-Ability: Cursed Body
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Shadow Ball
-- Sludge Bomb
-- Focus Blast
-- Destiny Bond
-
-Typhlosion-Hisui @ Choice Scarf
-Ability: Frisk
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Shadow Ball
-- Eruption
-- Focus Blast
-- Overheat
-
-Marowak-Alola @ Thick Club
-Ability: Rock Head
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Shadow Bone
-- Flare Blitz
-- Bonemerang
-- Swords Dance
-
 Misdreavus @ Eviolite
 Ability: Levitate
 EVs: 252 HP / 252 Def / 4 SpA
@@ -399,35 +372,52 @@ Bold Nature
 - Pain Split
 - Taunt
 
-Haunter @ Focus Sash
-Ability: Levitate
+Houndoom @ Life Orb
+Ability: Flash Fire
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
-- Shadow Ball
-- Sludge Bomb
-- Thunderbolt
-- Destiny Bond
-
-Slowking-Galar @ Black Sludge
-Ability: Regenerator
-EVs: 252 HP / 252 Def / 4 SpA
-Relaxed Nature
-- Sludge Bomb
-- Future Sight
+- Dark Pulse
 - Flamethrower
-- Slack Off
-""",
-        "rematch": """
-Gengar @ Gengarite
-Ability: Cursed Body
-Tera Type: Ghost
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Shadow Ball
 - Sludge Bomb
-- Focus Blast
 - Nasty Plot
 
+Slowking @ Leftovers
+Ability: Regenerator
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Scald
+- Psychic
+- Slack Off
+- Fire Blast
+
+Murkrow @ Eviolite
+Ability: Prankster
+EVs: 252 HP / 4 Atk / 252 Def
+Bold Nature
+- Foul Play
+- Roost
+- Haze
+- Thunder Wave
+
+Girafarig @ Life Orb
+Ability: Sap Sipper
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Nasty Plot
+- Psychic
+- Shadow Ball
+- Thunderbolt
+
+Noctowl @ Leftovers
+Ability: Tinted Lens
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Hurricane
+- Hyper Voice
+- Moonblast
+- Roost
+""",
+        "rematch": """
 Suicune @ Leftovers
 Ability: Pressure
 Tera Type: Ghost
@@ -437,26 +427,6 @@ Bold Nature
 - Scald
 - Ice Beam
 - Extrasensory
-
-Typhlosion-Hisui @ Choice Specs
-Ability: Frisk
-Tera Type: Fire
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Shadow Ball
-- Eruption
-- Focus Blast
-- Overheat
-
-Marowak-Alola @ Thick Club
-Ability: Rock Head
-Tera Type: Ghost
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Shadow Bone
-- Flare Blitz
-- Bonemerang
-- Swords Dance
 
 Misdreavus @ Eviolite
 Ability: Levitate
@@ -468,36 +438,57 @@ Bold Nature
 - Pain Split
 - Taunt
 
-Slowking-Galar @ Black Sludge
-Ability: Regenerator
-Tera Type: Water
-EVs: 252 HP / 252 Def / 4 SpA
-Relaxed Nature
-- Sludge Bomb
-- Future Sight
+Houndoom @ Life Orb
+Ability: Flash Fire
+Tera Type: Ghost
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Dark Pulse
 - Flamethrower
+- Sludge Bomb
+- Nasty Plot
+
+Slowking @ Leftovers
+Ability: Regenerator
+Tera Type: Ghost
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Scald
+- Psychic
 - Slack Off
+- Fire Blast
+
+Murkrow @ Eviolite
+Ability: Prankster
+Tera Type: Ghost
+EVs: 252 HP / 4 Atk / 252 Def
+Bold Nature
+- Foul Play
+- Roost
+- Haze
+- Thunder Wave
+
+Girafarig @ Life Orb
+Ability: Sap Sipper
+Tera Type: Ghost
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Nasty Plot
+- Psychic
+- Shadow Ball
+- Thunderbolt
 """,
     },
     "chuck": {
         "team": """
-Poliwrath @ Leftovers
-Ability: Water Absorb
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Liquidation
+Heracross @ Heracronite
+Ability: Guts
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Pin Missile
+- Rock Blast
 - Close Combat
-- Bulk Up
-- Ice Punch
-
-Machamp @ Life Orb
-Ability: No Guard
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Dynamic Punch
-- Stone Edge
-- Knock Off
-- Bullet Punch
+- Swords Dance
 
 Hitmontop @ Leftovers
 Ability: Intimidate
@@ -508,34 +499,53 @@ Impish Nature
 - Sucker Punch
 - Fake Out
 
-Hitmonlee @ Life Orb
-Ability: Reckless
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- High Jump Kick
-- Knock Off
-- Mach Punch
-- Stone Edge
-
-Primeape @ Eviolite
-Ability: Defiant
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Close Combat
-- U-turn
-- Rage Fist
-- Bulk Up
-
-Hitmonchan @ Assault Vest
-Ability: Iron Fist
+Granbull @ Leftovers
+Ability: Intimidate
 EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Drain Punch
-- Ice Punch
-- Thunder Punch
-- Mach Punch
+- Play Rough
+- Earthquake
+- Close Combat
+- Thunder Wave
+
+Politoed @ Leftovers
+Ability: Drizzle
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Hydro Pump
+- Ice Beam
+- Focus Blast
+- Encore
+
+Donphan @ Leftovers
+Ability: Sturdy
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Earthquake
+- Knock Off
+- Ice Shard
+- Rapid Spin
+
+Sudowoodo @ Focus Sash
+Ability: Rock Head
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Head Smash
+- Wood Hammer
+- Sucker Punch
+- Stealth Rock
 """,
         "rematch": """
+Entei @ Choice Band
+Ability: Inner Focus
+Tera Type: Fire
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Sacred Fire
+- Extreme Speed
+- Stone Edge
+- Flare Blitz
+
 Heracross @ Heracronite
 Ability: Moxie
 Tera Type: Fighting
@@ -545,26 +555,6 @@ Jolly Nature
 - Rock Blast
 - Close Combat
 - Swords Dance
-
-Poliwrath @ Leftovers
-Ability: Water Absorb
-Tera Type: Water
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Liquidation
-- Close Combat
-- Bulk Up
-- Ice Punch
-
-Machamp @ Life Orb
-Ability: No Guard
-Tera Type: Fighting
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Dynamic Punch
-- Stone Edge
-- Knock Off
-- Bullet Punch
 
 Hitmontop @ Leftovers
 Ability: Intimidate
@@ -576,25 +566,35 @@ Impish Nature
 - Sucker Punch
 - Fake Out
 
-Primeape @ Eviolite
-Ability: Defiant
-Tera Type: Ghost
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Close Combat
-- U-turn
-- Rage Fist
-- Bulk Up
-
-Entei @ Choice Band
-Ability: Inner Focus
-Tera Type: Fire
-EVs: 252 Atk / 4 Def / 252 Spe
+Granbull @ Leftovers
+Ability: Intimidate
+Tera Type: Fairy
+EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Sacred Fire
-- Extreme Speed
-- Stone Edge
-- Flare Blitz
+- Play Rough
+- Earthquake
+- Close Combat
+- Thunder Wave
+
+Politoed @ Leftovers
+Ability: Drizzle
+Tera Type: Water
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Hydro Pump
+- Ice Beam
+- Focus Blast
+- Encore
+
+Donphan @ Leftovers
+Ability: Sturdy
+Tera Type: Ground
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Earthquake
+- Knock Off
+- Ice Shard
+- Rapid Spin
 """,
     },
     "jasmine": {
@@ -607,15 +607,6 @@ Impish Nature
 - Heavy Slam
 - Earthquake
 - Roar
-
-Magneton @ Eviolite
-Ability: Analytic
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Thunderbolt
-- Flash Cannon
-- Volt Switch
-- Tri Attack
 
 Skarmory @ Rocky Helmet
 Ability: Sturdy
@@ -635,14 +626,14 @@ Adamant Nature
 - Knock Off
 - Superpower
 
-Dugtrio-Alola @ Focus Sash
-Ability: Tangling Hair
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Iron Head
-- Earthquake
-- Sucker Punch
-- Stone Edge
+Forretress @ Leftovers
+Ability: Sturdy
+EVs: 252 HP / 4 Atk / 252 Def
+Relaxed Nature
+- Spikes
+- Rapid Spin
+- Volt Switch
+- Gyro Ball
 
 Ampharos @ Leftovers
 Ability: Static
@@ -652,18 +643,17 @@ Modest Nature
 - Dragon Pulse
 - Focus Blast
 - Volt Switch
+
+Lanturn @ Leftovers
+Ability: Volt Absorb
+EVs: 252 HP / 4 SpA / 252 SpD
+Calm Nature
+- Scald
+- Volt Switch
+- Ice Beam
+- Heal Bell
 """,
         "rematch": """
-Steelix @ Steelixite
-Ability: Sturdy
-Tera Type: Steel
-EVs: 252 HP / 4 Atk / 252 Def
-Impish Nature
-- Stealth Rock
-- Heavy Slam
-- Earthquake
-- Roar
-
 Raikou @ Leftovers
 Ability: Pressure
 Tera Type: Steel
@@ -674,15 +664,15 @@ Timid Nature
 - Scald
 - Calm Mind
 
-Magneton @ Eviolite
-Ability: Analytic
-Tera Type: Water
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Thunderbolt
-- Flash Cannon
-- Volt Switch
-- Tri Attack
+Steelix @ Steelixite
+Ability: Sturdy
+Tera Type: Steel
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Stealth Rock
+- Heavy Slam
+- Earthquake
+- Roar
 
 Skarmory @ Rocky Helmet
 Ability: Sturdy
@@ -713,6 +703,16 @@ Relaxed Nature
 - Rapid Spin
 - Volt Switch
 - Gyro Ball
+
+Ampharos @ Leftovers
+Ability: Static
+Tera Type: Fairy
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Thunderbolt
+- Dragon Pulse
+- Focus Blast
+- Volt Switch
 """,
     },
     "pryce": {
@@ -726,33 +726,6 @@ Adamant Nature
 - Stealth Rock
 - Ice Shard
 
-Cloyster @ White Herb
-Ability: Skill Link
-EVs: 252 Atk / 4 Def / 252 Spe
-Adamant Nature
-- Shell Smash
-- Icicle Spear
-- Rock Blast
-- Ice Shard
-
-Lapras @ Leftovers
-Ability: Water Absorb
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Freeze-Dry
-- Surf
-- Thunderbolt
-- Ice Beam
-
-Ninetales-Alola @ Light Clay
-Ability: Snow Warning
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Aurora Veil
-- Blizzard
-- Moonblast
-- Encore
-
 Sneasel @ Eviolite
 Ability: Pickpocket
 EVs: 252 Atk / 4 Def / 252 Spe
@@ -762,26 +735,43 @@ Jolly Nature
 - Ice Shard
 - Swords Dance
 
-Jynx @ Life Orb
-Ability: Dry Skin
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Lovely Kiss
-- Psychic
+Delibird @ Focus Sash
+Ability: Hustle
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Ice Shard
+- Brave Bird
+- Ice Spinner
+- Rapid Spin
+
+Octillery @ Life Orb
+Ability: Sniper
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
 - Ice Beam
-- Focus Blast
+- Hydro Pump
+- Fire Blast
+- Gunk Shot
+
+Mantine @ Leftovers
+Ability: Water Absorb
+EVs: 252 HP / 4 SpA / 252 SpD
+Calm Nature
+- Scald
+- Ice Beam
+- Roost
+- Haze
+
+Quagsire @ Leftovers
+Ability: Unaware
+EVs: 252 HP / 4 Atk / 252 Def
+Relaxed Nature
+- Earthquake
+- Scald
+- Recover
+- Ice Beam
 """,
         "rematch": """
-Articuno @ Heavy-Duty Boots
-Ability: Pressure
-Tera Type: Ice
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Freeze-Dry
-- Hurricane
-- Roost
-- U-turn
-
 Piloswine @ Eviolite
 Ability: Thick Fat
 Tera Type: Ground
@@ -792,45 +782,55 @@ Adamant Nature
 - Stealth Rock
 - Ice Shard
 
-Cloyster @ White Herb
-Ability: Skill Link
+Sneasel @ Eviolite
+Ability: Pickpocket
 Tera Type: Ice
 EVs: 252 Atk / 4 Def / 252 Spe
-Adamant Nature
-- Shell Smash
-- Icicle Spear
-- Rock Blast
+Jolly Nature
+- Triple Axel
+- Knock Off
 - Ice Shard
+- Swords Dance
 
-Ninetales-Alola @ Light Clay
-Ability: Snow Warning
-Tera Type: Steel
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Aurora Veil
-- Blizzard
-- Moonblast
-- Encore
-
-Lapras @ Leftovers
-Ability: Water Absorb
-Tera Type: Water
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Freeze-Dry
-- Surf
-- Thunderbolt
-- Ice Beam
-
-Sandslash-Alola @ Life Orb
-Ability: Slush Rush
-Tera Type: Steel
+Delibird @ Focus Sash
+Ability: Hustle
+Tera Type: Ice
 EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
-- Icicle Crash
-- Iron Head
-- Earthquake
+- Ice Shard
+- Brave Bird
+- Ice Spinner
 - Rapid Spin
+
+Octillery @ Life Orb
+Ability: Sniper
+Tera Type: Ice
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Ice Beam
+- Hydro Pump
+- Fire Blast
+- Gunk Shot
+
+Mantine @ Leftovers
+Ability: Water Absorb
+Tera Type: Water
+EVs: 252 HP / 4 SpA / 252 SpD
+Calm Nature
+- Scald
+- Ice Beam
+- Roost
+- Haze
+
+Quagsire @ Leftovers
+Ability: Unaware
+Tera Type: Water
+EVs: 252 HP / 4 Atk / 252 Def
+Relaxed Nature
+- Earthquake
+- Scald
+- Recover
+- Ice Beam
 """,
     },
     "clair": {
@@ -844,33 +844,6 @@ Modest Nature
 - Ice Beam
 - Flip Turn
 
-Dragonair @ Eviolite
-Ability: Marvel Scale
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Dragon Dance
-- Extreme Speed
-- Waterfall
-- Dragon Tail
-
-Dragonite @ Heavy-Duty Boots
-Ability: Multiscale
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Dragon Dance
-- Dragon Claw
-- Extreme Speed
-- Earthquake
-
-Exeggutor-Alola @ Sitrus Berry
-Ability: Harvest
-EVs: 252 HP / 252 SpA / 4 SpD
-Quiet Nature
-- Draco Meteor
-- Flamethrower
-- Wood Hammer
-- Trick Room
-
 Ampharos @ Ampharosite
 Ability: Static
 EVs: 252 HP / 252 SpA / 4 SpD
@@ -880,25 +853,52 @@ Modest Nature
 - Focus Blast
 - Volt Switch
 
-Gyarados @ Leftovers
-Ability: Intimidate
+Feraligatr @ Life Orb
+Ability: Sheer Force
 EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Dragon Dance
-- Waterfall
-- Earthquake
-- Taunt
-""",
-        "rematch": """
-Dragonite @ Dragoninite
-Ability: Multiscale
-Tera Type: Normal
-EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
 - Dragon Dance
-- Dragon Claw
-- Extreme Speed
+- Liquidation
+- Ice Punch
+- Crunch
+
+Typhlosion @ Choice Specs
+Ability: Flash Fire
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Eruption
+- Fire Blast
+- Focus Blast
+- Solar Beam
+
+Meganium @ Leftovers
+Ability: Leaf Guard
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Giga Drain
+- Dragon Tail
+- Synthesis
+- Leech Seed
+
+Granbull @ Leftovers
+Ability: Intimidate
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Play Rough
 - Earthquake
+- Close Combat
+- Thunder Wave
+""",
+        "rematch": """
+Ampharos @ Ampharosite
+Ability: Static
+Tera Type: Dragon
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Thunderbolt
+- Dragon Pulse
+- Focus Blast
+- Volt Switch
 
 Kingdra @ Life Orb
 Ability: Sniper
@@ -910,58 +910,49 @@ Modest Nature
 - Ice Beam
 - Flip Turn
 
-Ampharos @ Leftovers
-Ability: Static
-Tera Type: Fairy
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Thunderbolt
-- Dragon Pulse
-- Focus Blast
-- Volt Switch
-
-Exeggutor-Alola @ Sitrus Berry
-Ability: Harvest
-Tera Type: Fire
-EVs: 252 HP / 252 SpA / 4 SpD
-Quiet Nature
-- Draco Meteor
-- Flamethrower
-- Wood Hammer
-- Trick Room
-
-Gyarados @ Leftovers
-Ability: Intimidate
-Tera Type: Ground
+Feraligatr @ Life Orb
+Ability: Sheer Force
+Tera Type: Dragon
 EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Dragon Dance
-- Waterfall
-- Earthquake
-- Taunt
-
-Dragonair @ Eviolite
-Ability: Marvel Scale
-Tera Type: Steel
-EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
 - Dragon Dance
-- Extreme Speed
-- Waterfall
+- Liquidation
+- Ice Punch
+- Crunch
+
+Typhlosion @ Choice Specs
+Ability: Flash Fire
+Tera Type: Fire
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Eruption
+- Fire Blast
+- Focus Blast
+- Solar Beam
+
+Meganium @ Leftovers
+Ability: Leaf Guard
+Tera Type: Steel
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Giga Drain
 - Dragon Tail
+- Synthesis
+- Leech Seed
+
+Gligar @ Eviolite
+Ability: Immunity
+Tera Type: Ground
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Earthquake
+- Knock Off
+- U-turn
+- Roost
 """,
     },
     "will": {
         "team": """
-Slowbro @ Slowbronite
-Ability: Regenerator
-EVs: 252 HP / 252 Def / 4 SpA
-Bold Nature
-- Scald
-- Psychic
-- Slack Off
-- Calm Mind
-
 Espeon @ Life Orb
 Ability: Magic Bounce
 EVs: 252 SpA / 4 SpD / 252 Spe
@@ -970,15 +961,6 @@ Timid Nature
 - Dazzling Gleam
 - Shadow Ball
 - Calm Mind
-
-Alakazam @ Focus Sash
-Ability: Magic Guard
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Psychic
-- Focus Blast
-- Shadow Ball
-- Energy Ball
 
 Xatu @ Rocky Helmet
 Ability: Magic Bounce
@@ -989,44 +971,72 @@ Bold Nature
 - U-turn
 - Roost
 
-Jynx @ Life Orb
-Ability: Dry Skin
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Lovely Kiss
-- Psychic
-- Ice Beam
-- Focus Blast
-
-Exeggutor @ Sitrus Berry
-Ability: Harvest
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Psychic
-- Energy Ball
-- Sludge Bomb
-- Trick Room
-""",
-        "rematch": """
-Lugia @ Leftovers
-Ability: Multiscale
-Tera Type: Steel
+Slowking @ Leftovers
+Ability: Regenerator
 EVs: 252 HP / 252 Def / 4 SpA
 Bold Nature
-- Aeroblast
+- Scald
 - Psychic
-- Calm Mind
-- Roost
+- Slack Off
+- Fire Blast
 
-Alakazam @ Alakazite
-Ability: Magic Guard
-Tera Type: Psychic
+Girafarig @ Life Orb
+Ability: Sap Sipper
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Nasty Plot
+- Psychic
+- Hyper Voice
+- Thunderbolt
+
+Bellossom @ Leftovers
+Ability: Chlorophyll
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Quiver Dance
+- Moonblast
+- Giga Drain
+- Strength Sap
+
+Azumarill @ Choice Band
+Ability: Huge Power
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Aqua Jet
+- Play Rough
+- Liquidation
+- Knock Off
+""",
+        "rematch": """
+Celebi @ Leftovers
+Ability: Natural Cure
+Tera Type: Steel
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
 - Psychic
-- Focus Blast
+- Giga Drain
+- Earth Power
+- Recover
+
+Espeon @ Life Orb
+Ability: Magic Bounce
+Tera Type: Fairy
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Psychic
+- Dazzling Gleam
 - Shadow Ball
-- Energy Ball
+- Calm Mind
+
+Xatu @ Rocky Helmet
+Ability: Magic Bounce
+Tera Type: Psychic
+EVs: 252 HP / 252 Def / 4 SpA
+Bold Nature
+- Psychic
+- Heat Wave
+- U-turn
+- Roost
 
 Slowking @ Leftovers
 Ability: Regenerator
@@ -1038,35 +1048,25 @@ Bold Nature
 - Slack Off
 - Fire Blast
 
-Espeon @ Life Orb
-Ability: Magic Bounce
-Tera Type: Fairy
+Girafarig @ Life Orb
+Ability: Sap Sipper
+Tera Type: Psychic
 EVs: 252 SpA / 4 SpD / 252 Spe
 Timid Nature
+- Nasty Plot
 - Psychic
-- Dazzling Gleam
-- Shadow Ball
-- Calm Mind
-
-Starmie @ Life Orb
-Ability: Analytic
-Tera Type: Water
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Psychic
-- Surf
-- Ice Beam
+- Hyper Voice
 - Thunderbolt
 
-Exeggutor @ Sitrus Berry
-Ability: Harvest
-Tera Type: Grass
-EVs: 252 HP / 252 SpA / 4 SpD
-Modest Nature
-- Psychic
-- Energy Ball
-- Sludge Bomb
-- Trick Room
+Azumarill @ Choice Band
+Ability: Huge Power
+Tera Type: Water
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Aqua Jet
+- Play Rough
+- Liquidation
+- Knock Off
 """,
     },
     "johto-koga": {
@@ -1080,62 +1080,52 @@ Jolly Nature
 - U-turn
 - Roost
 
-Muk-Alola @ Black Sludge
-Ability: Poison Touch
+Qwilfish @ Focus Sash
+Ability: Intimidate
 EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Knock Off
+- Waterfall
 - Poison Jab
-- Drain Punch
-- Shadow Sneak
-
-Weezing-Galar @ Black Sludge
-Ability: Levitate
-EVs: 252 HP / 252 Def / 4 SpA
-Bold Nature
-- Strange Steam
-- Will-O-Wisp
-- Pain Split
-- Toxic Spikes
-
-Nidoking @ Life Orb
-Ability: Sheer Force
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Earth Power
-- Sludge Wave
-- Ice Beam
-- Flamethrower
-
-Tentacruel @ Black Sludge
-Ability: Liquid Ooze
-EVs: 252 HP / 252 SpA / 4 SpD
-Timid Nature
-- Scald
-- Sludge Bomb
-- Toxic Spikes
-- Rapid Spin
-
-Qwilfish-Hisui @ Eviolite
-Ability: Intimidate
-EVs: 252 HP / 4 Atk / 252 Def
-Impish Nature
-- Crunch
-- Gunk Shot
 - Spikes
-- Taunt
+- Destiny Bond
+
+Ariados @ Focus Sash
+Ability: Sniper
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Sticky Web
+- Sucker Punch
+- Megahorn
+- Toxic Thread
+
+Forretress @ Leftovers
+Ability: Sturdy
+EVs: 252 HP / 4 Atk / 252 Def
+Relaxed Nature
+- Spikes
+- Rapid Spin
+- Volt Switch
+- Gyro Ball
+
+Dunsparce @ Leftovers
+Ability: Serene Grace
+EVs: 252 HP / 4 Def / 252 SpD
+Careful Nature
+- Glare
+- Body Slam
+- Roost
+- Coil
+
+Jumpluff @ Heavy-Duty Boots
+Ability: Infiltrator
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Acrobatics
+- Sleep Powder
+- Leech Seed
+- U-turn
 """,
         "rematch": """
-Venusaur @ Venusaurite
-Ability: Chlorophyll
-Tera Type: Poison
-EVs: 252 HP / 252 Def / 4 SpA
-Bold Nature
-- Giga Drain
-- Sludge Bomb
-- Earth Power
-- Synthesis
-
 Crobat @ Heavy-Duty Boots
 Ability: Inner Focus
 Tera Type: Flying
@@ -1146,66 +1136,67 @@ Jolly Nature
 - U-turn
 - Roost
 
-Muk-Alola @ Black Sludge
-Ability: Poison Touch
-Tera Type: Dark
+Qwilfish @ Focus Sash
+Ability: Intimidate
+Tera Type: Poison
 EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Knock Off
+- Waterfall
 - Poison Jab
-- Drain Punch
-- Shadow Sneak
-
-Weezing-Galar @ Black Sludge
-Ability: Levitate
-Tera Type: Steel
-EVs: 252 HP / 252 Def / 4 SpA
-Bold Nature
-- Strange Steam
-- Will-O-Wisp
-- Pain Split
-- Toxic Spikes
-
-Nidoking @ Life Orb
-Ability: Sheer Force
-Tera Type: Ground
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Earth Power
-- Sludge Wave
-- Ice Beam
-- Flamethrower
-
-Gengar @ Focus Sash
-Ability: Cursed Body
-Tera Type: Ghost
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Shadow Ball
-- Sludge Bomb
-- Focus Blast
+- Spikes
 - Destiny Bond
+
+Ariados @ Focus Sash
+Ability: Sniper
+Tera Type: Ghost
+EVs: 252 Atk / 4 Def / 252 Spe
+Adamant Nature
+- Sticky Web
+- Sucker Punch
+- Megahorn
+- Toxic Thread
+
+Forretress @ Leftovers
+Ability: Sturdy
+Tera Type: Steel
+EVs: 252 HP / 4 Atk / 252 Def
+Relaxed Nature
+- Spikes
+- Rapid Spin
+- Volt Switch
+- Gyro Ball
+
+Jumpluff @ Heavy-Duty Boots
+Ability: Infiltrator
+Tera Type: Flying
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Acrobatics
+- Sleep Powder
+- Leech Seed
+- U-turn
+
+Gligar @ Eviolite
+Ability: Immunity
+Tera Type: Poison
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Earthquake
+- Knock Off
+- U-turn
+- Roost
 """,
     },
     "johto-bruno": {
         "team": """
 Heracross @ Heracronite
-Ability: Guts
+Ability: Moxie
 EVs: 252 Atk / 4 Def / 252 Spe
 Jolly Nature
 - Pin Missile
 - Rock Blast
 - Close Combat
 - Swords Dance
-
-Machamp @ Choice Band
-Ability: No Guard
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Dynamic Punch
-- Stone Edge
-- Knock Off
-- Bullet Punch
 
 Hitmontop @ Leftovers
 Ability: Intimidate
@@ -1216,24 +1207,6 @@ Impish Nature
 - Sucker Punch
 - Fake Out
 
-Hitmonlee @ Life Orb
-Ability: Reckless
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- High Jump Kick
-- Knock Off
-- Mach Punch
-- Stone Edge
-
-Hitmonchan @ Assault Vest
-Ability: Iron Fist
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Drain Punch
-- Ice Punch
-- Thunder Punch
-- Mach Punch
-
 Steelix @ Leftovers
 Ability: Sturdy
 EVs: 252 HP / 4 Atk / 252 Def
@@ -1242,6 +1215,33 @@ Impish Nature
 - Heavy Slam
 - Earthquake
 - Roar
+
+Donphan @ Leftovers
+Ability: Sturdy
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Earthquake
+- Knock Off
+- Ice Shard
+- Rapid Spin
+
+Ursaring @ Flame Orb
+Ability: Guts
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Facade
+- Close Combat
+- Crunch
+- Swords Dance
+
+Sudowoodo @ Focus Sash
+Ability: Rock Head
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Head Smash
+- Wood Hammer
+- Sucker Punch
+- Stealth Rock
 """,
         "rematch": """
 Heracross @ Heracronite
@@ -1254,16 +1254,6 @@ Jolly Nature
 - Close Combat
 - Swords Dance
 
-Machamp @ Choice Band
-Ability: No Guard
-Tera Type: Fighting
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Dynamic Punch
-- Stone Edge
-- Knock Off
-- Bullet Punch
-
 Hitmontop @ Leftovers
 Ability: Intimidate
 Tera Type: Ghost
@@ -1273,16 +1263,6 @@ Impish Nature
 - Rapid Spin
 - Sucker Punch
 - Fake Out
-
-Hitmonlee @ Life Orb
-Ability: Reckless
-Tera Type: Fighting
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- High Jump Kick
-- Knock Off
-- Mach Punch
-- Stone Edge
 
 Steelix @ Leftovers
 Ability: Sturdy
@@ -1294,15 +1274,35 @@ Impish Nature
 - Earthquake
 - Roar
 
-Mew @ Leftovers
-Ability: Synchronize
-Tera Type: Fighting
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
+Sudowoodo @ Focus Sash
+Ability: Rock Head
+Tera Type: Rock
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Head Smash
+- Wood Hammer
+- Sucker Punch
+- Stealth Rock
+
+Ursaring @ Flame Orb
+Ability: Guts
+Tera Type: Normal
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Facade
+- Close Combat
+- Crunch
 - Swords Dance
-- Drain Punch
+
+Donphan @ Leftovers
+Ability: Sturdy
+Tera Type: Ground
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Earthquake
 - Knock Off
-- Roost
+- Ice Shard
+- Rapid Spin
 """,
     },
     "karen": {
@@ -1343,35 +1343,25 @@ Bold Nature
 - Haze
 - Thunder Wave
 
-Persian-Alola @ Life Orb
-Ability: Fur Coat
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Nasty Plot
-- Dark Pulse
-- Power Gem
-- Thunderbolt
+Sneasel @ Eviolite
+Ability: Pickpocket
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Triple Axel
+- Knock Off
+- Ice Shard
+- Swords Dance
 
-Vileplume @ Black Sludge
-Ability: Effect Spore
-EVs: 252 HP / 252 Def / 4 SpA
-Bold Nature
-- Giga Drain
-- Sludge Bomb
-- Strength Sap
-- Sleep Powder
+Gligar @ Eviolite
+Ability: Immunity
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Earthquake
+- Knock Off
+- U-turn
+- Roost
 """,
         "rematch": """
-Moltres-Galar @ Heavy-Duty Boots
-Ability: Berserk
-Tera Type: Dark
-EVs: 252 SpA / 4 SpD / 252 Spe
-Modest Nature
-- Fiery Wrath
-- Hurricane
-- Nasty Plot
-- Agility
-
 Tyranitar @ Tyranitarite
 Ability: Sand Stream
 Tera Type: Rock
@@ -1402,15 +1392,15 @@ Careful Nature
 - Protect
 - Yawn
 
-Muk-Alola @ Black Sludge
-Ability: Poison Touch
+Murkrow @ Eviolite
+Ability: Prankster
 Tera Type: Dark
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Knock Off
-- Poison Jab
-- Drain Punch
-- Shadow Sneak
+EVs: 252 HP / 4 Atk / 252 Def
+Bold Nature
+- Foul Play
+- Roost
+- Haze
+- Thunder Wave
 
 Sneasel @ Eviolite
 Ability: Pickpocket
@@ -1421,45 +1411,28 @@ Jolly Nature
 - Knock Off
 - Ice Shard
 - Swords Dance
+
+Gligar @ Eviolite
+Ability: Immunity
+Tera Type: Ground
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Earthquake
+- Knock Off
+- U-turn
+- Roost
 """,
     },
     "johto-lance": {
         "team": """
-Dragonite @ Heavy-Duty Boots
-Ability: Multiscale
-EVs: 252 HP / 252 Atk / 4 SpD
+Feraligatr @ Feraligite
+Ability: Sheer Force
+EVs: 252 Atk / 4 Def / 252 Spe
 Adamant Nature
 - Dragon Dance
-- Dragon Claw
-- Extreme Speed
-- Earthquake
-
-Gyarados @ Gyaradosite
-Ability: Moxie
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Dragon Dance
-- Waterfall
+- Liquidation
+- Ice Punch
 - Crunch
-- Earthquake
-
-Charizard @ Heavy-Duty Boots
-Ability: Solar Power
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Flamethrower
-- Air Slash
-- Dragon Pulse
-- Roost
-
-Aerodactyl @ Focus Sash
-Ability: Unnerve
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Stone Edge
-- Earthquake
-- Stealth Rock
-- Taunt
 
 Kingdra @ Life Orb
 Ability: Sniper
@@ -1478,6 +1451,33 @@ Careful Nature
 - Crunch
 - Earthquake
 - Stealth Rock
+
+Typhlosion @ Choice Specs
+Ability: Flash Fire
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Eruption
+- Fire Blast
+- Focus Blast
+- Solar Beam
+
+Skarmory @ Rocky Helmet
+Ability: Sturdy
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Brave Bird
+- Spikes
+- Roost
+- Whirlwind
+
+Ampharos @ Leftovers
+Ability: Static
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Thunderbolt
+- Dragon Pulse
+- Focus Blast
+- Volt Switch
 """,
         "rematch": """
 Ho-Oh @ Heavy-Duty Boots
@@ -1490,25 +1490,15 @@ Adamant Nature
 - Earthquake
 - Recover
 
-Dragonite @ Dragoninite
-Ability: Multiscale
-Tera Type: Normal
-EVs: 252 HP / 252 Atk / 4 SpD
+Feraligatr @ Feraligite
+Ability: Sheer Force
+Tera Type: Dragon
+EVs: 252 Atk / 4 Def / 252 Spe
 Adamant Nature
 - Dragon Dance
-- Dragon Claw
-- Extreme Speed
-- Earthquake
-
-Gyarados @ Heavy-Duty Boots
-Ability: Moxie
-Tera Type: Flying
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Dragon Dance
-- Waterfall
+- Liquidation
+- Ice Punch
 - Crunch
-- Earthquake
 
 Kingdra @ Life Orb
 Ability: Sniper
@@ -1520,16 +1510,6 @@ Modest Nature
 - Ice Beam
 - Flip Turn
 
-Aerodactyl @ Focus Sash
-Ability: Unnerve
-Tera Type: Rock
-EVs: 252 Atk / 4 Def / 252 Spe
-Jolly Nature
-- Stone Edge
-- Earthquake
-- Stealth Rock
-- Taunt
-
 Tyranitar @ Leftovers
 Ability: Sand Stream
 Tera Type: Fairy
@@ -1539,6 +1519,26 @@ Careful Nature
 - Crunch
 - Earthquake
 - Stealth Rock
+
+Skarmory @ Rocky Helmet
+Ability: Sturdy
+Tera Type: Steel
+EVs: 252 HP / 4 Atk / 252 Def
+Impish Nature
+- Brave Bird
+- Spikes
+- Roost
+- Whirlwind
+
+Ampharos @ Leftovers
+Ability: Static
+Tera Type: Dragon
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+- Thunderbolt
+- Dragon Pulse
+- Focus Blast
+- Volt Switch
 """,
     },
 }

@@ -1,5 +1,5 @@
 """Johto's gyms and Elite Four, and the region rotation: one region a battle-pass season (gyms.REGION_ORDER), Johto from
-the Holidays pass. Johto's teams are Johto Pokedex only (#1-251 and forms), every move / ability learnable (Showdown's
+the Holidays pass. Johto's teams are Johto's own Pokemon only (#152-251, no regional forms), every move / ability learnable (Showdown's
 learnsets, data/learners.json); a new region starts badges' effects over, the old badges and titles stay."""
 import json, os, re
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
@@ -24,7 +24,7 @@ print("rotation ok")
 data = json.load(open(os.path.join(os.path.dirname(G.__file__), "data", "learners.json")))
 IDX = {n.lower(): i for i, n in enumerate(data["species"])}
 NUM = dict(zip([n.lower() for n in data["species"]], data["nums"]))
-LEGENDS = {144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251}
+LEGENDS = {243, 244, 245, 249, 250, 251}
 tid = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
 assert G.gym_keys("johto") == ["falkner", "bugsy", "whitney", "morty", "chuck", "jasmine", "pryce", "clair"]
 assert G.elite_keys("johto") == ["will", "johto-koga", "johto-bruno", "karen", "johto-lance"]
@@ -35,7 +35,8 @@ for key in G.open_keys("johto"):
         specs = parse_showdown(g[kind])
         assert len(specs) == 6, (key, kind)
         nums = [NUM[s["species"].lower()] for s in specs]
-        assert all(1 <= n <= 251 for n in nums), (key, kind)
+        assert all(152 <= n <= 251 for n in nums), (key, kind)
+        assert not any(f in s["species"].lower() for s in specs for f in ("-alola", "-galar", "-hisui", "-paldea")), key
         megas = [s["item"] for s in specs if s["item"].endswith("ite") and s["item"] != "Eviolite"]
         assert len(megas) <= 1, (key, kind, megas)
         legends = set(nums) & LEGENDS
@@ -62,6 +63,12 @@ from pokebot.cmds.gyms import GymView
 assert GymView(70, "falkner", False).blocked() == "Johto's gyms are closed this season."
 assert GymView(70, "falkner", False, test=True).blocked() is None           # Scizor is from Johto's Pokedex
 assert G.region_block(70, "brock").startswith("Only Kanto Pokemon")
+with db() as c:
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) "
+              "VALUES (70, 2, 157, 'typhlosion-hisui', 50, 2, '{}', '{}', '[]'), (70, 3, 25, 'pikachu', 50, 3, '{}', '{}', '[]')")
+assert G.region_block(70, "falkner").endswith("Not from Johto: Typhlosion Hisui, Pikachu."), G.region_block(70, "falkner")
+with db() as c:
+    c.execute("DELETE FROM pokedex WHERE user_id = 70 AND id IN (2, 3)")
 for k in G.open_keys("kanto"):                                               # a Kanto Champion
     G.give_badge(70, k)
 assert G.progress(70) == (8, True) and set(G.rematches_of(70)) == set(G.open_keys("kanto"))

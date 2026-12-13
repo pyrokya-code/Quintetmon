@@ -102,9 +102,10 @@ for _teams_of in (TEAMS, JOHTO_TEAMS):              # the pasted teams (gym_team
 del _key, _teams, _teams_of
 
 # Each region's gyms and Elite Four take only that region's Pokemon, on both sides: its Pokedex numbers (their regional
-# forms and Mega Evolutions count, being the same species; evolutions and pre-evolutions added later don't). Johto's
-# Pokedex, as in Gold / Silver, holds the Kanto Pokemon too.
-REGIONS = {"kanto": {"name": "Kanto", "dex": (1, 151)}, "johto": {"name": "Johto", "dex": (1, 251)}}
+# forms and Mega Evolutions count, being the same species; evolutions and pre-evolutions added later don't). Johto:
+# only its own Pokemon (#152-251), and no regional forms (Hisuian Typhlosion...): "regional": False.
+REGIONS = {"kanto": {"name": "Kanto", "dex": (1, 151)}, "johto": {"name": "Johto", "dex": (152, 251), "regional": False}}
+REGIONAL_FORMS = ("-alola", "-galar", "-hisui", "-paldea")
 # One region a battle-pass season, in the games' order: the gyms and the Elite Four open are those of the region of the
 # latest season that has started (battlepass.SEASONS, by "start": Argentina = Kanto, Holidays = Johto...). With no
 # region left for a new season, the last one stays. A new region resets what badges do (wild levels, rarer finds:
@@ -214,8 +215,10 @@ def locked_reason(user_id, key, won=None):
     return None
 
 
-def from_region(pokemon_id, region):
+def from_region(pokemon_id, region, name=None):
     lo, hi = REGIONS[region]["dex"]
+    if name and not REGIONS[region].get("regional", True) and any(f in name.lower() for f in REGIONAL_FORMS):
+        return False
     return lo <= int(pokemon_id or 0) <= hi
 
 
@@ -225,7 +228,7 @@ def region_block(user_id, key):
     with db() as conn:
         rows = conn.execute("SELECT pokemon_id, pokemon_name, nickname FROM pokedex WHERE user_id = ? AND slot BETWEEN 1 AND 6 "
                             "ORDER BY slot", (user_id,)).fetchall()
-    outsiders = [r["nickname"] or r["pokemon_name"].replace("-", " ").title() for r in rows if not from_region(r["pokemon_id"], region)]
+    outsiders = [r["nickname"] or r["pokemon_name"].replace("-", " ").title() for r in rows if not from_region(r["pokemon_id"], region, r["pokemon_name"])]
     if not outsiders:
         return None
     lo, hi = REGIONS[region]["dex"]
