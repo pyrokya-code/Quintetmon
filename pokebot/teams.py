@@ -11,7 +11,7 @@ import json
 
 from pokebot.database import db
 from pokebot.items import ITEMS, add_item, remove_item
-from pokebot.ownership import first_free_box_slot
+from pokebot.ownership import first_free_box_slot, strip_item
 
 
 def _real(slug):
@@ -98,10 +98,12 @@ def load(user_id, name):
         gone = len(json.loads(row["ids"])) - len(wanted)
         if not wanted:
             raise TeamError("None of that team's Pokemon are yours anymore.")
-        for pid, r in owned.items():                       # the others in the party go to the box
+        for pid, r in owned.items():                       # the others in the party go to the box, items to the bag
             if r["slot"] is not None and pid not in wanted:
                 conn.execute("UPDATE pokedex SET slot = NULL, box_slot = ? WHERE user_id = ? AND id = ?",
                              (first_free_box_slot(conn, user_id), user_id, pid))
+                if strip_item(conn, user_id, pid):
+                    owned[pid] = {**dict(r), "held_item": None}
         top = conn.execute("SELECT COALESCE(MAX(box_slot), 0) FROM pokedex WHERE user_id = ?", (user_id,)).fetchone()[0]
         for n, pid in enumerate(wanted, start=1):          # parked past the box's end, so no two share a place meanwhile
             conn.execute("UPDATE pokedex SET slot = NULL, box_slot = ? WHERE user_id = ? AND id = ?", (top + n, user_id, pid))

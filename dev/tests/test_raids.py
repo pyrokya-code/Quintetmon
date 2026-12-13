@@ -272,6 +272,22 @@ c.turn += RC.REVIVE_AFTER; log = []; c.revive(log)
 assert all(s_.mon["current_hp"] == s_.mon["max_hp"] and s_.back_on is None for s_ in c.seats) and len(log) == 4, log
 st = c.state_json(1)
 assert st["turns_max"] == c.turn_limit() and all(x["back_in"] is None for x in st["seats"])
+# the move buttons: power with STAB; with the Tera Orb ready, each move also carries how it'd hit Terastallized
+_me = c.seat_of(1)
+_used = set(g.tera_used); g.tera_used.discard(c.orb_key(_me)); _me.mon.pop("terastallized", None)
+if c.state_json(1)["me"]["tera_ready"]:
+    _mon = _me.mon
+    _was = (_mon.get("tera_type"), list(_mon["types"]))
+    _mon["tera_type"] = "Fire" if "Fire" not in _mon["types"] else "Water"
+    _st = c.state_json(1)
+    for _m, _raw in zip(_st["me"]["moves"], _mon["moves"]):
+        assert "tera" in _m and set(_m["tera"]) >= {"type", "power", "stab"}, _m
+        if _raw.get("class") != "status" and _raw.get("power") and _raw["type"] == _mon["tera_type"]:
+            assert _m["tera"]["stab"] and _m["tera"]["power"] >= _raw["power"] * 1.5 - 1, _m
+    assert not _mon.get("terastallized") and _mon["types"] == _was[1]            # the real one didn't change
+    _mon["tera_type"] = _was[0]
+    print("raid tera preview ok")
+g.tera_used = type(g.tera_used)(_used)
 turn_was = c.turn
 c.turn = c.turn_limit(); c.check_over()
 assert c.over == "failed" and g.state == "failed"

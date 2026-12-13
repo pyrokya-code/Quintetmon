@@ -73,10 +73,42 @@ def auto_favorite(poke):
     return bool(poke.get("shiny") or poke.get("is_legendary") or poke.get("id") in ALL_LEGENDARY_MYTHICAL_SET)
 
 
+def strip_item(conn, user_id, pokemon_id):
+    """A Pokemon going to the box leaves its held item in the bag (a built-in plate / memory stays: it's part of it).
+    Saved teams remember their members' items and give them back when loaded (teams.load). Returns the slug or None."""
+    from pokebot.items import ITEMS, add_item
+    row = conn.execute("SELECT held_item FROM pokedex WHERE user_id = ? AND id = ?", (user_id, pokemon_id)).fetchone()
+    item = row["held_item"] if row else None
+    if not item or ITEMS.get(item, {}).get("built_in"):
+        return None
+    add_item(conn, user_id, item, 1)
+    conn.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = ?", (user_id, pokemon_id))
+    return item
+
+
+def strip_boxed_items_once():
+    """Once: every boxed Pokemon's held item goes to its trainer's bag (the rule above, for those boxed before it).
+    Returns how many, or None when it already ran."""
+    from pokebot.items import ITEMS
+    from pokebot.database import db
+    with db() as conn:
+        if conn.execute("SELECT 1 FROM market_meta WHERE key = 'boxed_items_stripped'").fetchone():
+            return None
+        rows = conn.execute("SELECT user_id, id, held_item FROM pokedex WHERE slot IS NULL AND box_slot IS NOT NULL "
+                            "AND held_item IS NOT NULL AND held_item != ''").fetchall()
+        n = 0
+        for r in rows:
+            if not ITEMS.get(r["held_item"], {}).get("built_in"):
+                n += bool(strip_item(conn, r["user_id"], r["id"]))
+        conn.execute("INSERT INTO market_meta (key, value) VALUES ('boxed_items_stripped', 1)")
+    return n
+
+
 def send_to_box(conn, user_id, pokemon_id):
-    """Party -> lowest free box slot. Returns the box slot."""
+    """Party -> lowest free box slot, its held item to the bag. Returns the box slot."""
     box_slot = first_free_box_slot(conn, user_id)
     conn.execute("UPDATE pokedex SET slot = NULL, box_slot = ? WHERE user_id = ? AND id = ?", (box_slot, user_id, pokemon_id))
+    strip_item(conn, user_id, pokemon_id)
     return box_slot
 
 
@@ -87,11 +119,12 @@ def take_from_box(conn, user_id, pokemon_id, party_slot):
 
 def swap_party_box(conn, user_id, party_id, party_slot, box_id, box_slot):
     """A party Pokemon and a boxed one trade places: the boxed one takes the party slot, the party one takes over the
-    box slot (so nothing else in the box moves). Goes through a spare box slot so the unique constraints hold."""
+    box slot (so nothing else in the box moves) and its held item goes to the bag. Goes through a spare box slot so the unique constraints hold."""
     spare = first_free_box_slot(conn, user_id)
     conn.execute("UPDATE pokedex SET slot = NULL, box_slot = ? WHERE user_id = ? AND id = ?", (spare, user_id, party_id))
     conn.execute("UPDATE pokedex SET slot = ?, box_slot = NULL WHERE user_id = ? AND id = ?", (party_slot, user_id, box_id))
     conn.execute("UPDATE pokedex SET box_slot = ? WHERE user_id = ? AND id = ?", (box_slot, user_id, party_id))
+    strip_item(conn, user_id, party_id)                 # the one going to the box leaves its item in the bag
 
 
 def swap_party_slots(conn, user_id, a, b):

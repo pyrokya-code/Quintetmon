@@ -332,5 +332,17 @@ _chain = {"species": {"name": "wooper"}, "evolves_to": [
      "evolves_to": []}]}
 assert B._line_region(_chain, "clodsire") == "paldea" and B._line_region(_chain, "quagsire") is None
 assert B._line_region(_chain, "wooper") is None
+# an evolution that also comes from the normal form (PokeAPI's Slowpoke line: a level or a trade, or Galarica items from
+# Galarian Slowpoke) passes nothing: a Kanto Slowbro / Slowking lays Kanto Slowpokes
+_slow = {"species": {"name": "slowpoke"}, "evolves_to": [
+    {"species": {"name": "slowbro"}, "evolution_details": [{"min_level": 37}, {"item": {"name": "galarica-cuff"},
+     "required_pokemon_form": {"name": "slowpoke-galar"}}], "evolves_to": []},
+    {"species": {"name": "slowking"}, "evolution_details": [{"trigger": {"name": "trade"}}, {"item": {"name": "galarica-wreath"},
+     "required_pokemon_form": {"name": "slowpoke-galar"}}], "evolves_to": []}]}
+assert B._line_region(_slow, "slowbro") is None and B._line_region(_slow, "slowking") is None
+_meow = {"species": {"name": "meowth"}, "evolves_to": [
+    {"species": {"name": "persian"}, "evolution_details": [{"min_level": 28}, {"required_pokemon_form": {"name": "meowth-alola"}}], "evolves_to": []},
+    {"species": {"name": "perrserker"}, "evolution_details": [{"min_level": 28, "required_pokemon_form": {"name": "meowth-galar"}}], "evolves_to": []}]}
+assert B._line_region(_meow, "persian") is None and B._line_region(_meow, "perrserker") == "galar"
 print("regional babies ok")
 print("BREEDING TESTS PASSED")

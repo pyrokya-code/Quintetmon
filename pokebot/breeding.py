@@ -182,12 +182,15 @@ async def baby_species(species, chain_url):
 
 
 def _line_region(node, species, region=None):
-    """The region a line's evolution needs on the way to `species` (Clodsire: from Paldean Wooper), or None."""
+    """The region a line's evolution needs on the way to `species` (Clodsire: from Paldean Wooper), or None. Only an
+    evolution that exists from the regional form alone counts: Slowbro / Slowking / Persian also come from the normal
+    form (a level, a trade), so a Kanto one lays normal babies."""
     from pokebot.evolution import _form_of, regional_variant
     if (node or {}).get("species", {}).get("name") == species:
         return region
     for evo in (node or {}).get("evolves_to", []):
-        need = next((regional_variant(_form_of(d)) for d in evo.get("evolution_details", []) if _form_of(d)), None)
+        needs = {regional_variant(_form_of(d)) if _form_of(d) else None for d in evo.get("evolution_details", [])}
+        need = next(iter(needs)) if len(needs) == 1 else None    # every way to it needs that one region
         found = _line_region(evo, species, need or region)
         if found:
             return found

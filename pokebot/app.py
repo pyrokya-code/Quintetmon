@@ -89,6 +89,10 @@ def main():
     convert_tera_shards_once()                # the Tera Shards in bags / on the market -> Quintetos, once
     from pokebot.type_items import convert_plates_once
     convert_plates_once()                     # plates are Arceus' built-in type now: loose ones -> boosting items, once
+    from pokebot.ownership import strip_boxed_items_once
+    stripped = strip_boxed_items_once()       # boxed Pokemon hold nothing: their items -> the bag, once
+    if stripped:
+        LOGGER.info("Boxed Pokemon: %d held items went back to the bags", stripped)
     from pokebot.battlepass import fix_pass_pokemon_once
     fix_pass_pokemon_once()                   # the pass Pokemon already given: 6x31, favorite, unbreedable, once
     from pokebot.ai_brain import merge_bots_once

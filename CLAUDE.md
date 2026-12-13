@@ -167,7 +167,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Breeding (`breeding.py`, Team > Breeding page `showBreed` in `app.js`): PokeMMO style, both parents are lost (a Ditto stays: it can't be bred). Coins
     replace the items: lock one IV per parent, keep nature, choose gender (no Destiny Knot: removed). The mother's ability always passes
     (hidden 100%, a regular one by slot: `inherit_ability`). IVs: 3 stats
-    come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). The mother's regional form passes (`baby_form`: her own form's region, or the one a regional-only evolution needs on her line, `_line_region`: Clodsire -> Paldean Wooper; the default form when the baby has none). Everything is rolled at breed
+    come unchanged from a random parent, the rest are the floor average. A shiny parent that leaves and is of the egg's family makes it shiny (`shiny_kept`). The mother's regional form passes (`baby_form`: her own form's region, or the one a regional-only evolution needs on her line, `_line_region`: Clodsire -> Paldean Wooper, only when every way to it needs that form, so a Kanto Slowbro / Persian lays normal babies; the default form when the baby has none). Everything is rolled at breed
     time and stored in `eggs` (the incubator cards show it: `eggs_of` "facts" -> `brEggFacts`, IVs / nature / gender / ability, not the shiny roll); 2 incubators, 2-8 h, each battle won or Pokemon caught (wild or raid) takes 5 min off (`battlepass.event`).
     Egg progress while fighting: `breeding.incubator_status` (each egg's %, wins still needed = ceil(left / minutes a
     win takes off), ranked counted at its rate) -> `/api/me` "incubator" (a line under Explore's chips, `incubLine`)
@@ -333,6 +333,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Battle menus (`MenuPanel`: More balls, the party) over an Activity battle: a press on the main screen that moves
     the battle on drops a still-open one (`activity_play.drop_stale_menu`), or it reopened over the next turn. Every way
     of closing a sheet (✕, outside, Escape, Android back) goes through `dismissSheet` -> its ✕ (close-panel for a battle menu).
+  - Boxed Pokemon hold nothing: going to the box (`ownership.send_to_box`, `swap_party_box`, `teams.load`) puts the
+    held item in the bag (`ownership.strip_item`; a built-in plate stays); `strip_boxed_items_once` did it for those
+    already boxed. Raid move buttons also preview Mega / Tera (`raid_combat.state_json`: each move's `tera` / `mega`
+    facts, drawn when the box is ticked).
   - Saved teams (`teams.py`, Team page `#teams`): the party in order plus each member's real held item
     (`saved_teams.items`, built-in plates skipped). `load` returns (came, gone, missing items): changed items go back to the
     bag first, then each member's item comes from the bag or off another Pokemon outside the team; teams saved before
