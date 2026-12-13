@@ -204,8 +204,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Equip picker (`pickHeldItem(onPick, fit)`): hides items that do nothing on that Pokemon (`item_fit.py`: Mega
     Stones, orbs, signature Z-Crystals, Light Ball... only for their species; Eviolite only if it evolves). `item_json`
     carries `only` / `evolving`, the Pokemon page `fit` {names, evolves}.
-  - Item drops (`loot.py`): a berry already in the trainer's bag is less likely (`pick_item` weight / (1 + owned),
-    `owned_berries`).
+  - Item drops (`loot.py`): a berry already in the trainer's bag is less likely (`pick_item` weight / (1 + owned)), an
+    item a team uses one of (`SINGLE_COPY`: `item_fit.ONLY`, type Z-Crystals, weather rocks, Light Clay, Terrain
+    Extender) much less: x `DUP_FACTOR` (0.15) per copy in the bag or held (`owned_items`).
   - Hidden Ability odds: `config.HIDDEN_ODDS` (1/50) for any random ability; wild ones by rarity tier
     (`WILD_HIDDEN_ODDS`: 1/50 common -> 1/10 legendary, `wild.generate_wild` -> `build_pokemon(hidden_odds=)`).
   - Missions' line perks (`missions.py`): easier catch (`MISSION_CATCH`) and more spawns (`MISSION_SPAWN`) end when the
