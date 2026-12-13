@@ -199,7 +199,7 @@ def gift(giver, friend, poke_id):
         if row["fused_with"]:
             raise FriendError("Unfuse it first.")
         if row["no_breed"]:
-            raise FriendError("Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.")
+            raise FriendError("Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold.")
         if row["favorite"]:
             raise FriendError("Favorites can't be given away (unmark the ♥ first).")
         if row["slot"] is not None:

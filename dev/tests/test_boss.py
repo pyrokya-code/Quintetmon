@@ -215,7 +215,21 @@ for sid, gets in ((5001, True), (5002, False)):
     assert v3.won and any("Pikachu (gift) joined you" in l for l in log) == gets, (sid, log)
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 403").fetchone()[0] == before + 1
+    g = c.execute("SELECT ivs, no_breed, favorite FROM pokedex WHERE user_id = 403 ORDER BY id DESC LIMIT 1").fetchone()
+    assert set(json.loads(g["ivs"]).values()) == {31} and g["no_breed"] == 1 and g["favorite"] == 1, dict(g)
 del B.BOSSES["test-boss"]["first_win"]
+# the Greninjas given before the rule: made 6x31 and bound once; a normal Greninja is left alone
+from pokebot.battlepass import fix_boss_gifts_once
+with db() as c:
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, ivs, ability, no_breed, favorite, box_slot) "
+              "VALUES (403, 901, 658, 'greninja', 50, '{\"hp\": 3}', 'battle-bond', 0, 0, 901)")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, ivs, ability, no_breed, favorite, box_slot) "
+              "VALUES (403, 902, 658, 'greninja', 50, '{\"hp\": 3}', 'protean', 0, 0, 902)")
+assert fix_boss_gifts_once() == 1 and fix_boss_gifts_once() is None
+with db() as c:
+    r = {x["id"]: x for x in c.execute("SELECT id, ivs, no_breed FROM pokedex WHERE id IN (901, 902) AND user_id = 403")}
+    assert json.loads(r[901]["ivs"])["speed"] == 31 and r[901]["no_breed"] == 1 and r[902]["no_breed"] == 0
+print("first-win gift bound ok")
 assert B.BOSSES["ash"]["first_win"]["ability"] == "Battle Bond" and "Greninja-Bond" in B.BOSSES["ash"]["team"]
 assert sum(B.BOSSES["ash"]["base_stats"]["pikachu"].values()) == 650
 # a boss that keeps its Tera for one Pokemon (Ash: Pikachu, Tera Normal) only Terastallizes with it, and always does
@@ -319,3 +333,13 @@ assert bot.get_command("spawnboss").hidden
 from pokebot.i18n import tr
 assert tr("World boss: Test Boss", "es") == "Jefe mundial: Test Boss" and tr("Give up", "es") == "Rendirse"
 print("BOSS TESTS PASSED")
+
+# catches go straight to the box, party room or not; other additions still fill the party
+from pokebot.ownership import add_pokemon
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (404, 'Box', 0)")
+    mon = {"id": 25, "name": "pikachu", "level": 5, "exp": 0, "moves": [], "ivs": {}, "evs": {}, "nature": "hardy",
+           "shiny": False, "ability": "static", "is_hidden_ability": False, "gender": "M"}
+    assert add_pokemon(c, 404, mon, to_box=True)[1:] == (None, 1)
+    assert add_pokemon(c, 404, mon)[1:] == (1, None)
+print("catch to box ok")

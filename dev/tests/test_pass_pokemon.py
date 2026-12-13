@@ -60,7 +60,7 @@ print("new ok")
 # ---- bound: even once the ♥ is taken off ------------------------------------------------------------------------------
 with db() as c:
     c.execute("UPDATE pokedex SET favorite = 0 WHERE user_id = 1")
-BOUND = "Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold."
+BOUND = "Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold."
 assert run(BR.egg_facts(row(3))) is None                     # never breeds
 try:
     run(BR.breed(1, 3, 4))

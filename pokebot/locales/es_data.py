@@ -1774,7 +1774,7 @@ TEMPLATES = {
     'Only Arceus and Silvally choose their type.': 'Solo Arceus y Silvally eligen su tipo.',
     'Arceus chooses its type on its page in the Activity (Team).': 'Arceus elige su tipo en su página de la Activity (Equipo).',
     'Silvally chooses its type on its page in the Activity (Team).': 'Silvally elige su tipo en su página de la Activity (Equipo).',
-    "Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.": 'Los Pokémon del pase de batalla se quedan con su entrenador: no se pueden intercambiar, regalar ni vender.',
+    "Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold.": 'Los Pokémon de recompensa (pase de batalla, premios de primera victoria) se quedan con su entrenador: no se pueden intercambiar, regalar ni vender.',
     'Catch that species first to hunt it.': 'Primero atrapá esa especie para poder cazarla.',
     'Tera Type: {0}': 'Teratipo: {0}',
     'Something changed in your box: nothing was released. Try again.': 'Algo cambió en tu caja: no se liberó nada. Probá de nuevo.',

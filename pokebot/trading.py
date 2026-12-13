@@ -30,7 +30,7 @@ def parse_pokemon_ref(text):
     return kind, n
 
 
-PASS_BOUND = "Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold."
+PASS_BOUND = "Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold."
 
 
 async def trade_snapshot(row):

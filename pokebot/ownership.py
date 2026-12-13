@@ -45,12 +45,13 @@ def trainer_name_of(conn, user_id):
     return row["name"] if row else None
 
 
-def add_pokemon(conn, user_id, poke, original_ability=None, met=None):
+def add_pokemon(conn, user_id, poke, original_ability=None, met=None, to_box=False):
     """Stores a freshly built Pokemon dict for a trainer: first free party slot, otherwise first free box slot.
-    `met` (or poke["met"]): where it was met (met.py). Returns (id, party_slot or None, box_slot or None)."""
+    to_box: straight to the box (catches), party room or not. `met` (or poke["met"]): where it was met (met.py).
+    Returns (id, party_slot or None, box_slot or None)."""
     import json
     new_id = allocate_id(conn, user_id)
-    slot = first_free_slot(conn, user_id)
+    slot = None if to_box else first_free_slot(conn, user_id)
     box_slot = None if slot else first_free_box_slot(conn, user_id)
     conn.execute(
         "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "

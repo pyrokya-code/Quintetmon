@@ -501,7 +501,7 @@ def put_mon(user_id, mon_id, snap=None, now=None):
         if _is_custom(row):
             raise GuildError("Custom Pokemon can't go into the storage.")
         if row["no_breed"]:
-            raise GuildError("Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.")
+            raise GuildError("Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold.")
         if row["favorite"]:
             raise GuildError("Favorites can't go into the storage (unmark the ♥ first).")
         if row["fused_with"]:

@@ -95,6 +95,8 @@ def main():
         LOGGER.info("Boxed Pokemon: %d held items went back to the bags", stripped)
     from pokebot.battlepass import fix_pass_pokemon_once
     fix_pass_pokemon_once()                   # the pass Pokemon already given: 6x31, favorite, unbreedable, once
+    from pokebot.battlepass import fix_boss_gifts_once
+    fix_boss_gifts_once()                     # Ash's Greninjas already given: 6x31, favorite, bound, once
     from pokebot.ai_brain import merge_bots_once
     merge_bots_once()                         # the old ranked bots' memory -> the AI brain, their tables dropped, once
     from pokebot.raids import reset_runs_once

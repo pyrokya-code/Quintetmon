@@ -137,7 +137,7 @@ def register_mega(stone, *, species, form, name=None, label=None, desc=None, for
 
 # ---- giving a Pokemon to a player -------------------------------------------------------------------------------
 async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, held_item=None, nature=None, ivs=None,
-                       evs=None, shiny=False, gender=None, nickname=None, friendship=70, tera_type=None, met="gift"):
+                       evs=None, shiny=False, gender=None, nickname=None, friendship=70, tera_type=None, met="gift", to_box=False):
     """Creates a Pokemon and puts it in a registered trainer's party (or box when the party is full).
     Returns (pokemon dict, party slot or None, box slot or None). Raises ValueError when something does not exist.
 
@@ -164,7 +164,7 @@ async def give_pokemon(user_id, species, level=50, *, moves=None, ability=None, 
         if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
             raise ValueError("That player is not registered yet (they need to pick a starter first)")
         new_id = allocate_id(conn, user_id)
-        slot = first_free_slot(conn, user_id)
+        slot = None if to_box else first_free_slot(conn, user_id)     # to_box: a catch (raids) goes to the box
         box_slot = None if slot else first_free_box_slot(conn, user_id)
         conn.execute(
             "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "

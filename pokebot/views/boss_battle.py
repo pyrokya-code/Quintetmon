@@ -242,9 +242,13 @@ class BossBattleView(BattleView):
         if not gift:
             return
         from pokebot.custom.tools import give_pokemon
+        from pokebot.battlepass import PERFECT_IVS
         try:
-            _, slot, box = await give_pokemon(self.owner.id, gift["species"], level=gift.get("level", 50),
-                                              ability=gift.get("ability"), met=self.MET)
+            poke, slot, box = await give_pokemon(self.owner.id, gift["species"], level=gift.get("level", 50),
+                                                 ability=gift.get("ability"), ivs=dict(PERFECT_IVS), met=self.MET)
+            with db() as conn:                            # a reward like the pass' Pokemon: 6x31, a favorite, bound
+                conn.execute("UPDATE pokedex SET no_breed = 1, favorite = 1 WHERE user_id = ? AND id = ?",
+                             (self.owner.id, poke["db_id"]))
             where = "your party" if slot else f"your box (slot {box})"
             log.append(f"First victory against {self.boss['name']}! {gift['name']} joined you! It's in {where}.")
         except Exception as e:                            # the win stays; the gift is logged to be given by hand
