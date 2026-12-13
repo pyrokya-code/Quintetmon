@@ -182,7 +182,7 @@ def gift(giver, friend, poke_id):
     """Gives Pokemon `poke_id` of `giver` to `friend`. Returns (name, "party" | "box")."""
     from pokebot.activity_versus import busy
     from pokebot.dex_registry import mark_caught
-    from pokebot.items import add_item
+    from pokebot.items import add_item, is_built_in
     from pokebot.ownership import allocate_id, close_party_gaps, first_free_box_slot, first_free_slot
     if not is_friend(giver, friend):
         raise FriendError("You can only give Pokemon to your friends.")
@@ -208,7 +208,8 @@ def gift(giver, friend, poke_id):
                 raise FriendError("You can't give away your last party Pokemon.")
         cols = dict(row)
         cols["favorite"] = 0                            # their own favorites are theirs to pick
-        if cols.get("held_item"):                       # the held item stays with its trainer
+        if cols.get("held_item") and not is_built_in(cols["held_item"]):   # the held item stays with its trainer
+                                                        # (a plate / memory is the Pokemon's type: it goes along)
             add_item(conn, giver, cols["held_item"], 1)
             cols["held_item"] = None
         conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (giver, poke_id))

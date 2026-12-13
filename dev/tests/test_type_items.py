@@ -149,4 +149,56 @@ with db() as c:
     row = dict(c.execute("SELECT * FROM pokedex WHERE user_id = 1 AND id = 1").fetchone())
 out = pokemon_json(poke, row)
 assert out["type_choice"] == {"types": out["type_choice"]["types"], "current": "Ground"}
+# ---- a plate / memory is the Pokemon's type: taking items off never removes it, and it goes wherever the Pokemon goes
+from types import SimpleNamespace as NS
+from pokebot.cmds import shop
+with db() as c:
+    c.execute("DELETE FROM items WHERE user_id IN (1, 2)")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, held_item) VALUES (1, 20, 493, 'arceus', 50, 20, 'flame-plate')")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, held_item) VALUES (1, 21, 25, 'pikachu', 50, 21, 'leftovers')")
+    c.execute("UPDATE pokedex SET held_item = 'splash-plate' WHERE user_id = 1 AND id = 1")
+    c.execute("UPDATE trainers SET next_poke_id = 100, coins = 100000 WHERE user_id IN (1, 2)")   # (fixed ids above)
+class Ctx:
+    def __init__(self, uid=1): self.author = NS(id=uid, name="Ash", display_name="Ash"); self.guild = None; self.sent = []
+    async def send(self, content=None, **kw): self.sent.append(content)
+ctx = Ctx()
+LOOP.run_until_complete(shop.unhold_box(ctx, ["all"]))             # the box's "take all": Leftovers only
+assert held(20) == "flame-plate" and held(21) is None and bag("leftovers") == 1, ctx.sent
+LOOP.run_until_complete(shop.unhold_box(ctx, ["20"]))              # just the Arceus: nothing to take
+assert held(20) == "flame-plate" and ctx.sent[-1] == "None of those Pokemon is holding an item.", ctx.sent
+LOOP.run_until_complete(shop.unhold_box(ctx, ["all"]))
+assert ctx.sent[-1] == "No Pokemon in your Storage Box is holding an item."
+LOOP.run_until_complete(shop.unhold.callback(ctx, slot="1"))      # the party one: refused, it keeps its type
+assert held(1) == "splash-plate" and "type comes with it" in ctx.sent[-1], ctx.sent
+assert tr(ctx.sent[-1], "es").startswith("El tipo de **"), tr(ctx.sent[-1], "es")
+with db() as c:
+    assert pokemon_json(poke, dict(c.execute("SELECT * FROM pokedex WHERE user_id = 1 AND id = 20").fetchone()))["item_built_in"]
+# boxing keeps it (ownership.strip_item), a gift / the market / a trade carry it to the new trainer
+from pokebot import ownership as O, friends as F, market as M
+from pokebot.trading import TradeView
+with db() as c:
+    assert O.strip_item(c, 1, 1) is None
+    c.execute("INSERT OR IGNORE INTO friends (user_id, friend_id, status, since) VALUES (1, 2, 'friends', 0), (2, 1, 'friends', 0)")
+assert held(1) == "splash-plate"
+F.gift(1, 2, 20)
+with db() as c:
+    got = c.execute("SELECT id, held_item FROM pokedex WHERE user_id = 2 AND pokemon_id = 493").fetchone()
+assert got["held_item"] == "flame-plate" and not bag("flame-plate"), dict(got)
+lid = M.list_pokemon(2, got["id"], 100)
+with db() as c:
+    assert json.loads(c.execute("SELECT data FROM market_pokemon WHERE id = ?", (lid,)).fetchone()[0])["held_item"] == "flame-plate"
+M.buy_pokemon(1, lid)
+with db() as c:
+    back = c.execute("SELECT id, held_item, slot, box_slot FROM pokedex WHERE user_id = 1 AND pokemon_id = 493 "
+                     "ORDER BY id DESC").fetchone()                  # (the one just bought: the newest id)
+assert back["held_item"] == "flame-plate", dict(back)
+with db() as c:                                                     # a trade: Arceus (plate) for a Bulbasaur (Leftovers)
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, held_item) VALUES (2, 30, 1, 'bulbasaur', 5, 30, 'leftovers')")
+view = NS(session=NS(starter_id=1, partner_id=2, offers={1: {"db_id": back["id"], "name": "Arceus"}, 2: {"db_id": 30, "name": "Bulbasaur"}}))
+ok, _ = TradeView.execute(view)
+with db() as c:
+    arc = c.execute("SELECT held_item FROM pokedex WHERE user_id = 2 AND pokemon_id = 493").fetchone()
+    bul = c.execute("SELECT held_item FROM pokedex WHERE user_id = 1 AND pokemon_id = 1").fetchone()
+assert ok and arc["held_item"] == "flame-plate" and bul["held_item"] is None and bag("leftovers", 2) == 1
+print("built-in stays ok")
 print("TYPE ITEM TESTS PASSED")

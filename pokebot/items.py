@@ -266,6 +266,12 @@ def get_inventory(user_id):
     return {r["item_slug"]: r["quantity"] for r in rows}
 
 
+def is_built_in(slug):
+    """A plate / memory put on Arceus / Silvally as its type (type_items.py): part of the Pokemon, not a real item.
+    It goes wherever the Pokemon goes (trades, gifts, the market, guild storage) and is never taken off into a bag."""
+    return bool(slug) and bool(ITEMS.get(slug, {}).get("built_in"))
+
+
 def add_item(conn, user_id, slug, qty):
     meta = ITEMS.get(slug) or {}
     if meta.get("built_in"):                            # a plate / memory: part of its Pokemon, never in a bag

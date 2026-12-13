@@ -110,6 +110,10 @@ async def unhold(ctx, *, slot: str = None):
     if not row["held_item"]:
         await ctx.send(f"**{row['pokemon_name']}** isn't holding anything.")
         return
+    from pokebot.items import is_built_in
+    if is_built_in(row["held_item"]):                   # Arceus' plate / Silvally's memory: its type, not an item
+        await ctx.send(f"**{row['pokemon_name']}**'s type comes with it: change it on its page.")
+        return
     with db() as conn:
         add_item(conn, ctx.author.id, row["held_item"], 1)
         name = item_name(row["held_item"])
@@ -127,13 +131,12 @@ async def unhold_box(ctx, words):
     if not words or not (all(w.isdigit() for w in words) or (len(words) == 1 and words[0].lower() in EVERY_WORDS)):
         await ctx.send("Pick the box slots to take items from.")
         return
+    from pokebot.items import is_built_in
+    every = words[0].lower() in EVERY_WORDS
     with db() as conn:
-        if words[0].lower() in EVERY_WORDS:
+        if every:
             rows = conn.execute("SELECT id, box_slot, pokemon_name, held_item FROM pokedex WHERE user_id = ? AND "
                                 "box_slot IS NOT NULL AND held_item IS NOT NULL ORDER BY box_slot", (uid,)).fetchall()
-            if not rows:
-                await ctx.send("No Pokemon in your Storage Box is holding an item.")
-                return
         else:
             slots = list(dict.fromkeys(int(w) for w in words))
             marks = ",".join("?" * len(slots))
@@ -145,9 +148,11 @@ async def unhold_box(ctx, words):
                 await ctx.send(f"Nothing at Box Slot {', '.join(f'#{s}' for s in missing)}.")
                 return
             rows = [found[s] for s in slots if found[s]["held_item"]]
-            if not rows:
-                await ctx.send("None of those Pokemon is holding an item.")
-                return
+        rows = [r for r in rows if not is_built_in(r["held_item"])]   # a plate / memory is its type: it stays
+        if not rows:
+            await ctx.send("No Pokemon in your Storage Box is holding an item." if every
+                           else "None of those Pokemon is holding an item.")
+            return
         for r in rows:
             add_item(conn, uid, r["held_item"], 1)
             conn.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = ?", (uid, r["id"]))

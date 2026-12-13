@@ -485,7 +485,7 @@ def take_item(user_id, slug, qty, now=None):
 def put_mon(user_id, mon_id, snap=None, now=None):
     """One of the trainer's Pokemon into the storage (its held item stays in their bag). `snap`: its summary
     (activity_api.chat_mon), shown to the others."""
-    from pokebot.items import add_item
+    from pokebot.items import add_item, is_built_in
     from pokebot.market import KEPT, _is_custom
     from pokebot.ownership import close_party_gaps
     now = time.time() if now is None else now
@@ -512,7 +512,9 @@ def put_mon(user_id, mon_id, snap=None, now=None):
         if conn.execute("SELECT COUNT(*) FROM guild_mons WHERE guild_id = ?", (gid,)).fetchone()[0] >= _caps(conn, gid)["mons"]:
             raise GuildError("The Pokemon storage is full: level the guild up for more slots.")
         data = {k: row[k] for k in KEPT if k in row.keys()}
-        if row["held_item"]:
+        if is_built_in(row["held_item"]):                       # a plate / memory is its type: it goes along
+            data["held_item"] = row["held_item"]
+        elif row["held_item"]:
             add_item(conn, user_id, row["held_item"], 1)
         conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (user_id, row["id"]))
         if row["slot"] is not None:

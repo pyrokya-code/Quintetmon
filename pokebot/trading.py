@@ -12,7 +12,7 @@ from pokebot.builder import OWNED_COLS, gender_tag, pokemon_from_row
 from pokebot.checks import ACTIVE_BATTLES, TRADES, not_busy
 from pokebot.database import db
 from pokebot.gamedata import STAT_KEYS
-from pokebot.items import add_item, item_name
+from pokebot.items import add_item, is_built_in, item_name
 from pokebot.ownership import allocate_id, get_box_pokemon
 from pokebot.views.summary import nature_text
 
@@ -209,7 +209,8 @@ class TradeView(LocalizedView):
             conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (b_id, rb["id"]))
             for row, new_owner, place in ((ra, b_id, rb), (rb, a_id, ra)):
                 cols = dict(row)
-                if cols.get("held_item"):                   # the held item stays with its trainer: back to their bag
+                if cols.get("held_item") and not is_built_in(cols["held_item"]):   # the held item stays with its trainer
+                                                    # (back to their bag); a plate / memory is its type: it goes along
                     add_item(conn, row["user_id"], cols["held_item"], 1)
                     cols["held_item"] = None
                 cols.update(user_id=new_owner, id=allocate_id(conn, new_owner), slot=place["slot"], box_slot=place["box_slot"])

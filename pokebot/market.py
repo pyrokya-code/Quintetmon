@@ -16,7 +16,7 @@ from __future__ import annotations
 import time
 
 from pokebot.database import db
-from pokebot.items import ITEMS, add_item, item_name, remove_item
+from pokebot.items import ITEMS, add_item, is_built_in, item_name, remove_item
 from pokebot.loot import RARITIES, RARITY
 
 TAX = 0.05
@@ -178,6 +178,8 @@ def _to_box(conn, user_id, data):
     """A listed Pokemon's row back into a trainer's box (a fresh id of theirs, the first free box slot)."""
     from pokebot.ownership import allocate_id, first_free_box_slot
     cols = {k: data.get(k) for k in KEPT if k in data}
+    if is_built_in(data.get("held_item")):                # Arceus' plate / Silvally's memory: its type comes along
+        cols["held_item"] = data["held_item"]
     cols.update(user_id=user_id, id=allocate_id(conn, user_id), slot=None, box_slot=first_free_box_slot(conn, user_id))
     conn.execute(f"INSERT INTO pokedex ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", list(cols.values()))
     return cols["id"]
@@ -211,7 +213,9 @@ def list_pokemon(seller_id, mon_id, price, now=None):
                 "SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND slot IS NOT NULL", (seller_id,)).fetchone()[0] <= 1:
             raise MarketError("You can't sell the last Pokemon in your party.")
         data = {k: row[k] for k in KEPT if k in row.keys()}
-        if row["held_item"]:                                        # the held item stays with the seller
+        if is_built_in(row["held_item"]):                           # a plate / memory is its type: it goes along
+            data["held_item"] = row["held_item"]
+        elif row["held_item"]:                                      # the held item stays with the seller
             add_item(conn, seller_id, row["held_item"], 1)
         conn.execute("DELETE FROM pokedex WHERE user_id = ? AND id = ?", (seller_id, mon_id))
         if row["slot"] is not None:

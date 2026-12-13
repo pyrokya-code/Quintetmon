@@ -40,7 +40,7 @@ from pokebot import activity_actions as actions
 from pokebot import activity_play as play
 from pokebot.engine.core import move_type_for
 from pokebot.i18n import get_pref, tr
-from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, item_icon_url, item_name
+from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, is_built_in, item_icon_url, item_name
 
 SESSION_TTL = 12 * 3600
 
@@ -624,6 +624,7 @@ def pokemon_json(poke, row):
         "types": poke["types"], "gender": poke.get("gender"), "shiny": bool(poke.get("shiny")), "nature": poke["nature"],
         "ability": poke.get("ability"), "hidden_ability": bool(poke.get("is_hidden_ability")),
         "item": item_name(poke["held_item"]) if poke.get("held_item") else None, "tera_type": poke.get("tera_type"),
+        "item_built_in": is_built_in(poke.get("held_item")),   # Arceus' plate / Silvally's memory: no "Remove item"
         "item_icon": item_icon_src(item_icon_url(poke.get("held_item"))),
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
         "moves": [{"name": m["name"], "type": move_type_for(poke, m), "class": m["class"], "power": m.get("power") or None,
