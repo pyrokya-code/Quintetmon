@@ -874,7 +874,7 @@ async function profilePage() {
     <img src="${art(dex)}" alt="" loading="lazy"></button>`;
   const now = Date.now() / 1000, cur = theme();
   $("#view").innerHTML = `
-    <div class="hero">
+    <div class="hero"${heroColors(me.title)}>
       <div class="hero-sky" aria-hidden="true"><i class="hero-rays"></i><i class="hero-stage"></i>
         ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i class="hero-spark s${i}"></i>`).join("")}</div>
       <button class="hero-av" id="pick-avatar" title="${t("avatarHint")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span class="hero-pick"><i>👤</i>${t("avatarPick")}</span>`}</button>
@@ -3492,11 +3492,24 @@ const AURA_SCATTER = [[37, -0.4, 3.9, 9], [82, -2.7, 3.1, -7], [12, -1.3, 4.6, 5
 // a moving icon), mythical (a spinning rainbow rim, a holographic background, sparkles, a light sweep, a double glow);
 // `hue` colors the rare and epic ones
 const titleName = (tl) => (state.lang === "es" && tl.name_es) || tl.name;
+// the two colors of a title's badge, for the profile card's scene behind the trainer (null: no title, theme colors)
+const TITLE_COLORS = { beta: ["#ff4f9a", "#ffc2e0"], argentina: ["#74acdf", "#f6b40e"], xmas: ["#c8202f", "#1f8a45"],
+  newyear: ["#3a46a8", "#ffd760"], indigo: ["#5b3fd0", "#c9a227"], grandmaster: ["#b3170f", "#ff7a3a"], prism: ["#ff5f6d", "#5fd3ff"],
+  lucky: ["#ffd34d", "#ff9f1c"], casino: ["#7a2fb0", "#ffd84d"], "m-master": ["#4a23c9", "#ff4fd8"], "m-pantheon": ["#c9a227", "#fff6d0"],
+  "m-prism": ["#ff5f8f", "#6fd6ff"], "m-champion": ["#7b2fe0", "#ffd24d"], "m-sovereign": ["#b3170f", "#ffb02e"],
+  "m-genesis": ["#22c3a6", "#ff9ad5"], "m-arceus": ["#e8d9a0", "#ffd24d"] };
+function titleColors(tl) {
+  if (!tl) return null;
+  if (TITLE_COLORS[tl.style]) return TITLE_COLORS[tl.style];
+  const h = tl.hue != null ? Number(tl.hue) : { common: 220, rare: 210, epic: 270, legendary: 45, mythical: 290 }[tl.tier] ?? 250;
+  return [`hsl(${h} 70% 52%)`, `hsl(${h + 45} 75% 60%)`];
+}
+const heroColors = (tl) => { const c = titleColors(tl); return c ? ` style="--ha:${c[0]};--hb:${c[1]}"` : ""; };
 function titleHtml(tl) {
   if (!tl) return "";
   const tier = tl.tier || "legendary";
   const fx = tier === "mythical" ? `<i class="tm-fx"><i class="tm-shine"></i></i><i class="tm-spark"></i>` : "";
-  return `<span class="ttl ttl-${esc(tl.style)} ttl-${esc(tier)}"${tl.hue != null ? ` style="--h:${Number(tl.hue)}"` : ""}>${fx}<span class="ti">${esc(tl.icon)}</span> <span class="tn">${esc(titleName(tl))}</span></span>`;
+  return `<span class="ttl ttl-${esc(tl.style)} ttl-${esc(tier)}"${tl.hue != null ? ` style="--h:${Number(tl.hue)}"` : ""}>${fx}<span class="tn">${esc(titleName(tl))}</span></span>`;
 }
 
 // the title picker: every title by category; owned ones are tapped to wear, locked ones say how to get them
@@ -5812,7 +5825,7 @@ function renderTop() {
   const fresh = (me.new_titles || []).filter((x) => !(state.toldTitles = state.toldTitles || new Set()).has(x.key));
   if (fresh.length) {                                    // a task done: tell them once
     fresh.forEach((x) => state.toldTitles.add(x.key));
-    toast(fresh.map((x) => `🏷️ ${t("titleNew")}: ${x.icon} ${titleName(x)}`));
+    toast(fresh.map((x) => `🏷️ ${t("titleNew")}: ${titleName(x)}`));
   }
   el.innerHTML = `<button class="tb-av" id="tb-av" title="${t("nav_home")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : "<span>👤</span>"}</button>
     <div class="tb-who"><b>${me.guild_tag ? `<span class="gd-tag">[${esc(me.guild_tag)}]</span> ` : ""}${esc(me.name)}</b><span>${me.rank ? `Elo ${me.rank.rating} · ` : ""}${(me.counts && me.counts.species) || 0} ${t("speciesShort")}</span></div>
