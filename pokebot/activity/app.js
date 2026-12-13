@@ -1352,14 +1352,16 @@ function rbControlsHtml(b, g) {
       <button class="btn ds-danger" id="rb-cancel">✕</button></div>`;
   }
   const zOn = RB.z && me.z_ready;
-  const moves = me.moves.map((m, i) => {
+  const moves = me.moves.map((m0, i) => {
+    // the Mega / Tera box ticked: the move as it'd hit after it (its type, power with the new STAB / ability, effectiveness)
+    const m = RB.tera && m0.tera ? { ...m0, ...m0.tera } : RB.mega && m0.mega ? { ...m0, ...m0.mega } : m0;
     const eff = m.immune ? `<span class="eff e0">${m.immune === "type" ? "x0" : `🚫 ${esc(m.immune)}`}</span>`
       : m.mult != null && m.mult !== 1 ? `<span class="eff ${m.mult > 1 ? "eup" : "edown"}">${MULT_TEXT[m.mult] || `x${m.mult}`}</span>` : "";
     const ally = ["ally", "self_or_ally", "team", "allies"].includes(m.target);
     const low = m.max_pp && m.pp <= m.max_pp / 4 ? (m.pp ? " low" : " none") : "";
     return `<button class="btn mvb mv2 rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"} style="--mt:${typeColor(m.type)}">
       <span class="mvn">${esc(zOn && m.z ? m.z : m.name)}</span>${eff}
-      <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type || "")}</span>${m.power ? `<span>${t("mvPow")} ${m.power}</span>` : ""}
+      <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type || "")}</span>${m.power ? `<span class="mpow${m.base && m.power !== m.base ? (m.power > m.base ? " up" : " down") : ""}"${m.stab || (m.base && m.power !== m.base) ? ` title="${[m.stab ? `STAB ×${m.stab}` : "", m.base ? `${t("mvBase")} ${m.base}` : ""].filter(Boolean).join(" · ")}"` : ""}>${t("mvPow")} ${m.power}${m.stab ? `<i class="mstab">STAB${m.stab !== 1.5 ? ` ×${m.stab}` : ""}</i>` : ""}</span>` : ""}
         <span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span>${ally ? "<span>🤝</span>" : ""}</span></button>`;
   }).join("");
   // who a move aimed at one Pokemon hits: the boss, or (as in doubles) a teammate
@@ -1387,8 +1389,9 @@ function rbBind(b, g, draw) {
   on("#rb-cancel", () => { RB.picking = null; rbControls(b, g, draw); });
   const tera = $("#rb-tera");
   const mega = $("#rb-mega");
-  if (tera) tera.onchange = () => { RB.tera = tera.checked; if (tera.checked && mega) { mega.checked = RB.mega = false; } };
-  if (mega) mega.onchange = () => { RB.mega = mega.checked; if (mega.checked && tera) { tera.checked = RB.tera = false; } };
+  // (one or the other; the moves are drawn again as they'd hit with it)
+  if (tera) tera.onchange = () => { RB.tera = tera.checked; if (tera.checked) RB.mega = false; rbControls(b, g, draw); };
+  if (mega) mega.onchange = () => { RB.mega = mega.checked; if (mega.checked) RB.tera = false; rbControls(b, g, draw); };
   const zb = $("#rb-z");
   if (zb) zb.onchange = () => { RB.z = zb.checked; rbControls(b, g, draw); };      // the buttons show the Z-Moves
   const tsel = $("#rb-target");

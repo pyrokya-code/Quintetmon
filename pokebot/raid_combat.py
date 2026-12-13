@@ -923,11 +923,35 @@ class RaidCombat:
         if mine is not None:
             usable = {m["slug"] for m in usable_moves(mine.mon)}
             from pokebot.engine.core import move_type_for
-            moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "class": m.get("class"),
-                      "type": move_type_for(mine.mon, m, self.field),      # the type it really is (Judgment + a plate...)
-                      "power": real_power(mine.mon, self.boss, m, self.field), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
+            def facts(att, m, boss, field):           # what a move button shows: type, power (STAB in), effectiveness
+                from pokebot.engine.damage import stab_of
+                mtype = move_type_for(att, m, field)       # the type it really is (Judgment + a plate...)
+                power, stab = real_power(att, boss, m, field), 1.0
+                if power and m.get("class") != "status":
+                    try:
+                        stab = stab_of(att, mtype)[0]
+                    except Exception:                      # noqa: BLE001
+                        stab = 1.0
+                    power = round(power * stab)
+                return {"type": mtype, "power": power, "stab": stab if stab != 1.0 else None,
+                        **hint_vs(att, boss, m, field)}
+
+            def preview(mega=False, tera=False):       # the moves as they'd be with the Mega / Tera box ticked
+                from pokebot.engine.hints import gimmick_preview
+                try:
+                    att, boss, field = gimmick_preview(mine.mon, self.boss, self.field, mega=mega, tera=tera)
+                    return [facts(att, m, boss, field) for m in att["moves"]]
+                except Exception:                      # noqa: BLE001 - a preview never breaks the screen
+                    return None
+
+            alive = mine.alive
+            tera_view = preview(tera=True) if alive and tera_ok(mine.mon) and self.orb_full(mine) else None
+            mega_view = preview(mega=True) if alive and mega_ok(mine.mon) else None
+            moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "class": m.get("class"), "base": m.get("power") or None,
+                      **facts(mine.mon, m, self.boss, self.field), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
                       "ok": m["slug"] in usable, "target": self.target_kind(m),
-                      **hint_vs(mine.mon, self.boss, m, self.field)} for m in mine.mon["moves"]]
+                      **({"tera": tera_view[i]} if tera_view else {}), **({"mega": mega_view[i]} if mega_view else {})}
+                     for i, m in enumerate(mine.mon["moves"])]
             if usable == {"struggle"}:
                 moves = [{"slug": "struggle", "name": "Struggle", "type": "Normal", "class": "physical", "power": 50,
                           "pp": 1, "max_pp": 1, "ok": True, "target": None}]

@@ -68,6 +68,48 @@ with db() as c:                                            # an old team (no ite
     c.execute("UPDATE saved_teams SET items = NULL WHERE user_id = ? AND name = 'items'", (U,))
     c.execute("UPDATE pokedex SET held_item = 'life-orb' WHERE user_id = ? AND id = 1", (U,))
 assert T.load(U, "items")[2] == [] and held(1) == "life-orb"
+# a Pokemon going to the box leaves its held item in the bag (a built-in plate stays); loading a team that sends
+# members to the box gives their items back to the bag too, and the team's own come back on load
+from pokebot import ownership as O
+from pokebot.items import ITEMS
+with db() as c:
+    c.execute("DELETE FROM items WHERE user_id = ?", (U,))
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = ? AND id = 1", (U,))
+    O.send_to_box(c, U, 1)
+assert held(1) is None and get_inventory(U).get("leftovers") == 1
+plate = next(k for k, v in ITEMS.items() if v.get("built_in"))
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = ? WHERE user_id = ? AND id = 3", (plate, U))
+    assert O.strip_item(c, U, 3) is None
+assert held(3) == plate
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = NULL WHERE user_id = ? AND id = 3", (U,))
+    c.execute("UPDATE pokedex SET box_slot = NULL, slot = 1 WHERE user_id = ? AND id = 1", (U,))
+    c.execute("UPDATE pokedex SET held_item = 'leftovers' WHERE user_id = ? AND id = 1", (U,))
+    c.execute("DELETE FROM items WHERE user_id = ?", (U,))
+T.save(U, "boxing")                                        # 1 holds Leftovers in this team
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = 'life-orb' WHERE user_id = ? AND id = 2", (U,))
+    r = c.execute("SELECT slot FROM pokedex WHERE user_id = ? AND id = 2", (U,)).fetchone()
+    if r["slot"] is None:                                   # (2 in the party for this check)
+        c.execute("UPDATE pokedex SET box_slot = NULL, slot = 6 WHERE user_id = ? AND id = 2", (U,))
+    O.send_to_box(c, U, 1)                                  # 1 boxed: Leftovers to the bag
+assert held(1) is None and get_inventory(U).get("leftovers") == 1
+T.load(U, "boxing")                                         # 1 back with its Leftovers; 2 boxed, its Life Orb bagged
+assert held(1) == "leftovers" and held(2) is None and get_inventory(U).get("life-orb") == 1
+assert not get_inventory(U).get("leftovers")
+# swapping a party one with a boxed one: the one going to the box drops its item
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = 'choice-scarf' WHERE user_id = ? AND id = 1", (U,))
+    p_slot = c.execute("SELECT slot FROM pokedex WHERE user_id = ? AND id = 1", (U,)).fetchone()[0]
+    b_slot = c.execute("SELECT box_slot FROM pokedex WHERE user_id = ? AND id = 2", (U,)).fetchone()[0]
+    O.swap_party_box(c, U, 1, p_slot, 2, b_slot)
+assert held(1) is None and get_inventory(U).get("choice-scarf") == 1
+# once: Pokemon already boxed with an item give it back
+with db() as c:
+    c.execute("UPDATE pokedex SET held_item = 'life-orb' WHERE user_id = ? AND id = 1", (U,))
+    c.execute("DELETE FROM market_meta WHERE key = 'boxed_items_stripped'")
+assert O.strip_boxed_items_once() >= 1 and held(1) is None and O.strip_boxed_items_once() is None
 print("teams ok")
 
 # favorites: the box filter, and no gifts (the market and !release check it too)
