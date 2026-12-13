@@ -499,6 +499,8 @@ TEMPLATES = {
     'Items not found for it: {0}.': 'No se encontraron estos objetos: {0}.',
     "{0} of its Pokemon aren't yours anymore.": '{0} de sus Pokémon ya no son tuyos.',
     'Team deleted.': 'Equipo borrado.',
+    "Reward Pokemon 🎁 stay with their trainer: they can't be released.": 'Los Pokémon de recompensa 🎁 se quedan con su entrenador: no se pueden liberar.',
+    "Reward Pokemon 🎁 can't be released: nothing was released.": 'Los Pokémon de recompensa 🎁 no se pueden liberar: no se liberó nada.',
     "Favorites can't be released (unmark the ♥ first) - release cancelled.": 'Los favoritos no se pueden liberar (sacale el ♥ primero): liberación cancelada.',
     "Favorites can't be sold (unmark the ♥ first).": 'Los favoritos no se pueden vender (sacale el ♥ primero).',
     "Favorites can't be given away (unmark the ♥ first).": 'Los favoritos no se pueden regalar (sacale el ♥ primero).',

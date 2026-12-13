@@ -257,8 +257,11 @@ class ReleaseConfirmView(LocalizedView):
         ids = [r["id"] for r in self.rows]
         with db() as conn:
             marks = ",".join("?" * len(ids))
-            current = conn.execute(f"SELECT id, held_item, slot, favorite, pokemon_name FROM pokedex WHERE user_id = ? AND id IN ({marks})",
+            current = conn.execute(f"SELECT id, held_item, slot, favorite, no_breed, pokemon_name FROM pokedex WHERE user_id = ? AND id IN ({marks})",
                                    (uid, *ids)).fetchall()
+            if any(r["no_breed"] for r in current):
+                await interaction.response.edit_message(content="Reward Pokemon 🎁 stay with their trainer: they can't be released.", view=None)
+                return
             favs = [r["pokemon_name"] for r in current if r["favorite"]]
             if favs:                                             # ★ favorites are never released by mistake
                 await interaction.response.edit_message(content="Favorites can't be released (unmark the ♥ first) - release cancelled.",
@@ -335,6 +338,9 @@ async def release(ctx, where: str = None, *, slots: str = ""):
         await ctx.send("You must keep at least one Pokemon in your party. Withdraw another one first.")
         return
     rows = [owned[s] for s in slots]
+    if any(r.get("no_breed") for r in rows):          # a reward (battle pass, first-win prize): kept for good
+        await ctx.send("Reward Pokemon 🎁 stay with their trainer: they can't be released.")
+        return
     fused = [r for r in rows if r.get("fused_with")]
     if fused:                                          # its partner is inside: unfuse first, so nothing is lost
         await ctx.send(f"**{fused[0]['pokemon_name']}** is fused with another Pokemon. Unfuse them first, "

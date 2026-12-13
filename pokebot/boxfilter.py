@@ -8,6 +8,8 @@
     !box -rattata             everything except Rattata (a leading - excludes)
     !box shiny                only shiny Pokemon (combine with names: `!box shiny eevee`)
     !box legendary            only legendary / mythical / paradox / Ultra Beast Pokemon
+    !box baby                 only baby Pokemon (Pichu, Cleffa, Magby...: BABIES); Spanish `bebe`
+    !box gift                 only 🎁 reward Pokemon (battle pass, first-win prizes: no_breed); Spanish `regalo`
     !box item                 only Pokemon holding an item (`noitem`: holding nothing); Spanish `objeto` / `sinobjeto`
     !box item:leftovers       holding that item (partial names work: `item:orb`); Spanish `objeto:leftovers`
     !box ability:levitate     that ability (partial names work); Spanish `habilidad:`; `ha` / `oculta`: hidden ability only
@@ -137,6 +139,10 @@ def egg_group_of(word):
 
 
 HIDDEN_WORDS = {"ha", "hidden", "oculta", "hiddenability"}
+GIFT_WORDS = {"gift", "gifts", "reward", "rewards", "regalo", "regalos", "recompensa", "recompensas", "🎁"}
+BABY_WORDS = {"baby", "babies", "bebe", "bebes", "bebé", "bebés"}
+# the baby Pokemon (PokeAPI's is_baby): a form counts as its species (dex_registry.species_number)
+BABIES = frozenset((172, 173, 174, 175, 236, 238, 239, 240, 298, 360, 406, 433, 438, 439, 440, 446, 447, 458, 848))
 FAV_WORDS = {"fav", "favs", "favorite", "favorites", "favorito", "favoritos", "♥"}
 MALE_WORDS, FEMALE_WORDS = {"male", "macho", "♂"}, {"female", "hembra", "♀"}
 IV_STATS = {"hp": "hp", "ps": "hp", "atk": "attack", "attack": "attack", "def": "defense", "defense": "defense",
@@ -171,6 +177,8 @@ class BoxFilter:
     ability: str = None                               # part of the ability's name
     hidden: bool = False                              # hidden ability only
     favorite: bool = False                            # ♥ favorites only
+    gift: bool = False                                # 🎁 rewards only (rows need "no_breed")
+    baby: bool = False                                # baby Pokemon only (BABIES)
     nature: str = None
     egg: str = None                                   # an egg group (PokeAPI slug); rows need "egg_groups" (attach_egg_groups)
     bad_egg: str = None                               # the text of an unknown egg group
@@ -197,7 +205,7 @@ class BoxFilter:
     def active(self):
         return bool(self.include or self.exclude or self.numbers or self.shiny or self.legendary
                     or self.held is not None or self.item or self.ability or self.hidden or self.nature or self.egg or self.region or self.bad_region or self.move or self.gender
-                    or self.perfect is not None or self.checks or self.favorite or self.nots)
+                    or self.perfect is not None or self.checks or self.favorite or self.gift or self.baby or self.nots)
 
     def describe(self):
         parts = []
@@ -209,6 +217,10 @@ class BoxFilter:
             parts.append("shiny")
         if self.legendary:
             parts.append("legendary")
+        if self.baby:
+            parts.append("baby")
+        if self.gift:
+            parts.append("gift")
         if self.item:
             parts.append(f"holding {self.item}")
         elif self.held is not None:
@@ -310,6 +322,12 @@ def parse_box_args(text):
             if low in FAV_WORDS:
                 flt.favorite = True
                 continue
+            if low in GIFT_WORDS:
+                flt.gift = True
+                continue
+            if low in BABY_WORDS:
+                flt.baby = True
+                continue
             if low in MALE_WORDS or low in FEMALE_WORDS:
                 flt.gender = "M" if low in MALE_WORDS else "F"
                 continue
@@ -376,6 +394,10 @@ def matches(row, flt):
         return False
     if flt.favorite and not row.get("favorite"):
         return False
+    if flt.gift and not row.get("no_breed"):
+        return False
+    if flt.baby and not _is_baby(row["pokemon_id"]):
+        return False
     if flt.nature and flt.nature not in normalize_name(row.get("nature") or ""):
         return False
     if flt.egg and flt.egg not in (row.get("egg_groups") or ()):
@@ -405,6 +427,13 @@ def matches(row, flt):
         if not (by_name or by_number):
             return False
     return True
+
+
+def _is_baby(pokemon_id):
+    if pokemon_id in BABIES:
+        return True
+    from pokebot.dex_registry import species_number
+    return pokemon_id > 10000 and species_number(pokemon_id) in BABIES
 
 
 def _in_region(pokemon_id, region):

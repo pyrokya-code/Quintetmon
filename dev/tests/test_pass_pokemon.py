@@ -42,7 +42,7 @@ for mid in (1, 4, 5):
     assert json.loads(r["ivs"]) != PERFECT and not r["no_breed"] and not r["favorite"], mid
 print("backfill ok")
 
-# ---- a new one: 6x31, favorite, bound ----------------------------------------------------------------------------------
+# ---- a new one: 6x31, bound (a 🎁 gift, not a ♥) ----------------------------------------------------------------------------------
 made = []
 async def fake_give(uid, species, level=50, **kw):
     made.append(kw)
@@ -54,7 +54,7 @@ T.give_pokemon = fake_give
 lines, _ = run(BP._give(1, 30, None, "argentina"))
 assert made[0]["ivs"] == PERFECT and lines == ["Level 30: **Corviknight Gaucho (Parting Shot)** joined your box!"], lines
 r = row(9)
-assert r["no_breed"] == 1 and r["favorite"] == 1 and r["skin"] == "gaucho" and json.loads(r["ivs"]) == PERFECT
+assert r["no_breed"] == 1 and r["favorite"] == 0 and r["skin"] == "gaucho" and json.loads(r["ivs"]) == PERFECT
 print("new ok")
 
 # ---- bound: even once the ♥ is taken off ------------------------------------------------------------------------------

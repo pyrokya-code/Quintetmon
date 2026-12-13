@@ -360,10 +360,12 @@ def release_many(user_id, data, lang):
         return 409, [tr("Finish your current battle or trade first!", lang)]
     marks = ",".join("?" * len(ids))
     with db() as conn:
-        rows = conn.execute(f"SELECT id, held_item, favorite, fused_with FROM pokedex WHERE user_id = ? AND id IN ({marks}) "
+        rows = conn.execute(f"SELECT id, held_item, favorite, fused_with, no_breed FROM pokedex WHERE user_id = ? AND id IN ({marks}) "
                             "AND box_slot IS NOT NULL", (user_id, *ids)).fetchall()
         if len(rows) != len(ids):
             return 409, [tr("Something changed in your box: nothing was released. Try again.", lang)]
+        if any(r["no_breed"] for r in rows):
+            return 400, [tr("Reward Pokemon 🎁 can't be released: nothing was released.", lang)]
         if any(r["favorite"] for r in rows):
             return 400, [tr("Favorites can't be released (unmark the ♥ first): nothing was released.", lang)]
         if any(r["fused_with"] for r in rows):

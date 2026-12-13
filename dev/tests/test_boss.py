@@ -216,7 +216,7 @@ for sid, gets in ((5001, True), (5002, False)):
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = 403").fetchone()[0] == before + 1
     g = c.execute("SELECT ivs, no_breed, favorite FROM pokedex WHERE user_id = 403 ORDER BY id DESC LIMIT 1").fetchone()
-    assert set(json.loads(g["ivs"]).values()) == {31} and g["no_breed"] == 1 and g["favorite"] == 1, dict(g)
+    assert set(json.loads(g["ivs"]).values()) == {31} and g["no_breed"] == 1 and g["favorite"] == 0, dict(g)
 del B.BOSSES["test-boss"]["first_win"]
 # the Greninjas given before the rule: made 6x31 and bound once; a normal Greninja is left alone
 from pokebot.battlepass import fix_boss_gifts_once
@@ -343,3 +343,23 @@ with db() as c:
     assert add_pokemon(c, 404, mon, to_box=True)[1:] == (None, 1)
     assert add_pokemon(c, 404, mon)[1:] == (1, None)
 print("catch to box ok")
+
+# a 🎁 reward can't be released (one or several), and the old ♥ on rewards goes once
+from pokebot import activity_actions as AA
+from pokebot.battlepass import unfavorite_rewards_once
+with db() as c:
+    c.execute("UPDATE pokedex SET favorite = 1 WHERE user_id = 403 AND id = 901")
+status, msgs = AA.release_many(403, {"ids": [901]}, "en")
+assert status == 400 and "Reward" in msgs[0], msgs
+assert unfavorite_rewards_once() >= 1 and unfavorite_rewards_once() is None
+with db() as c:
+    assert c.execute("SELECT favorite FROM pokedex WHERE user_id = 403 AND id = 901").fetchone()[0] == 0
+status, msgs = AA.release_many(403, {"ids": [901]}, "en")
+assert status == 400 and "Reward" in msgs[0], msgs
+status, msgs = run(AA.release(403, {"box_slot": 901}, "en"))
+assert "Reward" in " ".join(msgs), msgs
+with db() as c:
+    assert c.execute("SELECT 1 FROM pokedex WHERE user_id = 403 AND id = 901").fetchone()
+status, msgs = AA.release_many(403, {"ids": [902]}, "en")
+assert status == 200, msgs
+print("gift release refused ok")

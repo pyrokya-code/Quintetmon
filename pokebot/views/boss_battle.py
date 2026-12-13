@@ -246,8 +246,8 @@ class BossBattleView(BattleView):
         try:
             poke, slot, box = await give_pokemon(self.owner.id, gift["species"], level=gift.get("level", 50),
                                                  ability=gift.get("ability"), ivs=dict(PERFECT_IVS), met=self.MET)
-            with db() as conn:                            # a reward like the pass' Pokemon: 6x31, a favorite, bound
-                conn.execute("UPDATE pokedex SET no_breed = 1, favorite = 1 WHERE user_id = ? AND id = ?",
+            with db() as conn:                            # a 🎁 reward like the pass' Pokemon: 6x31, bound
+                conn.execute("UPDATE pokedex SET no_breed = 1 WHERE user_id = ? AND id = ?",
                              (self.owner.id, poke["db_id"]))
             where = "your party" if slot else f"your box (slot {box})"
             log.append(f"First victory against {self.boss['name']}! {gift['name']} joined you! It's in {where}.")

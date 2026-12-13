@@ -202,3 +202,15 @@ assert "from Kanto" in parse_box_args("region:kanto").describe()
 _dr.species_number = _old_sn
 print("region ok")
 print("BOX TESTS PASSED")
+
+# gift 🎁 (rewards: no_breed) and baby filters; a form counts as its species
+from pokebot.boxfilter import parse_box_args as _P, matches as _MM
+_rows = [{"pokemon_id": 172, "pokemon_name": "pichu", "shiny": 0, "no_breed": 0},
+         {"pokemon_id": 240, "pokemon_name": "magby", "shiny": 0, "no_breed": 0},
+         {"pokemon_id": 658, "pokemon_name": "greninja", "shiny": 0, "no_breed": 1},
+         {"pokemon_id": 25, "pokemon_name": "pikachu", "shiny": 0, "no_breed": 0}]
+_names = lambda q: [r["pokemon_name"] for r in _rows if _MM(r, _P(q))]
+assert _names("baby") == ["pichu", "magby"] and _names("bebé") == ["pichu", "magby"]
+assert _names("gift") == ["greninja"] and _names("regalo") == ["greninja"] and _names("🎁") == ["greninja"]
+assert _names("!gift !baby") == ["pikachu"]
+print("gift / baby filters ok")

@@ -86,7 +86,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`views/wild_battle.mark_rivals`). Keep any new log line consistent with labels, or the scene misattributes it. Nothing shows before its line: a status is a step's tag from the line that inflicts / cures it (`STATUS_CODES`, `CURED`, `_stage_tags` "st" marks), an ability's form change (Hunger Switch, Zen Mode, Disguise, Schooling, Shields Down...: `FORM`) is a "form" step on its own line, `before` holds the turn-start look whenever it differs, and the client's `show(side, m, entering, at)` puts that step's HP and tags on a switch-in / form change at once (no end-of-turn values flash). The same for everything else drawn on the field (`_timeline` in `_anim`, from the turn-start `_snapshot`): weather, terrain (`terrain_change`), the field chips (`field_timeline`: weather / terrain / Trick Room / Gravity), each side's timed chips (Reflect (5)...), hazards / screens (`fx_target`, never on the "X used Reflect!" line itself), the party balls (faint / status on its line), the EXP bar and the level: `start_*` values, then a change only on the step of the line that causes it; a change no line names shows when the turn has played (late, never early). The battle's opening starts from an empty field. The page never shows "(rival)": `activity_scene.opposing` (in `_text` and `activity_play._embed_json`) writes it Showdown's way, "The opposing Pikachu" / "¡El Pikachu rival …!", and drops it after "sent out" / "withdrew".
   - Client: `activity/app.js` (`renderPlay`, `playScene`, `STEP_WAIT`) and `activity/style.css`.
   - Menus: a top bar (trainer, coins), the point-zero line, a section's pages (`#subtabs`) and a bottom bar (`#tabs`: a solid full-width strip, `main` ends above it, so it never covers anything) of seven
-    sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
+    sections (`TAB_GROUPS`: home, team, play, casino, market, goals, more). Box and market filters: `boxfilter.py` (`0iv` = none at 31; `gift` / `regalo` = 🎁 rewards (`no_breed`), `baby` / `bebe` = `boxfilter.BABIES`; `!word` excludes; `move:` / `aprende:` = the species can learn it, via `attach_learnsets`). Themes: `THEMES` / `setTheme` set `html[data-theme]` (kept in
     localStorage `qm_theme`; Aurora by default); each theme is a block of tokens at the end of `style.css`.
   - Battle layout (Showdown style): left column = field, Mega / Tera / Z as small toggle chips (`.gmk`: components marked
     `gimmick` by `activity_play.GIMMICKS`) with the other actions (Catch, balls, Flee, Forfeit: `.bact`, hidden while a
@@ -135,9 +135,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     given before the rule were fixed once (`fix_pass_pokemon_once`: rows with a skin or extra moves).
   - Catches (wild Keep / auto-keep, raid catches) go straight to the box even with party room (`add_pokemon(to_box=)`,
     `give_pokemon(to_box=)`); gifts, hatches and the starter still fill the party first.
-  - Boss first-win gifts (Ash's Battle Bond Greninja) are rewards like the pass Pokemon: 6x31, favorite, `no_breed`
-    (`give_first_win`); the ones given before were fixed once (`battlepass.fix_boss_gifts_once`). The bound message
-    now says "Reward Pokemon".
+  - Reward Pokemon (`no_breed`: battle pass + boss first-win gifts like Ash's Battle Bond Greninja, 6x31) are 🎁 gifts,
+    not ♥ favorites: the 🎁 tag replaces the ♥ (party, Box cells, the page's `.gift-tag`; no ♥ button, no Sell / Release
+    buttons), and they can't be bred, traded, given, sold or released (`release` / `release_many` refuse, mass release
+    can't pick them, `/api/favorite` ignores them). Once-fixes: `fix_boss_gifts_once` (Greninjas given before),
+    `unfavorite_rewards_once` (the ♥ the rule used to set).
   - Raid bosses never carry semi-invulnerable two-turn moves (`raids.NO_RAID_MOVES`: Fly, Dig, Dive, Bounce, Phantom
     Force, Shadow Force, Sky Drop): moving several times a turn, they charged one at the end of every turn and were out
     of reach. `build_pokemon(skip_moves=)` for new bosses, `strip_raid_moves` in `boss_plan` for saved ones.
