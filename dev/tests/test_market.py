@@ -16,9 +16,9 @@ assert all_slugs.count("quintetos-1") == 21 and len(set(all_slugs) - {"quintetos
 BUILT_IN = {s for s, d in ITEMS.items() if d.get("built_in")}                 # Arceus' plates, Silvally's memories
 assert len(BUILT_IN) == 34 and "flame-plate" in BUILT_IN and "fire-memory" in BUILT_IN
 assert set(all_slugs) == set(ITEMS) - {"zuper-ampharosite"} - BUILT_IN, set(ITEMS) ^ set(all_slugs)
-assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 45, "uncommon": 99, "rare": 92, "epic": 44, "legendary": 21}
+assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 45, "uncommon": 78, "rare": 112, "epic": 44, "legendary": 22}
 assert L.RARITY["leftovers"] == "epic" and L.RARITY["gengarite"] == "legendary" and L.RARITY["audinite"] == "uncommon"
-assert L.RARITY["quintetos-1"] == "uncommon" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["quintetos-15"] == "legendary"
+assert L.RARITY["quintetos-1"] == "rare" and L.RARITY["quintetos-3"] == "epic" and L.RARITY["quintetos-5"] == "legendary" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["quintetos-15"] == "legendary"
 assert not M.sellable("quintetos-5") and M.sellable("charcoal")             # Quintetos are never sold
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"
 for source, (_, weights) in L.SOURCES.items():
@@ -61,9 +61,9 @@ assert g.w["gengarite"] == L.DUP_FACTOR and abs(g.w["kangaskhanite"] - L.DUP_FAC
 assert g.w["master-ball"] == 1 and g.w["salamencite"] == 1
 L.pick_item("epic", g, {"leftovers": 5})
 assert g.w["leftovers"] == 1                                # useful on several members: free up to 5
-L.pick_item("epic", g, {"leftovers": 6, "life-orb": 7, "quintetos-5": 40})
+L.pick_item("epic", g, {"leftovers": 6, "life-orb": 7, "quintetos-3": 40})
 assert g.w["leftovers"] == L.DUP_FACTOR and abs(g.w["life-orb"] - L.DUP_FACTOR ** 2) < 1e-12   # a 7th is useless
-assert g.w["quintetos-5"] == 1
+assert g.w["quintetos-3"] == 1
 L.pick_item("common", g, {"air-balloon": 6, "poke-ball": 500, "great-ball": 90, "sitrus-berry": 6})
 assert g.w["air-balloon"] == L.DUP_FACTOR and g.w["poke-ball"] == L.BALL_WEIGHT and g.w["great-ball"] == 1
 assert abs(g.w["sitrus-berry"] - L.DUP_FACTOR / 7) < 1e-12

@@ -51,7 +51,8 @@ MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", 
                   "metagrossite", "lucarionite",
                   "starminite", "baxcalibrite", "lucarionite-z", "heatranite")
 
-MINTS = ("quintetos-1",) * 21       # Quintetos where the 21 Mints were (same odds: quintetos.py)
+MINTS = ("quintetos-1",) * 21       # Quintetos where the 21 Mints were (quintetos.py); each Quintetos pack sits one
+                                    # tier above where it started (Dec 13): 1 rare, 3 epic, 5 legendary (12 / 15 stay)
 EXCLUSIVE_Z = tuple(s for s, m in ITEMS.items() if m["category"] == "z" and s not in TYPE_Z.values())
 MORE_COMMON = ('figy-berry', 'wiki-berry', 'mago-berry', 'aguav-berry', 'iapapa-berry', 'cheri-berry', 'chesto-berry', 'pecha-berry', 'rawst-berry', 'aspear-berry', 'persim-berry', 'leppa-berry')
 MORE_UNCOMMON = ('quick-claw', 'bright-powder', 'lax-incense', 'shed-shell', 'iron-ball', 'lagging-tail', 'ring-target', 'sticky-barb', 'grip-claw', 'binding-band', 'big-root', 'shell-bell', 'lucky-punch', 'metal-powder', 'quick-powder', 'liechi-berry', 'ganlon-berry', 'salac-berry', 'petaya-berry', 'apicot-berry', 'micle-berry', 'lansat-berry', 'kee-berry', 'maranga-berry', 'jaboca-berry', 'rowap-berry')
@@ -63,13 +64,13 @@ TOP_COMPETITIVE = ("leftovers", "life-orb", "choice-band", "choice-specs", "choi
 POOLS = {
     "common": ("poke-ball", "great-ball", "oran-berry", "sitrus-berry", "lum-berry", *TYPE_RESIST_BERRIES, *TERRAIN_SEEDS,
                "mental-herb", "power-herb", "white-herb", "eject-button", "red-card", "air-balloon", *MORE_COMMON),
-    "uncommon": ("ultra-ball", "quick-ball", *MINTS, *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON, *MORE_UNCOMMON),
+    "uncommon": ("ultra-ball", "quick-ball", *TYPE_BOOST_ITEMS, *MEGA_UNCOMMON, *MORE_UNCOMMON),
     "rare": ("damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender",
              "black-sludge", "eviolite", "safety-goggles", "expert-belt", "weakness-policy", "booster-energy",
-             *TYPE_Z.values(), *EXCLUSIVE_Z, "quintetos-3", *MEGA_RARE, *MORE_RARE),
+             *TYPE_Z.values(), *EXCLUSIVE_Z, *MINTS, *MEGA_RARE, *MORE_RARE),
     "epic": (*TOP_COMPETITIVE, *MEGA_EPIC, *MORE_EPIC, "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-shield",
-             "quintetos-5", "adamant-orb", "lustrous-orb", "griseous-orb"),
-    "legendary": ("master-ball", "quintetos-12", "quintetos-15", "red-orb", "blue-orb",
+             "quintetos-3", "adamant-orb", "lustrous-orb", "griseous-orb"),
+    "legendary": ("master-ball", "quintetos-5", "quintetos-12", "quintetos-15", "red-orb", "blue-orb",
                   "rusted-sword", "adamant-crystal", "lustrous-globe", "griseous-core",
                   *MEGA_LEGENDARY),
 }

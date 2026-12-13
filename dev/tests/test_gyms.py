@@ -146,7 +146,8 @@ log = []; started[-1]["view"].pay_victory(log)
 assert log[0] == "You won the rematch against Brock! You got 10,000 coins!" and log[1].startswith("Item found: **"), log
 with db() as c:
     owned = c.execute("SELECT COUNT(*) FROM items WHERE user_id = 60 AND quantity > 0").fetchone()[0]
-    assert owned >= 1 and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 20_000
+    qt = c.execute("SELECT quintetos FROM trainers WHERE user_id = 60").fetchone()["quintetos"]   # (a Quintetos drop is paid out)
+    assert (owned >= 1 or qt) and c.execute("SELECT coins FROM trainers WHERE user_id = 60").fetchone()["coins"] == 20_000
 assert G.claim_rematch(60, "brock") is False                                         # still today
 assert started[-1]["view"].party[0]["level"] == 50                         # the level 100 rematch caps nothing
 print("rematch ok")
