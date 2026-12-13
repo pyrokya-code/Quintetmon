@@ -910,7 +910,8 @@ def item_json(slug, lang, owned=0):
     return {"slug": slug, "name": meta["name"], "category": meta["category"], "desc": tr(meta.get("desc", ""), lang),
             "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_src(item_icon_url(slug)),
             "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None,
-            "sellable": tier is not None and meta["category"] != "currency", "amount": meta.get("amount"),
+            "sellable": tier is not None and meta["category"] != "currency" and not _quick_price(slug),
+            "amount": meta.get("amount"),
             "quick_price": _quick_price(slug),
             **_fit_json(slug)}
 
