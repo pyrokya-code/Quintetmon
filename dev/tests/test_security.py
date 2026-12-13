@@ -39,7 +39,7 @@ print("media limits ok")
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins, registration_date) VALUES (801, 'Nuevo', 0, datetime('now')), "
               "(802, 'Viejo', 5000, datetime('now', '-10 days')), (803, 'Otro', 500000, datetime('now', '-10 days')), (804, 'Rico', 500000, datetime('now', '-10 days'))")
-    add_item(c, 801, "poke-ball", 5); add_item(c, 802, "leftovers", 5)
+    add_item(c, 801, "ultra-ball", 5); add_item(c, 802, "leftovers", 5)
 assert SEC.account_age_days(801) < 0.1 and SEC.account_age_days(802) > 9
 assert SEC.transfer_block(802) is None and SEC.transfer_block(801).startswith("New accounts can't give, sell or trade")
 with db() as c:                                     # a Beta Tester (registered before point zero) isn't held back,
@@ -48,7 +48,7 @@ assert SEC.transfer_block(801) is None
 with db() as c:
     c.execute("DELETE FROM cosmetics WHERE user_id = 801")
 try:
-    MK.create_listing(801, "poke-ball", 1, 10); raise SystemExit("a new account sold")
+    MK.create_listing(801, "ultra-ball", 1, 10); raise SystemExit("a new account sold")
 except MK.MarketError as e:
     assert "New accounts" in str(e)
 with db() as c:
