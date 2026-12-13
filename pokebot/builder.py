@@ -15,7 +15,7 @@ from pokebot.engine.damage import dynamic_power
 from pokebot.engine.stats import apply_stats, exp_for_level, generate_random_ivs
 from pokebot.evs import clean_evs
 from pokebot.formchange import form_label, form_slug
-from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, STAT_LABELS, fixed_tera_type
+from pokebot.gamedata import BATTLE_FORMS, GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, ROLLED_NATURES, STAT_LABELS, fixed_tera_type
 from pokebot.zmoves import multitype_type
 from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_POWER_MOVES, VARIABLE_POWER_MOVES, max_pp, pp_left
 
@@ -250,7 +250,7 @@ async def build_pokemon(key, level=5, ivs=None, friendship=70, exp=0, nature=Non
     ivs = ivs or generate_random_ivs(perfect=3 if is_legend else 0)
     evs = clean_evs(evs)
     if nature not in NATURES:
-        nature = random.choice(list(NATURES))
+        nature = random.choice(ROLLED_NATURES)          # (no neutral / Lax / Gentle: FREE_NATURES)
 
     from pokebot.gamedata import EVENT_ABILITIES
     std_abs = base.get("std_abilities") or ["Overgrow"]

@@ -19,7 +19,7 @@ import math
 
 from pokebot.config import LOGGER
 from pokebot.database import db
-from pokebot.gamedata import ALL_TYPE_NAMES, GENDER_FEMALE, GENDER_MALE, NATURES, STAT_KEYS
+from pokebot.gamedata import ALL_TYPE_NAMES, FREE_NATURES, GENDER_FEMALE, GENDER_MALE, NATURES, STAT_KEYS
 
 # what each retired item is worth now (a Mint the fewest, the legendary ones the most)
 MINT_VALUE, SILVER_CAP_VALUE, CAPSULE_VALUE, PATCH_VALUE, GOLD_CAP_VALUE = 1, 3, 5, 12, 15
@@ -112,7 +112,7 @@ def plan(row, base, gender_rate, changes):
     if nature and nature != row["nature"]:
         if nature not in NATURES:
             raise EditError("That nature doesn't exist.")
-        cost += NATURE_COST
+        cost += 0 if nature in FREE_NATURES else NATURE_COST
         updates["nature"] = nature
         lines.append(f"Nature: {nature}")
     ability = changes.get("ability")
@@ -203,7 +203,7 @@ async def options(user_id, mon_id):
             "evs": json.loads(row["evs"] or "{}") if "evs" in row.keys() else {},          # boxed ones too (the page)
             "abilities": [] if locked else [{"name": a, "hidden": False} for a in regular] + [{"name": a, "hidden": True} for a in hidden],
             "gender_choosable": 0 < (gender_rate if gender_rate is not None else -1) < 8,
-            "natures": list(NATURES), "tera_type": row["tera_type"], "tera_types": TERA_TYPES,
+            "natures": list(NATURES), "free_natures": list(FREE_NATURES), "tera_type": row["tera_type"], "tera_types": TERA_TYPES,
             "tera_locked": not tera_choosable(row, base)}
 
 

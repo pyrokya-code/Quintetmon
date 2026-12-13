@@ -82,3 +82,18 @@ with db() as c:
     assert not c.execute("SELECT 1 FROM market_listings WHERE seller_id = 703").fetchone()
 assert QT.convert_retired_once() is None and QT.balance(703) == 45
 print("QUINTETOS TESTS PASSED")
+
+# ---- free natures: neutral + Lax / Gentle cost nothing on the Training page and are never rolled -------------------
+from pokebot.gamedata import FREE_NATURES, ROLLED_NATURES, NATURES as _NAT
+assert set(FREE_NATURES) == {n for n, v in _NAT.items() if not v["plus"]} | {"Lax", "Gentle"}
+assert len(ROLLED_NATURES) == 18 and not set(ROLLED_NATURES) & set(FREE_NATURES)
+_adamant = {**row, "nature": "Adamant"}
+for _n in FREE_NATURES:
+    assert QT.plan(_adamant, base, 4, {"nature": _n})[0] == 0, _n
+assert QT.plan(_adamant, base, 4, {"nature": "Jolly"})[0] == 30
+from pokebot.builder import build_pokemon as _bp
+async def _rolled():
+    return {p["nature"] for p in [await _bp(25, level=5) for _ in range(300)] if p}
+_seen = asyncio.run(_rolled())
+assert len(_seen) == 18 and not _seen & set(FREE_NATURES), _seen       # new Pokemon: only the 18 others
+print("free natures ok")
