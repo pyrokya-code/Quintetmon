@@ -237,6 +237,12 @@ main:has(.play .pbody) { max-width: 1240px; }
 .spr.absorbed img { transform: scale(0); opacity: 0; filter: brightness(2.5) sepia(1) hue-rotate(-50deg) saturate(4);
                     transform-origin: bottom center; transition: transform .35s ease-in, opacity .35s ease-in, filter .2s; }
 .spr.hidden-mon { opacity: .45; }
+/* battle pass skins: a big painted picture (smooth, not pixelated) that breathes, since it has no animated sprite.
+   The individual scale property leaves transform free for faint / catch / lunge */
+img.skin { image-rendering: auto; transform-origin: bottom center; animation: skin-idle 2.4s ease-in-out infinite; }
+.spr.faint img.skin, .spr.absorbed img.skin { animation: none; }
+@keyframes skin-idle { 0%, 100% { scale: 1 1; } 50% { scale: 1.025 .965; } }
+@media (prefers-reduced-motion: reduce) { img.skin { animation: none; } }
 .spr.lunge-me { animation: lunge-me .45s ease-out; }
 .spr.lunge-foe { animation: lunge-foe .45s ease-out; }
 .spr.hit { animation: hit .5s steps(2, end); }
