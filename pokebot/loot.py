@@ -9,6 +9,8 @@ Wild battles and exploring drop an item a third of the time (33%), slightly bett
 source rolls a rarity from its own table, then an item of that rarity. Bad luck is capped: 15 rolls in a row without a
 rare or better make the next one rare, 40 without an epic or better make it epic (counted per trainer, all sources).
 A berry the trainer already has in the bag is less likely to drop (its weight / (1 + how many they have): pick_item).
+An item a team only ever needs one of (SINGLE_COPY: Mega Stones, orbs, Z-Crystals, species items, weather rocks...)
+that the trainer already has, in the bag or held, is much less likely: its weight x DUP_FACTOR per copy.
 """
 
 from __future__ import annotations
@@ -120,19 +122,50 @@ def pick_rarity(weights, since_rare=0, since_epic=0, rng=random):
 BALL_WEIGHT = 10                        # inside the common items, the Poke Ball is 10x likelier than any other (~24%)
 
 
+def _single_copy():
+    from pokebot.item_fit import ONLY                   # (late: item_fit loads the species data helpers)
+    return frozenset(ONLY) | frozenset(TYPE_Z.values()) | frozenset((
+        "damp-rock", "heat-rock", "icy-rock", "smooth-rock", "light-clay", "terrain-extender"))
+
+
+SINGLE_COPY = _single_copy()     # a team only uses one: Mega Stones, orbs, Z-Crystals, species items, weather rocks...
+DUP_FACTOR = 0.15                # each copy the trainer already has multiplies such an item's weight by this
+
+
+def _weight(slug, owned):
+    n = owned.get(slug, 0)
+    w = BALL_WEIGHT if slug == "poke-ball" else 1
+    if not n:
+        return w
+    if slug in SINGLE_COPY:
+        return w * DUP_FACTOR ** n
+    if slug.endswith("-berry"):
+        return w / (1 + n)
+    return w
+
+
 def pick_item(tier, rng=random, owned=None):
-    """An item of this rarity. `owned`: {berry slug: how many the trainer has in the bag}: a berry they already have
-    is less likely (its weight / (1 + that many)), so the same berries don't keep piling up."""
+    """An item of this rarity. `owned`: {slug: how many the trainer has} (owned_items): a berry they already have is
+    less likely (its weight / (1 + that many)), a SINGLE_COPY item much less (x DUP_FACTOR per copy), so repeats
+    that do nothing for a team don't keep coming."""
     pool = list(POOLS[tier])
     owned = owned or {}
-    weights = [(BALL_WEIGHT if s == "poke-ball" else 1) / (1 + owned.get(s, 0)) for s in pool]
-    return rng.choices(pool, weights=weights)[0]
+    return rng.choices(pool, weights=[_weight(s, owned) for s in pool])[0]
 
 
-def owned_berries(conn, user_id):
-    """{berry slug: quantity} in the trainer's bag (pick_item's berry damping)."""
-    return {r["item_slug"]: r["quantity"] for r in conn.execute(
-        "SELECT item_slug, quantity FROM items WHERE user_id = ? AND item_slug LIKE '%-berry' AND quantity > 0", (user_id,))}
+def owned_items(conn, user_id):
+    """{slug: copies} for pick_item: berries in the bag, SINGLE_COPY items in the bag or held by any of the trainer's
+    Pokemon."""
+    out = {}
+    for r in conn.execute("SELECT item_slug, quantity FROM items WHERE user_id = ? AND quantity > 0", (user_id,)):
+        if r["item_slug"].endswith("-berry") or r["item_slug"] in SINGLE_COPY:
+            out[r["item_slug"]] = out.get(r["item_slug"], 0) + r["quantity"]
+    for r in conn.execute("SELECT held_item FROM pokedex WHERE user_id = ? AND held_item IS NOT NULL", (user_id,)):
+        if r["held_item"] in SINGLE_COPY:
+            out[r["held_item"]] = out.get(r["held_item"], 0) + 1
+    return out
+
+
 
 
 def boosted(weights, species_tier):
@@ -167,7 +200,7 @@ def roll(user_id, source, rng=random, species_tier=None, chance=None):
     with db() as conn:
         since_rare, since_epic = _pity(conn, user_id)
         tier = pick_rarity(weights, since_rare, since_epic, rng)
-        slug = pick_item(tier, rng, owned_berries(conn, user_id))      # berries already in the bag: less likely
+        slug = pick_item(tier, rng, owned_items(conn, user_id))      # repeats (berries, one-per-team items): less likely
         rank = RARITIES.index(tier)
         since_rare = 0 if rank >= RARITIES.index("rare") else since_rare + 1
         since_epic = 0 if rank >= RARITIES.index("epic") else since_epic + 1

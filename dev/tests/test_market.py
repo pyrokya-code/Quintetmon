@@ -38,7 +38,12 @@ assert g.w["sitrus-berry"] == 0.25 and g.w["oran-berry"] == 0.5 and g.w["lum-ber
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (99, 'Berry', 0)")
     add_item(c, 99, "sitrus-berry", 4); add_item(c, 99, "charcoal", 2)
-    assert L.owned_berries(c, 99) == {"sitrus-berry": 4}
+    assert L.owned_items(c, 99) == {"sitrus-berry": 4}
+    add_item(c, 99, "gengarite", 1); add_item(c, 99, "firium-z", 2)
+    c.execute("INSERT INTO pokedex (id, user_id, pokemon_id, pokemon_name, level, slot, held_item) VALUES (9901, 99, 115, 'Kangaskhan', 50, 1, 'kangaskhanite')")
+    c.execute("INSERT INTO pokedex (id, user_id, pokemon_id, pokemon_name, level, slot, held_item) VALUES (9902, 99, 143, 'Snorlax', 50, 2, 'leftovers')")
+    assert L.owned_items(c, 99) == {"sitrus-berry": 4, "gengarite": 1, "firium-z": 2, "kangaskhanite": 1}
+    c.execute("DELETE FROM pokedex WHERE user_id = 99")
     c.execute("DELETE FROM items WHERE user_id = 99"); c.execute("DELETE FROM trainers WHERE user_id = 99")
 import random as _random
 _r = _random.Random(1)                                     # (its own generator: the rest of the file keeps its seed)
@@ -47,6 +52,19 @@ for _ in range(3000):
     s_ = L.pick_item("common", _r, {"sitrus-berry": 9})
     counts[s_] = counts.get(s_, 0) + 1
 assert counts.get("sitrus-berry", 0) < counts.get("lum-berry", 0) / 4, counts   # 1/10 of the weight
+# items a team only uses one of: each copy owned x DUP_FACTOR (a second Gengarite: 0.15, a third: 0.0225)
+assert {"gengarite", "red-orb", "firium-z", "pikanium-z", "light-ball", "damp-rock", "light-clay"} <= L.SINGLE_COPY
+assert "leftovers" not in L.SINGLE_COPY and "choice-scarf" not in L.SINGLE_COPY
+L.pick_item("legendary", g, {"gengarite": 1, "kangaskhanite": 2, "master-ball": 3})
+assert g.w["gengarite"] == L.DUP_FACTOR and abs(g.w["kangaskhanite"] - L.DUP_FACTOR ** 2) < 1e-12
+assert g.w["master-ball"] == 1 and g.w["salamencite"] == 1
+L.pick_item("epic", g, {"leftovers": 5})
+assert g.w["leftovers"] == 1                                # useful twice on a team: never damped
+_counts = {}
+for _ in range(4000):
+    s_ = L.pick_item("legendary", _r, {"gengarite": 1})
+    _counts[s_] = _counts.get(s_, 0) + 1
+assert _counts.get("gengarite", 0) < _counts.get("salamencite", 0) / 3, _counts
 print("berry damping ok")
 
 # ---- rolls: chance, pity -------------------------------------------------------------------------------------------
