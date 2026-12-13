@@ -51,7 +51,7 @@ class CatchConfirmView(LocalizedView):
     def save(self):
         o = self.caught
         with db() as conn:
-            _, slot, box_slot = add_pokemon(conn, self.owner_id, o, original_ability=o["original_ability"])
+            _, slot, box_slot = add_pokemon(conn, self.owner_id, o, original_ability=o["original_ability"], to_box=True)
         return (f"{o['name']} joined your Party (Slot {slot}/6)!" if slot
                 else f"{o['name']} was sent to your Storage Box (Box Slot #{box_slot})!")
 

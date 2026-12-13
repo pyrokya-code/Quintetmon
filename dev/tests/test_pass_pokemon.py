@@ -42,7 +42,7 @@ for mid in (1, 4, 5):
     assert json.loads(r["ivs"]) != PERFECT and not r["no_breed"] and not r["favorite"], mid
 print("backfill ok")
 
-# ---- a new one: 6x31, favorite, bound ----------------------------------------------------------------------------------
+# ---- a new one: 6x31, bound (a 🎁 gift, not a ♥) ----------------------------------------------------------------------------------
 made = []
 async def fake_give(uid, species, level=50, **kw):
     made.append(kw)
@@ -54,13 +54,13 @@ T.give_pokemon = fake_give
 lines, _ = run(BP._give(1, 30, None, "argentina"))
 assert made[0]["ivs"] == PERFECT and lines == ["Level 30: **Corviknight Gaucho (Parting Shot)** joined your box!"], lines
 r = row(9)
-assert r["no_breed"] == 1 and r["favorite"] == 1 and r["skin"] == "gaucho" and json.loads(r["ivs"]) == PERFECT
+assert r["no_breed"] == 1 and r["favorite"] == 0 and r["skin"] == "gaucho" and json.loads(r["ivs"]) == PERFECT
 print("new ok")
 
 # ---- bound: even once the ♥ is taken off ------------------------------------------------------------------------------
 with db() as c:
     c.execute("UPDATE pokedex SET favorite = 0 WHERE user_id = 1")
-BOUND = "Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold."
+BOUND = "Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold."
 assert run(BR.egg_facts(row(3))) is None                     # never breeds
 try:
     run(BR.breed(1, 3, 4))

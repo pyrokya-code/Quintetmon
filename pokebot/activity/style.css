@@ -578,7 +578,9 @@ img.dex-grey { filter: grayscale(1); opacity: .7; }
 .btn.mvb .eff { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
 .btn.mvb .eup { background: #2f9e44; color: #fff; } .btn.mvb .edown { background: #6b7280; color: #fff; } .btn.mvb .e0 { background: #c92a2a; color: #fff; }
 .rb-types { display: flex; gap: 3px; flex-wrap: wrap; margin: 2px 0; } .rb-types .chip { font-size: 10px; padding: 0 5px; }
-.fav { color: #ff6b8a; } .fav-btn { font-size: 16px; line-height: 1; padding: 2px 8px; vertical-align: middle; } .fav-btn.on { color: #ff6b8a; border-color: #ff6b8a; }
+.fav { color: #ff6b8a; } .gift { font-size: .9em; }
+.gift-tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; vertical-align: middle;
+  border: 1px solid var(--warn, #e0b040); color: var(--warn, #e0b040); } .fav-btn { font-size: 16px; line-height: 1; padding: 2px 8px; vertical-align: middle; } .fav-btn.on { color: #ff6b8a; border-color: #ff6b8a; }
 .tm-mons { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; } .tm-spr { width: 32px; height: 32px; image-rendering: pixelated; }
 .tm-gone { color: #ff6b6b; font-size: 12px; padding: 0 4px; }
 .tag.cd { background: #374151; color: #e5e7eb; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 8px; font-size: 13px; }

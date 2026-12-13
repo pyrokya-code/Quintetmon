@@ -637,7 +637,7 @@ def pokemon_json(poke, row):
         "ot": ot_name(row),
         "met": met_labels(row.get("met")),                 # where it was met (met.py), in both languages
         "type_choice": type_choice(row),
-        "pass_bound": bool(row.get("no_breed")),           # a battle pass Pokemon: never bred, traded, given or sold
+        "pass_bound": bool(row.get("no_breed")),           # a 🎁 reward: never bred, traded, given, sold or released
     }
 
 
@@ -792,7 +792,7 @@ async def box(request, user_id):
     per = min(BOX_PAGE_MAX, max(BOX_PAGE_MIN, int(per))) if per.isdigit() else BOX_PAGE     # whole rows on the screen
     with db() as conn:
         rows = conn.execute("SELECT id, box_slot, pokemon_id, pokemon_name, nickname, level, nature, shiny, ability, "
-                            "is_hidden_ability, gender, ivs, evs, held_item, favorite, form, moves FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
+                            "is_hidden_ability, gender, ivs, evs, held_item, favorite, no_breed, form, moves FROM pokedex WHERE user_id = ? AND box_slot IS NOT NULL "
                             "ORDER BY box_slot", (user_id,)).fetchall()
         from pokebot.teams import team_ids
         in_team = team_ids(conn, user_id)
@@ -810,10 +810,10 @@ async def box(request, user_id):
         "items": [{"id": r["id"], "box_slot": r["box_slot"], "dex": r["pokemon_id"],
                    "name": r["nickname"] or species_label(r["pokemon_name"]), "level": r["level"], "shiny": bool(r["shiny"]),
                    "gender": r["gender"], "sprite": special.get(r["id"]) or dex_sprite(r["pokemon_id"], bool(r["shiny"])),
-                   "fav": bool(r["favorite"]), "team": r["id"] in in_team, "item": item_name(r["held_item"]) if r["held_item"] else None,
+                   "fav": bool(r["favorite"]), "gift": bool(r["no_breed"]), "team": r["id"] in in_team, "item": item_name(r["held_item"]) if r["held_item"] else None,
                    "item_icon": item_icon_src(item_icon_url(r["held_item"]))} for r in chunk],
         # the Box's select mode: every match, for "select all" (favorites and saved-team ones can't be released)
-        **({"all": [{"id": r["id"], "fav": bool(r["favorite"]), "team": r["id"] in in_team, "rare": bool(r["shiny"]) or r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET}
+        **({"all": [{"id": r["id"], "fav": bool(r["favorite"]), "gift": bool(r["no_breed"]), "team": r["id"] in in_team, "rare": bool(r["shiny"]) or r["pokemon_id"] in ALL_LEGENDARY_MYTHICAL_SET}
                     for r in rows]} if request.query.get("select") else {}),
     })
 
@@ -1657,7 +1657,7 @@ async def favorite(request, user_id):
     body = await _body(request)
     mon = _int_field(body, "id")
     with db() as conn:
-        cur = conn.execute("UPDATE pokedex SET favorite = ? WHERE user_id = ? AND id = ?", (1 if body.get("on") else 0, user_id, mon))
+        cur = conn.execute("UPDATE pokedex SET favorite = ? WHERE user_id = ? AND id = ? AND no_breed = 0", (1 if body.get("on") else 0, user_id, mon))
     return web.json_response({"ok": bool(cur.rowcount)})
 
 

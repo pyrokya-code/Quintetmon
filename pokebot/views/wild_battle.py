@@ -747,7 +747,8 @@ class BattleView(LocalizedView):
                     from pokebot.autorelease import keep_reasons
                     log.extend(await keep_reasons(self.owner.id, o, first_of_species))     # ...saying why
                     with db() as conn:
-                        _, slot, _box = add_pokemon(conn, self.owner.id, o, original_ability=o["original_ability"])
+                        _, slot, _box = add_pokemon(conn, self.owner.id, o, original_ability=o["original_ability"],
+                                                      to_box=True)      # catches go to the box
                     log.append(f"{o['label']} joined your Party (Slot {slot}/6)!" if slot
                                else f"{o['label']} was sent to your Storage Box!")
                 self.over = True

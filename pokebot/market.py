@@ -230,7 +230,7 @@ def list_pokemon(seller_id, mon_id, price, now=None):
         if _is_custom(row):
             raise MarketError("Custom Pokemon can't be sold on the market.")
         if row["no_breed"]:
-            raise MarketError("Battle pass Pokemon stay with their trainer: they can't be traded, given away or sold.")
+            raise MarketError("Reward Pokemon (battle pass, first-win prizes) stay with their trainer: they can't be traded, given away or sold.")
         if row["favorite"]:
             raise MarketError("Favorites can't be sold (unmark the ♥ first).")
         if row["slot"] is not None and conn.execute(
