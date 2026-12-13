@@ -233,4 +233,23 @@ for k in G.ELITE_KEYS:
     G.give_badge(62, k)
 assert G.progress(62) == (8, True) and G.rematches_of(62)["lorelei"] == 0
 print("elite four ok")
+
+# ---- Cancel before the battle starts: on the Fight! screen and the team preview, nothing spent -----------------------
+from types import SimpleNamespace as _NS
+from pokebot.views.team_preview import PreviewFightView as _PV
+class _Edit:
+    async def edit_message(self, **k): self.k = k
+    async def send_message(self, *a, **k): self.sent = a
+_v = _PV(62)
+assert [c.label for c in _v.children] == ["Fight!", "Cancel"]
+_given = []
+_v.give_back = lambda: _given.append(1)
+_i = _NS(user=_NS(id=99), response=_Edit())
+asyncio.run(_v.cancel(_i))                                  # someone else: refused, nothing changes
+assert not _v.started and _i.response.sent
+_i = _NS(user=_NS(id=62), response=_Edit())
+asyncio.run(_v.cancel(_i))
+assert _v.started and _i.response.k["view"] is None and "cancelled" in _i.response.k["content"]
+assert not _given                                           # no try was claimed, so none to give back
+print("cancel ok")
 print("GYM TESTS PASSED")

@@ -271,6 +271,7 @@ TEMPLATES = {
     'Decline': 'Rechazar',
     'Confirm trade': 'Confirmar intercambio',
     'Cancel': 'Cancelar',
+    'Battle cancelled: nothing was spent.': 'Batalla cancelada: no se gastó nada.',
     'Trade: {0} <-> {1}': 'Intercambio: {0} <-> {1}',
     '{0}, **{1}** wants to trade with you. Accept?': '{0}, **{1}** quiere intercambiar contigo. ¿Aceptas?',
     'Offer a Pokemon. Changing an offer resets the confirmations. Both of you must press **Confirm trade**.': 'Ofrece un Pokémon. Cambiar una oferta reinicia las confirmaciones. Ambos deben pulsar **Confirmar intercambio**.',
