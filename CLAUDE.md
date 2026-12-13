@@ -160,7 +160,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     the carried HP / status (`PreviewFightView.prepare_party` -> `elite.apply(reorder=False)`).
   - Gym region rotation (`gyms.current_region`): one region a battle-pass season in `REGION_ORDER` (Kanto, Johto), the
     region of the latest season started (`battlepass.SEASONS` "start"; none left: the last stays). Holidays (Dec 21) =
-    Johto (`gym_teams_johto.py`, dex #1-251; keys `johto-koga` / `johto-bruno` / `johto-lance` for the repeated names).
+    Johto (`gym_teams_johto.py`, dex #152-251 and no regional forms, `REGIONS[..]['regional']`; keys `johto-koga` / `johto-bruno` / `johto-lance` for the repeated names).
     `gym_keys()` / `elite_keys()` / `open_keys()` = this season's; `badges_of` keeps every region's badges (history:
     `gyms.history`, the Badges page), `progress` (wild levels / rarer finds), rematches and alerts count only the open
     region, so a new region starts them over. Another region's leaders are closed (`locked_reason`, also rematches; a

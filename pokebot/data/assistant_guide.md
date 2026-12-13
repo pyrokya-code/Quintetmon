@@ -71,8 +71,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   badges count. Badges won in earlier regions, and their titles (Kanto Ace, Indigo Champion...), are kept forever.
 - **Region rule:** a region's gyms and Elite Four only use that region's Pokémon, and only those can fight them. Kanto:
   Pokédex #1-151 and their forms (Alolan, Galarian, Hisuian, Paldean, Mega Evolutions); evolutions and pre-evolutions
-  added later (Scizor, Steelix, Crobat, Pichu...) don't count. Johto: #1-251 (Johto's Pokédex includes Kanto's
-  Pokémon) and their forms. Leaders can Terastallize and Mega Evolve.
+  added later (Scizor, Steelix, Crobat, Pichu...) don't count. Johto: only its own Pokémon, #152-251, with no
+  regional forms (no Hisuian Typhlosion...). Leaders can Terastallize and Mega Evolve.
 - **Johto**: Falkner (Flying), Bugsy (Bug), Whitney (Normal), Morty (Ghost), Chuck (Fighting), Jasmine (Steel), Pryce
   (Ice), Clair (Dragon); Elite Four Will, Koga, Bruno, Karen; Champion Lance.
 - **Gyms**: the 8 leaders of the season's region. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
