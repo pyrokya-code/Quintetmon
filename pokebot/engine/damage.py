@@ -245,9 +245,6 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     if slug == "tera-blast" and mtype == "Stellar":
         power = 100
     stab, tera_move = stab_of(att, mtype, a_hab)
-    # weak moves of the Tera Type hit with at least 60 power (not multi-hit or priority moves)
-    if tera_move and 0 < power < 60 and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
-        power = 60
 
     # ---- offensive / defensive stat selection
     if slug == "foul-play":
@@ -362,6 +359,8 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
     # ---- base power modifiers
     pm = power_mods(att, dfn, move, field, power, mtype, special, team)
     power = max(1, poke_mod(power, pm))
+    if tera_move:                              # after every power modifier (Technician...), as Showdown's getDamage
+        power = tera_floor(move, power)
 
     # ---- base damage
     dmg = ((2 * level // 5 + 2) * power * atk // defn) // 50 + 2
@@ -678,7 +677,20 @@ def shown_power(att, dfn, move, field=None):
     special = move.get("class") == "special"
     if move.get("slug") == "tera-blast" and mtype == "Stellar":       # (as calc_damage)
         power = 100
-    if att.get("terastallized") and att.get("tera_type") == mtype and 0 < power < 60 \
-            and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0:
-        power = 60
-    return max(1, int(power * power_mods(att, dfn, move, field, power, mtype, special, _team_of(att, field))))
+    power = max(1, int(power * power_mods(att, dfn, move, field, power, mtype, special, _team_of(att, field))))
+    if att.get("terastallized") and att.get("tera_type") == mtype:
+        power = tera_floor(move, power)
+    return power
+
+
+# moves whose power is worked out each time from a listed 0 / 150 (Low Kick, Gyro Ball, Eruption...): no Tera floor
+NO_TERA_FLOOR = {"eruption", "water-spout", "dragon-energy"}
+
+
+def tera_floor(move, power):
+    """A weak move of the Tera Type hits with at least 60 power (not multi-hit, priority or variable-power moves). As in
+    Showdown's getDamage, it comes after the BasePower modifiers: Technician on a 40-power move makes 60, never 90."""
+    if 0 < power < 60 and (move.get("max_hits") or 1) <= 1 and move.get("priority", 0) <= 0 \
+            and move.get("power") and move.get("slug") not in NO_TERA_FLOOR:
+        return 60
+    return power

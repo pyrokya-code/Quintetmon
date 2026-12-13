@@ -69,6 +69,14 @@ print("stab ok")
 # ---- weak Tera-type moves hit with at least 60 power ----
 assert damage(water, foe, "water-gun")[0] == damage(water, foe, "hydro-pump")[0]       # 40 -> 60, same roll
 assert damage(mon(tera_type="Water"), foe, "water-gun")[0] < damage(mon(tera_type="Water"), foe, "hydro-pump")[0]
+# Showdown's getDamage: the floor comes after the BasePower modifiers, so Technician makes 40 -> 60, not 60 -> 90
+from pokebot.engine.damage import shown_power
+api.MOVE_CACHE["water-pledge-50"] = make_move(slug="water-pledge-50", name="Weak Water", power=50, type="Water", **{"class": "special"})
+tech = mon(tera_type="Water"); tech["ability"] = "Technician"; terastallize(tech, [])
+assert damage(tech, foe, "water-gun")[0] == damage(water, foe, "hydro-pump")[0]           # 40 x1.5 = 60: no more
+assert shown_power(tech, foe, api.MOVE_CACHE["water-gun"]) == 60 and shown_power(water, foe, api.MOVE_CACHE["water-gun"]) == 60
+assert shown_power(tech, foe, api.MOVE_CACHE["water-pledge-50"]) == 75                    # 50 x1.5, above the floor
+assert shown_power(tech, foe, api.MOVE_CACHE["hydro-pump"]) == 90                         # 60: Technician still applies
 print("60 power floor ok")
 
 # ---- defensive type = Tera Type, also after switching out and after a form change ----

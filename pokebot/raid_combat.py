@@ -907,6 +907,7 @@ class RaidCombat:
         from pokebot.activity_scene import _mon
         from pokebot.i18n import tr
         from pokebot.movedata import max_pp, pp_left
+        from pokebot.activity_api import move_desc
         g, mine = self.group, self.seat_of(viewer)
         boss = {**_mon(self.boss, False, lang, False), "shield": bool(g.shield), "cur": self.boss["current_hp"], "max": self.boss["max_hp"]}
         if self.guild:                                       # the guild boss: its current bar, "xN" bars broken
@@ -949,7 +950,8 @@ class RaidCombat:
             mega_view = preview(mega=True) if alive and mega_ok(mine.mon) else None
             moves = [{"slug": m["slug"], "name": tr(m["name"], lang), "class": m.get("class"), "base": m.get("power") or None,
                       **facts(mine.mon, m, self.boss, self.field), "pp": pp_left(mine.mon, m), "max_pp": max_pp(m),
-                      "ok": m["slug"] in usable, "target": self.target_kind(m),
+                      "ok": m["slug"] in usable, "target": self.target_kind(m), "acc": m.get("accuracy"),
+                      "desc": move_desc(m["slug"], lang or "en"),
                       **({"tera": tera_view[i]} if tera_view else {}), **({"mega": mega_view[i]} if mega_view else {})}
                      for i, m in enumerate(mine.mon["moves"])]
             if usable == {"struggle"}:

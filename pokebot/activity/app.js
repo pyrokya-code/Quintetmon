@@ -143,7 +143,7 @@ const TEXT = {
     holdHint: "Elegí un objeto de tu mochila", feedOwner: "De {0}", cboxFull: "Ver todo", feedTitle_: "Logros de todos", feedEmpty: "Todavía nada: los legendarios y shiny atrapados, los nuevos Campeones y los títulos épicos aparecen acá.", feedCatch: "{0} atrapó a {1}", feedShiny: "{0} atrapó un {1} shiny", feedHatch: "A {0} le nació un {1} shiny", feedChampion: "{0} venció al Alto Mando y es Campeón", feedRematch: "{0} volvió a vencer al Alto Mando", feedTitle: "{0} consiguió el título {1}", holdNone: "Ningún objeto coincide.", noHoldable: "No tenés objetos para equipar.", busy: "Estás en un combate o intercambio.",
     fight: "Combatir",
     tipMaybe: "Puede ser:", tipNoItem: "Ninguno", tipUnknown: "Sin revelar", tipSpeedNote: "(sin objetos ni habilidad)", tipNext: "Próximo turno", tipAcc: "Precisión", tipEva: "Evasión", tipNoMoves: "No usó movimientos todavía.",
-    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", swForced: "¡Elegí tu próximo Pokémon!", pvLead: "Elegí tu Pokémon inicial", pvWait: "Esperando al rival…", pvOrder: "Tocá tus Pokémon en orden: el 1º sale primero y Zoroark se disfraza del último", pvReset: "Reiniciar", pvStart: "¡Empezar!", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
+    bAbility: "Habilidad", bItem: "Objeto", bYours: "Tu equipo", swForced: "¡Elegí tu próximo Pokémon!", pvLead: "Elegí tu Pokémon inicial", pvWait: "Esperando al rival…", pvOrder: "Tocá tus Pokémon en orden: el 1º sale primero y Zoroark se disfraza del último", pvReset: "Reiniciar", pvStart: "¡Empezar!", bRival: "Rival", catPhys: "Físico", catSpec: "Especial", catStat: "Estado", mvBase: "Base", mvPow: "Pot.", mvNoFx: "Sin efecto adicional.", mvTipQ: "Qué hace este movimiento", mvPrec: "Precisión", mvRange: "Depende de lo que no se sabe del rival", bMaybe: "Posibles",
     gdWhyMission: "misión semanal", gdWhyBoss: "jefe semanal", gdWhyOther: "otro", gdLogMission: "Misión cumplida: {0}. {1} miembros que ayudaron reciben {2} <i class='coin-i'></i> y {3} Quintetos",
     gdLogBoss: "Ataque al jefe: {0} de daño ({1} de la guild)", gdLogBossReward: "Jefe de la semana: puesto {0}. {3} miembros que pelearon reciben {1} <i class='coin-i'></i> y {2} Quintetos",
     gdM_catch: "Atrapar Pokémon", gdM_wild_win: "Ganar combates salvajes", gdM_trainer_win: "Vencer entrenadores", gdM_raid_fought: "Hacer raids",
@@ -177,7 +177,7 @@ const TEXT = {
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
-    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatShare: "Mostrar un Pokémon",
+    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatShare: "Mostrar un Pokémon", chatShareGo: "Mostrar en el chat",
     chatShareDesc: "Va al mensaje como su nombre, donde estaba el cursor: todos los del chat lo tocan y lo ven tal como está ahora (no se lo das).", chatMaxMons: "Hasta {n} Pokémon por mensaje.", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
     chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
@@ -312,7 +312,7 @@ const TEXT = {
     holdHint: "Pick an item from your bag", feedOwner: "{0}'s Pokémon", cboxFull: "Full summary", feedTitle_: "Everyone's achievements", feedEmpty: "Nothing yet: legendaries and shinies caught, new Champions and epic titles show up here.", feedCatch: "{0} caught {1}", feedShiny: "{0} caught a shiny {1}", feedHatch: "{0} hatched a shiny {1}", feedChampion: "{0} beat the Elite Four and became Champion", feedRematch: "{0} beat the Elite Four again", feedTitle: "{0} earned the title {1}", holdNone: "No item matches.", noHoldable: "You have no items to equip.", busy: "You're in a battle or a trade.",
     fight: "Battle",
     tipMaybe: "Possible:", tipNoItem: "None", tipUnknown: "Not revealed", tipSpeedNote: "(before items / ability)", tipNext: "Next turn", tipAcc: "Accuracy", tipEva: "Evasion", tipNoMoves: "No moves seen yet.",
-    bAbility: "Ability", bItem: "Item", bYours: "Your team", swForced: "Choose your next Pokémon!", pvLead: "Choose your lead", pvWait: "Waiting for your rival…", pvOrder: "Tap your Pokémon in order: the 1st leads and Zoroark disguises as the last", pvReset: "Reset", pvStart: "Start!", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
+    bAbility: "Ability", bItem: "Item", bYours: "Your team", swForced: "Choose your next Pokémon!", pvLead: "Choose your lead", pvWait: "Waiting for your rival…", pvOrder: "Tap your Pokémon in order: the 1st leads and Zoroark disguises as the last", pvReset: "Reset", pvStart: "Start!", bRival: "Rival", catPhys: "Physical", catSpec: "Special", catStat: "Status", mvBase: "Base", mvPow: "Pow", mvNoFx: "No additional effect.", mvTipQ: "What this move does", mvPrec: "Accuracy", mvRange: "Depends on what you don't know about the foe", bMaybe: "Possible",
     gdWhyMission: "weekly mission", gdWhyBoss: "weekly boss", gdWhyOther: "other", gdLogMission: "Mission done: {0}. {1} members who helped get {2} <i class='coin-i'></i> and {3} Quintetos",
     gdLogBoss: "Boss attempt: {0} damage ({1} from the guild)", gdLogBossReward: "Weekly boss: rank {0}. {3} members who fought get {1} <i class='coin-i'></i> and {2} Quintetos",
     gdM_catch: "Catch Pokémon", gdM_wild_win: "Win wild battles", gdM_trainer_win: "Beat trainers", gdM_raid_fought: "Do raids",
@@ -346,7 +346,7 @@ const TEXT = {
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
-    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatShare: "Show a Pokémon",
+    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatShare: "Show a Pokémon", chatShareGo: "Show in chat",
     chatShareDesc: "It goes into your message as its name, where the cursor was: everyone in the chat taps it to see it as it is now (you don't give it away).", chatMaxMons: "Up to {n} Pokémon per message.", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
     chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
@@ -1125,7 +1125,7 @@ function boxFilters(apply, market = false) {
     <div class="field"><label>${t("bfName")}</label><input id="bf-name" placeholder="pikachu, eevee"></div>
     <div class="field"><label>${t("bfAbility")}</label><input id="bf-ability" placeholder="levitate"></div>
     <div class="field"><label>${t("bfMove")}</label><input id="bf-move" placeholder="earthquake"></div>
-    <div class="field"><label>${t("bfNature")}</label>${sel("bf-nature", [["", t("bfAny")], ...BOX_NATURES.map((n) => [n.toLowerCase(), n])])}</div>
+    <div class="field"><label>${t("bfNature")}</label>${sel("bf-nature", [["", t("bfAny")], ...BOX_NATURES.map((n) => [n.toLowerCase(), natureText(n)])])}</div>
     <div class="field"><label>${t("bfEgg")}</label>${sel("bf-egg", [["", t("bfAny")], ...Object.entries(EGG_GROUPS[state.lang] || EGG_GROUPS.es)
       .sort((a, b) => a[1].localeCompare(b[1], state.lang)).map(([k, l]) => [k, l])])}</div>
     <div class="field"><label>${t("bfRegion")}</label>${sel("bf-region", [["", t("bfAny")], ...BOX_REGIONS.map((r, i) => [r.toLowerCase(), `${r} (Gen ${i + 1})`])])}</div>
@@ -1362,7 +1362,7 @@ function rbControlsHtml(b, g) {
     const ally = ["ally", "self_or_ally", "team", "allies"].includes(m.target);
     const low = m.max_pp && m.pp <= m.max_pp / 4 ? (m.pp ? " low" : " none") : "";
     return `<button class="btn mvb mv2 rb-move" data-rbm="${i}" ${(zOn ? m.z : m.ok) ? "" : "disabled"} style="--mt:${typeColor(m.type)}">
-      <span class="mvn">${esc(zOn && m.z ? m.z : m.name)}</span>${eff}
+      <span class="mvn">${esc(zOn && m.z ? m.z : m.name)}</span>${eff}${zOn && m.z ? "" : moveTipQ(`rb${i}`, { ...m, cls: m.class, acc: m.acc })}
       <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type || "")}</span>${m.power ? `<span class="mpow${m.base && m.power !== m.base ? (m.power > m.base ? " up" : " down") : ""}"${m.stab || (m.base && m.power !== m.base) ? ` title="${[m.stab ? `STAB ×${m.stab}` : "", m.base ? `${t("mvBase")} ${m.base}` : ""].filter(Boolean).join(" · ")}"` : ""}>${t("mvPow")} ${m.power}${m.stab ? `<i class="mstab">STAB${m.stab !== 1.5 ? ` ×${m.stab}` : ""}</i>` : ""}</span>` : ""}
         <span class="mpp${low}">PP ${m.pp}/${m.max_pp}</span>${ally ? "<span>🤝</span>" : ""}</span></button>`;
   }).join("");
@@ -1398,6 +1398,7 @@ function rbBind(b, g, draw) {
   if (zb) zb.onchange = () => { RB.z = zb.checked; rbControls(b, g, draw); };      // the buttons show the Z-Moves
   const tsel = $("#rb-target");
   if (tsel) tsel.onchange = () => { RB.target = tsel.value || null; };
+  bindMoveTips(document);
   document.querySelectorAll("[data-rbm]").forEach((el) => (el.onclick = () => {
     const mv = me.moves[Number(el.dataset.rbm)];
     if (mv.target === "ally" || mv.target === "self_or_ally") {       // a move only for teammates: who?
@@ -1862,8 +1863,10 @@ async function showShop(opts = {}) {
   // answer that comes back after a newer one is dropped
   const seq = state.mktSeq = (state.mktSeq || 0) + 1;
   if (!opts.focus) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
-  const q = state.mktQ || "", rar = state.mktRarity || "";
-  const mq = state.mktMonQ || "";
+  // three tabs: everything (the default: items and Pokemon together, one search for both), Items, Pokemon
+  const kind = state.mktKind || "all", allTab = kind === "all";
+  const q = allTab ? state.mktAllQ || "" : state.mktQ || "", rar = allTab ? "" : state.mktRarity || "";
+  const mq = allTab ? state.mktAllQ || "" : state.mktMonQ || "";
   const data = await api(`/api/market?q=${encodeURIComponent(q.trim())}&rarity=${rar}&mq=${encodeURIComponent(mq.trim())}`);
   if (seq !== state.mktSeq) return;
   const last = (slug) => data.last_prices[slug] != null ? `<div class="dim" style="font-size:12px">${t("mktLast")}: ${data.last_prices[slug].toLocaleString()}</div>` : "";
@@ -1874,12 +1877,12 @@ async function showShop(opts = {}) {
       ${mine ? `<button class="btn" data-cancel="${l.id}">${t("mktCancel")}</button>`
         : `<div class="row"><input type="number" min="1" max="${l.quantity}" value="1" class="qty" data-qty="${l.id}">
            <button class="btn primary" data-buy="${l.id}" data-price="${l.price}">${t("buy")}</button></div>`}</div></div>`;
-  const monsTab = state.mktKind === "pokemon";
+  const monsTab = kind === "pokemon";
   const ivTotal = (p) => Object.values(p.ivs || {}).reduce((a, b) => a + (b || 0), 0);
   const monRow = (p, mine) => `<div class="card item"><div class="item-main"><div class="m mkt-mon">${sprite(p.sprite, "mkt-spr")}
         <div><div>${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""} <span class="dim">${t("level")} ${p.level}</span></div>
         <div class="row" style="margin-top:3px">${p.types.map(chip).join("")}</div></div></div>
-      <div class="d">${esc(p.nature)} · ${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""} · ${t("mktIvs")} ${ivTotal(p)}/186</div>
+      <div class="d">${natureHtml(p.nature)} · ${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""} · ${t("mktIvs")} ${ivTotal(p)}/186</div>
       <div class="dim" style="font-size:12px">${mine ? "" : `${t("mktSeller")}: ${esc(p.seller)} · `}${t("mktEnds")} ${relTime(p.expires_at)}</div></div>
     <div class="item-buy"><div class="price">${p.price.toLocaleString()}</div><div class="row">
       <button class="btn" data-view="${p.listing}">${t("mktView")}</button>
@@ -1893,19 +1896,28 @@ async function showShop(opts = {}) {
     <h2>${t("mktForSale")}</h2>
     ${data.pokemon.length ? `<div class="grid list">${data.pokemon.map((p) => monRow(p, false)).join("")}</div>`
       : `<div class="center muted" style="min-height:20vh">${mq ? t("noMatch") : t("mktMonsEmpty")}</div>`}`;
+  // the All tab: both kinds in one list, newest listing first (every listing lasts the same time)
+  const merged = (items, mons, mine) => [...items.map((l) => [l.expires_at, row(l, mine)]), ...mons.map((p) => [p.expires_at, monRow(p, mine)])]
+    .sort((x, y) => (y[0] > x[0]) - (y[0] < x[0])).map((x) => x[1]).join("");
+  const allHtml = `${data.mine.length || data.my_pokemon.length ? `<h2>${t("mktMine")}</h2><div class="grid list">${merged(data.mine, data.my_pokemon, true)}</div>` : ""}
+    <h2>${t("mktForSale")}</h2>
+    ${data.listings.length || data.pokemon.length ? `<div class="grid list">${merged(data.listings, data.pokemon, false)}</div>`
+      : `<div class="center muted" style="min-height:20vh">${q ? t("noMatch") : t("mktEmpty")}</div>`}`;
   $("#view").innerHTML = `
-    <div class="row" style="margin-bottom:10px"><button class="pill ${monsTab ? "" : "on"}" data-kind="items">${t("mktItems")}</button>
+    <div class="row" style="margin-bottom:10px"><button class="pill ${allTab ? "on" : ""}" data-kind="all">${t("mktAll")}</button>
+      <button class="pill ${kind === "items" ? "on" : ""}" data-kind="items">${t("mktItems")}</button>
       <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
+    ${allTab ? `<div class="row" style="margin-bottom:10px"><input id="mkt-aq" placeholder="${t("search")}" value="${esc(q)}" style="flex:1"></div>` : `
     <div class="row${monsTab ? " toolbar" : ""}" style="margin-bottom:10px">${monsTab
       ? `<input id="mkt-mq" placeholder="${t("search")}" value="${esc(mq)}" style="flex:1"><button class="btn" id="mkt-filters">⚙ ${t("bfTitle")}</button>`
       : `<input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">`}
       ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
-      ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>
-    ${monsTab ? monsHtml : itemsHtml}`;
+      ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>`}
+    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}`;
   const mact = async (what, body) => {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
@@ -1917,6 +1929,7 @@ async function showShop(opts = {}) {
     if (opts.focus === id) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* not a text box */ } }
   };
   live("#mkt-q", "mktQ");
+  live("#mkt-aq", "mktAllQ");
   if ($("#mkt-mq")) {
     live("#mkt-mq", "mktMonQ");
     $("#mkt-filters").onclick = () => boxFilters((f) => { state.mktMonQ = f; showShop(); }, true);
@@ -2132,6 +2145,15 @@ async function pickHeldItem(onPick, fit) {
 }
 
 // ---------------------------------------------------------------------------------------------- one Pokemon
+// a summary's moves: type, category, power, accuracy, then what the move does ({en, es} from the server: snapshots are shared)
+function summaryMovesHtml(moves) {
+  return (moves || []).map((m) => {
+    const d = m.desc ? (m.desc[state.lang] || m.desc.en) : "";
+    return `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
+      <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div>
+      ${d ? `<div class="mdesc">${esc(d)}</div>` : ""}</div>`;
+  }).join("");
+}
 // everything about a Pokemon, read-only (a market listing): the same layout as its own page, without actions
 function monInfoHtml(p) {
   const statRows = Object.entries(STAT_NAMES).map(([k, label]) => {
@@ -2141,8 +2163,7 @@ function monInfoHtml(p) {
     return `<span class="muted">${label}</span><b>${v}</b><span class="bar"><i style="width:${pct}%;background:${color}"></i></span>
             <span class="dim" style="font-size:12px">${iv} / ${ev}</span>`;
   }).join("");
-  const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
-      <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
+  const moves = summaryMovesHtml(p.moves);
   return `<div class="detail-head"><div class="aura-prev">${p.aura ? auraHtml(p.aura) : ""}${sprite(p.sprite)}</div><div>
       <div style="font-size:20px;font-weight:700">${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""}</div>
       <div class="muted">${p.nickname ? esc(p.species) + " · " : ""}#${p.dex} · ${t("level")} ${p.level}${p.battle_level ? ` (${t("battleAt")} ${p.battle_level})` : ""}</div>
@@ -2195,8 +2216,7 @@ async function openPokemon(id, normalForm) {
     return `<span class="muted">${label}</span><b>${v}</b><span class="bar"><i style="width:${pct}%;background:${color}"></i></span>
             <span class="dim" style="font-size:12px">${iv} / ${ev}</span>`;
   }).join("");
-  const moves = p.moves.map((m) => `<div class="move" style="border-left-color:${TYPE_COLORS[m.type] || "#777"}">
-      <div class="m">${esc(m.name)}</div><div class="d">${esc(m.type)} · ${esc(m.class)}${m.power ? ` · ${m.power}` : ""}${m.accuracy ? ` · ${m.accuracy}%` : ""}</div></div>`).join("");
+  const moves = summaryMovesHtml(p.moves);
   const inParty = Boolean(p.slot);
   // evolving: the button only when an evolution is possible now; otherwise what each one still needs (evolution_status)
   const ev = p.evolution, g = (x) => x === "M" ? "♂" : "♀";
@@ -2657,7 +2677,7 @@ function caughtBox(m, id) {
   const ivs = m.ivs || {}, n31 = keys.filter((k) => ivs[k] === 31).length;
   openSheet(`<div class="cbox"><div class="cbox-head">${sprite(m.sprite)}<div><div class="cbox-name">${esc(m.name)}${m.shiny ? ' <span class="dex-star">★</span>' : ""}
  ${gender(m.gender)}</div>
-      <div class="dim">${t("lvShort")} ${m.level}${m.nature ? ` · ${esc(m.nature)}` : ""}</div></div></div>
+      <div class="dim">${t("lvShort")} ${m.level}${m.nature ? ` · ${natureHtml(m.nature)}` : ""}</div></div></div>
     <div class="cbox-ab">🧬 <b>${esc(m.ability || "-")}</b>${m.hidden_ability ? ' <span class="tag">HA</span>' : ""}</div>
     <div class="cbox-n">${n31}×31</div>
     <div class="cbox-ivs">${keys.map((k, i) => `<span class="${ivs[k] === 31 ? "on" : ""}"><small>${short[i]}</small><b>${ivs[k] ?? "?"}</b></span>`).join("")}</div>
@@ -3116,7 +3136,7 @@ async function showTraining(menu = false) {
           <span class="muted">${t("evTotal")}: <b>${total}</b> / 508</span>
           <button class="btn small" id="ev-all" ${total ? "" : "disabled"}>${t("lowerAllEvs")}</button></div>
         <div class="field" style="margin-top:10px"><label>${t("nature")}</label><select id="qt-nat">${o.natures.map((n) =>
-          `<option value="${esc(n)}" ${n === o.nature ? "selected" : ""}>${esc(n)}${(o.free_natures || []).includes(n) ? ` (${t("qtTeraFree")})` : ""}</option>`).join("")}</select></div>
+          `<option value="${esc(n)}" ${n === o.nature ? "selected" : ""}>${esc(natureText(n))}${(o.free_natures || []).includes(n) ? ` (${t("qtTeraFree")})` : ""}</option>`).join("")}</select></div>
         ${abil}${sex}
         <div class="field"><label>${t("tera")}</label>${o.tera_locked ? `<span>${o.tera_type ? chip(o.tera_type) : "-"} <span class="dim">· ${t("qtTeraFixed")}</span></span>`
           : `<select id="qt-tera">${(o.tera_types || []).map((x) => `<option ${x === o.tera_type ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
@@ -3960,6 +3980,46 @@ function playScene(root, msg) {
   return animDone;
 }
 
+// a move button's ⓘ: tapped (or the button hovered) it opens what the move does (its secondary effect, or the effect
+// itself for a status move) in the battle's tooltip box; the tap never uses the move
+const MTIPS = {};
+function moveTipQ(key, m) {
+  MTIPS[key] = m;
+  return `<span class="mvq" data-mtipq="${esc(key)}" title="${esc(t("mvTipQ"))}">i</span>`;
+}
+function moveTipHtml(m) {
+  const cat = { physical: "catPhys", special: "catSpec", status: "catStat" }[m.cls || m.class];
+  const facts = [m.power ? `${t("mvPow")} <b>${m.power}${m.power_max ? `-${m.power_max}` : ""}</b>` : "",
+    `${t("mvPrec")} <b>${m.acc ? `${m.acc}%` : "—"}</b>`, m.max_pp ? `PP <b>${m.pp}/${m.max_pp}</b>` : ""].filter(Boolean);
+  return `<div class="tp-h"><b>${esc(m.name)}</b><span class="tp-ty"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type || "")}</span>
+      ${cat ? `<span class="mcat c-${m.cls || m.class}">${t(cat)}</span>` : ""}</span></div>
+    <div class="tp-stats" style="border-top:0;margin-top:0;padding-top:0">${facts.map((f) => `<span>${f}</span>`).join("")}</div>
+    <div class="tp-desc">${m.desc ? esc(m.desc) : `<span class="dim">${t("mvNoFx")}</span>`}</div>`;
+}
+function bindMoveTips(root) {
+  let box = document.getElementById("tip-pop");
+  if (!box) { box = document.createElement("div"); box.id = "tip-pop"; box.className = "tip-pop hidden"; document.body.appendChild(box); }
+  const show = (el, key) => {
+    const m = MTIPS[key];
+    if (!m || animBusy || el.closest(".waiting")) return;
+    box.innerHTML = moveTipHtml(m); box.classList.remove("hidden"); box.dataset.for = `mv:${key}`;
+    const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    const left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2));
+    Object.assign(box.style, { left: `${left}px`, top: `${r.top - h - 8 > 6 ? r.top - h - 8 : r.bottom + 8}px` });
+  };
+  const hide = () => box.classList.add("hidden");
+  const hover = matchMedia("(hover: hover)").matches;
+  root.querySelectorAll("[data-mtipq]").forEach((q) => {
+    const btn = q.closest("button") || q, key = q.dataset.mtipq;
+    q.onclick = (e) => {                                     // a tap on the ⓘ: the tip, never the move (a 2nd tap closes it)
+      e.stopPropagation(); e.preventDefault();
+      if (!hover && !box.classList.contains("hidden") && box.dataset.for === `mv:${key}`) hide(); else show(btn, key);
+    };
+    if (hover) { btn.onmouseenter = () => show(btn, key); btn.onmouseleave = hide; }
+  });
+  if (!bindMoveTips.once) { bindMoveTips.once = true; document.addEventListener("click", hide); window.addEventListener("scroll", hide, true); }
+}
+
 // a move button: its type as a badge, then the name, then how well it does against the foe on the field
 const MULT_TEXT = { 0: "x0", 0.25: "x¼", 0.5: "x½", 2: "x2", 4: "x4" };
 function moveHintHtml(c) {
@@ -3974,7 +4034,7 @@ function moveHintHtml(c) {
   // the power counts STAB in (x1.5, Tera, Adaptability): a small "STAB" mark says so, the hover the listed power
   const stab = m.stab ? `<i class="mstab">STAB${m.stab !== 1.5 ? ` ×${m.stab}` : ""}</i>` : "";
   const why = [m.stab ? `STAB ×${m.stab}` : "", m.base ? `${t("mvBase")} ${m.base}` : ""].filter(Boolean).join(" · ");
-  return `<span class="mvn">${esc(m.name)}</span>${eff}
+  return `<span class="mvn">${esc(m.name)}</span>${eff}${moveTipQ(c.id, m)}
     <span class="mvi"><span class="mty" style="background:${typeColor(m.type)}">${esc(m.type)}</span>${cat ? `<span class="mcat c-${m.cls}">${t(cat)}</span>` : ""}
       ${m.power ? (m.power_max  // the foe's hidden Speed / ability / item: the range it could hit with
         ? `<span class="mpow var" title="${t("mvRange")}${why ? ` · ${why}` : ""}">${t("mvPow")} ${m.power}-${m.power_max}${stab}</span>`
@@ -4027,6 +4087,7 @@ function bindPlay(root, msg) {
     renderPlay(st);
   };
   root.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => send(b.dataset.c)));
+  bindMoveTips(root);
   root.querySelectorAll("[data-sw]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); send("switch", [b.dataset.sw]); }));
   root.querySelectorAll("[data-lead]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); send(msg.preview.lead, [b.dataset.lead]); }));
   const redrawPv = () => {                                   // only the lead row changes (the rest of the screen stays)
@@ -4574,11 +4635,11 @@ function chatSendText(text) {
   return mons.length ? { text: out, mons } : { text: out };
 }
 
-async function pickChatMon() {
-  // the party first, then the box (a filter like the Box's), and the chosen one goes to the room
-  const room = CHAT.room;
+async function pickChatMon(q0 = "", room = CHAT.room) {
+  // the party first, then the box (a filter like the Box's); a tap shows its summary, then Back (to the list, same
+  // filter) or Share (it goes to the room)
   openSheet(`<h2>🐾 ${t("chatShare")}</h2><div class="dim">${t("chatShareDesc")}</div>
-    <input id="share-q" class="search" placeholder="${t("search")}" style="width:100%;margin-top:8px">
+    <input id="share-q" class="search" placeholder="${t("search")}" value="${esc(q0)}" style="width:100%;margin-top:8px">
     <div class="share-list" id="share-list"><div class="muted">${t("loading")}</div></div>`);
   const draw = async () => {
     const q = ($("#share-q") || {}).value || "";
@@ -4590,16 +4651,29 @@ async function pickChatMon() {
     list.innerHTML = mons.length ? mons.map((p) => `<button data-share="${p.id}">${p.sprite ? `<img src="${esc(p.sprite)}" alt="">` : ""}
         <b>${esc(p.name)}${p.shiny ? " ★" : ""}</b><span class="dim">${t("level")} ${p.level}</span></button>`).join("")
       : `<div class="muted">${t("noMatch")}</div>`;
-    list.querySelectorAll("[data-share]").forEach((b) => (b.onclick = async () => {
-      closeSheet();
-      if (CHAT.room !== room) await chatRoom(room);
+    list.querySelectorAll("[data-share]").forEach((b) => (b.onclick = () => {
       const p = mons.find((x) => String(x.id) === b.dataset.share);
-      if (p) chatInsertMon(p);
+      if (p) previewChatMon(p, q, room);
     }));
   };
   let timer = null;
   $("#share-q").oninput = () => { clearTimeout(timer); timer = setTimeout(draw, 300); };
   draw();
+}
+
+// the chosen Pokemon's summary before it goes to the chat: Back to the list or Share it
+async function previewChatMon(p, q, room) {
+  openSheet(`<div class="muted">${t("loading")}</div>`);
+  const full = await api(`/api/pokemon/${p.id}`).catch(() => null);
+  const bar = `<div class="row share-bar"><button class="btn share-back">← ${t("back")}</button>
+    <button class="btn primary share-go">🐾 ${t("chatShareGo")}</button></div>`;
+  openSheet(`${bar}${full && full.stats ? monInfoHtml(full) : `<div class="muted">${esc(p.name)}</div>`}${bar}`);
+  $("#sheet-card").querySelectorAll(".share-back").forEach((b) => (b.onclick = () => pickChatMon(q, room)));
+  $("#sheet-card").querySelectorAll(".share-go").forEach((b) => (b.onclick = async () => {
+    closeSheet();
+    if (CHAT.room !== room) await chatRoom(room);
+    chatInsertMon(p);
+  }));
 }
 
 async function sendChat(what) {
@@ -4969,6 +5043,11 @@ function natureHtml(n) {
   const fx = NATURE_FX[n], sh = BR_SHORT[state.lang] || BR_SHORT.en;
   return `${esc(n)} <span class="natfx">${fx ? `<b class="up">+${sh[fx[0]]}</b> <b class="dn">−${sh[fx[1]]}</b>` : t("natNeutral")}</span>`;
 }
+// the same as plain text, for a <select>'s options: "Jolly (+Spe −Atk)"
+function natureText(n) {
+  const fx = NATURE_FX[n], sh = BR_SHORT[state.lang] || BR_SHORT.en;
+  return n ? `${n} (${fx ? `+${sh[fx[0]]} −${sh[fx[1]]}` : t("natNeutral")})` : "-";
+}
 const EGG_GROUPS = {
   es: { monster: "Monstruo", water1: "Agua 1", bug: "Bicho", flying: "Volador", ground: "Campo", fairy: "Hada", plant: "Planta",
         humanshape: "Humanoide", water3: "Agua 3", mineral: "Mineral", indeterminate: "Amorfo", water2: "Agua 2", ditto: "Ditto", dragon: "Dragón", "no-eggs": "Desconocido" },
@@ -5040,7 +5119,7 @@ async function showBreed() {
 function brEggFacts(f) {
   if (!f || !f.ivs) return "";
   const short = BR_SHORT[state.lang] || BR_SHORT.es, n31 = BR_STATS.filter((s) => f.ivs[s] === 31).length;
-  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${esc(f.nature || "-")} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
+  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${natureHtml(f.nature)} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
     <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${f.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${f.ivs[s] ?? "?"}</b></div>`).join("")}</div></div>`;
 }
 
@@ -5069,7 +5148,7 @@ function brParent(k) {
   return `<div class="par"><button class="btn swap" data-pick="${k}" title="${t("brChange")}">⇄</button>
     <button class="btn unpick" data-unpick="${k}" title="${t("brRemove")}">✕</button>
     <div class="ptop">${sprite(m.sprite)}<div><div class="nm">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="meta">${t("level")} ${m.level} · ${esc(m.nature)} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
+      <div class="meta">${t("level")} ${m.level} · ${natureHtml(m.nature)} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
     <div class="ivh">IVs <span>${t("brTapLock")}</span></div>
     <div class="ivs">${BR_STATS.map((s, i) => `<button class="iv${m.ivs[s] === 31 ? " max" : ""}${BR.locks[k] === s ? " lock" : ""}${blocked(s) ? " off" : ""}"
       data-lock="${k}" data-stat="${s}" ${blocked(s) ? "disabled" : ""}>${short[i]}<b>${m.ivs[s] ?? 0}</b></button>`).join("")}</div>
@@ -5118,14 +5197,14 @@ function brDraw() {
   const opts = `<div class="opts">
     ${brOpt("nature", !!BR.nature, t("brNature"), t("brNatureDesc"), brNum(d.costs.nature),
       a && b ? `<div class="seg">${["a", "b"].map((k) => { const m = k === "a" ? a : b;
-        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${esc(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
+        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${natureHtml(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
     ${brOpt("gender", !!BR.gender, t("brGenderOpt"), baby ? (genders ? `${esc(baby.name)}: ${+(100 - fem).toFixed(1)}% ♂ · ${+fem.toFixed(1)}% ♀` : t("brGenderFixed")) : t("brGenderDesc"),
       brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
     ${brOpt("ha", false, t("brHidden"), mom ? (mom.hidden && baby && baby.hidden ? t("brHiddenYes").replace("{0}", esc(mom.name)).replace("{1}", Math.round(d.hidden_chance * 100))
       : t("brAbilityPass").replace("{0}", esc(mom.ability || "-"))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom ? "100%" : "—", "", true)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
-                        [BR.nature ? `${esc((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
+                        [BR.nature ? `${natureHtml((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
                         baby.ability ? [`🧬 ${esc(baby.ability)}${baby.ability_hidden ? " (HA)" : ""} 🔒`, true]
                           : [`🎲 ${(baby.ability_options || []).map(esc).join(" / ") || t("brAbility")}`, false], brShinyKept(a, b, baby) ? [`✨ ${t("brShinySure")} 🔒`, true] : ["✨ 1/4096", false]] : [];
   const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
@@ -5193,7 +5272,7 @@ function brPick(k) {
   };
   const card = ({ m, why }) => `<button class="card mon br-pick${why || favOff(m) ? " off" : ""}" data-id="${m.id}" ${why || favOff(m) ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
       <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(m.nature)}${m.party ? ` · ${t("party")}` : ""}</div>
+      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${natureHtml(m.nature)}${m.party ? ` · ${t("party")}` : ""}</div>
       <div style="font-size:12px">🧬 ${esc(m.ability || "-")}${m.hidden ? ` <span class="ha-tag">HA</span>` : ""}</div>
       ${perfect(m)}
       ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
@@ -5214,7 +5293,7 @@ function brPick(k) {
       <button class="chip-btn${F.gender === "F" ? " on" : ""}" data-pf="F">♀</button>
       <button class="chip-btn${F.ha ? " on" : ""}" data-pf="ha">HA</button>
       ${sel("pf-min", [[0, t("brf31")], ...[1, 2, 3, 4, 5, 6].map((n) => [n, `${n}+×31`])], F.min31)}
-      ${sel("pf-nat", [["", t("nature")], ...natures.map((n) => [n, n])], F.nature)}
+      ${sel("pf-nat", [["", t("nature")], ...natures.map((n) => [n, natureText(n)])], F.nature)}
       ${sel("pf-sort", [["iv", t("brfSortIv")], ["level", t("bfSortLevel")], ["name", t("bfSortName")]], F.sort)}
     </div>
     ${groups.length > 1 ? `<div class="br-filters"><span class="dim" style="font-size:12px">🥚 ${t("bfEgg")}:</span>${groups.map((g) =>
@@ -5287,7 +5366,7 @@ async function brHatch(id) {
   openSheet(`<div class="breed hatch"><div class="egg big crack"></div>
     <div class="born">${sprite(p.sprite)}</div>
     <h2>${t("brHatched").replace("{0}", esc(p.name))}${p.shiny ? " ✨" : ""}</h2>
-    <div class="muted">${brGender(p.gender)} · ${esc(p.nature)} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
+    <div class="muted">${brGender(p.gender)} · ${natureHtml(p.nature)} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
     <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${p.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${p.ivs[s]}</b></div>`).join("")}</div>
     <div class="dim" style="margin-top:8px">${p.slot ? t("brToParty") : t("brToBox")}</div></div>`);
   await showBreed();

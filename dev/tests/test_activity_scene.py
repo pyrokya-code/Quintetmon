@@ -209,6 +209,15 @@ a = SC._anim((4, won, {**snap, "player": then}), me3, foe2, "player", False, "en
              field=new_field([me3], foe2))
 assert a["start_level"] == 60 and a["steps"][3]["level"] == 61 and "exp" in a["steps"][2], a
 assert a["steps"][1]["balls"] == {"foe": ["fainted"]} and a["start_balls"]["foe"] == ["ok"]
+# the Exp. Share: a benched Pokemon's own "gained EXP" / "grew to Level" lines never move the active one's bar / level
+shared = won[:3] + ["Pidgey gained 40 EXP!", "Pidgey grew to Level 12!"]
+a = SC._anim((4, shared, {**snap, "player": then}), dict(me2), foe2, "player", False, "en", {"player": [me2], "opp": [foe2]},
+             field=new_field([me2], foe2))
+assert "exp" in a["steps"][2] and all("level" not in x and "exp" not in x for x in a["steps"][3:]), a["steps"]
+bench = ["Makuhita used Close Combat for 999 DMG!", "Gengar fainted!", "Pidgey gained 40 EXP!", "Pidgey grew to Level 12!"]
+a = SC._anim((4, bench, {**snap, "player": then}), dict(me2), foe2, "player", False, "en", {"player": [me2], "opp": [foe2]},
+             field=new_field([me2], foe2))
+assert all("level" not in x and "exp" not in x for x in a["steps"]), a["steps"]
 # the battle's opening: an entry ability's terrain shows on its line, not before "Go!"
 a = SC._anim((0, ["Go, Makuhita!", "Gengar's Psychic Surge set Psychic Terrain!"], None), me2, gen, "player", False,
              "en", {"player": [me2], "opp": [gen]}, field=fld)

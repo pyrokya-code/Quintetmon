@@ -365,7 +365,17 @@ def _move_facts(attacker, move, lang, foe=None, field=None):
     return {"name": tr(move.get("name") or "", lang), "cls": move.get("class"), "power": power, "base": base,
             "stab": stab if stab != 1.0 else None,
             "power_max": top if top and top != power else None,
-            "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move)}
+            "acc": move.get("accuracy"), "pp": pp_left(attacker, move), "max_pp": max_pp(move), "desc": _desc(move, lang)}
+
+
+def _desc(move, lang):
+    """The move's effect in a few words (the button's ⓘ tip), "" when it only deals damage."""
+    try:
+        from pokebot.activity_api import move_desc
+        return move_desc(move.get("slug") or "", lang) if move.get("slug") else ""
+    except Exception as e:                           # noqa: BLE001 - a tip never breaks the screen
+        LOGGER.warning("Activity: move description failed for %s (%s)", move.get("slug"), e)
+        return ""
 
 
 GIMMICKS = ("Mega Evolve", "Ultra Burst", "Terastallize", "Z-Move")      # the battle's toggles (": ON" when armed)
