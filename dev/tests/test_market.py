@@ -267,3 +267,20 @@ assert F("fav") == [1, 2, 3] and F("item") == [1, 2, 3]                  # not m
 assert F("pikachu sort:recent:asc") == [3, 1] and F("lv>=30 sort:level") == [2, 3]
 print("market filters ok")
 print("MARKET TESTS PASSED")
+
+# ---- quick sell to the shop: Poke Ball 5, Great Ball 10, nothing else ---------------------------------------------
+from pokebot.market import quick_sell, QUICK_SELL, MarketError
+assert QUICK_SELL == {"poke-ball": 5, "great-ball": 10}
+with db() as c:
+    c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (77, 'Shop', 0)")
+    add_item(c, 77, "poke-ball", 30); add_item(c, 77, "great-ball", 4); add_item(c, 77, "ultra-ball", 2)
+assert quick_sell(77, "poke-ball", 20) == 100 and quick_sell(77, "great-ball", 4) == 40
+for args in (("ultra-ball", 1), ("poke-ball", 11), ("poke-ball", 0)):
+    try:
+        quick_sell(77, *args); raise SystemExit(f"sold {args}")
+    except MarketError:
+        pass
+with db() as c:
+    assert c.execute("SELECT coins FROM trainers WHERE user_id = 77").fetchone()["coins"] == 140
+assert get_inventory(77).get("poke-ball") == 10 and not get_inventory(77).get("great-ball")
+print("quick sell ok")

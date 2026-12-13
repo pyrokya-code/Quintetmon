@@ -34,6 +34,23 @@ def sellable(slug):
     return slug in RARITY and slug in ITEMS and ITEMS[slug]["category"] != "currency"      # (Quintetos: never)
 
 
+QUICK_SELL = {"poke-ball": 5, "great-ball": 10}       # coins each when sold straight to the shop from the bag
+
+
+def quick_sell(user_id, slug, qty):
+    """Sells `qty` of a QUICK_SELL item from the bag to the shop at once (no listing, no tax): returns the coins paid."""
+    price = QUICK_SELL.get(slug)
+    if not price:
+        raise MarketError("That item can't be sold to the shop.")
+    if qty is None or qty < 1:
+        raise MarketError("Write a quantity.")
+    with db() as conn:
+        if not remove_item(conn, user_id, slug, qty):
+            raise MarketError("You don't have that many.")
+        conn.execute("UPDATE trainers SET coins = coins + ? WHERE user_id = ?", (qty * price, user_id))
+    return qty * price
+
+
 def tax_of(total):
     return int(total * TAX)
 

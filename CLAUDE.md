@@ -208,6 +208,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     item a team uses one of (`SINGLE_COPY`: `item_fit.ONLY`, type Z-Crystals, weather rocks, Light Clay, Terrain
     Extender) much less: x `DUP_FACTOR` (0.15) per copy in the bag or held (`owned_items`); any other item the same
     from its 6th copy (`TEAM_SIZE`); balls and Quintetos never (`_consumable`).
+  - Quick sell (`market.QUICK_SELL`: Poke Ball 5, Great Ball 10): the bag's Sell sheet has "Sell to the shop"
+    (`POST /api/market/quick` -> `market.quick_sell`, no tax, coins at once).
   - Hidden Ability odds: `config.HIDDEN_ODDS` (1/50) for any random ability; wild ones by rarity tier
     (`WILD_HIDDEN_ODDS`: 1/50 common -> 1/10 legendary, `wild.generate_wild` -> `build_pokemon(hidden_odds=)`).
   - Missions' line perks (`missions.py`): easier catch (`MISSION_CATCH`) and more spawns (`MISSION_SPAWN`) end when the

@@ -66,6 +66,7 @@ const TEXT = {
     mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
     mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
     mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
+    mktQuick: "Vender a la tienda", mktEach: "c/u", mktCoinsNow: "monedas al instante",
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
     signInTitle: "Iniciá sesión para jugar", signInHint: "Con Discord usás la misma cuenta que en el bot. Con Google podés jugar sin Discord.",
@@ -234,6 +235,7 @@ const TEXT = {
     mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
     mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
     mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
+    mktQuick: "Sell to the shop", mktEach: "each", mktCoinsNow: "coins right away",
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
     signInTitle: "Sign in to play", signInHint: "With Discord you use the same account as in the bot. With Google you can play without Discord.",
@@ -1940,13 +1942,25 @@ function sellSheet(i, done) {
     <div class="field"><label>${t("mktQty")} (1-${i.owned})</label><input type="number" id="sell-qty" min="1" max="${i.owned}" value="1"></div>
     <div class="field"><label>${t("mktPrice")}</label><input type="number" id="sell-price" min="1" value=""></div>
     <div class="muted" style="font-size:13px" id="sell-note"></div>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="sell-ok">${t("mktList")}</button></div>`);
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="sell-ok">${t("mktList")}</button>
+      ${i.quick_price ? `<button class="btn" id="sell-quick">${t("mktQuick")} · ${i.quick_price} ${t("mktEach")}</button>` : ""}</div>
+    <div class="muted" style="font-size:13px" id="quick-note"></div>`);
   const note = () => {
     const qty = Number($("#sell-qty").value) || 0, price = Number($("#sell-price").value) || 0;
     const total = qty * price, tax = Math.floor(total * 0.05);
     $("#sell-note").textContent = price ? `${t("mktYouGet")}: ${(total - tax).toLocaleString()} (${t("mktTax")} ${tax.toLocaleString()})` : "";
   };
-  $("#sell-qty").oninput = note; $("#sell-price").oninput = note;
+  const qnote = () => {
+    if (!i.quick_price) return;
+    const qty = Number($("#sell-qty").value) || 0;
+    $("#quick-note").textContent = `${t("mktQuick")}: ${(qty * i.quick_price).toLocaleString()} ${t("mktCoinsNow")}`;
+  };
+  $("#sell-qty").oninput = () => { note(); qnote(); }; $("#sell-price").oninput = note; qnote();
+  if ($("#sell-quick")) $("#sell-quick").onclick = async () => {
+    const res = await api("/api/market/quick", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item: i.slug, qty: Number($("#sell-qty").value) }) });
+    toast(res.messages || []); closeSheet(); state.me = await api("/api/me"); renderTop(); done();
+  };
   $("#sell-ok").onclick = async () => {
     const res = await api("/api/market/sell", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ item: i.slug, qty: Number($("#sell-qty").value), price: Number($("#sell-price").value) }) });

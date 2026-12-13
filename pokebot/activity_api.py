@@ -911,7 +911,13 @@ def item_json(slug, lang, owned=0):
             "owned": owned, "holdable": slug in HELD_ITEMS, "kind": meta.get("kind"), "icon": item_icon_src(item_icon_url(slug)),
             "rarity": tier, "rarity_name": tr(RARITY_NAMES[tier], lang) if tier else None,
             "sellable": tier is not None and meta["category"] != "currency", "amount": meta.get("amount"),
+            "quick_price": _quick_price(slug),
             **_fit_json(slug)}
+
+
+def _quick_price(slug):
+    from pokebot.market import QUICK_SELL
+    return QUICK_SELL.get(slug)
 
 
 def _fit_json(slug):
@@ -1023,6 +1029,10 @@ async def market_act(request, user_id):
                 raise market.MarketError("Write a quantity and a price.")
             market.create_listing(user_id, slug, qty, price)
             text = f"Listed {qty}x {item_name(slug)} at {price:,} coins each for {market.LISTING_HOURS} hours."
+        elif what == "quick":
+            slug, qty = str(body.get("item") or ""), _int_field(body, "qty")
+            coins = market.quick_sell(user_id, slug, qty)
+            text = f"Sold {qty}x {item_name(slug)} to the shop for {coins:,} coins."
         elif what == "buy":
             listing, qty = _int_field(body, "listing"), _int_field(body, "qty")
             if listing is None or qty is None:
