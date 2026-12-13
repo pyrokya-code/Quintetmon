@@ -780,17 +780,14 @@ async function openProfile(id) {
 const showcaseCard = (m, i) => `<button class="pf-mon" data-show="${i}" style="--pk:${typeColor((m.types || [])[0])}">
     <img src="${esc(ani(m.sprite) || "")}" alt="" loading="lazy"><b>${esc(m.name)}${m.shiny ? " ★" : ""}</b><small>${t("lvShort")} ${m.level}</small></button>`;
 
-// your own showcase, on the Profile page: 6 places; tap an empty one to pick, ✕ to take one out
-// Home's showcase: a compact button (the six as small icons) that opens the editor in a sheet.
+// Home's showcase: a small button inside the profile card (with the count) that opens the showcase in a sheet.
 async function fillShowcase() {
-  const slot = $("#showcase-slot");
-  if (!slot) return;
+  const btn = $("#pf-open");
+  if (!btn) return;
   const p = await api("/api/profile/me").catch(() => null);
-  if (!p || !$("#showcase-slot")) return;
-  const list = p.showcase;
-  slot.innerHTML = `<button class="card pf-open" id="pf-open"><span class="pf-open-t">⭐ ${t("pfShowcase")} <span class="dim">${list.length}/6</span></span>
-    <span class="pf-open-icons">${list.map((m) => `<img src="${m.sprite}" alt="">`).join("")}</span><span class="dim">›</span></button>`;
-  $("#pf-open").onclick = () => editShowcase(list);
+  if (!p || !$("#pf-open")) return;
+  $("#pf-count").textContent = `${p.showcase.length}/6`;
+  btn.onclick = () => editShowcase(p.showcase);
 }
 
 function editShowcase(list) {
@@ -878,16 +875,18 @@ async function profilePage() {
   const now = Date.now() / 1000, cur = theme();
   $("#view").innerHTML = `
     <div class="hero">
+      <div class="hero-sky" aria-hidden="true"><i class="hero-rays"></i><i class="hero-stage"></i>
+        ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i class="hero-spark s${i}"></i>`).join("")}</div>
       <button class="hero-av" id="pick-avatar" title="${t("avatarHint")}">${me.avatar ? `<img src="/api/trainer/${esc(me.avatar)}.png" alt="">` : `<span class="hero-pick"><i>👤</i>${t("avatarPick")}</span>`}</button>
       <div class="hero-name">${me.guild_tag ? `<span class="gd-tag">[${esc(me.guild_tag)}]</span> ` : ""}${esc(me.name)} <button class="icon-btn" id="rename" title="${t("renameBtn")}">✏️</button></div>
       <div id="my-title">${titleHtml(me.title)}</div>
-      ${me.played >= 60 ? `<div class="hero-played" title="${esc(t("playedHint"))}">⏱️ ${playedText(me.played)} ${t("playedLabel")}</div>` : ""}
+      <div class="hero-meta">${me.played >= 60 ? `<span class="hero-played" title="${esc(t("playedHint"))}">⏱️ ${playedText(me.played)} ${t("playedLabel")}</span>` : ""}
+        <button class="hero-show" id="pf-open">⭐ ${t("pfShowcase")} <b id="pf-count">…</b></button></div>
       <div class="hero-stats">
         <button class="hstat" data-go="dex"><b>${(me.counts && me.counts.species) || 0}</b><span>${t("dex")}</span></button>
         <button class="hstat" data-go="badges"><b>${me.badges}/${me.badges_total}</b><span>${t("badges")}</span></button>
         <button class="hstat" data-go="versus"><b>${me.rank ? me.rank.rating : "-"}</b><span>${t("versus")}</span></button></div>
     </div>
-    <div id="showcase-slot"></div>
     ${dlBanner()}
     ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
       <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
