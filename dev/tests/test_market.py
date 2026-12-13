@@ -11,14 +11,14 @@ from pokebot.items import ITEMS, add_item, get_inventory
 
 # ---- every item but the custom Mega Stone has exactly one rarity -------------------------------------------------------
 all_slugs = [s for pool in L.POOLS.values() for s in pool]
-assert len(all_slugs) == 301 and len(set(all_slugs)) == 281, (len(all_slugs), len(set(all_slugs)))   # (21x "quintetos-1": the Mints' odds)
+assert len(all_slugs) == 299 and len(set(all_slugs)) == 279, (len(all_slugs), len(set(all_slugs)))   # (21x "quintetos-1": the Mints' odds)
 assert all_slugs.count("quintetos-1") == 21 and len(set(all_slugs) - {"quintetos-1"}) == len(all_slugs) - 21
 BUILT_IN = {s for s, d in ITEMS.items() if d.get("built_in")}                 # Arceus' plates, Silvally's memories
 assert len(BUILT_IN) == 34 and "flame-plate" in BUILT_IN and "fire-memory" in BUILT_IN
-assert set(all_slugs) == set(ITEMS) - {"zuper-ampharosite"} - BUILT_IN, set(ITEMS) ^ set(all_slugs)
-assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 45, "uncommon": 78, "rare": 112, "epic": 44, "legendary": 22}
+assert set(all_slugs) == set(ITEMS) - {"zuper-ampharosite"} - BUILT_IN - set(L.PRIZE_RARITY), set(ITEMS) ^ set(all_slugs)
+assert {t: len(p) for t, p in L.POOLS.items()} == {"common": 45, "uncommon": 78, "rare": 112, "epic": 44, "legendary": 20}
 assert L.RARITY["leftovers"] == "epic" and L.RARITY["gengarite"] == "legendary" and L.RARITY["audinite"] == "uncommon"
-assert L.RARITY["quintetos-1"] == "rare" and L.RARITY["quintetos-3"] == "epic" and L.RARITY["quintetos-5"] == "legendary" and L.RARITY["charcoal"] == "uncommon" and L.RARITY["quintetos-15"] == "legendary"
+assert L.RARITY["quintetos-1"] == "rare" and L.RARITY["quintetos-3"] == "epic" and L.RARITY["quintetos-5"] == "legendary" and L.RARITY["charcoal"] == "uncommon" and "quintetos-15" not in L.RARITY and "quintetos-12" not in L.RARITY
 assert not M.sellable("quintetos-5") and M.sellable("charcoal")             # Quintetos are never sold
 assert L.RARITY["rusted-sword"] == "legendary" and L.RARITY["rusted-shield"] == "epic" and L.RARITY["firium-z"] == "rare"
 for source, (_, weights) in L.SOURCES.items():

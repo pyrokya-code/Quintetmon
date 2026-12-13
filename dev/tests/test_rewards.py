@@ -53,7 +53,7 @@ import random as _rd
 picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
 picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
 share = lambda x: picks.count(x) / len(picks)
-assert {L.RARITY.get(x) for x in picks} == {"rare", "epic", "legendary"}       # Quintetos 1 is rare since Dec 13
+assert {L.RARITY.get(x) or L.PRIZE_RARITY.get(x) for x in picks} == {"rare", "epic", "legendary"}       # Quintetos 1 is rare since Dec 13
 assert 0.13 < share("quintetos-3") < 0.21 and 0.01 < share("quintetos-5") < 0.04 and share("quintetos-12") < 0.01
 assert 0.75 < share("quintetos-1") < 0.85                                    # the Mints' and the Tera Shards' slots
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
