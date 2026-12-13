@@ -6,14 +6,15 @@ from pokebot.database import db, init_db
 init_db()
 import pokebot.app as app
 app.load_features()
-from pokebot import gyms as G
+from pokebot import gyms as G; import pokebot.gyms as _G; _G.current_region = lambda now=None: "kanto"   # (these tests are Kanto's season)
 from pokebot.bosses import parse_showdown
 
 data = json.load(open(os.path.join(os.path.dirname(G.__file__), "data", "learners.json")))
 NUM = {n.lower(): num for n, num in zip(data["species"], data["nums"])}
 KANTO_LEGENDS = {144, 145, 146, 150, 151}
 for key, g in G.GYMS.items():
-    assert g["region"] == "kanto"
+    if g["region"] != "kanto":                                  # (Johto's: test_johto_gyms.py)
+        continue
     for kind in ("team", "rematch_team"):
         specs = parse_showdown(g[kind])
         assert len(specs) == 6, (key, kind)

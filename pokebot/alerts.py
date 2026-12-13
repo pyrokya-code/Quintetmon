@@ -229,7 +229,7 @@ async def check_daily(now=None):
 async def check_rematches(now=None):
     """DMs the players whose gym rematches are ready again: one DM per player listing the leaders, once per rematch
     fought (claim_rematch writes a fresh row, so it's due again after the next fight)."""
-    from pokebot.gyms import GYMS, REMATCH_COOLDOWN
+    from pokebot.gyms import GYMS, REMATCH_COOLDOWN, is_open
     now = int(now if now is not None else time.time())
     with db() as conn:
         due = conn.execute(
@@ -241,7 +241,7 @@ async def check_rematches(now=None):
                          (row["user_id"], row["gym_key"]))
     by_user = {}
     for row in due:
-        if row["gym_key"] in GYMS:
+        if row["gym_key"] in GYMS and is_open(row["gym_key"], now):      # (an earlier season's region: closed)
             by_user.setdefault(row["user_id"], []).append(GYMS[row["gym_key"]]["name"])
     for user_id, leaders in by_user.items():
         await send_alert(user_id, "A gym rematch is ready!",

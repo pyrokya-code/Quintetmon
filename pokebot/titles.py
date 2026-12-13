@@ -67,10 +67,15 @@ TITLES = {
                     "Win 50 ranked battles.", "Ganar 50 combates clasificatorios.", hue=350),
     "raid-captain": _t("Raid Captain", "Capitán de Raid", "🧭", "rare", "battle", ("raid", 25),
                        "Clear 25 raids.", "Completar 25 raids.", hue=190),
-    "kanto-ace": _t("Kanto Ace", "As de Kanto", "🏅", "epic", "battle", ("badges", 8),
+    "kanto-ace": _t("Kanto Ace", "As de Kanto", "🏅", "epic", "battle", ("badges:kanto", 8),
                     "Win all 8 Kanto gym badges.", "Ganar las 8 medallas de Kanto.", hue=40),
     "indigo-champion": _t("Indigo Champion", "Campeón Índigo", "👑", "epic", "battle", ("badge:blue", 1),
                           "Defeat the Elite Four and Champion Blue.", "Vencer al Alto Mando y al Campeón Azul.", hue=275),
+    "johto-ace": _t("Johto Ace", "As de Johto", "🎐", "epic", "battle", ("badges:johto", 8),
+                    "Win all 8 Johto gym badges.", "Ganar las 8 medallas de Johto.", hue=190),
+    "johto-champion": _t("Johto Champion", "Campeón de Johto", "🐉", "epic", "battle", ("badge:johto-lance", 1),
+                         "Defeat Johto's Elite Four and Champion Lance.", "Vencer al Alto Mando de Johto y al Campeón Lance.",
+                         hue=320),
     "leader-slayer": _t("Leader Slayer", "Cazalíderes", "🗡️", "epic", "battle", ("rematch", 50),
                         "Win 50 gym rematches.", "Ganar 50 revanchas de gimnasio.", hue=300),
     "wild-tamer": _t("Wild Tamer", "Domador Salvaje", "🐾", "epic", "battle", ("wild_win", 2500),
@@ -83,8 +88,8 @@ TITLES = {
     "dungeon-master": _t("Dungeon Master", "Amo del Calabozo", "🗝️", "epic", "battle", ("raid", 100),
                          "Clear 100 raids.", "Completar 100 raids.", hue=210),
     "indigo-legend": _t("Indigo Legend", "Leyenda Índigo", "🏆", "legendary", "battle", ("champion_rematch", 1),
-                        "Win the Elite Four rematch: Champion Blue's legendary team at level 100.",
-                        "Ganar la revancha del Alto Mando: el equipo legendario del Campeón Azul a nivel 100.", style="indigo"),
+                        "Win a Champion's rematch: its team at level 100.",
+                        "Ganar la revancha de un Campeón: su equipo a nivel 100.", style="indigo"),
     "grandmaster": _t("Grandmaster", "Gran Maestro", "🐉", "legendary", "battle", ("ranked_peak", 1800),
                       "Reach a ranked rating of 1800.", "Llegar a 1800 de puntaje clasificatorio.", style="grandmaster"),
 
@@ -290,7 +295,7 @@ def track(user_id, key, amount=1):
 
 def stats(user_id):
     """Every number the rules look at."""
-    from pokebot.gyms import GYM_KEYS, badges_of
+    from pokebot.gyms import REGION_ORDER, badges_of, gym_keys
     out = {}
     with db() as conn:
         for r in conn.execute("SELECT key, n FROM title_stats WHERE user_id = ?", (user_id,)):
@@ -319,7 +324,9 @@ def stats(user_id):
         row = conn.execute("SELECT peak, rating FROM ranked WHERE user_id = ?", (user_id,)).fetchone()
         out["ranked_peak"] = max(row["peak"] or 0, row["rating"] or 0) if row else 0
     won = badges_of(user_id)
-    out["badges"] = len(won & set(GYM_KEYS))
+    for region in REGION_ORDER:                          # each region's badges, kept after its season (Kanto Ace...)
+        out[f"badges:{region}"] = len(won & set(gym_keys(region)))
+    out["badges"] = sum(out[f"badges:{region}"] for region in REGION_ORDER)
     for key in won:
         out[f"badge:{key}"] = 1
     return out

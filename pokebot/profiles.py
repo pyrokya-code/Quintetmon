@@ -66,7 +66,7 @@ async def showcase(user_id):
 async def public(user_id, viewer=None, lang="en"):
     """Everything the profile page shows, or None for someone who isn't registered."""
     from pokebot import feed, playtime
-    from pokebot.gyms import GYM_KEYS, badges_of, elite_done
+    from pokebot.gyms import badges_of, elite_done, gym_keys
     from pokebot.ranked import get_rating, tier_of
     from pokebot.titles import badge as title_badge, owned as titles_owned, stats as title_stats
     with db() as conn:
@@ -99,7 +99,7 @@ async def public(user_id, viewer=None, lang="en"):
         "avatar": av["value"] if av else None, "title": title_badge(user_id), "guild": guild,
         "played": playtime.played(user_id),
         "numbers": {"species": st.get("species", 0), "shinies": st.get("shinies", 0),
-                    "badges": len(won & set(GYM_KEYS)), "badges_total": len(GYM_KEYS), "champion": elite_done(won),
+                    "badges": len(won & set(gym_keys())), "badges_total": len(gym_keys()), "champion": elite_done(won),
                     "rating": rank["rating"], "tier": tier_of(rank["rating"]), "peak": rank["peak"],
                     "pvp_wins": tr_row["pvp_wins"] or 0, "pvp_losses": tr_row["pvp_losses"] or 0,
                     "catches": st.get("catch", 0), "wild_wins": st.get("wild_win", 0), "raids": st.get("raid", 0),

@@ -1296,7 +1296,8 @@ TEMPLATES = {
     'You defeated Champion {0} again!': '¡Volviste a derrotar al Campeón {0}!',
     'You are the new Champion! Wild Pokemon can now reach level 100, and rare ones show up more.':
         '¡Sos el nuevo Campeón! Los Pokémon salvajes ya pueden llegar al nivel 100 y los raros aparecen más.',
-    'The Elite Four needs all 8 Kanto badges.': 'El Alto Mando pide las 8 medallas de Kanto.',
+    'The Elite Four needs all 8 {0} badges.': 'El Alto Mando pide las 8 medallas de {0}.',
+    "{0}'s gyms are closed this season.": 'Los gimnasios de {0} están cerrados esta temporada.',
     'Beat Elite Four {0} first.': 'Primero vencé a {0} del Alto Mando.',
     'Mixed': 'Variado',
     'You got {0} coins!': '¡Recibiste {0} monedas!',
@@ -1313,18 +1314,18 @@ TEMPLATES = {
     'Next: Champion {0}. Your Pokemon rest: status cured, PP restored and half their HP back (fainted ones revived).':
         'Sigue: el Campeón {0}. Tus Pokémon descansan: se curan los estados, recuperan los PP y la mitad de sus PS (los debilitados reviven).',
     'You beat the Elite Four and the Champion again!': '¡Volviste a vencer al Alto Mando y al Campeón!',
-    'Your party changed, so your Elite Four run is over. Start again with Lorelei.':
-        'Tu equipo cambió, así que tu recorrido del Alto Mando terminó. Empezá de nuevo con Lorelei.',
-    'The Elite Four is fought in one go: start with Lorelei.': 'El Alto Mando se pelea de corrido: empezá con Lorelei.',
+    'Your party changed, so your Elite Four run is over. Start again with {0}.':
+        'Tu equipo cambió, así que tu recorrido del Alto Mando terminó. Empezá de nuevo con {0}.',
+    'The Elite Four is fought in one go: start with {0}.': 'El Alto Mando se pelea de corrido: empezá con {0}.',
     'Your Elite Four run goes on with Elite Four {0}.': 'Tu recorrido del Alto Mando sigue con {0}.',
     'Your Elite Four run goes on with Champion {0}.': 'Tu recorrido del Alto Mando sigue con el Campeón {0}.',
-    "Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between battles, and losing sends you back to Lorelei.":
-        'Vista previa: elegí tu primer Pokémon abajo. El Alto Mando es de corrido: tus Pokémon no se curan entre peleas y si perdés volvés a Lorelei.',
-    "Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between battles, and losing sends you back to Lorelei. Today's try is used once you choose.":
-        'Vista previa: elegí tu primer Pokémon abajo. El Alto Mando es de corrido: tus Pokémon no se curan entre peleas y si perdés volvés a Lorelei. El intento de hoy se gasta al elegir.',
+    "Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between battles, and losing sends you back to {0}.":
+        'Vista previa: elegí tu primer Pokémon abajo. El Alto Mando es de corrido: tus Pokémon no se curan entre peleas y si perdés volvés a {0}.',
+    "Team preview: choose your lead below. The Elite Four is one run: your Pokemon don't heal between battles, and losing sends you back to {0}. Today's try is used once you choose.":
+        'Vista previa: elegí tu primer Pokémon abajo. El Alto Mando es de corrido: tus Pokémon no se curan entre peleas y si perdés volvés a {0}. El intento de hoy se gasta al elegir.',
     'Hall of Fame': 'Salón de la Fama',
-    'Congratulations! {0} and this team beat the Kanto Elite Four and the Champion.':
-        '¡Felicitaciones! {0} y este equipo vencieron al Alto Mando de Kanto y al Campeón.',
+    'Congratulations! {0} and this team beat the {1} Elite Four and the Champion.':
+        '¡Felicitaciones! {0} y este equipo vencieron al Alto Mando de {1} y al Campeón.',
     '(Rematch at level 100.)': '(Revancha a nivel 100.)',
     '**{0}** came back to your Storage Box.': '**{0}** volvió a tu Caja.',
     '**{0}** stays with it until you unfuse them.': '**{0}** se queda con él hasta que los separes.',
@@ -1426,7 +1427,7 @@ TEMPLATES = {
     'Too many requests: slow down a little.': 'Demasiadas solicitudes: ve más despacio.',
     "New accounts can't give, sell or trade for their first {0} days ({1} h left).": 'Las cuentas nuevas no pueden regalar, vender ni intercambiar durante sus primeros {0} días (faltan {1} h).',
     'Only {0} Pokemon (Pokedex #{1}-{2} and their forms) can fight here. Not from {3}: {4}.': 'Aquí solo pueden pelear Pokémon de {0} (Pokédex #{1}-{2} y sus formas). No son de {3}: {4}.',
-    'Kanto Pokemon only (#1-151 and their forms), on both sides.': 'Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.',
+    '{0} Pokemon only (#{1}-{2} and their forms), on both sides.': 'Solo Pokémon de {0} (#{1}-{2} y sus formas), de los dos lados.',
     'Rule': 'Regla',
     "{0} cheered: Go all-out! The whole team's Attack and Sp. Atk rose!": '¡{0} animó: a por todas! ¡Subieron el Attack y el Sp. Atk de todo el equipo!',
     "{0} cheered: Hang tough! The whole team's Defense and Sp. Def rose!": '¡{0} animó: a resistir! ¡Subieron la Defense y la Sp. Def de todo el equipo!',
@@ -1739,7 +1740,7 @@ TEMPLATES = {
     '{0} is ready to bring back a fainted ally! Choose one.': '¡{0} está listo para revivir a un aliado debilitado! Elige uno.',
     'Choose a Pokemon to revive!': '¡Elige un Pokémon para revivir!',
     "That Pokemon can't be revived.": 'Ese Pokémon no se puede revivir.',
-    'Each leader has a level (Brock the lowest, Giovanni the highest): your Pokemon fight at that level at most. First win: the badge and {0} coins. After that, a daily level 100 rematch against a legendary team: {1} coins and an item.': 'Cada líder tiene un nivel (Brock el más bajo, Giovanni el más alto): tus Pokémon pelean como máximo a ese nivel. Primera victoria: la medalla y {0} monedas. Después, una revancha diaria a nivel 100 contra un equipo legendario: {1} monedas y un ítem.',
+    'Each leader has a level (the first gym the lowest, the Champion the highest): your Pokemon fight at that level at most. First win: the badge and {0} coins. After that, a daily level 100 rematch against a legendary team: {1} coins and an item.': 'Cada líder tiene un nivel (el primer gimnasio el más bajo, el Campeón el más alto): tus Pokémon pelean como máximo a ese nivel. Primera victoria: la medalla y {0} monedas. Después, una revancha diaria a nivel 100 contra un equipo legendario: {1} monedas y un ítem.',
     "{0}'s {1} and {2} rose!": '¡{1} y {2} de {0} subieron!',
     "{0}'s {1} and {2} fell!": '¡{1} y {2} de {0} bajaron!',
     "{0}'s {1} and {2} sharply rose!": '¡{1} y {2} de {0} subieron mucho!',

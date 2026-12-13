@@ -47,7 +47,7 @@ assert AL.prefs(3) == {"legendary": False, "boss": False, "daily": False, "remat
 
 # rematch: one DM per player listing the leaders ready again, once per rematch fought; ones already waiting when it
 # was switched on aren't announced; giving a rematch back (the fight never started) doesn't announce it again
-from pokebot import gyms as G
+from pokebot import gyms as G; import pokebot.gyms as _G; _G.current_region = lambda now=None: "kanto"   # (these tests are Kanto's season)
 with db() as c:
     c.execute("INSERT INTO gym_badges (user_id, gym_key, earned_at) VALUES (4, 'brock', 0), (4, 'misty', 0), (4, 'erika', 0)")
     c.execute("INSERT INTO gym_rematches (user_id, gym_key, last_at) VALUES (4, 'brock', ?)", (now - 90000,))

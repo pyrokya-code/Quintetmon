@@ -167,7 +167,7 @@ const TEXT = {
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
     legendaryDesc: "Uno distinto cada {h} horas, una sola pelea.",
-    boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de Kanto (#1-151 y sus formas), de los dos lados.",
+    boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de {0} (#{1}-{2} y sus formas), de los dos lados. La región cambia con cada pase de batalla.", bdgRegion: "Región de esta temporada: {0}", bdgHistory: "Medallas de temporadas anteriores", bdgHistoryHint: "Se guardan para siempre. Lo que dan las medallas (nivel de los salvajes, raros más seguidos) cuenta solo con las de la región actual.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", 
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
     dev: "Dev", devPlayer: "Jugador", devPlayerHint: "Nombre o ID (vacío = vos)", devBackup: "Copia de la base de datos", devBackupDesc: "Hace una copia ahora, la guarda en la PC (backups/) y abre un link privado para descargarla (vale 24 h). Sin el límite de 10 MB de Discord.", devBackupGo: "Descargar copia", devBackupReady: "Copia lista", devBackupFail: "No se pudo hacer la copia.", 
@@ -336,7 +336,7 @@ const TEXT = {
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
     legendaryDesc: "A different one every {h} hours, one fight.",
-    boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. Kanto Pokémon only (#1-151 and their forms), on both sides.",
+    boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. {0} Pokémon only (#{1}-{2} and their forms), on both sides. The region changes with every battle pass.", bdgRegion: "This season's region: {0}", bdgHistory: "Badges from earlier seasons", bdgHistoryHint: "Kept forever. What badges do (wild levels, rarer finds) only counts the current region's.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", 
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
     dev: "Dev", devPlayer: "Player", devPlayerHint: "Name or ID (empty = you)", devBackup: "Database backup", devBackupDesc: "Makes a backup now, keeps it on the host (backups/) and opens a private link to download it (valid 24 h). No Discord 10 MB limit.", devBackupGo: "Download backup", devBackupReady: "Backup ready", devBackupFail: "The backup failed.",
@@ -2034,12 +2034,16 @@ async function showBag(cached) {
 async function showBadges() {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const data = await api("/api/badges");
-  $("#view").innerHTML = `<div class="muted" style="margin-bottom:10px"><b style="color:var(--text)">${data.badges.filter((b) => b.won && !b.elite).length}/${data.badges.filter((b) => !b.elite).length}</b> ${t("badges")} · ${t("wildCap")} ${data.wild_ceiling}${data.champion ? ` · 🏆 ${t("champion")}` : ""}</div>
+  const hist = data.history || [];
+  $("#view").innerHTML = `${data.region ? `<h2 style="margin-top:0">${esc(fillTpl(t("bdgRegion"), data.region.name))}</h2>` : ""}<div class="muted" style="margin-bottom:10px"><b style="color:var(--text)">${data.badges.filter((b) => b.won && !b.elite).length}/${data.badges.filter((b) => !b.elite).length}</b> ${t("badges")} · ${t("wildCap")} ${data.wild_ceiling}${data.champion ? ` · 🏆 ${t("champion")}` : ""}</div>
     <div class="grid badges">${data.badges.map((b) => `
       <div class="card badge ${b.won ? "" : "off"}"><span class="dot" style="background:${b.won ? TYPE_COLORS[b.type] || "#c9a227" : "transparent"}"></span>
         <div><div style="font-weight:700">${esc(b.elite ? `${t(b.title === "Champion" ? "champion" : "eliteFour")} ${b.leader}` : b.badge)}</div>
         <div class="muted" style="font-size:13px">${b.elite ? t(b.title === "Champion" ? "champion" : "eliteFour") : t("leader")}: ${esc(b.leader)} · ${esc(b.city)} · ${t("level")} ${b.level}</div>
-        <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : b.locked ? `🔒 ${esc(b.locked)}` : t("missing")}${rematchNote(b)}</div></div></div>`).join("")}</div>`;
+        <div style="font-size:12px;color:${b.won ? "var(--good)" : "var(--dim)"}">${b.won ? t("won") : b.locked ? `🔒 ${esc(b.locked)}` : t("missing")}${rematchNote(b)}</div></div></div>`).join("")}</div>
+    ${hist.length ? `<h2>${t("bdgHistory")}</h2><div class="muted" style="font-size:13px;margin-bottom:8px">${t("bdgHistoryHint")}</div>
+      <div class="grid badges">${hist.map((h) => `<div class="card badge"><span class="dot" style="background:#c9a227"></span>
+        <div><div style="font-weight:700">${esc(h.name)}</div><div class="muted" style="font-size:13px">${h.badges}/${h.total} ${t("badges")}${h.champion ? ` · 🏆 ${t("champion")}` : ""}</div></div></div>`).join("")}</div>` : ""}`;
 }
 
 // a won badge's rematch: " · Rematch ready" or " · Rematch in 5 hours"
@@ -2351,7 +2355,7 @@ async function showFight(menu = false) {
   $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const st = await api("/api/play/state");
   if (!menu && st.main && (st.in_battle || st.next || st.main.components.length)) return renderPlay(st);   // a battle / pending screen
-  const [{ party }, { types, regions = [], eggs = [], all = [] }, { badges }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
+  const [{ party }, { types, regions = [], eggs = [], all = [] }, { badges, region: gymRegion = { name: "Kanto", dex: [1, 151] } }, cd] = await Promise.all([api("/api/party"), api("/api/routes"), api("/api/badges"),
     api("/api/fight-status").catch(() => ({}))]);
   // on cooldown: a live countdown instead of the Start button
   const wait = (until) => until ? `<span class="tag cd">⏳ <span data-cd="${until}">${clock(until)}</span></span>` : "";
@@ -2388,7 +2392,7 @@ async function showFight(menu = false) {
       ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary, art(151), "g-legend")}
       ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss, art(150), "g-boss")}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
-        ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), t("gymsDesc"),
+        ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), fillTpl(t("gymsDesc"), gymRegion.name, gymRegion.dex[0], gymRegion.dex[1]),
         `<div class="medals">${medals}</div><select id="leader">${badges.map((b) => `<option value="${b.key}" ${b.key === pickGym ? "selected" : ""} ${b.locked ? "disabled" : ""}>${
           b.elite ? `${esc(t(b.title === "Champion" ? "champion" : "eliteFour"))} · ` : ""}${b.locked ? "🔒 " : ""}${esc(b.leader)}
           (${esc(b.type === "Mixed" ? t("mixedType") : b.type)}) · ${t("level")} ${b.level}${!b.won ? "" : b.rematch_at == null ? " ✓" : b.rematch_at ? ` ✓ · ${t("rematchNext")} ${relTime(b.rematch_at)}`

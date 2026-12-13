@@ -8,7 +8,7 @@ init_db()
 import pokebot.app as app
 app.load_features()
 from pokebot import activity_api as A
-from pokebot.gyms import give_badge
+from pokebot.gyms import give_badge; import pokebot.gyms as _G; _G.current_region = lambda now=None: "kanto"   # (these tests are Kanto's season)
 
 LOOP = asyncio.new_event_loop()
 def run(coro): return LOOP.run_until_complete(coro)

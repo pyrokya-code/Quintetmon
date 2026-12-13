@@ -158,7 +158,15 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     lost first run's won members are still the run) are separate battles like a gym's: each member and the Champion has
     its own daily try, fresh, any order (`GymView.elite` is only the four's first battles). The run's team preview shows
     the carried HP / status (`PreviewFightView.prepare_party` -> `elite.apply(reorder=False)`).
-  - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (Kanto only, `gyms.REGIONS`),
+  - Gym region rotation (`gyms.current_region`): one region a battle-pass season in `REGION_ORDER` (Kanto, Johto), the
+    region of the latest season started (`battlepass.SEASONS` "start"; none left: the last stays). Holidays (Dec 21) =
+    Johto (`gym_teams_johto.py`, dex #1-251; keys `johto-koga` / `johto-bruno` / `johto-lance` for the repeated names).
+    `gym_keys()` / `elite_keys()` / `open_keys()` = this season's; `badges_of` keeps every region's badges (history:
+    `gyms.history`, the Badges page), `progress` (wild levels / rarer finds), rematches and alerts count only the open
+    region, so a new region starts them over. Another region's leaders are closed (`locked_reason`, also rematches; a
+    dev's `testgym` fights any). An Elite Four run stores its `region` (`elite.current` drops another region's). Titles:
+    `badges:<region>` stats (Kanto Ace, Johto Ace), `johto-champion`. Tests pin the region (`_G.current_region`).
+  - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (one region a season, above),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
   - Titles (`titles.py`): ~77, tiers common / rare / epic / legendary / mythical (fancier badge each), categories
     mythical / battle / collection / economy / social / breeding / special. A region title per `REGION_ROUTES` entry

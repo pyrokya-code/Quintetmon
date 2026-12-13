@@ -65,16 +65,23 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   on different Pokémon; a Pokémon holding a Mega Stone or Z-Crystal can't Terastallize.
 
 ## Gyms, Elite Four, world boss
-- **Region rule:** Kanto's gyms and Elite Four only use Kanto Pokémon, and only Kanto Pokémon can fight them: Pokédex
-  #1-151 and their forms (Alolan, Galarian, Hisuian, Paldean, Mega Evolutions). Evolutions and pre-evolutions added in
-  later generations (Scizor, Steelix, Crobat, Pichu...) don't count. Legendaries in those teams are only Kanto's
-  (Articuno, Zapdos, Moltres and their Galarian forms, Mewtwo, Mew). Leaders can Terastallize and Mega Evolve.
-- **Gyms**: the 8 Kanto leaders. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
+- **One region per season:** the gyms and the Elite Four rotate with the battle pass, in the games' order. Kanto until
+  20 December 2026; from the Holidays pass (21 December 2026, 00:00 Argentina) it's Johto, until the next pass brings
+  the next region. A new region starts over what badges do (wild level cap, rarer finds): only the current region's
+  badges count. Badges won in earlier regions, and their titles (Kanto Ace, Indigo Champion...), are kept forever.
+- **Region rule:** a region's gyms and Elite Four only use that region's Pokémon, and only those can fight them. Kanto:
+  Pokédex #1-151 and their forms (Alolan, Galarian, Hisuian, Paldean, Mega Evolutions); evolutions and pre-evolutions
+  added later (Scizor, Steelix, Crobat, Pichu...) don't count. Johto: #1-251 (Johto's Pokédex includes Kanto's
+  Pokémon) and their forms. Leaders can Terastallize and Mega Evolve.
+- **Johto**: Falkner (Flying), Bugsy (Bug), Whitney (Normal), Morty (Ghost), Chuck (Fighting), Jasmine (Steel), Pryce
+  (Ice), Clair (Dragon); Elite Four Will, Koga, Bruno, Karen; Champion Lance.
+- **Gyms**: the 8 leaders of the season's region. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
   at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100
   team, with 10,000 coins and an item (uncommon 55%, rare 38%, epic 6.5%, legendary 0.5%).
-- **Elite Four**: opens with all 8 badges; Lorelei, Bruno and Agatha, then Lance, in one run. Between battles there's
+- **Elite Four**: opens with all 8 badges; in Kanto Lorelei, Bruno and Agatha, then Lance (Johto: Will, Koga, Bruno,
+  then Karen), in one run. Between battles there's
   a short rest (status cured, PP and items restored, half HP back, fainted Pokémon revived at half HP). Changing the
-  party or losing ends the run. Each member pays as it falls. The Champion Blue is a separate battle after Lance
+  party or losing ends the run. Each member pays as it falls. The Champion (Blue in Kanto, Lance in Johto) is a separate battle after the fourth
   (fully healed, any party, retries allowed). Once the Champion falls, each of the five is its own daily level 100
   rematch, fought fresh and in any order.
 - **World boss**: there is always one up; each trainer gets one try per day. Beating it gives 30,000 coins, an item
