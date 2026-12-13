@@ -30,8 +30,7 @@ const TEXT = {
     brNatureRandomNote: "La naturaleza es al azar: las stats pueden variar ±10%.", brNature: "Mantener naturaleza", brNatureDesc: "El bebé hereda la naturaleza del padre que elijas.",
     brGenderOpt: "Elegir género", brGenderFixed: "Esta especie tiene un solo género.", brGenderDesc: "Elegí si el bebé es macho o hembra.",
     brMale: "Macho", brFemale: "Hembra",
-    brHidden: "Habilidad oculta", brHiddenYes: "{0} tiene la oculta: {1}% de pasarla.", brHiddenNo: "{0} no tiene la habilidad oculta.",
-    brHiddenDesc: "La madre la pasa con {0}% si la tiene.", brAbilityPass: "Habilidad: la de la madre pasa siempre ({0}).", brAbility: "Habilidad", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brShinySure: "Shiny seguro (padre shiny de la familia)", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
+        brAbility: "Habilidad", brBaby: "Bebé", brTotal: "Total", brGone: "{0} y {1} se van para siempre.", brShinySure: "Shiny seguro (padre shiny de la familia)", brGoneDitto: "{0} se va para siempre. Ditto se queda (no se puede criar, así que no se gasta).",
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
     brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
     brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
@@ -199,8 +198,8 @@ const TEXT = {
     brNatureRandomNote: "The nature is random: stats can vary ±10%.", brNature: "Keep nature", brNatureDesc: "The baby gets the nature of the parent you pick.",
     brGenderOpt: "Choose gender", brGenderFixed: "This species has only one gender.", brGenderDesc: "Pick whether the baby is male or female.",
     brMale: "Male", brFemale: "Female",
-    brHidden: "Hidden ability", brHiddenYes: "{0} has it: {1}% to pass it on.", brHiddenNo: "{0} doesn't have the hidden ability.", brAbility: "Ability",
-    brHiddenDesc: "The mother passes it {0}% of the time if she has it.", brAbilityPass: "Ability: the mother's always passes ({0}).", brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brShinySure: "Shiny for sure (a shiny parent of its family)", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
+    brAbility: "Ability",
+    brBaby: "Baby", brTotal: "Total", brGone: "{0} and {1} leave forever.", brShinySure: "Shiny for sure (a shiny parent of its family)", brGoneDitto: "{0} leaves forever. Ditto stays (it can't be bred, so it isn't used up).",
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
     brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
     brGenderless: "A genderless Pokémon only breeds with Ditto.", brSameGender: "They need different genders.", brNoGroup: "They share no egg group.",
@@ -5204,8 +5203,6 @@ function brDraw() {
         return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${natureHtml(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
     ${brOpt("gender", !!BR.gender, t("brGenderOpt"), baby ? (genders ? `${esc(baby.name)}: ${+(100 - fem).toFixed(1)}% ♂ · ${+fem.toFixed(1)}% ♀` : t("brGenderFixed")) : t("brGenderDesc"),
       brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
-    ${brOpt("ha", false, t("brHidden"), mom ? (mom.hidden && baby && baby.hidden ? t("brHiddenYes").replace("{0}", esc(mom.name)).replace("{1}", Math.round(d.hidden_chance * 100))
-      : t("brAbilityPass").replace("{0}", esc(mom.ability || "-"))) : t("brHiddenDesc").replace("{0}", Math.round(d.hidden_chance * 100)), mom ? "100%" : "—", "", true)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
                         [BR.nature ? `${natureHtml((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
