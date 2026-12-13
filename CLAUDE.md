@@ -168,7 +168,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `badges:<region>` stats (Kanto Ace, Johto Ace), `johto-champion`. Tests pin the region (`_G.current_region`).
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (one region a season, above),
     `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
-  - Titles (`titles.py`): ~77, tiers common / rare / epic / legendary / mythical (fancier badge each), categories
+  - Titles (`titles.py`): shown without their emoji (`titleHtml` leaves `icon` out: the owner doesn't want them); ~77, tiers common / rare / epic / legendary / mythical (fancier badge each), categories
     mythical / battle / collection / economy / social / breeding / special. A region title per `REGION_ROUTES` entry
     (`dex-<region>`, stat `dex:<region>`, epic). Mythical = super achievements (`.ttl-mythical`: spinning conic rim,
     holo background, sparkles, sweep; `titleHtml` adds `.tm-fx` / `.tm-spark`; each `style` m-* sets its colors):
@@ -261,7 +261,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     guild, title, time played, numbers (`titles.stats`, Elo, badges, pass level), the trainer's latest feed lines
     (`feed.recent(user=)`) and a showcase of up to `SHOWCASE_MAX` (6) of their Pokemon (`user_settings` "showcase", ids
     per trainer; `POST /api/showcase`; drawn live with `chat_mon`, a released one drops out). Home's profile card
-    (`.hero`: a CSS scene in the theme's colors, `.hero-sky` rays / stage / sparks) has a "⭐ Showcase N/6" pill (`#pf-open`, `fillShowcase` fills the count) that opens the editor sheet (`editShowcase`). `chat_mon` / feed snapshots carry the whole summary (`CHAT_MON_KEYS`: item, friendship,
+    (`.hero`: a CSS scene, `.hero-sky` rays / stage / sparks, in the equipped title's colors: `titleColors` / `heroColors` set `--ha` / `--hb`, the theme's accents with no title) has a "⭐ Showcase N/6" pill (`#pf-open`, `fillShowcase` fills the count) that opens the editor sheet (`editShowcase`). `chat_mon` / feed snapshots carry the whole summary (`CHAT_MON_KEYS`: item, friendship,
     met, egg groups, aura...), drawn by `monInfoHtml`.
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
     season in `hall_of_fame`, kept forever), boards ranked Elo, Pokédex species (caught in `dex_entries`, released ones too, plus owned ones), coins, pass XP; devs included
