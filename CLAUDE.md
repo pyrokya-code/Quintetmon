@@ -100,7 +100,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `activity_scene.preview_json` (both teams with tips, the lead menu's values, `order` when your team has an Illusion
     user) -> `previewHtml` + `leadRowHtml` (lead buttons; with Illusion, tap the whole order, `PV_ORDER`, then Start:
     component "order" -> `activity_play._order` -> `PreviewFightView.order` -> `start_wild_battle(order=)`, or PvP
-    `orders` -> `apply_orders` in `open_battle`).
+    `orders` -> `apply_orders` in `open_battle`). `PreviewFightView` (bosses / gyms / Elite Four) has Cancel on the Fight!
+    screen and the preview (`add_cancel`): leaves before the try is claimed, nothing spent.
     Hovering / tapping a team icon, a field Pokemon, its HUD or a switch button opens `tipHtml` (`bindTips`,
     `#tip-pop`, Showdown's tooltip in the theme; none while a turn plays) from `activity_scene._tip` (the `tip` of each `_team` entry): yours in full (HP, ability, item, stats, moves
     + PP), the rival's only what was seen (revealed / possible abilities, revealed item, seen moves + PP, Speed as a

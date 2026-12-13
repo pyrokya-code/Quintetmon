@@ -53,6 +53,24 @@ class PreviewFightView(LocalizedView):
         btn = discord.ui.Button(label="Fight!", style=discord.ButtonStyle.danger)
         btn.callback = self.fight
         self.add_item(btn)
+        self.add_cancel()
+
+    def add_cancel(self):
+        """Cancel: leave before the battle starts (Fight! screen or team preview); nothing is spent."""
+        btn = discord.ui.Button(label="Cancel", style=discord.ButtonStyle.secondary, row=4)
+        btn.callback = self.cancel
+        self.add_item(btn)
+
+    async def cancel(self, interaction):
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message(self.FOREIGN)
+            return
+        if self.started:
+            return
+        self.started = True                             # (a late lead pick does nothing)
+        await interaction.response.edit_message(content=tr("Battle cancelled: nothing was spent."), embed=None,
+                                                view=None, attachments=[])
+        self.stop()
 
     # ---- hooks ---------------------------------------------------------------------------------------------
     def opponent_name(self):
@@ -143,6 +161,7 @@ class PreviewFightView(LocalizedView):
         select = discord.ui.Select(placeholder="Choose your lead!", options=options)
         select.callback = self.choose_lead
         self.add_item(select)
+        self.add_cancel()
         embed = discord.Embed(title=self.title(), color=self.COLOR, description=self.preview_text())
         embed.set_image(url="attachment://preview.png")
         await interaction.edit_original_response(embed=embed, view=self, attachments=[discord.File(buf, "preview.png")])
