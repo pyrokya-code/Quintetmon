@@ -201,6 +201,15 @@ play_turn(a, b, encore, splash, log, f)
 assert b["encore_turns"] == 0 and not any("received an encore" in l for l in log), log
 print("encore pp ok")
 
+b["moves"] = [tackle]; b["pp"]["tackle"] = 0; b["encore_turns"] = 0      # Struggle was its last move: Encore fails
+from pokebot.engine.core import STRUGGLE
+assert usable_moves(b) == [STRUGGLE]
+log = []; play_turn(a, b, splash, STRUGGLE, log, f)
+assert b["last_move"] == "struggle", b["last_move"]
+log = []; play_turn(a, b, encore, splash, log, f)
+assert b["encore_turns"] == 0 and not any("received an encore" in l for l in log), log
+print("encore after struggle ok")
+
 # ---- Sheer Force: a move with a secondary effect takes no Life Orb recoil ------------------------------------------------
 wave = make_move(slug="sludge-wave", name="Sludge Wave", power=95, type="Poison", status_effect="psn", effect_chance=10,
                  **{"class": "special"})
