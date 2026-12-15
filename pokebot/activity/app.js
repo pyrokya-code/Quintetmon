@@ -40,7 +40,7 @@ const TEXT = {
     raid: "Raid", 
     rdNextIn: "Próxima raid en", rdClosesIn: "¡Raid abierta! Cierra en",
     rdClosed: "La raid está cerrada. Cada raid se puede empezar hasta 10 minutos antes de la siguiente: volvé cuando el contador llegue a cero (los grupos que ya empezaron pueden terminarla).", rdNow: "Raid actual", rdLooking: "jugadores buscando raid ahora",
-    rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
+    rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdFindWith: "Buscar grupo con {0}", rdFindOther: "Elegir otro Pokémon", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
     rdUnqueue: "Salir de la cola", rdWithFriends: "Con amigos",
     rdQueueHint: "Cuando hay {size} buscando, se arma un grupo y arranca solo. Si en 2 minutos no se juntan, arranca con los que haya y los bots completan.", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
     rdJoin: "Unirme", rdGroup: "Tu grupo", rdBot: "Bot (completa el lugar vacío)", rdPick: "Elegir mi Pokémon", rdPicked: "Pokémon listo",
@@ -209,7 +209,7 @@ const TEXT = {
     raid: "Raid", 
     rdNextIn: "Next raid in", rdClosesIn: "Raid open! Closes in",
     rdClosed: "The raid is closed. Each raid can be started until 10 minutes before the next one: come back when the countdown hits zero (groups already fighting can finish it).", rdNow: "Current raid", rdLooking: "players looking for a raid now",
-    rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
+    rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdFindWith: "Find a group with {0}", rdFindOther: "Pick another Pokémon", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
     rdUnqueue: "Leave the queue", rdWithFriends: "With friends",
     rdQueueHint: "When {size} are looking, a group forms and starts by itself. If they don't gather within 2 minutes, it starts with whoever is there and bots fill in.", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
     rdJoin: "Join", rdGroup: "Your group", rdBot: "Bot (fills the empty seat)", rdPick: "Pick my Pokémon", rdPicked: "Pokémon ready",
@@ -1646,7 +1646,8 @@ async function showRaid() {
                <div class="dim" style="font-size:12px">${t("rdQueueHint").replace("{size}", d.rules.size)}</div>
                <div class="row" style="margin-top:8px"><button class="btn" id="rd-unqueue">${t("rdUnqueue")}</button></div>`
              : `<div class="muted" style="font-size:13px">${t("rdQueueHint").replace("{size}", d.rules.size)}</div>
-               <div class="row" style="margin-top:8px"><button class="btn primary" id="rd-queue">${t("rdFind")}</button></div>`}
+               <div class="row" style="margin-top:8px">${d.last ? `<button class="btn primary" id="rd-queue-last">${sprite(d.last.sprite, "rd-mini")} ${fillTpl(t("rdFindWith"), esc(d.last.name) + (d.last.shiny ? " ★" : ""))}</button>` : ""}
+                 <button class="btn ${d.last ? "" : "primary"}" id="rd-queue">${t(d.last ? "rdFindOther" : "rdFind")}</button></div>`}
            <h2>${t("rdWithFriends")}</h2>
            <div class="row"><button class="btn" id="rd-create">${t("rdCreate")}</button></div>`;
     } else {
@@ -1717,6 +1718,7 @@ async function showRaid() {
     on("#rd-queue", async () => {
       pickAnyMon(async (where, id) => { if (id) { await raidAct("queue", { id }); draw(); } });     // party or box
     });
+    on("#rd-queue-last", async () => { await raidAct("queue", { id: d.last.id }); draw(); });     // the one brought last time
     on("#rd-leave", async () => { await raidAct("leave"); draw(); });
     on("#rd-start", async () => { await raidAct("start"); draw(); });
     on("#rd-throw", async () => { const res = await raidAct("throw"); draw();

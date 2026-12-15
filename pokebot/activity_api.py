@@ -1171,6 +1171,17 @@ async def raid_view(request, user_id):
                     m["mon"] = {"name": row["nickname"] or species_label(row["pokemon_name"]), "level": row["level"],
                                 "shiny": bool(row["shiny"]),
                                 "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
+    last = None                                          # the Pokemon last brought (raids.last_pick): one tap to queue with it
+    if not g:
+        lid = RD.last_pick(user_id)
+        with db() as conn:
+            row = conn.execute("SELECT pokemon_id, pokemon_name, nickname, level, shiny FROM pokedex WHERE user_id = ? AND id = ?",
+                               (user_id, lid)).fetchone() if lid else None
+        if row:
+            base = await get_pokemon_base(row["pokemon_id"]) or {}
+            last = {"id": lid, "name": row["nickname"] or species_label(row["pokemon_name"]), "level": row["level"],
+                    "shiny": bool(row["shiny"]),
+                    "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
     if group and g.state == "cleared":
         group["floor_mon"] = await mon(g.floor_info["dex"])
     if group and RD.is_guild(g):                         # the guild boss: who can be invited, the attempt's result
@@ -1198,6 +1209,7 @@ async def raid_view(request, user_id):
         "done": RD.ran_this_window(user_id, raid["window"]) and not g, "group": group,
         "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
         "guild_boss": bool(g and RD.is_guild(g)),
+        "last": last,
         "rules": {"turns": GW_TURNS if g and RD.is_guild(g) else RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
         "queue": {"count": RD.queue_count(), "me": user_id in RD.QUEUE,
                   "since": RD.QUEUE[user_id]["since"] if user_id in RD.QUEUE else None, "wait": RD.QUEUE_WAIT},

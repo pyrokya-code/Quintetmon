@@ -438,6 +438,7 @@ b.ready { color: var(--good); }
 .rd-count { font-size: 56px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; color: var(--warn); line-height: 1.1; }
 .rd-mem { display: flex; gap: 10px; align-items: center; background: var(--panel-2); border-radius: 8px; padding: 6px 10px; }
 .rd-mon { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; flex: none; font-size: 24px; }
+.rd-mini { width: 28px; height: 28px; image-rendering: pixelated; object-fit: contain; vertical-align: middle; margin: -6px 2px -6px -4px; }
 
 .subtabs { display: flex; gap: 6px; padding: 8px 0 10px; overflow-x: auto; scrollbar-width: none; }
 .subtabs.hidden { display: none; }

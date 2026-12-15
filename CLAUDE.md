@@ -146,6 +146,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Raid screen (`rbPlay`): every event (opening, pre-move Mega / Tera, each action, end of turn, revives) is a
     `TrackLog`: `steps` = [line, hp, tags, looks] after each line that changed something, `start` = how everyone stood
     before its first line (the client sets it first). A raid tab drawn fresh mid-floor doesn't replay turns over it.
+  - Raid last pick (`raids.remember_pick` / `last_pick`, user_settings "raid_last", set by `pick` and `queue_join`): a
+    created / joined / guild boss group starts with it picked (`_preselect`), the queue shows "Find a group with X"
+    (`/api/raid` "last", `#rd-queue-last`); a released / traded one is forgotten (`test_raid_last_pick.py`).
   - Raid Tera Orb: always ready (`raids.TERA_CHARGES` 0), once per floor per trainer (`tera_used`).
   - Raids: Mega Evolution and Terastallizing are one or the other (`raid_combat.tera_ok` / `mega_ok`): a Mega (kept
     after fainting and coming back) gets no Tera option; asked both, the Mega wins. A Mega counts as Terastallized into
