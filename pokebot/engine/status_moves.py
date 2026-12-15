@@ -347,8 +347,9 @@ def _h_volatile(att, dfn, move, log, field):
         log.append(f"{foe}'s {move_title(dfn['last_move'])} was disabled!")
     elif arg == "encore":
         if not dfn["last_move"] or dfn["encore_turns"] or dfn.get("last_move_z") \
-                or not any(m["slug"] == dfn["last_move"] for m in dfn["moves"]):        # Encore fails after a Z-Move
-            return False
+                or not any(m["slug"] == dfn["last_move"] and pp_left(dfn, m) > 0 for m in dfn["moves"]):
+            return False            # Encore fails after a Z-Move, or when the last move has no PP left
+
         dfn["encore_turns"] = 3
         log.append(f"{foe} received an encore!")
     elif arg == "attract":
