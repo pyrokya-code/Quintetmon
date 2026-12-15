@@ -174,23 +174,24 @@ class RaidCombat:
         return GW.bars_at(g.start_total + max(0, g.pool_max - self.boss["current_hp"]), getattr(g, "bar_base", GW.BAR_BASE))
 
     def bar_check(self, log):
-        """The guild boss lost bars (a hit can break several): "xN" and it grows stronger."""
+        """The guild boss lost bars (a hit can break several): "xN" and it grows stronger (a hidden multiplier on the
+        damage it deals and takes, guild_weekly.power_for; never its stats or Speed). After every action: whatever
+        changed its stat stages or PP anyway is undone (they never change, its PP is infinite)."""
         if not self.guild:
             return
         from pokebot import guild_weekly as GW
+        from pokebot.movedata import max_pp
         g, boss = self.group, self.boss
+        boss["guild_boss"] = True
+        boss["stat_stages"] = {k: 0 for k in boss["stat_stages"]}
+        boss["pp"] = {m["slug"]: max_pp(m) for m in boss.get("moves") or []}
         bars = self.bar_state()[0]
+        boss["guild_power"] = GW.power_for(max(bars, g.bars_seen))
         if bars <= g.bars_seen:
             return
-        before, now = GW.stages_for(g.bars_seen), GW.stages_for(bars)
+        stronger = GW.power_for(bars) > GW.power_for(g.bars_seen)
         broken, g.bars_seen = bars - g.bars_seen, bars
         log.append(f"{boss['label']} lost {broken} HP bar{'s' if broken > 1 else ''}! x{bars}")
-        stronger = False
-        for k, v in now.items():                         # each threshold crossed: that many stages up (max +6)
-            up = v - before.get(k, 0)
-            if up > 0:
-                boss["stat_stages"][k] = min(6, boss["stat_stages"].get(k, 0) + up)
-                stronger = True
         if stronger:
             log.append(f"{boss['label']} grows stronger!")
 

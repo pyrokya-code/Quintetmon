@@ -306,8 +306,9 @@ class Group:
             self.pool = self.pool_max = GW.pool_from(self.start_total, self.bar_base)
             self.dealt = {}
             boss["heal_block"] = 10 ** 6            # it never heals (its HP is the guild's whole week)
-            for k, v in GW.stages_for(self.bars_seen).items():
-                boss["stat_stages"][k] = max(boss["stat_stages"].get(k, 0), v)
+            boss["guild_power"] = GW.power_for(self.bars_seen)    # hidden: more damage dealt, less taken
+            boss["guild_boss"] = True               # stat stages never change, infinite PP, no swaps (engine)
+            await guild_moveset(boss)               # no healing or boosting moves (they'd be wasted)
         self.thrown = {}
         self.shield, self.shield_hp, self.actions_done = False, 0, 0
         self.tera_used = set()                      # the Tera Orb: once per floor (its charges carry over until used)
@@ -791,6 +792,45 @@ def raid_set(dex):
             LOGGER.warning("raid_sets.json missing: 5-star raid bosses use their default moves")
             _SETS["-"] = None
     return _SETS.get(str(dex))
+
+
+async def guild_moveset(boss):
+    """The guild boss's moves without the ones it would waste (guild_weekly.wasted_move: healing, raising its own
+    stats), filled back with its strongest learnable attacks. Returns the slugs dropped."""
+    from pokebot import guild_weekly as GW
+    from pokebot.api import get_move
+    from pokebot.builder import SELF_FAINT_MOVES, STALL_MOVES, harms_itself, learnable_names
+    from pokebot.movedata import max_pp
+    moves = boss.get("moves") or []
+    keep = [m for m in moves if not GW.wasted_move(m, boss.get("types"))]
+    dropped = [m["slug"] for m in moves if m not in keep]
+    if not dropped:
+        return []
+    have = {m["slug"] for m in keep} | set(dropped)
+    names = [n for n in learnable_names(boss) if n not in have and n not in NO_RAID_MOVES
+             and n not in STALL_MOVES and n not in SELF_FAINT_MOVES][:GUILD_MOVE_LOOKUPS]
+    found = []
+    for i in range(0, len(names), 8):
+        found += [m for m in await asyncio.gather(*(get_move(n) for n in names[i:i + 8])) if m]
+    attacks = [m for m in found if m.get("class") != "status" and (m.get("power") or 0) > 0
+               and not GW.wasted_move(m, boss.get("types")) and not harms_itself(m) and not m.get("is_recharge")]
+    attacks.sort(key=lambda m: -((m.get("power") or 0) * (1.5 if m.get("type") in (boss.get("types") or ()) else 1)
+                                 * min(100, m.get("accuracy") or 100) / 100))
+    covered = {m.get("type") for m in keep}
+    for m in sorted(attacks, key=lambda m: m.get("type") in covered):    # a new type first, then the strongest
+        if len(keep) >= 4:
+            break
+        if m["slug"] not in {k["slug"] for k in keep}:
+            keep.append(m)
+            covered.add(m.get("type"))
+    if not keep:
+        return []                                  # (nothing else to use: keep what it had)
+    boss["moves"] = keep
+    boss["pp"] = {m["slug"]: max_pp(m) for m in keep}
+    return dropped
+
+
+GUILD_MOVE_LOOKUPS = 40                            # learnable moves looked at to replace the wasted ones
 
 
 async def build_floor_boss(floor, stars=None):
