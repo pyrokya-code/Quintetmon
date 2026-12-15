@@ -102,7 +102,7 @@ PASS_POKEMON = {
     "cinderace-messi": dict(species="cinderace", level=50, ability="Libero",
                             moves=["pyro-ball", "high-jump-kick", "u-turn", "sucker-punch"], skin="messi",
                             label="Cinderace Messi"),
-    "corviknight-gaucho": dict(species="corviknight", level=50, ability="Mirror Armor",
+    "corviknight-gaucho": dict(species="corviknight", level=50, ability="Pressure",
                                moves=["brave-bird", "body-press", "roost", "parting-shot"], extra_moves=["parting-shot"],
                                skin="gaucho", label="Corviknight Gaucho (Parting Shot)"),
     # Holidays: the four skins (a skin never Mega Evolves: engine.core.mega_info)
@@ -141,6 +141,27 @@ def fix_pass_pokemon_once():
 
 
 BOSS_GIFT_MARK = "boss_gift_perfect_2026_12"
+
+
+PASS_ABILITY_MARK = "pass_pokemon_ability_2026_12_15"
+
+
+def fix_pass_abilities_once():
+    """Once: every skinned pass Pokemon already given gets its PASS_POKEMON ability (Corviknight Gaucho: Mirror Armor
+    -> Pressure). Returns how many changed, or None when it already ran."""
+    with db() as conn:
+        if conn.execute("SELECT 1 FROM market_meta WHERE key = ?", (PASS_ABILITY_MARK,)).fetchone():
+            return None
+        n = 0
+        for spec in PASS_POKEMON.values():
+            if spec.get("skin"):
+                n += conn.execute("UPDATE pokedex SET ability = ?, is_hidden_ability = 0 WHERE skin = ? AND "
+                                  "(ability IS NULL OR ability != ?)",
+                                  (spec["ability"], spec["skin"], spec["ability"])).rowcount
+        conn.execute("INSERT INTO market_meta (key, value) VALUES (?, 1)", (PASS_ABILITY_MARK,))
+    if n:
+        LOGGER.info("Battle pass Pokemon: %d given their set ability", n)
+    return n
 
 
 def fix_boss_gifts_once():
