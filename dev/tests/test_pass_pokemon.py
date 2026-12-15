@@ -98,4 +98,18 @@ TR.TRADES.pop(1)
 from pokebot.activity_api import pokemon_json
 assert pokemon_json({"id": 730, "name": "Primarina", "level": 50, "types": ["Water"], "nature": "Hardy", "moves": []},
                     dict(row(3)))["pass_bound"] is True
+
+# ---- every reward Pokemon comes with a set ability; the Gauchos already given become Pressure, once ----------------------
+from pokebot.bosses import BOSSES
+from pokebot.custom.content import GIFTS
+assert all(s.get("ability") for s in BP.PASS_POKEMON.values())
+assert all(b["first_win"].get("ability") for b in BOSSES.values() if b.get("first_win"))
+assert all(g.get("ability") for g in GIFTS.values())
+assert BP.PASS_POKEMON["corviknight-gaucho"]["ability"] == "Pressure"
+with db() as c:
+    mon(1, 40, 823, "corviknight", box=40, skin="gaucho", ability="Mirror Armor", is_hidden_ability=1)
+    mon(1, 41, 823, "corviknight", box=41, ability="Mirror Armor", is_hidden_ability=1)     # a caught one: untouched
+assert BP.fix_pass_abilities_once() >= 1 and BP.fix_pass_abilities_once() is None
+assert row(40)["ability"] == "Pressure" and row(40)["is_hidden_ability"] == 0
+assert row(41)["ability"] == "Mirror Armor"
 print("PASS POKEMON TESTS PASSED")

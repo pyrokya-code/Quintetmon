@@ -156,7 +156,7 @@ async def fake_give(uid, species, level=50, **kw):
 T.give_pokemon = fake_give
 ok, lines, won = run(BP.claim(501, 30, now=IN))
 assert ok and lines == ["Level 30: **Corviknight Gaucho (Parting Shot)** joined your party!"], lines
-assert made[0][1] == "corviknight" and "parting-shot" in made[0][3]["moves"] and made[0][3]["ability"] == "Mirror Armor"
+assert made[0][1] == "corviknight" and "parting-shot" in made[0][3]["moves"] and made[0][3]["ability"] == "Pressure"
 with db() as c:
     row = c.execute("SELECT extra_moves, skin FROM pokedex WHERE user_id = 501 AND id = 7").fetchone()
 assert json.loads(row["extra_moves"]) == ["parting-shot"] and row["skin"] == "gaucho"
