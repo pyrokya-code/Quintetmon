@@ -52,7 +52,7 @@ from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.damage import effective_speed
 from pokebot.engine.turn import continue_after_force, play_turn, resume_turn
 from pokebot.expshare import share_exp
-from pokebot.gamedata import TYPE_BUTTON_STYLES
+from pokebot.gamedata import STAT_KEYS, TYPE_BUTTON_STYLES
 from pokebot import loot
 from pokebot.items import ball_bonus, ball_choices, ball_info, catch_ball, last_ball, remember_ball, remove_item, add_item
 from pokebot.ownership import add_pokemon, party_target
@@ -737,20 +737,24 @@ class BattleView(LocalizedView):
                 auto_release = await should_release(self.owner.id, o, first_of_species)
                 o["caught_ball"] = ball_slug             # remembered: it comes out of this ball from now on
                 from pokebot.autorelease import get as autorelease_cfg
-                ask = not autorelease_cfg(self.owner.id)["on"]       # auto-release off: the Keep / Release question
+                release_on = autorelease_cfg(self.owner.id)["on"]
+                ask = not release_on and not self.exploring()        # auto-release off: the Keep / Release question
                 if auto_release:
                     log.append(f"{o['label']} was auto-released (your auto-release filters).")
                 elif ask:
                     log.append("Choose whether to keep it.")
                     caught_pokemon = o
-                else:                                    # auto-release on: what it lets through is kept at once
-                    from pokebot.autorelease import keep_reasons
-                    log.extend(await keep_reasons(self.owner.id, o, first_of_species))     # ...saying why
+                else:          # auto-release on, or exploring (the next one comes by itself): kept at once
+                    if release_on:
+                        from pokebot.autorelease import keep_reasons
+                        log.extend(await keep_reasons(self.owner.id, o, first_of_species))     # ...saying why
                     with db() as conn:
                         _, slot, _box = add_pokemon(conn, self.owner.id, o, original_ability=o["original_ability"],
                                                       to_box=True)      # catches go to the box
                     log.append(f"{o['label']} joined your Party (Slot {slot}/6)!" if slot
                                else f"{o['label']} was sent to your Storage Box!")
+                    self.catch_note = catch_summary(o)       # what the question used to show: in the log + a toast
+                    log.append(self.catch_note)
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")
@@ -774,6 +778,15 @@ class BattleView(LocalizedView):
                 except discord.HTTPException:
                     confirm.save()             # couldn't show the prompt: never lose the catch
                     confirm.stop()
+
+    def exploring(self):
+        """The Activity's explore loop: the next battle starts by itself, so a catch is kept without asking (it can be
+        released from the Box later)."""
+        try:
+            from pokebot.activity_play import exploring
+            return exploring(self.owner.id)
+        except Exception:
+            return False
 
     async def flee_callback(self, interaction):
         """Fleeing always works (even when trapped, whatever the speeds)."""
@@ -819,6 +832,18 @@ class BattleView(LocalizedView):
                     return
                 await self.resolve(interaction, log)
         return callback
+
+
+def catch_summary(o):
+    """One line with what decides keeping a catch: perfect IVs, IV total, nature, ability (Hidden Ability marked)."""
+    ivs = o.get("ivs") or {}
+    perfect = sum(1 for k in STAT_KEYS if ivs.get(k) == 31)
+    total = sum(ivs.get(k, 0) for k in STAT_KEYS)
+    nature = str(o.get("nature") or "?").replace("-", " ").title()
+    ability = str(o.get("original_ability") or o.get("ability") or "?").replace("-", " ").title()
+    if o.get("is_hidden_ability"):
+        return f"{o['label']}: {perfect}x31 IVs ({total}/186), {nature} nature, {ability} (Hidden Ability)."
+    return f"{o['label']}: {perfect}x31 IVs ({total}/186), {nature} nature, {ability}."
 
 
 def leads_enter(view):

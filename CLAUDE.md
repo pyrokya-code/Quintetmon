@@ -315,6 +315,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     nature) with a button to the full summary.
   - Exploring: the move buttons keep their old height while a turn plays (`renderPlay`: `compsH`; an ending battle has none, the log under them jumped up), and the "looking for another one" bar, the session's loot / missions list and the toasts wait until the
     turn's animation has played (`renderPlay`: `#play-foot`, `shownLoot`), or they gave a catch away before the shakes.
+  - Explore loop goes straight on: the next battle is asked for as soon as the last turn's animation has played
+    (`NEXT_DELAY` 0, `played.then`), and a catch while exploring (`activity_play.exploring`) is kept at once with no
+    Keep / Release prompt (`BattleView.exploring`); its IVs / nature / ability go in the log and as a toast on the next
+    battle (`catch_summary` -> `catch_note`, picked up by `next_battle`). Quick battles / legendaries still ask.
   - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones, with a note naming the ready evolutions (`evoReady`) (`action` "evolve" with `slot` or `box_slot` ->
     `!evolve [target] box N`, `split_evolve_args`).
   - Forms in the party / Box: `builder.shown_sprite` (a Mega Stone / Primal orb holder as that form, else its own form or
