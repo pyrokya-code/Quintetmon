@@ -295,7 +295,8 @@ def backup_stat(p, *keys):
 
 def transform_into(att, dfn, log):
     """Imposter / Transform: copy stats, types, moves, ability and stat stages of the target."""
-    if att.get("transform_backup") or dfn["substitute"] > 0 or raw_ab(dfn) in UNTRANSFORMABLE_ABILITIES:
+    if att.get("transform_backup") or dfn["substitute"] > 0 or raw_ab(dfn) in UNTRANSFORMABLE_ABILITIES \
+            or dfn.get("guild_boss") or att.get("guild_boss"):          # (the guild boss: no copies, raids.py)
         return False
     att["transform_backup"] = {k: att.get(k) for k in TRANSFORM_KEYS}
     att["transform_backup"]["types"] = list(att["types"])
@@ -841,6 +842,9 @@ def change_stages(src, tgt, changes, log, field, reflected=False):
     from pokebot.engine import more_items
     changed = False
     ups, downs = [], []
+    if tgt.get("guild_boss") and changes:             # the guild boss (raids.py): its stats never change, either way
+        log.append(f"{tgt['label']}'s stats can't be changed!")
+        return False
     foe_caused = src is not tgt
     t_hab = def_ab(src, tgt) if foe_caused else ab(tgt)
     for sc in changes:

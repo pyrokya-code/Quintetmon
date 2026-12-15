@@ -8,7 +8,7 @@ boss       a final-stage legendary (BOSSES, one a week), level 100, no Tera, two
            (raids.create_guild_boss: alone with bots or with up to 3 guild mates) for BOSS_TURNS turns, once a day
            per trainer (Argentina's day). Its HP is a row of bars, each bigger than the one before (bar_size); the
            guild's damage of the week decides where it stands (bars_at), and every bar broken makes it stronger
-           (stages_for). A hit can break several bars. Each attempt's damage adds to the guild's weekly total.
+           (power_for: a hidden multiplier on the damage it deals and takes, never its Speed; its stats never change). A hit can break several bars. Each attempt's damage adds to the guild's weekly total.
 payout     settle(): the first look after a week ends pays it once - the 3 guilds that dealt the most get RANK_REWARDS,
            every other guild that dealt damage OTHER_REWARD - to every member who fought the boss that week.
 """
@@ -42,6 +42,8 @@ BOSS_LEVEL = 100
 BOSS_TURNS = 5                      # an attempt: 5 turns, always (a fainted teammate doesn't shorten it)
 BAR_BASE = 341                      # the first bar's HP when the species isn't known (a base-100 HP at level 100)
 BAR_GROWTH = 0.25                   # every bar is 25% of the first one bigger than the one before
+POWER_PER_BAR = 0.02                # each bar broken: +2% damage dealt, and the damage it takes divided by the same
+POWER_BARS_MAX = 50                 # ...up to 50 bars (x2 dealt, x0.5 taken); Speed never changes (power_for)
 POOL_BARS = 80                      # an attempt's HP pool: the bars ahead of where the guild stands (never all broken)
 RANK_REWARDS = {1: {"coins": 60_000, "quintetos": 25, "xp": 5_000},
                 2: {"coins": 40_000, "quintetos": 15, "xp": 3_500},
@@ -183,10 +185,22 @@ def pool_from(total, base=BAR_BASE):
     return left + sum(bar_size(i + k, base) for k in range(1, POOL_BARS + 1))
 
 
-def stages_for(bars):
-    """How much stronger the boss is after that many bars: stat stages (capped at +6)."""
-    return {"atk": min(6, bars // 2), "spa": min(6, bars // 2), "def": min(6, bars // 3), "spd": min(6, bars // 3),
-            "spe": min(6, bars // 5)}
+def power_for(bars):
+    """How much stronger the boss is after that many bars: a hidden multiplier on the damage it deals, and the
+    divisor of the damage it takes (damage.calc_damage, the boss's "guild_power"). Never its Speed or stat stages."""
+    return round(1 + POWER_PER_BAR * min(max(0, bars), POWER_BARS_MAX), 4)
+
+
+# the guild boss never uses these: its HP is the guild's whole week (healing is pointless, it is heal-blocked) and its
+# stat stages never change (core.change_stages), so a boosting move would be a lost action
+def wasted_move(move, types=()):
+    from pokebot.builder import heals_itself
+    if heals_itself(move) or move.get("effect") in ("belly-drum", "rest"):
+        return True
+    if move.get("slug") == "curse":                                     # (a Ghost's Curse is an attack on the foe)
+        return "Ghost" not in (types or ())
+    return move.get("class") == "status" and move.get("stat_target") == "user" \
+        and any(sc.get("change", 0) > 0 for sc in move.get("stat_changes") or [])
 
 
 def guild_total(gid, week):

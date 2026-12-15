@@ -409,7 +409,13 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     no extra actions), heal-blocked, `BOSS_TURNS` (5, fixed: faints don't cost turns). Its HP = bars: the first is the
     species' own HP at level 100 (`base_hp`, `week_base`, `g.bar_base`), each next `BAR_GROWTH` of it bigger (`bar_size`; `bars_at(total, base)`
     from the guild's week damage; an attempt's pool `pool_from` = many bars, so one hit can break several);
-    `RaidCombat.bar_check` logs "lost N HP bars! xN" and adds `stages_for` stages; `hp_snapshot` boss = [left, bar size,
+    `RaidCombat.bar_check` logs "lost N HP bars! xN" and raises the hidden `guild_power` (`power_for`: +2% damage dealt and
+    damage taken divided by the same per bar, capped at 50 bars = x2; never Speed). The boss (`guild_boss` flag) never
+    has stat stage changes (`core.change_stages` refuses, `bar_check` undoes any other way), has infinite PP (`spend_pp`,
+    Spite / Grudge), carries no healing / self-boosting moves (`guild_weekly.wasted_move`, `raids.guild_moveset` fills
+    in its strongest learnable attacks), and cheese fails on it (`status_moves.GUILD_BOSS_FAILS`: swaps, Topsy-Turvy,
+    Psych Up, Transform / Imposter, Imprison, Spite, Grudge; OHKO / Super Fang / Endeavor / Pain Split / Destiny Bond /
+    Perish Song like any raid boss); `hp_snapshot` boss = [left, bar size,
     bars] (client `rbSetHp(..., bars)`, `[data-bars]` "×N"). The end (`guild_boss_over`) records the damage
     (`guild_boss_damage`, `guild_boss_hits` per member via `g.dealt`). `settle` (on any guild page look) pays ended
     weeks once: `RANK_REWARDS` 1-3, `OTHER_REWARD` below, to members who fought; guild XP. `test_guild_weekly.py`.

@@ -999,6 +999,7 @@ TEMPLATES = {
     "{0}'s {1} drastically rose!": '¡{1} de {0} subió drásticamente!',
     "{0}'s {1} drastically fell!": '¡{1} de {0} bajó drásticamente!',
     "{0}'s {1} won't go any higher!": '¡{1} de {0} no puede subir más!',
+    "{0}'s stats can't be changed!": '¡Las características de {0} no pueden cambiar!',
     "{0}'s {1} won't go any lower!": '¡{1} de {0} no puede bajar más!',
     '{0} HP': '{0} HP',
     '{0}W / {1}L': '{0}G / {1}P',

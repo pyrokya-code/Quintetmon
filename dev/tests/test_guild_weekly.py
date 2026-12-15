@@ -91,7 +91,15 @@ assert W.bar_size(1) > W.bar_size(0) and W.bar_size(10) > W.bar_size(9)         
 big = W.bar_size(0) + W.bar_size(1) + W.bar_size(2) + 100
 assert W.bars_at(big) == (3, W.bar_size(3) - 100, W.bar_size(3))                        # one hit, three bars: x3
 assert W.pool_from(0) > sum(W.bar_size(i) for i in range(30))
-assert W.stages_for(0)["atk"] == 0 and W.stages_for(6)["atk"] == 3 and W.stages_for(99)["atk"] == 6
+assert W.power_for(0) == 1 and W.power_for(10) == 1.2 and W.power_for(W.POWER_BARS_MAX) == W.power_for(999) == 2
+# no move it would waste: healing, raising its own stats (a Ghost's Curse is an attack)
+_mv = lambda **k: make_move(**{"slug": "x", "name": "X", "power": 0, "type": "Normal", "class": "status", **k})
+assert W.wasted_move(_mv(slug="recover", effect="heal")) and W.wasted_move(_mv(slug="rest", effect="rest"))
+assert W.wasted_move(_mv(slug="calm-mind", stat_target="user", stat_changes=[{"stat": "spa", "change": 1}]))
+assert not W.wasted_move(_mv(slug="swagger", stat_target="target", stat_changes=[{"stat": "atk", "change": 2}]))
+assert not W.wasted_move(make_move(slug="draco-meteor", name="Draco Meteor", power=130, type="Dragon",
+                                   stat_target="user", stat_changes=[{"stat": "spa", "change": -2}]))
+assert W.wasted_move(_mv(slug="curse")) and not W.wasted_move(_mv(slug="curse"), ("Ghost",))
 print("bars ok")
 
 # ---- the boss on the raid engine ---------------------------------------------------------------------------------------
@@ -125,7 +133,48 @@ log = []
 c.boss["current_hp"] -= W.bar_size(0, B) + W.bar_size(1, B) + W.bar_size(2, B) + 10
 c.bar_check(log)
 assert grp.bars_seen == 3 and any("lost 3 HP bars! x3" in l for l in log), log
-assert c.boss["stat_stages"]["atk"] == 1 and any("grows stronger" in l for l in log)
+assert set(c.boss["stat_stages"].values()) == {0} and any("grows stronger" in l for l in log)
+assert c.boss["guild_power"] == W.power_for(3) and c.boss["guild_boss"]
+# hidden power: more damage dealt, less taken; never stat stages, never Speed
+from pokebot.engine import damage as D, core as CORE
+from pokebot.engine.status_moves import execute_status_move
+from pokebot.movedata import spend_pp, max_pp
+hero = c.seats[0].mon
+cc = next(m for m in hero["moves"] if m["slug"] == "close-combat")
+def _dmg(a, d):
+    random.seed(1)
+    return D.calc_damage(a, d, cc, field=c.field)[0]
+c.boss["guild_power"] = 1.0
+plain_in = _dmg(hero, c.boss)
+c.boss["guild_power"] = 2.0
+assert _dmg(hero, c.boss) < plain_in
+c.boss["guild_power"] = W.power_for(3)
+random.seed(1); base_out = D.calc_damage(c.boss, hero, cc, field=c.field)[0]
+c.boss["guild_power"] = 2.0
+random.seed(1); assert D.calc_damage(c.boss, hero, cc, field=c.field)[0] > base_out
+c.boss["guild_power"] = W.power_for(3)
+log = []
+assert CORE.change_stages(hero, c.boss, [{"stat": "def", "change": -2}], log, c.field) is False
+assert c.boss["stat_stages"]["def"] == 0 and any("can't be changed" in l for l in log)
+assert CORE.change_stages(c.boss, c.boss, [{"stat": "atk", "change": 2}], [], c.field) is False
+hero["stat_stages"]["def"] = 3
+log = []
+execute_status_move(hero, c.boss, make_move(slug="guard-swap", name="Guard Swap", power=0, type="Psychic",
+                                            **{"class": "status"}, effect="guard-swap", target="target"), log, c.field)
+assert any("failed" in l for l in log) and c.boss["stat_stages"]["def"] == 0 and hero["stat_stages"]["def"] == 3
+hero["stat_stages"]["def"] = 0
+for slug in ("imprison", "transform", "power-swap", "spite"):                           # cheese fails
+    log = []
+    execute_status_move(hero, c.boss, make_move(slug=slug, name=slug, power=0, type="Normal", **{"class": "status"},
+                                                effect=slug, target="target"), log, c.field)
+    assert any("failed" in l for l in log), (slug, log)
+assert CORE.transform_into(hero, c.boss, []) is False and not hero.get("transform_backup")  # Imposter too
+bm = c.boss["moves"][0]
+spend_pp(c.boss, bm, hero)
+assert c.boss["pp"][bm["slug"]] == max_pp(bm)                                            # infinite PP
+c.boss["stat_stages"]["atk"] = 2                                                          # (whatever got through)
+c.bar_check([])
+assert c.boss["stat_stages"]["atk"] == 0
 st = c.state_json(1, "en")
 assert st["boss"]["bars"] == 3 and st["boss"]["max"] == W.bar_size(3, B) and st["turns_max"] == W.BOSS_TURNS
 assert not st["me"]["tera_ready"] and c.orb_full(c.seats[0]) is False                   # no Tera
@@ -149,6 +198,22 @@ assert {f["name"] for f in w["boss"]["fighters"]} == {"Ash", "Misty"}
 R.guild_boss_over(grp)                                                                    # recorded once
 assert W.guild_total(g1, 0) == dealt
 R.leave(1); R.leave(2)
+# its moves: the wasted ones swapped for its strongest learnable attacks
+import pokebot.api as API
+_MOVES = {"calm-mind": _mv(slug="calm-mind", stat_target="user", stat_changes=[{"stat": "spa", "change": 1}]),
+          "recover": _mv(slug="recover", effect="heal"),
+          "thunderbolt": make_move(slug="thunderbolt", name="Thunderbolt", power=90, type="Electric"),
+          "tackle": make_move(slug="tackle", name="Tackle", power=40, type="Normal"),
+          "surf": make_move(slug="surf", name="Surf", power=90, type="Water"),
+          "slam": make_move(slug="slam", name="Slam", power=80, type="Normal")}
+async def _gm(slug):
+    return _MOVES.get(slug)
+_real_gm, API.get_move = API.get_move, _gm
+mon = {"types": ["Electric"], "level": 100, "levelup": {"tackle": 1, "slam": 20, "surf": 30}, "other_moves": [],
+       "moves": [_MOVES["calm-mind"], _MOVES["recover"], _MOVES["thunderbolt"]]}
+assert run(R.guild_moveset(mon)) == ["calm-mind", "recover"]
+assert [m["slug"] for m in mon["moves"]] == ["thunderbolt", "surf", "slam", "tackle"] and len(mon["pp"]) == 4
+API.get_move = _real_gm
 print("boss battle ok")
 
 # ---- the week's payout ------------------------------------------------------------------------------------------------

@@ -412,6 +412,8 @@ def _h_conversion_2(att, dfn, move, log, field):
 def _h_spite(att, dfn, move, log, field):
     last = dfn.get("last_move")
     pp = dfn.get("pp") or {}
+    if dfn.get("guild_boss"):                             # infinite PP (raids.py)
+        return False
     if not last or pp.get(last, 0) <= 0:
         return False
     cut = min(4, pp[last])

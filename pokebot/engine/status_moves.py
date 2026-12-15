@@ -585,6 +585,9 @@ def bounce_reaches(user, target, move, log, field):
 
 
 RAID_BOSS_FAILS = frozenset(("perish-song", "destiny-bond", "pain-split", "power-split", "guard-split"))
+# the guild boss (raids.py) on top: what swaps or flips its stats, or drains its PP
+GUILD_BOSS_FAILS = RAID_BOSS_FAILS | frozenset(("guard-swap", "power-swap", "heart-swap", "speed-swap", "topsy-turvy",
+                                                "spite", "grudge", "psych-up", "transform", "imprison"))
 
 
 def execute_status_move(att, dfn, move, log, field):
@@ -596,7 +599,8 @@ def execute_status_move(att, dfn, move, log, field):
         log.append(f"{dfn['label']} protected itself from {move['name']}!")   # need to reach the foe
         return
     handler = STATUS_HANDLERS.get(move["effect"])
-    if move.get("slug") in RAID_BOSS_FAILS and (att.get("raid_base_hp") or (dfn or {}).get("raid_base_hp")):
+    if move.get("slug") in RAID_BOSS_FAILS and (att.get("raid_base_hp") or (dfn or {}).get("raid_base_hp")) \
+            or move.get("slug") in GUILD_BOSS_FAILS and (att.get("guild_boss") or (dfn or {}).get("guild_boss")):
         log.append(f"{att['label']} used {move['name']}... But it failed!")     # as in Tera Raids
         return
     if not handler:

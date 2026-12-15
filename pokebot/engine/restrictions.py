@@ -330,7 +330,7 @@ def can_act(att, move, log, field):
         log.append(f"{who} can't use {move['name']} because of gravity!")
         return False
     foe = next((m for k, m in (field.get("active") or {}).items() if m is not att), None)
-    if foe is not None and foe.get("imprison") and foe["current_hp"] > 0 and any(m["slug"] == slug for m in foe["moves"]):
+    if foe is not None and foe.get("imprison") and foe["current_hp"] > 0 and not att.get("guild_boss") and any(m["slug"] == slug for m in foe["moves"]):
         log.append(f"{who} can't use its sealed {move['name']}!")
         return False
     if att.get("powder") and move_type_for(att, move, field) == "Fire":
