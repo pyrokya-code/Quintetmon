@@ -37,6 +37,7 @@ from pokebot.engine.restrictions import check_berry_trigger, locked_move
 from pokebot.engine.status_moves import execute_move, note_faints
 from pokebot.gamedata import SIDE_TIMERS, STAGE_KEYS, WEATHER_END
 from pokebot.items import item_name
+from pokebot.movedata import pp_left
 
 
 # ---- the end of the turn ------------------------------------------------------------------------------------
@@ -196,6 +197,8 @@ def _eot_salt_cure(p, foe, log, field):
 
 def _eot_timers(p, foe, log, field):
     who = p["label"]
+    if p["encore_turns"] > 0 and not any(m["slug"] == p["last_move"] and pp_left(p, m) > 0 for m in p["moves"]):
+        p["encore_turns"] = 1          # the encored move ran out of PP: Encore ends now (Showdown's onResidual)
     for key, label in (("taunt", "taunt"), ("encore_turns", "encore"), ("disable_turns", "disable")):
         if p[key] > 0:
             p[key] -= 1
