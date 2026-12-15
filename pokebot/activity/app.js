@@ -5321,7 +5321,7 @@ async function showBreed() {
 function brEggFacts(f) {
   if (!f || !f.ivs) return "";
   const short = BR_SHORT[state.lang] || BR_SHORT.es, n31 = BR_STATS.filter((s) => f.ivs[s] === 31).length;
-  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${natureHtml(f.nature)} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
+  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${esc(natureText(f.nature))} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
     <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${f.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${f.ivs[s] ?? "?"}</b></div>`).join("")}</div></div>`;
 }
 
@@ -5350,7 +5350,7 @@ function brParent(k) {
   return `<div class="par"><button class="btn swap" data-pick="${k}" title="${t("brChange")}">⇄</button>
     <button class="btn unpick" data-unpick="${k}" title="${t("brRemove")}">✕</button>
     <div class="ptop">${sprite(m.sprite)}<div><div class="nm">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="meta">${t("level")} ${m.level} · ${natureHtml(m.nature)} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
+      <div class="meta">${t("level")} ${m.level} · ${esc(natureText(m.nature))} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
     <div class="ivh">IVs <span>${t("brTapLock")}</span></div>
     <div class="ivs">${BR_STATS.map((s, i) => `<button class="iv${m.ivs[s] === 31 ? " max" : ""}${BR.locks[k] === s ? " lock" : ""}${blocked(s) ? " off" : ""}"
       data-lock="${k}" data-stat="${s}" ${blocked(s) ? "disabled" : ""}>${short[i]}<b>${m.ivs[s] ?? 0}</b></button>`).join("")}</div>
@@ -5399,12 +5399,12 @@ function brDraw() {
   const opts = `<div class="opts">
     ${brOpt("nature", !!BR.nature, t("brNature"), t("brNatureDesc"), brNum(d.costs.nature),
       a && b ? `<div class="seg">${["a", "b"].map((k) => { const m = k === "a" ? a : b;
-        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${natureHtml(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
+        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${esc(natureText(m.nature))}</span>`; }).join("")}</div>` : "", !(a && b))}
     ${brOpt("gender", !!BR.gender, t("brGenderOpt"), baby ? (genders ? `${esc(baby.name)}: ${+(100 - fem).toFixed(1)}% ♂ · ${+fem.toFixed(1)}% ♀` : t("brGenderFixed")) : t("brGenderDesc"),
       brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
-                        [BR.nature ? `${natureHtml((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
+                        [BR.nature ? `${esc(natureText((BR.nature === "a" ? a : b).nature))} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
                         baby.ability ? [`🧬 ${esc(baby.ability)}${baby.ability_hidden ? " (HA)" : ""} 🔒`, true]
                           : [`🎲 ${(baby.ability_options || []).map(esc).join(" / ") || t("brAbility")}`, false], brShinyKept(a, b, baby) ? [`✨ ${t("brShinySure")} 🔒`, true] : ["✨ 1/4096", false]] : [];
   const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
@@ -5463,7 +5463,9 @@ function brPick(k) {
   const other = brMon(BR[k === "a" ? "b" : "a"]);
   const list = BR.data.mons.filter((m) => m.id !== (other && other.id))
     .map((m) => ({ m, why: other ? brCompat(m, other) : null }))
-    .sort((p, q) => (!!p.why - !!q.why) || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
+    // compatible first; among them the hatched ones on top, the latest first (ids only grow), then the most 31s
+    .sort((p, q) => (!!p.why - !!q.why) || (!!q.m.bred - !!p.m.bred) || (p.m.bred && q.m.bred ? q.m.id - p.m.id : 0)
+      || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
   const favOff = (m) => m.fav && m.dex !== 132;                   // a ♥ Ditto is fine: it stays (breeding.py)
   const short = BR_SHORT[state.lang] || BR_SHORT.es;
   const perfect = (m) => {                                        // which stats are at 31
@@ -5472,7 +5474,7 @@ function brPick(k) {
   };
   const card = ({ m, why }) => `<button class="card mon br-pick${why || favOff(m) ? " off" : ""}" data-id="${m.id}" ${why || favOff(m) ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
       <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${natureHtml(m.nature)}${m.party ? ` · ${t("party")}` : ""}</div>
+      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(natureText(m.nature))}${m.party ? ` · ${t("party")}` : ""}</div>
       <div style="font-size:12px">🧬 ${esc(m.ability || "-")}${m.hidden ? ` <span class="ha-tag">HA</span>` : ""}</div>
       ${perfect(m)}
       ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
@@ -5566,7 +5568,7 @@ async function brHatch(id) {
   openSheet(`<div class="breed hatch"><div class="egg big crack"></div>
     <div class="born">${sprite(p.sprite)}</div>
     <h2>${t("brHatched").replace("{0}", esc(p.name))}${p.shiny ? " ✨" : ""}</h2>
-    <div class="muted">${brGender(p.gender)} · ${natureHtml(p.nature)} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
+    <div class="muted">${brGender(p.gender)} · ${esc(natureText(p.nature))} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
     <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${p.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${p.ivs[s]}</b></div>`).join("")}</div>
     <div class="dim" style="margin-top:8px">${p.slot ? t("brToParty") : t("brToBox")}</div></div>`);
   await showBreed();

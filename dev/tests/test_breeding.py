@@ -1,5 +1,5 @@
 """Breeding (breeding.py): PokeMMO's IV rule (3 direct, the rest averaged; locks count), costs that are
-burned, compatibility, the parents leaving, the egg's incubator / hatch time / battle tick, and hatching into the party."""
+burned, compatibility, the parents leaving, the egg's incubator / hatch time / battle tick, and hatching into the box."""
 import asyncio, json, random
 from collections import Counter
 from fakes import *  # noqa: F401,F403
@@ -170,13 +170,13 @@ assert done["ready"] and done["wins"] == 0 and done["pct"] == 100
 assert B.incubator_status(12345) is None
 print("incubator status ok")
 
-# not ready yet; then hatched into the party
+# not ready yet; then hatched into the box (party room or not)
 try:
     run(B.hatch(UID, egg, now=2000)); raise AssertionError("hatched early")
 except B.BreedError as e:
     assert str(e) == "That egg isn't ready yet."
 baby = run(B.hatch(UID, egg, now=1000 + 4 * 3600))
-assert baby["name"] == "Eevee" and baby["slot"] == 2 and baby["ivs"]["speed"] == 31
+assert baby["name"] == "Eevee" and baby["slot"] is None and baby["box_slot"] and baby["ivs"]["speed"] == 31
 with db() as c:
     r = c.execute("SELECT * FROM pokedex WHERE user_id = ? AND id = ?", (UID, baby["id"])).fetchone()
     assert r["level"] == 1 and r["gender"] == "F" and r["nature"] == "Modest" and json.loads(r["ivs"])["attack"] == 31
@@ -207,8 +207,8 @@ assert feed_hatches() == n0 + 1
 print("shiny hatch feed ok")
 
 # two incubators at most; the last party Pokemon stays; no coins, no egg
-put(6, 132, "Ditto", "-", Bv, box=4); put(7, 132, "Ditto", "-", Bv, box=5); put(8, 133, "Eevee", "M", A, box=6)
-put(9, 133, "Eevee", "F", A, box=7)
+put(6, 132, "Ditto", "-", Bv, box=504); put(7, 132, "Ditto", "-", Bv, box=505); put(8, 133, "Eevee", "M", A, box=506)
+put(9, 133, "Eevee", "F", A, box=507)
 # in a battle: boxed parents breed (a battle only holds the party), a party one waits
 from pokebot.checks import ACTIVE_BATTLES as _AB
 _AB.add(UID)
@@ -217,7 +217,7 @@ run(B.breed(UID, 6, 8, now=1))                                     # Ditto + Eev
 _AB.discard(UID)
 print("breeding mid-battle ok")
 run(B.breed(UID, 7, 9, now=1))
-put(10, 132, "Ditto", "-", Bv, box=8); put(11, 133, "Eevee", "M", A, box=9)
+put(10, 132, "Ditto", "-", Bv, box=508); put(11, 133, "Eevee", "M", A, box=509)
 refused("Both incubators are busy: hatch an egg first.", 10, 11)
 with db() as c:
     c.execute("DELETE FROM eggs")
