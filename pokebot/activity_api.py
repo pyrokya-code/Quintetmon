@@ -1684,7 +1684,8 @@ def _breed_candidate(row, known, lang):
             "species": tr(species_label(facts["species"]), lang), "sprite": dex_sprite(row["pokemon_id"], bool(row["shiny"])),
             "level": row["level"], "gender": row["gender"] or "-", "nature": row["nature"], "ability": row["ability"],
             "hidden": bool(row["is_hidden_ability"]), "shiny": bool(row["shiny"]), "ivs": _json.loads(row["ivs"] or "{}"),
-            "groups": facts["groups"], "fav": bool(row["favorite"]), "party": row["slot"] is not None, "baby": baby}
+            "groups": facts["groups"], "fav": bool(row["favorite"]), "party": row["slot"] is not None, "baby": baby,
+            "bred": "met" in row.keys() and row["met"] == "egg"}                # hatched: listed first, newest on top (brPick)
 
 
 @need_user

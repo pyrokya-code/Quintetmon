@@ -134,7 +134,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     swap), gifted (`friends.gift`) or sold (`market.list_pokemon`); `trading.PASS_BOUND` is the message. The ones
     given before the rule were fixed once (`fix_pass_pokemon_once`: rows with a skin or extra moves).
   - Catches (wild Keep / auto-keep, raid catches) go straight to the box even with party room (`add_pokemon(to_box=)`,
-    `give_pokemon(to_box=)`); gifts, hatches and the starter still fill the party first.
+    `give_pokemon(to_box=)`); gifts and the starter still fill the party first. Hatches go to the box too (`breeding.hatch`), and breeding shows natures as plain text (`natureText`, no green / red: players took it for good IVs); the parent picker lists hatched Pokemon first, newest on top (`_breed_candidate` "bred").
   - Reward Pokemon (`no_breed`: battle pass + boss first-win gifts like Ash's Battle Bond Greninja, 6x31) are 🎁 gifts,
     not ♥ favorites: the 🎁 tag replaces the ♥ (party, Box cells, the page's `.gift-tag`; no ♥ button, no Sell / Release
     buttons), and they can't be bred, traded, given, sold or released (`release` / `release_many` refuse, mass release
