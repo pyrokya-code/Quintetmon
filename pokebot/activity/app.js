@@ -4312,7 +4312,7 @@ function bindPlay(root, msg) {
 }
 
 let nextTimer = null, renderToken = 0, shownLoot = "";   // shownLoot: the exploring list on screen, swapped only once a turn has played (no spoilers)
-const NEXT_DELAY = 1000;                     // the pause between battles while exploring (after the last turn played)
+const NEXT_DELAY = 0;                        // the pause between battles while exploring (after the last turn played): none, the next one comes at once
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
 // ---- battle music: Showdown's official tracks (music.py), looping while a battle is on screen ----

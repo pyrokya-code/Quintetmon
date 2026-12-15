@@ -302,6 +302,12 @@ def panel_pending(screen):
     return any(not getattr(c, "disabled", False) for c in getattr(view, "children", []))
 
 
+def exploring(user_id):
+    """The player is in the explore loop (the next battle starts by itself once one ends)."""
+    screen = SCREENS.get(user_id)
+    return bool(screen is not None and screen.hunt)
+
+
 def hunt_ready(screen):
     """Exploring, and the last battle is over with nothing left to answer: time for the next one."""
     view = getattr(screen.main, "battle", None)
@@ -589,6 +595,9 @@ async def next_battle(user_id, name, lang):
         panel = screen.panel
         if panel is not None and not panel.deleted and panel.content:      # e.g. "Pikachu joined your Party!"
             screen.notes.append(panel.content)
+        note = getattr(getattr(screen.main, "battle", None), "catch_note", None)
+        if note:                                                           # the last catch's IVs / nature: a toast
+            screen.notes.append(note)
         collect_loot(screen, drops=True)
         screen.touch()
         await _run(screen, screen.hunt["command"], screen.hunt["params"])

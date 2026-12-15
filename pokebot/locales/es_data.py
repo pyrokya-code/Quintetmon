@@ -1794,6 +1794,8 @@ TEMPLATES = {
     "Kept {0}: you don't have its species in your party or box.": 'Te quedaste con {0}: no tenés su especie en el equipo ni en la caja.',
     "Kept {0}: it doesn't match your extra filter.": 'Te quedaste con {0}: no cumple tu filtro extra.',
     'Kept {0}.': 'Te quedaste con {0}.',
+    '{0}: {1}x31 IVs ({2}/186), {3} nature, {4}.': '{0}: {1}x31 en IVs ({2}/186), naturaleza {3}, {4}.',
+    '{0}: {1}x31 IVs ({2}/186), {3} nature, {4} (Hidden Ability).': '{0}: {1}x31 en IVs ({2}/186), naturaleza {3}, {4} (habilidad oculta).',
     'Pick at least one condition first.': 'Elegí al menos una condición primero.',
     '{0} was auto-released (your auto-release filters).': '{0} fue liberado automáticamente (tus filtros de liberación automática).',
     "The guild's picture changed.": 'La imagen de la guild cambió.',

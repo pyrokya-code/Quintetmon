@@ -91,6 +91,20 @@ async def main():
     assert any("Exp. Share EXP" in l for l in view.log), view.log
     with db() as c: assert c.execute("SELECT exp FROM pokedex WHERE user_id=55 AND id=2").fetchone()["exp"] > 8000
     with db() as c: c.execute("UPDATE trainers SET exp_share = 0 WHERE user_id = 55")
+    # exploring (the Activity's loop): the catch is kept at once, no Keep / Release, with its IVs / nature in the log
+    import pokebot.activity_play as AP
+    AP.SCREENS[55] = Obj(hunt={"command": "explore", "params": {}})
+    me = await build_pokemon("pikachu", level=20, moves=["tackle"], db_id=1, exp=8000)
+    wild = await build_pokemon("hariyama", level=10, moves=["tackle"], db_id=None); wild["capture_rate"] = 255
+    view = WB.BattleView(user, [me], wild, route_name="x"); view.message = None; view.build_components()
+    with db() as c: before = c.execute("SELECT COUNT(*) n FROM pokedex WHERE user_id=55").fetchone()["n"]
+    WB.attempt_catch = lambda *a, **k: (3, True, False)
+    inter = FakeInteraction(user); await view.catch_callback(inter)
+    WB.attempt_catch = real_catch
+    del AP.SCREENS[55]
+    assert view.over and not any("Choose whether to keep it" in l for l in view.log), view.log
+    assert view.catch_note and view.catch_note in view.log and "x31 IVs" in view.catch_note, view.log
+    with db() as c: assert c.execute("SELECT COUNT(*) n FROM pokedex WHERE user_id=55").fetchone()["n"] == before + 1
     # a failed throw gives nothing
     me = await build_pokemon("pikachu", level=20, moves=["tackle"], db_id=1, exp=8000)
     wild = await build_pokemon("hariyama", level=10, moves=["tackle"], db_id=None); wild["capture_rate"] = 3
