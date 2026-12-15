@@ -62,8 +62,11 @@ def set_legend_status(user_id, window, new, expected):
         return cur.rowcount == 1
 
 
-async def build_legend(pokemon_id):
-    return await build_pokemon(pokemon_id, level=LEGENDARY_LEVEL, shiny=random.randint(1, SHINY_ODDS) == 1, wild=True)
+async def build_legend(pokemon_id, hidden_odds=None):
+    """The timed spawn: Hidden Ability 1 in LEGEND_SPAWN_HIDDEN_ODDS; the weekly mission's passes the wild legendary odds."""
+    from pokebot.config import LEGEND_SPAWN_HIDDEN_ODDS
+    return await build_pokemon(pokemon_id, level=LEGENDARY_LEVEL, shiny=random.randint(1, SHINY_ODDS) == 1, wild=True,
+                               hidden_odds=hidden_odds or LEGEND_SPAWN_HIDDEN_ODDS)
 
 
 class LegendaryView(LocalizedView):

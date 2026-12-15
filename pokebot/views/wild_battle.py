@@ -924,7 +924,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 opp = await opp_factory()
             elif legend:                 # exploring a trail of its type: the trainer's weekly-mission legendary
                 from pokebot.legendary import build_legend
-                opp = await build_legend(legend)
+                from pokebot.config import WILD_HIDDEN_ODDS
+                opp = await build_legend(legend, hidden_odds=WILD_HIDDEN_ODDS["legendary"])
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges, elite = progress(ctx.author.id)       # gym badges (and the Elite Four): higher levels, rarer finds
