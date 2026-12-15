@@ -493,6 +493,7 @@ async def create(user_id, name, now=None, test_stars=None):
     g = Group(user_id, name, raid)
     g.test = test
     GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
+    _preselect(g, user_id)
     return g
 
 
@@ -513,6 +514,7 @@ async def create_guild_boss(user_id, name, now=None):
     g = Group(user_id, name, raid)
     g.guild, g.week = gid, week
     GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
+    _preselect(g, user_id)
     return g
 
 
@@ -562,6 +564,7 @@ def join(user_id, name, group_id):
     g.members.append(user_id)
     g.names[user_id] = name
     MEMBER_OF[user_id] = g.id
+    _preselect(g, user_id)
     return g
 
 
@@ -602,7 +605,32 @@ def pick(user_id, mon_id):
     if not row:
         raise RaidError("That Pokemon isn't yours.")
     g.picks[user_id] = mon_id
+    remember_pick(user_id, mon_id)
     return g
+
+
+def remember_pick(user_id, mon_id):
+    """The Pokemon last brought to a raid (user_settings "raid_last"): the next group starts with it picked."""
+    with db() as conn:
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'raid_last', ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, str(mon_id)))
+
+
+def last_pick(user_id):
+    """The remembered raid Pokemon's id, if the trainer still has it (released / traded ones are forgotten)."""
+    with db() as conn:
+        row = conn.execute("SELECT value FROM user_settings WHERE user_id = ? AND key = 'raid_last'", (user_id,)).fetchone()
+        if not row or not str(row["value"]).isdigit():
+            return None
+        mid = int(row["value"])
+        return mid if conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mid)).fetchone() else None
+
+
+def _preselect(g, user_id):
+    if user_id not in g.picks:
+        mid = last_pick(user_id)
+        if mid:
+            g.picks[user_id] = mid
 
 
 def start(leader_id, now=None):
@@ -672,6 +700,7 @@ def queue_join(user_id, name, mon_id, now=None):
     with db() as conn:
         if not conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone():
             raise RaidError("That Pokemon isn't yours.")
+    remember_pick(user_id, mon_id)
     QUEUE[user_id] = {"name": name, "mon": mon_id, "since": QUEUE.get(user_id, {}).get("since", now), "seen": now}
 
 
