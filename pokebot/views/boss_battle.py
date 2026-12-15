@@ -101,8 +101,9 @@ class BossBattleView(BattleView):
         if not self.__dict__.get("ai_mega_used") and can_mega(self.opp) and self.opp["current_hp"] > 0:
             self.ai_mega_used = megaed = True
             mega_log = []
-            mega_evolve(self.opp, self.player, self.field, mega_log)
-            self.__dict__.setdefault("_ai_log", []).extend(mega_log)
+            mega_evolve(self.opp, self.player, self.field, mega_log, entry=False)   # its plan sees the Mega form;
+            self.__dict__.setdefault("_ai_log", []).extend(mega_log)              # its ability acts in play_ai_turn
+            self._ai_mega_entry = True
         self._mega_this_turn = megaed
         try:
             return await super().plan_opponent(player_move)
@@ -115,11 +116,14 @@ class BossBattleView(BattleView):
         return not only or normalize_name(self.opp.get("species") or "").split("-")[0] == only
 
     def play_ai_turn(self, action, player_move, log):
-        log.extend(self.__dict__.pop("_ai_log", []))      # the Mega Evolution happens at the start of the turn
+        log.extend(self.__dict__.pop("_ai_log", []))      # the Mega Evolution happens at the start of the turn,
+        if self.__dict__.pop("_ai_mega_entry", False) and self.opp["current_hp"] > 0:   # after the player's switch:
+            apply_on_entry_abilities(self.opp, self.player, log, self.field)          # Trace copies who came in
         # consecutive voluntary switches make the next one cost more (planner.SWITCH_COST)
         self.field["ai_switch_streak"] = self.field.get("ai_switch_streak", 0) + 1 if action["kind"] == "switch" else 0
         if action["kind"] == "switch":                   # switches go first; then only the player's move happens
             self.ai_send(self.field["parties"]["opp"][action["idx"]], log)
+            self.player_gimmicks(log)                    # the player's Mega / Tera come after the switch
             if player_move is not None:
                 one_sided_turn(self.player, self.opp, player_move, log, self.field)
             return

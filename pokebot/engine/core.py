@@ -478,6 +478,8 @@ def mega_label_for(p, info):
 def _apply_mega_form(p, log):
     """Swaps in the Mega / Primal form (permanent for the rest of the battle). Entry abilities are NOT run here."""
     info, old, data = p["mega_info"], p["label"], p["forms"]["mega"]
+    if p.get("battle_backup"):
+        p["battle_backup"].pop("ability", None)     # the Mega's ability stays when it switches out (not a Skill Swap's)
     p.setdefault("base_label", old)     # the Activity's scene still finds it by this name in the turn's earlier lines
     if info["kind"] == "ultra":
         log.append(f"Bright light is about to burst out of {old}!")
@@ -566,12 +568,15 @@ def tera_stab(att, mtype, adaptability=False):
     return (1.5 if mtype in original else 1.0), False
 
 
-def mega_evolve(p, foe, field, log):
-    """Mega Evolves `p` and triggers its new ability. Returns False if it can't Mega Evolve."""
+def mega_evolve(p, foe, field, log, entry=True):
+    """Mega Evolves `p` and triggers its new ability. Returns False if it can't Mega Evolve.
+    entry=False only swaps the form: the caller runs apply_on_entry_abilities later, against whoever is out then (a
+    trainer AI Mega Evolves while planning, but its Trace / Intimidate act after the turn's switches, as in the games)."""
     if not can_mega(p):
         return False
     _apply_mega_form(p, log)
-    apply_on_entry_abilities(p, foe, log, field)
+    if entry:
+        apply_on_entry_abilities(p, foe, log, field)
     return True
 
 
@@ -1036,7 +1041,8 @@ def apply_on_entry_abilities(att, dfn, log, field):
         stat = "atk" if dfn["defense"] < dfn["special-defense"] else "spa"
         log.append(f"{who}'s Download analysed {dfn['label']}!")
         change_stages(att, att, [{"stat": stat, "change": 1}], log, field)
-    elif hab == "trace" and ab(dfn) and not no_trace(dfn.get("ability")):
+    elif hab == "trace" and dfn is not None and dfn["current_hp"] > 0 and ab(dfn) and not no_trace(dfn.get("ability")):
+        backup_stat(att, "ability")             # a traced ability lasts while it stays out: it is Trace again after
         att["ability"] = dfn["ability"]
         att["ability_revealed"] = dfn["ability_revealed"] = True
         log.append(f"{who} traced {dfn['label']}'s {dfn['ability']}!")

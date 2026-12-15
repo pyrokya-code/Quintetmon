@@ -381,8 +381,20 @@ class BattleView(LocalizedView):
         """The planning AI's choice (with what the old ranked bots learned: ai_brain.py)."""
         return await asyncio.to_thread(best_action, self.field, player_move, **self.ai_options())
 
+    def player_gimmicks(self, log):
+        """The player's Mega Evolution, then Terastallization, picked with this turn's move (set by the move button)."""
+        mega, tera = self.__dict__.pop("_gimmicks", (False, False))
+        if mega and can_mega(self.player):
+            if not is_ultra_burst(self.player):
+                self.mega_used = True
+            mega_evolve(self.player, self.opp, self.field, log)
+        if tera and self.tera_available():
+            self.tera_used = True
+            terastallize(self.player, log, self.field)
+
     def play_ai_turn(self, action, player_move, log):
         """Plays the turn on the real battle: the opponent's planned action against the player's move (or alone)."""
+        self.player_gimmicks(log)
         if action.get("tera"):
             terastallize(self.opp, log, self.field)
         if player_move is None:
@@ -631,13 +643,9 @@ class BattleView(LocalizedView):
                 # the opponent picks its action before the player's choice happens: it never sees it (it assumes the
                 # player's best move: planner.PREDICT), nor this turn's Mega Evolution / Tera / Z-Move
                 action = await self.plan_opponent(PREDICT)
-                if self.mega_armed and self.mega_available():
-                    if not is_ultra_burst(self.player):
-                        self.mega_used = True
-                    mega_evolve(self.player, self.opp, self.field, log)
-                if self.tera_armed and self.tera_available():
-                    self.tera_used = True
-                    terastallize(self.player, log, self.field)
+                # the player's Mega Evolution / Tera happen after the turn's switches (play_ai_turn calls
+                # player_gimmicks), as in the games: a Mega's Trace / Intimidate meets whoever the trainer sent in
+                self._gimmicks = (self.mega_armed and self.mega_available(), self.tera_armed and self.tera_available())
                 chosen = move
                 if self.z_armed and self.z_available():
                     z = z_move_for(self.player, move)
