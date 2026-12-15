@@ -167,6 +167,11 @@ OTHER_SCHEMAS = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id INTEGER NOT NULL, data TEXT NOT NULL, pokemon_id INTEGER NOT NULL,
         pokemon_name TEXT NOT NULL, level INTEGER, shiny INTEGER DEFAULT 0, price INTEGER NOT NULL,
         created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)""",
+    # market requests (market_requests.py): an item or a Pokemon with given traits asked for, the reward held
+    """CREATE TABLE IF NOT EXISTS market_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL, item_slug TEXT,
+        quantity INTEGER NOT NULL DEFAULT 1, filled INTEGER NOT NULL DEFAULT 0, pokemon_id INTEGER, pokemon_name TEXT,
+        wants TEXT, reward INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)""",
     # the trainer's Pokedex: every species seen (caught = 0) or caught (1), kept after it is released or traded
     # the Elite Four run in progress (elite.py): who's next and how the party ended the last battle
     "CREATE TABLE IF NOT EXISTS elite_runs (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL)",

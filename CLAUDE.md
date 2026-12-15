@@ -430,7 +430,14 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   (`moveTipQ` / `bindMoveTips`, the battle's `#tip-pop`; hover on desktop, tap the ⓘ on phones, never uses the move).
   Natures show what they raise / lower wherever they appear (`natureHtml`; `natureText` in selects).
 - Chat 🐾: a picked Pokemon opens its summary first (`previewChatMon`: Back to the list, same filter, or Show in chat).
-- Market: the default tab is All (items + Pokemon in one list, newest first, one search for both), then Items / Pokemon.
+- Market: the default tab is All (items + Pokemon in one list, newest first, one search for both), then Items / Pokemon / 📜 Requests
+  (`market_requests.py`, table `market_requests`, `mktRequestsHtml` / `newRequestSheet` / `deliverMonSheet`): a trainer asks
+  for an item (x qty, fills in parts) or one Pokemon with minimum IVs / nature / ability / gender / shiny (`clean_wants`,
+  `mon_matches`) and the reward is held at once; a delivery pays it minus `TAX` (lottery pool, `market_sales` with
+  `listing_id` NULL) and follows the market's rules (`sellable`, `block_reason`, `transfer_block`, last party member);
+  the Pokemon goes to the requester's box, its held item stays with the giver. `REQUEST_HOURS` 7 days, `MAX_OPEN` 10,
+  refund on cancel / expiry. `GET /api/market/species`, `GET /api/market/fit`; POST `request_item` / `request_pokemon` /
+  `cancel_request` / `fill_item` / `fill_pokemon` (`test_market_requests.py`).
 - Move descriptions (`activity_api.move_desc`): only what the move does, in a few words ("Sleeps the target",
   "+1 priority", "10% burn"). Custom moves use their own desc / desc_es; real ones go through `move_short.short`
   (Showdown's short desc from `data/dexinfo.json`, split into sentences: rules first, then `data/move_short.json`,

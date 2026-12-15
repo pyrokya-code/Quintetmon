@@ -65,6 +65,16 @@ const TEXT = {
     mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
     mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
     mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
+    mktReqs: "Pedidos", mktReqNew: "＋ Nuevo pedido", mktReqMine: "Mis pedidos", mktReqOpen: "Pedidos de otros entrenadores",
+    mktReqDesc: "Pedí un ítem o un Pokémon con los IVs, habilidad y naturaleza que quieras, y ofrecé monedas. La recompensa queda reservada al publicar: el que lo entrega cobra (menos el {tax}% de impuesto). Duran {days} días; si nadie cumple, te devolvemos lo que queda. Hasta {max} pedidos abiertos.",
+    mktReqEmpty: "No hay pedidos de otros entrenadores todavía.", mktReqBy: "Pide", mktReqReward: "Recompensa", mktReqEach: "c/u",
+    mktReqNeeds: "Faltan", mktReqHave: "Tenés", mktReqFits: "Tus Pokémon que cumplen", mktReqDeliver: "Entregar", mktReqItem: "Ítem",
+    mktReqItemPick: "Escribí el ítem…", mktReqSpecies: "Pokémon (nombre o número)", mktReqMinIvs: "IVs mínimos (0 = cualquiera)",
+    mktReqAll31: "Todos en 31", mktReqClear: "Ninguno", mktReqAny: "Cualquiera", mktReqAbility: "Habilidad", mktReqNature: "Naturaleza",
+    mktReqGender: "Género", mktReqShiny: "Shiny", mktReqRewardEach: "Recompensa por unidad (monedas)", mktReqRewardMon: "Recompensa (monedas)",
+    mktReqPost: "Publicar pedido", mktReqHeld: "Se reservan", mktReqNoFit: "No tenés ningún Pokémon que cumpla con este pedido.",
+    mktReqPickMon: "Elegí cuál entregar (su objeto se queda en tu mochila):", mktReqParty: "Equipo", mktReqBox: "Caja",
+    mktReqNoSpecies: "No encontré ese Pokémon.", mktReqFilled: "entregados", mktMale: "Macho", mktFemale: "Hembra",
     mktQuick: "Vender a la tienda", mktEach: "c/u",
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
@@ -234,6 +244,16 @@ const TEXT = {
     mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
     mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
     mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
+    mktReqs: "Requests", mktReqNew: "＋ New request", mktReqMine: "My requests", mktReqOpen: "Other trainers' requests",
+    mktReqDesc: "Ask for an item or a Pokémon with the IVs, ability and nature you want, and offer coins. The reward is held when you post: whoever delivers gets it (minus the {tax}% tax). Requests last {days} days; if nobody fills one, what's left comes back to you. Up to {max} open requests.",
+    mktReqEmpty: "No requests from other trainers yet.", mktReqBy: "Asked by", mktReqReward: "Reward", mktReqEach: "each",
+    mktReqNeeds: "Still needed", mktReqHave: "You have", mktReqFits: "Your Pokémon that fit", mktReqDeliver: "Deliver", mktReqItem: "Item",
+    mktReqItemPick: "Type the item…", mktReqSpecies: "Pokémon (name or number)", mktReqMinIvs: "Minimum IVs (0 = any)",
+    mktReqAll31: "All 31", mktReqClear: "None", mktReqAny: "Any", mktReqAbility: "Ability", mktReqNature: "Nature",
+    mktReqGender: "Gender", mktReqShiny: "Shiny", mktReqRewardEach: "Reward per unit (coins)", mktReqRewardMon: "Reward (coins)",
+    mktReqPost: "Post request", mktReqHeld: "Held", mktReqNoFit: "None of your Pokémon fits this request.",
+    mktReqPickMon: "Pick which one to deliver (its held item stays in your bag):", mktReqParty: "Party", mktReqBox: "Box",
+    mktReqNoSpecies: "Couldn't find that Pokémon.", mktReqFilled: "delivered", mktMale: "Male", mktFemale: "Female",
     mktQuick: "Sell to the shop", mktEach: "each",
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
@@ -1862,7 +1882,7 @@ async function showShop(opts = {}) {
   const seq = state.mktSeq = (state.mktSeq || 0) + 1;
   if (!opts.focus) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   // three tabs: everything (the default: items and Pokemon together, one search for both), Items, Pokemon
-  const kind = state.mktKind || "all", allTab = kind === "all";
+  const kind = state.mktKind || "all", allTab = kind === "all", reqTab = kind === "requests";
   const q = allTab ? state.mktAllQ || "" : state.mktQ || "", rar = allTab ? "" : state.mktRarity || "";
   const mq = allTab ? state.mktAllQ || "" : state.mktMonQ || "";
   const data = await api(`/api/market?q=${encodeURIComponent(q.trim())}&rarity=${rar}&mq=${encodeURIComponent(mq.trim())}`);
@@ -1904,18 +1924,19 @@ async function showShop(opts = {}) {
   $("#view").innerHTML = `
     <div class="row" style="margin-bottom:10px"><button class="pill ${allTab ? "on" : ""}" data-kind="all">${t("mktAll")}</button>
       <button class="pill ${kind === "items" ? "on" : ""}" data-kind="items">${t("mktItems")}</button>
-      <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button></div>
+      <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button>
+      <button class="pill ${reqTab ? "on" : ""}" data-kind="requests">📜 ${t("mktReqs")}</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
-    <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
+    ${reqTab ? mktRequestsHtml(data) : `<div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
     ${allTab ? `<div class="row" style="margin-bottom:10px"><input id="mkt-aq" placeholder="${t("search")}" value="${esc(q)}" style="flex:1"></div>` : `
     <div class="row${monsTab ? " toolbar" : ""}" style="margin-bottom:10px">${monsTab
       ? `<input id="mkt-mq" placeholder="${t("search")}" value="${esc(mq)}" style="flex:1"><button class="btn" id="mkt-filters">⚙ ${t("bfTitle")}</button>`
       : `<input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">`}
       ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
       ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>`}
-    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}`;
+    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}`}`;
   const mact = async (what, body) => {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
@@ -1945,6 +1966,168 @@ async function showShop(opts = {}) {
     const p = [...data.pokemon, ...data.my_pokemon].find((x) => x.listing === Number(b.dataset.view));
     if (p) openSheet(monInfoHtml(p));
   }));
+  if (reqTab) bindRequests(data, mact);
+}
+
+// ---- market requests (market_requests.py): ask for an item or a Pokemon with given traits; others deliver it
+const reqIvsHtml = (ivs) => {
+  const sh = BR_SHORT[state.lang] || BR_SHORT.en;
+  const set = BR_STATS.map((s, i) => ivs && ivs[s] ? `<span class="rq-iv">${sh[i]} ≥${ivs[s]}</span>` : "").filter(Boolean);
+  return set.length ? set.join(" ") : "";
+};
+function reqWantsHtml(w) {
+  const bits = [reqIvsHtml(w.ivs),
+    w.nature ? natureHtml(w.nature) : "",
+    w.ability ? `${esc(w.ability)}${w.hidden ? " (HA)" : ""}` : "",
+    w.gender ? gender(w.gender) : "",
+    w.shiny ? `★ ${t("mktReqShiny")}` : ""].filter(Boolean);
+  return bits.length ? bits.join(" · ") : `<span class="dim">${t("mktReqAny")}</span>`;
+}
+function mktRequestsHtml(data) {
+  const card = (r, mine) => {
+    const left = r.quantity - r.filled;
+    const head = r.kind === "item"
+      ? `<div class="m">${itemPic(r.item)}${esc(r.item.name)} ${rarityTag(r.item)} <span class="dim">x${r.quantity}</span></div>
+         <div class="dim" style="font-size:12px">${t("mktReqNeeds")} ${left}${r.filled ? ` · ${r.filled} ${t("mktReqFilled")}` : ""}${mine ? "" : ` · ${t("mktReqHave")} ${r.item.owned}`}</div>`
+      : `<div class="m mkt-mon">${sprite(r.sprite, "mkt-spr")}<div><div>${esc(r.name)}</div>
+         <div class="d" style="margin-top:3px">${reqWantsHtml(r.wants)}</div></div></div>
+         ${mine ? "" : `<div class="dim" style="font-size:12px">${t("mktReqFits")}: ${r.fits}</div>`}`;
+    const action = mine ? `<button class="btn" data-rqcancel="${r.id}">${t("mktCancel")}</button>`
+      : r.kind === "item"
+        ? `<div class="row"><input type="number" min="1" max="${Math.max(1, Math.min(left, r.item.owned))}" value="1" class="qty" data-rqqty="${r.id}">
+           <button class="btn primary" data-rqitem="${r.id}" ${r.item.owned ? "" : "disabled"}>${t("mktReqDeliver")}</button></div>`
+        : `<button class="btn primary" data-rqmon="${r.id}" ${r.fits ? "" : "disabled"}>${t("mktReqDeliver")}</button>`;
+    return `<div class="card item"><div class="item-main">${head}
+        <div class="dim" style="font-size:12px">${mine ? "" : `${t("mktReqBy")}: ${esc(r.requester)} · `}${t("mktEnds")} ${relTime(r.expires_at)}</div></div>
+      <div class="item-buy"><div class="price">${r.reward.toLocaleString()}${r.kind === "item" ? ` <span class="dim" style="font-size:12px">${t("mktReqEach")}</span>` : ""}</div>${action}</div></div>`;
+  };
+  return `<div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktReqDesc").replace("{tax}", Math.round(data.tax * 100))
+      .replace("{days}", Math.round(data.request_hours / 24)).replace("{max}", data.request_max)}</div>
+    <div class="row" style="margin-bottom:10px"><button class="btn primary" id="rq-new">${t("mktReqNew")}</button></div>
+    ${data.my_requests.length ? `<h2>${t("mktReqMine")}</h2><div class="grid list">${data.my_requests.map((r) => card(r, true)).join("")}</div>` : ""}
+    <h2>${t("mktReqOpen")}</h2>
+    ${data.requests.length ? `<div class="grid list">${data.requests.map((r) => card(r, false)).join("")}</div>`
+      : `<div class="center muted" style="min-height:20vh">${t("mktReqEmpty")}</div>`}`;
+}
+function bindRequests(data, mact) {
+  const v = $("#view");
+  $("#rq-new").onclick = () => newRequestSheet(data, mact);
+  v.querySelectorAll("[data-rqcancel]").forEach((b) => (b.onclick = () => mact("cancel_request", { request: Number(b.dataset.rqcancel) })));
+  v.querySelectorAll("[data-rqitem]").forEach((b) => (b.onclick = () => {
+    const qty = Number($(`[data-rqqty="${b.dataset.rqitem}"]`).value) || 1;
+    b.disabled = true;
+    mact("fill_item", { request: Number(b.dataset.rqitem), qty });
+  }));
+  v.querySelectorAll("[data-rqmon]").forEach((b) => (b.onclick = () => deliverMonSheet(Number(b.dataset.rqmon), mact)));
+}
+// picking which of your Pokemon goes to a Pokemon request (only the ones that fit; a blocked one says why)
+async function deliverMonSheet(id, mact) {
+  openSheet(`<div class="muted">${t("loading")}</div>`);
+  const res = await api(`/api/market/fit?request=${id}`);
+  if (!res || !res.mons) { closeSheet(); toast((res && res.messages) || []); return; }
+  const row = (p) => `<div class="card item"><div class="item-main"><div class="m mkt-mon">${sprite(p.sprite, "mkt-spr")}
+        <div><div>${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""} <span class="dim">${t("level")} ${p.level}</span></div>
+        <div class="d">${natureHtml(p.nature)} · ${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""}</div>
+        <div class="dim" style="font-size:12px">${p.in_party ? t("mktReqParty") : t("mktReqBox")}${p.blocked ? ` · ${esc(p.blocked)}` : ""}</div></div></div></div>
+      <div class="item-buy"><div class="row"><button class="btn" data-rqview="${p.mon_id}">${t("mktView")}</button>
+        <button class="btn primary" data-rqgive="${p.mon_id}" ${p.blocked ? "disabled" : ""}>${t("mktReqDeliver")}</button></div></div></div>`;
+  openSheet(`<h2 style="margin-top:0">${t("mktReqDeliver")}</h2>
+    ${res.mons.length ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${t("mktReqPickMon")}</div><div class="grid list">${res.mons.map(row).join("")}</div>`
+      : `<div class="muted">${t("mktReqNoFit")}</div>`}`);
+  document.querySelectorAll("[data-rqview]").forEach((b) => (b.onclick = () => {
+    const p = res.mons.find((x) => x.mon_id === Number(b.dataset.rqview));
+    if (p) openSheet(monInfoHtml(p));
+  }));
+  document.querySelectorAll("[data-rqgive]").forEach((b) => (b.onclick = () => {
+    b.disabled = true; closeSheet();
+    mact("fill_pokemon", { request: id, id: Number(b.dataset.rqgive) });
+  }));
+}
+// posting a request: an item (from the market's items) and how many, or a species with the traits it must have
+function newRequestSheet(data, mact) {
+  const RQ = state.rqForm = state.rqForm || { kind: "pokemon", ivs: {} };
+  const sh = BR_SHORT[state.lang] || BR_SHORT.en;
+  const natures = Object.keys(NATURE_FX).concat(["Hardy", "Docile", "Serious", "Bashful", "Quirky"]).sort();
+  const draw = () => {
+    const mon = RQ.kind === "pokemon", sp = RQ.species;
+    const abil = sp ? [...sp.abilities.map((a) => [a, false]), ...sp.hidden_abilities.filter((a) => !sp.abilities.includes(a)).map((a) => [a, true])] : [];
+    openSheet(`<h2 style="margin-top:0">${t("mktReqNew").replace("＋ ", "")}</h2>
+      <div class="row" style="margin-bottom:10px"><button class="pill ${mon ? "on" : ""}" data-rqkind="pokemon">${t("mktMons")}</button>
+        <button class="pill ${mon ? "" : "on"}" data-rqkind="item">${t("mktReqItem")}</button></div>
+      ${mon ? `<div class="field"><label>${t("mktReqSpecies")}</label><input id="rq-sp" value="${esc(RQ.q || "")}" autocomplete="off"></div>
+        <div id="rq-sp-show" class="row" style="min-height:40px;align-items:center">${sp ? `${sprite(sp.sprite, "mkt-spr")} <b>${esc(sp.name)}</b> ${sp.types.map(chip).join("")}`
+          : RQ.q ? `<span class="dim">${t("mktReqNoSpecies")}</span>` : ""}</div>
+        <div class="rq-ivbox"><div class="muted" style="font-size:13px;margin-bottom:4px">${t("mktReqMinIvs")}</div><div class="rq-ivs">${BR_STATS.map((s, i) => `<label class="rq-ivc"><span>${sh[i]}</span>
+          <input type="number" min="0" max="31" data-rqiv="${s}" value="${RQ.ivs[s] || 0}"></label>`).join("")}</div>
+          <div class="row" style="margin-top:6px"><button class="pill" id="rq-31">${t("mktReqAll31")}</button><button class="pill" id="rq-0">${t("mktReqClear")}</button></div></div>
+        <div class="field"><label>${t("mktReqNature")}</label><select id="rq-nat"><option value="">${t("mktReqAny")}</option>
+          ${natures.map((n) => `<option value="${n}" ${RQ.nature === n ? "selected" : ""}>${esc(natureText(n))}</option>`).join("")}</select></div>
+        <div class="field"><label>${t("mktReqAbility")}</label><select id="rq-ab" ${sp ? "" : "disabled"}><option value="">${t("mktReqAny")}</option>
+          ${abil.map(([a, h]) => `<option value="${esc(a)}" ${RQ.ability === a ? "selected" : ""}>${esc(a)}${h ? " (HA)" : ""}</option>`).join("")}</select></div>
+        <div class="field"><label>${t("mktReqGender")}</label><select id="rq-g">
+          <option value="">${t("mktReqAny")}</option><option value="M" ${RQ.gender === "M" ? "selected" : ""}>♂ ${t("mktMale")}</option>
+          <option value="F" ${RQ.gender === "F" ? "selected" : ""}>♀ ${t("mktFemale")}</option></select></div>
+        <div class="field"><label>★ ${t("mktReqShiny")}</label><input type="checkbox" id="rq-shiny" style="flex:none;min-width:0" ${RQ.shiny ? "checked" : ""}></div>`
+      : `<div class="field"><label>${t("mktReqItem")}</label><input id="rq-item" list="rq-items" placeholder="${t("mktReqItemPick")}" value="${esc(RQ.itemName || "")}" autocomplete="off">
+          <datalist id="rq-items">${data.request_items.map((i) => `<option value="${esc(i.name)}"></option>`).join("")}</datalist></div>
+        <div class="field"><label>${t("mktQty")}</label><input type="number" id="rq-qty" min="1" max="99" value="${RQ.qty || 1}"></div>`}
+      <div class="field"><label>${mon ? t("mktReqRewardMon") : t("mktReqRewardEach")}</label><input type="number" id="rq-reward" min="1" value="${RQ.reward || ""}"></div>
+      <div class="muted" style="font-size:13px" id="rq-note"></div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="rq-ok" style="flex:1">${t("mktReqPost")}</button></div>`);
+    const note = () => {
+      const r = Number($("#rq-reward").value) || 0, q = mon ? 1 : Number($("#rq-qty").value) || 0;
+      $("#rq-note").textContent = r ? `${t("mktReqHeld")}: ${(r * q).toLocaleString()}` : "";
+    };
+    $("#rq-reward").oninput = () => { RQ.reward = $("#rq-reward").value; note(); };
+    if ($("#rq-qty")) $("#rq-qty").oninput = () => { RQ.qty = $("#rq-qty").value; note(); };
+    note();
+    document.querySelectorAll("[data-rqkind]").forEach((b) => (b.onclick = () => { RQ.kind = b.dataset.rqkind; draw(); }));
+    if (mon) {
+      const sp = $("#rq-sp");
+      sp.oninput = () => {
+        RQ.q = sp.value; clearTimeout(state.rqT);
+        const seq = state.rqSeq = (state.rqSeq || 0) + 1;
+        state.rqT = setTimeout(async () => {
+          const q = RQ.q.trim(), res = q ? await api(`/api/market/species?q=${encodeURIComponent(q)}`) : null;
+          if (seq !== state.rqSeq) return;
+          RQ.species = res && res.found ? res : null;
+          if (RQ.species && RQ.ability && ![...RQ.species.abilities, ...RQ.species.hidden_abilities].includes(RQ.ability)) RQ.ability = "";
+          draw();
+          const el = $("#rq-sp"); el.focus(); const n = el.value.length; el.setSelectionRange(n, n);
+        }, 350);
+      };
+      document.querySelectorAll("[data-rqiv]").forEach((el) => (el.oninput = () => {
+        RQ.ivs[el.dataset.rqiv] = Math.max(0, Math.min(31, Number(el.value) || 0));
+      }));
+      $("#rq-31").onclick = () => { BR_STATS.forEach((s) => (RQ.ivs[s] = 31)); draw(); };
+      $("#rq-0").onclick = () => { RQ.ivs = {}; draw(); };
+      $("#rq-nat").onchange = () => (RQ.nature = $("#rq-nat").value);
+      $("#rq-ab").onchange = () => (RQ.ability = $("#rq-ab").value);
+      $("#rq-g").onchange = () => (RQ.gender = $("#rq-g").value);
+      $("#rq-shiny").onchange = () => (RQ.shiny = $("#rq-shiny").checked);
+    } else {
+      $("#rq-item").oninput = () => (RQ.itemName = $("#rq-item").value);
+    }
+    $("#rq-ok").onclick = async () => {
+      const reward = Number($("#rq-reward").value);
+      let body;
+      if (mon) {
+        if (!RQ.species) { toast([t("mktReqNoSpecies")]); return; }
+        body = ["request_pokemon", { species: String(RQ.species.id), reward,
+          wants: { ivs: RQ.ivs, nature: RQ.nature || "", ability: RQ.ability || "", gender: RQ.gender || "", shiny: !!RQ.shiny } }];
+      } else {
+        const name = (RQ.itemName || "").trim().toLowerCase();
+        const it = data.request_items.find((i) => i.name.toLowerCase() === name || i.slug === name);
+        body = ["request_item", { item: it ? it.slug : name, qty: Number($("#rq-qty").value), reward }];
+      }
+      $("#rq-ok").disabled = true;
+      const res = await api(`/api/market/${body[0]}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body[1]) });
+      toast(res.messages || []);
+      if (!res.ok) { $("#rq-ok").disabled = false; return; }         // refused: the form stays as it was
+      closeSheet(); state.rqForm = null; state.me = await api("/api/me"); showShop();
+    };
+  };
+  draw();
 }
 
 // selling from the bag: how many and at what price each

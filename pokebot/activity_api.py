@@ -975,7 +975,77 @@ async def market_view(request, user_id):
         "pokemon": await _mon_listings(await _filter_mon_listings(market.pokemon_listings(exclude_seller=user_id),
                                                                   request.query.get("mq", "")), names),
         "my_pokemon": await _mon_listings(market.pokemon_listings(seller_id=user_id), {}),
+        **_requests_json(user_id, lang),
     })
+
+
+# ---------------------------------------------------------------------------------------------- market requests
+def _request_json(r, lang, names, owned, mine_rows):
+    """One request for the page: the item (with how many the viewer has) or the species and the traits asked for
+    (with how many of the viewer's Pokemon fit)."""
+    from pokebot import market_requests as MR
+    out = {"id": r["id"], "kind": r["kind"], "reward": r["reward"], "quantity": r["quantity"], "filled": r["filled"],
+           "requester": names.get(r["user_id"], "?"), "expires_at": r["expires_at"]}
+    if r["kind"] == "item":
+        return {**out, "item": item_json(r["item_slug"], lang, owned.get(r["item_slug"], 0))}
+    return {**out, "pokemon_id": r["pokemon_id"], "name": species_label(r["pokemon_name"]),
+            "sprite": dex_sprite(r["pokemon_id"]), "wants": r["wants"],
+            "fits": sum(1 for m in mine_rows if MR.mon_matches(m, r))}
+
+
+def _requests_json(user_id, lang):
+    from pokebot import market, market_requests as MR
+    MR.expire()
+    others, mine = MR.requests(exclude_user=user_id), MR.requests(user_id=user_id)
+    names = _trainer_names({r["user_id"] for r in others})
+    with db() as conn:
+        owned = {r["item_slug"]: r["quantity"] for r in conn.execute(
+            "SELECT item_slug, quantity FROM items WHERE user_id = ?", (user_id,))}
+        mine_rows = conn.execute("SELECT * FROM pokedex WHERE user_id = ?", (user_id,)).fetchall() \
+            if any(r["kind"] == "pokemon" for r in others) else []
+    return {
+        "requests": [_request_json(r, lang, names, owned, mine_rows) for r in others[:200]],
+        "my_requests": [_request_json(r, lang, {}, {}, []) for r in mine],
+        "request_hours": MR.REQUEST_HOURS, "request_max": MR.MAX_OPEN,
+        # every item a request can ask for (the market's sellable ones), for the new-request picker
+        "request_items": sorted(({"slug": s, "name": ITEMS[s]["name"]} for s in ITEMS if market.sellable(s)),
+                                key=lambda i: i["name"]),
+    }
+
+
+@need_user
+async def market_species(request, user_id):
+    """GET /api/market/species?q=: the species a Pokemon request would ask for, with its abilities (any species, seen
+    or not: a request is how you look for one)."""
+    from pokebot.api import get_pokemon_base
+    query = (request.query.get("q") or "").strip()[:40]
+    base = await get_pokemon_base(query) if query else None
+    if not base or int(base.get("id") or 0) >= 90000:
+        return web.json_response({"found": False})
+    return web.json_response({"found": True, "id": base["id"], "name": species_label(base["name"]),
+                              "types": base.get("types") or [], "sprite": dex_sprite(base["id"]),
+                              "abilities": list(base.get("std_abilities") or []),
+                              "hidden_abilities": list(base.get("hidden_abilities") or [])})
+
+
+@need_user
+async def market_fit(request, user_id):
+    """GET /api/market/fit?request=: the viewer's Pokemon that fit a Pokemon request (each with why it can't go)."""
+    from pokebot import market, market_requests as MR
+    from pokebot.builder import pokemon_from_row
+    lang = lang_of(user_id)
+    try:
+        found = MR.candidates(user_id, int(request.query.get("request") or -1))
+    except (ValueError, market.MarketError) as e:
+        msg = str(e) if isinstance(e, market.MarketError) else "Bad request."
+        return web.json_response({"messages": [tr(msg, lang)]}, status=400)
+    out = []
+    for row, blocked in found[:40]:
+        poke = await pokemon_from_row(row)
+        if poke:
+            out.append({**pokemon_json(poke, row), "mon_id": row["id"], "in_party": row["slot"] is not None,
+                        "blocked": tr(blocked, lang) if blocked else None})
+    return web.json_response({"mons": out})
 
 
 async def _filter_mon_listings(listings, text):
@@ -1024,8 +1094,9 @@ def _int_field(body, key, low=1, high=None):
 
 @need_user
 async def market_act(request, user_id):
-    """POST /api/market/{sell,buy,cancel} for items, {sell,buy,cancel}_pokemon for Pokemon."""
-    from pokebot import market
+    """POST /api/market/{sell,buy,cancel} for items, {sell,buy,cancel}_pokemon for Pokemon, and the requests:
+    request_item / request_pokemon / cancel_request / fill_item / fill_pokemon (market_requests.py)."""
+    from pokebot import market, market_requests as MR
     lang = lang_of(user_id)
     body = await _body(request)
     what = request.match_info["what"]
@@ -1068,11 +1139,51 @@ async def market_act(request, user_id):
             listing = _int_field(body, "listing")
             name = market.cancel_pokemon(user_id, listing if listing is not None else -1)
             text = f"Listing cancelled: {species_label(name)} went back to your box."
+        elif what == "request_item":
+            slug, qty, reward = str(body.get("item") or ""), _int_field(body, "qty"), _int_field(body, "reward")
+            if qty is None or reward is None:
+                raise market.MarketError("Write a quantity and a reward.")
+            MR.create_item_request(user_id, slug, qty, reward)
+            text = (f"Request posted: {qty}x {item_name(slug)} at {reward:,} coins each for {MR.REQUEST_HOURS // 24} days "
+                    f"({qty * reward:,} coins held until it's filled).")
+        elif what == "request_pokemon":
+            from pokebot.api import get_pokemon_base
+            reward, query = _int_field(body, "reward"), str(body.get("species") or "").strip()[:40]
+            if reward is None:
+                raise market.MarketError("Write a reward.")
+            base = await get_pokemon_base(query) if query else None
+            if not base:
+                raise market.MarketError("That Pokemon doesn't exist.")
+            wants = body.get("wants") if isinstance(body.get("wants"), dict) else {}
+            MR.create_pokemon_request(user_id, base, wants, reward)
+            text = (f"Request posted: {species_label(base['name'])} for {reward:,} coins for {MR.REQUEST_HOURS // 24} days "
+                    "(held until it's filled).")
+        elif what == "cancel_request":
+            req = _int_field(body, "request")
+            back = MR.cancel(user_id, req if req is not None else -1)
+            text = f"Request cancelled: {back:,} coins came back to you."
+        elif what == "fill_item":
+            req, qty = _int_field(body, "request"), _int_field(body, "qty")
+            if req is None or qty is None:
+                raise market.MarketError("Write a quantity.")
+            done = MR.fill_item(user_id, req, qty)
+            what_ = f"{qty}x {item_name(done['slug'])}"
+            text = f"You delivered {what_} and got {done['total'] - done['tax']:,} coins (after the {done['tax']:,} coin tax)."
+            asyncio.get_running_loop().create_task(_tell_requester(done, what_, user_id))
+        elif what == "fill_pokemon":
+            req, mon = _int_field(body, "request"), _int_field(body, "id")
+            if req is None or mon is None:
+                raise market.MarketError("Pick a Pokemon.")
+            done = MR.fill_pokemon(user_id, req, mon)
+            what_ = species_label(done["name"])
+            text = (f"You delivered {what_} and got {done['total'] - done['tax']:,} coins (after the {done['tax']:,} coin "
+                    "tax). Its held item stayed in your bag.")
+            asyncio.get_running_loop().create_task(_tell_requester(done, what_, user_id))
         else:
             return web.json_response({"messages": ["Bad request."]}, status=404)
     except market.MarketError as e:
         return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
-    return web.json_response({"messages": [tr(text, lang)]})
+    return web.json_response({"messages": [tr(text, lang)], "ok": True})
 
 
 async def _tell_seller(sale, buyer_id=None):
@@ -1088,6 +1199,17 @@ async def _tell_seller(sale, buyer_id=None):
         await send_alert(sale["seller_id"], "Market sale", text)
     except Exception as e:
         LOGGER.warning("Market sale DM failed: %s", e)
+
+
+async def _tell_requester(done, what, giver_id):
+    """A message to the requester: who delivered what to their request (it's in their bag / box)."""
+    try:
+        from pokebot.activity_actions import trainer_name
+        from pokebot.alerts import send_alert
+        await send_alert(done["requester_id"], "Market request",
+                         f"{trainer_name(giver_id)} delivered {what} for your market request.")
+    except Exception as e:
+        LOGGER.warning("Market request DM failed: %s", e)
 
 
 @need_user
@@ -2774,6 +2896,8 @@ def add_routes(app):
     app.router.add_get("/api/badges", badges)
     app.router.add_get("/api/sprite", sprite)
     app.router.add_get("/api/market", market_view)
+    app.router.add_get("/api/market/species", market_species)
+    app.router.add_get("/api/market/fit", market_fit)
     app.router.add_post("/api/market/{what}", market_act)
     app.router.add_get("/api/missions", missions_view)
     app.router.add_get("/api/raid", raid_view)
