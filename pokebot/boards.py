@@ -270,6 +270,11 @@ async def board_loop():
     except Exception as e:
         LOGGER.warning("Guild channels sync failed: %s", e)
     try:
+        from pokebot.updates import post_new
+        await post_new()                               # new / changed changelog entries (changelog.py)
+    except Exception as e:
+        LOGGER.warning("Updates post failed: %s", e)
+    try:
         from pokebot.verify import sync_links
         await sync_links()                             # a Verified role taken away / a member gone: unlinked
     except Exception as e:

@@ -20,7 +20,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db
 
 KINDS = ("market", "request", "legend", "shiny", "hatch", "champion", "title", "boss", "raid",
-         "guilds", "leaders", "calendar", "ticket", "chat_en", "chat_es")
+         "guilds", "leaders", "calendar", "ticket", "chat_en", "chat_es", "updates")
 CHAT = ("chat_en", "chat_es")                 # the global chat's rooms, linked both ways (chat_bridge.py), not posts
 LIVE = ("guilds", "leaders", "calendar")     # one message kept up to date in the channel (boards.py)
 KIND_LABELS = {"guilds": "guild directory (kept up to date)", "leaders": "leaderboards (kept up to date)",
@@ -28,7 +28,8 @@ KIND_LABELS = {"guilds": "guild directory (kept up to date)", "leaders": "leader
                "market": "market listings", "request": "market requests", "legend": "legendary catches", "shiny": "shiny catches",
                "hatch": "lucky shiny hatches (not one kept from a shiny parent)", "champion": "new Champions", "title": "epic / legendary titles",
                "boss": "world bosses", "raid": "new raids",
-               "chat_en": "game chat, English room (both ways)", "chat_es": "game chat, Spanish room (both ways)"}
+               "chat_en": "game chat, English room (both ways)", "chat_es": "game chat, Spanish room (both ways)",
+               "updates": "game updates (changelog.py: new entries go out after a reload)"}
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{shiny}{dex}.png"
 STATS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")
 STAT_SHORT = {"en": ("HP", "Atk", "Def", "SpA", "SpD", "Spe"), "es": ("PS", "Ata", "Def", "AtE", "DfE", "Vel")}

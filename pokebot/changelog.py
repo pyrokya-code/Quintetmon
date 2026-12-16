@@ -1,0 +1,277 @@
+"""What's new in Quintetmon, for the official Discord's updates channel (posted by updates.py, oldest first).
+
+HOW TO ADD AN ENTRY (every PR with a player-facing change):
+- Append a dict at the END of ENTRIES: a new unique "id" (e.g. "2026-12-17-market"), "en" and "es", each
+  (title, body). Start the title with an emoji and the date ("Dec 17" / "17 dic"). Body: 1-5 short "• " lines.
+- Write for players, vaguely and kindly: what they can now do or will notice. Never exact odds, rates, formulas or
+  numbers that are balance internals; never security, anti-cheat, moderation or verification internals; never dev
+  panel / dev commands, refactors, tests, tools or hosting; nothing players don't need to know. No "!commands".
+- Small fixes nobody would notice need no entry; group a day's changes into one entry when you can.
+- The bot posts new entries on its next tick after !reload. Editing a posted entry's text edits its Discord message
+  (fine for typos); never change an "id" (it would be posted again). Deleting an entry doesn't delete the message.
+- test_updates.py checks ids, both languages and Discord's size limits.
+"""
+
+ENTRIES = [
+    {
+        "id": "welcome",
+        "en": ("📰 Quintetmon updates", """
+            This channel tells you what's new in the game.
+            To kick it off, here is everything that has changed since Quintetmon began, in order. 👇
+        """),
+        "es": ("📰 Novedades de Quintetmon", """
+            En este canal te contamos qué hay de nuevo en el juego.
+            Para empezar, acá está todo lo que cambió desde que nació Quintetmon, en orden. 👇
+        """),
+    },
+    {
+        "id": "2026-11-15",
+        "en": ("🌱 Nov 15 – 17 · The beginning", """
+            • Quintetmon starts as a Discord bot: catch, train and battle Pokémon.
+            • Ranked battles with ratings, tiers and seasons, plus friendly PvP.
+            • Mega Evolution, Terastallization (Stellar too) and Z-Moves.
+            • The first world boss, and AI opponents that plan their moves ahead.
+            • Team preview and lead choice before the big battles.
+        """),
+        "es": ("🌱 15 – 17 nov · El comienzo", """
+            • Quintetmon nace como bot de Discord: capturá, entrená y combatí con Pokémon.
+            • Combates clasificatorios con puntaje, ligas y temporadas, y PvP amistoso.
+            • Megaevolución, Teracristalización (también Astral) y Movimientos Z.
+            • El primer jefe mundial, y rivales con IA que planean sus jugadas.
+            • Vista previa de equipos y elección del primer Pokémon en los combates importantes.
+        """),
+    },
+    {
+        "id": "2026-11-18",
+        "en": ("📱 Nov 18 – 21 · The Activity arrives", """
+            • Quintetmon opens as a Discord Activity: profile, party, Box, Pokédex, battles and trades on one screen.
+            • Kanto gyms with badges and rematches.
+            • A Showdown-style battle scene, drawn live with turn playback and a full log.
+            • Explore by type, and a Training page to shape your Pokémon.
+            • Optional DM alerts for legendaries, world bosses and daily rewards.
+            • The whole game moves to the Activity: /play is all you need.
+        """),
+        "es": ("📱 18 – 21 nov · Llega la Actividad", """
+            • Quintetmon abre como Actividad de Discord: perfil, equipo, Caja, Pokédex, combates e intercambios en una sola pantalla.
+            • Gimnasios de Kanto con medallas y revanchas.
+            • Escena de combate estilo Showdown, en vivo, con repetición del turno y registro completo.
+            • Explorar por tipo, y una página de Entrenamiento para moldear a tus Pokémon.
+            • Avisos opcionales por MD de legendarios, jefes mundiales y recompensas diarias.
+            • Todo el juego pasa a la Actividad: con /play alcanza.
+        """),
+    },
+    {
+        "id": "2026-11-24",
+        "en": ("🎒 Nov 24 · Items, market and raids", """
+            • Items now drop from battles by rarity, and players trade them on the new market (Pokémon too).
+            • Daily and weekly missions, and a weekly lottery.
+            • Raids: teams of four against a Tera boss across several floors, with a global queue.
+            • Critical captures.
+            • Lots of new battle animations and sounds: faints, ball shakes, stat changes, ability banners, hazards and screens.
+            • Almost every single-battle move now works.
+        """),
+        "es": ("🎒 24 nov · Objetos, mercado e incursiones", """
+            • Los objetos ahora caen en los combates según su rareza, y se intercambian en el nuevo mercado (Pokémon también).
+            • Misiones diarias y semanales, y una lotería semanal.
+            • Incursiones: equipos de cuatro contra un jefe Tera en varios pisos, con cola global.
+            • Capturas críticas.
+            • Muchas animaciones y sonidos nuevos: debilitados, sacudidas de la Ball, cambios de stats, carteles de habilidad, trampas y pantallas.
+            • Funcionan casi todos los movimientos de combate individual.
+        """),
+    },
+    {
+        "id": "2026-11-25",
+        "en": ("🏆 Nov 25 – 27 · Elite Four and Pokédex", """
+            • The Kanto Elite Four and the Champion, with tougher rematch teams.
+            • A Pokédex with your seen, caught and shiny records.
+            • Daily rewards with streaks.
+            • Regional evolutions; Synchronize, Cute Charm, Pickup and friends work outside battle.
+            • Trainers' teams hold competitive items.
+            • Shiny sparkles in battle, Transform copies the look, and Crowned / Origin forms follow their item.
+            • EV totals now match the main games.
+        """),
+        "es": ("🏆 25 – 27 nov · Alto Mando y Pokédex", """
+            • El Alto Mando de Kanto y el Campeón, con equipos de revancha más duros.
+            • Una Pokédex con tus registros de vistos, capturados y shiny.
+            • Recompensas diarias con rachas.
+            • Evoluciones regionales; Sincronía, Gran Encanto, Recogida y compañía funcionan fuera del combate.
+            • Los equipos de entrenadores llevan objetos competitivos.
+            • Brillos shiny en combate, Transformación copia el aspecto y las formas Suprema / Origen siguen a su objeto.
+            • El total de EVs ahora es igual al de los juegos.
+        """),
+    },
+    {
+        "id": "2026-11-29",
+        "en": ("🤝 Nov 29 – 30 · Friends and favorites", """
+            • Friends: requests, who's online, quick challenges, trades, gifts and raid invites.
+            • Favorites (♥) and saved teams.
+            • Many more Box filters.
+            • Move buttons show the real type, power and effectiveness.
+            • New Mega Evolutions from Legends Z-A.
+            • Raids show every change as it happens, and fainted teammates come back.
+            • A new world boss, with a special Greninja for beating it.
+        """),
+        "es": ("🤝 29 – 30 nov · Amigos y favoritos", """
+            • Amigos: solicitudes, quién está jugando, desafíos rápidos, intercambios, regalos e invitaciones a incursiones.
+            • Favoritos (♥) y equipos guardados.
+            • Muchos más filtros en la Caja.
+            • Los botones de movimientos muestran el tipo, la potencia y la efectividad reales.
+            • Nuevas Megaevoluciones de Leyendas Z-A.
+            • Las incursiones muestran cada cambio en el momento, y los compañeros debilitados vuelven.
+            • Un nuevo jefe mundial, con un Greninja especial por vencerlo.
+        """),
+    },
+    {
+        "id": "2026-12-01",
+        "en": ("🎵 Dec 1 · Sights and sounds", """
+            • Gen 5-style sprites for everyone, real Poké Ball pictures, and over a thousand trainer sprites to choose from.
+            • Battle music and Pokémon cries, each with its own volume.
+            • Info tab: every move, ability and item, with filters.
+            • The battle pass: missions, levels, skins and auras.
+            • A help assistant that answers questions about the game.
+            • Titles to earn, and the countdown to Point Zero.
+            • Fairer rules for raid bosses.
+        """),
+        "es": ("🎵 1 dic · Imagen y sonido", """
+            • Sprites estilo Gen 5 para todos, dibujos reales de cada Poké Ball y más de mil sprites de entrenador para elegir.
+            • Música de combate y gritos de Pokémon, cada uno con su volumen.
+            • Pestaña Info: todos los movimientos, habilidades y objetos, con filtros.
+            • El pase de batalla: misiones, niveles, skins y auras.
+            • Un asistente que responde preguntas sobre el juego.
+            • Títulos para ganar, y la cuenta regresiva al Punto Cero.
+            • Reglas más justas para los jefes de incursión.
+        """),
+    },
+    {
+        "id": "2026-12-02",
+        "en": ("🎨 Dec 2 – 4 · Apps, chat and a new look", """
+            • Android and Windows apps, with notifications.
+            • Pick your own trainer name.
+            • Chat with friends, in battles and in raid groups.
+            • All-new menus with themes and a bottom bar, and a battle screen makeover.
+            • Breeding, PokeMMO style.
+            • Dozens of new titles that unlock by themselves.
+            • Catching regular Pokémon is friendlier.
+            • Quintetos: one training currency replaces mints, bottle caps and ability items.
+        """),
+        "es": ("🎨 2 – 4 dic · Apps, chat y un look nuevo", """
+            • Apps para Android y Windows, con notificaciones.
+            • Elegí tu propio nombre de entrenador.
+            • Chat con amigos, en combates y en grupos de incursión.
+            • Menús nuevos con temas y barra inferior, y una pantalla de combate renovada.
+            • Crianza al estilo PokeMMO.
+            • Decenas de títulos nuevos que se desbloquean solos.
+            • Capturar Pokémon comunes es más amigable.
+            • Quintetos: una sola moneda de entrenamiento reemplaza mentas, chapas y objetos de habilidad.
+        """),
+    },
+    {
+        "id": "2026-12-06",
+        "en": ("🚀 Dec 6 – 7 · Point Zero", """
+            • Point Zero: a fresh start for everyone. The beta's final standings stay in the Hall of Fame, and beta testers got a thank-you gift.
+            • Explore by region, by egg group, or everything at once.
+            • The Casino opens: roulette, slots, blackjack and Hold'em.
+            • Shiny chains on a route, and time played with titles for it.
+            • A global chat where you can show off your Pokémon.
+            • Battles and raids survive restarts and disconnects.
+            • Easier evolving, original trainer in the summary, moves from every game, and short move descriptions.
+            • Ranked is players only.
+        """),
+        "es": ("🚀 6 – 7 dic · Punto Cero", """
+            • Punto Cero: un nuevo comienzo para todos. La clasificación final de la beta queda en el Salón de la Fama, y los beta testers recibieron un regalo de agradecimiento.
+            • Explorar por región, por grupo huevo o todo junto.
+            • Abre el Casino: ruleta, tragamonedas, blackjack y Hold'em.
+            • Cadenas shiny en una ruta, y tiempo jugado con sus títulos.
+            • Un chat global donde podés mostrar a tus Pokémon.
+            • Los combates y las incursiones sobreviven a reinicios y desconexiones.
+            • Evolucionar es más fácil, el entrenador original en el resumen, movimientos de todos los juegos y descripciones cortas.
+            • Las clasificatorias son solo entre jugadores.
+        """),
+    },
+    {
+        "id": "2026-12-08",
+        "en": ("🔍 Dec 8 – 10 · Hunts and the feed", """
+            • Change your Tera Type for free; Arceus and Silvally pick their type on their page.
+            • Hunt a species straight from the Pokédex.
+            • AI opponents play fair: they only know what they've seen of your team.
+            • A global feed on Home with great catches, lucky hatches and new Champions.
+            • Met location and egg groups in summaries, and a full guide on the download page.
+            • Egg progress shows while you battle.
+            • Auto-release and mass release in the Box.
+            • The Pokémon Champions balance patch: moves, abilities and status rules.
+            • Elite Four and breeding improvements.
+        """),
+        "es": ("🔍 8 – 10 dic · Búsquedas y el feed", """
+            • Cambiá tu Teratipo gratis; Arceus y Silvally eligen su tipo en su página.
+            • Buscá una especie directo desde la Pokédex.
+            • Los rivales con IA juegan limpio: solo saben lo que vieron de tu equipo.
+            • Un feed global en Inicio con grandes capturas, eclosiones con suerte y nuevos Campeones.
+            • Lugar de encuentro y grupos huevo en los resúmenes, y una guía completa en la página de descarga.
+            • El progreso de los huevos se ve mientras combatís.
+            • Liberación automática y liberación en masa en la Caja.
+            • El parche de balance de Pokémon Champions: movimientos, habilidades y reglas de estados.
+            • Mejoras en el Alto Mando y en la crianza.
+        """),
+    },
+    {
+        "id": "2026-12-11",
+        "en": ("🏰 Dec 11 · Guilds", """
+            • Guilds: found one or join, chat, donate, level up, shared storage, weekly missions and a weekly boss.
+            • Public profiles with a six-Pokémon showcase.
+            • Animated sprites in battle, in your party and in the Box.
+            • A Showdown-style battle screen: both teams on the field, tooltips and a switch row.
+            • Mega and other forms shown in your party and Box.
+            • Incubating eggs show what's inside.
+        """),
+        "es": ("🏰 11 dic · Gremios", """
+            • Gremios: fundá uno o sumate, chat, donaciones, niveles, almacén compartido, misiones semanales y un jefe semanal.
+            • Perfiles públicos con una vitrina de seis Pokémon.
+            • Sprites animados en combate, en tu equipo y en la Caja.
+            • Pantalla de combate estilo Showdown: los dos equipos en el campo, fichas de información y una fila de cambios.
+            • Las Megas y otras formas se ven en tu equipo y en la Caja.
+            • Los huevos en la incubadora muestran lo que traen.
+        """),
+    },
+    {
+        "id": "2026-12-12",
+        "en": ("⚔️ Dec 12 – 13 · Battle polish and balance", """
+            • A big accuracy pass: dozens of moves, abilities and items now work like the main games, and every effect shows the moment it happens.
+            • Tooltips show your active Pokémon's stats as they stand.
+            • Region Pokédex titles and a new mythical tier of titles.
+            • Guild emblems, and leaders can rename their guild.
+            • Smarter drops: fewer copies of what you already have.
+            • Quick-sell Poké Balls and Great Balls from the bag.
+            • Reward Pokémon are now 🎁 gifts.
+            • Gyms change region with each battle pass: Johto comes with the Holidays pass.
+            • A livelier profile card on Home.
+        """),
+        "es": ("⚔️ 12 – 13 dic · Pulido y balance de combate", """
+            • Una gran revisión: decenas de movimientos, habilidades y objetos funcionan como en los juegos, y cada efecto se ve en el momento exacto.
+            • Las fichas muestran los stats actuales de tu Pokémon en combate.
+            • Títulos de Pokédex por región y un nuevo nivel mítico de títulos.
+            • Emblemas de gremio, y los líderes pueden renombrar su gremio.
+            • Drops más inteligentes: menos copias de lo que ya tenés.
+            • Venta rápida de Poké Balls y Super Balls desde la mochila.
+            • Los Pokémon de recompensa ahora son 🎁 regalos.
+            • Los gimnasios cambian de región con cada pase de batalla: Johto llega con el pase de Fiestas.
+            • Una tarjeta de perfil más viva en Inicio.
+        """),
+    },
+    {
+        "id": "2026-12-15",
+        "en": ("📜 Dec 15 – 16 · Requests and the official Discord", """
+            • Market requests: ask for an item, or a Pokémon with the traits you want.
+            • Hatches go to the Box, raids remember your last pick, and Explore goes straight to the next Pokémon.
+            • Reward and drop balancing; species rarity shows in the Pokédex and in wild battles.
+            • The official Discord: news posts, live leaderboards, an event calendar, support tickets, verification and a chat linked with the game.
+            • A redesigned in-game chat with English and Spanish rooms.
+        """),
+        "es": ("📜 15 – 16 dic · Pedidos y el Discord oficial", """
+            • Pedidos en el mercado: pedí un objeto, o un Pokémon con lo que buscás.
+            • Las eclosiones van a la Caja, las incursiones recuerdan tu última elección y Explorar pasa directo al siguiente Pokémon.
+            • Balance de recompensas y drops; la rareza de cada especie se ve en la Pokédex y en los combates salvajes.
+            • El Discord oficial: noticias, clasificaciones en vivo, calendario de eventos, tickets de soporte, verificación y un chat unido al juego.
+            • Un chat del juego renovado, con salas en inglés y en español.
+        """),
+    },
+]
