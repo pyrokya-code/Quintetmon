@@ -172,6 +172,18 @@ def _ivs(ivs, lang, floor=False):
     return "/".join(map(str, vals)) + f" ({sum(v == 31 for v in vals)}×31)"
 
 
+def _mon_fields(fields, data, t, lang):
+    """IVs, nature and ability of a listed / caught / hatched Pokemon, when known."""
+    from pokebot.i18n import tr
+    if isinstance(data.get("ivs"), dict) and data["ivs"]:
+        fields.append((t["ivs"], _ivs(data["ivs"], lang)))
+    if data.get("nature"):
+        fields.append((t["nature"], tr(str(data["nature"]), lang)))
+    if data.get("ability"):
+        fields.append((t["ability"], tr(str(data["ability"]).replace("-", " ").title(), lang)
+                       + (f" ({t['hidden']})" if data.get("hidden") else "")))
+
+
 def embed_for(kind, data, lang):
     """The post's embed (None for a kind it can't draw)."""
     from pokebot.i18n import tr
@@ -184,13 +196,7 @@ def embed_for(kind, data, lang):
             mon = f"{'★ ' if data.get('shiny') else ''}{_species(data.get('species'), lang)} {t['lv']} {data.get('level', '?')}"
             key, fmt = "market_mon", {"mon": mon}
             thumb = _sprite(data.get("dex"), data.get("shiny"))
-            if data.get("ivs"):
-                fields.append((t["ivs"], _ivs(data["ivs"], lang)))
-            if data.get("nature"):
-                fields.append((t["nature"], tr(data["nature"], lang)))
-            if data.get("ability"):
-                fields.append((t["ability"], tr(str(data["ability"]).replace("-", " ").title(), lang)
-                               + (f" ({t['hidden']})" if data.get("hidden") else "")))
+            _mon_fields(fields, data, t, lang)
         fmt.update(who=_name(data["user"]), price=f"{int(data.get('price') or 0):,}")
     elif kind == "request":
         if data.get("item"):
@@ -215,6 +221,7 @@ def embed_for(kind, data, lang):
         key = "hatch" if kind == "hatch" else ("catch_both" if shiny and legend else "catch_legend" if legend else "catch_shiny")
         fmt = {"who": _name(data["user"]), "species": _species(data.get("species"), lang)}
         thumb = _sprite(data.get("dex"), shiny)
+        _mon_fields(fields, data, t, lang)
     elif kind == "champion":
         key, fmt = ("champion_again" if data.get("rematch") else "champion"), {"who": _name(data["user"])}
     elif kind == "title":
@@ -293,7 +300,11 @@ def notify(kind, **data):
 
 def from_feed(user_id, kind, data):
     """Home's feed lines (feed.post) go to the channel too."""
+    mon = data.get("mon") or {}
     data = {k: v for k, v in data.items() if k != "mon"}
+    if mon:                                              # the catch / hatch's summary: IVs, nature, ability in the post
+        data.update(ivs=mon.get("ivs"), nature=mon.get("nature"), ability=mon.get("ability"),
+                    hidden=bool(mon.get("hidden_ability")))
     if kind == "catch":                                  # a legendary and a shiny each go to their own channel;
         legend = notify("legend", user=user_id, **data) if data.get("legendary") else None   # a shiny legend to both,
         if data.get("shiny") and not (legend and wanted("legend") == wanted("shiny")):      # once if it's the same one
