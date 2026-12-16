@@ -136,7 +136,7 @@ RAID_NO_BABIES = frozenset((772, 789, 790, 803, 808, 891))
 async def _species_of_tier(tier, rng):
     from pokebot.api import get_pokemon_base, get_species
     from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
-    from pokebot.wild import rarity_of
+    from pokebot.wild import family_rarity
     if tier == "legendary":
         for _ in range(30):
             dex = rng.choice(sorted(ALL_LEGENDARY_MYTHICAL_SET - RAID_NO_BABIES))
@@ -147,7 +147,7 @@ async def _species_of_tier(tier, rng):
     for _ in range(60):
         dex = rng.randint(1, MAX_DEX)
         sp = await get_species(str(dex))
-        if sp and rarity_of(dex, sp) == tier and await get_pokemon_base(dex):
+        if sp and await family_rarity(dex, sp) == tier and await get_pokemon_base(dex):
             return dex
     return None
 
