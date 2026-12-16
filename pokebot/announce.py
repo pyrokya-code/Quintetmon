@@ -21,7 +21,7 @@ from pokebot.database import db
 
 KINDS = ("market", "request", "catch", "hatch", "champion", "title", "boss", "raid")
 KIND_LABELS = {"market": "market listings", "request": "market requests", "catch": "legendary / shiny catches",
-               "hatch": "shiny hatches", "champion": "new Champions", "title": "epic / legendary titles",
+               "hatch": "lucky shiny hatches (not one kept from a shiny parent)", "champion": "new Champions", "title": "epic / legendary titles",
                "boss": "world bosses", "raid": "new raids"}
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{shiny}{dex}.png"
 STATS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")

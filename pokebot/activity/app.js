@@ -4473,7 +4473,7 @@ const DEVT = {
         annMissing: "¿No está tu servidor?", annInvite: "Invitar el bot", annNone: "Elegí al menos un canal.",
         annError: "No se pudieron cargar los servidores: reiniciá el bot con !reload", sent: "enviado", failed: "falló",
         k_market: "Ventas del mercado", k_request: "Peticiones del mercado", k_catch: "Capturas legendarias / shiny",
-        k_hatch: "Eclosiones shiny", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
+        k_hatch: "Eclosiones shiny de suerte", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
         k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
@@ -4490,7 +4490,7 @@ const DEVT = {
         annMissing: "Server not listed?", annInvite: "Invite the bot", annNone: "Pick at least one channel.",
         annError: "Couldn't load the servers: restart the bot with !reload", sent: "sent", failed: "failed",
         k_market: "Market listings", k_request: "Market requests", k_catch: "Legendary / shiny catches",
-        k_hatch: "Shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
+        k_hatch: "Lucky shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
         k_boss: "World bosses", k_raid: "New raids", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
