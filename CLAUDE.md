@@ -14,6 +14,10 @@ favor: be careful, be honest about what's verified and what isn't, and take prid
   `ROADMAP.md` is in Spanish.
 - After every change: run the tests, commit, open a PR, merge it, fast-forward the working branch to `main`, then tell
   the owner to run `!reload` (hot-reloads the bot). They expect merged work, not open PRs.
+- Every PR with a player-facing change also appends an entry to `pokebot/changelog.py` (EN + ES, short and vague: no
+  exact odds / formulas, no security / anti-cheat / moderation / verification internals, no dev-only or internal
+  changes; the rules are in its docstring). The bot posts new entries to the official Discord's updates channel after
+  `!reload` (`updates.py`, `test_updates.py`).
 - PRs go through `gh api` REST only (GraphQL / `gh pr` are refused here):
   ```bash
   gh api repos/pyrokya-code/Quintetmon-Reload/pulls --input pr.json --jq '.number'   # {"title","head","base":"main","body"}
@@ -426,6 +430,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary catches (`legend`) and shiny catches (`shiny`) each in its own channel (a shiny legend in both, once if the same; an old `route:catch` counts for both), lucky shiny
     hatches, Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once
     per window; `spawn_raid` too), as embeds in that server's language (catch / hatch / Pokemon listings with IVs, nature, ability: `_mon_fields`, from the feed's `mon`). `notify` never raises or waits. `backfill_once` (first `board_loop` tick, marker `backfill_mon_fields`, set only when every channel could be read) edited the older catch posts that lacked them, matched to feed lines by picture and time.
+    Updates channel (`updates.py`, Dec 16, announce kind `updates`): `changelog.py` `ENTRIES` (oldest first) are posted
+    once each, in order, as one message with an English and a Spanish embed (`post_new` on every `board_loop` tick;
+    `announce_settings` "updates_posted" = {id: [channel, message, text signature]}); a changed entry's text edits its
+    message, a new channel only gets entries added after the switch, a message deleted by hand stays deleted.
     Verification (`verify.py`, Dec 16): the card's 🔐 part (`verify_setup` / `unverify` / `?links=1` on `/api/dev/announce`) makes or
     reuses the role "Verificado" / "Verified" and the verification channel (picked in the panel, else `find_channel` by
     name: the owner's is "✅・verification", else a new one; open to everyone, hidden from the role). @everyone loses View
