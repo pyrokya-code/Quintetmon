@@ -95,7 +95,8 @@ class Guild:
         self.me = Member(99, "bot", discord.Permissions(**{p: True for p in V.NEEDED}), [self.default_role, bot_role])
         self.members = {}
         self.text_channels = [Chan(10, "general"), Chan(11, "reglas", {4242: {"view_channel": True, "send_messages": False}}),
-                              Chan(12, "staff", {4242: {"view_channel": False}})]
+                              Chan(12, "staff", {4242: {"view_channel": False}}),
+                              Chan(600, "✅・verification")]
 
     @property
     def channels(self):
@@ -151,22 +152,25 @@ G.me.guild_permissions = discord.Permissions(**{p: True for p in V.NEEDED})
 # ---- the setup: role (Spanish server), channel, permissions
 r = run(V.setup_server(G.id))
 assert r["ok"], r
-assert r["role"] == "Verificado" and r["channel"] == "verificación", r
+assert r["role"] == "Verificado" and r["channel"] == "✅・verification", r   # the server's own channel, found by name
+assert len(G.text_channels) == 4                                      # none created
 role = G.get_role(500)
 assert role.permissions.view_channel
 assert not G.default_role.permissions.view_channel and G.default_role.permissions.send_messages
 chan = G.get_channel(600)
 assert chan.ow[4242]["view_channel"] and chan.ow[4242]["send_messages"] and chan.ow[500] == {"view_channel": False}
 assert chan.ow[99]["manage_messages"]
-assert r["open"] == ["reglas"], r                                    # it lets @everyone in: named, left alone
-assert G.get_channel(11).ow == {4242: {"view_channel": True, "send_messages": False}}
-assert G.get_channel(12).ow == {4242: {"view_channel": False}}       # untouched
-assert G.get_channel(10).ow == {}
+# every other channel: @everyone denied by its own overwrite, the role allowed; a private one left alone
+assert r["hidden"] == ["general", "reglas"] and r["private"] == ["staff"] and not r["failed"], r
+assert G.get_channel(10).ow == {4242: {"view_channel": False}, 500: {"view_channel": True}}
+assert G.get_channel(11).ow == {4242: {"view_channel": False, "send_messages": False}, 500: {"view_channel": True}}
+assert G.get_channel(12).ow == {4242: {"view_channel": False}}
 assert chan.sent and chan.sent[0][1].title.startswith("✅")
 cfg = V.settings()
 assert cfg == {"guild": G.id, "role": 500, "channel": 600, "message": 9001}, cfg
 # again: reuses everything, edits the guide
-r = run(V.setup_server(G.id))
+r = run(V.setup_server(G.id, "600"))
+assert r["hidden"] == ["general", "reglas"] and r["private"] == ["staff"], r    # the same on a rerun
 assert r["ok"] and len([x for x in G.roles if x.name == "Verificado"]) == 1 and chan.sent[-1][0] == "edit"
 assert V.settings()["channel"] == 600
 
@@ -263,7 +267,8 @@ assert run(V.unverify(7)) and V.trainer_of(7) is None and role not in m7.roles
 import pokebot.activity_api as A
 st = V.status_json(1)
 assert st["linked"] is None and st["url"].endswith("/4242/600")
-assert V.panel_json()["set"] == {"guild": "4242", "role": "Verificado", "channel": "verificación"}
+assert V.panel_json()["set"] == {"guild": "4242", "role": "Verificado", "channel": "✅・verification", "channel_id": "600"}
+assert V.panel_json()["found"] == {"4242": "600"}
 assert V.panel_json()["missing"] == {"4242": []}
 
 

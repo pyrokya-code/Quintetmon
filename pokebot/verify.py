@@ -1,9 +1,11 @@
 """Verification in the official Discord: who each member is in the game.
 
 Setup (the dev panel's "Official Discord" card, `setup_server`): the bot makes (or reuses) a "Verified" role and a
-verification channel. Everyone sees the channel and can write in it; the rest of the server needs the role: @everyone
-loses View Channel and the role gets it. Nothing else is touched (the owner's ask): other roles and every other
-channel's overwrites stay as they are, so a channel that lets @everyone in by its own overwrite stays open. Nothing changes without the bot having every permission it needs (`NEEDED`).
+verification channel (the one picked in the panel, else one whose name says "verification", e.g. "✅・verification", else
+a new one). Everyone sees that channel and can write in it. Everywhere else @everyone is denied View Channel: in the
+server's base permissions and, the owner's ask, in every other channel's own overwrite, where the role gets an allow
+(a channel deny on @everyone beats a server-wide role allow, so the role needs it there too). A channel that already
+denied @everyone (staff only) is private: left alone, the role isn't let in. Other roles are never touched. Nothing changes without the bot having every permission it needs (`NEEDED`).
 
 Each trainer gets a one-time code when they ask for it in the app (Home > "Verify on Discord" > Show code: `code_for`,
 8 digits, kept in `verify_codes`); it lasts `CODE_TTL` seconds and asking again replaces it. A member who types it in the verification channel gets the role and the trainer's
@@ -34,7 +36,7 @@ REPLY_SECONDS = 15                    # the bot's answers in the channel go away
 ROLE_NAMES = {"es": "Verificado", "en": "Verified"}
 CHANNEL_NAMES = {"es": "verificación", "en": "verification"}
 KNOWN_ROLE_NAMES = {"verificado", "verified"}
-KNOWN_CHANNEL_NAMES = {"verificación", "verificacion", "verification", "verify", "verificar"}
+KNOWN_CHANNEL_WORDS = ("verificación", "verificacion", "verification", "verificar", "verify")
 NEEDED = ("manage_roles", "manage_channels", "manage_nicknames", "manage_messages", "view_channel",
           "send_messages", "embed_links", "read_message_history")
 NEEDED_LABELS = {"manage_roles": "Manage Roles", "manage_channels": "Manage Channels",
@@ -217,9 +219,15 @@ def _own_view(guild):
     return any(r.permissions.administrator or r.permissions.view_channel for r in me.roles if r != guild.default_role)
 
 
-async def setup_server(guild_id):
+def find_channel(guild):
+    """An existing verification channel, by its name ("✅・verification", "verificación"...), or None."""
+    return next((c for c in guild.text_channels if any(w in c.name.lower() for w in KNOWN_CHANNEL_WORDS)), None)
+
+
+async def setup_server(guild_id, channel_id=None):
     """Makes / reuses the role and the channel and sets the permissions. Returns a report:
-    {"ok", "error"?, "missing"?, "role", "channel", "open": [channels @everyone still sees by their own overwrite]}."""
+    {"ok", "error"?, "missing"?, "role", "channel", "hidden": [channels now for the role only],
+    "private": [channels that already denied @everyone: left alone], "failed": [names]}."""
     bot = _bot()
     guild = bot.get_guild(int(guild_id))
     if guild is None:
@@ -251,8 +259,10 @@ async def setup_server(guild_id):
                                           mention_everyone=False, use_application_commands=False)
     bot_ow = discord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True,
                                          read_message_history=True, manage_messages=True)
-    channel = guild.get_channel(cfg.get("channel", 0)) if cfg.get("guild") == guild.id else None
-    channel = channel or next((c for c in guild.text_channels if c.name.lower() in KNOWN_CHANNEL_NAMES), None)
+    channel = guild.get_channel(int(channel_id)) if str(channel_id or "").isdigit() else None
+    if channel is None and cfg.get("guild") == guild.id:
+        channel = guild.get_channel(cfg.get("channel", 0))
+    channel = channel or find_channel(guild)
     if channel is None:
         channel = await guild.create_text_channel(CHANNEL_NAMES[lang], position=0, reason=reason, overwrites={
             everyone: open_ow, role: discord.PermissionOverwrite(view_channel=False), guild.me: bot_ow})
@@ -260,6 +270,26 @@ async def setup_server(guild_id):
         await channel.set_permissions(everyone, overwrite=open_ow, reason=reason)
         await channel.set_permissions(role, overwrite=discord.PermissionOverwrite(view_channel=False), reason=reason)
         await channel.set_permissions(guild.me, overwrite=bot_ow, reason=reason)
+    # every other channel: @everyone denied by its own overwrite, the role allowed (private ones left alone)
+    hidden, private, failed = [], [], []
+    for ch in guild.channels:
+        if ch.id == channel.id:
+            continue
+        ow, role_ow = ch.overwrites_for(everyone), ch.overwrites_for(role)
+        if ow.view_channel is False and role_ow.view_channel is not True:
+            private.append(ch.name)
+            continue
+        try:
+            if ow.view_channel is not False:
+                ow.view_channel = False
+                await ch.set_permissions(everyone, overwrite=ow, reason=reason)
+            if role_ow.view_channel is not True:
+                role_ow.view_channel = True
+                await ch.set_permissions(role, overwrite=role_ow, reason=reason)
+            hidden.append(ch.name)
+        except discord.HTTPException as e:
+            LOGGER.warning("verification: channel %s not changed: %s", ch.name, e)
+            failed.append(ch.name)
     if everyone.permissions.view_channel:
         perms = everyone.permissions
         perms.view_channel = False
@@ -277,13 +307,8 @@ async def setup_server(guild_id):
         msg = await channel.send(embed=embed)
     _save_settings(guild=guild.id, role=role.id, channel=channel.id, message=msg.id)
     LOGGER.info("Verification set up in %s: role %s, channel #%s", guild.name, role.name, channel.name)
-    return {"ok": True, "role": role.name, "channel": channel.name, "open": open_to_everyone(guild, channel)}
-
-
-def open_to_everyone(guild, channel):
-    """Channels (besides the verification one) whose own overwrite still lets @everyone in: left alone, only named."""
-    return [ch.name for ch in guild.channels
-            if ch.id != channel.id and ch.overwrites_for(guild.default_role).view_channel is True]
+    return {"ok": True, "role": role.name, "channel": channel.name, "hidden": hidden, "private": private,
+            "failed": failed}
 
 
 def guide_embed():
@@ -426,7 +451,8 @@ def panel_json():
             role = guild.get_role(cfg["role"]) if guild is not None else None
             channel = guild.get_channel(cfg["channel"]) if guild is not None else None
             out["set"] = {"guild": str(cfg["guild"]), "role": getattr(role, "name", None),
-                          "channel": getattr(channel, "name", None)}
+                          "channel": getattr(channel, "name", None), "channel_id": str(cfg["channel"])}
+        out["found"] = {str(g.id): str(c.id) for g in getattr(bot, "guilds", None) or [] for c in [find_channel(g)] if c}
     except Exception as e:
         LOGGER.warning("verification panel: %s", e)
     return out
