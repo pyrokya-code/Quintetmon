@@ -182,7 +182,6 @@ IVs: 0 Atk
     },
 }
 
-# What a win pays besides the boss's coins: one of these, at random
 
 
 def species_slug(name):

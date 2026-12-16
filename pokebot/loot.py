@@ -75,8 +75,8 @@ POOLS = {
                   *MEGA_LEGENDARY),
 }
 RARITY = {slug: tier for tier, slugs in POOLS.items() for slug in slugs}
-# prizes that never drop (roulettes, the battle pass) but still show a rarity color: item_json only
-PRIZE_RARITY = {"quintetos-12": "legendary", "quintetos-15": "legendary"}
+# prizes that never drop (the battle pass, the world boss) but still show a rarity color: item_json only
+PRIZE_RARITY = {"quintetos-10": "legendary", "quintetos-12": "legendary", "quintetos-15": "legendary"}
 
 
 def rarity_of(slug):
