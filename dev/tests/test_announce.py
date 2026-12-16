@@ -39,6 +39,10 @@ class Channel:
         self.messages[msg.id] = self.sent[-1]
         return msg
 
+    async def history(self, limit=None):
+        return
+        yield
+
     def get_partial_message(self, mid):
         channel = self
         class Partial:
@@ -184,6 +188,38 @@ async def main():
     assert AN.routes()["legend"] == 555 and "shiny" not in AN.routes()
     AN.set_routes({"legend": 555, "shiny": 555})
     print("legend / shiny ok")
+
+    # ---- old legendary posts (no IVs / nature / ability) are edited once from the feed's summary ----------------------
+    import datetime
+    from pokebot.bot import bot
+    old_ch = Channel(888)
+    CHANNELS[888] = old_ch
+    with db() as c:
+        mew_at = c.execute("SELECT at FROM feed WHERE kind = 'catch' AND data LIKE '%mewtwo%' ORDER BY id DESC").fetchone()[0]
+    class Msg:
+        def __init__(self, embed, at, mine=True):
+            self.embeds, self.edited = [embed], None
+            self.created_at = datetime.datetime.fromtimestamp(at, datetime.timezone.utc)
+            self.author = getattr(bot, "user", None) if mine else "someone"
+        async def edit(self, embed=None, **kw):
+            self.edited = embed
+    def plain(species, dex):
+        e = AN.embed_for("legend", {"user": 1, "species": species, "dex": dex, "legendary": True}, "es")
+        e.thumbnail = type("T", (), {"url": e.thumbnail})()                      # (the real Embed's shape)
+        return e
+    old = [Msg(plain("mewtwo", 150), mew_at + 2), Msg(plain("mewtwo", 150), mew_at - 9999), Msg(plain("lugia", 249), mew_at)]
+    async def history(limit=None):
+        for m in old:
+            yield m
+    old_ch.history = history
+    AN.set_routes({"legend": 888})
+    assert await AN.backfill_once() == 1
+    fixed = {f.name: f.value for f in old[0].edited.fields}
+    assert "Unnerve" in fixed["Habilidad"] and fixed["IVs"].startswith("31/31") and "Mewtwo" in old[0].edited.description
+    assert old[1].edited is None and old[2].edited is None                    # too far in time / no summary kept
+    assert await AN.backfill_once() is None                                   # once
+    AN.set_routes({"legend": 555})
+    print("backfill ok")
 
     # ---- the dev panel's route: developers only ----------------------------------------------------------------------
     from pokebot import activity_api as A

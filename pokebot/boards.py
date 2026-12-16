@@ -253,6 +253,13 @@ async def refresh(force=False, now=None):
 
 @tasks.loop(seconds=TICK)
 async def board_loop():
+    from pokebot.announce import _backfill_tried, backfill_once
+    if not _backfill_tried[0]:                         # once a run: old catch posts get their IVs / nature / ability
+        _backfill_tried[0] = True
+        try:
+            await backfill_once()
+        except Exception as e:
+            LOGGER.warning("Catch posts backfill failed: %s", e)
     try:                                               # (an error must never stop the loop: tasks.loop ends on one)
         await refresh()
     except Exception as e:
