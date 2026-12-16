@@ -620,12 +620,12 @@ class BattleView(LocalizedView):
             return
         o = self.opp
         from pokebot.api import get_species
-        from pokebot.wild import rarity_of
+        from pokebot.wild import family_rarity
         sp = await get_species(o.get("species") or o["name"])
         # Pickup / Compound Eyes / Super Luck anywhere in the party: 35% (once: they don't add up)
         pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) in loot.PICKUP_ABILITIES
                      for m in self.party)
-        drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None,
+        drop = loot.roll(self.owner.id, "wild", species_tier=await family_rarity(o.get("id"), sp) if sp else None,
                          chance=loot.PICKUP_CHANCE if pickup else None)
         if drop:
             log.append(loot.drop_line(drop))
@@ -951,9 +951,9 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             opp.setdefault("met", of_route(route))              # where it's met, if caught (met.py)
             if not view_factory:                                # a wild Pokemon's rarity tier, by its name on the HUD
                 from pokebot.api import get_species
-                from pokebot.wild import rarity_of
+                from pokebot.wild import family_rarity
                 sp = await get_species(opp.get("species") or opp["name"])
-                opp["rarity"] = rarity_of(opp.get("id"), sp) if sp else None
+                opp["rarity"] = await family_rarity(opp.get("id"), sp) if sp else None
             from pokebot.dex_registry import mark_seen
             from pokebot.dex_registry import dex_number
             mark_seen(ctx.author.id, await dex_number(opp))         # the Pokedex: seen (a form by its species)

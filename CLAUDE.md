@@ -121,6 +121,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`hints.known_ability_of`); before that the intel lists the possible ones (`possible_abilities`). The scene draws animated weather (`.bwx`) and terrain
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
+- Species rarity (`wild.family_rarity`, Dec 16): a whole evolution family has its first stage's tier (capture rate); used by spawns, raids, missions, hunts, Hidden Ability odds, drops, the Pokedex page ("rarity") and the wild HUD (`opp["rarity"]`, initials in the tier color, `.hrar`). `rarity_of` is one species' own.
 - Systems:
   - Explore (`wild.find_route` / `route_pool`): everything (`wild-area`, the "All" mode), type trails, regions (`region-<name>`, dex ranges) and egg-group routes
     (`egg-<key>`, one route per egg group, no Undiscovered route; every egg route adds Ditto and, as a surprise bonus not told to players, every legend / mythical / paradox / UB at the usual legendary odds (`route_pool`), `egg_route_label`; `OLD_EGG_KEYS` maps earlier keys); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
@@ -238,8 +239,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Species hunt (`hunt.py`): the Pokedex page of a caught species has a Hunt button (`POST /api/hunt` {"id"} / {"stop"}):
     two at a time, one per slot, a normal species (`user_settings` "hunt") and a legendary / mythical / paradox / UB one
     ("hunt_legend", `slot_of`); a new one replaces only its own slot; `hunt.get` = the list. Exploring (`wild.generate_wild(hunt=)`): when the rolled tier is the hunted species' tier
-    and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, each stage in its own tier
-    (`wild.hunt_by_tier` / `chain_ids`): hunting Pidgey, a very rare roll is Pidgeot 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
+    and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, all in the first stage's tier (`wild.family_rarity`, `hunt_by_tier` / `chain_ids`): hunting Pidgey, a common roll is one of its line 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
   - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
     zero); every 20 adds one extra shiny roll (max 9, ~1/410 at 180). Another route restarts it at 1; any shiny ends it.
     Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).

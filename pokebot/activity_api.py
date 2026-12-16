@@ -2249,7 +2249,7 @@ async def dex(request, user_id):
     """The Pokedex page of one species: everything (types, base stats, abilities, capture rate, growth) once caught;
     only its name, picture and types when just seen; only its number when never seen."""
     from pokebot.api import get_pokemon_base, get_species
-    from pokebot.wild import rarity_of as wild_rarity
+    from pokebot.wild import family_rarity
     query = (request.query.get("q") or "").strip()[:40]
     base = await get_pokemon_base(query) if query else None
     if not base:
@@ -2271,7 +2271,7 @@ async def dex(request, user_id):
         "abilities": list(base.get("std_abilities") or []), "hidden_abilities": list(base.get("hidden_abilities") or []),
         "capture_rate": species.get("capture_rate"), "growth": (species.get("growth") or "").replace("-", " ").title(),
         "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,
-        "rarity": wild_rarity(base["id"], species),           # its Explore tier (wild.rarity_of): the page names it
+        "rarity": await family_rarity(base["id"], species),   # its family's Explore tier (wild.family_rarity)
         "dex": "caught" if mark else "seen" if mark is not None else None,
         "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
         "hunting": base["id"] in _hunt_of(user_id),
