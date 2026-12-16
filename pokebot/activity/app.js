@@ -4830,6 +4830,13 @@ async function pullChat(first) {
   }
 }
 
+// A chat line's date (in the game's language, the year too when it isn't this one) and time (the device's clock, as before).
+function chatWhen(at) {
+  const d = new Date(at * 1000), loc = state.lang === "en" ? "en-US" : "es-AR";
+  const day = d.toLocaleDateString(loc, { day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+  return `${day}, ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
+
 function renderChatBody(scroll) {
   const body = $("#chat-body");
   if (!body) return;
@@ -4838,7 +4845,7 @@ function renderChatBody(scroll) {
   const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
   body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
       ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${m.tag ? `<span class="gd-tag">[${esc(m.tag)}]</span> ` : ""}${esc(m.name)}</button>`}
-      ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
+      ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${chatWhen(m.at)}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
     : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
     + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
   body.querySelectorAll("[data-mon]").forEach((b) => (b.onclick = () => {
