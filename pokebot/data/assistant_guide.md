@@ -41,6 +41,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Wild Pokémon drop an item 25% of the time (35% with Pickup, Compound Eyes or Super Luck in the party): common 75%,
   uncommon 22%, rare 2.3%, epic 0.6%, legendary 0.1% (rarer Pokémon drop slightly better). Bad luck is capped: 20 drops
   in a row without a rare or better make the next one rare, 60 without an epic make it epic.
+  Wild Pokémon never drop Quintetos or the Master Ball (bosses, raids and gyms still can).
 - Beating or catching gives EXP. **Exp. Share** (Profile setting) shares EXP with the rest of the party.
 - Wild levels are capped; each gym badge raises the cap (and makes rarer Pokémon more common). Beating the Champion
   raises it to 100.

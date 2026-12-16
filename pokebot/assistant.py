@@ -162,11 +162,11 @@ SOURCE_NAMES = {"wild": "wild Pokemon drops", "gym": "gym rematches", "boss": "t
                 "raid_very_rare": "raid floors (very rare Pokemon)", "raid_legendary": "raid floors (legendary Pokemon)"}
 
 
-def item_sources(tier):
+def item_sources(tier, slug=None):
     """Where an item of this rarity tier can drop, with the chance that a drop there is of this tier."""
-    from pokebot.loot import SOURCES
+    from pokebot.loot import SOURCES, drops_from
     return [f"{SOURCE_NAMES.get(k, k)} ({w:g}% of its drops are {tier})" for k, (_, ws) in SOURCES.items()
-            if (w := ws.get(tier))]
+            if (w := ws.get(tier)) and (slug is None or drops_from(k, slug))]
 
 
 def lookup_item(name):
@@ -178,7 +178,7 @@ def lookup_item(name):
             tier = RARITY.get(slug)
             return {"name": meta["name"], "kind": "held / bag ITEM (not a move)", "category": meta["category"],
                     "rarity_tier": tier or "not dropped (only from the battle pass, events or the market)",
-                    "where_it_drops": item_sources(tier) if tier else [], "also": "players can sell / buy it on the Market",
+                    "where_it_drops": item_sources(tier, slug) if tier else [], "also": "players can sell / buy it on the Market",
                     "effect": meta.get("desc") or ""}
     return {"error": f"No item called {name!r} in this game."}
 
