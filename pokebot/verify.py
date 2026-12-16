@@ -458,6 +458,48 @@ def panel_json():
     return out
 
 
+# ---- keeping links in step with Discord ---------------------------------------------------------------------------
+# The bot runs without the privileged Server Members intent, so Discord sends no event when a member loses the role or
+# leaves. Instead `sync_links` (each `boards.board_loop` tick, 15 s) looks at CHECK_PER_TICK linked members in turn
+# (one REST call each): left the server or no longer has the role -> the link goes, Home shows "Verify on Discord"
+# again. A role given by hand to someone with no link can't be tied to an account: left as it is.
+CHECK_PER_TICK = 10
+_cursor = [0]
+
+
+async def sync_links():
+    """Checks the next CHECK_PER_TICK links. Returns the Discord ids unlinked."""
+    cfg = settings()
+    if cfg is None:
+        return []
+    guild = _bot().get_guild(cfg["guild"])
+    role = guild.get_role(cfg["role"]) if guild is not None else None
+    if role is None:
+        return []
+    every = [int(l["discord_id"]) for l in reversed(links())]          # oldest first: a stable order
+    if not every:
+        return []
+    start = _cursor[0] % len(every)
+    batch = (every[start:] + every[:start])[:CHECK_PER_TICK]
+    _cursor[0] = start + len(batch)
+    gone = []
+    for discord_id in batch:
+        member = guild.get_member(discord_id)
+        if member is None:
+            try:
+                member = await guild.fetch_member(discord_id)
+            except discord.NotFound:
+                member = None                                         # left (or was kicked / banned)
+            except discord.HTTPException as e:
+                LOGGER.info("verification check of %s skipped: %s", discord_id, e)
+                continue
+        if member is None or all(getattr(r, "id", None) != role.id for r in member.roles):
+            unlink(discord_id)
+            gone.append(discord_id)
+            LOGGER.info("verification: %s unlinked (%s)", discord_id, "left" if member is None else "role removed")
+    return gone
+
+
 def setup_listener():
     """Hooks handle_message to the bot's messages (once)."""
     bot = _bot()
