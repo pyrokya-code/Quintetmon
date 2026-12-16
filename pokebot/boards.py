@@ -264,6 +264,11 @@ async def board_loop():
         await refresh()
     except Exception as e:
         LOGGER.warning("Boards refresh failed: %s", e)
+    try:
+        from pokebot.guild_channels import sync
+        await sync()                                   # each guild's private channel (guild_channels.py)
+    except Exception as e:
+        LOGGER.warning("Guild channels sync failed: %s", e)
 
 
 @board_loop.before_loop

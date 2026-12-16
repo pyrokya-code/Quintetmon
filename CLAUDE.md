@@ -441,6 +441,22 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     by `refresh` (`board_loop` every `TICK` 15 s, own loop that never dies on an error; only when changed, at most `EDIT_EVERY` per board: leaderboards 15 s, others 60 s; reposted if deleted;
     `msg:<board>` = channel:message). Tickets (`tickets.py`, Home's "Contact the team" `ticketSheet`, `POST /api/ticket`,
     `/api/me` "tickets" = a channel is picked): category + text, `MAX_PER_DAY` 3, kept in `tickets`, posted to kind "ticket".
+  - Chat bridge (`chat_bridge.py`, Dec 16): the global chat's EN / ES rooms <-> the official Discord's channels picked
+    in the dev panel (announce kinds `chat_en` / `chat_es`, `announce.CHAT`; the panel's test posts a line through the
+    webhook). Game -> Discord through a webhook per channel ("Quintetmon chat", trainer name + [TAG], their Discord
+    avatar when verified; without Manage Webhooks the bot writes "**Name**: text"), no pings. Discord -> game only for
+    verified members with a trainer (`verify.trainer_of`), stored as that trainer (`chat.store_global` / `store_guild`,
+    same sid so game mutes apply), `chat.clean` + the game's rate limit (refused: 🐢 reaction); bots / webhooks skipped.
+    Deletes both ways (dev ✕ deletes the Discord message; a Discord delete / purge removes the game line), Discord edits
+    follow. Pairs in `chat_bridge` (wiped at point zero) / `chat_bridge_guild`; lines from Discord carry `discord`
+    (a small "Discord" badge, `.cm-dc`). Listeners from `chat_bridge.setup_listener` in `app.load_features`.
+  - Guild channels (`guild_channels.py`, Dec 16): one private channel per guild under the category found by name
+    ("🏰 GUILDS / GREMIOS", `CATEGORY_WORDS`) or picked in the panel (`announce_settings` "guild_category", "off").
+    @everyone denied; each verified member of that guild (and in the server) gets a member overwrite. `sync()` runs on
+    every `boards.board_loop` tick, diff-based (no Discord call when nothing changed, `WRITES_PER_SYNC`): joins / leaves /
+    kicks / verifications, renames (name + topic), closed guilds (channel deleted), a channel deleted by hand (made
+    again). Each guild chat is bridged with its channel (`to_discord_guild` / `from_discord_guild`: only that guild's
+    members come in). Table `guild_channels`, never wiped. `test_chat_bridge.py`, `test_guild_channels.py`.
   - `chat.py`: chat rooms (`global` for every registered trainer, split in two language rooms like the official Discord's two channels: `chat_global.lang` en / es, the player's pick in user_settings "chat_lang" (default their game language, `chat_lang` / `set_chat_lang`, the EN / ES switch next to Global: `setChatLang`, POST `/api/chat {room: global, lang}`), read marks per room `GLOBAL_PEERS`; lines from before were put in their sender's game-language room. A later app <-> Discord bridge can pair one channel per room; and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★

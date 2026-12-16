@@ -2924,6 +2924,10 @@ async def dev_announce(request, user_id):
         body = await _body(request)
         if not isinstance(body, dict):
             return web.json_response({"error": "bad request"}, status=400)
+        if body.get("guild_category") is not None:                                # guild_channels.py
+            from pokebot import guild_channels as GC
+            GC.set_category(str(body["guild_category"])[:24])
+            await GC.sync()
         if isinstance(body.get("routes"), dict):
             AN.set_routes({str(k): str(v or "")[:24] for k, v in body["routes"].items()})
             from pokebot.boards import refresh

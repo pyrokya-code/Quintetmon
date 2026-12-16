@@ -48,6 +48,8 @@ def load_features():
     prune_slash(bot)                      # only /play is left as a /slash command: the game is the Activity
     from pokebot.verify import setup_listener
     setup_listener()                      # codes typed in the official Discord's verification channel (verify.py)
+    from pokebot import chat_bridge
+    chat_bridge.setup_listener()          # the global chat <-> the official Discord's chat channels (chat_bridge.py)
 
 
 def no_quick_edit():

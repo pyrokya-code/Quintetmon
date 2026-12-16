@@ -202,6 +202,11 @@ OTHER_SCHEMAS = (
     # the global chat (chat.py "global"): everyone's, the last KEEP_GLOBAL lines; `mon` a shared Pokemon's snapshot
     """CREATE TABLE IF NOT EXISTS chat_global (id INTEGER PRIMARY KEY AUTOINCREMENT, sender INTEGER NOT NULL,
         at INTEGER NOT NULL, text TEXT, quick TEXT, mon TEXT)""",
+    # chat_bridge.py: a global line and its message in the official Discord's chat channel (origin "game" / "discord")
+    """CREATE TABLE IF NOT EXISTS chat_bridge (msg_id INTEGER PRIMARY KEY, discord_id INTEGER NOT NULL UNIQUE,
+        channel_id INTEGER NOT NULL, origin TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS chat_bridge_guild (msg_id INTEGER PRIMARY KEY, discord_id INTEGER NOT NULL UNIQUE,
+        channel_id INTEGER NOT NULL, origin TEXT NOT NULL)""",
     "CREATE TABLE IF NOT EXISTS chat_reads (user_id INTEGER NOT NULL, peer_id INTEGER NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (user_id, peer_id))",
     # breeding.py: eggs waiting in a trainer's incubators (everything about the baby is already rolled, in data)
     """CREATE TABLE IF NOT EXISTS eggs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, species TEXT NOT NULL,
