@@ -179,3 +179,13 @@ assert got == 20 and got == D.last_daily_balls(901), got
 assert grant_starter_balls_once() >= 1 and get_inventory(901)["poke-ball"] == got + STARTER_BALLS
 assert grant_starter_balls_once() == 0 and get_inventory(901)["poke-ball"] == got + STARTER_BALLS      # only once
 print("REWARDS TESTS PASSED")
+
+# wild drops: no Quintetos, no Master Ball (Dec 16); the boss still can
+import random as _rw
+from pokebot import loot as _L
+for _t in _L.RARITIES:
+    _got = {_L.pick_item(_t, _rw.Random(i), source="wild") for i in range(600)}
+    assert not any(s.startswith("quintetos-") or s == "master-ball" for s in _got), (_t, _got)
+assert "master-ball" in {_L.pick_item("legendary", _rw.Random(i), source="boss") for i in range(600)}
+assert "quintetos-1" in {_L.pick_item("rare", _rw.Random(i), source="raid_rare") for i in range(600)}
+print("wild drops ok")

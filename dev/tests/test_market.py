@@ -84,7 +84,7 @@ got = [d for d in drops if d]
 assert 430 < len(got) < 570, len(got)                                 # about a quarter of the wins (25%)
 from pokebot.quintetos import balance as _qt
 assert sum(get_inventory(1).values()) == sum(q for s, _, q in got if not s.startswith("quintetos-"))
-assert _qt(1) == sum(ITEMS[s]["amount"] * q for s, _, q in got if s.startswith("quintetos-")) > 0   # paid, never bagged
+assert _qt(1) == 0 and not any(s.startswith("quintetos-") or s == "master-ball" for s, _, _q in got)   # wild: neither (Dec 16)
 # bad luck: never 20 rolls in a row without a rare or better
 streak, worst = 0, 0
 for slug, tier, _qty in got:
