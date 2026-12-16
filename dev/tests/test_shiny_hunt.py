@@ -19,7 +19,7 @@ class Always:
     def randint(self, a, b): self.calls += 1; return a
 
 assert SH.chain(1) is None and SH.odds(0) == SHINY_ODDS and SH.extra_rolls(19) == 0 and SH.extra_rolls(20) == 1
-assert SH.odds(SH.STEP * SH.MAX_EXTRA) == round(SHINY_ODDS / (1 + SH.MAX_EXTRA)) and SH.extra_rolls(10_000) == SH.MAX_EXTRA
+assert SH.odds(SH.STEP * SH.MAX_EXTRA) == round(SHINY_ODDS / (1 + SH.MAX_EXTRA)) == 102 and SH.extra_rolls(10_000) == SH.MAX_EXTRA
 for i in range(25):
     assert run(SH.encounter(1, "fire", {"id": 4, "shiny": False}, rng=Never())) == i + 1
 c = SH.chain(1)
@@ -39,28 +39,13 @@ assert run(SH.encounter(1, "water", {"id": 7}, rng=Never())) == 1
 # a shiny from elsewhere (the base roll, missions) ends the hunt too; no route: nothing counted
 assert run(SH.encounter(1, "water", {"id": 7, "shiny": True})) == 2 and SH.chain(1) is None
 assert run(SH.encounter(2, None, {"id": 7})) == 0 and SH.chain(2) is None
-# bad-luck protection: the PITY-th encounter is always shiny, even with rolls that never hit; then a new chain
-assert SH.odds(SH.PITY) == 1 and SH.odds(SH.PITY - 1) > 1
-with db() as c:
-    c.execute("UPDATE shiny_chains SET route = 'water', n = ? WHERE user_id = 1", (SH.PITY - 2,))
-assert SH.chain(1)["pity"] == 2 and SH.chain(1)["next"] == 0
-poke = {"id": 7, "shiny": False}
-assert run(SH.encounter(1, "water", poke, rng=Never())) == SH.PITY - 1 and not poke["shiny"]
-assert SH.chain(1)["pity"] == 1
-poke = {"id": 7, "shiny": False}
-assert run(SH.encounter(1, "water", poke, rng=Never())) == SH.PITY and poke["shiny"] and SH.chain(1) is None
-with db() as c:                                      # a chain already past it (before the rule): the next one is shiny
-    c.execute("UPDATE shiny_chains SET n = 1817 WHERE user_id = 1")
-assert SH.chain(1)["pity"] == 1
-poke = {"id": 7, "shiny": False}
-assert run(SH.encounter(1, "water", poke, rng=Never())) == 1818 and poke["shiny"] and SH.chain(1) is None
 print("chain ok")
 
 # the beta testers' Shiny Charm (the Beta Tester title): one more roll on every wild Pokemon, with or without a route
 with db() as c:
     c.execute("INSERT INTO cosmetics (user_id, key) VALUES (5, 'title:beta')")
 assert SH.charm(5) and not SH.charm(1)
-assert SH.chain(5) == {"route": None, "n": 0, "odds": SHINY_ODDS // 2, "next": SH.STEP, "pity": SH.PITY, "charm": True}
+assert SH.chain(5) == {"route": None, "n": 0, "odds": SHINY_ODDS // 2, "next": SH.STEP, "charm": True}
 r = Always(); poke = {"id": 7, "shiny": False}
 assert run(SH.encounter(5, None, poke, rng=r)) == 0 and r.calls == 1 and poke["shiny"]           # no route: still rolls
 r = Always(); poke = {"id": 7, "shiny": False}

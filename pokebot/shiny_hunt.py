@@ -2,8 +2,8 @@
 
 Every wild Pokemon met on the same route adds 1 to the trainer's chain; exploring another route starts a new one, and
 finding a shiny (caught or not) ends the hunt. Every STEP encounters add one extra shiny roll (SHINY_ODDS each), up to
-MAX_EXTRA: from 1 in 4096 to about 1 in 205 at 380 encounters. Bad-luck protection (Dec 16, a friend's 1817-long chain
-with none): the PITY-th encounter of a chain is always shiny. It stacks with the missions' extra rolls. Only regular
+MAX_EXTRA: from 1 in 4096 to about 1 in 102 at 780 encounters (raised Dec 16 from 9 extra rolls, ~1 in 410 at 180,
+after a friend's 1817-long chain with none). It stacks with the missions' extra rolls. Only regular
 wild Pokemon count (not legendaries or other special opponents). Kept in shiny_chains; point zero wipes it.
 
 Beta testers (the Beta Tester title, kept through point zero) carry a Shiny Charm for good: one more roll on every wild
@@ -19,8 +19,7 @@ from pokebot.config import SHINY_ODDS
 from pokebot.database import db
 
 STEP = 20            # encounters per extra roll
-MAX_EXTRA = 19       # extra rolls at most (20 rolls in all)
-PITY = 800           # the chain's 800th encounter is always shiny (bad-luck protection)
+MAX_EXTRA = 39       # extra rolls at most (40 rolls in all)
 
 
 def _table(conn):
@@ -39,25 +38,22 @@ def extra_rolls(n):
 
 
 def odds(n, charmed=False):
-    """The chance as "1 in X" for a chain of n (X rounded), with the Shiny Charm's roll; 1 at the PITY-th encounter."""
-    if n >= PITY:
-        return 1
+    """The chance as "1 in X" for a chain of n (X rounded), with the Shiny Charm's roll."""
     return round(SHINY_ODDS / (1 + extra_rolls(n) + (1 if charmed else 0)))
 
 
 def chain(user_id):
-    """{"route", "n", "odds", "next", "pity", "charm"}: the trainer's chain ("next": encounters until the odds improve
-    again, 0 at the top; "pity": encounters until the guaranteed shiny). With no chain: None, or {"n": 0, "odds", "charm": True} for a Shiny Charm."""
+    """{"route", "n", "odds", "next", "charm"}: the trainer's chain ("next": encounters until the odds improve again, 0 at
+    the top). With no chain: None, or {"n": 0, "odds", "charm": True} for a Shiny Charm."""
     with db() as conn:
         _table(conn)
         row = conn.execute("SELECT route, n FROM shiny_chains WHERE user_id = ?", (user_id,)).fetchone()
     charmed = charm(user_id)
     if not row or row["n"] <= 0:
-        return {"route": None, "n": 0, "odds": odds(0, True), "next": STEP, "pity": PITY, "charm": True} if charmed else None
+        return {"route": None, "n": 0, "odds": odds(0, True), "next": STEP, "charm": True} if charmed else None
     n = row["n"]
     nxt = 0 if extra_rolls(n) >= MAX_EXTRA else STEP - n % STEP
-    return {"route": row["route"], "n": n, "odds": odds(n, charmed), "next": nxt, "pity": max(1, PITY - n),
-            "charm": charmed}
+    return {"route": row["route"], "n": n, "odds": odds(n, charmed), "next": nxt, "charm": charmed}
 
 
 async def encounter(user_id, route_key, poke, rng=random, now=None):
@@ -75,7 +71,7 @@ async def encounter(user_id, route_key, poke, rng=random, now=None):
                          "DO UPDATE SET route = excluded.route, n = excluded.n, updated = excluded.updated",
                          (user_id, route_key, n, int(now or time.time())))
     rolls = extra_rolls(n) + (1 if charm(user_id) else 0)
-    if not poke.get("shiny") and (n >= PITY or any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(rolls))):
+    if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(rolls)):
         from pokebot.api import get_pokemon_base
         base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
         poke["shiny"] = True

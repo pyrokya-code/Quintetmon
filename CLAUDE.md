@@ -238,7 +238,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, each stage in its own tier
     (`wild.hunt_by_tier` / `chain_ids`): hunting Pidgey, a very rare roll is Pidgeot 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
   - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
-    zero); every 20 adds one extra shiny roll (max 19, ~1/205 at 380); the chain's `PITY`-th (800th) encounter is always shiny (bad-luck protection, Dec 16; `chain` "pity" = encounters left, shown once the odds are maxed). Another route restarts it at 1; any shiny ends it.
+    zero); every 20 adds one extra shiny roll (max 39, ~1/102 at 780; was 9 until Dec 16, the owner chose better odds over a guaranteed shiny). Another route restarts it at 1; any shiny ends it.
     Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).
     Beta testers (`title:beta`) carry a permanent Shiny Charm (`charm`): one more roll on every wild Pokemon, route or not.
   - Beta testers (the kept `title:beta`) get `point_zero.BETA_GIFT` (25,000 coins, 30 Quintetos, 10 Ultra Balls) once,
