@@ -46,6 +46,8 @@ def load_features():
     setup_backups(bot)                    # daily database backup by DM + !backup
     from pokebot.gateway import prune_slash
     prune_slash(bot)                      # only /play is left as a /slash command: the game is the Activity
+    from pokebot.verify import setup_listener
+    setup_listener()                      # codes typed in the official Discord's verification channel (verify.py)
 
 
 def no_quick_edit():

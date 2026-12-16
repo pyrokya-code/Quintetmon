@@ -736,6 +736,7 @@ async def me(request, user_id):
         "autorelease": autorelease_settings(user_id),       # the Box's auto-release of new catches
         "site": site_url(),                          # the download page (the Home banner links there)
         "tickets": __import__("pokebot.tickets", fromlist=["is_open"]).is_open(),   # Home's "Contact the team" (tickets.py)
+        "verify": __import__("pokebot.verify", fromlist=["status_json"]).status_json(user_id),  # Home's "Verify on Discord"
     })
 
 
@@ -1975,6 +1976,20 @@ async def ticket_send(request, user_id):
 
 
 @need_user
+async def verify_code(request, user_id):
+    """POST /api/verify -> {"code", "ttl", ...status}: a one-time code for the official Discord's verification channel,
+    made now and good for verify.CODE_TTL seconds (verify.py). Asked apart so it never sits in /api/me."""
+    from pokebot import verify as V
+    status = V.status_json(user_id)
+    if status is None:
+        return web.json_response({"error": "closed"}, status=400)
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
+            return web.json_response({"error": "unregistered"}, status=400)
+    return web.json_response({**status, "code": V.code_for(user_id), "ttl": V.CODE_TTL})
+
+
+@need_user
 async def played_beat(request, user_id):
     """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
     player's other requests (a battle turn can take a while)."""
@@ -2902,7 +2917,7 @@ async def dev_backup(request, user_id):
 async def dev_announce(request, user_id):
     """GET /api/dev/announce: the official Discord's pickers (announce.panel_json). POST {"routes": {kind: channel id
     or ""}} saves them, {"test": true} sends a test post to every picked channel. Developers only."""
-    from pokebot import activity_dev as dev, announce as AN
+    from pokebot import activity_dev as dev, announce as AN, verify as V
     if not dev.is_dev(user_id):
         return web.json_response({"error": "forbidden"}, status=403)
     if request.method == "POST":
@@ -2915,7 +2930,19 @@ async def dev_announce(request, user_id):
             await refresh(force=True)                     # the live boards go up / move at once
         if body.get("test"):
             return web.json_response({**AN.panel_json(), "tested": await AN.test_posts()})
-    return web.json_response(AN.panel_json())
+        if str(body.get("verify_setup") or "").isdigit():                      # verify.py: role, channel, permissions
+            try:
+                report = await V.setup_server(int(body["verify_setup"]))
+            except Exception as e:
+                LOGGER.warning("verification setup failed: %s", e)
+                report = {"ok": False, "error": "discord", "detail": str(e)[:200]}
+            return web.json_response({**AN.panel_json(), "verify": V.panel_json(), "setup": report})
+        if str(body.get("unverify") or "").isdigit():
+            await V.unverify(int(body["unverify"]))
+            return web.json_response({"links": V.links(), "verify": V.panel_json()})
+    if request.query.get("links"):
+        return web.json_response({"links": V.links()})
+    return web.json_response({**AN.panel_json(), "verify": V.panel_json()})
 
 
 async def backup_download(request):
@@ -2983,6 +3010,7 @@ def add_routes(app):
     app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/played", played_beat)
     app.router.add_post("/api/ticket", ticket_send)
+    app.router.add_post("/api/verify", verify_code)
     app.router.add_get("/api/hall", hall_view)
     app.router.add_get("/api/feed", feed_view)
     app.router.add_get("/api/profile/{id}", profile_view)

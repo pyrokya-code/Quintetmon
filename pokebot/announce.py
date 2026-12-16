@@ -461,7 +461,9 @@ def channels_json():
     return out
 
 
-INVITE_PERMS = 2048 | 16384 | 1024 | 65536  # Send Messages, Embed Links, View Channel, Read Message History
+# Send Messages, Embed Links, View Channel, Read Message History; for verification (verify.py) also Manage Roles,
+# Manage Channels, Manage Nicknames and Manage Messages
+INVITE_PERMS = 2048 | 16384 | 1024 | 65536 | 268435456 | 16 | 134217728 | 8192
 
 
 def invite_url():
