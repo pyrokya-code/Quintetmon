@@ -46,6 +46,10 @@ def load_features():
     setup_backups(bot)                    # daily database backup by DM + !backup
     from pokebot.gateway import prune_slash
     prune_slash(bot)                      # only /play is left as a /slash command: the game is the Activity
+    from pokebot.verify import setup_listener
+    setup_listener()                      # codes typed in the official Discord's verification channel (verify.py)
+    from pokebot import chat_bridge
+    chat_bridge.setup_listener()          # the global chat <-> the official Discord's chat channels (chat_bridge.py)
 
 
 def no_quick_edit():
@@ -95,6 +99,8 @@ def main():
         LOGGER.info("Boxed Pokemon: %d held items went back to the bags", stripped)
     from pokebot.battlepass import fix_pass_pokemon_once
     fix_pass_pokemon_once()                   # the pass Pokemon already given: 6x31, favorite, unbreedable, once
+    from pokebot.battlepass import fix_pass_abilities_once
+    fix_pass_abilities_once()                 # skinned pass Pokemon already given: their set ability (Gaucho: Pressure)
     from pokebot.battlepass import fix_boss_gifts_once
     fix_boss_gifts_once()                     # Ash's Greninjas already given: 6x31, bound, once
     from pokebot.battlepass import unfavorite_rewards_once

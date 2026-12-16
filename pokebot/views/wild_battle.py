@@ -52,7 +52,7 @@ from pokebot.engine.stats import apply_stats, calc_exp_yield, level_from_exp
 from pokebot.engine.damage import effective_speed
 from pokebot.engine.turn import continue_after_force, play_turn, resume_turn
 from pokebot.expshare import share_exp
-from pokebot.gamedata import TYPE_BUTTON_STYLES
+from pokebot.gamedata import STAT_KEYS, TYPE_BUTTON_STYLES
 from pokebot import loot
 from pokebot.items import ball_bonus, ball_choices, ball_info, catch_ball, last_ball, remember_ball, remove_item, add_item
 from pokebot.ownership import add_pokemon, party_target
@@ -381,8 +381,20 @@ class BattleView(LocalizedView):
         """The planning AI's choice (with what the old ranked bots learned: ai_brain.py)."""
         return await asyncio.to_thread(best_action, self.field, player_move, **self.ai_options())
 
+    def player_gimmicks(self, log):
+        """The player's Mega Evolution, then Terastallization, picked with this turn's move (set by the move button)."""
+        mega, tera = self.__dict__.pop("_gimmicks", (False, False))
+        if mega and can_mega(self.player):
+            if not is_ultra_burst(self.player):
+                self.mega_used = True
+            mega_evolve(self.player, self.opp, self.field, log)
+        if tera and self.tera_available():
+            self.tera_used = True
+            terastallize(self.player, log, self.field)
+
     def play_ai_turn(self, action, player_move, log):
         """Plays the turn on the real battle: the opponent's planned action against the player's move (or alone)."""
+        self.player_gimmicks(log)
         if action.get("tera"):
             terastallize(self.opp, log, self.field)
         if player_move is None:
@@ -608,12 +620,12 @@ class BattleView(LocalizedView):
             return
         o = self.opp
         from pokebot.api import get_species
-        from pokebot.wild import rarity_of
+        from pokebot.wild import family_rarity
         sp = await get_species(o.get("species") or o["name"])
         # Pickup / Compound Eyes / Super Luck anywhere in the party: 35% (once: they don't add up)
         pickup = any(raw_ab({"ability": m.get("original_ability") or m.get("ability")}) in loot.PICKUP_ABILITIES
                      for m in self.party)
-        drop = loot.roll(self.owner.id, "wild", species_tier=rarity_of(o.get("id"), sp) if sp else None,
+        drop = loot.roll(self.owner.id, "wild", species_tier=await family_rarity(o.get("id"), sp) if sp else None,
                          chance=loot.PICKUP_CHANCE if pickup else None)
         if drop:
             log.append(loot.drop_line(drop))
@@ -631,13 +643,9 @@ class BattleView(LocalizedView):
                 # the opponent picks its action before the player's choice happens: it never sees it (it assumes the
                 # player's best move: planner.PREDICT), nor this turn's Mega Evolution / Tera / Z-Move
                 action = await self.plan_opponent(PREDICT)
-                if self.mega_armed and self.mega_available():
-                    if not is_ultra_burst(self.player):
-                        self.mega_used = True
-                    mega_evolve(self.player, self.opp, self.field, log)
-                if self.tera_armed and self.tera_available():
-                    self.tera_used = True
-                    terastallize(self.player, log, self.field)
+                # the player's Mega Evolution / Tera happen after the turn's switches (play_ai_turn calls
+                # player_gimmicks), as in the games: a Mega's Trace / Intimidate meets whoever the trainer sent in
+                self._gimmicks = (self.mega_armed and self.mega_available(), self.tera_armed and self.tera_available())
                 chosen = move
                 if self.z_armed and self.z_available():
                     z = z_move_for(self.player, move)
@@ -737,20 +745,24 @@ class BattleView(LocalizedView):
                 auto_release = await should_release(self.owner.id, o, first_of_species)
                 o["caught_ball"] = ball_slug             # remembered: it comes out of this ball from now on
                 from pokebot.autorelease import get as autorelease_cfg
-                ask = not autorelease_cfg(self.owner.id)["on"]       # auto-release off: the Keep / Release question
+                release_on = autorelease_cfg(self.owner.id)["on"]
+                ask = not release_on and not self.exploring()        # auto-release off: the Keep / Release question
                 if auto_release:
                     log.append(f"{o['label']} was auto-released (your auto-release filters).")
                 elif ask:
                     log.append("Choose whether to keep it.")
                     caught_pokemon = o
-                else:                                    # auto-release on: what it lets through is kept at once
-                    from pokebot.autorelease import keep_reasons
-                    log.extend(await keep_reasons(self.owner.id, o, first_of_species))     # ...saying why
+                else:          # auto-release on, or exploring (the next one comes by itself): kept at once
+                    if release_on:
+                        from pokebot.autorelease import keep_reasons
+                        log.extend(await keep_reasons(self.owner.id, o, first_of_species))     # ...saying why
                     with db() as conn:
                         _, slot, _box = add_pokemon(conn, self.owner.id, o, original_ability=o["original_ability"],
                                                       to_box=True)      # catches go to the box
                     log.append(f"{o['label']} joined your Party (Slot {slot}/6)!" if slot
                                else f"{o['label']} was sent to your Storage Box!")
+                    self.catch_note = catch_summary(o)       # what the question used to show: in the log + a toast
+                    log.append(self.catch_note)
                 self.over = True
             else:
                 log.append(f"Aww! {o['label']} broke free!")
@@ -774,6 +786,15 @@ class BattleView(LocalizedView):
                 except discord.HTTPException:
                     confirm.save()             # couldn't show the prompt: never lose the catch
                     confirm.stop()
+
+    def exploring(self):
+        """The Activity's explore loop: the next battle starts by itself, so a catch is kept without asking (it can be
+        released from the Box later)."""
+        try:
+            from pokebot.activity_play import exploring
+            return exploring(self.owner.id)
+        except Exception:
+            return False
 
     async def flee_callback(self, interaction):
         """Fleeing always works (even when trapped, whatever the speeds)."""
@@ -819,6 +840,18 @@ class BattleView(LocalizedView):
                     return
                 await self.resolve(interaction, log)
         return callback
+
+
+def catch_summary(o):
+    """One line with what decides keeping a catch: perfect IVs, IV total, nature, ability (Hidden Ability marked)."""
+    ivs = o.get("ivs") or {}
+    perfect = sum(1 for k in STAT_KEYS if ivs.get(k) == 31)
+    total = sum(ivs.get(k, 0) for k in STAT_KEYS)
+    nature = str(o.get("nature") or "?").replace("-", " ").title()
+    ability = str(o.get("original_ability") or o.get("ability") or "?").replace("-", " ").title()
+    if o.get("is_hidden_ability"):
+        return f"{o['label']}: {perfect}x31 IVs ({total}/186), {nature} nature, {ability} (Hidden Ability)."
+    return f"{o['label']}: {perfect}x31 IVs ({total}/186), {nature} nature, {ability}."
 
 
 def leads_enter(view):
@@ -891,7 +924,8 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                 opp = await opp_factory()
             elif legend:                 # exploring a trail of its type: the trainer's weekly-mission legendary
                 from pokebot.legendary import build_legend
-                opp = await build_legend(legend)
+                from pokebot.config import WILD_HIDDEN_ODDS
+                opp = await build_legend(legend, hidden_odds=WILD_HIDDEN_ODDS["legendary"])
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges, elite = progress(ctx.author.id)       # gym badges (and the Elite Four): higher levels, rarer finds
@@ -915,6 +949,11 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             overworld_reveal(party_pokes, opp)
             from pokebot.met import of_route
             opp.setdefault("met", of_route(route))              # where it's met, if caught (met.py)
+            if not view_factory:                                # a wild Pokemon's rarity tier, by its name on the HUD
+                from pokebot.api import get_species
+                from pokebot.wild import family_rarity
+                sp = await get_species(opp.get("species") or opp["name"])
+                opp["rarity"] = await family_rarity(opp.get("id"), sp) if sp else None
             from pokebot.dex_registry import mark_seen
             from pokebot.dex_registry import dex_number
             mark_seen(ctx.author.id, await dex_number(opp))         # the Pokedex: seen (a form by its species)

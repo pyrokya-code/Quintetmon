@@ -59,11 +59,29 @@ def wild_level_range(chain, species_name, bst, ceiling=WILD_MAX_LEVEL):
 
 
 def rarity_of(species_id, species):
-    """Hidden rarity tier of a species (never shown to players)."""
+    """Rarity tier of one species by its own capture rate. The game uses family_rarity (its line's first stage)."""
     if species_id in ALL_LEGENDARY_MYTHICAL_SET or (species or {}).get("legendary"):
         return "legendary"
     rate = (species or {}).get("capture_rate", 190)
     return next(tier for tier, threshold in RARITY_CAPTURE_RATE if rate >= threshold)
+
+
+async def family_rarity(species_id, species=None):
+    """Rarity tier of a species while exploring (Dec 16): its whole evolution family shares the first stage's tier
+    (Pidgeot is common like Pidgey; Dragonite very rare like Dratini). Legendary / mythical ones stay legendary.
+    Shown on the Pokedex page and the wild battle HUD; spawns, raids, missions, hunts, Hidden Ability odds and drops."""
+    if species is None:
+        species = await get_species(str(species_id)) or {}
+    if species_id in ALL_LEGENDARY_MYTHICAL_SET or (species or {}).get("legendary"):
+        return "legendary"
+    root, root_id, seen = species or {}, species_id, set()
+    while root.get("evolves_from") and root["evolves_from"] not in seen:       # down to the first stage of the line
+        seen.add(root["evolves_from"])
+        prev = await get_species(root["evolves_from"])
+        if not prev:
+            break
+        root, root_id = prev, None
+    return rarity_of(root_id, root)
 
 
 TYPE_POOL_CACHE = {}
@@ -187,8 +205,10 @@ async def pick_species_id(pool, tier):
         if not batch:
             break
         specs = await asyncio.gather(*(get_species(i) for i in batch))
+        tiers = await asyncio.gather(*(family_rarity(i, sp) for i, sp in zip(batch, specs) if sp))
+        tiers = iter(tiers)
         for i, sp in zip(batch, specs):
-            t = rarity_of(i, sp) if sp else None
+            t = next(tiers) if sp else None
             if t and t != "legendary":
                 seen[i] = t
         matches = [i for i, t in seen.items() if t == tier]
@@ -225,8 +245,8 @@ def chain_ids(chain):
 
 
 async def hunt_by_tier(hunt, pool):
-    """The hunted species' family on this route, by rarity tier: {tier: [Pokedex numbers]}. Each stage keeps its own
-    tier (Pidgey common, Pidgeot very rare): when a tier comes up, one of the family's stages of that tier is picked
+    """The hunted species' family on this route, by rarity tier: {tier: [Pokedex numbers]}. The family shares its
+    first stage's tier (family_rarity): when that tier comes up, one of the family's stages on the route is picked
     HUNT_CHANCE of the time."""
     species = await get_species(hunt) or {}
     chain = await get_evolution_chain(species.get("evolution_chain")) if species else None
@@ -234,7 +254,7 @@ async def hunt_by_tier(hunt, pool):
     out = {}
     for sid in sorted(family & set(pool)):
         info = species if sid == hunt else (await get_species(sid) or {})
-        out.setdefault(rarity_of(sid, info), []).append(sid)
+        out.setdefault(await family_rarity(sid, info), []).append(sid)
     return out
 
 
@@ -294,7 +314,7 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
         if charm_hit:
             gr = ((await get_species(base["species"])) or {}).get("gender_rate", -1)
             gender = charm_gender if 0 < gr < 8 else None          # both genders possible: Cute Charm decides
-        tier = rarity_of(species_id, await get_species(base["species"]) or {})
+        tier = await family_rarity(species_id, await get_species(base["species"]) or {})
         hidden_odds = WILD_HIDDEN_ODDS.get(tier)                          # rarer: likelier Hidden Ability
         poke = await build_pokemon(species_id, level=level, shiny=shiny, wild=True, nature=nature, gender=gender,
                                    hidden_odds=hidden_odds)

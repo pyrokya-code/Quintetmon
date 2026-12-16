@@ -234,8 +234,13 @@ def forced_move(p):
         slug = "bide"
     elif p["encore_turns"] > 0 and p["last_move"]:
         slug = p["last_move"]
+        encored = next((m for m in p["moves"] if m["slug"] == slug), None)
+        if encored is not None and pp_left(p, encored) <= 0:
+            return STRUGGLE        # Encore shuts every other move: with the encored one out of PP, it Struggles
+        return encored
     else:
         return None
+    # Charging / rampaging (Outrage) / Bide go on even at 0 PP: those turns are the same use, as in the games.
     return next((m for m in p["moves"] if m["slug"] == slug), None)
 
 
@@ -325,7 +330,7 @@ def can_act(att, move, log, field):
         log.append(f"{who} can't use {move['name']} because of gravity!")
         return False
     foe = next((m for k, m in (field.get("active") or {}).items() if m is not att), None)
-    if foe is not None and foe.get("imprison") and foe["current_hp"] > 0 and any(m["slug"] == slug for m in foe["moves"]):
+    if foe is not None and foe.get("imprison") and foe["current_hp"] > 0 and not att.get("guild_boss") and any(m["slug"] == slug for m in foe["moves"]):
         log.append(f"{who} can't use its sealed {move['name']}!")
         return False
     if att.get("powder") and move_type_for(att, move, field) == "Fire":

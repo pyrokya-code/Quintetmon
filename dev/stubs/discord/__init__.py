@@ -2,6 +2,8 @@
 import enum, copy
 
 class HTTPException(Exception): pass
+class NotFound(HTTPException): pass
+class Forbidden(HTTPException): pass
 class InteractionResponded(Exception): pass
 class Locale(str, enum.Enum):
     american_english = "en-US"
@@ -41,6 +43,39 @@ class File:
     def __init__(self, fp, filename=None): self.fp, self.filename = fp, filename
 
 class Member: pass
+
+class Role:
+    def __init__(self, id=0, name=""): self.id, self.name = id, name
+
+class Object:
+    def __init__(self, id, type=None): self.id, self.type = id, type
+    def __hash__(self): return hash(self.id)
+    def __eq__(self, other): return getattr(other, "id", None) == self.id
+
+class MessageType(enum.Enum):
+    default = 0
+    reply = 19
+
+class Permissions:
+    def __init__(self, **kw):
+        self.__dict__.update({"administrator": False, "view_channel": False}); self.__dict__.update(kw)
+    def __getattr__(self, name): return False
+
+class PermissionOverwrite:
+    def __init__(self, **kw): self.__dict__.update(kw)
+    def __getattr__(self, name): return None
+    def is_empty(self): return not any(v is not None for v in self.__dict__.values())
+
+class AllowedMentions:
+    def __init__(self, **kw): self.__dict__.update(kw)
+    @classmethod
+    def none(cls): return cls(everyone=False, users=False, roles=False)
+
+class utils:
+    @staticmethod
+    def escape_markdown(text, **kw):
+        import re
+        return re.sub(r"([*_`~|>\\])", r"\\\1", text)
 
 from . import ui  # noqa
 

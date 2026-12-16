@@ -14,7 +14,7 @@ with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (701, 'Q', 0), (702, 'R', 0), (703, 'S', 0)")
 
 # ---- prizes: a pseudo item that becomes balance, never a bag item, never sellable ----
-assert [ITEMS[QT.prize_slug(n)]["amount"] for n in QT.PRIZES] == [1, 3, 5, 12, 15]
+assert [ITEMS[QT.prize_slug(n)]["amount"] for n in QT.PRIZES] == [1, 3, 5, 10, 12, 15]
 assert all(ITEMS[QT.prize_slug(n)]["category"] == "currency" for n in QT.PRIZES)
 with db() as c:
     add_item(c, 701, "quintetos-12", 2)

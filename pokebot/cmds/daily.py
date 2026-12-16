@@ -1,5 +1,5 @@
 """!daily: once every 24 hours, DAILY_COINS coins, a pack of Poke Balls and a spin of the daily training roulette
-(mostly a few Quintetos; a small chance of the bigger Quinteto prizes the vote's roulette gives). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
+(mostly a few Quintetos; a small chance of 5). The Activity's Missions tab claims it too (activity_actions.claim_daily_reward) and plays the spin.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ DAILY_BALLS = (20, 20)         # a pack of Poke Balls with every daily reward
 DAILY_COOLDOWN = 24 * 3600
 # (what to get, weight): Quintetos where the training items used to be (quintetos.py: a Mint's slot 1, a Silver
 # Bottle Cap's 3, the Ability Capsule's 5, the Patch's 12, the Gold Bottle Cap's 15); the Tera Shards' 35 went to the 1
-DAILY_ROULETTE = (("quintetos-1", 80), ("quintetos-3", 17),                              # uncommon / rare
-                  ("quintetos-5", 2.5), ("quintetos-15", 0.3), ("quintetos-12", 0.2))     # epic / legendary: rare
+# 12 / 15 taken out (Dec 16): their 0.5% went to the 5
+DAILY_ROULETTE = (("quintetos-1", 80), ("quintetos-3", 17), ("quintetos-5", 3))
 
 
 def daily_spin(rng=random):
@@ -27,7 +27,7 @@ def daily_spin(rng=random):
 def daily_reel():
     """A sample of what the daily roulette holds, for the Activity's reel."""
     return ["quintetos-1", "quintetos-3", "quintetos-1", "quintetos-5", "quintetos-1", "quintetos-3",
-            "quintetos-1", "quintetos-15", "quintetos-1", "quintetos-3", "quintetos-1", "quintetos-12"]
+            "quintetos-1", "quintetos-5", "quintetos-1", "quintetos-3", "quintetos-1", "quintetos-3"]
 
 
 # ---- daily streak: a claim within DAILY_STREAK_WINDOW of the previous one keeps it going. Its packs are spins of the

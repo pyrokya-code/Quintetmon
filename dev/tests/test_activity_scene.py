@@ -664,3 +664,35 @@ assert b[1] == {"me": ["fainted", "status", "ok"]} and b[3] == {"me": ["fainted"
 assert b[5] == {"me": ["ok", "ok", "ok"]}, b
 assert SC.fx_target("Mr. Rime's Screen Cleaner removed all screens!", "foe", {"me": [], "foe": ["Mr. Rime"]}) == "both"
 print("balls ok")
+
+
+# the Pokedex shows a species' Explore rarity (Dec 16) and Heatranite is an epic ("very rare") drop
+from pokebot.loot import rarity_of as _item_rarity
+assert _item_rarity("heatranite") == "epic"
+from pokebot.wild import rarity_of as _wild_rarity
+assert _wild_rarity(1, {"capture_rate": 45}) == "very_rare" and _wild_rarity(150, {"capture_rate": 3}) == "legendary"
+import os
+_src = open(os.path.join(os.path.dirname(__file__), "..", "..", "pokebot", "activity", "app.js"), encoding="utf-8").read()
+assert _src.count("dexTiers:") == 2 and '"rarity": await family_rarity(' in open(os.path.join(os.path.dirname(__file__), "..", "..", "pokebot", "activity_api.py"), encoding="utf-8").read()
+print("dex rarity ok")
+# wild battles: the foe's rarity next to its name (views/wild_battle.start_wild_battle -> scene "foe" -> hudHtml)
+assert '"rarity": None if pvp else foe.get("rarity")' in open(os.path.join(os.path.dirname(__file__), "..", "..", "pokebot", "activity_scene.py"), encoding="utf-8").read()
+assert '!own && m.rarity' in _src
+print("hud rarity ok")
+# a whole evolution family shares its first stage's rarity (wild.family_rarity, Dec 16)
+import pokebot.wild as _W
+_SP = {"pidgey": {"capture_rate": 255, "evolves_from": None}, "pidgeotto": {"capture_rate": 120, "evolves_from": "pidgey"},
+       "pidgeot": {"capture_rate": 45, "evolves_from": "pidgeotto"}, "dratini": {"capture_rate": 45, "evolves_from": None},
+       "dragonite": {"capture_rate": 45, "evolves_from": "dragonair"}, "dragonair": {"capture_rate": 45, "evolves_from": "dratini"}}
+async def _fake_species(n):
+    return _SP.get(str(n))
+_old = _W.get_species
+_W.get_species = _fake_species
+try:
+    assert asyncio.run(_W.family_rarity(18, _SP["pidgeot"])) == "common"
+    assert asyncio.run(_W.family_rarity(17, _SP["pidgeotto"])) == "common"
+    assert asyncio.run(_W.family_rarity(149, _SP["dragonite"])) == "very_rare"
+    assert asyncio.run(_W.family_rarity(150, {"capture_rate": 3})) == "legendary"
+finally:
+    _W.get_species = _old
+print("family rarity ok")

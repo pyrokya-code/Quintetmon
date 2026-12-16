@@ -691,7 +691,7 @@ def use_attack(att, dfn, move, log, field):
         if dfn.get("destiny_bond") and att["current_hp"] > 0 and not att.get("raid_base_hp"):
             att["current_hp"] = 0
             log.append(f"{foe} took its attacker down with it!")
-        if dfn.get("grudge") and (att.get("pp") or {}).get(slug):
+        if dfn.get("grudge") and (att.get("pp") or {}).get(slug) and not att.get("guild_boss"):
             att["pp"][slug] = 0
             log.append(f"{who}'s {move['name']} lost all its PP due to the grudge!")
     elif move.get("force_switch") and reached and att["current_hp"] > 0:

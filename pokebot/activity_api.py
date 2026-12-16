@@ -735,6 +735,8 @@ async def me(request, user_id):
         "incubator": incubator_status(user_id, lang),   # the eggs' progress, shown on Explore and in battles
         "autorelease": autorelease_settings(user_id),       # the Box's auto-release of new catches
         "site": site_url(),                          # the download page (the Home banner links there)
+        "tickets": __import__("pokebot.tickets", fromlist=["is_open"]).is_open(),   # Home's "Contact the team" (tickets.py)
+        "verify": __import__("pokebot.verify", fromlist=["status_json"]).status_json(user_id),  # Home's "Verify on Discord"
     })
 
 
@@ -975,7 +977,77 @@ async def market_view(request, user_id):
         "pokemon": await _mon_listings(await _filter_mon_listings(market.pokemon_listings(exclude_seller=user_id),
                                                                   request.query.get("mq", "")), names),
         "my_pokemon": await _mon_listings(market.pokemon_listings(seller_id=user_id), {}),
+        **_requests_json(user_id, lang),
     })
+
+
+# ---------------------------------------------------------------------------------------------- market requests
+def _request_json(r, lang, names, owned, mine_rows):
+    """One request for the page: the item (with how many the viewer has) or the species and the traits asked for
+    (with how many of the viewer's Pokemon fit)."""
+    from pokebot import market_requests as MR
+    out = {"id": r["id"], "kind": r["kind"], "reward": r["reward"], "quantity": r["quantity"], "filled": r["filled"],
+           "requester": names.get(r["user_id"], "?"), "expires_at": r["expires_at"]}
+    if r["kind"] == "item":
+        return {**out, "item": item_json(r["item_slug"], lang, owned.get(r["item_slug"], 0))}
+    return {**out, "pokemon_id": r["pokemon_id"], "name": species_label(r["pokemon_name"]),
+            "sprite": dex_sprite(r["pokemon_id"]), "wants": r["wants"],
+            "fits": sum(1 for m in mine_rows if MR.mon_matches(m, r))}
+
+
+def _requests_json(user_id, lang):
+    from pokebot import market, market_requests as MR
+    MR.expire()
+    others, mine = MR.requests(exclude_user=user_id), MR.requests(user_id=user_id)
+    names = _trainer_names({r["user_id"] for r in others})
+    with db() as conn:
+        owned = {r["item_slug"]: r["quantity"] for r in conn.execute(
+            "SELECT item_slug, quantity FROM items WHERE user_id = ?", (user_id,))}
+        mine_rows = conn.execute("SELECT * FROM pokedex WHERE user_id = ?", (user_id,)).fetchall() \
+            if any(r["kind"] == "pokemon" for r in others) else []
+    return {
+        "requests": [_request_json(r, lang, names, owned, mine_rows) for r in others[:200]],
+        "my_requests": [_request_json(r, lang, {}, {}, []) for r in mine],
+        "request_hours": MR.REQUEST_HOURS, "request_max": MR.MAX_OPEN,
+        # every item a request can ask for (the market's sellable ones), for the new-request picker
+        "request_items": sorted(({"slug": s, "name": ITEMS[s]["name"]} for s in ITEMS if market.sellable(s)),
+                                key=lambda i: i["name"]),
+    }
+
+
+@need_user
+async def market_species(request, user_id):
+    """GET /api/market/species?q=: the species a Pokemon request would ask for, with its abilities (any species, seen
+    or not: a request is how you look for one)."""
+    from pokebot.api import get_pokemon_base
+    query = (request.query.get("q") or "").strip()[:40]
+    base = await get_pokemon_base(query) if query else None
+    if not base or int(base.get("id") or 0) >= 90000:
+        return web.json_response({"found": False})
+    return web.json_response({"found": True, "id": base["id"], "name": species_label(base["name"]),
+                              "types": base.get("types") or [], "sprite": dex_sprite(base["id"]),
+                              "abilities": list(base.get("std_abilities") or []),
+                              "hidden_abilities": list(base.get("hidden_abilities") or [])})
+
+
+@need_user
+async def market_fit(request, user_id):
+    """GET /api/market/fit?request=: the viewer's Pokemon that fit a Pokemon request (each with why it can't go)."""
+    from pokebot import market, market_requests as MR
+    from pokebot.builder import pokemon_from_row
+    lang = lang_of(user_id)
+    try:
+        found = MR.candidates(user_id, int(request.query.get("request") or -1))
+    except (ValueError, market.MarketError) as e:
+        msg = str(e) if isinstance(e, market.MarketError) else "Bad request."
+        return web.json_response({"messages": [tr(msg, lang)]}, status=400)
+    out = []
+    for row, blocked in found[:40]:
+        poke = await pokemon_from_row(row)
+        if poke:
+            out.append({**pokemon_json(poke, row), "mon_id": row["id"], "in_party": row["slot"] is not None,
+                        "blocked": tr(blocked, lang) if blocked else None})
+    return web.json_response({"mons": out})
 
 
 async def _filter_mon_listings(listings, text):
@@ -1024,8 +1096,9 @@ def _int_field(body, key, low=1, high=None):
 
 @need_user
 async def market_act(request, user_id):
-    """POST /api/market/{sell,buy,cancel} for items, {sell,buy,cancel}_pokemon for Pokemon."""
-    from pokebot import market
+    """POST /api/market/{sell,buy,cancel} for items, {sell,buy,cancel}_pokemon for Pokemon, and the requests:
+    request_item / request_pokemon / cancel_request / fill_item / fill_pokemon (market_requests.py)."""
+    from pokebot import market, market_requests as MR
     lang = lang_of(user_id)
     body = await _body(request)
     what = request.match_info["what"]
@@ -1068,11 +1141,51 @@ async def market_act(request, user_id):
             listing = _int_field(body, "listing")
             name = market.cancel_pokemon(user_id, listing if listing is not None else -1)
             text = f"Listing cancelled: {species_label(name)} went back to your box."
+        elif what == "request_item":
+            slug, qty, reward = str(body.get("item") or ""), _int_field(body, "qty"), _int_field(body, "reward")
+            if qty is None or reward is None:
+                raise market.MarketError("Write a quantity and a reward.")
+            MR.create_item_request(user_id, slug, qty, reward)
+            text = (f"Request posted: {qty}x {item_name(slug)} at {reward:,} coins each for {MR.REQUEST_HOURS // 24} days "
+                    f"({qty * reward:,} coins held until it's filled).")
+        elif what == "request_pokemon":
+            from pokebot.api import get_pokemon_base
+            reward, query = _int_field(body, "reward"), str(body.get("species") or "").strip()[:40]
+            if reward is None:
+                raise market.MarketError("Write a reward.")
+            base = await get_pokemon_base(query) if query else None
+            if not base:
+                raise market.MarketError("That Pokemon doesn't exist.")
+            wants = body.get("wants") if isinstance(body.get("wants"), dict) else {}
+            MR.create_pokemon_request(user_id, base, wants, reward)
+            text = (f"Request posted: {species_label(base['name'])} for {reward:,} coins for {MR.REQUEST_HOURS // 24} days "
+                    "(held until it's filled).")
+        elif what == "cancel_request":
+            req = _int_field(body, "request")
+            back = MR.cancel(user_id, req if req is not None else -1)
+            text = f"Request cancelled: {back:,} coins came back to you."
+        elif what == "fill_item":
+            req, qty = _int_field(body, "request"), _int_field(body, "qty")
+            if req is None or qty is None:
+                raise market.MarketError("Write a quantity.")
+            done = MR.fill_item(user_id, req, qty)
+            what_ = f"{qty}x {item_name(done['slug'])}"
+            text = f"You delivered {what_} and got {done['total'] - done['tax']:,} coins (after the {done['tax']:,} coin tax)."
+            asyncio.get_running_loop().create_task(_tell_requester(done, what_, user_id))
+        elif what == "fill_pokemon":
+            req, mon = _int_field(body, "request"), _int_field(body, "id")
+            if req is None or mon is None:
+                raise market.MarketError("Pick a Pokemon.")
+            done = MR.fill_pokemon(user_id, req, mon)
+            what_ = species_label(done["name"])
+            text = (f"You delivered {what_} and got {done['total'] - done['tax']:,} coins (after the {done['tax']:,} coin "
+                    "tax). Its held item stayed in your bag.")
+            asyncio.get_running_loop().create_task(_tell_requester(done, what_, user_id))
         else:
             return web.json_response({"messages": ["Bad request."]}, status=404)
     except market.MarketError as e:
         return web.json_response({"messages": [tr(str(e), lang)]}, status=400)
-    return web.json_response({"messages": [tr(text, lang)]})
+    return web.json_response({"messages": [tr(text, lang)], "ok": True})
 
 
 async def _tell_seller(sale, buyer_id=None):
@@ -1088,6 +1201,17 @@ async def _tell_seller(sale, buyer_id=None):
         await send_alert(sale["seller_id"], "Market sale", text)
     except Exception as e:
         LOGGER.warning("Market sale DM failed: %s", e)
+
+
+async def _tell_requester(done, what, giver_id):
+    """A message to the requester: who delivered what to their request (it's in their bag / box)."""
+    try:
+        from pokebot.activity_actions import trainer_name
+        from pokebot.alerts import send_alert
+        await send_alert(done["requester_id"], "Market request",
+                         f"{trainer_name(giver_id)} delivered {what} for your market request.")
+    except Exception as e:
+        LOGGER.warning("Market request DM failed: %s", e)
 
 
 @need_user
@@ -1171,6 +1295,17 @@ async def raid_view(request, user_id):
                     m["mon"] = {"name": row["nickname"] or species_label(row["pokemon_name"]), "level": row["level"],
                                 "shiny": bool(row["shiny"]),
                                 "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
+    last = None                                          # the Pokemon last brought (raids.last_pick): one tap to queue with it
+    if not g:
+        lid = RD.last_pick(user_id)
+        with db() as conn:
+            row = conn.execute("SELECT pokemon_id, pokemon_name, nickname, level, shiny FROM pokedex WHERE user_id = ? AND id = ?",
+                               (user_id, lid)).fetchone() if lid else None
+        if row:
+            base = await get_pokemon_base(row["pokemon_id"]) or {}
+            last = {"id": lid, "name": row["nickname"] or species_label(row["pokemon_name"]), "level": row["level"],
+                    "shiny": bool(row["shiny"]),
+                    "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
     if group and g.state == "cleared":
         group["floor_mon"] = await mon(g.floor_info["dex"])
     if group and RD.is_guild(g):                         # the guild boss: who can be invited, the attempt's result
@@ -1198,6 +1333,7 @@ async def raid_view(request, user_id):
         "done": RD.ran_this_window(user_id, raid["window"]) and not g, "group": group,
         "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
         "guild_boss": bool(g and RD.is_guild(g)),
+        "last": last,
         "rules": {"turns": GW_TURNS if g and RD.is_guild(g) else RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
         "queue": {"count": RD.queue_count(), "me": user_id in RD.QUEUE,
                   "since": RD.QUEUE[user_id]["since"] if user_id in RD.QUEUE else None, "wait": RD.QUEUE_WAIT},
@@ -1562,7 +1698,8 @@ def _breed_candidate(row, known, lang):
             "species": tr(species_label(facts["species"]), lang), "sprite": dex_sprite(row["pokemon_id"], bool(row["shiny"])),
             "level": row["level"], "gender": row["gender"] or "-", "nature": row["nature"], "ability": row["ability"],
             "hidden": bool(row["is_hidden_ability"]), "shiny": bool(row["shiny"]), "ivs": _json.loads(row["ivs"] or "{}"),
-            "groups": facts["groups"], "fav": bool(row["favorite"]), "party": row["slot"] is not None, "baby": baby}
+            "groups": facts["groups"], "fav": bool(row["favorite"]), "party": row["slot"] is not None, "baby": baby,
+            "bred": "met" in row.keys() and row["met"] == "egg"}                # hatched: listed first, newest on top (brPick)
 
 
 @need_user
@@ -1824,6 +1961,35 @@ async def showcase_set(request, user_id):
 
 
 @need_user
+async def ticket_send(request, user_id):
+    """POST /api/ticket {"category", "text"}: a support ticket to the official Discord's ticket channel (tickets.py).
+    Refusals answer {"error": code}: closed / category / short / limit (the page has the text)."""
+    from pokebot import tickets as TK
+    body = await _body(request)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "category"}, status=400)
+    try:
+        number = TK.create(user_id, str(body.get("category") or ""), str(body.get("text") or "")[:TK.MAX_TEXT + 50])
+    except TK.TicketError as e:
+        return web.json_response({"error": str(e)}, status=400)
+    return web.json_response({"ok": True, "id": number})
+
+
+@need_user
+async def verify_code(request, user_id):
+    """POST /api/verify -> {"code", "ttl", ...status}: a one-time code for the official Discord's verification channel,
+    made now and good for verify.CODE_TTL seconds (verify.py). Asked apart so it never sits in /api/me."""
+    from pokebot import verify as V
+    status = V.status_json(user_id)
+    if status is None:
+        return web.json_response({"error": "closed"}, status=400)
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM trainers WHERE user_id = ?", (user_id,)).fetchone():
+            return web.json_response({"error": "unregistered"}, status=400)
+    return web.json_response({**status, "code": V.code_for(user_id), "ttl": V.CODE_TTL})
+
+
+@need_user
 async def played_beat(request, user_id):
     """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
     player's other requests (a battle turn can take a while)."""
@@ -1963,16 +2129,25 @@ async def chat_view(request, user_id):
 
 
 @need_user
+async def chat_who(request, user_id):
+    """GET /api/chat/who?sid=<sender key>: the trainer behind a name tapped in the chat (chat.who)."""
+    from pokebot import chat
+    return web.json_response(chat.who(user_id, request.query.get("sid", "")))
+
+
+@need_user
 async def chat_send(request, user_id):
     """POST /api/chat {"room", "text"} / {"room", "quick"} / {"room", "mons": [pokemon ids], "text"?: with {m0} {m1}...
     where each one goes} (or "mon": one id, older clients) / {"room": "global",
-    "delete": line id} (developers)."""
+    "delete": line id} (developers) / {"room": "global", "lang": "en" | "es"}: the player's global chat room."""
     from pokebot import chat
     body = await _body(request)
     room = str(body.get("room") or "")[:40]
     try:
         if body.get("delete") is not None and room == "global":       # a developer removes a line
             return web.json_response({"deleted": chat.delete_global(user_id, _int_field(body, "delete") or 0)})
+        if body.get("lang") is not None and room == "global":         # the EN / ES switch
+            return web.json_response({"lang": chat.set_chat_lang(user_id, str(body.get("lang")))})
         mon = None
         ids = body.get("mons") if isinstance(body.get("mons"), list) else \
             [body.get("mon")] if body.get("mon") is not None else []
@@ -2114,6 +2289,7 @@ async def dex(request, user_id):
     """The Pokedex page of one species: everything (types, base stats, abilities, capture rate, growth) once caught;
     only its name, picture and types when just seen; only its number when never seen."""
     from pokebot.api import get_pokemon_base, get_species
+    from pokebot.wild import family_rarity
     query = (request.query.get("q") or "").strip()[:40]
     base = await get_pokemon_base(query) if query else None
     if not base:
@@ -2135,6 +2311,7 @@ async def dex(request, user_id):
         "abilities": list(base.get("std_abilities") or []), "hidden_abilities": list(base.get("hidden_abilities") or []),
         "capture_rate": species.get("capture_rate"), "growth": (species.get("growth") or "").replace("-", " ").title(),
         "legendary": bool(species.get("legendary")), "sprite": sprite_url(base.get("front")), "owned": owned,
+        "rarity": await family_rarity(base["id"], species),   # its family's Explore tier (wild.family_rarity)
         "dex": "caught" if mark else "seen" if mark is not None else None,
         "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
         "hunting": base["id"] in _hunt_of(user_id),
@@ -2743,6 +2920,42 @@ async def dev_backup(request, user_id):
     return web.json_response({"url": url, "size": human_size(size), **stats})
 
 
+@need_user
+async def dev_announce(request, user_id):
+    """GET /api/dev/announce: the official Discord's pickers (announce.panel_json). POST {"routes": {kind: channel id
+    or ""}} saves them, {"test": true} sends a test post to every picked channel. Developers only."""
+    from pokebot import activity_dev as dev, announce as AN, verify as V
+    if not dev.is_dev(user_id):
+        return web.json_response({"error": "forbidden"}, status=403)
+    if request.method == "POST":
+        body = await _body(request)
+        if not isinstance(body, dict):
+            return web.json_response({"error": "bad request"}, status=400)
+        if body.get("guild_category") is not None:                                # guild_channels.py
+            from pokebot import guild_channels as GC
+            GC.set_category(str(body["guild_category"])[:24])
+            await GC.sync()
+        if isinstance(body.get("routes"), dict):
+            AN.set_routes({str(k): str(v or "")[:24] for k, v in body["routes"].items()})
+            from pokebot.boards import refresh
+            await refresh(force=True)                     # the live boards go up / move at once
+        if body.get("test"):
+            return web.json_response({**AN.panel_json(), "tested": await AN.test_posts()})
+        if str(body.get("verify_setup") or "").isdigit():                      # verify.py: role, channel, permissions
+            try:
+                report = await V.setup_server(int(body["verify_setup"]), str(body.get("verify_channel") or "")[:24])
+            except Exception as e:
+                LOGGER.warning("verification setup failed: %s", e)
+                report = {"ok": False, "error": "discord", "detail": str(e)[:200]}
+            return web.json_response({**AN.panel_json(), "verify": V.panel_json(), "setup": report})
+        if str(body.get("unverify") or "").isdigit():
+            await V.unverify(int(body["unverify"]))
+            return web.json_response({"links": V.links(), "verify": V.panel_json()})
+    if request.query.get("links"):
+        return web.json_response({"links": V.links()})
+    return web.json_response({**AN.panel_json(), "verify": V.panel_json()})
+
+
 async def backup_download(request):
     """GET /api/backup/<token>: a backup file by its private link (backup.share_link; expires, unguessable)."""
     import os
@@ -2774,6 +2987,8 @@ def add_routes(app):
     app.router.add_get("/api/badges", badges)
     app.router.add_get("/api/sprite", sprite)
     app.router.add_get("/api/market", market_view)
+    app.router.add_get("/api/market/species", market_species)
+    app.router.add_get("/api/market/fit", market_fit)
     app.router.add_post("/api/market/{what}", market_act)
     app.router.add_get("/api/missions", missions_view)
     app.router.add_get("/api/raid", raid_view)
@@ -2805,6 +3020,8 @@ def add_routes(app):
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/played", played_beat)
+    app.router.add_post("/api/ticket", ticket_send)
+    app.router.add_post("/api/verify", verify_code)
     app.router.add_get("/api/hall", hall_view)
     app.router.add_get("/api/feed", feed_view)
     app.router.add_get("/api/profile/{id}", profile_view)
@@ -2822,6 +3039,7 @@ def add_routes(app):
     app.router.add_post("/api/teams/{what}", teams_act)
     app.router.add_post("/api/friends/{what}", friends_act)
     app.router.add_get("/api/chat", chat_view)
+    app.router.add_get("/api/chat/who", chat_who)
     app.router.add_post("/api/chat", chat_send)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/moves/{box:box}/{slot}", moves)
@@ -2843,6 +3061,8 @@ def add_routes(app):
     app.router.add_get("/api/dev", dev_panel)
     app.router.add_post("/api/dev", dev_run)
     app.router.add_post("/api/dev/backup", dev_backup)
+    app.router.add_get("/api/dev/announce", dev_announce)
+    app.router.add_post("/api/dev/announce", dev_announce)
     app.router.add_get("/api/guild", guild_view)
     app.router.add_post("/api/guild", guild_act)
     app.router.add_get("/api/guild/logo/{gid}", guild_logo)

@@ -435,6 +435,10 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         fm *= 0.75
     if dfn.get("raid_shield"):           # a Tera Raid boss's shield (raids.py)
         fm *= shield_mult(att, mtype)
+    if att.get("guild_power"):           # the guild boss: stronger for every HP bar broken (guild_weekly.power_for)
+        fm *= att["guild_power"]
+    if dfn.get("guild_power"):
+        fm /= dfn["guild_power"]
     return max(1, poke_mod(dmg, fm)), type_mult, stab
 
 

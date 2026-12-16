@@ -65,3 +65,23 @@ A.get_pokemon_base = any_base
 picked = {run(R._species_of_tier("legendary", _random.Random(i))) for i in range(600)}
 assert picked and not picked & R.RAID_NO_BABIES and 150 in picked
 print("NO BABIES OK")
+
+# raid floors are the line's last evolution (raids.final_stage, Dec 16): Pidgey / Pidgeotto -> Pidgeot, Eevee -> one
+# of its evolutions, a species that doesn't evolve stays
+import pokebot.api as _api
+def _n(i, *kids):
+    return {"species": {"url": f"https://pokeapi.co/api/v2/pokemon-species/{i}/"}, "evolves_to": list(kids)}
+_CH = {"pidgey": _n(16, _n(17, _n(18))), "eevee": _n(133, _n(134), _n(135), _n(136))}
+async def _chain(url):
+    return _CH.get(url)
+_old_chain = _api.get_evolution_chain
+_api.get_evolution_chain = _chain
+try:
+    assert run(R.final_stage(16, {"evolution_chain": "pidgey"})) == 18
+    assert run(R.final_stage(17, {"evolution_chain": "pidgey"})) == 18
+    assert run(R.final_stage(18, {"evolution_chain": "pidgey"})) == 18
+    assert {run(R.final_stage(133, {"evolution_chain": "eevee"}, _random.Random(i))) for i in range(40)} == {134, 135, 136}
+    assert run(R.final_stage(128, {"evolution_chain": None})) == 128
+finally:
+    _api.get_evolution_chain = _old_chain
+print("raid final stage ok")

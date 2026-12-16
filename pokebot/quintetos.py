@@ -4,7 +4,7 @@ of those used to drop (the daily and vote roulettes, battle loot, the battle pas
 with Quintetos) on its IVs, nature, ability and gender. They can't be traded or bought: only played for.
 
 Balance (worked out with the drop tables): a player who claims the daily reward and votes once a day
-earns about 530 a month (~330 of it from the vote roulette, ~70 from the battle pass), daily only about 240. A "perfect"
+earns about 450 a month (~245 of it from the vote roulette, ~70 from the battle pass; Dec 16: no 12 / 15 in the roulettes), daily only about 235. A "perfect"
 Pokemon from a fresh catch (6 IVs from ~15 to 31, its nature, its Hidden Ability, its gender) costs about 220, so that
 player makes 2-3 a month (a bred one, with some 31s already, costs less; that's breeding's reward).
 
@@ -25,7 +25,9 @@ from pokebot.gamedata import ALL_TYPE_NAMES, FREE_NATURES, GENDER_FEMALE, GENDER
 MINT_VALUE, SILVER_CAP_VALUE, CAPSULE_VALUE, PATCH_VALUE, GOLD_CAP_VALUE = 1, 3, 5, 12, 15
 RETIRED = {"silver-bottle-cap": SILVER_CAP_VALUE, "ability-capsule": CAPSULE_VALUE, "ability-patch": PATCH_VALUE,
            "gold-bottle-cap": GOLD_CAP_VALUE}
-PRIZES = (MINT_VALUE, SILVER_CAP_VALUE, CAPSULE_VALUE, PATCH_VALUE, GOLD_CAP_VALUE)
+BOSS_VALUE = 10            # a world boss win: a fixed prize (Dec 16), no roulette
+# 12 / 15 stay prizes for the battle pass (and packs already won); no roulette holds them since Dec 16
+PRIZES = (MINT_VALUE, SILVER_CAP_VALUE, CAPSULE_VALUE, BOSS_VALUE, PATCH_VALUE, GOLD_CAP_VALUE)
 
 TERA_TYPES = [*ALL_TYPE_NAMES, "Stellar"]
 

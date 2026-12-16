@@ -136,7 +136,7 @@ RAID_NO_BABIES = frozenset((772, 789, 790, 803, 808, 891))
 async def _species_of_tier(tier, rng):
     from pokebot.api import get_pokemon_base, get_species
     from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
-    from pokebot.wild import rarity_of
+    from pokebot.wild import family_rarity
     if tier == "legendary":
         for _ in range(30):
             dex = rng.choice(sorted(ALL_LEGENDARY_MYTHICAL_SET - RAID_NO_BABIES))
@@ -147,9 +147,41 @@ async def _species_of_tier(tier, rng):
     for _ in range(60):
         dex = rng.randint(1, MAX_DEX)
         sp = await get_species(str(dex))
-        if sp and rarity_of(dex, sp) == tier and await get_pokemon_base(dex):
-            return dex
+        if sp and await family_rarity(dex, sp) == tier:
+            final = await final_stage(dex, sp, rng)        # raids are always the line's last evolution (Dec 16)
+            if await get_pokemon_base(final):
+                return final
     return None
+
+
+def _species_id(node):
+    try:
+        return int(node["species"]["url"].rstrip("/").rsplit("/", 1)[-1])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+async def final_stage(dex, species, rng=random):
+    """The last evolution of `dex`'s line from `dex` on (a branch picked at random: Eevee -> any Eeveelution); `dex`
+    itself when it doesn't evolve or the chain can't be read."""
+    from pokebot.api import get_evolution_chain
+    try:
+        chain = await get_evolution_chain((species or {}).get("evolution_chain"))
+    except Exception:
+        chain = None
+    todo, node = [chain] if chain else [], None
+    while todo:                                         # find dex's own node in the chain
+        n = todo.pop()
+        if _species_id(n) == dex:
+            node = n
+            break
+        todo.extend(n.get("evolves_to") or [])
+    while node and node.get("evolves_to"):
+        nxt = [n for n in node["evolves_to"] if (_species_id(n) or MAX_DEX + 1) <= MAX_DEX]
+        if not nxt:
+            break
+        node = rng.choice(nxt)
+    return _species_id(node) if node else dex
 
 
 PITY_LOW, PITY_HIGH = (1, 2), (4, 5)     # after a 1-2 star raid, the next one is 4-5 stars
@@ -306,8 +338,9 @@ class Group:
             self.pool = self.pool_max = GW.pool_from(self.start_total, self.bar_base)
             self.dealt = {}
             boss["heal_block"] = 10 ** 6            # it never heals (its HP is the guild's whole week)
-            for k, v in GW.stages_for(self.bars_seen).items():
-                boss["stat_stages"][k] = max(boss["stat_stages"].get(k, 0), v)
+            boss["guild_power"] = GW.power_for(self.bars_seen)    # hidden: more damage dealt, less taken
+            boss["guild_boss"] = True               # stat stages never change, infinite PP, no swaps (engine)
+            await guild_moveset(boss)               # no healing or boosting moves (they'd be wasted)
         self.thrown = {}
         self.shield, self.shield_hp, self.actions_done = False, 0, 0
         self.tera_used = set()                      # the Tera Orb: once per floor (its charges carry over until used)
@@ -493,6 +526,7 @@ async def create(user_id, name, now=None, test_stars=None):
     g = Group(user_id, name, raid)
     g.test = test
     GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
+    _preselect(g, user_id)
     return g
 
 
@@ -513,6 +547,7 @@ async def create_guild_boss(user_id, name, now=None):
     g = Group(user_id, name, raid)
     g.guild, g.week = gid, week
     GROUPS[g.id], MEMBER_OF[user_id] = g, g.id
+    _preselect(g, user_id)
     return g
 
 
@@ -562,6 +597,7 @@ def join(user_id, name, group_id):
     g.members.append(user_id)
     g.names[user_id] = name
     MEMBER_OF[user_id] = g.id
+    _preselect(g, user_id)
     return g
 
 
@@ -602,7 +638,32 @@ def pick(user_id, mon_id):
     if not row:
         raise RaidError("That Pokemon isn't yours.")
     g.picks[user_id] = mon_id
+    remember_pick(user_id, mon_id)
     return g
+
+
+def remember_pick(user_id, mon_id):
+    """The Pokemon last brought to a raid (user_settings "raid_last"): the next group starts with it picked."""
+    with db() as conn:
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'raid_last', ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, str(mon_id)))
+
+
+def last_pick(user_id):
+    """The remembered raid Pokemon's id, if the trainer still has it (released / traded ones are forgotten)."""
+    with db() as conn:
+        row = conn.execute("SELECT value FROM user_settings WHERE user_id = ? AND key = 'raid_last'", (user_id,)).fetchone()
+        if not row or not str(row["value"]).isdigit():
+            return None
+        mid = int(row["value"])
+        return mid if conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mid)).fetchone() else None
+
+
+def _preselect(g, user_id):
+    if user_id not in g.picks:
+        mid = last_pick(user_id)
+        if mid:
+            g.picks[user_id] = mid
 
 
 def start(leader_id, now=None):
@@ -672,6 +733,7 @@ def queue_join(user_id, name, mon_id, now=None):
     with db() as conn:
         if not conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone():
             raise RaidError("That Pokemon isn't yours.")
+    remember_pick(user_id, mon_id)
     QUEUE[user_id] = {"name": name, "mon": mon_id, "since": QUEUE.get(user_id, {}).get("since", now), "seen": now}
 
 
@@ -728,6 +790,8 @@ async def spawn_raid(stars=None, now=None):
     for g in list(GROUPS.values()):                  # lobbies of the old roll start over
         if g.state == "lobby" and not g.test and g.window == window:
             disband(g)
+    from pokebot.announce import raid_spawned                   # the official Discord's channel
+    raid_spawned(raid, now)
     return raid
 
 
@@ -762,6 +826,45 @@ def raid_set(dex):
             LOGGER.warning("raid_sets.json missing: 5-star raid bosses use their default moves")
             _SETS["-"] = None
     return _SETS.get(str(dex))
+
+
+async def guild_moveset(boss):
+    """The guild boss's moves without the ones it would waste (guild_weekly.wasted_move: healing, raising its own
+    stats), filled back with its strongest learnable attacks. Returns the slugs dropped."""
+    from pokebot import guild_weekly as GW
+    from pokebot.api import get_move
+    from pokebot.builder import SELF_FAINT_MOVES, STALL_MOVES, harms_itself, learnable_names
+    from pokebot.movedata import max_pp
+    moves = boss.get("moves") or []
+    keep = [m for m in moves if not GW.wasted_move(m, boss.get("types"))]
+    dropped = [m["slug"] for m in moves if m not in keep]
+    if not dropped:
+        return []
+    have = {m["slug"] for m in keep} | set(dropped)
+    names = [n for n in learnable_names(boss) if n not in have and n not in NO_RAID_MOVES
+             and n not in STALL_MOVES and n not in SELF_FAINT_MOVES][:GUILD_MOVE_LOOKUPS]
+    found = []
+    for i in range(0, len(names), 8):
+        found += [m for m in await asyncio.gather(*(get_move(n) for n in names[i:i + 8])) if m]
+    attacks = [m for m in found if m.get("class") != "status" and (m.get("power") or 0) > 0
+               and not GW.wasted_move(m, boss.get("types")) and not harms_itself(m) and not m.get("is_recharge")]
+    attacks.sort(key=lambda m: -((m.get("power") or 0) * (1.5 if m.get("type") in (boss.get("types") or ()) else 1)
+                                 * min(100, m.get("accuracy") or 100) / 100))
+    covered = {m.get("type") for m in keep}
+    for m in sorted(attacks, key=lambda m: m.get("type") in covered):    # a new type first, then the strongest
+        if len(keep) >= 4:
+            break
+        if m["slug"] not in {k["slug"] for k in keep}:
+            keep.append(m)
+            covered.add(m.get("type"))
+    if not keep:
+        return []                                  # (nothing else to use: keep what it had)
+    boss["moves"] = keep
+    boss["pp"] = {m["slug"]: max_pp(m) for m in keep}
+    return dropped
+
+
+GUILD_MOVE_LOOKUPS = 40                            # learnable moves looked at to replace the wasted ones
 
 
 async def build_floor_boss(floor, stars=None):

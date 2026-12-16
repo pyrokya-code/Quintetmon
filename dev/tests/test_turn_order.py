@@ -177,6 +177,39 @@ assert any("received an encore" in l for l in log) and "Slow used Splash!" in " 
     and not any("Tackle" in l or "must repeat" in l for l in log), log
 print("encore ok")
 
+# ---- Encore and PP: the encored move running dry ends Encore; at 0 PP it Struggles, never infinite PP ----------------------
+from pokebot.engine.restrictions import forced_move, locked_move, usable_moves
+a, b = mon("pikachu", "player", 200, "Fast"), mon("hariyama", "opp", 50, "Slow")
+a["moves"], b["moves"] = [encore, splash], [tackle, splash]
+a["max_hp"] = a["current_hp"] = 9999                           # lives through every Tackle
+f = new_field([a], b); play_turn(a, b, splash, tackle, [], f)
+b["pp"]["tackle"] = 2
+log = []; play_turn(a, b, encore, splash, log, f)              # encored into Tackle, uses it (1 PP left)
+assert b["encore_turns"] > 0 and b["pp"]["tackle"] == 1, (b["encore_turns"], b["pp"])
+log = []; play_turn(a, b, splash, splash, log, f)              # last PP spent: Encore ends at the end of the turn
+assert b["pp"]["tackle"] == 0 and b["encore_turns"] == 0 and any("encore wore off" in l for l in log), log
+assert forced_move(b) is None and [m["slug"] for m in usable_moves(b)] == ["splash"]
+b["moves"] = [tackle]                                          # nothing left at all: Struggle
+assert [m["slug"] for m in usable_moves(b)] == ["struggle"]
+b["moves"] = [tackle, splash]
+b["encore_turns"], b["last_move"] = 2, "tackle"                # still encored with 0 PP (mid-turn): Struggle, not Tackle
+assert locked_move(b, splash)["slug"] == "struggle" and [m["slug"] for m in usable_moves(b)] == ["struggle"]
+log = []; play_turn(a, b, splash, splash, log, f)
+assert b["pp"]["tackle"] == 0 and "Slow used Tackle" not in " ".join(log) and b["encore_turns"] == 0, log
+b["last_move"] = "tackle"; log = []                            # Encore on a move with 0 PP fails
+play_turn(a, b, encore, splash, log, f)
+assert b["encore_turns"] == 0 and not any("received an encore" in l for l in log), log
+print("encore pp ok")
+
+b["moves"] = [tackle]; b["pp"]["tackle"] = 0; b["encore_turns"] = 0      # Struggle was its last move: Encore fails
+from pokebot.engine.core import STRUGGLE
+assert usable_moves(b) == [STRUGGLE]
+log = []; play_turn(a, b, splash, STRUGGLE, log, f)
+assert b["last_move"] == "struggle", b["last_move"]
+log = []; play_turn(a, b, encore, splash, log, f)
+assert b["encore_turns"] == 0 and not any("received an encore" in l for l in log), log
+print("encore after struggle ok")
+
 # ---- Sheer Force: a move with a secondary effect takes no Life Orb recoil ------------------------------------------------
 wave = make_move(slug="sludge-wave", name="Sludge Wave", power=95, type="Poison", status_effect="psn", effect_chance=10,
                  **{"class": "special"})

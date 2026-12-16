@@ -40,7 +40,7 @@ const TEXT = {
     raid: "Raid", 
     rdNextIn: "Próxima raid en", rdClosesIn: "¡Raid abierta! Cierra en",
     rdClosed: "La raid está cerrada. Cada raid se puede empezar hasta 10 minutos antes de la siguiente: volvé cuando el contador llegue a cero (los grupos que ya empezaron pueden terminarla).", rdNow: "Raid actual", rdLooking: "jugadores buscando raid ahora",
-    rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
+    rdQueue: "Cola global", rdFind: "Elegir Pokémon y buscar grupo", rdFindWith: "Buscar grupo con {0}", rdFindOther: "Elegir otro Pokémon", rdSearching: "Buscando grupo…", rdInQueue: "en la cola",
     rdUnqueue: "Salir de la cola", rdWithFriends: "Con amigos",
     rdQueueHint: "Cuando hay {size} buscando, se arma un grupo y arranca solo. Si en 2 minutos no se juntan, arranca con los que haya y los bots completan.", rdDone: "Ya hiciste esta raid. La próxima abre", rdCreate: "Crear grupo", rdInvites: "Te invitaron",
     rdJoin: "Unirme", rdGroup: "Tu grupo", rdBot: "Bot (completa el lugar vacío)", rdPick: "Elegir mi Pokémon", rdPicked: "Pokémon listo",
@@ -65,6 +65,16 @@ const TEXT = {
     mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
     mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
     mktSearch: "Buscar ítem…", mktAll: "Todos", mktMine: "Mis publicaciones", mktForSale: "En venta", mktEmpty: "No hay nada a la venta todavía. Vendé desde tu Mochila.",
+    mktReqs: "Pedidos", mktReqNew: "＋ Nuevo pedido", mktReqMine: "Mis pedidos", mktReqOpen: "Pedidos de otros entrenadores",
+    mktReqDesc: "Pedí un ítem o un Pokémon con los IVs, habilidad y naturaleza que quieras, y ofrecé monedas. La recompensa queda reservada al publicar: el que lo entrega cobra (menos el {tax}% de impuesto). Duran {days} días; si nadie cumple, te devolvemos lo que queda. Hasta {max} pedidos abiertos.",
+    mktReqEmpty: "No hay pedidos de otros entrenadores todavía.", mktReqBy: "Pide", mktReqReward: "Recompensa", mktReqEach: "c/u",
+    mktReqNeeds: "Faltan", mktReqHave: "Tenés", mktReqFits: "Tus Pokémon que cumplen", mktReqDeliver: "Entregar", mktReqItem: "Ítem",
+    mktReqItemPick: "Escribí el ítem…", mktReqSpecies: "Pokémon (nombre o número)", mktReqMinIvs: "IVs mínimos (0 = cualquiera)",
+    mktReqAll31: "Todos en 31", mktReqClear: "Ninguno", mktReqAny: "Cualquiera", mktReqAbility: "Habilidad", mktReqNature: "Naturaleza",
+    mktReqGender: "Género", mktReqShiny: "Shiny", mktReqRewardEach: "Recompensa por unidad (monedas)", mktReqRewardMon: "Recompensa (monedas)",
+    mktReqPost: "Publicar pedido", mktReqHeld: "Se reservan", mktReqNoFit: "No tenés ningún Pokémon que cumpla con este pedido.",
+    mktReqPickMon: "Elegí cuál entregar (su objeto se queda en tu mochila):", mktReqParty: "Equipo", mktReqBox: "Caja",
+    mktReqNoSpecies: "No encontré ese Pokémon.", mktReqFilled: "entregados", mktMale: "Macho", mktFemale: "Hembra",
     mktQuick: "Vender a la tienda", mktEach: "c/u",
     mktSell: "Vender", mktQty: "Cantidad", mktPrice: "Precio por unidad (monedas)", mktList: "Publicar", mktYouGet: "Recibís", mktTax: "impuesto", bag: "Mochila", badges: "Medallas", loading: "Cargando…",
     openInDiscord: "Abrí Quintetmon desde Discord: botón de Actividades (el cohete) en un canal o MD.",
@@ -91,7 +101,7 @@ const TEXT = {
     passWeekly: "Misiones semanales del pase", passRewards: "Recompensas", passClaim: "Reclamar", passClaimed: "Reclamado",
     passSoon: "La próxima temporada empieza", passNone: "No hay temporada de pase por ahora.",
     passHint: "Las misiones del pase se cumplen jugando: capturas, combates, raids, jefe mundial, gimnasios y el daily. Lo que no reclames antes del final de la temporada se pierde.",
-    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", traceBox: "Trace:", incubLine: "Huevos en la incubadora:", incubReady: "¡listo para abrir!", incubWins: "faltan {0} victorias", incubWin1: "falta 1 victoria", incubPer: "cada victoria o captura resta {0} min", incubChip: "Huevos", incubChipReady: "listo", incubChipWins: "{0} vict.", huntBtn: "Cazar", huntStop: "Dejar de cazar", huntDesc: "Cazala junto con su familia: al explorar, cuando sale la rareza de una de sus etapas en una ruta donde vive, tiene más chance de ser esa. Podés cazar una normal y una legendaria a la vez.", huntOn: "La estás cazando: ella y su familia aparecen más en las rutas donde viven.", huntStarted: "Ahora cazás a {0}.", huntStopped: "Dejaste de cazar.", huntLineLegend: "Cazando al legendario {0}: sale más cuando toca la rareza legendaria en una ruta donde vive.", huntLine: "Cazando a {0} y su familia: cada etapa sale más cuando toca su rareza en una ruta donde vive.", passBound: "Regalo: no se puede criar, intercambiar, regalar, vender ni liberar.", giftTag: "Regalo", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco", xmas: "Adornos navideños", fireworks: "Fuegos artificiales de Año Nuevo" },
+    passRenew: "Se renuevan", aura: "Aura", auraNone: "Sin aura", auraApply: "Usar esta aura", auraHint: "Elegí una para verla arriba antes de usarla.", traceBox: "Trace:", incubLine: "Huevos en la incubadora:", incubReady: "¡listo para abrir!", incubWins: "faltan {0} victorias", incubWin1: "falta 1 victoria", incubPer: "cada victoria o captura resta {0} min", incubChip: "Huevos", incubChipReady: "listo", incubChipWins: "{0} vict.", huntBtn: "Cazar", huntStop: "Dejar de cazar", huntDesc: "Cazala junto con su familia: al explorar, cuando sale la rareza de su familia en una ruta donde viven, tiene más chance de ser una de ellas. Podés cazar una normal y una legendaria a la vez.", huntOn: "La estás cazando: ella y su familia aparecen más en las rutas donde viven.", huntStarted: "Ahora cazás a {0}.", huntStopped: "Dejaste de cazar.", huntLineLegend: "Cazando al legendario {0}: sale más cuando toca la rareza legendaria en una ruta donde vive.", huntLine: "Cazando a {0} y su familia: salen más cuando toca su rareza en una ruta donde viven.", passBound: "Regalo: no se puede criar, intercambiar, regalar, vender ni liberar.", giftTag: "Regalo", typePick: "Tipo", typePickHint: "Su tabla / disco viene incluido: no es un objeto, no se puede quitar ni robar. Normal deja que lleve cualquier objeto.", auraLocked: "🔒 Solo vista previa: se gana en el pase de batalla.", auraNames: { yerba: "Yerba mate", papeles: "Papelitos celeste y blanco", xmas: "Adornos navideños", fireworks: "Fuegos artificiales de Año Nuevo" },
     titleLabel: "Título", titleWearing: "Lo estás usando", titleOwned: "Tuyo: tocá para usarlo", titleNew: "¡Nuevo título!", tier_common: "Común", tier_rare: "Raro", tier_epic: "Épico", tier_legendary: "Legendario", tier_mythical: "Mítico", tcat_mythical: "Hazañas míticas", tcat_battle: "Combate", tcat_collection: "Colección", tcat_economy: "Economía", tcat_social: "Social", tcat_breeding: "Crianza", tcat_casino: "Casino", tcat_time: "Tiempo jugado", tcat_special: "Especiales", titleNone: "Sin título", trainerName: "Tu nombre de entrenador", trainerNameHint: "3 a 20 caracteres",
     appUpdate: "Nueva versión de la app", appUpdateDesc: "Hay una versión nueva de Quintetmon para Android. Descargala e instalala encima de esta: no perdés nada.", appUpdateGo: "Descargar",
     renameBtn: "Cambiar nombre", renameDesc: "Podés cambiar tu nombre una vez cada 30 días.", renameWait: "Vas a poder cambiarlo de nuevo", renameSave: "Guardar", askYes: "Sí", askNo: "No",
@@ -108,7 +118,8 @@ const TEXT = {
     dexUnseenInfo: "Todavía no lo viste.", dexSeenInfo: "Lo viste, pero no lo atrapaste: atrapalo para ver sus datos.",
     dexCaughtN: "Atrapados", dexSeenN: "Vistos", dexShown: "mostrando", dexSort: "Orden", dexSortNum: "Número", dexSortName: "Nombre",
     baseStats: "Estadísticas base", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
-    growth: "Crecimiento", legendaryTag: "Legendario", customAb: "Habilidad propia del bot",
+    growth: "Crecimiento", legendaryTag: "Legendario", dexRarity: "Rareza",
+    dexTiers: { common: "Común", uncommon: "Poco común", rare: "Raro", very_rare: "Muy raro", legendary: "Legendario" }, customAb: "Habilidad propia del bot",
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
@@ -154,7 +165,12 @@ const TEXT = {
     gdBossRewardsHint: "El lunes se paga la semana: cobra cada miembro que haya peleado contra el jefe, según el puesto de su guild por daño total.",
     gdBossOthers: "Del 4° para abajo", gdBossOver: "¡Intento terminado!", gdBossDealt: "Daño hecho: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "Las misiones semanales y el jefe de la guild arrancan en", gdWeeklyWhat: "El lunes a las 00:00 (hora de Argentina) se activan solos, y desde ahí se renuevan cada lunes.", gdWeekEnds: "Semana {0} de la guild: termina en {1}", gdStorage: "Almacén", gdStorageHint: "Cualquier miembro guarda y saca; todo queda en el registro. Los objetos repetidos ocupan un solo lugar.", gdItems: "Objetos", gdMons: "Pokémon", gdTake: "Sacar", gdPut: "Guardar", gdTakeMon: "Sacar a mi caja", gdPutItem: "Guardar objeto", gdPutMon: "Guardar Pokémon", gdPutBy: "de {0}", gdEmptyItems: "No hay objetos guardados.", gdEmptyMons: "No hay Pokémon guardados.", gdNoBagItems: "No tenés objetos que se puedan guardar.", gdLogPutItem: "{0} guardó {1} × {2}", gdLogTakeItem: "{0} sacó {1} × {2}", gdLogPutMon: "{0} guardó {1}", gdLogTakeMon: "{0} sacó {1}", gdTitle: "Guilds", gdWhat: "Una guild es un grupo de entrenadores con su propio chat y almacén. Crece con las donaciones, las misiones semanales y el jefe semanal.", gdWait: "Saliste de una guild hace poco: podés unirte a otra en {0} h.", gdMyRequests: "Tus solicitudes", gdCancel: "Cancelar", gdFind: "Buscar una guild", gdSearch: "Nombre o etiqueta…", gdFound: "Fundar una guild", gdFoundCost: "Cuesta {0} monedas. Vas a ser su líder.", gdName: "Nombre (3 a 24)", gdTagHint: "Etiqueta (2 a 4, ej. QTM)", gdFoundBtn: "Fundar ({0} <i class='coin-i'></i>)", gdLevel: "Nivel", gdOpen: "abierta", gdClosed: "con solicitud", gdAsked: "Pedida", gdFull: "Llena", gdJoin: "Unirme", gdAsk: "Pedir unirme", gdNone: "No hay guilds con ese nombre.", gdMembersShort: "miembros", gdMax: "nivel máximo", gdChat: "Chat de la guild", gdSettings: "Ajustes", gdDonate: "Donar", gdDonateHint: "Podés donar hasta {0} monedas por día. Cada 1.000 monedas dan {1} XP a la guild.", gdDonatedToday: "Hoy donaste {0} / {1}.", gdDonatedAll: "Ya donaste todo lo de hoy. ¡Gracias!", gdRequests: "Solicitudes", gdAccept: "Aceptar", gdMembers: "Miembros", gdLog: "Registro", gdLeave: "Salir de la guild", gdLeaveAsk: "¿Salir de la guild? Vas a tener que esperar 24 h para unirte a otra.", gdCloseAsk: "Sos el único miembro: la guild se va a cerrar para siempre. ¿Seguro?", gdLeader: "Líder", gdOfficer: "Oficial", gdMember: "Miembro", gdMakeOfficer: "Hacer oficial", gdMakeMember: "Quitar oficial", gdMakeLeader: "Pasarle el liderazgo", gdKick: "Expulsar", gdKickAsk: "¿Expulsar a {0}?", gdLeaderAsk: "¿Pasarle el liderazgo a {0}? Vos quedás como oficial.", gdOpenDesc: "Abierta: cualquiera entra sin pedir", gdEmblem: "Emblema", gdLogoUp: "Cambiar imagen", gdLogoPick: "Elegir imagen", gdLogoHint: "Una imagen de tu dispositivo: después la ubicás y la acercás en el cuadrado (queda de 128×128). Se puede cambiar después.", cropTitle: "Ubicá el emblema", cropHint: "Arrastrala para moverla; acercá o alejá con la barra, la rueda del mouse o dos dedos.", cropUse: "Usar", cropCancel: "Cancelar", gdLogoBad: "Ese archivo no es una imagen.", gdLogLogo: "{0} cambió la imagen de la guild", gdLogRename: "{0} le cambió el nombre a la guild: {1}", gdNameTag: "Nombre y etiqueta", gdRenameSave: "Guardar nombre", gdJoining: "Ingreso", gdEditT: "Cambiar nombre e imagen", gdLogFound: "{0} fundó la guild", gdLogJoin: "{0} se unió", gdLogLeave: "{0} se fue", gdLogKick: "{1} expulsó a {0}", gdLogDonate: "{0} donó {1} monedas (+{2} XP)", gdLogRole: "{0} ahora es {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
-    nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
+    nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", vfTitle: "Verificarte en Discord", vfDesc: "Vinculá tu cuenta para ver el servidor oficial", vfDone: "Verificado en Discord", vfDoneAs: "Como {n}. Tocá para usar otra cuenta de Discord", vfHint: "En el servidor oficial de Discord, solo los jugadores verificados ven los canales. Tocá Mostrar código y escribilo en el canal de verificación como un mensaje normal. Tu apodo allá pasa a ser tu nombre de entrenador.", vfShow: "Mostrar código", vfAgain: "Mostrar otro código", vfCopy: "Copiar", vfCopied: "Código copiado", vfOpen: "Abrir el canal", vfLeft: "Vence en {n} s", vfExpired: "El código venció. Mostrá otro.", vfSuccess: "¡Listo! Ya estás verificado en Discord.", vfErr: "No se pudo crear el código.", tkTitle: "Contactar al equipo", tkDesc: "Reportá un error, hacé una pregunta o mandá una idea", tkHint: "Le llega al equipo en el Discord oficial. Contá todo lo que puedas.",
+    tkPlaceholder: "¿Qué pasó? ¿Qué estabas haciendo?", tkSend: "Enviar", tkSent: "¡Ticket #{n} enviado! El equipo lo va a ver en Discord.",
+    tk_bug: "🐞 Error", tk_question: "❓ Pregunta", tk_report: "🚩 Reportar a un jugador", tk_idea: "💡 Idea", tk_other: "📝 Otro",
+    tkErr_closed: "Los tickets no están abiertos ahora.", tkErr_short: "Escribí un poco más (al menos 10 letras).",
+    tkErr_limit: "Ya mandaste 3 tickets hoy: probá mañana.", tkErr_category: "Elegí un tipo.", tkErr_net: "No se pudo enviar, probá de nuevo.",
+    helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", chainNone: "Cacería shiny: quedate en una misma ruta y cada 20 salvajes los shiny salen más seguido.", chainOn: "Racha shiny", chainOdds: "probabilidad", chainNext: "mejora en {n}", chainMax: "al máximo", chainElse: "Tu racha shiny de {n} es en {route}: explorar acá empieza otra.", charmLine: "Amuleto Shiny de Beta Tester: una tirada shiny más en cada salvaje (1/{odds}).", hallTitle: "Salón de la Fama · Beta", hallBoards: "Clasificaciones", hallCurrent: "Actual", hallLive: "En vivo: el top 10 de esta temporada, se actualiza mientras jugás.", hallEmpty: "Todavía no hay nadie acá.", hallDesc: "Así terminó la beta, antes del punto cero. Queda para siempre.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Monedas", hallPass: "Pase", hallSpecies: "especies", hallLevel: "Nv.", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
     training: "Entrenamiento",
@@ -176,12 +192,15 @@ const TEXT = {
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
-    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatShare: "Mostrar un Pokémon", chatShareGo: "Mostrar en el chat",
+    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatLangTip: "Sala del chat global: inglés o español", chatShare: "Mostrar un Pokémon", chatShareGo: "Mostrar en el chat",
     chatShareDesc: "Va al mensaje como su nombre, donde estaba el cursor: todos los del chat lo tocan y lo ven tal como está ahora (no se lo das).", chatMaxMons: "Hasta {n} Pokémon por mensaje.", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
     chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
     chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
-    chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
+    chatNew: "Mensajes nuevos", chatToday: "Hoy", chatYesterday: "Ayer", chatGlobalDesc: "Todos los entrenadores + el Discord oficial", chatAddFriend: "Agregar como amigo",
+    chatDm: "Mensaje privado", chatReqSent: "Solicitud enviada", chatIsFriend: "Son amigos", chatYou: "Sos vos", chatNotTrainer: "Bot del juego",
+    chatMuteBtn: "Silenciar", chatHidden: "{n} mensaje(s) oculto(s)", chatUnmuteBtn: "Volver a mostrar sus mensajes",
+    chatViaDiscord: "Escrito en el Discord oficial", chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
     
     chatRaidTip: "Los bots leen el chat: pediles lo que necesites («Ace, pegale con lo más fuerte», «alguien cure a Gold», «Rex, animá»).",
     qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
@@ -209,7 +228,7 @@ const TEXT = {
     raid: "Raid", 
     rdNextIn: "Next raid in", rdClosesIn: "Raid open! Closes in",
     rdClosed: "The raid is closed. Each raid can be started until 10 minutes before the next one: come back when the countdown hits zero (groups already fighting can finish it).", rdNow: "Current raid", rdLooking: "players looking for a raid now",
-    rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
+    rdQueue: "Global queue", rdFind: "Pick a Pokémon and find a group", rdFindWith: "Find a group with {0}", rdFindOther: "Pick another Pokémon", rdSearching: "Looking for a group…", rdInQueue: "in the queue",
     rdUnqueue: "Leave the queue", rdWithFriends: "With friends",
     rdQueueHint: "When {size} are looking, a group forms and starts by itself. If they don't gather within 2 minutes, it starts with whoever is there and bots fill in.", rdDone: "You already did this raid. The next one opens", rdCreate: "Create group", rdInvites: "You were invited",
     rdJoin: "Join", rdGroup: "Your group", rdBot: "Bot (fills the empty seat)", rdPick: "Pick my Pokémon", rdPicked: "Pokémon ready",
@@ -234,6 +253,16 @@ const TEXT = {
     mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
     mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
     mktSearch: "Search item…", mktAll: "All", mktMine: "My listings", mktForSale: "For sale", mktEmpty: "Nothing for sale yet. Sell from your Bag.",
+    mktReqs: "Requests", mktReqNew: "＋ New request", mktReqMine: "My requests", mktReqOpen: "Other trainers' requests",
+    mktReqDesc: "Ask for an item or a Pokémon with the IVs, ability and nature you want, and offer coins. The reward is held when you post: whoever delivers gets it (minus the {tax}% tax). Requests last {days} days; if nobody fills one, what's left comes back to you. Up to {max} open requests.",
+    mktReqEmpty: "No requests from other trainers yet.", mktReqBy: "Asked by", mktReqReward: "Reward", mktReqEach: "each",
+    mktReqNeeds: "Still needed", mktReqHave: "You have", mktReqFits: "Your Pokémon that fit", mktReqDeliver: "Deliver", mktReqItem: "Item",
+    mktReqItemPick: "Type the item…", mktReqSpecies: "Pokémon (name or number)", mktReqMinIvs: "Minimum IVs (0 = any)",
+    mktReqAll31: "All 31", mktReqClear: "None", mktReqAny: "Any", mktReqAbility: "Ability", mktReqNature: "Nature",
+    mktReqGender: "Gender", mktReqShiny: "Shiny", mktReqRewardEach: "Reward per unit (coins)", mktReqRewardMon: "Reward (coins)",
+    mktReqPost: "Post request", mktReqHeld: "Held", mktReqNoFit: "None of your Pokémon fits this request.",
+    mktReqPickMon: "Pick which one to deliver (its held item stays in your bag):", mktReqParty: "Party", mktReqBox: "Box",
+    mktReqNoSpecies: "Couldn't find that Pokémon.", mktReqFilled: "delivered", mktMale: "Male", mktFemale: "Female",
     mktQuick: "Sell to the shop", mktEach: "each",
     mktSell: "Sell", mktQty: "Quantity", mktPrice: "Price each (coins)", mktList: "List it", mktYouGet: "You get", mktTax: "tax", bag: "Bag", badges: "Badges", loading: "Loading…",
     openInDiscord: "Open Quintetmon from Discord: the Activities button (the rocket) in a channel or DM.",
@@ -260,7 +289,7 @@ const TEXT = {
     passWeekly: "Weekly pass missions", passRewards: "Rewards", passClaim: "Claim", passClaimed: "Claimed",
     passSoon: "The next season starts", passNone: "No pass season right now.",
     passHint: "Pass missions are done by playing: catches, battles, raids, the world boss, gyms and the daily reward. Whatever you don't claim before the season ends is lost.",
-    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", traceBox: "Trace:", incubLine: "Eggs in the incubator:", incubReady: "ready to hatch!", incubWins: "{0} more wins", incubWin1: "1 more win", incubPer: "each win or catch takes {0} min off", incubChip: "Eggs", incubChipReady: "ready", incubChipWins: "{0} wins", huntBtn: "Hunt", huntStop: "Stop hunting", huntDesc: "Hunt it with its family: while exploring, when the rarity of one of its stages comes up on a route where it lives, it\'s likelier to be that one. You can hunt one normal species and one legendary at a time.", huntOn: "You\'re hunting it: it and its family show up more on routes where they live.", huntStarted: "Now hunting {0}.", huntStopped: "You stopped hunting.", huntLineLegend: "Hunting the legendary {0}: likelier when the legendary rarity comes up on a route where it lives.", huntLine: "Hunting {0} and its family: each stage is likelier when its rarity comes up on a route where it lives.", passBound: "A gift: it can\'t be bred, traded, given away, sold or released.", giftTag: "Gift", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti", xmas: "Christmas decorations", fireworks: "New Year fireworks" },
+    passRenew: "Renew", aura: "Aura", auraNone: "No aura", auraApply: "Use this aura", auraHint: "Pick one to see it above before using it.", traceBox: "Trace:", incubLine: "Eggs in the incubator:", incubReady: "ready to hatch!", incubWins: "{0} more wins", incubWin1: "1 more win", incubPer: "each win or catch takes {0} min off", incubChip: "Eggs", incubChipReady: "ready", incubChipWins: "{0} wins", huntBtn: "Hunt", huntStop: "Stop hunting", huntDesc: "Hunt it with its family: while exploring, when its family\'s rarity comes up on a route where they live, it\'s likelier to be one of them. You can hunt one normal species and one legendary at a time.", huntOn: "You\'re hunting it: it and its family show up more on routes where they live.", huntStarted: "Now hunting {0}.", huntStopped: "You stopped hunting.", huntLineLegend: "Hunting the legendary {0}: likelier when the legendary rarity comes up on a route where it lives.", huntLine: "Hunting {0} and its family: likelier when their rarity comes up on a route where they live.", passBound: "A gift: it can\'t be bred, traded, given away, sold or released.", giftTag: "Gift", typePick: "Type", typePickHint: "Its plate / memory is built in: not an item, it can\'t be removed or stolen. Normal lets it hold any item.", auraLocked: "🔒 Preview only: it's earned in the battle pass.", auraNames: { yerba: "Yerba mate", papeles: "Sky-blue & white confetti", xmas: "Christmas decorations", fireworks: "New Year fireworks" },
     titleLabel: "Title", titleWearing: "You're wearing it", titleOwned: "Yours: tap to wear it", titleNew: "New title!", tier_common: "Common", tier_rare: "Rare", tier_epic: "Epic", tier_legendary: "Legendary", tier_mythical: "Mythical", tcat_mythical: "Mythical feats", tcat_battle: "Battle", tcat_collection: "Collection", tcat_economy: "Economy", tcat_social: "Social", tcat_breeding: "Breeding", tcat_casino: "Casino", tcat_time: "Time played", tcat_special: "Special", titleNone: "No title", trainerName: "Your trainer name", trainerNameHint: "3 to 20 characters",
     appUpdate: "New app version", appUpdateDesc: "There's a new version of Quintetmon for Android. Download it and install it over this one: you won't lose anything.", appUpdateGo: "Download",
     renameBtn: "Change name", renameDesc: "You can change your name once every 30 days.", renameWait: "You can change it again", renameSave: "Save", askYes: "Yes", askNo: "No",
@@ -277,7 +306,8 @@ const TEXT = {
     dexUnseenInfo: "You haven't seen it yet.", dexSeenInfo: "Seen but not caught: catch it to see its data.",
     dexCaughtN: "Caught", dexSeenN: "Seen", dexShown: "showing", dexSort: "Sort", dexSortNum: "Number", dexSortName: "Name",
     baseStats: "Base stats", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
-    growth: "Growth", legendaryTag: "Legendary", customAb: "This bot's own ability",
+    growth: "Growth", legendaryTag: "Legendary", dexRarity: "Rarity",
+    dexTiers: { common: "Common", uncommon: "Uncommon", rare: "Rare", very_rare: "Very rare", legendary: "Legendary" }, customAb: "This bot's own ability",
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
@@ -323,7 +353,12 @@ const TEXT = {
     gdBossRewardsHint: "The week pays out on Monday: every member who fought the boss gets paid, by their guild's rank in total damage.",
     gdBossOthers: "4th and below", gdBossOver: "Attempt over!", gdBossDealt: "Damage dealt: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "The guild's weekly missions and boss start in", gdWeeklyWhat: "They switch on by themselves on Monday at 00:00 (Argentina time), and renew every Monday from then on.", gdWeekEnds: "Guild week {0}: ends in {1}", gdStorage: "Storage", gdStorageHint: "Any member puts in and takes out; everything goes in the log. Repeated items take a single slot.", gdItems: "Items", gdMons: "Pokémon", gdTake: "Take", gdPut: "Store", gdTakeMon: "Take to my box", gdPutItem: "Store an item", gdPutMon: "Store a Pokémon", gdPutBy: "from {0}", gdEmptyItems: "No items stored.", gdEmptyMons: "No Pokémon stored.", gdNoBagItems: "You have no items that can be stored.", gdLogPutItem: "{0} stored {1} × {2}", gdLogTakeItem: "{0} took {1} × {2}", gdLogPutMon: "{0} stored {1}", gdLogTakeMon: "{0} took {1}", gdTitle: "Guilds", gdWhat: "A guild is a group of trainers with its own chat and storage. It grows with donations, weekly missions and the weekly boss.", gdWait: "You left a guild recently: you can join another in {0} h.", gdMyRequests: "Your requests", gdCancel: "Cancel", gdFind: "Find a guild", gdSearch: "Name or tag…", gdFound: "Found a guild", gdFoundCost: "It costs {0} coins. You'll be its leader.", gdName: "Name (3 to 24)", gdTagHint: "Tag (2 to 4, e.g. QTM)", gdFoundBtn: "Found ({0} <i class='coin-i'></i>)", gdLevel: "Level", gdOpen: "open", gdClosed: "by request", gdAsked: "Requested", gdFull: "Full", gdJoin: "Join", gdAsk: "Ask to join", gdNone: "No guild with that name.", gdMembersShort: "members", gdMax: "max level", gdChat: "Guild chat", gdSettings: "Settings", gdDonate: "Donate", gdDonateHint: "You can donate up to {0} coins a day. Every 1,000 coins give the guild {1} XP.", gdDonatedToday: "Donated today: {0} / {1}.", gdDonatedAll: "You donated everything for today. Thanks!", gdRequests: "Requests", gdAccept: "Accept", gdMembers: "Members", gdLog: "Log", gdLeave: "Leave the guild", gdLeaveAsk: "Leave the guild? You'll have to wait 24 h to join another.", gdCloseAsk: "You're the only member: the guild will close for good. Sure?", gdLeader: "Leader", gdOfficer: "Officer", gdMember: "Member", gdMakeOfficer: "Make officer", gdMakeMember: "Remove officer", gdMakeLeader: "Hand over the guild", gdKick: "Kick", gdKickAsk: "Kick {0}?", gdLeaderAsk: "Hand the guild over to {0}? You stay as an officer.", gdOpenDesc: "Open: anyone joins without asking", gdEmblem: "Emblem", gdLogoUp: "Change picture", gdLogoPick: "Pick a picture", gdLogoHint: "A picture from your device: then you place and zoom it in the square (it ends up 128×128). You can change it later.", cropTitle: "Place the emblem", cropHint: "Drag it to move it; zoom in or out with the slider, the mouse wheel or two fingers.", cropUse: "Use", cropCancel: "Cancel", gdLogoBad: "That file isn't a picture.", gdLogLogo: "{0} changed the guild's picture", gdLogRename: "{0} renamed the guild: {1}", gdNameTag: "Name and tag", gdRenameSave: "Save name", gdJoining: "Joining", gdEditT: "Change name and picture", gdLogFound: "{0} founded the guild", gdLogJoin: "{0} joined", gdLogLeave: "{0} left", gdLogKick: "{1} kicked {0}", gdLogDonate: "{0} donated {1} coins (+{2} XP)", gdLogRole: "{0} is now {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
-    nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
+    nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", vfTitle: "Verify on Discord", vfDesc: "Link your account to see the official server", vfDone: "Verified on Discord", vfDoneAs: "As {n}. Tap to use another Discord account", vfHint: "On the official Discord server only verified players see the channels. Tap Show code and type it in the verification channel as a plain message. Your nickname there becomes your trainer name.", vfShow: "Show code", vfAgain: "Show another code", vfCopy: "Copy", vfCopied: "Code copied", vfOpen: "Open the channel", vfLeft: "Expires in {n} s", vfExpired: "The code expired. Show another one.", vfSuccess: "Done! You're verified on Discord.", vfErr: "Couldn't make the code.", tkTitle: "Contact the team", tkDesc: "Report a bug, ask a question or send an idea", tkHint: "It reaches the team on the official Discord. Tell us as much as you can.",
+    tkPlaceholder: "What happened? What were you doing?", tkSend: "Send", tkSent: "Ticket #{n} sent! The team will see it on Discord.",
+    tk_bug: "🐞 Bug", tk_question: "❓ Question", tk_report: "🚩 Report a player", tk_idea: "💡 Idea", tk_other: "📝 Other",
+    tkErr_closed: "Tickets aren't open right now.", tkErr_short: "Write a bit more (at least 10 letters).",
+    tkErr_limit: "You already sent 3 tickets today: try tomorrow.", tkErr_category: "Pick a kind.", tkErr_net: "Couldn't send it, try again.",
+    helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", chainNone: "Shiny hunt: stay on one route and every 20 wild ones shinies show up more often.", chainOn: "Shiny chain", chainOdds: "odds", chainNext: "better in {n}", chainMax: "maxed out", chainElse: "Your shiny chain of {n} is on {route}: exploring here starts a new one.", charmLine: "Beta Tester Shiny Charm: one more shiny roll on every wild Pokémon (1/{odds}).", hallTitle: "Hall of Fame · Beta", hallBoards: "Leaderboards", hallCurrent: "Current", hallLive: "Live: this season's top 10, updated as you play.", hallEmpty: "Nobody here yet.", hallDesc: "How the beta ended, right before point zero. It stays forever.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Coins", hallPass: "Pass", hallSpecies: "species", hallLevel: "Lv.", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
     training: "Training",
@@ -345,12 +380,15 @@ const TEXT = {
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
-    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatShare: "Show a Pokémon", chatShareGo: "Show in chat",
+    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatLangTip: "Global chat room: English or Spanish", chatShare: "Show a Pokémon", chatShareGo: "Show in chat",
     chatShareDesc: "It goes into your message as its name, where the cursor was: everyone in the chat taps it to see it as it is now (you don't give it away).", chatMaxMons: "Up to {n} Pokémon per message.", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
     chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
     chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
-    chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
+    chatNew: "New messages", chatToday: "Today", chatYesterday: "Yesterday", chatGlobalDesc: "Every trainer + the official Discord", chatAddFriend: "Add as friend",
+    chatDm: "Private message", chatReqSent: "Request sent", chatIsFriend: "You're friends", chatYou: "That's you", chatNotTrainer: "Game bot",
+    chatMuteBtn: "Mute", chatHidden: "{n} hidden message(s)", chatUnmuteBtn: "Show their messages again",
+    chatViaDiscord: "Written in the official Discord", chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
     
     chatRaidTip: "The bots read the chat: ask them for what you need (“Ace, hit it with your strongest move”, “someone heal Gold”, “Rex, cheer us on”).",
     qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
@@ -890,6 +928,10 @@ async function profilePage() {
     ${dlBanner()}
     ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
       <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
+    ${state.me.verify && !state.me.verify.linked ? `<button class="dl-banner help-banner" id="verify-go"><span class="dl-ic">🔐</span>
+      <span class="grow"><b>${t("vfTitle")}</b><small>${t("vfDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
+    ${state.me.tickets ? `<button class="dl-banner help-banner" id="ticket-go"><span class="dl-ic">🎫</span>
+      <span class="grow"><b>${t("tkTitle")}</b><small>${t("tkDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div class="sect"><h3>${t("playNow")}</h3></div>
     <div class="tiles">
       ${tile("fight", "t-explore", t("explore"), t("tileExplore"), 470)}
@@ -970,6 +1012,8 @@ async function profilePage() {
     act("alerts", { kind: box.dataset.alert, on: box.checked, channel: APP_PUSH ? "push" : "dm" });
   }));
   if ($("#help-go")) $("#help-go").onclick = () => openLink(`${state.me.site}help?lang=${state.lang === "es" ? "es" : "en"}`);
+  if ($("#ticket-go")) $("#ticket-go").onclick = ticketSheet;
+  if ($("#verify-go")) $("#verify-go").onclick = verifySheet;
   if ($("#dl-go")) {
     $("#dl-go").onclick = () => openLink(state.me.site);
     $("#dl-x").onclick = () => { try { localStorage.setItem("qm_dl_hidden", "1"); } catch (e) { /* only for now */ } $("#dl-banner").remove(); };
@@ -1646,7 +1690,8 @@ async function showRaid() {
                <div class="dim" style="font-size:12px">${t("rdQueueHint").replace("{size}", d.rules.size)}</div>
                <div class="row" style="margin-top:8px"><button class="btn" id="rd-unqueue">${t("rdUnqueue")}</button></div>`
              : `<div class="muted" style="font-size:13px">${t("rdQueueHint").replace("{size}", d.rules.size)}</div>
-               <div class="row" style="margin-top:8px"><button class="btn primary" id="rd-queue">${t("rdFind")}</button></div>`}
+               <div class="row" style="margin-top:8px">${d.last ? `<button class="btn primary" id="rd-queue-last">${sprite(d.last.sprite, "rd-mini")} ${fillTpl(t("rdFindWith"), esc(d.last.name) + (d.last.shiny ? " ★" : ""))}</button>` : ""}
+                 <button class="btn ${d.last ? "" : "primary"}" id="rd-queue">${t(d.last ? "rdFindOther" : "rdFind")}</button></div>`}
            <h2>${t("rdWithFriends")}</h2>
            <div class="row"><button class="btn" id="rd-create">${t("rdCreate")}</button></div>`;
     } else {
@@ -1717,6 +1762,7 @@ async function showRaid() {
     on("#rd-queue", async () => {
       pickAnyMon(async (where, id) => { if (id) { await raidAct("queue", { id }); draw(); } });     // party or box
     });
+    on("#rd-queue-last", async () => { await raidAct("queue", { id: d.last.id }); draw(); });     // the one brought last time
     on("#rd-leave", async () => { await raidAct("leave"); draw(); });
     on("#rd-start", async () => { await raidAct("start"); draw(); });
     on("#rd-throw", async () => { const res = await raidAct("throw"); draw();
@@ -1862,7 +1908,7 @@ async function showShop(opts = {}) {
   const seq = state.mktSeq = (state.mktSeq || 0) + 1;
   if (!opts.focus) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   // three tabs: everything (the default: items and Pokemon together, one search for both), Items, Pokemon
-  const kind = state.mktKind || "all", allTab = kind === "all";
+  const kind = state.mktKind || "all", allTab = kind === "all", reqTab = kind === "requests";
   const q = allTab ? state.mktAllQ || "" : state.mktQ || "", rar = allTab ? "" : state.mktRarity || "";
   const mq = allTab ? state.mktAllQ || "" : state.mktMonQ || "";
   const data = await api(`/api/market?q=${encodeURIComponent(q.trim())}&rarity=${rar}&mq=${encodeURIComponent(mq.trim())}`);
@@ -1904,18 +1950,19 @@ async function showShop(opts = {}) {
   $("#view").innerHTML = `
     <div class="row" style="margin-bottom:10px"><button class="pill ${allTab ? "on" : ""}" data-kind="all">${t("mktAll")}</button>
       <button class="pill ${kind === "items" ? "on" : ""}" data-kind="items">${t("mktItems")}</button>
-      <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button></div>
+      <button class="pill ${monsTab ? "on" : ""}" data-kind="pokemon">${t("mktMons")}</button>
+      <button class="pill ${reqTab ? "on" : ""}" data-kind="requests">📜 ${t("mktReqs")}</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
-    <div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
+    ${reqTab ? mktRequestsHtml(data) : `<div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
     ${allTab ? `<div class="row" style="margin-bottom:10px"><input id="mkt-aq" placeholder="${t("search")}" value="${esc(q)}" style="flex:1"></div>` : `
     <div class="row${monsTab ? " toolbar" : ""}" style="margin-bottom:10px">${monsTab
       ? `<input id="mkt-mq" placeholder="${t("search")}" value="${esc(mq)}" style="flex:1"><button class="btn" id="mkt-filters">⚙ ${t("bfTitle")}</button>`
       : `<input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">`}
       ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
       ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>`}
-    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}`;
+    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}`}`;
   const mact = async (what, body) => {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
@@ -1945,6 +1992,168 @@ async function showShop(opts = {}) {
     const p = [...data.pokemon, ...data.my_pokemon].find((x) => x.listing === Number(b.dataset.view));
     if (p) openSheet(monInfoHtml(p));
   }));
+  if (reqTab) bindRequests(data, mact);
+}
+
+// ---- market requests (market_requests.py): ask for an item or a Pokemon with given traits; others deliver it
+const reqIvsHtml = (ivs) => {
+  const sh = BR_SHORT[state.lang] || BR_SHORT.en;
+  const set = BR_STATS.map((s, i) => ivs && ivs[s] ? `<span class="rq-iv">${sh[i]} ≥${ivs[s]}</span>` : "").filter(Boolean);
+  return set.length ? set.join(" ") : "";
+};
+function reqWantsHtml(w) {
+  const bits = [reqIvsHtml(w.ivs),
+    w.nature ? natureHtml(w.nature) : "",
+    w.ability ? `${esc(w.ability)}${w.hidden ? " (HA)" : ""}` : "",
+    w.gender ? gender(w.gender) : "",
+    w.shiny ? `★ ${t("mktReqShiny")}` : ""].filter(Boolean);
+  return bits.length ? bits.join(" · ") : `<span class="dim">${t("mktReqAny")}</span>`;
+}
+function mktRequestsHtml(data) {
+  const card = (r, mine) => {
+    const left = r.quantity - r.filled;
+    const head = r.kind === "item"
+      ? `<div class="m">${itemPic(r.item)}${esc(r.item.name)} ${rarityTag(r.item)} <span class="dim">x${r.quantity}</span></div>
+         <div class="dim" style="font-size:12px">${t("mktReqNeeds")} ${left}${r.filled ? ` · ${r.filled} ${t("mktReqFilled")}` : ""}${mine ? "" : ` · ${t("mktReqHave")} ${r.item.owned}`}</div>`
+      : `<div class="m mkt-mon">${sprite(r.sprite, "mkt-spr")}<div><div>${esc(r.name)}</div>
+         <div class="d" style="margin-top:3px">${reqWantsHtml(r.wants)}</div></div></div>
+         ${mine ? "" : `<div class="dim" style="font-size:12px">${t("mktReqFits")}: ${r.fits}</div>`}`;
+    const action = mine ? `<button class="btn" data-rqcancel="${r.id}">${t("mktCancel")}</button>`
+      : r.kind === "item"
+        ? `<div class="row"><input type="number" min="1" max="${Math.max(1, Math.min(left, r.item.owned))}" value="1" class="qty" data-rqqty="${r.id}">
+           <button class="btn primary" data-rqitem="${r.id}" ${r.item.owned ? "" : "disabled"}>${t("mktReqDeliver")}</button></div>`
+        : `<button class="btn primary" data-rqmon="${r.id}" ${r.fits ? "" : "disabled"}>${t("mktReqDeliver")}</button>`;
+    return `<div class="card item"><div class="item-main">${head}
+        <div class="dim" style="font-size:12px">${mine ? "" : `${t("mktReqBy")}: ${esc(r.requester)} · `}${t("mktEnds")} ${relTime(r.expires_at)}</div></div>
+      <div class="item-buy"><div class="price">${r.reward.toLocaleString()}${r.kind === "item" ? ` <span class="dim" style="font-size:12px">${t("mktReqEach")}</span>` : ""}</div>${action}</div></div>`;
+  };
+  return `<div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktReqDesc").replace("{tax}", Math.round(data.tax * 100))
+      .replace("{days}", Math.round(data.request_hours / 24)).replace("{max}", data.request_max)}</div>
+    <div class="row" style="margin-bottom:10px"><button class="btn primary" id="rq-new">${t("mktReqNew")}</button></div>
+    ${data.my_requests.length ? `<h2>${t("mktReqMine")}</h2><div class="grid list">${data.my_requests.map((r) => card(r, true)).join("")}</div>` : ""}
+    <h2>${t("mktReqOpen")}</h2>
+    ${data.requests.length ? `<div class="grid list">${data.requests.map((r) => card(r, false)).join("")}</div>`
+      : `<div class="center muted" style="min-height:20vh">${t("mktReqEmpty")}</div>`}`;
+}
+function bindRequests(data, mact) {
+  const v = $("#view");
+  $("#rq-new").onclick = () => newRequestSheet(data, mact);
+  v.querySelectorAll("[data-rqcancel]").forEach((b) => (b.onclick = () => mact("cancel_request", { request: Number(b.dataset.rqcancel) })));
+  v.querySelectorAll("[data-rqitem]").forEach((b) => (b.onclick = () => {
+    const qty = Number($(`[data-rqqty="${b.dataset.rqitem}"]`).value) || 1;
+    b.disabled = true;
+    mact("fill_item", { request: Number(b.dataset.rqitem), qty });
+  }));
+  v.querySelectorAll("[data-rqmon]").forEach((b) => (b.onclick = () => deliverMonSheet(Number(b.dataset.rqmon), mact)));
+}
+// picking which of your Pokemon goes to a Pokemon request (only the ones that fit; a blocked one says why)
+async function deliverMonSheet(id, mact) {
+  openSheet(`<div class="muted">${t("loading")}</div>`);
+  const res = await api(`/api/market/fit?request=${id}`);
+  if (!res || !res.mons) { closeSheet(); toast((res && res.messages) || []); return; }
+  const row = (p) => `<div class="card item"><div class="item-main"><div class="m mkt-mon">${sprite(p.sprite, "mkt-spr")}
+        <div><div>${esc(p.name)} ${gender(p.gender)} ${p.shiny ? "★" : ""} <span class="dim">${t("level")} ${p.level}</span></div>
+        <div class="d">${natureHtml(p.nature)} · ${esc(p.ability || "-")}${p.hidden_ability ? " (HA)" : ""}</div>
+        <div class="dim" style="font-size:12px">${p.in_party ? t("mktReqParty") : t("mktReqBox")}${p.blocked ? ` · ${esc(p.blocked)}` : ""}</div></div></div></div>
+      <div class="item-buy"><div class="row"><button class="btn" data-rqview="${p.mon_id}">${t("mktView")}</button>
+        <button class="btn primary" data-rqgive="${p.mon_id}" ${p.blocked ? "disabled" : ""}>${t("mktReqDeliver")}</button></div></div></div>`;
+  openSheet(`<h2 style="margin-top:0">${t("mktReqDeliver")}</h2>
+    ${res.mons.length ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${t("mktReqPickMon")}</div><div class="grid list">${res.mons.map(row).join("")}</div>`
+      : `<div class="muted">${t("mktReqNoFit")}</div>`}`);
+  document.querySelectorAll("[data-rqview]").forEach((b) => (b.onclick = () => {
+    const p = res.mons.find((x) => x.mon_id === Number(b.dataset.rqview));
+    if (p) openSheet(monInfoHtml(p));
+  }));
+  document.querySelectorAll("[data-rqgive]").forEach((b) => (b.onclick = () => {
+    b.disabled = true; closeSheet();
+    mact("fill_pokemon", { request: id, id: Number(b.dataset.rqgive) });
+  }));
+}
+// posting a request: an item (from the market's items) and how many, or a species with the traits it must have
+function newRequestSheet(data, mact) {
+  const RQ = state.rqForm = state.rqForm || { kind: "pokemon", ivs: {} };
+  const sh = BR_SHORT[state.lang] || BR_SHORT.en;
+  const natures = Object.keys(NATURE_FX).concat(["Hardy", "Docile", "Serious", "Bashful", "Quirky"]).sort();
+  const draw = () => {
+    const mon = RQ.kind === "pokemon", sp = RQ.species;
+    const abil = sp ? [...sp.abilities.map((a) => [a, false]), ...sp.hidden_abilities.filter((a) => !sp.abilities.includes(a)).map((a) => [a, true])] : [];
+    openSheet(`<h2 style="margin-top:0">${t("mktReqNew").replace("＋ ", "")}</h2>
+      <div class="row" style="margin-bottom:10px"><button class="pill ${mon ? "on" : ""}" data-rqkind="pokemon">${t("mktMons")}</button>
+        <button class="pill ${mon ? "" : "on"}" data-rqkind="item">${t("mktReqItem")}</button></div>
+      ${mon ? `<div class="field"><label>${t("mktReqSpecies")}</label><input id="rq-sp" value="${esc(RQ.q || "")}" autocomplete="off"></div>
+        <div id="rq-sp-show" class="row" style="min-height:40px;align-items:center">${sp ? `${sprite(sp.sprite, "mkt-spr")} <b>${esc(sp.name)}</b> ${sp.types.map(chip).join("")}`
+          : RQ.q ? `<span class="dim">${t("mktReqNoSpecies")}</span>` : ""}</div>
+        <div class="rq-ivbox"><div class="muted" style="font-size:13px;margin-bottom:4px">${t("mktReqMinIvs")}</div><div class="rq-ivs">${BR_STATS.map((s, i) => `<label class="rq-ivc"><span>${sh[i]}</span>
+          <input type="number" min="0" max="31" data-rqiv="${s}" value="${RQ.ivs[s] || 0}"></label>`).join("")}</div>
+          <div class="row" style="margin-top:6px"><button class="pill" id="rq-31">${t("mktReqAll31")}</button><button class="pill" id="rq-0">${t("mktReqClear")}</button></div></div>
+        <div class="field"><label>${t("mktReqNature")}</label><select id="rq-nat"><option value="">${t("mktReqAny")}</option>
+          ${natures.map((n) => `<option value="${n}" ${RQ.nature === n ? "selected" : ""}>${esc(natureText(n))}</option>`).join("")}</select></div>
+        <div class="field"><label>${t("mktReqAbility")}</label><select id="rq-ab" ${sp ? "" : "disabled"}><option value="">${t("mktReqAny")}</option>
+          ${abil.map(([a, h]) => `<option value="${esc(a)}" ${RQ.ability === a ? "selected" : ""}>${esc(a)}${h ? " (HA)" : ""}</option>`).join("")}</select></div>
+        <div class="field"><label>${t("mktReqGender")}</label><select id="rq-g">
+          <option value="">${t("mktReqAny")}</option><option value="M" ${RQ.gender === "M" ? "selected" : ""}>♂ ${t("mktMale")}</option>
+          <option value="F" ${RQ.gender === "F" ? "selected" : ""}>♀ ${t("mktFemale")}</option></select></div>
+        <div class="field"><label>★ ${t("mktReqShiny")}</label><input type="checkbox" id="rq-shiny" style="flex:none;min-width:0" ${RQ.shiny ? "checked" : ""}></div>`
+      : `<div class="field"><label>${t("mktReqItem")}</label><input id="rq-item" list="rq-items" placeholder="${t("mktReqItemPick")}" value="${esc(RQ.itemName || "")}" autocomplete="off">
+          <datalist id="rq-items">${data.request_items.map((i) => `<option value="${esc(i.name)}"></option>`).join("")}</datalist></div>
+        <div class="field"><label>${t("mktQty")}</label><input type="number" id="rq-qty" min="1" max="99" value="${RQ.qty || 1}"></div>`}
+      <div class="field"><label>${mon ? t("mktReqRewardMon") : t("mktReqRewardEach")}</label><input type="number" id="rq-reward" min="1" value="${RQ.reward || ""}"></div>
+      <div class="muted" style="font-size:13px" id="rq-note"></div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="rq-ok" style="flex:1">${t("mktReqPost")}</button></div>`);
+    const note = () => {
+      const r = Number($("#rq-reward").value) || 0, q = mon ? 1 : Number($("#rq-qty").value) || 0;
+      $("#rq-note").textContent = r ? `${t("mktReqHeld")}: ${(r * q).toLocaleString()}` : "";
+    };
+    $("#rq-reward").oninput = () => { RQ.reward = $("#rq-reward").value; note(); };
+    if ($("#rq-qty")) $("#rq-qty").oninput = () => { RQ.qty = $("#rq-qty").value; note(); };
+    note();
+    document.querySelectorAll("[data-rqkind]").forEach((b) => (b.onclick = () => { RQ.kind = b.dataset.rqkind; draw(); }));
+    if (mon) {
+      const sp = $("#rq-sp");
+      sp.oninput = () => {
+        RQ.q = sp.value; clearTimeout(state.rqT);
+        const seq = state.rqSeq = (state.rqSeq || 0) + 1;
+        state.rqT = setTimeout(async () => {
+          const q = RQ.q.trim(), res = q ? await api(`/api/market/species?q=${encodeURIComponent(q)}`) : null;
+          if (seq !== state.rqSeq) return;
+          RQ.species = res && res.found ? res : null;
+          if (RQ.species && RQ.ability && ![...RQ.species.abilities, ...RQ.species.hidden_abilities].includes(RQ.ability)) RQ.ability = "";
+          draw();
+          const el = $("#rq-sp"); el.focus(); const n = el.value.length; el.setSelectionRange(n, n);
+        }, 350);
+      };
+      document.querySelectorAll("[data-rqiv]").forEach((el) => (el.oninput = () => {
+        RQ.ivs[el.dataset.rqiv] = Math.max(0, Math.min(31, Number(el.value) || 0));
+      }));
+      $("#rq-31").onclick = () => { BR_STATS.forEach((s) => (RQ.ivs[s] = 31)); draw(); };
+      $("#rq-0").onclick = () => { RQ.ivs = {}; draw(); };
+      $("#rq-nat").onchange = () => (RQ.nature = $("#rq-nat").value);
+      $("#rq-ab").onchange = () => (RQ.ability = $("#rq-ab").value);
+      $("#rq-g").onchange = () => (RQ.gender = $("#rq-g").value);
+      $("#rq-shiny").onchange = () => (RQ.shiny = $("#rq-shiny").checked);
+    } else {
+      $("#rq-item").oninput = () => (RQ.itemName = $("#rq-item").value);
+    }
+    $("#rq-ok").onclick = async () => {
+      const reward = Number($("#rq-reward").value);
+      let body;
+      if (mon) {
+        if (!RQ.species) { toast([t("mktReqNoSpecies")]); return; }
+        body = ["request_pokemon", { species: String(RQ.species.id), reward,
+          wants: { ivs: RQ.ivs, nature: RQ.nature || "", ability: RQ.ability || "", gender: RQ.gender || "", shiny: !!RQ.shiny } }];
+      } else {
+        const name = (RQ.itemName || "").trim().toLowerCase();
+        const it = data.request_items.find((i) => i.name.toLowerCase() === name || i.slug === name);
+        body = ["request_item", { item: it ? it.slug : name, qty: Number($("#rq-qty").value), reward }];
+      }
+      $("#rq-ok").disabled = true;
+      const res = await api(`/api/market/${body[0]}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body[1]) });
+      toast(res.messages || []);
+      if (!res.ok) { $("#rq-ok").disabled = false; return; }         // refused: the form stays as it was
+      closeSheet(); state.rqForm = null; state.me = await api("/api/me"); showShop();
+    };
+  };
+  draw();
 }
 
 // selling from the bag: how many and at what price each
@@ -2065,6 +2274,71 @@ function askConfirm(text) {
     $("#ask-no").onclick = () => finish(false);
     $("#sheet-card .close").onclick = () => finish(false);
   });
+}
+
+// a support ticket (tickets.py): posted to the official Discord's ticket channel
+// the official Discord's verification (verify.py): a one-time code made when asked for, good for a few seconds; typed
+// in the server's verification channel it gives the Verified role and links the Discord account to this one
+function verifySheet() {
+  const v = state.me.verify || {};
+  const before = v.linked ? v.linked.discord_id : null;
+  let timer = null;
+  openSheet(`<h2 style="margin-top:0">🔐 ${esc(t("vfTitle"))}</h2><div class="dim" style="font-size:13px;margin-bottom:10px">${esc(t("vfHint"))}</div>
+    <div id="vf-box" class="vf-box"></div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="vf-show">${esc(t("vfShow"))}</button>
+      ${v.url ? `<button class="btn" id="vf-open">${esc(t("vfOpen"))}</button>` : ""}</div>`);
+  const stop = () => { if (timer) clearInterval(timer); timer = null; };
+  const box = () => $("#vf-box");
+  if ($("#vf-open")) $("#vf-open").onclick = () => openLink(v.url);
+  $("#vf-show").onclick = async () => {
+    stop();
+    const b = $("#vf-show"); b.disabled = true;
+    const r = await api("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+    b.disabled = false;
+    if (!r || !r.code || !box()) return toast([t("vfErr")]);
+    b.textContent = t("vfAgain");
+    const end = Date.now() + r.ttl * 1000;
+    box().innerHTML = `<div class="vf-code">${esc(r.code.slice(0, 4))} ${esc(r.code.slice(4))}</div>
+      <div class="vf-bar"><i id="vf-fill"></i></div><div class="dim vf-left" id="vf-left"></div>
+      <button class="btn small" id="vf-copy">${esc(t("vfCopy"))}</button>`;
+    $("#vf-copy").onclick = () => { try { navigator.clipboard.writeText(r.code); toast([t("vfCopied")], 2000); } catch (e) { /* no clipboard */ } };
+    let ticks = 0;
+    const tick = async () => {
+      if (!box()) return stop();                              // the sheet was closed
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (!left) { stop(); box().innerHTML = `<div class="dim">${esc(t("vfExpired"))}</div>`; return; }
+      $("#vf-left").textContent = t("vfLeft").replace("{n}", left);
+      $("#vf-fill").style.width = `${(100 * (end - Date.now())) / (r.ttl * 1000)}%`;
+      if (++ticks % 3 === 0) {                                // typed in Discord yet?
+        const me = await api("/api/me").catch(() => null);
+        const now = me && me.verify && me.verify.linked;
+        if (now && (now.discord_id !== before || now.at !== (v.linked || {}).at)) {
+          stop(); state.me = me;
+          if (box()) box().innerHTML = `<div class="vf-ok">✅ ${esc(t("vfSuccess"))}</div>`;
+          if ($("#vf-show")) $("#vf-show").remove();
+          if ($("#verify-go")) $("#verify-go").remove();           // verified: Home's card goes away
+        }
+      }
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  };
+}
+
+function ticketSheet() {
+  const cats = ["bug", "question", "report", "idea", "other"];
+  openSheet(`<h2 style="margin-top:0">🎫 ${esc(t("tkTitle"))}</h2><div class="dim" style="font-size:13px;margin-bottom:8px">${esc(t("tkHint"))}</div>
+    <select id="tk-cat" style="width:100%">${cats.map((c) => `<option value="${c}">${esc(t(`tk_${c}`))}</option>`).join("")}</select>
+    <textarea id="tk-text" rows="6" maxlength="1000" placeholder="${esc(t("tkPlaceholder"))}" style="width:100%;margin-top:8px;box-sizing:border-box;font:inherit"></textarea>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="tk-send">${esc(t("tkSend"))}</button></div>`);
+  $("#tk-send").onclick = async () => {
+    const b = $("#tk-send"); b.disabled = true;
+    const r = await fetch("/api/ticket", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.session}` },
+      body: JSON.stringify({ category: $("#tk-cat").value, text: $("#tk-text").value }) }).then((x) => x.json()).catch(() => ({ error: "net" }));
+    if (r.ok) { closeSheet(); toast([t("tkSent").replace("{n}", r.id)]); return; }
+    b.disabled = false;
+    toast([t(`tkErr_${r.error}`) !== `tkErr_${r.error}` ? t(`tkErr_${r.error}`) : t("tkErr_net")]);
+  };
 }
 
 function openSheet(html) {
@@ -2639,6 +2913,7 @@ function dexCardHtml(d) {
         <div class="dim" style="font-size:12px;margin-top:4px">${t(d.hunting ? "huntOn" : "huntDesc")}</div>` : ""}</div></div>
     <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
     <div class="kv" style="margin-top:12px">
+      ${d.rarity ? `<span class="k">${t("dexRarity")}</span><span><span class="rar r-${d.rarity === "very_rare" ? "epic" : d.rarity}">${esc(t("dexTiers")[d.rarity] || d.rarity)}</span></span>` : ""}
       <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
       <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span>
       ${d.egg_groups ? `<span class="k">${t("eggGroupLabel")}</span><span>🥚 ${esc(d.egg_groups.length ? d.egg_groups.join(" · ") : "-")}</span>` : ""}
@@ -3299,7 +3574,7 @@ function hudHtml(m, side) {
   const known = [m.ability ? `<b>${esc(m.ability)}</b>` : m.abilities && m.abilities.length ? `<span class="dim">${m.abilities.map(esc).join(" / ")}</span>` : "",
                  m.item ? `<b>${esc(m.item)}</b>` : ""].filter(Boolean);
   return `<div class="hud ${side}" data-tip="${activeTip(side)}">
-    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
+    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}${!own && m.rarity ? `<span class="hrar r-${m.rarity === "very_rare" ? "epic" : esc(m.rarity)}" title="${esc(t("dexTiers")[m.rarity] || m.rarity)}">${esc((t("dexTiers")[m.rarity] || m.rarity).split(" ").map((w) => w[0].toUpperCase()).join(""))}</span>` : ""}<span class="lv">${t("level")} ${m.level}</span></div>
     <div class="hrow"><div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
       <span class="hpt" data-hpt="${side}">${hpText}</span></div>
     ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}
@@ -4127,7 +4402,7 @@ function bindPlay(root, msg) {
 }
 
 let nextTimer = null, renderToken = 0, shownLoot = "";   // shownLoot: the exploring list on screen, swapped only once a turn has played (no spoilers)
-const NEXT_DELAY = 1000;                     // the pause between battles while exploring (after the last turn played)
+const NEXT_DELAY = 0;                        // the pause between battles while exploring (after the last turn played): none, the next one comes at once
 function cancelNext() { clearTimeout(nextTimer); nextTimer = null; }
 
 // ---- battle music: Showdown's official tracks (music.py), looping while a battle is on screen ----
@@ -4279,7 +4554,16 @@ const DEVT = {
         stars: "Estrellas", auto: "Auto", raidOpen: "Abrir para todos", raidTest: "Probar sola", tests: "Combates de prueba",
         testsDesc: "No dan recompensas", wild: "Salvaje a medida", gym: "Líder de gimnasio", rematch: "Revancha", fight: "Pelear",
         server: "Servidor", serverDesc: "Estado, jugadores, combates, copias", status: "Estado", players: "Jugadores", battles: "Combates",
-        apps: "Apps", abuse: "Abusos", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        apps: "Apps", abuse: "Abusos", official: "Discord oficial", officialDesc: "En qué canal se publica cada cosa", off: "— No publicar —",
+        test: "Mensaje de prueba", save: "Guardar", saved: "Guardado", noServers: "El bot no está en ningún servidor donde pueda escribir.",
+        annServer: "Servidor", annNoChannels: "El bot no puede escribir en ningún canal de este servidor (le faltan permisos).",
+        annMissing: "¿No está tu servidor?", annInvite: "Invitar el bot", annNone: "Elegí al menos un canal.",
+        annError: "No se pudieron cargar los servidores: reiniciá el bot con !reload", sent: "enviado", failed: "falló",
+        k_market: "Ventas del mercado", k_request: "Peticiones del mercado", k_legend: "Capturas legendarias", k_shiny: "Capturas shiny",
+        k_hatch: "Eclosiones shiny de suerte", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
+        k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas",
+        k_guilds: "Directorio de gremios (se actualiza solo)", k_leaders: "Rankings (en vivo)", k_calendar: "Calendario de eventos (en vivo)",
+        k_ticket: "Tickets de jugadores", k_chat_en: "Chat del juego, sala en inglés (en ambos sentidos)", gcSec: "Canales de gremios", gcCat: "Categoría", gcAuto: "— Buscarla por nombre —", gcUsing: "Categoría {c} · {n} canales (cada uno lo ven solo los verificados de su gremio; el chat va en ambos sentidos)", gcNone: "Sin categoría: no se crean canales de gremio.", k_chat_es: "Chat del juego, sala en español (en ambos sentidos)", vfSec: "Verificación", vfNone: "Sin configurar en este servidor.", vfSetup: "Configurar verificación", vfRedo: "Rehacer permisos", vfList: "Verificados", vfOn: "Rol @{r} · canal #{c} · {n} verificados", vfOther: "Configurada en otro servidor.", vfMissing: "Al bot le faltan permisos:", vfReinvite: "Darle permisos", vfSure: "Esto crea el rol Verificado y el canal de verificación, y en cada canal le niega Ver canal a @everyone y se lo permite a Verificado (los canales ya cerrados a @everyone y los demás roles no se tocan). ¿Seguir?", vfDoneSetup: "Verificación lista", vfChan: "Canal de verificación", vfNew: "— Crear uno nuevo —", vfHidden: "{n} canales: @everyone no los ve, Verificado sí.", vfPrivate: "Ya estaban cerrados a @everyone (privados, sin tocar):", vfFailed: "No se pudieron cambiar:", vfErr_perms: "Al bot le faltan permisos", vfErr_own_view: "El rol del bot no tiene Ver canales: perdería la vista del servidor", vfErr_guild: "El bot no está en ese servidor", vfErr_discord: "Discord rechazó un cambio", vfEmpty: "Nadie verificado todavía.", vfUnlink: "Quitar", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4289,7 +4573,16 @@ const DEVT = {
         stars: "Stars", auto: "Auto", raidOpen: "Open for everyone", raidTest: "Test alone", tests: "Test battles",
         testsDesc: "No rewards", wild: "Custom wild one", gym: "Gym leader", rematch: "Rematch", fight: "Fight",
         server: "Server", serverDesc: "Status, players, battles, backups", status: "Status", players: "Players", battles: "Battles",
-        apps: "Apps", abuse: "Abuse log", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        apps: "Apps", abuse: "Abuse log", official: "Official Discord", officialDesc: "Which channel gets each kind of post", off: "— Don't post —",
+        test: "Test post", save: "Save", saved: "Saved", noServers: "The bot isn't in any server where it can write.",
+        annServer: "Server", annNoChannels: "The bot can't write in any channel of this server (missing permissions).",
+        annMissing: "Server not listed?", annInvite: "Invite the bot", annNone: "Pick at least one channel.",
+        annError: "Couldn't load the servers: restart the bot with !reload", sent: "sent", failed: "failed",
+        k_market: "Market listings", k_request: "Market requests", k_legend: "Legendary catches", k_shiny: "Shiny catches",
+        k_hatch: "Lucky shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
+        k_boss: "World bosses", k_raid: "New raids",
+        k_guilds: "Guild directory (kept up to date)", k_leaders: "Leaderboards (live)", k_calendar: "Event calendar (live)",
+        k_ticket: "Players' tickets", k_chat_en: "Game chat, English room (both ways)", gcSec: "Guild channels", gcCat: "Category", gcAuto: "— Find it by name —", gcUsing: "Category {c} · {n} channels (each one seen only by its guild's verified members; chat goes both ways)", gcNone: "No category: no guild channels are made.", k_chat_es: "Game chat, Spanish room (both ways)", vfSec: "Verification", vfNone: "Not set up in this server.", vfSetup: "Set up verification", vfRedo: "Redo permissions", vfList: "Verified", vfOn: "Role @{r} · channel #{c} · {n} verified", vfOther: "Set up in another server.", vfMissing: "The bot lacks permissions:", vfReinvite: "Grant them", vfSure: "This creates the Verified role and the verification channel, and in every channel denies View Channel to @everyone and allows it for Verified (channels already closed to @everyone and other roles are left alone). Go on?", vfDoneSetup: "Verification ready", vfChan: "Verification channel", vfNew: "— Create a new one —", vfHidden: "{n} channels: hidden from @everyone, open to Verified.", vfPrivate: "Already closed to @everyone (private, left alone):", vfFailed: "Couldn't change:", vfErr_perms: "The bot lacks permissions", vfErr_own_view: "The bot's role lacks View Channels: it would lose sight of the server", vfErr_guild: "The bot isn't in that server", vfErr_discord: "Discord refused a change", vfEmpty: "Nobody verified yet.", vfUnlink: "Remove", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
@@ -4331,6 +4624,7 @@ async function showDev() {
     ${group("⚔️", dt("tests"), dt("testsDesc"), `
       ${line(`🌿 ${dt("wild")}`, inp("dev-bmon", "pikachu", "grow") + num("dev-blvl", "50") + btn("dev-battle", dt("fight"), "primary"))}
       ${line(`🏟️ ${dt("gym")}`, inp("dev-gym", "brock, misty…", "grow") + tog("dev-gym-rematch", dt("rematch")) + btn("dev-testgym", dt("fight"), "primary"))}`)}
+    ${group("📣", dt("official"), dt("officialDesc"), `<div id="dv-ann">…</div>`)}
     ${group("🛠️", dt("server"), dt("serverDesc"), `
       <div class="dv-btns">${[["status", "📊", "status"], ["battles", "⚔️", "battles"], ["appcheck", "📱", "apps"], ["abuselog", "🚩", "abuse"]]
         .map(([k, ic, l]) => `<button class="btn" data-dv="${k}">${ic} ${dt(l)}</button>`).join("")}</div>
@@ -4383,6 +4677,105 @@ async function showDev() {
       openLink(r.url);
     } catch (e) { toast([t("devBackupFail")]); }
     b.disabled = false;
+  });
+  // its verification part (verify.py): set it up in the picked server, the permissions the bot lacks, who is verified
+  const verifyHtml = (v, guild) => {
+    const missing = (v.missing || {})[guild.id] || [];
+    const set = v.set && v.set.guild === guild.id;
+    const info = set ? dt("vfOn").replace("{r}", v.set.role || "?").replace("{c}", v.set.channel || "?").replace("{n}", v.count || 0)
+      : v.set ? dt("vfOther") : dt("vfNone");
+    return `<div class="sect" style="margin-top:12px"><h3>🔐 ${esc(dt("vfSec"))}</h3></div><div class="dim">${esc(info)}</div>
+      ${missing.length ? `<div class="dim" style="margin-top:6px">⚠️ ${esc(dt("vfMissing"))} ${esc(missing.join(", "))} ${btn("dv-vf-invite", esc(dt("vfReinvite")))}</div>` : ""}
+      ${line(`# ${esc(dt("vfChan"))}`, sel("dv-vf-chan", [["", dt("vfNew")], ...guild.channels.map((c) => [c.id, `${c.category ? c.category + " › " : ""}#${c.name}`])]))}
+      <div class="dv-btns">${btn("dv-vf-setup", dt(set ? "vfRedo" : "vfSetup"), set ? "" : "primary")}${v.count ? btn("dv-vf-list", dt("vfList")) : ""}</div>`;
+  };
+  // one private channel per guild (guild_channels.py): the category they go in (found by name unless picked)
+  const guildChanHtml = (g, guild) => {
+    const cats = (g.categories || {})[guild.id] || [];
+    const using = g.using ? dt("gcUsing").replace("{c}", g.using.name).replace("{n}", g.count || 0) : dt("gcNone");
+    return `<div class="sect" style="margin-top:12px"><h3>🏰 ${esc(dt("gcSec"))}</h3></div><div class="dim">${esc(using)}</div>
+      ${line(esc(dt("gcCat")), sel("dv-gc-cat", [["", dt("gcAuto")], ["off", dt("off")], ...cats.map((c) => [c.id, c.name])]))}`;
+  };
+  // the official Discord (announce.py): pick the server first, then a channel of that server per kind of post
+  const annDraw = (a, note = "", guildId = null) => {
+    const box = $("#dv-ann");
+    if (!box) return;
+    const servers = a.servers || [];
+    const invite = a.invite ? `<div class="dim" style="margin-top:6px">${esc(dt("annMissing"))} ${btn("dv-ann-invite", esc(dt("annInvite")))}</div>` : "";
+    if (!servers.length) {
+      box.innerHTML = `<div class="dim">${esc(dt("noServers"))}</div>${invite}`;
+      on("dv-ann-invite", () => openLink(a.invite));
+      return;
+    }
+    const routed = Object.values(a.routes || {});
+    const gid = guildId || (servers.find((g) => g.channels.some((c) => routed.includes(c.id))) || servers[0]).id;
+    const guild = servers.find((g) => g.id === gid) || servers[0];
+    const opts = [["", dt("off")], ...guild.channels.map((c) => [c.id, `${c.category ? c.category + " › " : ""}#${c.name}`])];
+    box.innerHTML = line(`🏠 ${esc(dt("annServer"))}`, sel("dv-ann-guild", servers.map((g) => [g.id, g.name]))) +
+      (guild.channels.length ? "" : `<div class="dim">${esc(dt("annNoChannels"))}</div>`) +
+      (a.kinds || []).map((k) => line(esc(dt(`k_${k.key}`)), sel(`dv-ann-${k.key}`, opts))).join("") +
+      guildChanHtml(a.guild_channels || {}, guild) +
+      `<div class="dv-btns">${btn("dv-ann-save", dt("save"), "primary")}${btn("dv-ann-test", dt("test"))}</div>` +
+      (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") + invite + verifyHtml(a.verify || {}, guild);
+    $("#dv-ann-guild").value = guild.id;
+    $("#dv-ann-guild").onchange = (e) => annDraw(a, "", e.target.value);
+    on("dv-ann-invite", () => openLink(a.invite));
+    on("dv-vf-invite", () => openLink(a.invite));
+    if ($("#dv-vf-chan")) {
+      const v = a.verify || {}, ids2 = new Set(guild.channels.map((c) => c.id));
+      const want = (v.set && v.set.guild === guild.id && v.set.channel_id) || (v.found || {})[guild.id] || "";
+      $("#dv-vf-chan").value = ids2.has(want) ? want : "";
+    }
+    on("dv-vf-setup", async () => {
+      if (!(await askConfirm(dt("vfSure")))) return;
+      const b = $("#dv-vf-setup"); if (b) b.disabled = true;
+      const r = await post({ verify_setup: guild.id, verify_channel: val("dv-vf-chan") });
+      if (!r) return annDraw(a, "", guild.id);
+      const s = r.setup || {};
+      annDraw(r, "", guild.id);
+      if (!s.ok) return toast([`${dt("vfErr_" + s.error) || s.error}${s.missing ? ": " + s.missing.join(", ") : ""}${s.detail ? " (" + s.detail + ")" : ""}`]);
+      openSheet(`<h2 style="margin-top:0">✅ ${esc(dt("vfDoneSetup"))}</h2><div>@${esc(s.role)} · #${esc(s.channel)}</div>
+        <div class="dim" style="margin-top:8px">${esc(dt("vfHidden").replace("{n}", (s.hidden || []).length))}</div>
+        ${s.private && s.private.length ? `<div class="dim" style="margin-top:8px">${esc(dt("vfPrivate"))} ${s.private.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}
+        ${s.failed && s.failed.length ? `<div class="dim" style="margin-top:8px">⚠️ ${esc(dt("vfFailed"))} ${s.failed.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}`);
+    });
+    on("dv-vf-list", async () => {
+      const draw = (rows) => openSheet(`<h2 style="margin-top:0">${esc(dt("vfList"))} (${rows.length})</h2>
+        <div class="dim" style="font-size:13px;margin-bottom:6px"><input id="vf-q" placeholder="${esc(dt("find"))}" style="width:100%"></div>
+        <div id="vf-rows">${rows.length ? rows.map((l) => `<div class="srow" data-vfq="${esc(((l.trainer || "") + " " + (l.discord_name || "") + " " + l.discord_id + " " + l.user_id).toLowerCase())}">
+          <span class="grow"><b>${esc(l.trainer || "?")}</b> <small class="dim">#${esc(l.user_id)}</small><small>${esc(l.discord_name || "")} · ${esc(l.discord_id)} · ${new Date(l.at * 1000).toLocaleDateString()}</small></span>
+          <button class="btn small ds-danger" data-vfout="${esc(l.discord_id)}">${esc(dt("vfUnlink"))}</button></div>`).join("") : `<div class="dim">${esc(dt("vfEmpty"))}</div>`}</div>`);
+      const bind = () => {
+        const q = $("#vf-q");
+        if (q) q.oninput = () => document.querySelectorAll("[data-vfq]").forEach((r) => (r.style.display = r.dataset.vfq.includes(q.value.trim().toLowerCase()) ? "" : "none"));
+        document.querySelectorAll("[data-vfout]").forEach((b) => (b.onclick = async () => {
+          if (!(await askConfirm(`${dt("sure")} ${dt("vfUnlink")}`))) return;
+          const r = await post({ unverify: b.dataset.vfout });
+          if (r) { draw(r.links || []); bind(); a.verify = r.verify; }
+        }));
+      };
+      const r = await api("/api/dev/announce?links=1").catch(() => null);
+      draw((r && r.links) || []); bind();
+    });
+    const ids = new Set(guild.channels.map((c) => c.id));
+    (a.kinds || []).forEach((k) => { const el = $(`#dv-ann-${k.key}`); const cur = (a.routes || {})[k.key]; if (el) el.value = ids.has(cur) ? cur : ""; });
+    const post = (body) => api("/api/dev/announce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .catch((e) => { toast([`${dt("annError")} (${e.message})`]); return null; });
+    const picked = () => Object.fromEntries((a.kinds || []).map((k) => [k.key, val(`dv-ann-${k.key}`)]));
+    if ($("#dv-gc-cat")) $("#dv-gc-cat").value = (a.guild_channels || {}).picked || "";
+    on("dv-ann-save", async () => { const r = await post({ routes: picked(), ...($("#dv-gc-cat") ? { guild_category: val("dv-gc-cat") } : {}) }); if (r) { annDraw(r, esc(dt("saved")), guild.id); toast([dt("saved")]); } });
+    on("dv-ann-test", async () => {
+      const r = await post({ routes: picked(), test: true });
+      if (!r) return;
+      const names = Object.fromEntries(guild.channels.map((c) => [c.id, `#${c.name}`]));
+      const tested = Object.entries(r.tested || {});
+      annDraw(r, tested.length ? tested.map(([id, ok]) => `${esc(names[id] || id)}: ${ok ? "✅ " + esc(dt("sent")) : "❌ " + esc(dt("failed"))}`).join(" · ")
+        : esc(dt("annNone")), guild.id);
+    });
+  };
+  api("/api/dev/announce").then((a) => annDraw(a)).catch((e) => {
+    const box = $("#dv-ann");
+    if (box) box.innerHTML = `<div class="dim">${esc(dt("annError"))} (${esc(e.message)})</div>`;
   });
   const startTest = async (command, args) => {
     const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command, args }) });
@@ -4469,11 +4862,28 @@ function openChat(room = null) {
   const p = $("#chat-peek"); if (p) p.remove();
   let el = $("#chat");
   if (!el) {
+    // the panel: a title row, the room tabs, a line about the room (EN / ES, a friend's name), the lines, the box
     el = document.createElement("div");
     el.id = "chat"; el.className = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", t("chat"));
-    el.innerHTML = `<div class="chat-head"><div class="chat-rooms" id="chat-rooms"></div><button class="chat-x" aria-label="✕">✕</button></div>
-      <div class="chat-body" id="chat-body"></div><div class="chat-foot" id="chat-foot"></div>`;
+    el.innerHTML = `<div class="chat-head"><div class="chat-tabs" id="chat-rooms" role="tablist"></div>
+        <button class="chat-x" aria-label="✕" title="✕">✕</button></div>
+      <div class="chat-bar" id="chat-bar"></div>
+      <div class="chat-body" id="chat-body"></div>
+      <button class="chat-jump hidden" id="chat-jump">↓ ${t("chatNew")}</button>
+      <div class="chat-foot" id="chat-foot"></div>`;
     el.querySelector(".chat-x").onclick = closeChat;
+    const body = el.querySelector("#chat-body");
+    // pinned to the newest line: it stays there while lines arrive, pictures load or the box / keyboard changes the
+    // height; scrolling up unpins it (a "new messages" button then brings it back)
+    body.addEventListener("scroll", () => {
+      CHAT.stick = body.scrollHeight - body.scrollTop - body.clientHeight < 48;
+      if (CHAT.stick) $("#chat-jump").classList.add("hidden");
+    }, { passive: true });
+    el.querySelector("#chat-jump").onclick = () => chatToEnd(true);
+    if (window.ResizeObserver) {
+      CHAT.ro = new ResizeObserver(() => { if (CHAT.stick) chatToEnd(); });
+      CHAT.ro.observe(body);
+    }
     document.body.appendChild(el);
   }
   CHAT.open = true;
@@ -4481,34 +4891,85 @@ function openChat(room = null) {
   chatRoom(room);
 }
 
+function chatToEnd(smooth = false) {
+  const body = $("#chat-body");
+  if (!body) return;
+  CHAT.stick = true;
+  $("#chat-jump").classList.add("hidden");
+  body.scrollTo({ top: body.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+}
+
 function closeChat() {
   CHAT.open = false;
   clearInterval(CHAT.timer);
+  if (CHAT.ro) { CHAT.ro.disconnect(); CHAT.ro = null; }
   const el = $("#chat"); if (el) el.remove();
   chatButton();
 }
 
 function renderChatRooms() {
+  // tabs: Global, the guild, the battle / raid you're in, Friends (a friend's chat sits under Friends)
   const el = $("#chat-rooms");
   if (!el) return;
   const s = CHAT.summary || { rooms: [] };
-  const dot = (n) => (n ? ` <span class="chat-dot">${n}</span>` : "");
-  const glob = `<button class="pill ${CHAT.room === "global" ? "on" : ""}" data-croom="global">🌍 ${t("chatGlobal")}${dot(CHAT.room === "global" ? 0 : s.global || 0)}</button>`;
-  const chips = [glob, ...s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
-      ? `🛡 ${t("chatRaid")}` : r.room === "guild" ? `🏰 ${t("chatGuild")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`)];
-  const friendRoom = CHAT.room && CHAT.room.startsWith("f:");
+  const dot = (n) => (n ? `<span class="chat-dot">${n > 99 ? "99+" : n}</span>` : "");
+  const tab = (key, icon, label, n, on) => `<button class="chat-tab ${on ? "on" : ""}" role="tab" aria-selected="${on}" data-croom="${key}">
+      <span class="ct-i">${icon}</span><span class="ct-l">${label}</span>${dot(on ? 0 : n)}</button>`;
+  const friendRoom = (CHAT.room || "").startsWith("f:");
   const friendsUnread = Object.entries(s.friends || {}).reduce((a, [id, n]) => a + (CHAT.room === `f:${id}` ? 0 : n), 0);
-  chips.push(`<button class="pill ${CHAT.room === "list" || friendRoom ? "on" : ""}" data-croom="list">👥 ${friendRoom ? esc(CHAT.title) : t("chatFriends")}${dot(friendsUnread)}</button>`);
-  el.innerHTML = chips.join("");
+  const rooms = [...s.rooms].sort((a, b) => (a.room === "guild") - (b.room === "guild"));      // a live battle / raid first
+  el.innerHTML = [tab("global", "🌍", t("chatGlobal"), s.global || 0, CHAT.room === "global"),
+    ...rooms.map((r) => r.room === "raid" ? tab("raid", "🛡", t("chatRaid"), r.unread, CHAT.room === r.room)
+      : r.room === "guild" ? tab("guild", "🏰", t("chatGuild"), r.unread, CHAT.room === r.room)
+      : tab(r.room, "⚔", t("chatBattle"), r.unread, CHAT.room === r.room)),
+    tab("list", "👥", t("chatFriends"), friendsUnread, CHAT.room === "list" || friendRoom)].join("");
+  el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => { if (b.dataset.croom !== CHAT.room) chatRoom(b.dataset.croom); }));
+  const on = el.querySelector(".on");
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  renderChatBar();
+}
+
+function renderChatBar() {
+  // the line under the tabs says where you are: the global room's language (EN / ES, like the official Discord's two
+  // channels), the guild's name, the battle's title, or the friend you're talking to (‹ back to the list)
+  const el = $("#chat-bar");
+  if (!el) return;
+  const room = CHAT.room || "";
+  let html = "";
+  if (room === "global") {
+    html = `<span class="cb-txt">${t("chatGlobalDesc")}</span>${CHAT.lang ? `<span class="chat-lang" title="${t("chatLangTip")}">${["en", "es"].map((l) =>
+      `<button class="${CHAT.lang === l ? "on" : ""}" data-clang="${l}">${l === "en" ? "🇬🇧" : "🇪🇸"} ${l.toUpperCase()}</button>`).join("")}</span>` : ""}`;
+  } else if (room.startsWith("f:")) {
+    html = `<button class="cb-back" data-croom="list" aria-label="${t("chatFriends")}">‹</button>
+      ${CHAT.title ? `<button class="cb-peer" data-who="${esc(CHAT.peer || "")}" data-name="${esc(CHAT.title)}">${chatAv({ sid: CHAT.peer || room, name: CHAT.title, av: CHAT.peerAv })}<b>${esc(CHAT.title)}</b></button>` : ""}`;
+  } else if (room === "list") {
+    html = `<span class="cb-txt">${t("chatPick")}</span>`;
+  } else if (room === "raid") {
+    html = `<span class="cb-txt">💡 ${t("chatRaidTip")}</span>`;
+  } else if (CHAT.title) {
+    html = `<span class="cb-txt"><b>${esc(CHAT.title)}</b></span>`;
+  }
+  el.innerHTML = html;
+  el.classList.toggle("hidden", !html);
+  el.querySelectorAll("[data-clang]").forEach((b) => (b.onclick = () => setChatLang(b.dataset.clang)));
   el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => chatRoom(b.dataset.croom)));
+  el.querySelectorAll("[data-who]").forEach((b) => (b.onclick = () => chatWho(b.dataset.who, b.dataset.name)));
+}
+
+async function setChatLang(lang) {
+  // the global chat's EN / ES switch: the server keeps the choice, then the room starts over in the other language
+  if (lang === CHAT.lang) return;
+  CHAT.lang = lang; renderChatBar();
+  const r = await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: "global", lang }) }).catch(() => null);
+  if (r && r.lang && CHAT.room === "global") chatRoom("global");
 }
 
 async function chatRoom(room) {
   clearInterval(CHAT.timer);
-  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, title: "" });
+  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, title: "", peer: null, peerAv: null, stick: true, unseen: 0 });
   renderChatRooms();
   if (room === "list") return renderChatList();
-  $("#chat-body").innerHTML = `<div class="muted chat-note">${t("loading")}</div>`;
+  $("#chat-body").innerHTML = `<div class="chat-note">${t("loading")}</div>`;
   $("#chat-foot").innerHTML = "";
   await pullChat(true);
   if (CHAT.room === room) CHAT.timer = setInterval(() => pullChat(false), 2000);
@@ -4522,24 +4983,32 @@ async function renderChatList() {
   if (CHAT.room !== "list") return;
   const unread = (CHAT.summary && CHAT.summary.friends) || {};
   const list = [...((state.friends && state.friends.friends) || [])].sort((a, b) => (unread[b.id] || 0) - (unread[a.id] || 0));
-  body.innerHTML = list.length ? `<div class="dim chat-note">${t("chatPick")}</div>` + list.map((f) => `<button class="chat-friend" data-cf="${f.id}" data-cn="${esc(f.name)}">
-      ${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b>${f.doing !== "offline" ? `<span class="fr-dot on"></span>` : ""}
-      ${unread[f.id] ? `<span class="chat-dot">${unread[f.id]}</span>` : ""}</button>`).join("")
-    : `<div class="muted chat-note">${t("chatNoFriends")}</div>`;
+  const status = (f) => ({ online: t("frOnline"), raid: t("frRaid"), busy: t("frBusy") }[f.doing] || t("frOffline"));
+  body.innerHTML = list.length ? `<div class="chat-friends">${list.map((f) => `<button class="chat-friend" data-cf="${f.id}">
+      <span class="cf-av">${chatAv({ sid: f.id, name: f.name, av: f.avatar })}${f.doing !== "offline" ? `<span class="cf-on"></span>` : ""}</span>
+      <span class="cf-main"><b>${esc(f.name)}</b><small>${status(f)}</small></span>
+      ${unread[f.id] ? `<span class="chat-dot">${unread[f.id]}</span>` : `<span class="cf-go">›</span>`}</button>`).join("")}</div>`
+    : `<div class="chat-empty"><div class="ce-i">👥</div>${t("chatNoFriends")}</div>`;
   body.querySelectorAll("[data-cf]").forEach((b) => (b.onclick = () => chatRoom(`f:${b.dataset.cf}`)));
+  body.scrollTop = 0;
 }
 
 async function pullChat(first) {
   const room = CHAT.room;
   const r = await api(`/api/chat?room=${encodeURIComponent(room)}&after=${CHAT.last}`).catch(() => null);
   if (!r || CHAT.room !== room || !CHAT.open) return;
-  if (first) { CHAT.title = r.title || ""; CHAT.dev = !!r.dev; renderChatRooms(); }
+  if (first) {
+    CHAT.title = r.title || ""; CHAT.dev = !!r.dev; CHAT.peer = r.peer || null; if (r.lang) CHAT.lang = r.lang;
+    const theirs = (r.messages || []).find((m) => !m.me);
+    CHAT.peerAv = theirs ? theirs.av : null;
+    renderChatRooms();
+  }
   if (room === "global" && CHAT.summary && CHAT.summary.global) { CHAT.summary.global = 0; chatButton(); renderChatRooms(); }
   if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
   const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
   if (fresh.length) { CHAT.lines.push(...fresh); CHAT.lines = CHAT.lines.slice(-150); CHAT.last = fresh[fresh.length - 1].id; }
-  if (first || fresh.length || r.gone) renderChatBody(first);
-  if (first) renderChatFoot();
+  if (first) renderChatFoot();                                   // the box first: the lines then end right above it
+  if (first || fresh.length || r.gone) renderChatBody(first, first ? 0 : fresh.filter((m) => !m.me).length);
   if (CHAT.summary) {                                            // read now: off the button's count
     const n = chatUnread(room);
     if (n) {
@@ -4551,17 +5020,61 @@ async function pullChat(first) {
   }
 }
 
-function renderChatBody(scroll) {
+// A line's time (the device's clock); the date goes on a divider between days ("Today", "Yesterday", "Dec 14").
+function chatTime(at) {
+  return new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+function chatDay(at) {
+  const d = new Date(at * 1000), today = new Date(), loc = state.lang === "en" ? "en-US" : "es-AR";
+  const key = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const yest = new Date(today); yest.setDate(today.getDate() - 1);
+  if (key(d) === key(today)) return t("chatToday");
+  if (key(d) === key(yest)) return t("chatYesterday");
+  return d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
+}
+// A sender's round picture: their trainer avatar, else their initial on a color of their own (the same on every line)
+function chatAv(m) {
+  const name = String(m.name || "?").trim();
+  return `<span class="c-av" style="--h:${chatHue(m)}">${m.av ? `<img src="${esc(m.av)}" alt="" loading="lazy">` : esc((name.match(/\p{L}|\p{N}/u) || ["?"])[0].toUpperCase())}</span>`;
+}
+const CHAT_GROUP_GAP = 300;                                      // a sender's lines this close together share one name
+
+function renderChatBody(first, fresh = 0) {
   const body = $("#chat-body");
   if (!body) return;
-  const atEnd = scroll || body.scrollHeight - body.scrollTop - body.clientHeight < 40;
   const muted = chatMuted();
-  const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
-  body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
-      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${m.tag ? `<span class="gd-tag">[${esc(m.tag)}]</span> ` : ""}${esc(m.name)}</button>`}
-      ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${new Date(m.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
-    : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
-    + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
+  const lines = CHAT.lines;                                       // a muted sender's lines fold into one row (tap to unmute)
+  const del = CHAT.room === "global" && CHAT.dev;
+  const bubble = (m) => `<div class="cb ${m.quick ? "quick" : ""}"${del ? ` tabindex="0"` : ""}>${m.text || m.quick || m.mons ? chatLineHtml(m) : ""}${del
+      ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}" aria-label="${t("chatDelete")}">✕</button>` : ""}</div>`;
+  // lines in groups: one sender, one day, a few minutes apart -> one name and picture, the bubbles stacked under it
+  const parts = [];
+  let group = null, day = null;
+  const close = () => {
+    if (!group) return;
+    const m0 = group[0], last = group[group.length - 1];
+    parts.push(!m0.me && muted.has(m0.sid)
+      ? `<div class="cg muted"><button class="cg-name" data-who="${m0.sid}" data-name="${esc(m0.name)}">🔇 ${esc(m0.name)}</button>
+        <span>${t("chatHidden").replace("{n}", group.length)}</span></div>`
+      : m0.me
+      ? `<div class="cg me"><div class="cg-main">${group.map(bubble).join("")}<div class="cg-at">${chatTime(last.at)}</div></div></div>`
+      : `<div class="cg"><button class="cg-avb" data-who="${m0.sid}" data-name="${esc(m0.name)}" aria-label="${esc(m0.name)}">${chatAv(m0)}</button>
+        <div class="cg-main"><div class="cg-head"><button class="cg-name" data-who="${m0.sid}" data-name="${esc(m0.name)}" style="--h:${chatHue(m0)}">${m0.tag
+          ? `<span class="gd-tag">[${esc(m0.tag)}]</span> ` : ""}${esc(m0.name)}</button>${m0.discord
+          ? `<span class="cm-dc" title="${t("chatViaDiscord")}">Discord</span>` : ""}<span class="cg-at">${chatTime(m0.at)}</span></div>
+          ${group.map(bubble).join("")}</div></div>`);
+    group = null;
+  };
+  for (const m of lines) {
+    const d = chatDay(m.at), prev = group && group[group.length - 1];
+    if (d !== day) { close(); parts.push(`<div class="c-day"><span>${esc(d)}</span></div>`); day = d; }
+    if (prev && (prev.sid !== m.sid || prev.me !== m.me || m.at - prev.at > CHAT_GROUP_GAP || !!prev.discord !== !!m.discord)) close();
+    (group = group || []).push(m);
+  }
+  close();
+  body.innerHTML = (lines.length ? `<div class="chat-list">${parts.join("")}</div>`
+    : `<div class="chat-empty"><div class="ce-i">💬</div>${t("chatEmpty")}</div>`)
+    + (CHAT.gone ? `<div class="chat-note">${t("chatGone")}</div>` : "");
   body.querySelectorAll("[data-mon]").forEach((b) => (b.onclick = () => {
     const m = CHAT.lines.find((x) => String(x.id) === b.dataset.mon), mon = m && (m.mons || [])[+b.dataset.n || 0];
     if (mon) openSheet(monInfoHtml(chatMonFull(mon)) + `<div class="dim" style="margin-top:8px">${t("chatSharedBy").replace("{0}", esc(m.name))}</div>`);
@@ -4572,22 +5085,73 @@ function renderChatBody(scroll) {
     CHAT.lines = CHAT.lines.filter((x) => String(x.id) !== b.dataset.del);
     renderChatBody(false);
   }));
-  body.querySelectorAll("[data-sid]").forEach((b) => (b.onclick = async () => {
-    const set = chatMuted(), on = set.has(b.dataset.sid);
-    if (!(await askConfirm(t(on ? "chatUnmute" : "chatMute").replace("{n}", b.dataset.name)))) return;
-    on ? set.delete(b.dataset.sid) : set.add(b.dataset.sid);
+  body.querySelectorAll("[data-who]").forEach((b) => (b.onclick = () => chatWho(b.dataset.who, b.dataset.name)));
+  const mine = lines.length && lines[lines.length - 1].me && !first && fresh === 0;
+  if (first || CHAT.stick || mine) chatToEnd();
+  else if (fresh) {                                               // scrolled up: say new lines came instead of jumping
+    CHAT.unseen = (CHAT.unseen || 0) + fresh;
+    const j = $("#chat-jump");
+    j.textContent = `↓ ${t("chatNew")} (${CHAT.unseen})`;
+    j.classList.remove("hidden");
+  }
+}
+// a sender's own color (picture and name): from the name, so a friend looks the same in the list and in the chat
+const chatHue = (m) => { let h = 0; for (const c of String(m.name || m.sid || "?")) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+// Tapping a name (or picture) in the chat: who they are, their profile, friendship, a private chat, mute.
+async function chatWho(key, name) {
+  const muteBtn = () => {
+    const on = chatMuted().has(key);
+    return `<button class="btn cw-act" id="cw-mute">${on ? "🔊" : "🔇"} <span>${t(on ? "chatUnmuteBtn" : "chatMuteBtn")}</span></button>`;
+  };
+  openSheet(`<div class="cw"><div class="cw-head">${chatAv({ sid: key, name })}<div><div class="cw-name">${esc(name)}</div>
+    <div class="muted" style="font-size:12px">${t("loading")}</div></div></div></div>`);
+  const w = key ? await api(`/api/chat/who?sid=${encodeURIComponent(key)}`).catch(() => null) : null;
+  if (!$("#sheet-card") || !$("#sheet-card").querySelector(".cw")) return;
+  const p = w && w.trainer ? w : null;
+  const friend = p && p.friend;
+  const friendBtn = !p || p.me ? ""
+    : friend === "friends" ? `<button class="btn cw-act primary" id="cw-dm">💬 <span>${t("chatDm")}</span></button>`
+    : friend === "sent" ? `<button class="btn cw-act" disabled>⏳ <span>${t("chatReqSent")}</span></button>`
+    : friend === "received" ? `<button class="btn cw-act primary" id="cw-accept">🤝 <span>${t("frAccept")}</span></button>`
+    : `<button class="btn cw-act primary" id="cw-add">➕ <span>${t("chatAddFriend")}</span></button>`;
+  $("#sheet-card").innerHTML = `<div class="cw">
+    <div class="cw-head">${chatAv({ sid: key, name: p ? p.name : name, av: p && p.av })}<div>
+      <div class="cw-name">${p && p.tag ? `<span class="gd-tag">[${esc(p.tag)}]</span> ` : ""}${esc(p ? p.name : name)}</div>
+      ${p && p.title ? `<div>${titleHtml(p.title)}</div>` : ""}
+      <div class="muted" style="font-size:12px">${p ? (friend === "friends" ? `🤝 ${t("chatIsFriend")}` : p.me ? t("chatYou") : "") : `🤖 ${t("chatNotTrainer")}`}</div></div></div>
+    <div class="cw-acts">
+      ${p ? `<button class="btn cw-act" id="cw-prof">👤 <span>${t("pfSee")}</span></button>` : ""}
+      ${friendBtn}
+      ${p && p.me ? "" : muteBtn()}
+    </div></div>`;
+  const card = $("#sheet-card");
+  const on = (id, fn) => { const b = card.querySelector(id); if (b) b.onclick = fn; };
+  on("#cw-prof", () => openProfile(p.id));
+  on("#cw-dm", () => { closeSheet(); if (!CHAT.open) openChat(`f:${p.id}`); else chatRoom(`f:${p.id}`); });
+  const befriend = (what) => async () => {
+    const r = await friendAct(what, p.id).catch(() => null);
+    if (r) chatWho(key, p.name);
+  };
+  on("#cw-add", befriend("add"));
+  on("#cw-accept", befriend("accept"));
+  on("#cw-mute", () => {
+    const set = chatMuted();
+    set.has(key) ? set.delete(key) : set.add(key);
     setChatMuted(set);
-    renderChatBody(false);
-  }));
-  if (atEnd) body.scrollTop = body.scrollHeight;
+    closeSheet();
+    if (CHAT.open && CHAT.lines.length) renderChatBody(false);
+  });
 }
 
 function renderChatFoot() {
   const foot = $("#chat-foot");
   if (!foot) return;
   if (CHAT.gone) { foot.innerHTML = ""; return; }
-  foot.innerHTML = `<form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="btn chat-share" id="chat-share" title="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
-      <button class="btn primary">${t("chatSend")}</button></form>`;
+  foot.innerHTML = `<form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="chat-share" id="chat-share" title="${t("chatShare")}" aria-label="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${t("chatSay")}">
+      <button class="chat-send" id="chat-send" aria-label="${t("chatSend")}" title="${t("chatSend")}" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></form>`;
+  const input = $("#chat-in"), sendBtn = $("#chat-send");
+  input.oninput = () => { sendBtn.disabled = !input.value.trim(); };
   const share = $("#chat-share");
   if (share) {
     share.onmousedown = share.ontouchstart = () => { const i = $("#chat-in"); CHAT.caret = i ? i.selectionStart : null; };
@@ -4599,11 +5163,12 @@ function renderChatFoot() {
   // send puts the text back; a second tap while one is on its way does nothing.
   if (form) form.onsubmit = (e) => {
     e.preventDefault();
-    const input = $("#chat-in"), text = input.value.trim();
+    const text = input.value.trim();
     if (!text || CHAT.sending) return;
     CHAT.sending = true;
-    input.blur(); input.value = ""; input.focus();
-    sendChat(chatSendText(text)).then((ok) => { if (ok) CHAT.picked = []; else if (!input.value) input.value = text; })
+    input.blur(); input.value = ""; input.focus(); sendBtn.disabled = true;
+    CHAT.stick = true;
+    sendChat(chatSendText(text)).then((ok) => { if (ok) CHAT.picked = []; else if (!input.value) { input.value = text; sendBtn.disabled = false; } })
       .finally(() => { CHAT.sending = false; });
   };
 }
@@ -4639,6 +5204,7 @@ function chatInsertMon(p) {
   const at = Math.min(CHAT.caret ?? v.length, v.length), pre = v.slice(0, at), post = v.slice(at);
   const add = (pre && !pre.endsWith(" ") ? " " : "") + token + (post.startsWith(" ") ? "" : " ");
   input.value = pre + add + post;
+  input.dispatchEvent(new Event("input"));
   input.focus();
   input.setSelectionRange(pre.length + add.length, pre.length + add.length);
 }
@@ -5138,7 +5704,7 @@ async function showBreed() {
 function brEggFacts(f) {
   if (!f || !f.ivs) return "";
   const short = BR_SHORT[state.lang] || BR_SHORT.es, n31 = BR_STATS.filter((s) => f.ivs[s] === 31).length;
-  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${natureHtml(f.nature)} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
+  return `<div class="egg-facts"><div class="muted"><span class="ef31">${n31}×31</span> ·${brGender(f.gender)} ${esc(natureText(f.nature))} · ${esc(f.ability || "-")}${f.hidden ? " (HA)" : ""}</div>
     <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${f.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${f.ivs[s] ?? "?"}</b></div>`).join("")}</div></div>`;
 }
 
@@ -5167,7 +5733,7 @@ function brParent(k) {
   return `<div class="par"><button class="btn swap" data-pick="${k}" title="${t("brChange")}">⇄</button>
     <button class="btn unpick" data-unpick="${k}" title="${t("brRemove")}">✕</button>
     <div class="ptop">${sprite(m.sprite)}<div><div class="nm">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="meta">${t("level")} ${m.level} · ${natureHtml(m.nature)} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
+      <div class="meta">${t("level")} ${m.level} · ${esc(natureText(m.nature))} · ${esc(m.ability || "-")}${m.hidden ? " (HA)" : ""}<br>${t("brGroup")}: ${esc(groups)}</div></div></div>
     <div class="ivh">IVs <span>${t("brTapLock")}</span></div>
     <div class="ivs">${BR_STATS.map((s, i) => `<button class="iv${m.ivs[s] === 31 ? " max" : ""}${BR.locks[k] === s ? " lock" : ""}${blocked(s) ? " off" : ""}"
       data-lock="${k}" data-stat="${s}" ${blocked(s) ? "disabled" : ""}>${short[i]}<b>${m.ivs[s] ?? 0}</b></button>`).join("")}</div>
@@ -5216,12 +5782,12 @@ function brDraw() {
   const opts = `<div class="opts">
     ${brOpt("nature", !!BR.nature, t("brNature"), t("brNatureDesc"), brNum(d.costs.nature),
       a && b ? `<div class="seg">${["a", "b"].map((k) => { const m = k === "a" ? a : b;
-        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${natureHtml(m.nature)}</span>`; }).join("")}</div>` : "", !(a && b))}
+        return `<span class="${BR.nature === k ? "on" : ""}" data-nat="${k}">${esc(m.name)} · ${esc(natureText(m.nature))}</span>`; }).join("")}</div>` : "", !(a && b))}
     ${brOpt("gender", !!BR.gender, t("brGenderOpt"), baby ? (genders ? `${esc(baby.name)}: ${+(100 - fem).toFixed(1)}% ♂ · ${+fem.toFixed(1)}% ♀` : t("brGenderFixed")) : t("brGenderDesc"),
       brNum(d.costs.gender), genders ? `<div class="seg"><span class="${BR.gender === "M" ? "on" : ""}" data-gen="M">♂ ${t("brMale")}</span><span class="${BR.gender === "F" ? "on" : ""}" data-gen="F">♀ ${t("brFemale")}</span></div>` : "", !genders)}
   </div>`;
   const chips = baby ? [[BR.gender ? (BR.gender === "F" ? `♀ ${t("brFemale")}` : `♂ ${t("brMale")}`) : `🎲 ${t("brGenderOpt")}`, !!BR.gender],
-                        [BR.nature ? `${natureHtml((BR.nature === "a" ? a : b).nature)} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
+                        [BR.nature ? `${esc(natureText((BR.nature === "a" ? a : b).nature))} 🔒` : `🎲 ${t("brNature")}`, !!BR.nature],
                         baby.ability ? [`🧬 ${esc(baby.ability)}${baby.ability_hidden ? " (HA)" : ""} 🔒`, true]
                           : [`🎲 ${(baby.ability_options || []).map(esc).join(" / ") || t("brAbility")}`, false], brShinyKept(a, b, baby) ? [`✨ ${t("brShinySure")} 🔒`, true] : ["✨ 1/4096", false]] : [];
   const side = ok && baby ? `<div class="sum"><div class="row1"><div class="egg big"></div><div><h3>${t("brBaby")}: ${esc(baby.name)} · ${t("level")} 1</h3>
@@ -5280,7 +5846,9 @@ function brPick(k) {
   const other = brMon(BR[k === "a" ? "b" : "a"]);
   const list = BR.data.mons.filter((m) => m.id !== (other && other.id))
     .map((m) => ({ m, why: other ? brCompat(m, other) : null }))
-    .sort((p, q) => (!!p.why - !!q.why) || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
+    // compatible first; among them the hatched ones on top, the latest first (ids only grow), then the most 31s
+    .sort((p, q) => (!!p.why - !!q.why) || (!!q.m.bred - !!p.m.bred) || (p.m.bred && q.m.bred ? q.m.id - p.m.id : 0)
+      || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
   const favOff = (m) => m.fav && m.dex !== 132;                   // a ♥ Ditto is fine: it stays (breeding.py)
   const short = BR_SHORT[state.lang] || BR_SHORT.es;
   const perfect = (m) => {                                        // which stats are at 31
@@ -5289,7 +5857,7 @@ function brPick(k) {
   };
   const card = ({ m, why }) => `<button class="card mon br-pick${why || favOff(m) ? " off" : ""}" data-id="${m.id}" ${why || favOff(m) ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
       <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
-      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${natureHtml(m.nature)}${m.party ? ` · ${t("party")}` : ""}</div>
+      <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(natureText(m.nature))}${m.party ? ` · ${t("party")}` : ""}</div>
       <div style="font-size:12px">🧬 ${esc(m.ability || "-")}${m.hidden ? ` <span class="ha-tag">HA</span>` : ""}</div>
       ${perfect(m)}
       ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
@@ -5383,7 +5951,7 @@ async function brHatch(id) {
   openSheet(`<div class="breed hatch"><div class="egg big crack"></div>
     <div class="born">${sprite(p.sprite)}</div>
     <h2>${t("brHatched").replace("{0}", esc(p.name))}${p.shiny ? " ✨" : ""}</h2>
-    <div class="muted">${brGender(p.gender)} · ${natureHtml(p.nature)} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
+    <div class="muted">${brGender(p.gender)} · ${esc(natureText(p.nature))} · ${esc(p.ability)}${p.hidden ? " (HA)" : ""}</div>
     <div class="ivs">${BR_STATS.map((s, i) => `<div class="iv${p.ivs[s] === 31 ? " max" : ""}">${short[i]}<b>${p.ivs[s]}</b></div>`).join("")}</div>
     <div class="dim" style="margin-top:8px">${p.slot ? t("brToParty") : t("brToBox")}</div></div>`);
   await showBreed();

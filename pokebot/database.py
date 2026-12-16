@@ -167,6 +167,11 @@ OTHER_SCHEMAS = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id INTEGER NOT NULL, data TEXT NOT NULL, pokemon_id INTEGER NOT NULL,
         pokemon_name TEXT NOT NULL, level INTEGER, shiny INTEGER DEFAULT 0, price INTEGER NOT NULL,
         created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)""",
+    # market requests (market_requests.py): an item or a Pokemon with given traits asked for, the reward held
+    """CREATE TABLE IF NOT EXISTS market_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL, item_slug TEXT,
+        quantity INTEGER NOT NULL DEFAULT 1, filled INTEGER NOT NULL DEFAULT 0, pokemon_id INTEGER, pokemon_name TEXT,
+        wants TEXT, reward INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)""",
     # the trainer's Pokedex: every species seen (caught = 0) or caught (1), kept after it is released or traded
     # the Elite Four run in progress (elite.py): who's next and how the party ended the last battle
     "CREATE TABLE IF NOT EXISTS elite_runs (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL)",
@@ -197,6 +202,11 @@ OTHER_SCHEMAS = (
     # the global chat (chat.py "global"): everyone's, the last KEEP_GLOBAL lines; `mon` a shared Pokemon's snapshot
     """CREATE TABLE IF NOT EXISTS chat_global (id INTEGER PRIMARY KEY AUTOINCREMENT, sender INTEGER NOT NULL,
         at INTEGER NOT NULL, text TEXT, quick TEXT, mon TEXT)""",
+    # chat_bridge.py: a global line and its message in the official Discord's chat channel (origin "game" / "discord")
+    """CREATE TABLE IF NOT EXISTS chat_bridge (msg_id INTEGER PRIMARY KEY, discord_id INTEGER NOT NULL UNIQUE,
+        channel_id INTEGER NOT NULL, origin TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS chat_bridge_guild (msg_id INTEGER PRIMARY KEY, discord_id INTEGER NOT NULL UNIQUE,
+        channel_id INTEGER NOT NULL, origin TEXT NOT NULL)""",
     "CREATE TABLE IF NOT EXISTS chat_reads (user_id INTEGER NOT NULL, peer_id INTEGER NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (user_id, peer_id))",
     # breeding.py: eggs waiting in a trainer's incubators (everything about the baby is already rolled, in data)
     """CREATE TABLE IF NOT EXISTS eggs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, species TEXT NOT NULL,
@@ -226,6 +236,7 @@ ADDED_COLUMNS = {
     # Activity's explore loop
     "open_battles": {"web_users": "TEXT", "meta": "TEXT"},
     "chat_messages": {"mon": "TEXT"},
+    "chat_global": {"lang": "TEXT"},                                        # its language room, "en" / "es" (chat.py)
     "saved_teams": {"items": "TEXT"},                                       # each member's held item (teams.py)                                       # a shared Pokemon (chat.py)
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
                  "quintetos": "INTEGER DEFAULT 0",                           # the training currency (quintetos.py)
@@ -248,6 +259,9 @@ def init_db():
                 if column not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
                     new_ot = new_ot or (table, column) == ("pokedex", "ot_id")
+        # (once) global lines from before the language rooms: the room of their sender's game language
+        conn.execute("UPDATE chat_global SET lang = COALESCE((SELECT CASE WHEN u.lang = 'en' THEN 'en' ELSE 'es' END "
+                     "FROM user_lang u WHERE u.user_id = chat_global.sender), 'es') WHERE lang IS NULL")
         if new_ot:                                   # (once) Pokemon from before the OT: their trainer now
             conn.execute("UPDATE pokedex SET ot_id = user_id, ot_name = (SELECT name FROM trainers t "
                          "WHERE t.user_id = pokedex.user_id)")

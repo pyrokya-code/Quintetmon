@@ -180,7 +180,7 @@ from pokebot.quintetos import balance as _qt
 assert coins == 50_000 and len(items) <= 1 and status == "won", (coins, items, status)
 assert all(RARITY[i] in ("rare", "epic", "legendary") for i in items)         # the boss drops a rare or better (loot "boss")
 assert view.log[-3] == "You defeated Test Boss! You got 50,000 coins!" and view.log[-2].startswith("Item found: **")
-assert view.log[-1].startswith("Boss roulette: **") and "Quintetos**" in view.log[-1] and _qt(401) >= 5   # the vote's roulette
+assert view.log[-1] == "You got 10 Quintetos!" and _qt(401) >= 10                 # a fixed prize, no roulette
 print("boss battle ok")
 
 # the last boss Pokemon fainting on entry hazards (Stealth Rock) ends the battle at once, no extra turn

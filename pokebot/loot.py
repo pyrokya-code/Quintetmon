@@ -46,10 +46,10 @@ MEGA_RARE = ("venusaurite", "beedrillite", "pidgeotite", "steelixite", "pinsirit
 MEGA_EPIC = ("charizardite-x", "charizardite-y", "alakazite", "scizorite", "gyaradosite", "tyranitarite", "swampertite",
              "sablenite", "mawilite", "medichamite", "latiasite", "lopunnite", "garchompite", "diancite",
              "clefablite", "dragoninite", "froslassite", "excadrite", "barbaracite", "golisopite", "glimmoranite",
-             "raichunite-y", "absolite-z", "garchompite-z")
+             "raichunite-y", "absolite-z", "garchompite-z", "heatranite")
 MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", "blazikenite", "salamencite",
                   "metagrossite", "lucarionite",
-                  "starminite", "baxcalibrite", "lucarionite-z", "heatranite")
+                  "starminite", "baxcalibrite", "lucarionite-z")
 
 MINTS = ("quintetos-1",) * 21       # Quintetos where the 21 Mints were (quintetos.py); each Quintetos pack sits one
                                     # tier above where it started (Dec 13): 1 rare, 3 epic, 5 legendary; 12 / 15 no longer drop
@@ -75,8 +75,8 @@ POOLS = {
                   *MEGA_LEGENDARY),
 }
 RARITY = {slug: tier for tier, slugs in POOLS.items() for slug in slugs}
-# prizes that never drop (roulettes, the battle pass) but still show a rarity color: item_json only
-PRIZE_RARITY = {"quintetos-12": "legendary", "quintetos-15": "legendary"}
+# prizes that never drop (the battle pass, the world boss) but still show a rarity color: item_json only
+PRIZE_RARITY = {"quintetos-10": "legendary", "quintetos-12": "legendary", "quintetos-15": "legendary"}
 
 
 def rarity_of(slug):
@@ -100,6 +100,16 @@ SOURCES = {
     "raid_very_rare": (1.0, {"rare": 70, "epic": 30}),
     "raid_legendary": (1.0, {"epic": 75, "legendary": 25}),
 }
+# items a source never drops though its tiers hold them (Dec 16): wild Pokemon give no Quintetos or Master Ball
+SOURCE_EXCLUDES = {"wild": lambda slug: slug.startswith("quintetos-") or slug == "master-ball"}
+
+
+def drops_from(source, slug):
+    """Whether this source can drop this item (its tiers aside)."""
+    skip = SOURCE_EXCLUDES.get(source)
+    return not (skip and skip(slug))
+
+
 # a wild Pokemon's own (hidden) rarity nudges the drop: its rare / epic / legendary weights x this, out of "common"
 SPECIES_BOOST = {"common": 1.0, "uncommon": 1.15, "rare": 1.3, "very_rare": 1.5, "legendary": 2.0}
 PITY_RARE, PITY_EPIC = 20, 60          # rolls in a row without a rare+ / an epic+ before one is guaranteed
@@ -158,11 +168,11 @@ def _weight(slug, owned):
     return w
 
 
-def pick_item(tier, rng=random, owned=None):
+def pick_item(tier, rng=random, owned=None, source=None):
     """An item of this rarity. `owned`: {slug: how many the trainer has} (owned_items): a berry they already have is
     less likely (its weight / (1 + that many)), a SINGLE_COPY item much less (x DUP_FACTOR per copy), so repeats
     that do nothing for a team don't keep coming."""
-    pool = list(POOLS[tier])
+    pool = [s for s in POOLS[tier] if drops_from(source, s)]
     owned = owned or {}
     return rng.choices(pool, weights=[_weight(s, owned) for s in pool])[0]
 
@@ -211,7 +221,7 @@ def roll(user_id, source, rng=random, species_tier=None, chance=None):
     with db() as conn:
         since_rare, since_epic = _pity(conn, user_id)
         tier = pick_rarity(weights, since_rare, since_epic, rng)
-        slug = pick_item(tier, rng, owned_items(conn, user_id))      # repeats (berries, one-per-team items): less likely
+        slug = pick_item(tier, rng, owned_items(conn, user_id), source)      # repeats (berries, one-per-team items): less likely
         rank = RARITIES.index(tier)
         since_rare = 0 if rank >= RARITIES.index("rare") else since_rare + 1
         since_epic = 0 if rank >= RARITIES.index("epic") else since_epic + 1

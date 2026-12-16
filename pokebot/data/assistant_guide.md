@@ -32,7 +32,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   Poké, Great, Ultra, Quick (better on the first turn), Master (always catches) and others. The ball a Pokémon was
   caught in is remembered.
 - Shiny Pokémon are 1 in 4096 (3 times likelier for an unfinished mission's line).
-- **Legendaries while exploring**: a route's Pokémon have a hidden rarity (common, uncommon, rare, very rare,
+- **Legendaries while exploring**: a route's Pokémon have a rarity, shown on a caught species' Pokédex page (common, uncommon, rare, very rare,
   legendary). Only routes (types) that have legendary or mythical Pokémon of that type can give one: the chance per
   encounter is 0.5% with no badges, about 0.7% with 4 badges, 0.9% with all 8 and about 1% after beating the Champion.
   They are always level 70. Separately, the weekly mission's legendary shows up with a 3% chance per encounter on a
@@ -41,6 +41,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Wild Pokémon drop an item 25% of the time (35% with Pickup, Compound Eyes or Super Luck in the party): common 75%,
   uncommon 22%, rare 2.3%, epic 0.6%, legendary 0.1% (rarer Pokémon drop slightly better). Bad luck is capped: 20 drops
   in a row without a rare or better make the next one rare, 60 without an epic make it epic.
+  Wild Pokémon never drop Quintetos or the Master Ball (bosses, raids and gyms still can).
 - Beating or catching gives EXP. **Exp. Share** (Profile setting) shares EXP with the rest of the party.
 - Wild levels are capped; each gym badge raises the cap (and makes rarer Pokémon more common). Beating the Champion
   raises it to 100.
@@ -85,7 +86,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   (fully healed, any party, retries allowed). Once the Champion falls, each of the five is its own daily level 100
   rematch, fought fresh and in any order.
 - **World boss**: there is always one up; each trainer gets one try per day. Beating it gives 30,000 coins, an item
-  (rare 50%, epic 45%, legendary 5%) and a spin of the vote roulette. Some bosses give a special prize the first
+  (rare 50%, epic 45%, legendary 5%) and 10 Quintetos. Some bosses give a special prize the first
   time they're beaten.
 - When you're on cooldown, the Fight tab shows a timer.
 
@@ -108,10 +109,10 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 
 ## Missions, daily reward, vote
 - **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 80%,
-  3 Quintetos 17%, 5 Quintetos 2.5%, 15 Quintetos 0.3%, 12 Quintetos 0.2%. Claiming it within 48 h of the
+  3 Quintetos 17%, 5 Quintetos 3%. Claiming it within 48 h of the
   previous one keeps a **daily streak**: every 3 days 1 spin of the vote roulette, every 7 days 2.
-- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 15
-  Quintetos 10%, 12 Quintetos 5%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
+- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 3
+  Quintetos 15%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
   every 7 days 2.
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).

@@ -525,6 +525,8 @@ def spend_pp(p, move, foe=None):
     if move.get("slug") == "struggle":
         return
     reveal(p, move.get("slug"))
+    if p.get("guild_boss"):                                # the guild boss (raids.py): infinite PP
+        return
     if presses(p, foe, move) and pp_left(p, move) > 1:
         p["pp"][move["slug"]] -= 1                         # Pressure's extra PP (the last one is spent below)
     p["pp"][move["slug"]] = max(0, pp_left(p, move) - 1)

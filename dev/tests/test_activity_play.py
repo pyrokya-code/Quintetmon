@@ -231,8 +231,22 @@ st = press(st, "Catch")
 run(P.close_panel(7))
 assert HUNT.catches[-1].kept and P.state_json(P.SCREENS[7], "en")["next"]
 _, st = run(P.next_battle(7, "Cy", "en"))
+# the real battles keep a catch at once while exploring (no Keep / Release): its IVs / nature come as a toast
+assert P.exploring(7) and not P.exploring(12345)
+st = press(st, "Win")
+P.SCREENS[7].main.battle.catch_note = "Eevee: 2x31 IVs (100/186), Timid nature, Adaptability."
+_, st = run(P.next_battle(7, "Cy", "en"))
+assert "Eevee: 2x31 IVs (100/186), Timid nature, Adaptability." in st["notes"], st["notes"]
+from pokebot.views.wild_battle import catch_summary
+_ivs = {"hp": 31, "attack": 31, "defense": 0, "special-attack": 10, "special-defense": 20, "speed": 31}
+assert catch_summary({"label": "Eevee", "ivs": _ivs, "nature": "Timid", "original_ability": "Anticipation",
+                      "is_hidden_ability": True}) == "Eevee: 3x31 IVs (123/186), Timid nature, Anticipation (Hidden Ability)."
+from pokebot.i18n import tr
+assert tr("Eevee: 3x31 IVs (123/186), Timid nature, Anticipation.", "es") == \
+    "Eevee: 3x31 en IVs (123/186), naturaleza Timid, Anticipation."
 # fleeing ends it
 st = press(st, "Flee")
+assert not P.exploring(7)
 assert not st["hunt"] and not st["next"] and run(P.next_battle(7, "Cy", "en"))[0] == 409
 # blacking out doesn't end it: only fleeing does
 _, st = run(P.start(7, "Cy", "explore", {"route_name": "fire"}, "en"))

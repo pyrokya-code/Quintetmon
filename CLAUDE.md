@@ -121,6 +121,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`hints.known_ability_of`); before that the intel lists the possible ones (`possible_abilities`). The scene draws animated weather (`.bwx`) and terrain
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
+- Species rarity (`wild.family_rarity`, Dec 16): a whole evolution family has its first stage's tier (capture rate); used by spawns, raids, missions, hunts, Hidden Ability odds, drops, the Pokedex page ("rarity") and the wild HUD (`opp["rarity"]`, initials in the tier color, `.hrar`). `rarity_of` is one species' own. Raid floors (`raids._species_of_tier`) are always the line's last evolution (`raids.final_stage`, a random branch).
 - Systems:
   - Explore (`wild.find_route` / `route_pool`): everything (`wild-area`, the "All" mode), type trails, regions (`region-<name>`, dex ranges) and egg-group routes
     (`egg-<key>`, one route per egg group, no Undiscovered route; every egg route adds Ditto and, as a surprise bonus not told to players, every legend / mythical / paradox / UB at the usual legendary odds (`route_pool`), `egg_route_label`; `OLD_EGG_KEYS` maps earlier keys); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
@@ -134,7 +135,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     swap), gifted (`friends.gift`) or sold (`market.list_pokemon`); `trading.PASS_BOUND` is the message. The ones
     given before the rule were fixed once (`fix_pass_pokemon_once`: rows with a skin or extra moves).
   - Catches (wild Keep / auto-keep, raid catches) go straight to the box even with party room (`add_pokemon(to_box=)`,
-    `give_pokemon(to_box=)`); gifts, hatches and the starter still fill the party first.
+    `give_pokemon(to_box=)`); gifts and the starter still fill the party first. Hatches go to the box too (`breeding.hatch`), and breeding shows natures as plain text (`natureText`, no green / red: players took it for good IVs); the parent picker lists hatched Pokemon first, newest on top (`_breed_candidate` "bred").
   - Reward Pokemon (`no_breed`: battle pass + boss first-win gifts like Ash's Battle Bond Greninja, 6x31) are 🎁 gifts,
     not ♥ favorites: the 🎁 tag replaces the ♥ (party, Box cells, the page's `.gift-tag`; no ♥ button, no Sell / Release
     buttons), and they can't be bred, traded, given, sold or released (`release` / `release_many` refuse, mass release
@@ -146,6 +147,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Raid screen (`rbPlay`): every event (opening, pre-move Mega / Tera, each action, end of turn, revives) is a
     `TrackLog`: `steps` = [line, hp, tags, looks] after each line that changed something, `start` = how everyone stood
     before its first line (the client sets it first). A raid tab drawn fresh mid-floor doesn't replay turns over it.
+  - Raid last pick (`raids.remember_pick` / `last_pick`, user_settings "raid_last", set by `pick` and `queue_join`): a
+    created / joined / guild boss group starts with it picked (`_preselect`), the queue shows "Find a group with X"
+    (`/api/raid` "last", `#rd-queue-last`); a released / traded one is forgotten (`test_raid_last_pick.py`).
   - Raid Tera Orb: always ready (`raids.TERA_CHARGES` 0), once per floor per trainer (`tera_used`).
   - Raids: Mega Evolution and Terastallizing are one or the other (`raid_combat.tera_ok` / `mega_ok`): a Mega (kept
     after fainting and coming back) gets no Tera option; asked both, the Mega wins. A Mega counts as Terastallized into
@@ -235,8 +239,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Species hunt (`hunt.py`): the Pokedex page of a caught species has a Hunt button (`POST /api/hunt` {"id"} / {"stop"}):
     two at a time, one per slot, a normal species (`user_settings` "hunt") and a legendary / mythical / paradox / UB one
     ("hunt_legend", `slot_of`); a new one replaces only its own slot; `hunt.get` = the list. Exploring (`wild.generate_wild(hunt=)`): when the rolled tier is the hunted species' tier
-    and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, each stage in its own tier
-    (`wild.hunt_by_tier` / `chain_ids`): hunting Pidgey, a very rare roll is Pidgeot 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
+    and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, all in the first stage's tier (`wild.family_rarity`, `hunt_by_tier` / `chain_ids`): hunting Pidgey, a common roll is one of its line 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
   - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
     zero); every 20 adds one extra shiny roll (max 39, ~1/102 at 780; was 9 until Dec 16, the owner chose better odds over a guaranteed shiny). Another route restarts it at 1; any shiny ends it.
     Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).
@@ -312,6 +315,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     nature) with a button to the full summary.
   - Exploring: the move buttons keep their old height while a turn plays (`renderPlay`: `compsH`; an ending battle has none, the log under them jumped up), and the "looking for another one" bar, the session's loot / missions list and the toasts wait until the
     turn's animation has played (`renderPlay`: `#play-foot`, `shownLoot`), or they gave a catch away before the shakes.
+  - Explore loop goes straight on: the next battle is asked for as soon as the last turn's animation has played
+    (`NEXT_DELAY` 0, `played.then`), and a catch while exploring (`activity_play.exploring`) is kept at once with no
+    Keep / Release prompt (`BattleView.exploring`); its IVs / nature / ability go in the log and as a toast on the next
+    battle (`catch_summary` -> `catch_note`, picked up by `next_battle`). Quick battles / legendaries still ask.
   - Evolving: the Pokemon's page has ✨ Evolve for party and boxed ones, with a note naming the ready evolutions (`evoReady`) (`action` "evolve" with `slot` or `box_slot` ->
     `!evolve [target] box N`, `split_evolve_args`).
   - Forms in the party / Box: `builder.shown_sprite` (a Mega Stone / Primal orb holder as that form, else its own form or
@@ -402,11 +409,55 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     no extra actions), heal-blocked, `BOSS_TURNS` (5, fixed: faints don't cost turns). Its HP = bars: the first is the
     species' own HP at level 100 (`base_hp`, `week_base`, `g.bar_base`), each next `BAR_GROWTH` of it bigger (`bar_size`; `bars_at(total, base)`
     from the guild's week damage; an attempt's pool `pool_from` = many bars, so one hit can break several);
-    `RaidCombat.bar_check` logs "lost N HP bars! xN" and adds `stages_for` stages; `hp_snapshot` boss = [left, bar size,
+    `RaidCombat.bar_check` logs "lost N HP bars! xN" and raises the hidden `guild_power` (`power_for`: +2% damage dealt and
+    damage taken divided by the same per bar, capped at 50 bars = x2; never Speed). The boss (`guild_boss` flag) never
+    has stat stage changes (`core.change_stages` refuses, `bar_check` undoes any other way), has infinite PP (`spend_pp`,
+    Spite / Grudge), carries no healing / self-boosting moves (`guild_weekly.wasted_move`, `raids.guild_moveset` fills
+    in its strongest learnable attacks), and cheese fails on it (`status_moves.GUILD_BOSS_FAILS`: swaps, Topsy-Turvy,
+    Psych Up, Transform / Imposter, Imprison, Spite, Grudge; OHKO / Super Fang / Endeavor / Pain Split / Destiny Bond /
+    Perish Song like any raid boss); `hp_snapshot` boss = [left, bar size,
     bars] (client `rbSetHp(..., bars)`, `[data-bars]` "×N"). The end (`guild_boss_over`) records the damage
     (`guild_boss_damage`, `guild_boss_hits` per member via `g.dealt`). `settle` (on any guild page look) pays ended
     weeks once: `RANK_REWARDS` 1-3, `OTHER_REWARD` below, to members who fought; guild XP. `test_guild_weekly.py`.
-  - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
+  - Official Discord channels (`announce.py`, Dec 16): no commands (the owner doesn't want any). The dev panel's
+    "Official Discord" card (`GET/POST /api/dev/announce`, `panel_json`: the text channels the bot can post in, per server
+    and category) picks one channel per kind (`KINDS`, "off" = none; `announce_settings` rows `route:<kind>`, never
+    wiped) and sends test posts. Posted: market listings / requests (`market.create_listing` / `list_pokemon`,
+    `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary catches (`legend`) and shiny catches (`shiny`) each in its own channel (a shiny legend in both, once if the same; an old `route:catch` counts for both), lucky shiny
+    hatches, Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once
+    per window; `spawn_raid` too), as embeds in that server's language (catch / hatch / Pokemon listings with IVs, nature, ability: `_mon_fields`, from the feed's `mon`). `notify` never raises or waits. `backfill_once` (first `board_loop` tick, marker `backfill_mon_fields`, set only when every channel could be read) edited the older catch posts that lacked them, matched to feed lines by picture and time.
+    Verification (`verify.py`, Dec 16): the card's 🔐 part (`verify_setup` / `unverify` / `?links=1` on `/api/dev/announce`) makes or
+    reuses the role "Verificado" / "Verified" and the verification channel (picked in the panel, else `find_channel` by
+    name: the owner's is "✅・verification", else a new one; open to everyone, hidden from the role). @everyone loses View
+    Channel server-wide AND in every other channel's own overwrite (the owner's ask), where the role gets an allow; a
+    channel already denying @everyone is private and left alone; other roles never touched (`setup_server`, refuses without `NEEDED` perms; `INVITE_PERMS` asks for them). Home's "Verify on Discord"
+    (only while not linked: gone once verified, back if staff unlink; `verifySheet`, `POST /api/verify`): a code made on the spot, `CODE_TTL` 60 s (the owner's ask). Typed in the channel
+    (`handle_message`, listener from `setup_listener` in `app.load_features`): message deleted, role + nickname = trainer
+    name, `discord_links` (one each way; a newer link takes the role off the older member), `MAX_FAILS` wrong ones an
+    hour; every message typed there is deleted (staff's too, unanswered); the answer goes by DM
+    (`_answer`; closed DMs: in the channel, gone after `REPLY_SECONDS`). A rename in the game moves the nickname (`renamed`). No members intent, so `sync_links` (each `board_loop` tick, `CHECK_PER_TICK` links in turn, `fetch_member`) unlinks members who lost the role or left: Home's card comes back. `test_verify.py`.
+    Live boards (`boards.py`, kinds `LIVE`: `guilds` directory, `leaders` = `point_zero.current_hall`, `calendar` =
+    raid / legendary / boss / pass season / guild week / gym region with `<t:..:R>` countdowns): one message each, edited
+    by `refresh` (`board_loop` every `TICK` 15 s, own loop that never dies on an error; only when changed, at most `EDIT_EVERY` per board: leaderboards 15 s, others 60 s; reposted if deleted;
+    `msg:<board>` = channel:message). Tickets (`tickets.py`, Home's "Contact the team" `ticketSheet`, `POST /api/ticket`,
+    `/api/me` "tickets" = a channel is picked): category + text, `MAX_PER_DAY` 3, kept in `tickets`, posted to kind "ticket".
+  - Chat bridge (`chat_bridge.py`, Dec 16): the global chat's EN / ES rooms <-> the official Discord's channels picked
+    in the dev panel (announce kinds `chat_en` / `chat_es`, `announce.CHAT`; the panel's test posts a line through the
+    webhook). Game -> Discord through a webhook per channel ("Quintetmon chat", trainer name + [TAG], their Discord
+    avatar when verified; without Manage Webhooks the bot writes "**Name**: text"), no pings. Discord -> game only for
+    verified members with a trainer (`verify.trainer_of`), stored as that trainer (`chat.store_global` / `store_guild`,
+    same sid so game mutes apply), `chat.clean` + the game's rate limit (refused: 🐢 reaction); bots / webhooks skipped.
+    Deletes both ways (dev ✕ deletes the Discord message; a Discord delete / purge removes the game line), Discord edits
+    follow. Pairs in `chat_bridge` (wiped at point zero) / `chat_bridge_guild`; lines from Discord carry `discord`
+    (a small "Discord" badge, `.cm-dc`). Listeners from `chat_bridge.setup_listener` in `app.load_features`.
+  - Guild channels (`guild_channels.py`, Dec 16): one private channel per guild under the category found by name
+    ("🏰 GUILDS / GREMIOS", `CATEGORY_WORDS`) or picked in the panel (`announce_settings` "guild_category", "off").
+    @everyone denied; each verified member of that guild (and in the server) gets a member overwrite. `sync()` runs on
+    every `boards.board_loop` tick, diff-based (no Discord call when nothing changed, `WRITES_PER_SYNC`): joins / leaves /
+    kicks / verifications, renames (name + topic), closed guilds (channel deleted), a channel deleted by hand (made
+    again). Each guild chat is bridged with its channel (`to_discord_guild` / `from_discord_guild`: only that guild's
+    members come in). Table `guild_channels`, never wiped. `test_chat_bridge.py`, `test_guild_channels.py`.
+  - `chat.py`: chat rooms (`global` for every registered trainer, split in two language rooms like the official Discord's two channels: `chat_global.lang` en / es, the player's pick in user_settings "chat_lang" (default their game language, `chat_lang` / `set_chat_lang`, the EN / ES switch next to Global: `setChatLang`, POST `/api/chat {room: global, lang}`), read marks per room `GLOBAL_PEERS`; lines from before were put in their sender's game-language room. A later app <-> Discord bridge can pair one channel per room; and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★
     if shiny, tapped for `monInfoHtml`; 🐾 inserts `[Name]` at the cursor, `chatSendText` swaps it for the placeholder); devs delete global lines (`delete_global`). The global unread
@@ -429,8 +480,21 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   `summaryMovesHtml`), battle and raid move buttons (`_move_facts` / raid `state_json` `desc`): an ⓘ on each button
   (`moveTipQ` / `bindMoveTips`, the battle's `#tip-pop`; hover on desktop, tap the ⓘ on phones, never uses the move).
   Natures show what they raise / lower wherever they appear (`natureHtml`; `natureText` in selects).
+- Chat panel (Dec 16, `openChat` / `renderChatBody`): tabs (Global, guild, battle / raid, Friends) + ✕, a bar about the
+  room (`renderChatBar`: EN / ES, ‹ back + the friend's name), lines grouped by sender (5 min, `CHAT_GROUP_GAP`) under
+  day dividers (`chatDay`), round pictures (`chatAv`: trainer avatar `av` from `chat._avatars`, else the initial on a
+  color from the name), muted senders folded into one row. Pinned to the newest line (`CHAT.stick`, a ResizeObserver;
+  scrolled up -> "New messages" button). Every name / picture opens `chatWho`: `GET /api/chat/who?sid=` (`chat.who`,
+  the only place the real id goes out) -> profile, add / accept friend, private message, mute. Phones: full height.
 - Chat 🐾: a picked Pokemon opens its summary first (`previewChatMon`: Back to the list, same filter, or Show in chat).
-- Market: the default tab is All (items + Pokemon in one list, newest first, one search for both), then Items / Pokemon.
+- Market: the default tab is All (items + Pokemon in one list, newest first, one search for both), then Items / Pokemon / 📜 Requests
+  (`market_requests.py`, table `market_requests`, `mktRequestsHtml` / `newRequestSheet` / `deliverMonSheet`): a trainer asks
+  for an item (x qty, fills in parts) or one Pokemon with minimum IVs / nature / ability / gender / shiny (`clean_wants`,
+  `mon_matches`) and the reward is held at once; a delivery pays it minus `TAX` (lottery pool, `market_sales` with
+  `listing_id` NULL) and follows the market's rules (`sellable`, `block_reason`, `transfer_block`, last party member);
+  the Pokemon goes to the requester's box, its held item stays with the giver. `REQUEST_HOURS` 7 days, `MAX_OPEN` 10,
+  refund on cancel / expiry. `GET /api/market/species`, `GET /api/market/fit`; POST `request_item` / `request_pokemon` /
+  `cancel_request` / `fill_item` / `fill_pokemon` (`test_market_requests.py`).
 - Move descriptions (`activity_api.move_desc`): only what the move does, in a few words ("Sleeps the target",
   "+1 priority", "10% burn"). Custom moves use their own desc / desc_es; real ones go through `move_short.short`
   (Showdown's short desc from `data/dexinfo.json`, split into sentences: rules first, then `data/move_short.json`,
