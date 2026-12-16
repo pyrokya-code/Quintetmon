@@ -32,7 +32,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   Poké, Great, Ultra, Quick (better on the first turn), Master (always catches) and others. The ball a Pokémon was
   caught in is remembered.
 - Shiny Pokémon are 1 in 4096 (3 times likelier for an unfinished mission's line).
-- **Legendaries while exploring**: a route's Pokémon have a hidden rarity (common, uncommon, rare, very rare,
+- **Legendaries while exploring**: a route's Pokémon have a rarity, shown on a caught species' Pokédex page (common, uncommon, rare, very rare,
   legendary). Only routes (types) that have legendary or mythical Pokémon of that type can give one: the chance per
   encounter is 0.5% with no badges, about 0.7% with 4 badges, 0.9% with all 8 and about 1% after beating the Champion.
   They are always level 70. Separately, the weekly mission's legendary shows up with a 3% chance per encounter on a

@@ -59,7 +59,7 @@ def wild_level_range(chain, species_name, bst, ceiling=WILD_MAX_LEVEL):
 
 
 def rarity_of(species_id, species):
-    """Hidden rarity tier of a species (never shown to players)."""
+    """Rarity tier of a species while exploring (the Pokedex page shows it once caught)."""
     if species_id in ALL_LEGENDARY_MYTHICAL_SET or (species or {}).get("legendary"):
         return "legendary"
     rate = (species or {}).get("capture_rate", 190)

@@ -664,3 +664,18 @@ assert b[1] == {"me": ["fainted", "status", "ok"]} and b[3] == {"me": ["fainted"
 assert b[5] == {"me": ["ok", "ok", "ok"]}, b
 assert SC.fx_target("Mr. Rime's Screen Cleaner removed all screens!", "foe", {"me": [], "foe": ["Mr. Rime"]}) == "both"
 print("balls ok")
+
+
+# the Pokedex shows a species' Explore rarity (Dec 16) and Heatranite is an epic ("very rare") drop
+from pokebot.loot import rarity_of as _item_rarity
+assert _item_rarity("heatranite") == "epic"
+from pokebot.wild import rarity_of as _wild_rarity
+assert _wild_rarity(1, {"capture_rate": 45}) == "very_rare" and _wild_rarity(150, {"capture_rate": 3}) == "legendary"
+import os
+_src = open(os.path.join(os.path.dirname(__file__), "..", "..", "pokebot", "activity", "app.js"), encoding="utf-8").read()
+assert _src.count("dexTiers:") == 2 and '"rarity": wild_rarity(' in open(os.path.join(os.path.dirname(__file__), "..", "..", "pokebot", "activity_api.py"), encoding="utf-8").read()
+print("dex rarity ok")
+# wild battles: the foe's rarity next to its name (views/wild_battle.start_wild_battle -> scene "foe" -> hudHtml)
+assert '"rarity": None if pvp else foe.get("rarity")' in open(os.path.join(os.path.dirname(__file__), "..", "..", "pokebot", "activity_scene.py"), encoding="utf-8").read()
+assert '!own && m.rarity' in _src
+print("hud rarity ok")

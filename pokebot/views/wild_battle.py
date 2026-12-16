@@ -949,6 +949,11 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             overworld_reveal(party_pokes, opp)
             from pokebot.met import of_route
             opp.setdefault("met", of_route(route))              # where it's met, if caught (met.py)
+            if not view_factory:                                # a wild Pokemon's rarity tier, by its name on the HUD
+                from pokebot.api import get_species
+                from pokebot.wild import rarity_of
+                sp = await get_species(opp.get("species") or opp["name"])
+                opp["rarity"] = rarity_of(opp.get("id"), sp) if sp else None
             from pokebot.dex_registry import mark_seen
             from pokebot.dex_registry import dex_number
             mark_seen(ctx.author.id, await dex_number(opp))         # the Pokedex: seen (a form by its species)

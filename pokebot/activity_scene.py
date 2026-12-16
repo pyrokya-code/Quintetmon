@@ -1021,7 +1021,7 @@ def scene_json(msg, viewer_id, lang):
         "me": {**_mon(me, True, lang, pvp), "balls": _balls(my_party), "chips": _side_chips(sides.get("player"), lang),
                "exp": None if exp is None else round(exp * 100, 1), "team": _team(my_party, me, True, seen, lang, field=field)},
         "foe": {**_mon(foe, False, lang, pvp), "balls": _balls(their_party), "chips": _side_chips(sides.get("opp"), lang),
-                "dex": dex, "team": _team(their_party, foe, False, seen, lang,
+                "dex": dex, "rarity": None if pvp else foe.get("rarity"), "team": _team(their_party, foe, False, seen, lang,
                                                      preview=pvp or getattr(view, "TEAM_PREVIEW", False))},
         "field": [tr(t, lang) for t in field_lines(field)],
         "fx": {"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
