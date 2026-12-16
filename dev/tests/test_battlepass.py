@@ -118,7 +118,7 @@ ok, lines, won = run(BP.claim(501, 12, now=IN))
 _before = _qt(501)
 assert ok and won == [] and "5 Quintetos" in lines[0] and not get_inventory(501).get("quintetos-5")   # fixed: no roulette
 ok, lines, won = run(BP.claim(501, 29, now=IN, rng=random.Random(5)))          # a vote-roulette spin
-assert ok and won[0] in ("quintetos-5", "quintetos-15", "quintetos-12")
+assert ok and won[0] in ("quintetos-5", "quintetos-3")
 # an aura: a cosmetic, then put on a Pokemon
 ok, lines, won = run(BP.claim(501, 5, now=IN))
 assert ok and won == [] and "aura:yerba" in BP.owned_cosmetics(501)

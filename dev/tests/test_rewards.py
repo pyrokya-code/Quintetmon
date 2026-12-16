@@ -54,7 +54,8 @@ picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
 picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
 share = lambda x: picks.count(x) / len(picks)
 assert {L.RARITY.get(x) or L.PRIZE_RARITY.get(x) for x in picks} == {"rare", "epic", "legendary"}       # Quintetos 1 is rare since Dec 13
-assert 0.13 < share("quintetos-3") < 0.21 and 0.01 < share("quintetos-5") < 0.04 and share("quintetos-12") < 0.01
+assert 0.13 < share("quintetos-3") < 0.21 and 0.015 < share("quintetos-5") < 0.045
+assert set(picks) == {"quintetos-1", "quintetos-3", "quintetos-5"}           # no 12 / 15 since Dec 16
 assert 0.75 < share("quintetos-1") < 0.85                                    # the Mints' and the Tera Shards' slots
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
@@ -105,7 +106,7 @@ answer[0] = None
 ctx = Ctx(202); run(vote(ctx)); assert ctx.sent[0][0].startswith("I couldn't reach top.gg")
 answer[0] = True
 ctx = Ctx(202); run(vote(ctx))
-assert coins(202) == 0 and not get_inventory(202) and _qt(202) in (5, 12, 15), (coins(202), get_inventory(202), _qt(202))
+assert coins(202) == 0 and not get_inventory(202) and _qt(202) in (3, 5), (coins(202), get_inventory(202), _qt(202))
 won = ["quintetos-%d" % _qt(202)]
 def votes(uid):
     with db() as c:
@@ -139,8 +140,8 @@ assert [len(g["pack"]) for g in got] == [0, 0, 1, 0, 0, 1, 2, 0, 1, 0, 0, 1, 0, 
 assert all(ITEMS[x]["category"] == "currency" for g in got for x in [g["spin"], *g["pack"]])
 spins = [V.spin(_r.Random(i)) for i in range(2000)]
 share = lambda pred: sum(map(pred, spins)) / len(spins)
-assert set(spins) == {"quintetos-5", "quintetos-15", "quintetos-12"}
-assert 0.80 < share(lambda x: x == "quintetos-5") < 0.90 and 0.02 < share(lambda x: x == "quintetos-12") < 0.08
+assert set(spins) == {"quintetos-5", "quintetos-3"}                            # no 12 / 15 since Dec 16
+assert 0.80 < share(lambda x: x == "quintetos-5") < 0.90 and 0.10 < share(lambda x: x == "quintetos-3") < 0.20
 second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no pack
 assert second["streak"] == 14 and second["pack"] == []
 assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...

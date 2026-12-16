@@ -1424,7 +1424,7 @@ TEMPLATES = {
     "You've used all of today's questions. Come back tomorrow!": '¡Ya usaste todas las preguntas de hoy! Vuelve mañana.',
     'The assistant is resting for today. Come back tomorrow!': 'El asistente descansa por hoy. ¡Vuelve mañana!',
     "The assistant couldn't answer right now. Try again in a moment.": 'El asistente no pudo responder ahora. Prueba de nuevo en un momento.',
-    'Boss roulette: **{0}**!': '¡Ruleta del jefe: **{0}**!',
+    'You got {0} Quintetos!': '¡Recibiste {0} Quintetos!',
     'Too many requests: slow down a little.': 'Demasiadas solicitudes: ve más despacio.',
     "New accounts can't give, sell or trade for their first {0} days ({1} h left).": 'Las cuentas nuevas no pueden regalar, vender ni intercambiar durante sus primeros {0} días (faltan {1} h).',
     'Only {0} Pokemon (Pokedex #{1}-{2} and their forms) can fight here. Not from {3}: {4}.': 'Aquí solo pueden pelear Pokémon de {0} (Pokédex #{1}-{2} y sus formas). No son de {3}: {4}.',

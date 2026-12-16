@@ -85,7 +85,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   (fully healed, any party, retries allowed). Once the Champion falls, each of the five is its own daily level 100
   rematch, fought fresh and in any order.
 - **World boss**: there is always one up; each trainer gets one try per day. Beating it gives 30,000 coins, an item
-  (rare 50%, epic 45%, legendary 5%) and a spin of the vote roulette. Some bosses give a special prize the first
+  (rare 50%, epic 45%, legendary 5%) and 10 Quintetos. Some bosses give a special prize the first
   time they're beaten.
 - When you're on cooldown, the Fight tab shows a timer.
 
@@ -108,10 +108,10 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 
 ## Missions, daily reward, vote
 - **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 80%,
-  3 Quintetos 17%, 5 Quintetos 2.5%, 15 Quintetos 0.3%, 12 Quintetos 0.2%. Claiming it within 48 h of the
+  3 Quintetos 17%, 5 Quintetos 3%. Claiming it within 48 h of the
   previous one keeps a **daily streak**: every 3 days 1 spin of the vote roulette, every 7 days 2.
-- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 15
-  Quintetos 10%, 12 Quintetos 5%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
+- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 3
+  Quintetos 15%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
   every 7 days 2.
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).
