@@ -480,6 +480,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   `summaryMovesHtml`), battle and raid move buttons (`_move_facts` / raid `state_json` `desc`): an ⓘ on each button
   (`moveTipQ` / `bindMoveTips`, the battle's `#tip-pop`; hover on desktop, tap the ⓘ on phones, never uses the move).
   Natures show what they raise / lower wherever they appear (`natureHtml`; `natureText` in selects).
+- Chat panel (Dec 16, `openChat` / `renderChatBody`): tabs (Global, guild, battle / raid, Friends) + ✕, a bar about the
+  room (`renderChatBar`: EN / ES, ‹ back + the friend's name), lines grouped by sender (5 min, `CHAT_GROUP_GAP`) under
+  day dividers (`chatDay`), round pictures (`chatAv`: trainer avatar `av` from `chat._avatars`, else the initial on a
+  color from the name), muted senders folded into one row. Pinned to the newest line (`CHAT.stick`, a ResizeObserver;
+  scrolled up -> "New messages" button). Every name / picture opens `chatWho`: `GET /api/chat/who?sid=` (`chat.who`,
+  the only place the real id goes out) -> profile, add / accept friend, private message, mute. Phones: full height.
 - Chat 🐾: a picked Pokemon opens its summary first (`previewChatMon`: Back to the list, same filter, or Show in chat).
 - Market: the default tab is All (items + Pokemon in one list, newest first, one search for both), then Items / Pokemon / 📜 Requests
   (`market_requests.py`, table `market_requests`, `mktRequestsHtml` / `newRequestSheet` / `deliverMonSheet`): a trainer asks

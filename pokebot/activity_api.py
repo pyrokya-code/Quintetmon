@@ -2129,6 +2129,13 @@ async def chat_view(request, user_id):
 
 
 @need_user
+async def chat_who(request, user_id):
+    """GET /api/chat/who?sid=<sender key>: the trainer behind a name tapped in the chat (chat.who)."""
+    from pokebot import chat
+    return web.json_response(chat.who(user_id, request.query.get("sid", "")))
+
+
+@need_user
 async def chat_send(request, user_id):
     """POST /api/chat {"room", "text"} / {"room", "quick"} / {"room", "mons": [pokemon ids], "text"?: with {m0} {m1}...
     where each one goes} (or "mon": one id, older clients) / {"room": "global",
@@ -3032,6 +3039,7 @@ def add_routes(app):
     app.router.add_post("/api/teams/{what}", teams_act)
     app.router.add_post("/api/friends/{what}", friends_act)
     app.router.add_get("/api/chat", chat_view)
+    app.router.add_get("/api/chat/who", chat_who)
     app.router.add_post("/api/chat", chat_send)
     app.router.add_get("/api/moves/{slot}", moves)
     app.router.add_get("/api/moves/{box:box}/{slot}", moves)

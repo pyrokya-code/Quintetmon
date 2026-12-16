@@ -197,6 +197,9 @@ const TEXT = {
     chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
     chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
+    chatNew: "Mensajes nuevos", chatToday: "Hoy", chatYesterday: "Ayer", chatGlobalDesc: "Todos los entrenadores + el Discord oficial", chatAddFriend: "Agregar como amigo",
+    chatDm: "Mensaje privado", chatReqSent: "Solicitud enviada", chatIsFriend: "Son amigos", chatYou: "Sos vos", chatNotTrainer: "Bot del juego",
+    chatMuteBtn: "Silenciar", chatHidden: "{n} mensaje(s) oculto(s)", chatUnmuteBtn: "Volver a mostrar sus mensajes",
     chatViaDiscord: "Escrito en el Discord oficial", chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
     
     chatRaidTip: "Los bots leen el chat: pediles lo que necesites («Ace, pegale con lo más fuerte», «alguien cure a Gold», «Rex, animá»).",
@@ -382,6 +385,9 @@ const TEXT = {
     chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
     chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
+    chatNew: "New messages", chatToday: "Today", chatYesterday: "Yesterday", chatGlobalDesc: "Every trainer + the official Discord", chatAddFriend: "Add as friend",
+    chatDm: "Private message", chatReqSent: "Request sent", chatIsFriend: "You're friends", chatYou: "That's you", chatNotTrainer: "Game bot",
+    chatMuteBtn: "Mute", chatHidden: "{n} hidden message(s)", chatUnmuteBtn: "Show their messages again",
     chatViaDiscord: "Written in the official Discord", chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
     
     chatRaidTip: "The bots read the chat: ask them for what you need (“Ace, hit it with your strongest move”, “someone heal Gold”, “Rex, cheer us on”).",
@@ -4856,11 +4862,28 @@ function openChat(room = null) {
   const p = $("#chat-peek"); if (p) p.remove();
   let el = $("#chat");
   if (!el) {
+    // the panel: a title row, the room tabs, a line about the room (EN / ES, a friend's name), the lines, the box
     el = document.createElement("div");
     el.id = "chat"; el.className = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", t("chat"));
-    el.innerHTML = `<div class="chat-head"><div class="chat-rooms" id="chat-rooms"></div><button class="chat-x" aria-label="✕">✕</button></div>
-      <div class="chat-body" id="chat-body"></div><div class="chat-foot" id="chat-foot"></div>`;
+    el.innerHTML = `<div class="chat-head"><div class="chat-tabs" id="chat-rooms" role="tablist"></div>
+        <button class="chat-x" aria-label="✕" title="✕">✕</button></div>
+      <div class="chat-bar" id="chat-bar"></div>
+      <div class="chat-body" id="chat-body"></div>
+      <button class="chat-jump hidden" id="chat-jump">↓ ${t("chatNew")}</button>
+      <div class="chat-foot" id="chat-foot"></div>`;
     el.querySelector(".chat-x").onclick = closeChat;
+    const body = el.querySelector("#chat-body");
+    // pinned to the newest line: it stays there while lines arrive, pictures load or the box / keyboard changes the
+    // height; scrolling up unpins it (a "new messages" button then brings it back)
+    body.addEventListener("scroll", () => {
+      CHAT.stick = body.scrollHeight - body.scrollTop - body.clientHeight < 48;
+      if (CHAT.stick) $("#chat-jump").classList.add("hidden");
+    }, { passive: true });
+    el.querySelector("#chat-jump").onclick = () => chatToEnd(true);
+    if (window.ResizeObserver) {
+      CHAT.ro = new ResizeObserver(() => { if (CHAT.stick) chatToEnd(); });
+      CHAT.ro.observe(body);
+    }
     document.body.appendChild(el);
   }
   CHAT.open = true;
@@ -4868,46 +4891,85 @@ function openChat(room = null) {
   chatRoom(room);
 }
 
+function chatToEnd(smooth = false) {
+  const body = $("#chat-body");
+  if (!body) return;
+  CHAT.stick = true;
+  $("#chat-jump").classList.add("hidden");
+  body.scrollTo({ top: body.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+}
+
 function closeChat() {
   CHAT.open = false;
   clearInterval(CHAT.timer);
+  if (CHAT.ro) { CHAT.ro.disconnect(); CHAT.ro = null; }
   const el = $("#chat"); if (el) el.remove();
   chatButton();
 }
 
 function renderChatRooms() {
+  // tabs: Global, the guild, the battle / raid you're in, Friends (a friend's chat sits under Friends)
   const el = $("#chat-rooms");
   if (!el) return;
   const s = CHAT.summary || { rooms: [] };
-  const dot = (n) => (n ? ` <span class="chat-dot">${n}</span>` : "");
-  const glob = `<button class="pill ${CHAT.room === "global" ? "on" : ""}" data-croom="global">🌍 ${t("chatGlobal")}${dot(CHAT.room === "global" ? 0 : s.global || 0)}</button>`
-    // in the global chat: its language room (English / Spanish, like the official Discord's channels)
-    + (CHAT.room === "global" && CHAT.lang ? `<span class="chat-lang" title="${t("chatLangTip")}">${["en", "es"].map((l) =>
-      `<button class="${CHAT.lang === l ? "on" : ""}" data-clang="${l}">${l.toUpperCase()}</button>`).join("")}</span>` : "");
-  const chips = [glob, ...s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
-      ? `🛡 ${t("chatRaid")}` : r.room === "guild" ? `🏰 ${t("chatGuild")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`)];
-  const friendRoom = CHAT.room && CHAT.room.startsWith("f:");
+  const dot = (n) => (n ? `<span class="chat-dot">${n > 99 ? "99+" : n}</span>` : "");
+  const tab = (key, icon, label, n, on) => `<button class="chat-tab ${on ? "on" : ""}" role="tab" aria-selected="${on}" data-croom="${key}">
+      <span class="ct-i">${icon}</span><span class="ct-l">${label}</span>${dot(on ? 0 : n)}</button>`;
+  const friendRoom = (CHAT.room || "").startsWith("f:");
   const friendsUnread = Object.entries(s.friends || {}).reduce((a, [id, n]) => a + (CHAT.room === `f:${id}` ? 0 : n), 0);
-  chips.push(`<button class="pill ${CHAT.room === "list" || friendRoom ? "on" : ""}" data-croom="list">👥 ${friendRoom ? esc(CHAT.title) : t("chatFriends")}${dot(friendsUnread)}</button>`);
-  el.innerHTML = chips.join("");
-  el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => chatRoom(b.dataset.croom)));
+  const rooms = [...s.rooms].sort((a, b) => (a.room === "guild") - (b.room === "guild"));      // a live battle / raid first
+  el.innerHTML = [tab("global", "🌍", t("chatGlobal"), s.global || 0, CHAT.room === "global"),
+    ...rooms.map((r) => r.room === "raid" ? tab("raid", "🛡", t("chatRaid"), r.unread, CHAT.room === r.room)
+      : r.room === "guild" ? tab("guild", "🏰", t("chatGuild"), r.unread, CHAT.room === r.room)
+      : tab(r.room, "⚔", t("chatBattle"), r.unread, CHAT.room === r.room)),
+    tab("list", "👥", t("chatFriends"), friendsUnread, CHAT.room === "list" || friendRoom)].join("");
+  el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => { if (b.dataset.croom !== CHAT.room) chatRoom(b.dataset.croom); }));
+  const on = el.querySelector(".on");
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  renderChatBar();
+}
+
+function renderChatBar() {
+  // the line under the tabs says where you are: the global room's language (EN / ES, like the official Discord's two
+  // channels), the guild's name, the battle's title, or the friend you're talking to (‹ back to the list)
+  const el = $("#chat-bar");
+  if (!el) return;
+  const room = CHAT.room || "";
+  let html = "";
+  if (room === "global") {
+    html = `<span class="cb-txt">${t("chatGlobalDesc")}</span>${CHAT.lang ? `<span class="chat-lang" title="${t("chatLangTip")}">${["en", "es"].map((l) =>
+      `<button class="${CHAT.lang === l ? "on" : ""}" data-clang="${l}">${l === "en" ? "🇬🇧" : "🇪🇸"} ${l.toUpperCase()}</button>`).join("")}</span>` : ""}`;
+  } else if (room.startsWith("f:")) {
+    html = `<button class="cb-back" data-croom="list" aria-label="${t("chatFriends")}">‹</button>
+      ${CHAT.title ? `<button class="cb-peer" data-who="${esc(CHAT.peer || "")}" data-name="${esc(CHAT.title)}">${chatAv({ sid: CHAT.peer || room, name: CHAT.title, av: CHAT.peerAv })}<b>${esc(CHAT.title)}</b></button>` : ""}`;
+  } else if (room === "list") {
+    html = `<span class="cb-txt">${t("chatPick")}</span>`;
+  } else if (room === "raid") {
+    html = `<span class="cb-txt">💡 ${t("chatRaidTip")}</span>`;
+  } else if (CHAT.title) {
+    html = `<span class="cb-txt"><b>${esc(CHAT.title)}</b></span>`;
+  }
+  el.innerHTML = html;
+  el.classList.toggle("hidden", !html);
   el.querySelectorAll("[data-clang]").forEach((b) => (b.onclick = () => setChatLang(b.dataset.clang)));
+  el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => chatRoom(b.dataset.croom)));
+  el.querySelectorAll("[data-who]").forEach((b) => (b.onclick = () => chatWho(b.dataset.who, b.dataset.name)));
 }
 
 async function setChatLang(lang) {
   // the global chat's EN / ES switch: the server keeps the choice, then the room starts over in the other language
   if (lang === CHAT.lang) return;
-  CHAT.lang = lang; renderChatRooms();
+  CHAT.lang = lang; renderChatBar();
   const r = await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: "global", lang }) }).catch(() => null);
   if (r && r.lang && CHAT.room === "global") chatRoom("global");
 }
 
 async function chatRoom(room) {
   clearInterval(CHAT.timer);
-  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, title: "" });
+  Object.assign(CHAT, { room, last: 0, lines: [], gone: false, title: "", peer: null, peerAv: null, stick: true, unseen: 0 });
   renderChatRooms();
   if (room === "list") return renderChatList();
-  $("#chat-body").innerHTML = `<div class="muted chat-note">${t("loading")}</div>`;
+  $("#chat-body").innerHTML = `<div class="chat-note">${t("loading")}</div>`;
   $("#chat-foot").innerHTML = "";
   await pullChat(true);
   if (CHAT.room === room) CHAT.timer = setInterval(() => pullChat(false), 2000);
@@ -4921,24 +4983,32 @@ async function renderChatList() {
   if (CHAT.room !== "list") return;
   const unread = (CHAT.summary && CHAT.summary.friends) || {};
   const list = [...((state.friends && state.friends.friends) || [])].sort((a, b) => (unread[b.id] || 0) - (unread[a.id] || 0));
-  body.innerHTML = list.length ? `<div class="dim chat-note">${t("chatPick")}</div>` + list.map((f) => `<button class="chat-friend" data-cf="${f.id}" data-cn="${esc(f.name)}">
-      ${f.avatar ? `<img class="fr-av" src="${f.avatar}" alt="">` : ""}<b>${esc(f.name)}</b>${f.doing !== "offline" ? `<span class="fr-dot on"></span>` : ""}
-      ${unread[f.id] ? `<span class="chat-dot">${unread[f.id]}</span>` : ""}</button>`).join("")
-    : `<div class="muted chat-note">${t("chatNoFriends")}</div>`;
+  const status = (f) => ({ online: t("frOnline"), raid: t("frRaid"), busy: t("frBusy") }[f.doing] || t("frOffline"));
+  body.innerHTML = list.length ? `<div class="chat-friends">${list.map((f) => `<button class="chat-friend" data-cf="${f.id}">
+      <span class="cf-av">${chatAv({ sid: f.id, name: f.name, av: f.avatar })}${f.doing !== "offline" ? `<span class="cf-on"></span>` : ""}</span>
+      <span class="cf-main"><b>${esc(f.name)}</b><small>${status(f)}</small></span>
+      ${unread[f.id] ? `<span class="chat-dot">${unread[f.id]}</span>` : `<span class="cf-go">›</span>`}</button>`).join("")}</div>`
+    : `<div class="chat-empty"><div class="ce-i">👥</div>${t("chatNoFriends")}</div>`;
   body.querySelectorAll("[data-cf]").forEach((b) => (b.onclick = () => chatRoom(`f:${b.dataset.cf}`)));
+  body.scrollTop = 0;
 }
 
 async function pullChat(first) {
   const room = CHAT.room;
   const r = await api(`/api/chat?room=${encodeURIComponent(room)}&after=${CHAT.last}`).catch(() => null);
   if (!r || CHAT.room !== room || !CHAT.open) return;
-  if (first) { CHAT.title = r.title || ""; CHAT.dev = !!r.dev; if (r.lang) CHAT.lang = r.lang; renderChatRooms(); }
+  if (first) {
+    CHAT.title = r.title || ""; CHAT.dev = !!r.dev; CHAT.peer = r.peer || null; if (r.lang) CHAT.lang = r.lang;
+    const theirs = (r.messages || []).find((m) => !m.me);
+    CHAT.peerAv = theirs ? theirs.av : null;
+    renderChatRooms();
+  }
   if (room === "global" && CHAT.summary && CHAT.summary.global) { CHAT.summary.global = 0; chatButton(); renderChatRooms(); }
   if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
   const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
   if (fresh.length) { CHAT.lines.push(...fresh); CHAT.lines = CHAT.lines.slice(-150); CHAT.last = fresh[fresh.length - 1].id; }
-  if (first || fresh.length || r.gone) renderChatBody(first);
-  if (first) renderChatFoot();
+  if (first) renderChatFoot();                                   // the box first: the lines then end right above it
+  if (first || fresh.length || r.gone) renderChatBody(first, first ? 0 : fresh.filter((m) => !m.me).length);
   if (CHAT.summary) {                                            // read now: off the button's count
     const n = chatUnread(room);
     if (n) {
@@ -4950,24 +5020,61 @@ async function pullChat(first) {
   }
 }
 
-// A chat line's date (in the game's language, the year too when it isn't this one) and time (the device's clock, as before).
-function chatWhen(at) {
-  const d = new Date(at * 1000), loc = state.lang === "en" ? "en-US" : "es-AR";
-  const day = d.toLocaleDateString(loc, { day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
-  return `${day}, ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+// A line's time (the device's clock); the date goes on a divider between days ("Today", "Yesterday", "Dec 14").
+function chatTime(at) {
+  return new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
+function chatDay(at) {
+  const d = new Date(at * 1000), today = new Date(), loc = state.lang === "en" ? "en-US" : "es-AR";
+  const key = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const yest = new Date(today); yest.setDate(today.getDate() - 1);
+  if (key(d) === key(today)) return t("chatToday");
+  if (key(d) === key(yest)) return t("chatYesterday");
+  return d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
+}
+// A sender's round picture: their trainer avatar, else their initial on a color of their own (the same on every line)
+function chatAv(m) {
+  const name = String(m.name || "?").trim();
+  return `<span class="c-av" style="--h:${chatHue(m)}">${m.av ? `<img src="${esc(m.av)}" alt="" loading="lazy">` : esc((name.match(/\p{L}|\p{N}/u) || ["?"])[0].toUpperCase())}</span>`;
+}
+const CHAT_GROUP_GAP = 300;                                      // a sender's lines this close together share one name
 
-function renderChatBody(scroll) {
+function renderChatBody(first, fresh = 0) {
   const body = $("#chat-body");
   if (!body) return;
-  const atEnd = scroll || body.scrollHeight - body.scrollTop - body.clientHeight < 40;
   const muted = chatMuted();
-  const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
-  body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
-      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${m.tag ? `<span class="gd-tag">[${esc(m.tag)}]</span> ` : ""}${esc(m.name)}${m.discord ? ` <span class="cm-dc" title="${t("chatViaDiscord")}">Discord</span>` : ""}</button>`}
-      ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${chatWhen(m.at)}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
-    : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
-    + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");
+  const lines = CHAT.lines;                                       // a muted sender's lines fold into one row (tap to unmute)
+  const del = CHAT.room === "global" && CHAT.dev;
+  const bubble = (m) => `<div class="cb ${m.quick ? "quick" : ""}"${del ? ` tabindex="0"` : ""}>${m.text || m.quick || m.mons ? chatLineHtml(m) : ""}${del
+      ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}" aria-label="${t("chatDelete")}">✕</button>` : ""}</div>`;
+  // lines in groups: one sender, one day, a few minutes apart -> one name and picture, the bubbles stacked under it
+  const parts = [];
+  let group = null, day = null;
+  const close = () => {
+    if (!group) return;
+    const m0 = group[0], last = group[group.length - 1];
+    parts.push(!m0.me && muted.has(m0.sid)
+      ? `<div class="cg muted"><button class="cg-name" data-who="${m0.sid}" data-name="${esc(m0.name)}">🔇 ${esc(m0.name)}</button>
+        <span>${t("chatHidden").replace("{n}", group.length)}</span></div>`
+      : m0.me
+      ? `<div class="cg me"><div class="cg-main">${group.map(bubble).join("")}<div class="cg-at">${chatTime(last.at)}</div></div></div>`
+      : `<div class="cg"><button class="cg-avb" data-who="${m0.sid}" data-name="${esc(m0.name)}" aria-label="${esc(m0.name)}">${chatAv(m0)}</button>
+        <div class="cg-main"><div class="cg-head"><button class="cg-name" data-who="${m0.sid}" data-name="${esc(m0.name)}" style="--h:${chatHue(m0)}">${m0.tag
+          ? `<span class="gd-tag">[${esc(m0.tag)}]</span> ` : ""}${esc(m0.name)}</button>${m0.discord
+          ? `<span class="cm-dc" title="${t("chatViaDiscord")}">Discord</span>` : ""}<span class="cg-at">${chatTime(m0.at)}</span></div>
+          ${group.map(bubble).join("")}</div></div>`);
+    group = null;
+  };
+  for (const m of lines) {
+    const d = chatDay(m.at), prev = group && group[group.length - 1];
+    if (d !== day) { close(); parts.push(`<div class="c-day"><span>${esc(d)}</span></div>`); day = d; }
+    if (prev && (prev.sid !== m.sid || prev.me !== m.me || m.at - prev.at > CHAT_GROUP_GAP || !!prev.discord !== !!m.discord)) close();
+    (group = group || []).push(m);
+  }
+  close();
+  body.innerHTML = (lines.length ? `<div class="chat-list">${parts.join("")}</div>`
+    : `<div class="chat-empty"><div class="ce-i">💬</div>${t("chatEmpty")}</div>`)
+    + (CHAT.gone ? `<div class="chat-note">${t("chatGone")}</div>` : "");
   body.querySelectorAll("[data-mon]").forEach((b) => (b.onclick = () => {
     const m = CHAT.lines.find((x) => String(x.id) === b.dataset.mon), mon = m && (m.mons || [])[+b.dataset.n || 0];
     if (mon) openSheet(monInfoHtml(chatMonFull(mon)) + `<div class="dim" style="margin-top:8px">${t("chatSharedBy").replace("{0}", esc(m.name))}</div>`);
@@ -4978,22 +5085,73 @@ function renderChatBody(scroll) {
     CHAT.lines = CHAT.lines.filter((x) => String(x.id) !== b.dataset.del);
     renderChatBody(false);
   }));
-  body.querySelectorAll("[data-sid]").forEach((b) => (b.onclick = async () => {
-    const set = chatMuted(), on = set.has(b.dataset.sid);
-    if (!(await askConfirm(t(on ? "chatUnmute" : "chatMute").replace("{n}", b.dataset.name)))) return;
-    on ? set.delete(b.dataset.sid) : set.add(b.dataset.sid);
+  body.querySelectorAll("[data-who]").forEach((b) => (b.onclick = () => chatWho(b.dataset.who, b.dataset.name)));
+  const mine = lines.length && lines[lines.length - 1].me && !first && fresh === 0;
+  if (first || CHAT.stick || mine) chatToEnd();
+  else if (fresh) {                                               // scrolled up: say new lines came instead of jumping
+    CHAT.unseen = (CHAT.unseen || 0) + fresh;
+    const j = $("#chat-jump");
+    j.textContent = `↓ ${t("chatNew")} (${CHAT.unseen})`;
+    j.classList.remove("hidden");
+  }
+}
+// a sender's own color (picture and name): from the name, so a friend looks the same in the list and in the chat
+const chatHue = (m) => { let h = 0; for (const c of String(m.name || m.sid || "?")) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+// Tapping a name (or picture) in the chat: who they are, their profile, friendship, a private chat, mute.
+async function chatWho(key, name) {
+  const muteBtn = () => {
+    const on = chatMuted().has(key);
+    return `<button class="btn cw-act" id="cw-mute">${on ? "🔊" : "🔇"} <span>${t(on ? "chatUnmuteBtn" : "chatMuteBtn")}</span></button>`;
+  };
+  openSheet(`<div class="cw"><div class="cw-head">${chatAv({ sid: key, name })}<div><div class="cw-name">${esc(name)}</div>
+    <div class="muted" style="font-size:12px">${t("loading")}</div></div></div></div>`);
+  const w = key ? await api(`/api/chat/who?sid=${encodeURIComponent(key)}`).catch(() => null) : null;
+  if (!$("#sheet-card") || !$("#sheet-card").querySelector(".cw")) return;
+  const p = w && w.trainer ? w : null;
+  const friend = p && p.friend;
+  const friendBtn = !p || p.me ? ""
+    : friend === "friends" ? `<button class="btn cw-act primary" id="cw-dm">💬 <span>${t("chatDm")}</span></button>`
+    : friend === "sent" ? `<button class="btn cw-act" disabled>⏳ <span>${t("chatReqSent")}</span></button>`
+    : friend === "received" ? `<button class="btn cw-act primary" id="cw-accept">🤝 <span>${t("frAccept")}</span></button>`
+    : `<button class="btn cw-act primary" id="cw-add">➕ <span>${t("chatAddFriend")}</span></button>`;
+  $("#sheet-card").innerHTML = `<div class="cw">
+    <div class="cw-head">${chatAv({ sid: key, name: p ? p.name : name, av: p && p.av })}<div>
+      <div class="cw-name">${p && p.tag ? `<span class="gd-tag">[${esc(p.tag)}]</span> ` : ""}${esc(p ? p.name : name)}</div>
+      ${p && p.title ? `<div>${titleHtml(p.title)}</div>` : ""}
+      <div class="muted" style="font-size:12px">${p ? (friend === "friends" ? `🤝 ${t("chatIsFriend")}` : p.me ? t("chatYou") : "") : `🤖 ${t("chatNotTrainer")}`}</div></div></div>
+    <div class="cw-acts">
+      ${p ? `<button class="btn cw-act" id="cw-prof">👤 <span>${t("pfSee")}</span></button>` : ""}
+      ${friendBtn}
+      ${p && p.me ? "" : muteBtn()}
+    </div></div>`;
+  const card = $("#sheet-card");
+  const on = (id, fn) => { const b = card.querySelector(id); if (b) b.onclick = fn; };
+  on("#cw-prof", () => openProfile(p.id));
+  on("#cw-dm", () => { closeSheet(); if (!CHAT.open) openChat(`f:${p.id}`); else chatRoom(`f:${p.id}`); });
+  const befriend = (what) => async () => {
+    const r = await friendAct(what, p.id).catch(() => null);
+    if (r) chatWho(key, p.name);
+  };
+  on("#cw-add", befriend("add"));
+  on("#cw-accept", befriend("accept"));
+  on("#cw-mute", () => {
+    const set = chatMuted();
+    set.has(key) ? set.delete(key) : set.add(key);
     setChatMuted(set);
-    renderChatBody(false);
-  }));
-  if (atEnd) body.scrollTop = body.scrollHeight;
+    closeSheet();
+    if (CHAT.open && CHAT.lines.length) renderChatBody(false);
+  });
 }
 
 function renderChatFoot() {
   const foot = $("#chat-foot");
   if (!foot) return;
   if (CHAT.gone) { foot.innerHTML = ""; return; }
-  foot.innerHTML = `<form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="btn chat-share" id="chat-share" title="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" placeholder="${t("chatSay")}">
-      <button class="btn primary">${t("chatSend")}</button></form>`;
+  foot.innerHTML = `<form class="chat-form" id="chat-form">${chatCanShare() ? `<button type="button" class="chat-share" id="chat-share" title="${t("chatShare")}" aria-label="${t("chatShare")}">🐾</button>` : ""}<input id="chat-in" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${t("chatSay")}">
+      <button class="chat-send" id="chat-send" aria-label="${t("chatSend")}" title="${t("chatSend")}" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></form>`;
+  const input = $("#chat-in"), sendBtn = $("#chat-send");
+  input.oninput = () => { sendBtn.disabled = !input.value.trim(); };
   const share = $("#chat-share");
   if (share) {
     share.onmousedown = share.ontouchstart = () => { const i = $("#chat-in"); CHAT.caret = i ? i.selectionStart : null; };
@@ -5005,11 +5163,12 @@ function renderChatFoot() {
   // send puts the text back; a second tap while one is on its way does nothing.
   if (form) form.onsubmit = (e) => {
     e.preventDefault();
-    const input = $("#chat-in"), text = input.value.trim();
+    const text = input.value.trim();
     if (!text || CHAT.sending) return;
     CHAT.sending = true;
-    input.blur(); input.value = ""; input.focus();
-    sendChat(chatSendText(text)).then((ok) => { if (ok) CHAT.picked = []; else if (!input.value) input.value = text; })
+    input.blur(); input.value = ""; input.focus(); sendBtn.disabled = true;
+    CHAT.stick = true;
+    sendChat(chatSendText(text)).then((ok) => { if (ok) CHAT.picked = []; else if (!input.value) { input.value = text; sendBtn.disabled = false; } })
       .finally(() => { CHAT.sending = false; });
   };
 }
@@ -5045,6 +5204,7 @@ function chatInsertMon(p) {
   const at = Math.min(CHAT.caret ?? v.length, v.length), pre = v.slice(0, at), post = v.slice(at);
   const add = (pre && !pre.endsWith(" ") ? " " : "") + token + (post.startsWith(" ") ? "" : " ");
   input.value = pre + add + post;
+  input.dispatchEvent(new Event("input"));
   input.focus();
   input.setSelectionRange(pre.length + add.length, pre.length + add.length);
 }
