@@ -912,6 +912,9 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .chat-head { display: flex; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); }
 .chat-rooms { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
 .chat-rooms .pill { white-space: nowrap; flex: none; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.chat-lang { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; align-self: center; }
+.chat-lang button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; padding: 4px 9px; cursor: pointer; }
+.chat-lang button.on { background: var(--btn, var(--accent)); color: var(--btn-text, var(--bg)); }
 .chat-x { background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; padding: 4px 8px; }
 .chat-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
 .chat-note { font-size: 13px; text-align: center; padding: 6px; }

@@ -2117,13 +2117,15 @@ async def chat_view(request, user_id):
 async def chat_send(request, user_id):
     """POST /api/chat {"room", "text"} / {"room", "quick"} / {"room", "mons": [pokemon ids], "text"?: with {m0} {m1}...
     where each one goes} (or "mon": one id, older clients) / {"room": "global",
-    "delete": line id} (developers)."""
+    "delete": line id} (developers) / {"room": "global", "lang": "en" | "es"}: the player's global chat room."""
     from pokebot import chat
     body = await _body(request)
     room = str(body.get("room") or "")[:40]
     try:
         if body.get("delete") is not None and room == "global":       # a developer removes a line
             return web.json_response({"deleted": chat.delete_global(user_id, _int_field(body, "delete") or 0)})
+        if body.get("lang") is not None and room == "global":         # the EN / ES switch
+            return web.json_response({"lang": chat.set_chat_lang(user_id, str(body.get("lang")))})
         mon = None
         ids = body.get("mons") if isinstance(body.get("mons"), list) else \
             [body.get("mon")] if body.get("mon") is not None else []
