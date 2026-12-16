@@ -19,7 +19,7 @@ class Always:
     def randint(self, a, b): self.calls += 1; return a
 
 assert SH.chain(1) is None and SH.odds(0) == SHINY_ODDS and SH.extra_rolls(19) == 0 and SH.extra_rolls(20) == 1
-assert SH.odds(SH.STEP * SH.MAX_EXTRA) == round(SHINY_ODDS / 10) and SH.extra_rolls(10_000) == SH.MAX_EXTRA
+assert SH.odds(SH.STEP * SH.MAX_EXTRA) == round(SHINY_ODDS / (1 + SH.MAX_EXTRA)) == 102 and SH.extra_rolls(10_000) == SH.MAX_EXTRA
 for i in range(25):
     assert run(SH.encounter(1, "fire", {"id": 4, "shiny": False}, rng=Never())) == i + 1
 c = SH.chain(1)

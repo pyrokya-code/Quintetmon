@@ -2,7 +2,8 @@
 
 Every wild Pokemon met on the same route adds 1 to the trainer's chain; exploring another route starts a new one, and
 finding a shiny (caught or not) ends the hunt. Every STEP encounters add one extra shiny roll (SHINY_ODDS each), up to
-MAX_EXTRA: from 1 in 4096 to about 1 in 410 at 180 encounters. It stacks with the missions' extra rolls. Only regular
+MAX_EXTRA: from 1 in 4096 to about 1 in 102 at 780 encounters (raised Dec 16 from 9 extra rolls, ~1 in 410 at 180,
+after a friend's 1817-long chain with none). It stacks with the missions' extra rolls. Only regular
 wild Pokemon count (not legendaries or other special opponents). Kept in shiny_chains; point zero wipes it.
 
 Beta testers (the Beta Tester title, kept through point zero) carry a Shiny Charm for good: one more roll on every wild
@@ -18,7 +19,7 @@ from pokebot.config import SHINY_ODDS
 from pokebot.database import db
 
 STEP = 20            # encounters per extra roll
-MAX_EXTRA = 9        # extra rolls at most (10 rolls in all)
+MAX_EXTRA = 39       # extra rolls at most (40 rolls in all)
 
 
 def _table(conn):
