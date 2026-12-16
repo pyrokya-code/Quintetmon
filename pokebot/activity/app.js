@@ -3487,7 +3487,7 @@ function hudHtml(m, side) {
   const known = [m.ability ? `<b>${esc(m.ability)}</b>` : m.abilities && m.abilities.length ? `<span class="dim">${m.abilities.map(esc).join(" / ")}</span>` : "",
                  m.item ? `<b>${esc(m.item)}</b>` : ""].filter(Boolean);
   return `<div class="hud ${side}" data-tip="${activeTip(side)}">
-    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}${!own && m.rarity ? `<span class="rar r-${m.rarity === "very_rare" ? "epic" : esc(m.rarity)}">${esc(t("dexTiers")[m.rarity] || m.rarity)}</span>` : ""}<span class="lv">${t("level")} ${m.level}</span></div>
+    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}${!own && m.rarity ? `<span class="hrar r-${m.rarity === "very_rare" ? "epic" : esc(m.rarity)}" title="${esc(t("dexTiers")[m.rarity] || m.rarity)}">${esc((t("dexTiers")[m.rarity] || m.rarity).split(" ").map((w) => w[0].toUpperCase()).join(""))}</span>` : ""}<span class="lv">${t("level")} ${m.level}</span></div>
     <div class="hrow"><div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
       <span class="hpt" data-hpt="${side}">${hpText}</span></div>
     ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}

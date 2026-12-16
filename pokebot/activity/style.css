@@ -1352,7 +1352,10 @@ html[data-theme="neon"] .bscene { box-shadow: 0 0 0 1px var(--accent), 0 0 24px 
 html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .hud .hn { font-family: var(--head), var(--body), sans-serif; font-size: calc(2cqw * var(--hs)); align-items: center; }
 .hud .hn .g, .hud .hn .lv { font-family: var(--body), sans-serif; font-size: 1.6cqw; }
-.hud .hn .rar { font-family: var(--body), sans-serif; font-size: 1.25cqw; padding: 0 .6cqw; flex: none; align-self: center; }
+/* the wild foe's rarity: its initials in its tier's color (C / U / R / VR / L; Spanish C / PC / R / MR / L) */
+.hud .hn .hrar { font-family: var(--body), sans-serif; font-size: 1.4cqw; font-weight: 800; flex: none; }
+.hrar.r-common { color: #b8bec9; } .hrar.r-uncommon { color: #4fc46a; } .hrar.r-rare { color: #4f8ff0; }
+.hrar.r-epic { color: #b57cf0; } .hrar.r-legendary { color: #f0b429; }
 .hud .lv { color: rgba(255, 255, 255, .7); font-weight: 700; }
 .hud .hrow { display: flex; align-items: center; gap: .8cqw; margin-top: .5cqw; }
 .hud .hpbar { flex: 1; height: 1.5cqw; min-height: 7px; background: rgba(255, 255, 255, .14); border-radius: 99px; position: relative;
@@ -1380,7 +1383,7 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
         backdrop-filter: blur(6px); font-weight: 700; }
 .snd { border-radius: 50%; }
 @media (max-width: 560px) { .hud { width: 46%; padding: 1.2cqw 1.6cqw; } .hud .hn { font-size: calc(2.9cqw * var(--hs)); }
-  .hud .hn .g, .hud .hn .lv, .hud .hpt { font-size: 2.5cqw; } .hud .hn .rar { font-size: 1.9cqw; } .hud .ty, .hud .tg { font-size: 2cqw; }
+  .hud .hn .g, .hud .hn .lv, .hud .hpt { font-size: 2.5cqw; } .hud .hn .hrar { font-size: 2.2cqw; } .hud .ty, .hud .tg { font-size: 2cqw; }
   .hud .hpbar { height: 2cqw; } .bfield { font-size: 2.2cqw; max-width: 24%; flex-direction: column; align-items: center; } }
 
 /* under the field: the teams and what is known */
