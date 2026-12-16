@@ -922,9 +922,8 @@ async function profilePage() {
     ${dlBanner()}
     ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
       <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
-    ${state.me.verify ? `<button class="dl-banner help-banner" id="verify-go"><span class="dl-ic">${state.me.verify.linked ? "✅" : "🔐"}</span>
-      <span class="grow"><b>${t(state.me.verify.linked ? "vfDone" : "vfTitle")}</b><small>${state.me.verify.linked
-        ? esc(t("vfDoneAs").replace("{n}", state.me.verify.linked.name || "Discord")) : t("vfDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
+    ${state.me.verify && !state.me.verify.linked ? `<button class="dl-banner help-banner" id="verify-go"><span class="dl-ic">🔐</span>
+      <span class="grow"><b>${t("vfTitle")}</b><small>${t("vfDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     ${state.me.tickets ? `<button class="dl-banner help-banner" id="ticket-go"><span class="dl-ic">🎫</span>
       <span class="grow"><b>${t("tkTitle")}</b><small>${t("tkDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div class="sect"><h3>${t("playNow")}</h3></div>
@@ -2310,7 +2309,8 @@ function verifySheet() {
         if (now && (now.discord_id !== before || now.at !== (v.linked || {}).at)) {
           stop(); state.me = me;
           if (box()) box().innerHTML = `<div class="vf-ok">✅ ${esc(t("vfSuccess"))}</div>`;
-          if (state.tab === "profile") profilePage();
+          if ($("#vf-show")) $("#vf-show").remove();
+          if ($("#verify-go")) $("#verify-go").remove();           // verified: Home's card goes away
         }
       }
     };

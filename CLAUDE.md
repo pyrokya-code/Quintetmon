@@ -431,7 +431,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     name: the owner's is "✅・verification", else a new one; open to everyone, hidden from the role). @everyone loses View
     Channel server-wide AND in every other channel's own overwrite (the owner's ask), where the role gets an allow; a
     channel already denying @everyone is private and left alone; other roles never touched (`setup_server`, refuses without `NEEDED` perms; `INVITE_PERMS` asks for them). Home's "Verify on Discord"
-    (`verifySheet`, `POST /api/verify`): a code made on the spot, `CODE_TTL` 60 s (the owner's ask). Typed in the channel
+    (only while not linked: gone once verified, back if staff unlink; `verifySheet`, `POST /api/verify`): a code made on the spot, `CODE_TTL` 60 s (the owner's ask). Typed in the channel
     (`handle_message`, listener from `setup_listener` in `app.load_features`): message deleted, role + nickname = trainer
     name, `discord_links` (one each way; a newer link takes the role off the older member), `MAX_FAILS` wrong ones an
     hour; every message typed there is deleted (staff's too, unanswered); the answer goes by DM
