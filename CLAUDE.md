@@ -423,7 +423,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     "Official Discord" card (`GET/POST /api/dev/announce`, `panel_json`: the text channels the bot can post in, per server
     and category) picks one channel per kind (`KINDS`, "off" = none; `announce_settings` rows `route:<kind>`, never
     wiped) and sends test posts. Posted: market listings / requests (`market.create_listing` / `list_pokemon`,
-    `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary / shiny catches, shiny
+    `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary catches (`legend`) and shiny catches (`shiny`) each in its own channel (a shiny legend in both, once if the same; an old `route:catch` counts for both), lucky shiny
     hatches, Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once
     per window; `spawn_raid` too), as embeds in that server's language. `notify` never raises or waits.
     Live boards (`boards.py`, kinds `LIVE`: `guilds` directory, `leaders` = `point_zero.current_hall`, `calendar` =
