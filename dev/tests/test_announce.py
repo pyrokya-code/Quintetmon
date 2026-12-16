@@ -158,6 +158,28 @@ async def main():
     assert "/play" in en.sent[0].footer.text
     print("english / split ok")
 
+    # ---- legendary and shiny catches, each to its own channel -------------------------------------------------------
+    ch.sent.clear(); en.sent.clear()
+    AN.set_routes({"legend": 555, "shiny": 777})
+    F.caught(1, {"species": "mewtwo", "is_legendary": True}, 150)
+    F.caught(1, {"species": "pikachu", "shiny": True}, 25)
+    F.caught(1, {"species": "lugia", "shiny": True, "is_legendary": True}, 249)       # both channels
+    await settle()
+    assert [e.description.split("**")[3] for e in ch.sent] == ["Mewtwo", "Lugia"], [e.description for e in ch.sent]
+    assert [e.description.split("**")[3] for e in en.sent] == ["Pikachu", "Lugia"], [e.description for e in en.sent]
+    AN.set_routes({"shiny": 555}); ch.sent.clear()
+    F.caught(1, {"species": "lugia", "shiny": True, "is_legendary": True}, 249)       # same channel: once
+    await settle()
+    assert len(ch.sent) == 1
+    with db() as c:                                                                   # the old combined route
+        c.execute("DELETE FROM announce_settings WHERE key IN ('route:legend', 'route:shiny')")
+        c.execute("INSERT INTO announce_settings (key, value) VALUES ('route:catch', '777')")
+    assert AN.routes()["legend"] == 777 and AN.routes()["shiny"] == 777
+    AN.set_routes({"legend": 555, "shiny": ""})
+    assert AN.routes()["legend"] == 555 and "shiny" not in AN.routes()
+    AN.set_routes({"legend": 555, "shiny": 555})
+    print("legend / shiny ok")
+
     # ---- the dev panel's route: developers only ----------------------------------------------------------------------
     from pokebot import activity_api as A
     from pokebot.config import DEV_IDS

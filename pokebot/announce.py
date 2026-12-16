@@ -19,18 +19,18 @@ from discord.ext import tasks
 from pokebot.config import LOGGER
 from pokebot.database import db
 
-KINDS = ("market", "request", "catch", "hatch", "champion", "title", "boss", "raid",
+KINDS = ("market", "request", "legend", "shiny", "hatch", "champion", "title", "boss", "raid",
          "guilds", "leaders", "calendar", "ticket")
 LIVE = ("guilds", "leaders", "calendar")     # one message kept up to date in the channel (boards.py)
 KIND_LABELS = {"guilds": "guild directory (kept up to date)", "leaders": "leaderboards (kept up to date)",
                "calendar": "event calendar with countdowns (kept up to date)", "ticket": "players' tickets (from the app)",
-               "market": "market listings", "request": "market requests", "catch": "legendary / shiny catches",
+               "market": "market listings", "request": "market requests", "legend": "legendary catches", "shiny": "shiny catches",
                "hatch": "lucky shiny hatches (not one kept from a shiny parent)", "champion": "new Champions", "title": "epic / legendary titles",
                "boss": "world bosses", "raid": "new raids"}
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{shiny}{dex}.png"
 STATS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")
 STAT_SHORT = {"en": ("HP", "Atk", "Def", "SpA", "SpD", "Spe"), "es": ("PS", "Ata", "Def", "AtE", "DfE", "Vel")}
-COLORS = {"market": 0x3BA55D, "request": 0x5865F2, "catch": 0xF1C40F, "hatch": 0xF1C40F, "champion": 0xE67E22,
+COLORS = {"market": 0x3BA55D, "request": 0x5865F2, "legend": 0xF1C40F, "shiny": 0xF1C40F, "hatch": 0xF1C40F, "champion": 0xE67E22,
           "title": 0x9B59B6, "boss": 0xED4245, "raid": 0xEB459E, "ticket": 0x95A5A6}
 
 TEXT = {
@@ -102,10 +102,16 @@ def routes():
         _table(conn)
         rows = conn.execute("SELECT key, value FROM announce_settings WHERE key LIKE 'route:%'").fetchall()
     out = {}
+    old_catch = None
     for r in rows:
         kind = r["key"][6:]
-        if kind in KINDS and str(r["value"]).isdigit():
+        if kind == "catch" and str(r["value"]).isdigit():         # before legendary / shiny catches were split (Dec 16)
+            old_catch = int(r["value"])
+        elif kind in KINDS and str(r["value"]).isdigit():
             out[kind] = int(r["value"])
+    if old_catch is not None:
+        for kind in ("legend", "shiny"):
+            out.setdefault(kind, old_catch)
     return out
 
 
@@ -113,6 +119,8 @@ def set_routes(new):
     """Saves {kind: channel id or None/""}; kinds left out stay as they were."""
     with db() as conn:
         _table(conn)
+        if any(k in (new or {}) for k in ("legend", "shiny")):
+            _set(conn, "route:catch", None)                      # (the old combined route, see routes())
         for kind, cid in (new or {}).items():
             if kind in KINDS:
                 cid = str(cid or "").strip()
@@ -202,7 +210,7 @@ def embed_for(kind, data, lang):
             if wants.get("gender") in ("M", "F"):
                 fields.append((t["gender"], t["male"] if wants["gender"] == "M" else t["female"]))
         fmt.update(who=_name(data["user"]), reward=f"{int(data.get('reward') or 0):,}")
-    elif kind in ("catch", "hatch"):
+    elif kind in ("legend", "shiny", "hatch"):
         shiny, legend = bool(data.get("shiny")), bool(data.get("legendary"))
         key = "hatch" if kind == "hatch" else ("catch_both" if shiny and legend else "catch_legend" if legend else "catch_shiny")
         fmt = {"who": _name(data["user"]), "species": _species(data.get("species"), lang)}
@@ -285,8 +293,13 @@ def notify(kind, **data):
 
 def from_feed(user_id, kind, data):
     """Home's feed lines (feed.post) go to the channel too."""
-    if kind in ("catch", "hatch", "champion", "title"):
-        notify(kind, user=user_id, **{k: v for k, v in data.items() if k != "mon"})
+    data = {k: v for k, v in data.items() if k != "mon"}
+    if kind == "catch":                                  # a legendary and a shiny each go to their own channel;
+        legend = notify("legend", user=user_id, **data) if data.get("legendary") else None   # a shiny legend to both,
+        if data.get("shiny") and not (legend and wanted("legend") == wanted("shiny")):      # once if it's the same one
+            notify("shiny", user=user_id, **data)
+    elif kind in ("hatch", "champion", "title"):
+        notify(kind, user=user_id, **data)
 
 
 # ---- new raids: one post per raid window ------------------------------------------------------------------------------
