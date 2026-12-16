@@ -20,13 +20,15 @@ from pokebot.config import LOGGER
 from pokebot.database import db
 
 KINDS = ("market", "request", "legend", "shiny", "hatch", "champion", "title", "boss", "raid",
-         "guilds", "leaders", "calendar", "ticket")
+         "guilds", "leaders", "calendar", "ticket", "chat_en", "chat_es")
+CHAT = ("chat_en", "chat_es")                 # the global chat's rooms, linked both ways (chat_bridge.py), not posts
 LIVE = ("guilds", "leaders", "calendar")     # one message kept up to date in the channel (boards.py)
 KIND_LABELS = {"guilds": "guild directory (kept up to date)", "leaders": "leaderboards (kept up to date)",
                "calendar": "event calendar with countdowns (kept up to date)", "ticket": "players' tickets (from the app)",
                "market": "market listings", "request": "market requests", "legend": "legendary catches", "shiny": "shiny catches",
                "hatch": "lucky shiny hatches (not one kept from a shiny parent)", "champion": "new Champions", "title": "epic / legendary titles",
-               "boss": "world bosses", "raid": "new raids"}
+               "boss": "world bosses", "raid": "new raids",
+               "chat_en": "game chat, English room (both ways)", "chat_es": "game chat, Spanish room (both ways)"}
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{shiny}{dex}.png"
 STATS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")
 STAT_SHORT = {"en": ("HP", "Atk", "Def", "SpA", "SpD", "Spe"), "es": ("PS", "Ata", "Def", "AtE", "DfE", "Vel")}
@@ -462,8 +464,9 @@ def channels_json():
 
 
 # Send Messages, Embed Links, View Channel, Read Message History; for verification (verify.py) also Manage Roles,
-# Manage Channels, Manage Nicknames and Manage Messages
-INVITE_PERMS = 2048 | 16384 | 1024 | 65536 | 268435456 | 16 | 134217728 | 8192
+# Manage Channels, Manage Nicknames and Manage Messages; for the chat's channels (chat_bridge.py) Manage Webhooks and
+# Add Reactions
+INVITE_PERMS = 2048 | 16384 | 1024 | 65536 | 268435456 | 16 | 134217728 | 8192 | 536870912 | 64
 
 
 def invite_url():
@@ -475,13 +478,20 @@ def invite_url():
 
 
 def panel_json():
-    return {"kinds": [{"key": k, "label": KIND_LABELS[k]} for k in KINDS],
+    from pokebot.guild_channels import panel_json as guild_panel
+    return {"kinds": [{"key": k, "label": KIND_LABELS[k]} for k in KINDS], "guild_channels": guild_panel(),
             "routes": {k: str(v) for k, v in routes().items()}, "servers": channels_json(), "invite": invite_url()}
 
 
 async def test_posts():
     """A test post in every picked channel. Returns {channel id: sent?}."""
     out = {}
-    for cid in sorted(set(routes().values())):
+    picked = routes()
+    chat = {picked[k]: k[-2:] for k in CHAT if k in picked}
+    for cid in sorted(set(picked.values())):
+        if cid in chat:                                  # a chat room's channel: a line through its webhook instead
+            from pokebot.chat_bridge import test_post
+            out[str(cid)] = await test_post(chat[cid], cid)
+            continue
         out[str(cid)] = bool(await asyncio.ensure_future(send("test", {}, cid)))   # (own task: its language stays there)
     return out

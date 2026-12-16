@@ -923,6 +923,7 @@ body.gen5 .rb-pad img { margin-bottom: -10px; }
 .cm.me { align-self: flex-end; background: #24416e; border-radius: 12px 12px 2px 12px; }
 .cm.quick .cm-t { font-weight: 600; }
 .cm-who { display: block; background: none; border: 0; padding: 0; font-size: 12px; font-weight: 700; color: var(--accent); cursor: pointer; }
+.cm-dc { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; vertical-align: 1px; }
 .cm-at { font-size: 10px; color: var(--dim); margin-left: 8px; white-space: nowrap; }
 .chat-foot { border-top: 1px solid var(--line); padding: 8px; }
 .chat-foot:empty { display: none; }

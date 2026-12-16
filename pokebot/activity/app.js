@@ -197,7 +197,7 @@ const TEXT = {
     chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
     chatSay: "Escribí un mensaje…", chatSend: "Enviar", chatGone: "Este chat se cerró.",
-    chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
+    chatViaDiscord: "Escrito en el Discord oficial", chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
     
     chatRaidTip: "Los bots leen el chat: pediles lo que necesites («Ace, pegale con lo más fuerte», «alguien cure a Gold», «Rex, animá»).",
     qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
@@ -382,7 +382,7 @@ const TEXT = {
     chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
     chatSay: "Write a message…", chatSend: "Send", chatGone: "This chat is closed.",
-    chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
+    chatViaDiscord: "Written in the official Discord", chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
     
     chatRaidTip: "The bots read the chat: ask them for what you need (“Ace, hit it with your strongest move”, “someone heal Gold”, “Rex, cheer us on”).",
     qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
@@ -4557,7 +4557,7 @@ const DEVT = {
         k_hatch: "Eclosiones shiny de suerte", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
         k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas",
         k_guilds: "Directorio de gremios (se actualiza solo)", k_leaders: "Rankings (en vivo)", k_calendar: "Calendario de eventos (en vivo)",
-        k_ticket: "Tickets de jugadores", vfSec: "Verificación", vfNone: "Sin configurar en este servidor.", vfSetup: "Configurar verificación", vfRedo: "Rehacer permisos", vfList: "Verificados", vfOn: "Rol @{r} · canal #{c} · {n} verificados", vfOther: "Configurada en otro servidor.", vfMissing: "Al bot le faltan permisos:", vfReinvite: "Darle permisos", vfSure: "Esto crea el rol Verificado y el canal de verificación, y en cada canal le niega Ver canal a @everyone y se lo permite a Verificado (los canales ya cerrados a @everyone y los demás roles no se tocan). ¿Seguir?", vfDoneSetup: "Verificación lista", vfChan: "Canal de verificación", vfNew: "— Crear uno nuevo —", vfHidden: "{n} canales: @everyone no los ve, Verificado sí.", vfPrivate: "Ya estaban cerrados a @everyone (privados, sin tocar):", vfFailed: "No se pudieron cambiar:", vfErr_perms: "Al bot le faltan permisos", vfErr_own_view: "El rol del bot no tiene Ver canales: perdería la vista del servidor", vfErr_guild: "El bot no está en ese servidor", vfErr_discord: "Discord rechazó un cambio", vfEmpty: "Nadie verificado todavía.", vfUnlink: "Quitar", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        k_ticket: "Tickets de jugadores", k_chat_en: "Chat del juego, sala en inglés (en ambos sentidos)", gcSec: "Canales de gremios", gcCat: "Categoría", gcAuto: "— Buscarla por nombre —", gcUsing: "Categoría {c} · {n} canales (cada uno lo ven solo los verificados de su gremio; el chat va en ambos sentidos)", gcNone: "Sin categoría: no se crean canales de gremio.", k_chat_es: "Chat del juego, sala en español (en ambos sentidos)", vfSec: "Verificación", vfNone: "Sin configurar en este servidor.", vfSetup: "Configurar verificación", vfRedo: "Rehacer permisos", vfList: "Verificados", vfOn: "Rol @{r} · canal #{c} · {n} verificados", vfOther: "Configurada en otro servidor.", vfMissing: "Al bot le faltan permisos:", vfReinvite: "Darle permisos", vfSure: "Esto crea el rol Verificado y el canal de verificación, y en cada canal le niega Ver canal a @everyone y se lo permite a Verificado (los canales ya cerrados a @everyone y los demás roles no se tocan). ¿Seguir?", vfDoneSetup: "Verificación lista", vfChan: "Canal de verificación", vfNew: "— Crear uno nuevo —", vfHidden: "{n} canales: @everyone no los ve, Verificado sí.", vfPrivate: "Ya estaban cerrados a @everyone (privados, sin tocar):", vfFailed: "No se pudieron cambiar:", vfErr_perms: "Al bot le faltan permisos", vfErr_own_view: "El rol del bot no tiene Ver canales: perdería la vista del servidor", vfErr_guild: "El bot no está en ese servidor", vfErr_discord: "Discord rechazó un cambio", vfEmpty: "Nadie verificado todavía.", vfUnlink: "Quitar", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4576,7 +4576,7 @@ const DEVT = {
         k_hatch: "Lucky shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
         k_boss: "World bosses", k_raid: "New raids",
         k_guilds: "Guild directory (kept up to date)", k_leaders: "Leaderboards (live)", k_calendar: "Event calendar (live)",
-        k_ticket: "Players' tickets", vfSec: "Verification", vfNone: "Not set up in this server.", vfSetup: "Set up verification", vfRedo: "Redo permissions", vfList: "Verified", vfOn: "Role @{r} · channel #{c} · {n} verified", vfOther: "Set up in another server.", vfMissing: "The bot lacks permissions:", vfReinvite: "Grant them", vfSure: "This creates the Verified role and the verification channel, and in every channel denies View Channel to @everyone and allows it for Verified (channels already closed to @everyone and other roles are left alone). Go on?", vfDoneSetup: "Verification ready", vfChan: "Verification channel", vfNew: "— Create a new one —", vfHidden: "{n} channels: hidden from @everyone, open to Verified.", vfPrivate: "Already closed to @everyone (private, left alone):", vfFailed: "Couldn't change:", vfErr_perms: "The bot lacks permissions", vfErr_own_view: "The bot's role lacks View Channels: it would lose sight of the server", vfErr_guild: "The bot isn't in that server", vfErr_discord: "Discord refused a change", vfEmpty: "Nobody verified yet.", vfUnlink: "Remove", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        k_ticket: "Players' tickets", k_chat_en: "Game chat, English room (both ways)", gcSec: "Guild channels", gcCat: "Category", gcAuto: "— Find it by name —", gcUsing: "Category {c} · {n} channels (each one seen only by its guild's verified members; chat goes both ways)", gcNone: "No category: no guild channels are made.", k_chat_es: "Game chat, Spanish room (both ways)", vfSec: "Verification", vfNone: "Not set up in this server.", vfSetup: "Set up verification", vfRedo: "Redo permissions", vfList: "Verified", vfOn: "Role @{r} · channel #{c} · {n} verified", vfOther: "Set up in another server.", vfMissing: "The bot lacks permissions:", vfReinvite: "Grant them", vfSure: "This creates the Verified role and the verification channel, and in every channel denies View Channel to @everyone and allows it for Verified (channels already closed to @everyone and other roles are left alone). Go on?", vfDoneSetup: "Verification ready", vfChan: "Verification channel", vfNew: "— Create a new one —", vfHidden: "{n} channels: hidden from @everyone, open to Verified.", vfPrivate: "Already closed to @everyone (private, left alone):", vfFailed: "Couldn't change:", vfErr_perms: "The bot lacks permissions", vfErr_own_view: "The bot's role lacks View Channels: it would lose sight of the server", vfErr_guild: "The bot isn't in that server", vfErr_discord: "Discord refused a change", vfEmpty: "Nobody verified yet.", vfUnlink: "Remove", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
@@ -4683,6 +4683,13 @@ async function showDev() {
       ${line(`# ${esc(dt("vfChan"))}`, sel("dv-vf-chan", [["", dt("vfNew")], ...guild.channels.map((c) => [c.id, `${c.category ? c.category + " › " : ""}#${c.name}`])]))}
       <div class="dv-btns">${btn("dv-vf-setup", dt(set ? "vfRedo" : "vfSetup"), set ? "" : "primary")}${v.count ? btn("dv-vf-list", dt("vfList")) : ""}</div>`;
   };
+  // one private channel per guild (guild_channels.py): the category they go in (found by name unless picked)
+  const guildChanHtml = (g, guild) => {
+    const cats = (g.categories || {})[guild.id] || [];
+    const using = g.using ? dt("gcUsing").replace("{c}", g.using.name).replace("{n}", g.count || 0) : dt("gcNone");
+    return `<div class="sect" style="margin-top:12px"><h3>🏰 ${esc(dt("gcSec"))}</h3></div><div class="dim">${esc(using)}</div>
+      ${line(esc(dt("gcCat")), sel("dv-gc-cat", [["", dt("gcAuto")], ["off", dt("off")], ...cats.map((c) => [c.id, c.name])]))}`;
+  };
   // the official Discord (announce.py): pick the server first, then a channel of that server per kind of post
   const annDraw = (a, note = "", guildId = null) => {
     const box = $("#dv-ann");
@@ -4701,6 +4708,7 @@ async function showDev() {
     box.innerHTML = line(`🏠 ${esc(dt("annServer"))}`, sel("dv-ann-guild", servers.map((g) => [g.id, g.name]))) +
       (guild.channels.length ? "" : `<div class="dim">${esc(dt("annNoChannels"))}</div>`) +
       (a.kinds || []).map((k) => line(esc(dt(`k_${k.key}`)), sel(`dv-ann-${k.key}`, opts))).join("") +
+      guildChanHtml(a.guild_channels || {}, guild) +
       `<div class="dv-btns">${btn("dv-ann-save", dt("save"), "primary")}${btn("dv-ann-test", dt("test"))}</div>` +
       (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") + invite + verifyHtml(a.verify || {}, guild);
     $("#dv-ann-guild").value = guild.id;
@@ -4748,7 +4756,8 @@ async function showDev() {
     const post = (body) => api("/api/dev/announce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .catch((e) => { toast([`${dt("annError")} (${e.message})`]); return null; });
     const picked = () => Object.fromEntries((a.kinds || []).map((k) => [k.key, val(`dv-ann-${k.key}`)]));
-    on("dv-ann-save", async () => { const r = await post({ routes: picked() }); if (r) { annDraw(r, esc(dt("saved")), guild.id); toast([dt("saved")]); } });
+    if ($("#dv-gc-cat")) $("#dv-gc-cat").value = (a.guild_channels || {}).picked || "";
+    on("dv-ann-save", async () => { const r = await post({ routes: picked(), ...($("#dv-gc-cat") ? { guild_category: val("dv-gc-cat") } : {}) }); if (r) { annDraw(r, esc(dt("saved")), guild.id); toast([dt("saved")]); } });
     on("dv-ann-test", async () => {
       const r = await post({ routes: picked(), test: true });
       if (!r) return;
@@ -4955,7 +4964,7 @@ function renderChatBody(scroll) {
   const muted = chatMuted();
   const lines = CHAT.lines.filter((m) => m.me || !muted.has(m.sid));
   body.innerHTML = (CHAT.room === "raid" ? `<div class="dim chat-note">💡 ${t("chatRaidTip")}</div>` : "") + (lines.length ? lines.map((m) => `<div class="cm ${m.me ? "me" : ""} ${m.quick ? "quick" : ""}">
-      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${m.tag ? `<span class="gd-tag">[${esc(m.tag)}]</span> ` : ""}${esc(m.name)}</button>`}
+      ${m.me ? "" : `<button class="cm-who" data-sid="${m.sid}" data-name="${esc(m.name)}">${m.tag ? `<span class="gd-tag">[${esc(m.tag)}]</span> ` : ""}${esc(m.name)}${m.discord ? ` <span class="cm-dc" title="${t("chatViaDiscord")}">Discord</span>` : ""}</button>`}
       ${m.text || m.quick || m.mons ? `<span class="cm-t">${chatLineHtml(m)}</span>` : ""}<span class="cm-at">${chatWhen(m.at)}</span>${CHAT.room === "global" && CHAT.dev ? `<button class="cm-del" data-del="${m.id}" title="${t("chatDelete")}">✕</button>` : ""}</div>`).join("")
     : `<div class="muted chat-note">${t("chatEmpty")}</div>`)
     + (CHAT.gone ? `<div class="dim chat-note">${t("chatGone")}</div>` : "");

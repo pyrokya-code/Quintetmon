@@ -606,9 +606,12 @@ def fetch(user_id, room_name, after=0, now=None):
         tags = _tags(*{r["sender"] for r in rows}) if rows else {}
         if rows:
             _mark_read(user_id, GLOBAL_PEERS[lang], rows[-1]["id"])
+        from pokebot.chat_bridge import origins
+        via = origins(r["id"] for r in rows)                   # lines written in the official Discord
         return {"room": "global", "kind": "global", "title": "", "dev": _is_dev(user_id), "lang": lang,
                 "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                     viewer=user_id, mon=r["mon"]), "tag": tags.get(r["sender"])} for r in rows]}
+                                     viewer=user_id, mon=r["mon"]), "tag": tags.get(r["sender"]),
+                                **({"discord": True} if r["id"] in via else {})} for r in rows]}
     if room_name == "guild":
         gid, title = _guild_check(user_id)
         with db() as conn:
@@ -617,9 +620,12 @@ def fetch(user_id, room_name, after=0, now=None):
         names = _names(*{r["sender"] for r in rows}) if rows else {}
         if rows:
             _mark_read(user_id, -gid, rows[-1]["id"])
+        from pokebot.chat_bridge import origins
+        via = origins((r["id"] for r in rows), "guild")
         return {"room": "guild", "kind": "guild", "title": title,
-                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                  viewer=user_id, mon=r["mon"]) for r in rows]}
+                "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
+                                     viewer=user_id, mon=r["mon"]), **({"discord": True} if r["id"] in via else {})}
+                             for r in rows]}
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
         _friend_check(user_id, friend)
@@ -655,24 +661,17 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random, 
         text, quick = _payload(text, quick, mon)
         _rate_check(user_id, now)
         lang = chat_lang(user_id)
-        with db() as conn:
-            mid = conn.execute("INSERT INTO chat_global (sender, at, text, quick, mon, lang) VALUES (?, ?, ?, ?, ?, ?)",
-                               (user_id, int(now), text, quick, stored, lang)).lastrowid
-            old = conn.execute("SELECT id FROM chat_global WHERE lang = ? ORDER BY id DESC LIMIT 1 OFFSET ?",
-                               (lang, KEEP_GLOBAL)).fetchone()
-            if old:
-                conn.execute("DELETE FROM chat_global WHERE lang = ? AND id <= ?", (lang, old["id"]))
-        _mark_read(user_id, GLOBAL_PEERS[lang], mid)
+        mid = store_global(user_id, lang, text, quick, stored, now)
+        from pokebot.chat_bridge import to_discord
+        to_discord(mid, user_id, name, lang, text, quick, mon)        # the official Discord's channel for this room
         return _msg(mid, user_id, name, now, text, quick, viewer=user_id, mon=mon)
     if room_name == "guild":
         gid, _title = _guild_check(user_id)
         text, quick = _payload(text, quick, mon)
         _rate_check(user_id, now)
-        with db() as conn:
-            mid = conn.execute("INSERT INTO chat_guild (guild_id, sender, at, text, quick, mon) VALUES (?, ?, ?, ?, ?, ?)",
-                               (gid, user_id, int(now), text, quick, stored)).lastrowid
-            conn.execute("DELETE FROM chat_guild WHERE guild_id = ? AND id <= ?", (gid, mid - KEEP_GUILD))
-        _mark_read(user_id, -gid, mid)
+        mid = store_guild(user_id, gid, text, quick, stored, now)
+        from pokebot.chat_bridge import to_discord_guild
+        to_discord_guild(mid, user_id, name, gid, text, quick, mon)   # the guild's own channel on the official Discord
         return _msg(mid, user_id, name, now, text, quick, viewer=user_id, mon=mon)
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
@@ -706,6 +705,32 @@ def send(user_id, name, room_name, text=None, quick=None, now=None, rng=random, 
 CHAT_LANGS = ("en", "es")          # the global chat's rooms (the official Discord's two language channels)
 GLOBAL_PEERS = {"es": 0, "en": -10 ** 12}   # chat_reads' peer per room (0 was the whole global chat's; guilds are -id)
 CHAT_LANG_KEY = "chat_lang"        # user_settings: the room the player picked
+
+
+def store_global(user_id, lang, text, quick, stored_mon, now):
+    """Writes a line in a global room (from the game or from the official Discord, chat_bridge.py), keeps the room at
+    KEEP_GLOBAL lines and marks it read for the sender. Returns its id."""
+    with db() as conn:
+        mid = conn.execute("INSERT INTO chat_global (sender, at, text, quick, mon, lang) VALUES (?, ?, ?, ?, ?, ?)",
+                           (user_id, int(now), text, quick, stored_mon, lang)).lastrowid
+        old = conn.execute("SELECT id FROM chat_global WHERE lang = ? ORDER BY id DESC LIMIT 1 OFFSET ?",
+                           (lang, KEEP_GLOBAL)).fetchone()
+        if old:
+            conn.execute("DELETE FROM chat_global WHERE lang = ? AND id <= ?", (lang, old["id"]))
+    _mark_read(user_id, GLOBAL_PEERS[lang], mid)
+    return mid
+
+
+def store_guild(user_id, guild_id, text, quick, stored_mon, now):
+    """Writes a line in a guild's chat (from the game or from its Discord channel, chat_bridge.py). Returns its id."""
+    with db() as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS chat_guild (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
+                     "sender INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT, quick TEXT, mon TEXT)")
+        mid = conn.execute("INSERT INTO chat_guild (guild_id, sender, at, text, quick, mon) VALUES (?, ?, ?, ?, ?, ?)",
+                           (guild_id, user_id, int(now), text, quick, stored_mon)).lastrowid
+        conn.execute("DELETE FROM chat_guild WHERE guild_id = ? AND id <= ?", (guild_id, mid - KEEP_GUILD))
+    _mark_read(user_id, -guild_id, mid)
+    return mid
 
 
 def chat_lang(user_id):
@@ -743,6 +768,8 @@ def delete_global(user_id, msg_id):
     """A developer removes a global line (moderation). Returns True when it was there."""
     if not _is_dev(user_id):
         raise ChatError("Only developers can do that.")
+    from pokebot.chat_bridge import deleted_in_game
+    deleted_in_game(msg_id)                                  # its message in the official Discord goes too
     with db() as conn:
         return conn.execute("DELETE FROM chat_global WHERE id = ?", (int(msg_id),)).rowcount > 0
 

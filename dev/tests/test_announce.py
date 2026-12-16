@@ -91,8 +91,8 @@ async def main():
     print("off ok")
 
     # ---- the panel picks a channel per kind ----------------------------------------------------------------------
-    AN.set_routes({k: "555" for k in AN.KINDS})
-    assert AN.routes() == {k: 555 for k in AN.KINDS}
+    AN.set_routes({k: "555" for k in AN.KINDS if k not in AN.CHAT})        # (chat rooms: test_chat_bridge.py)
+    assert AN.routes() == {k: 555 for k in AN.KINDS if k not in AN.CHAT}
     assert await AN.test_posts() == {"555": True}
     assert len(ch.sent) == 1 and "canal" in ch.sent[0].description            # the test post, in Spanish
     ch.sent.clear()
