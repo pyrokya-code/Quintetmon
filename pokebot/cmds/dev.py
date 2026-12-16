@@ -60,7 +60,8 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!reload` - get the latest code from GitHub (git pull, or a download on hosts without git) and restart (battles come back by themselves)
 `!backup` - the database by DM now
 `!appcheck` - where Discord lets the Activity and /play be used (servers, DMs) and for which installs
-`!clearinvites [n|all]` - delete the last n Activity invitations in this channel (`all`, or nothing: every one), except open ones"""
+`!clearinvites [n|all]` - delete the last n Activity invitations in this channel (`all`, or nothing: every one), except open ones
+`!announce here|<channel id>|off|test` / `!announce <kind> on|off` - the official server's channel for market listings, requests, rare catches, bosses, raids... (announce.py)"""
 
 
 def split_target(ctx, args):
@@ -611,6 +612,13 @@ async def appcheck(ctx):
         how = ", ".join(installs.get(x, str(x)) for x in (c.get("integration_types") or [])) or "not set (server install)"
         lines.append(f"**{kind}** ({c.get('name')}): usable in {where}; needs {how}")
     await ctx.send("\n".join(lines) or "No global commands registered.")
+
+
+@dev_command("announce")
+async def announce_cmd(ctx, *args):
+    """The official Discord's news channel (announce.py): `!announce here` in that channel, then it posts by itself."""
+    from pokebot.announce import command
+    await ctx.send(await command(ctx, *args), allowed_mentions=discord.AllowedMentions.none())
 
 
 @dev_command("reload")

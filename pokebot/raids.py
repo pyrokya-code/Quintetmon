@@ -790,6 +790,8 @@ async def spawn_raid(stars=None, now=None):
     for g in list(GROUPS.values()):                  # lobbies of the old roll start over
         if g.state == "lobby" and not g.test and g.window == window:
             disband(g)
+    from pokebot.announce import raid_spawned                   # the official Discord's channel
+    raid_spawned(raid, now)
     return raid
 
 

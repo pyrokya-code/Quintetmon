@@ -4467,7 +4467,8 @@ const DEVT = {
         stars: "Estrellas", auto: "Auto", raidOpen: "Abrir para todos", raidTest: "Probar sola", tests: "Combates de prueba",
         testsDesc: "No dan recompensas", wild: "Salvaje a medida", gym: "Líder de gimnasio", rematch: "Revancha", fight: "Pelear",
         server: "Servidor", serverDesc: "Estado, jugadores, combates, copias", status: "Estado", players: "Jugadores", battles: "Combates",
-        apps: "Apps", abuse: "Abusos", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        apps: "Apps", abuse: "Abusos", official: "Discord oficial", channelId: "ID del canal", setBtn2: "Usar", off: "Apagar",
+        test: "Probar", kind: "Tipo", on: "Encender", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4477,7 +4478,8 @@ const DEVT = {
         stars: "Stars", auto: "Auto", raidOpen: "Open for everyone", raidTest: "Test alone", tests: "Test battles",
         testsDesc: "No rewards", wild: "Custom wild one", gym: "Gym leader", rematch: "Rematch", fight: "Fight",
         server: "Server", serverDesc: "Status, players, battles, backups", status: "Status", players: "Players", battles: "Battles",
-        apps: "Apps", abuse: "Abuse log", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        apps: "Apps", abuse: "Abuse log", official: "Official Discord", channelId: "Channel id", setBtn2: "Use", off: "Turn off",
+        test: "Test", kind: "Kind", on: "Turn on", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
@@ -4522,6 +4524,10 @@ async function showDev() {
     ${group("🛠️", dt("server"), dt("serverDesc"), `
       <div class="dv-btns">${[["status", "📊", "status"], ["battles", "⚔️", "battles"], ["appcheck", "📱", "apps"], ["abuselog", "🚩", "abuse"]]
         .map(([k, ic, l]) => `<button class="btn" data-dv="${k}">${ic} ${dt(l)}</button>`).join("")}</div>
+      ${line(`📣 ${dt("official")}`, inp("dv-ann-ch", dt("channelId"), "grow") + btn("dv-ann-set", dt("setBtn2"), "primary") +
+        btn("dv-ann-test", dt("test")) + btn("dv-ann-off", dt("off"), "ds-danger") + btn("dv-ann-status", "📊"))}
+      ${line(`📣 ${dt("kind")}`, sel("dv-ann-kind", ["market", "request", "catch", "hatch", "champion", "title", "boss", "raid"].map((k) => [k, k])) +
+        btn("dv-ann-on", dt("on")) + btn("dv-ann-kind-off", dt("off")))}
       ${line(`👥 ${dt("players")}`, inp("dv-find", dt("find"), "grow") + btn("dv-players", dt("players"), "primary"))}
       ${line(`✋ ${dt("cancel")}`, num("dv-cancel", "1") + btn("dv-cancel-go", dt("cancelBtn"), "ds-danger"))}
       ${line(`💾 ${t("devBackup")}`, btn("dev-backup", t("devBackupGo"), "primary"))}
@@ -4556,6 +4562,12 @@ async function showDev() {
   on("dv-raid-test", () => run("testraid", val("dv-stars")));
   on("dv-raid-open", () => run("spawnraid", val("dv-stars"), { confirm: true }));
   document.querySelectorAll("[data-dv]").forEach((b) => (b.onclick = () => run(b.dataset.dv)));
+  on("dv-ann-set", () => run("announce", val("dv-ann-ch"), { need: [val("dv-ann-ch")] }));
+  on("dv-ann-test", () => run("announce", "test"));
+  on("dv-ann-off", () => run("announce", "off", { confirm: true }));
+  on("dv-ann-status", () => run("announce"));
+  on("dv-ann-on", () => run("announce", `${val("dv-ann-kind")} on`));
+  on("dv-ann-kind-off", () => run("announce", `${val("dv-ann-kind")} off`));
   on("dv-players", () => run("players", val("dv-find")));
   on("dv-cancel-go", () => run("battles", `cancel ${val("dv-cancel")}`, { confirm: true, need: [val("dv-cancel")] }));
   on("dv-reload", () => run("reload", "", { confirm: true }));

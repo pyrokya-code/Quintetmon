@@ -66,7 +66,10 @@ def create_item_request(user_id, slug, quantity, reward, now=None):
         cur = conn.execute("INSERT INTO market_requests (user_id, kind, item_slug, quantity, reward, created_at, expires_at) "
                            "VALUES (?, 'item', ?, ?, ?, ?, ?)",
                            (user_id, slug, quantity, reward, now, now + REQUEST_HOURS * 3600))
-        return cur.lastrowid
+        request_id = cur.lastrowid
+    from pokebot.announce import notify                                 # the official Discord's channel
+    notify("request", user=user_id, item=slug, qty=quantity, reward=reward)
+    return request_id
 
 
 def clean_wants(wants, base):
@@ -120,7 +123,10 @@ def create_pokemon_request(user_id, base, wants, reward, now=None):
                            "expires_at) VALUES (?, 'pokemon', ?, ?, ?, ?, ?, ?)",
                            (user_id, int(base["id"]), base["name"], json.dumps(clean), reward, now,
                             now + REQUEST_HOURS * 3600))
-        return cur.lastrowid
+        request_id = cur.lastrowid
+    from pokebot.announce import notify
+    notify("request", user=user_id, species=base["name"], dex=int(base["id"]), wants=clean, reward=reward)
+    return request_id
 
 
 def _refund(conn, row):

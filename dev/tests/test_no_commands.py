@@ -7,7 +7,8 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "pokebot"
 BANG = re.compile(r"(?<![\w!=<>])!([a-z][a-z-]*)")
-ALLOWED_FILES = {"cmds/dev.py", "activity_dev.py", "boxfilter.py", "cmds/admin.py", "autorelease.py"}   # (box filter syntax)
+ALLOWED_FILES = {"cmds/dev.py", "activity_dev.py", "boxfilter.py", "cmds/admin.py", "autorelease.py",
+                 "announce.py"}   # (box filter syntax; announce.py: only the dev command !announce replies)
 
 found = []
 for path in ROOT.rglob("*.py"):

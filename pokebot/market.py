@@ -102,7 +102,10 @@ def create_listing(seller_id, slug, quantity, price, now=None):
             raise MarketError(f"You don't have {quantity} {item_name(slug)} in your bag.")
         cur = conn.execute("INSERT INTO market_listings (seller_id, item_slug, quantity, price, created_at, expires_at) "
                            "VALUES (?, ?, ?, ?, ?, ?)", (seller_id, slug, quantity, price, now, now + LISTING_HOURS * 3600))
-        return cur.lastrowid
+        listing_id = cur.lastrowid
+    from pokebot.announce import notify                                 # the official Discord's channel
+    notify("market", user=seller_id, item=slug, qty=quantity, price=price)
+    return listing_id
 
 
 def cancel_listing(user_id, listing_id):
@@ -248,7 +251,16 @@ def list_pokemon(seller_id, mon_id, price, now=None):
                            "created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            (seller_id, json.dumps(data), row["pokemon_id"], row["pokemon_name"], row["level"],
                             row["shiny"] or 0, price, now, now + LISTING_HOURS * 3600))
-        return cur.lastrowid
+        listing_id = cur.lastrowid
+    from pokebot.announce import notify                                 # the official Discord's channel
+    try:
+        ivs = json.loads(row["ivs"]) if isinstance(row["ivs"], str) else row["ivs"]
+    except (TypeError, ValueError):
+        ivs = None
+    notify("market", user=seller_id, species=row["pokemon_name"], dex=row["pokemon_id"], level=row["level"],
+           shiny=bool(row["shiny"]), price=price, ivs=ivs, nature=row["nature"], ability=row["ability"],
+           hidden=bool(row["is_hidden_ability"]))
+    return listing_id
 
 
 def pokemon_listings(seller_id=None, exclude_seller=None, search=None, now=None):
