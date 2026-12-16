@@ -431,7 +431,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     by `refresh` (`board_loop` every `TICK` 15 s, own loop that never dies on an error; only when changed, at most `EDIT_EVERY` per board: leaderboards 15 s, others 60 s; reposted if deleted;
     `msg:<board>` = channel:message). Tickets (`tickets.py`, Home's "Contact the team" `ticketSheet`, `POST /api/ticket`,
     `/api/me` "tickets" = a channel is picked): category + text, `MAX_PER_DAY` 3, kept in `tickets`, posted to kind "ticket".
-  - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
+  - `chat.py`: chat rooms (`global` for every registered trainer, split in two language rooms like the official Discord's two channels: `chat_global.lang` en / es, the player's pick in user_settings "chat_lang" (default their game language, `chat_lang` / `set_chat_lang`, the EN / ES switch next to Global: `setChatLang`, POST `/api/chat {room: global, lang}`), read marks per room `GLOBAL_PEERS`; lines from before were put in their sender's game-language room. A later app <-> Discord bridge can pair one channel per room; and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★
     if shiny, tapped for `monInfoHtml`; 🐾 inserts `[Name]` at the cursor, `chatSendText` swaps it for the placeholder); devs delete global lines (`delete_global`). The global unread

@@ -231,6 +231,7 @@ ADDED_COLUMNS = {
     # Activity's explore loop
     "open_battles": {"web_users": "TEXT", "meta": "TEXT"},
     "chat_messages": {"mon": "TEXT"},
+    "chat_global": {"lang": "TEXT"},                                        # its language room, "en" / "es" (chat.py)
     "saved_teams": {"items": "TEXT"},                                       # each member's held item (teams.py)                                       # a shared Pokemon (chat.py)
     "trainers": {"last_ball": "TEXT", "daily_streak": "INTEGER DEFAULT 0", "daily_streak_day": "TEXT",
                  "quintetos": "INTEGER DEFAULT 0",                           # the training currency (quintetos.py)
@@ -253,6 +254,9 @@ def init_db():
                 if column not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
                     new_ot = new_ot or (table, column) == ("pokedex", "ot_id")
+        # (once) global lines from before the language rooms: the room of their sender's game language
+        conn.execute("UPDATE chat_global SET lang = COALESCE((SELECT CASE WHEN u.lang = 'en' THEN 'en' ELSE 'es' END "
+                     "FROM user_lang u WHERE u.user_id = chat_global.sender), 'es') WHERE lang IS NULL")
         if new_ot:                                   # (once) Pokemon from before the OT: their trainer now
             conn.execute("UPDATE pokedex SET ot_id = user_id, ot_name = (SELECT name FROM trainers t "
                          "WHERE t.user_id = pokedex.user_id)")

@@ -192,7 +192,7 @@ const TEXT = {
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
     alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
-    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatShare: "Mostrar un Pokémon", chatShareGo: "Mostrar en el chat",
+    chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatLangTip: "Sala del chat global: inglés o español", chatShare: "Mostrar un Pokémon", chatShareGo: "Mostrar en el chat",
     chatShareDesc: "Va al mensaje como su nombre, donde estaba el cursor: todos los del chat lo tocan y lo ven tal como está ahora (no se lo das).", chatMaxMons: "Hasta {n} Pokémon por mensaje.", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
     chatDelete: "Borrar", chatDeleteAsk: "¿Borrar este mensaje del chat global?", chatPick: "Elegí un amigo para chatear.",
     chatNoFriends: "Agregá amigos en la pestaña Amigos para chatear con ellos.", chatEmpty: "Todavía no hay mensajes. ¡Saludá!",
@@ -377,7 +377,7 @@ const TEXT = {
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
     alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
-    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatShare: "Show a Pokémon", chatShareGo: "Show in chat",
+    chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatLangTip: "Global chat room: English or Spanish", chatShare: "Show a Pokémon", chatShareGo: "Show in chat",
     chatShareDesc: "It goes into your message as its name, where the cursor was: everyone in the chat taps it to see it as it is now (you don't give it away).", chatMaxMons: "Up to {n} Pokémon per message.", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
     chatDelete: "Delete", chatDeleteAsk: "Delete this line from the global chat?", chatPick: "Pick a friend to chat with.",
     chatNoFriends: "Add friends in the Friends tab to chat with them.", chatEmpty: "No messages yet. Say hi!",
@@ -4772,7 +4772,10 @@ function renderChatRooms() {
   if (!el) return;
   const s = CHAT.summary || { rooms: [] };
   const dot = (n) => (n ? ` <span class="chat-dot">${n}</span>` : "");
-  const glob = `<button class="pill ${CHAT.room === "global" ? "on" : ""}" data-croom="global">🌍 ${t("chatGlobal")}${dot(CHAT.room === "global" ? 0 : s.global || 0)}</button>`;
+  const glob = `<button class="pill ${CHAT.room === "global" ? "on" : ""}" data-croom="global">🌍 ${t("chatGlobal")}${dot(CHAT.room === "global" ? 0 : s.global || 0)}</button>`
+    // in the global chat: its language room (English / Spanish, like the official Discord's channels)
+    + (CHAT.room === "global" && CHAT.lang ? `<span class="chat-lang" title="${t("chatLangTip")}">${["en", "es"].map((l) =>
+      `<button class="${CHAT.lang === l ? "on" : ""}" data-clang="${l}">${l.toUpperCase()}</button>`).join("")}</span>` : "");
   const chips = [glob, ...s.rooms.map((r) => `<button class="pill ${CHAT.room === r.room ? "on" : ""}" data-croom="${r.room}">${r.room === "raid"
       ? `🛡 ${t("chatRaid")}` : r.room === "guild" ? `🏰 ${t("chatGuild")}` : `⚔ ${esc(r.title || t("chatBattle"))}`}${dot(CHAT.room === r.room ? 0 : r.unread)}</button>`)];
   const friendRoom = CHAT.room && CHAT.room.startsWith("f:");
@@ -4780,6 +4783,15 @@ function renderChatRooms() {
   chips.push(`<button class="pill ${CHAT.room === "list" || friendRoom ? "on" : ""}" data-croom="list">👥 ${friendRoom ? esc(CHAT.title) : t("chatFriends")}${dot(friendsUnread)}</button>`);
   el.innerHTML = chips.join("");
   el.querySelectorAll("[data-croom]").forEach((b) => (b.onclick = () => chatRoom(b.dataset.croom)));
+  el.querySelectorAll("[data-clang]").forEach((b) => (b.onclick = () => setChatLang(b.dataset.clang)));
+}
+
+async function setChatLang(lang) {
+  // the global chat's EN / ES switch: the server keeps the choice, then the room starts over in the other language
+  if (lang === CHAT.lang) return;
+  CHAT.lang = lang; renderChatRooms();
+  const r = await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: "global", lang }) }).catch(() => null);
+  if (r && r.lang && CHAT.room === "global") chatRoom("global");
 }
 
 async function chatRoom(room) {
@@ -4812,7 +4824,7 @@ async function pullChat(first) {
   const room = CHAT.room;
   const r = await api(`/api/chat?room=${encodeURIComponent(room)}&after=${CHAT.last}`).catch(() => null);
   if (!r || CHAT.room !== room || !CHAT.open) return;
-  if (first) { CHAT.title = r.title || ""; CHAT.dev = !!r.dev; renderChatRooms(); }
+  if (first) { CHAT.title = r.title || ""; CHAT.dev = !!r.dev; if (r.lang) CHAT.lang = r.lang; renderChatRooms(); }
   if (room === "global" && CHAT.summary && CHAT.summary.global) { CHAT.summary.global = 0; chatButton(); renderChatRooms(); }
   if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
   const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
