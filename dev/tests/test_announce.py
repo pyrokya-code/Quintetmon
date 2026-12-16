@@ -1,5 +1,6 @@
 """Posts to the official Discord (announce.py): nothing without a channel, market listings / requests, feed lines,
-world bosses and one post per raid window, each kind switchable, in the server's language; the dev command."""
+world bosses and one post per raid window, each kind in its own picked channel, in the server's language; the dev
+panel's route (channel list, save, test posts), developers only."""
 import asyncio, json
 from fakes import *  # noqa: F401,F403
 from pokebot.database import db, init_db
@@ -68,17 +69,13 @@ async def main():
     assert not ch.sent
     print("off ok")
 
-    # ---- the dev command: status, a channel by id (a test post), bad ids -------------------------------------------
-    class Ctx:
-        channel = None
-    assert "no channel" in await AN.command(Ctx())
-    assert "can't see" in await AN.command(Ctx(), "123")
-    reply = await AN.command(Ctx(), "<#555>")
-    assert "555" in reply and AN.settings()["channel"] == 555, reply
+    # ---- the panel picks a channel per kind ----------------------------------------------------------------------
+    AN.set_routes({k: "555" for k in AN.KINDS})
+    assert AN.routes() == {k: 555 for k in AN.KINDS}
+    assert await AN.test_posts() == {"555": True}
     assert len(ch.sent) == 1 and "canal" in ch.sent[0].description            # the test post, in Spanish
-    assert "official server" in await AN.command(Ctx(), "here")             # (the panel has no channel)
     ch.sent.clear()
-    print("command ok")
+    print("routes ok")
 
     # ---- market: an item and a Pokemon listing; requests ----------------------------------------------------------
     M.create_listing(1, "leftovers", 2, 1500)
@@ -100,14 +97,13 @@ async def main():
     ch.sent.clear()
     print("market ok")
 
-    # ---- kinds switched off stay quiet; back on --------------------------------------------------------------------
-    await AN.command(Ctx(), "market", "off")
-    assert "market" in AN.settings()["off"]
+    # ---- a kind with no channel stays quiet ---------------------------------------------------------------------
+    AN.set_routes({"market": ""})
+    assert "market" not in AN.routes() and AN.routes()["request"] == 555
     M.create_listing(1, "leftovers", 1, 100)
     await settle()
     assert not ch.sent
-    await AN.command(Ctx(), "market", "on")
-    assert not AN.settings()["off"]
+    AN.set_routes({"market": "555"})
     print("kinds ok")
 
     # ---- feed lines, the boss, raids --------------------------------------------------------------------------------
@@ -136,16 +132,34 @@ async def main():
     ch.sent.clear()
     print("feed / boss / raid ok")
 
-    # ---- an English server gets English ----------------------------------------------------------------------------
-    await AN.command(Ctx(), "777")
+    # ---- another channel (an English server) for one kind --------------------------------------------------------
+    AN.set_routes({"champion": 777})
     en = CHANNELS[777]
     F.champion(1, rematch=True)
     await settle()
-    assert "test" not in en.sent[-1].title.lower() and "Champion" in en.sent[-1].title, en.sent[-1].title
-    assert "/play" in en.sent[-1].footer.text
-    await AN.command(Ctx(), "off")
-    assert AN.settings()["channel"] is None
-    print("english / off ok")
+    assert not ch.sent and len(en.sent) == 1 and "Champion" in en.sent[0].title, en.sent
+    assert "/play" in en.sent[0].footer.text
+    print("english / split ok")
+
+    # ---- the dev panel's route: developers only ----------------------------------------------------------------------
+    from pokebot import activity_api as A
+    from pokebot.config import DEV_IDS
+    class Req:
+        def __init__(self, uid, method="GET", body=None):
+            self.headers = {"Authorization": f"Bearer {A.new_session(uid, 'X')}"}
+            self.query, self.match_info, self.method, self._body = {}, {}, method, body
+        async def json(self):
+            return self._body
+        async def read(self):
+            return json.dumps(self._body).encode()
+        async def text(self):
+            return json.dumps(self._body)
+    assert (await A.dev_announce(Req(1))).status == 403
+    dev = next(iter(DEV_IDS))
+    r = json.loads((await A.dev_announce(Req(dev, "POST", {"routes": {"raid": ""}}))).text)
+    assert "raid" not in r["routes"] and r["routes"]["market"] == "555" and len(r["kinds"]) == len(AN.KINDS)
+    assert isinstance(r["servers"], list)
+    print("panel ok")
 
 
 asyncio.run(main())

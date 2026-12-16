@@ -2880,6 +2880,24 @@ async def dev_backup(request, user_id):
     return web.json_response({"url": url, "size": human_size(size), **stats})
 
 
+@need_user
+async def dev_announce(request, user_id):
+    """GET /api/dev/announce: the official Discord's pickers (announce.panel_json). POST {"routes": {kind: channel id
+    or ""}} saves them, {"test": true} sends a test post to every picked channel. Developers only."""
+    from pokebot import activity_dev as dev, announce as AN
+    if not dev.is_dev(user_id):
+        return web.json_response({"error": "forbidden"}, status=403)
+    if request.method == "POST":
+        body = await _body(request)
+        if not isinstance(body, dict):
+            return web.json_response({"error": "bad request"}, status=400)
+        if isinstance(body.get("routes"), dict):
+            AN.set_routes({str(k): str(v or "")[:24] for k, v in body["routes"].items()})
+        if body.get("test"):
+            return web.json_response({**AN.panel_json(), "tested": await AN.test_posts()})
+    return web.json_response(AN.panel_json())
+
+
 async def backup_download(request):
     """GET /api/backup/<token>: a backup file by its private link (backup.share_link; expires, unguessable)."""
     import os
@@ -2982,6 +3000,8 @@ def add_routes(app):
     app.router.add_get("/api/dev", dev_panel)
     app.router.add_post("/api/dev", dev_run)
     app.router.add_post("/api/dev/backup", dev_backup)
+    app.router.add_get("/api/dev/announce", dev_announce)
+    app.router.add_post("/api/dev/announce", dev_announce)
     app.router.add_get("/api/guild", guild_view)
     app.router.add_post("/api/guild", guild_act)
     app.router.add_get("/api/guild/logo/{gid}", guild_logo)

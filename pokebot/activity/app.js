@@ -4467,8 +4467,12 @@ const DEVT = {
         stars: "Estrellas", auto: "Auto", raidOpen: "Abrir para todos", raidTest: "Probar sola", tests: "Combates de prueba",
         testsDesc: "No dan recompensas", wild: "Salvaje a medida", gym: "Líder de gimnasio", rematch: "Revancha", fight: "Pelear",
         server: "Servidor", serverDesc: "Estado, jugadores, combates, copias", status: "Estado", players: "Jugadores", battles: "Combates",
-        apps: "Apps", abuse: "Abusos", official: "Discord oficial", channelId: "ID del canal", setBtn2: "Usar", off: "Apagar",
-        test: "Probar", kind: "Tipo", on: "Encender", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        apps: "Apps", abuse: "Abusos", official: "Discord oficial", officialDesc: "En qué canal se publica cada cosa", off: "— No publicar —",
+        test: "Mensaje de prueba", save: "Guardar", saved: "Guardado", noServers: "El bot no está en ningún servidor donde pueda escribir.",
+        annChannels: "Canales que ve el bot", sent: "enviado", failed: "falló",
+        k_market: "Ventas del mercado", k_request: "Peticiones del mercado", k_catch: "Capturas legendarias / shiny",
+        k_hatch: "Eclosiones shiny", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
+        k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4478,8 +4482,12 @@ const DEVT = {
         stars: "Stars", auto: "Auto", raidOpen: "Open for everyone", raidTest: "Test alone", tests: "Test battles",
         testsDesc: "No rewards", wild: "Custom wild one", gym: "Gym leader", rematch: "Rematch", fight: "Fight",
         server: "Server", serverDesc: "Status, players, battles, backups", status: "Status", players: "Players", battles: "Battles",
-        apps: "Apps", abuse: "Abuse log", official: "Official Discord", channelId: "Channel id", setBtn2: "Use", off: "Turn off",
-        test: "Test", kind: "Kind", on: "Turn on", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        apps: "Apps", abuse: "Abuse log", official: "Official Discord", officialDesc: "Which channel gets each kind of post", off: "— Don't post —",
+        test: "Test post", save: "Save", saved: "Saved", noServers: "The bot isn't in any server where it can write.",
+        annChannels: "Channels the bot sees", sent: "sent", failed: "failed",
+        k_market: "Market listings", k_request: "Market requests", k_catch: "Legendary / shiny catches",
+        k_hatch: "Shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
+        k_boss: "World bosses", k_raid: "New raids", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
@@ -4521,13 +4529,10 @@ async function showDev() {
     ${group("⚔️", dt("tests"), dt("testsDesc"), `
       ${line(`🌿 ${dt("wild")}`, inp("dev-bmon", "pikachu", "grow") + num("dev-blvl", "50") + btn("dev-battle", dt("fight"), "primary"))}
       ${line(`🏟️ ${dt("gym")}`, inp("dev-gym", "brock, misty…", "grow") + tog("dev-gym-rematch", dt("rematch")) + btn("dev-testgym", dt("fight"), "primary"))}`)}
+    ${group("📣", dt("official"), dt("officialDesc"), `<div id="dv-ann">…</div>`)}
     ${group("🛠️", dt("server"), dt("serverDesc"), `
       <div class="dv-btns">${[["status", "📊", "status"], ["battles", "⚔️", "battles"], ["appcheck", "📱", "apps"], ["abuselog", "🚩", "abuse"]]
         .map(([k, ic, l]) => `<button class="btn" data-dv="${k}">${ic} ${dt(l)}</button>`).join("")}</div>
-      ${line(`📣 ${dt("official")}`, inp("dv-ann-ch", dt("channelId"), "grow") + btn("dv-ann-set", dt("setBtn2"), "primary") +
-        btn("dv-ann-test", dt("test")) + btn("dv-ann-off", dt("off"), "ds-danger") + btn("dv-ann-status", "📊"))}
-      ${line(`📣 ${dt("kind")}`, sel("dv-ann-kind", ["market", "request", "catch", "hatch", "champion", "title", "boss", "raid"].map((k) => [k, k])) +
-        btn("dv-ann-on", dt("on")) + btn("dv-ann-kind-off", dt("off")))}
       ${line(`👥 ${dt("players")}`, inp("dv-find", dt("find"), "grow") + btn("dv-players", dt("players"), "primary"))}
       ${line(`✋ ${dt("cancel")}`, num("dv-cancel", "1") + btn("dv-cancel-go", dt("cancelBtn"), "ds-danger"))}
       ${line(`💾 ${t("devBackup")}`, btn("dev-backup", t("devBackupGo"), "primary"))}
@@ -4562,12 +4567,6 @@ async function showDev() {
   on("dv-raid-test", () => run("testraid", val("dv-stars")));
   on("dv-raid-open", () => run("spawnraid", val("dv-stars"), { confirm: true }));
   document.querySelectorAll("[data-dv]").forEach((b) => (b.onclick = () => run(b.dataset.dv)));
-  on("dv-ann-set", () => run("announce", val("dv-ann-ch"), { need: [val("dv-ann-ch")] }));
-  on("dv-ann-test", () => run("announce", "test"));
-  on("dv-ann-off", () => run("announce", "off", { confirm: true }));
-  on("dv-ann-status", () => run("announce"));
-  on("dv-ann-on", () => run("announce", `${val("dv-ann-kind")} on`));
-  on("dv-ann-kind-off", () => run("announce", `${val("dv-ann-kind")} off`));
   on("dv-players", () => run("players", val("dv-find")));
   on("dv-cancel-go", () => run("battles", `cancel ${val("dv-cancel")}`, { confirm: true, need: [val("dv-cancel")] }));
   on("dv-reload", () => run("reload", "", { confirm: true }));
@@ -4584,6 +4583,34 @@ async function showDev() {
     } catch (e) { toast([t("devBackupFail")]); }
     b.disabled = false;
   });
+  // the official Discord: one channel picker per kind of post (announce.py), and the channel list the bot sees
+  const annDraw = (a, note = "") => {
+    const box = $("#dv-ann");
+    if (!box) return;
+    const servers = a.servers || [];
+    if (!servers.length) { box.innerHTML = `<div class="dim">${esc(dt("noServers"))}</div>`; return; }
+    const opts = [["", dt("off")]];
+    servers.forEach((g) => g.channels.forEach((c) => opts.push([c.id, `${servers.length > 1 ? g.name + " · " : ""}${c.category ? c.category + " › " : ""}#${c.name}`])));
+    box.innerHTML = (a.kinds || []).map((k) => line(esc(dt(`k_${k.key}`)), sel(`dv-ann-${k.key}`, opts))).join("") +
+      `<div class="dv-btns">${btn("dv-ann-save", dt("save"), "primary")}${btn("dv-ann-test", dt("test"))}</div>` +
+      (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") +
+      `<details style="margin-top:8px"><summary class="dim">${esc(dt("annChannels"))}</summary><pre class="log dv-out">${esc(servers.map((g) =>
+        `${g.name}\n` + g.channels.map((c) => `  ${c.category ? c.category + " › " : ""}#${c.name}`).join("\n")).join("\n\n"))}</pre></details>`;
+    (a.kinds || []).forEach((k) => { const el = $(`#dv-ann-${k.key}`); if (el) el.value = (a.routes || {})[k.key] || ""; });
+    const post = async (body) => {
+      const r = await api("/api/dev/announce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+      return r;
+    };
+    const picked = () => Object.fromEntries((a.kinds || []).map((k) => [k.key, val(`dv-ann-${k.key}`)]));
+    on("dv-ann-save", async () => { const r = await post({ routes: picked() }); if (r) { annDraw(r, esc(dt("saved"))); toast([dt("saved")]); } });
+    on("dv-ann-test", async () => {
+      const r = await post({ routes: picked(), test: true });
+      if (!r) return;
+      const names = Object.fromEntries(servers.flatMap((g) => g.channels.map((c) => [c.id, `#${c.name}`])));
+      annDraw(r, Object.entries(r.tested || {}).map(([id, ok]) => `${esc(names[id] || id)}: ${ok ? "✅ " + esc(dt("sent")) : "❌ " + esc(dt("failed"))}`).join(" · "));
+    });
+  };
+  api("/api/dev/announce").then((a) => annDraw(a)).catch(() => {});
   const startTest = async (command, args) => {
     const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command, args }) });
     if (st2.main) { state.tab = "fight"; renderPlay(st2); } else result(command, st2.notes || []);
