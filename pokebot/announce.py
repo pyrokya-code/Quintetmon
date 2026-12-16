@@ -313,6 +313,92 @@ def from_feed(user_id, kind, data):
         notify(kind, user=user_id, **data)
 
 
+# ---- catch / hatch posts made before they carried IVs / nature / ability: edited once --------------------------------
+BACKFILL_MARK = "backfill_mon_fields"
+BACKFILL_SCAN = 300                  # the newest messages looked at in each channel
+_backfill_tried = [False]
+
+
+def _feed_rows(kind):
+    """Home's feed lines a post of `kind` came from, with their summary: [(at, user_id, data)]."""
+    import json as _json
+    from pokebot.feed import _table as feed_table
+    source = "hatch" if kind == "hatch" else "catch"
+    with db() as conn:
+        feed_table(conn)
+        rows = conn.execute("SELECT at, user_id, data FROM feed WHERE kind = ? ORDER BY id", (source,)).fetchall()
+    out = []
+    for r in rows:
+        data = _json.loads(r["data"])
+        if not data.get("mon") or (kind == "legend" and not data.get("legendary")) or (kind == "shiny" and not data.get("shiny")):
+            continue
+        out.append((r["at"], r["user_id"], data))
+    return out
+
+
+async def _backfill_channel(bot, kind, channel_id, rows):
+    edited = 0
+    channel = await _channel(channel_id)
+    lang = channel_lang(channel)
+    me = getattr(bot, "user", None)
+    async for message in channel.history(limit=BACKFILL_SCAN):
+        if me is not None and getattr(message, "author", None) != me:
+            continue
+        embed = (message.embeds or [None])[0]
+        thumb = getattr(getattr(embed, "thumbnail", None), "url", None) or ""
+        if embed is None or embed.fields or not thumb:
+            continue
+        at = message.created_at.timestamp()
+        match = min((r for r in rows if thumb == _sprite(r[2].get("dex"), r[2].get("shiny")) and abs(r[0] - at) < MATCH_SECONDS),
+                    key=lambda r: abs(r[0] - at), default=None)
+        if match is None:
+            continue
+        at_, user_id, data = match
+        mon = data["mon"]
+        full = {k: v for k, v in data.items() if k != "mon"}
+        full.update(user=user_id, ivs=mon.get("ivs"), nature=mon.get("nature"), ability=mon.get("ability"),
+                    hidden=bool(mon.get("hidden_ability")))
+        new = embed_for(kind, full, lang)
+        if new is not None and new.fields:
+            await message.edit(embed=new)
+            edited += 1
+    return edited
+
+
+async def backfill_once():
+    """Once: the legendary / shiny / hatch posts already in their channels that have no IVs / nature / ability get
+    them, from the feed line they came from (same Pokemon picture, posted within MATCH_SECONDS). Returns how many
+    were edited, or None when already done. A channel it can't read (no Read Message History) is left alone."""
+    from pokebot.bot import bot
+    with db() as conn:
+        _table(conn)
+        if _get(conn, BACKFILL_MARK):
+            return None
+    picked = routes()
+    edited = 0
+    failed = False
+    for kind in ("legend", "shiny", "hatch"):
+        channel_id = picked.get(kind)
+        rows = _feed_rows(kind) if channel_id else []
+        if not rows:
+            continue
+        try:
+            edited += await _backfill_channel(bot, kind, channel_id, rows)
+        except Exception as e:                           # (no Read Message History...): tried again on the next start
+            LOGGER.warning("Backfill of the %s channel failed: %s", kind, e)
+            failed = True
+    if failed:
+        return edited
+    with db() as conn:
+        _table(conn)
+        _set(conn, BACKFILL_MARK, int(time.time()))
+    LOGGER.info("Official channel: %d old catch / hatch post(s) got their IVs / nature / ability", edited)
+    return edited
+
+
+MATCH_SECONDS = 120
+
+
 # ---- new raids: one post per raid window ------------------------------------------------------------------------------
 async def check_raid(now=None):
     """Posts this window's raid once (the window is remembered, so a restart doesn't post it again)."""
@@ -375,7 +461,7 @@ def channels_json():
     return out
 
 
-INVITE_PERMS = 2048 | 16384 | 1024          # Send Messages, Embed Links, View Channel
+INVITE_PERMS = 2048 | 16384 | 1024 | 65536  # Send Messages, Embed Links, View Channel, Read Message History
 
 
 def invite_url():

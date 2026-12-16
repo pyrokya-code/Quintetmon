@@ -425,7 +425,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     wiped) and sends test posts. Posted: market listings / requests (`market.create_listing` / `list_pokemon`,
     `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary catches (`legend`) and shiny catches (`shiny`) each in its own channel (a shiny legend in both, once if the same; an old `route:catch` counts for both), lucky shiny
     hatches, Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once
-    per window; `spawn_raid` too), as embeds in that server's language. `notify` never raises or waits.
+    per window; `spawn_raid` too), as embeds in that server's language (catch / hatch / Pokemon listings with IVs, nature, ability: `_mon_fields`, from the feed's `mon`). `notify` never raises or waits. `backfill_once` (first `board_loop` tick, marker `backfill_mon_fields`, set only when every channel could be read) edited the older catch posts that lacked them, matched to feed lines by picture and time.
     Live boards (`boards.py`, kinds `LIVE`: `guilds` directory, `leaders` = `point_zero.current_hall`, `calendar` =
     raid / legendary / boss / pass season / guild week / gym region with `<t:..:R>` countdowns): one message each, edited
     by `refresh` (`board_loop` every `TICK` 15 s, own loop that never dies on an error; only when changed, at most `EDIT_EVERY` per board: leaderboards 15 s, others 60 s; reposted if deleted;
