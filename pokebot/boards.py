@@ -6,8 +6,8 @@
     calendar  what's on and what's next (raid, legendary, world boss, battle pass season, guild week, gym region),
               with Discord's own countdowns (<t:..:R> ticks by itself in the reader's client)
 
-refresh() runs every minute from announce.raid_announcer and edits a board only when its text changed (and at most
-every EDIT_EVERY seconds). Its message id is kept (announce_settings "msg:<board>" = "<channel>:<message>"); a deleted
+board_loop runs refresh() every TICK seconds: a board is edited as soon as its text changed, at most once every
+EDIT_EVERY[board] seconds (the leaderboards: live, about every 15 s; Discord allows far more edits than that). Its message id is kept (announce_settings "msg:<board>" = "<channel>:<message>"); a deleted
 message, or a board moved to another channel, gets a new one. Never raises.
 """
 
@@ -19,11 +19,14 @@ import json
 import time
 
 import discord
+from discord.ext import tasks
 
 from pokebot.config import LOGGER
 from pokebot.database import db
 
-EDIT_EVERY = 5 * 60              # a changed board is edited at most this often (the calendar's countdowns tick by themselves)
+TICK = 15                        # how often the boards are looked at
+EDIT_EVERY = {"leaders": 15, "guilds": 60, "calendar": 60}    # a changed board is edited at most this often (the
+                                                             # calendar's countdowns tick by themselves in Discord)
 SHOWN_GUILDS = 25
 _last = {}                       # board -> (hash of what was posted, when)
 
@@ -214,7 +217,7 @@ async def update(board, channel_id, force=False, now=None):
     now_t = time.time()
     stored_channel, message_id = _stored(board)
     if message_id and stored_channel == channel_id:
-        if not force and (sig == old_sig or now_t - at < EDIT_EVERY):
+        if not force and (sig == old_sig or now_t - at < EDIT_EVERY.get(board, 60)):
             return "same"
         try:
             await channel.get_partial_message(message_id).edit(embeds=embeds)
@@ -246,3 +249,17 @@ async def refresh(force=False, now=None):
             LOGGER.warning("Board %s failed: %s", board, e)
             out[board] = None
     return out
+
+
+@tasks.loop(seconds=TICK)
+async def board_loop():
+    try:                                               # (an error must never stop the loop: tasks.loop ends on one)
+        await refresh()
+    except Exception as e:
+        LOGGER.warning("Boards refresh failed: %s", e)
+
+
+@board_loop.before_loop
+async def _before_board_loop():
+    from pokebot.bot import bot
+    await bot.wait_until_ready()
