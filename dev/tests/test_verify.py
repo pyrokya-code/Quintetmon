@@ -158,9 +158,10 @@ assert not G.default_role.permissions.view_channel and G.default_role.permission
 chan = G.get_channel(600)
 assert chan.ow[4242]["view_channel"] and chan.ow[4242]["send_messages"] and chan.ow[500] == {"view_channel": False}
 assert chan.ow[99]["manage_messages"]
-assert r["moved"] == ["reglas"], r                                   # it let @everyone in: now only the role
-assert G.get_channel(11).ow[4242] == {"send_messages": False} and G.get_channel(11).ow[500] == {"view_channel": True}
-assert G.get_channel(12).ow == {4242: {"view_channel": False}}       # staff stays hidden, untouched
+assert r["open"] == ["reglas"], r                                    # it lets @everyone in: named, left alone
+assert G.get_channel(11).ow == {4242: {"view_channel": True, "send_messages": False}}
+assert G.get_channel(12).ow == {4242: {"view_channel": False}}       # untouched
+assert G.get_channel(10).ow == {}
 assert chan.sent and chan.sent[0][1].title.startswith("✅")
 cfg = V.settings()
 assert cfg == {"guild": G.id, "role": 500, "channel": 600, "message": 9001}, cfg

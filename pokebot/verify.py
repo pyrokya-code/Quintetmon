@@ -2,8 +2,8 @@
 
 Setup (the dev panel's "Official Discord" card, `setup_server`): the bot makes (or reuses) a "Verified" role and a
 verification channel. Everyone sees the channel and can write in it; the rest of the server needs the role: @everyone
-loses View Channel, the role gets it, and a channel that let @everyone in by its own overwrite lets the role in
-instead. Nothing changes without the bot having every permission it needs (`NEEDED`).
+loses View Channel and the role gets it. Nothing else is touched (the owner's ask): other roles and every other
+channel's overwrites stay as they are, so a channel that lets @everyone in by its own overwrite stays open. Nothing changes without the bot having every permission it needs (`NEEDED`).
 
 Each trainer gets a one-time code when they ask for it in the app (Home > "Verify on Discord" > Show code: `code_for`,
 8 digits, kept in `verify_codes`); it lasts `CODE_TTL` seconds and asking again replaces it. A member who types it in the verification channel gets the role and the trainer's
@@ -219,7 +219,7 @@ def _own_view(guild):
 
 async def setup_server(guild_id):
     """Makes / reuses the role and the channel and sets the permissions. Returns a report:
-    {"ok", "error"?, "missing"?, "role", "channel", "moved": [names], "failed": [names]}."""
+    {"ok", "error"?, "missing"?, "role", "channel", "open": [channels @everyone still sees by their own overwrite]}."""
     bot = _bot()
     guild = bot.get_guild(int(guild_id))
     if guild is None:
@@ -260,24 +260,6 @@ async def setup_server(guild_id):
         await channel.set_permissions(everyone, overwrite=open_ow, reason=reason)
         await channel.set_permissions(role, overwrite=discord.PermissionOverwrite(view_channel=False), reason=reason)
         await channel.set_permissions(guild.me, overwrite=bot_ow, reason=reason)
-    # the rest of the server: only for the role
-    moved, failed = [], []
-    for ch in guild.channels:
-        if ch.id == channel.id:
-            continue
-        ow = ch.overwrites_for(everyone)
-        if ow.view_channel is not True:
-            continue
-        try:
-            ow.view_channel = None
-            await ch.set_permissions(everyone, overwrite=None if ow.is_empty() else ow, reason=reason)
-            role_ow = ch.overwrites_for(role)
-            role_ow.view_channel = True
-            await ch.set_permissions(role, overwrite=role_ow, reason=reason)
-            moved.append(ch.name)
-        except discord.HTTPException as e:
-            LOGGER.warning("verification: channel %s not changed: %s", ch.name, e)
-            failed.append(ch.name)
     if everyone.permissions.view_channel:
         perms = everyone.permissions
         perms.view_channel = False
@@ -294,9 +276,14 @@ async def setup_server(guild_id):
     if msg is None:
         msg = await channel.send(embed=embed)
     _save_settings(guild=guild.id, role=role.id, channel=channel.id, message=msg.id)
-    LOGGER.info("Verification set up in %s: role %s, channel #%s, %d channel(s) moved to the role",
-                guild.name, role.name, channel.name, len(moved))
-    return {"ok": True, "role": role.name, "channel": channel.name, "moved": moved, "failed": failed}
+    LOGGER.info("Verification set up in %s: role %s, channel #%s", guild.name, role.name, channel.name)
+    return {"ok": True, "role": role.name, "channel": channel.name, "open": open_to_everyone(guild, channel)}
+
+
+def open_to_everyone(guild, channel):
+    """Channels (besides the verification one) whose own overwrite still lets @everyone in: left alone, only named."""
+    return [ch.name for ch in guild.channels
+            if ch.id != channel.id and ch.overwrites_for(guild.default_role).view_channel is True]
 
 
 def guide_embed():
