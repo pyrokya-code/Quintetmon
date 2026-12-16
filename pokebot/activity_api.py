@@ -735,6 +735,7 @@ async def me(request, user_id):
         "incubator": incubator_status(user_id, lang),   # the eggs' progress, shown on Explore and in battles
         "autorelease": autorelease_settings(user_id),       # the Box's auto-release of new catches
         "site": site_url(),                          # the download page (the Home banner links there)
+        "tickets": __import__("pokebot.tickets", fromlist=["is_open"]).is_open(),   # Home's "Contact the team" (tickets.py)
     })
 
 
@@ -1959,6 +1960,21 @@ async def showcase_set(request, user_id):
 
 
 @need_user
+async def ticket_send(request, user_id):
+    """POST /api/ticket {"category", "text"}: a support ticket to the official Discord's ticket channel (tickets.py).
+    Refusals answer {"error": code}: closed / category / short / limit (the page has the text)."""
+    from pokebot import tickets as TK
+    body = await _body(request)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "category"}, status=400)
+    try:
+        number = TK.create(user_id, str(body.get("category") or ""), str(body.get("text") or "")[:TK.MAX_TEXT + 50])
+    except TK.TicketError as e:
+        return web.json_response({"error": str(e)}, status=400)
+    return web.json_response({"ok": True, "id": number})
+
+
+@need_user
 async def played_beat(request, user_id):
     """POST /api/played: the page's heartbeat while the player is really playing (playtime.py). Not held behind the
     player's other requests (a battle turn can take a while)."""
@@ -2893,6 +2909,8 @@ async def dev_announce(request, user_id):
             return web.json_response({"error": "bad request"}, status=400)
         if isinstance(body.get("routes"), dict):
             AN.set_routes({str(k): str(v or "")[:24] for k, v in body["routes"].items()})
+            from pokebot.boards import refresh
+            await refresh(force=True)                     # the live boards go up / move at once
         if body.get("test"):
             return web.json_response({**AN.panel_json(), "tested": await AN.test_posts()})
     return web.json_response(AN.panel_json())
@@ -2962,6 +2980,7 @@ def add_routes(app):
     app.router.add_get("/api/titles", titles_view)
     app.router.add_post("/api/push/register", push_register)
     app.router.add_post("/api/played", played_beat)
+    app.router.add_post("/api/ticket", ticket_send)
     app.router.add_get("/api/hall", hall_view)
     app.router.add_get("/api/feed", feed_view)
     app.router.add_get("/api/profile/{id}", profile_view)

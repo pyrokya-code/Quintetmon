@@ -19,15 +19,19 @@ from discord.ext import tasks
 from pokebot.config import LOGGER
 from pokebot.database import db
 
-KINDS = ("market", "request", "catch", "hatch", "champion", "title", "boss", "raid")
-KIND_LABELS = {"market": "market listings", "request": "market requests", "catch": "legendary / shiny catches",
+KINDS = ("market", "request", "catch", "hatch", "champion", "title", "boss", "raid",
+         "guilds", "leaders", "calendar", "ticket")
+LIVE = ("guilds", "leaders", "calendar")     # one message kept up to date in the channel (boards.py)
+KIND_LABELS = {"guilds": "guild directory (kept up to date)", "leaders": "leaderboards (kept up to date)",
+               "calendar": "event calendar with countdowns (kept up to date)", "ticket": "players' tickets (from the app)",
+               "market": "market listings", "request": "market requests", "catch": "legendary / shiny catches",
                "hatch": "lucky shiny hatches (not one kept from a shiny parent)", "champion": "new Champions", "title": "epic / legendary titles",
                "boss": "world bosses", "raid": "new raids"}
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{shiny}{dex}.png"
 STATS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")
 STAT_SHORT = {"en": ("HP", "Atk", "Def", "SpA", "SpD", "Spe"), "es": ("PS", "Ata", "Def", "AtE", "DfE", "Vel")}
 COLORS = {"market": 0x3BA55D, "request": 0x5865F2, "catch": 0xF1C40F, "hatch": 0xF1C40F, "champion": 0xE67E22,
-          "title": 0x9B59B6, "boss": 0xED4245, "raid": 0xEB459E}
+          "title": 0x9B59B6, "boss": 0xED4245, "raid": 0xEB459E, "ticket": 0x95A5A6}
 
 TEXT = {
     "en": {
@@ -45,6 +49,8 @@ TEXT = {
         "boss": ("👹 A world boss appeared!", "**{name}** is here, team level {level}. One try each: it leaves <t:{ends}:R>."),
         "raid": ("🛡️ A new raid is open!", "A **{stars}★** raid with {floors} floors. Open until <t:{ends}:t>."),
         "test": ("✅ Quintetmon", "The game's news will be posted in this channel."),
+        "ticket": ("🎫 Ticket #{id} · {category}", "{text}"), "trainer": "Trainer",
+        "cats": {"bug": "Bug", "question": "Question", "report": "Player report", "idea": "Idea", "other": "Other"},
         "ivs": "IVs", "nature": "Nature", "ability": "Ability", "hidden": "hidden", "gender": "Gender",
         "lv": "Lv.", "shiny": "shiny", "male": "male", "female": "female", "min": "at least",
         "footer": "Play Quintetmon with /play",
@@ -64,6 +70,8 @@ TEXT = {
         "boss": ("👹 ¡Apareció un jefe mundial!", "**{name}** está aquí, equipo de nivel {level}. Un intento cada uno: se va <t:{ends}:R>."),
         "raid": ("🛡️ ¡Nueva incursión abierta!", "Una incursión de **{stars}★** con {floors} pisos. Abierta hasta las <t:{ends}:t>."),
         "test": ("✅ Quintetmon", "Las novedades del juego se publicarán en este canal."),
+        "ticket": ("🎫 Ticket #{id} · {category}", "{text}"), "trainer": "Entrenador",
+        "cats": {"bug": "Error", "question": "Pregunta", "report": "Reporte de jugador", "idea": "Idea", "other": "Otro"},
         "ivs": "IVs", "nature": "Naturaleza", "ability": "Habilidad", "hidden": "oculta", "gender": "Género",
         "lv": "Nv.", "shiny": "shiny", "male": "macho", "female": "hembra", "min": "mínimo",
         "footer": "Juega a Quintetmon con /jugar",
@@ -211,12 +219,17 @@ def embed_for(kind, data, lang):
         key, fmt = "boss", {"name": data.get("name", "?"), "level": data.get("level", "?"), "ends": int(data.get("ends") or 0)}
     elif kind == "raid":
         key, fmt = "raid", {"stars": data.get("stars", "?"), "floors": data.get("floors", "?"), "ends": int(data.get("ends") or 0)}
+    elif kind == "ticket":
+        key = "ticket"
+        fmt = {"id": data.get("id", "?"), "category": t["cats"].get(data.get("category"), "?"),
+               "text": str(data.get("text") or "")[:3500]}
+        fields.append((t["trainer"], f"{_name(data['user'])} (<@{int(data['user'])}>)"))
     elif kind == "test":
         key, fmt = "test", {}
     else:
         return None
     title, desc = t[key]
-    embed = discord.Embed(title=title, description=desc.format(**fmt), color=COLORS.get(kind, 0x5865F2))
+    embed = discord.Embed(title=title.format(**fmt), description=desc.format(**fmt), color=COLORS.get(kind, 0x5865F2))
     for name, value in fields:
         embed.add_field(name=name, value=value, inline=True)
     if thumb:
@@ -303,6 +316,8 @@ def raid_spawned(raid, now=None):
 @tasks.loop(seconds=60)
 async def raid_announcer():
     await check_raid()
+    from pokebot.boards import refresh                 # the live boards (guild directory, leaderboards, calendar)
+    await refresh()
 
 
 @raid_announcer.error

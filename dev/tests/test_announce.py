@@ -21,16 +21,33 @@ class Perms:
     send_messages = embed_links = True
 
 
+import discord
+
+
 class Channel:
+    ids = 1000
     def __init__(self, cid, locale="es-ES"):
-        self.id, self.guild, self.sent = cid, Guild(locale), []
+        self.id, self.guild, self.sent, self.messages, self.edits = cid, Guild(locale), [], {}, []
 
     def permissions_for(self, me):
         return Perms()
 
-    async def send(self, embed=None, **kw):
-        self.sent.append(embed)
-        return object()
+    async def send(self, embed=None, embeds=None, **kw):
+        self.sent.append(embed if embed is not None else embeds)
+        Channel.ids += 1
+        msg = type("Msg", (), {"id": Channel.ids})()
+        self.messages[msg.id] = self.sent[-1]
+        return msg
+
+    def get_partial_message(self, mid):
+        channel = self
+        class Partial:
+            async def edit(self, embeds=None, **kw):
+                if mid not in channel.messages:
+                    raise discord.NotFound("gone")
+                channel.messages[mid] = embeds
+                channel.edits.append(mid)
+        return Partial()
 
 
 CHANNELS = {555: Channel(555), 777: Channel(777, "en-US")}
@@ -162,6 +179,56 @@ async def main():
     import os; os.environ["DISCORD_CLIENT_ID"] = "42"
     assert "client_id=42" in AN.invite_url() and "scope=bot" in AN.invite_url()
     print("panel ok")
+
+    # ---- live boards: posted once, edited only when changed, posted again when deleted -------------------------------
+    from pokebot import boards as BD, guilds as GU
+    ch.sent.clear()
+    AN.set_routes({k: "" for k in AN.KINDS})
+    AN.set_routes({"guilds": "555", "leaders": "555", "calendar": "555", "ticket": "555"})
+    for b in AN.LIVE:                                                        # (the panel test above already posted them)
+        BD._store(b, None, None)
+    BD._last.clear()
+    res = await BD.refresh()
+    assert res == {"guilds": "posted", "leaders": "posted", "calendar": "posted"}, res
+    guilds_msg, leaders_msg, cal_msg = ch.sent
+    assert "gremios" in guilds_msg[0].description.lower() or "gremio" in guilds_msg[0].description.lower()
+    lf = {f.name: f.value for f in leaders_msg[0].fields}
+    assert "Ash" in lf["💰 Monedas"] and "🥇" in lf["💰 Monedas"], lf
+    cf = {f.name: f.value for f in cal_msg[0].fields}
+    assert "<t:" in cf["🛡️ Incursión"] and "🎟️ Pase de batalla" in cf and "🏰 Semana de gremios" in cf, cf
+    assert await BD.refresh() == {"guilds": "same", "leaders": "same", "calendar": "same"}
+    GU.found(1, "Team Rocket", "TR")                                       # the directory changes
+    BD._last["guilds"] = (BD._last["guilds"][0], 0)                         # (the edit wait has passed)
+    res = await BD.refresh()
+    assert res["guilds"] == "edited" and len(ch.sent) == 3
+    gid = BD._stored("guilds")[1]
+    assert any("Team Rocket" in f.name for f in ch.messages[gid][0].fields)
+    del ch.messages[gid]                                                     # deleted by hand
+    assert (await BD.refresh(force=True))["guilds"] == "posted" and len(ch.sent) == 4
+    print("boards ok")
+
+    # ---- tickets --------------------------------------------------------------------------------------------------------
+    from pokebot import tickets as TK
+    ch.sent.clear()
+    def refused(fn):
+        try:
+            fn()
+        except TK.TicketError as e:
+            return str(e)
+    assert refused(lambda: TK.create(2, "bug", "short")) == "short"
+    assert refused(lambda: TK.create(2, "nope", "a long enough text")) == "category"
+    n = TK.create(2, "bug", "The raid froze on floor 3 <@&123>")
+    await settle()
+    tk = ch.sent[-1]
+    assert f"#{n}" in tk.title and "Error" in tk.title and "floor 3" in tk.description
+    assert "Misty" in tk.fields[0].value and "<@2>" in tk.fields[0].value
+    TK.create(2, "idea", "More world bosses please"); TK.create(2, "other", "Thanks for the game!")
+    assert refused(lambda: TK.create(2, "bug", "a fourth one today")) == "limit"
+    r = json.loads((await A.ticket_send(Req(1, "POST", {"category": "question", "text": "How do I breed?"}))).text)
+    assert r["ok"] and r["id"]
+    AN.set_routes({"ticket": ""})
+    assert refused(lambda: TK.create(1, "bug", "nobody reads this")) == "closed"
+    print("tickets ok")
 
 
 asyncio.run(main())
