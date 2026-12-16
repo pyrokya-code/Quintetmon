@@ -328,9 +328,10 @@ def raid_spawned(raid, now=None):
 
 @tasks.loop(seconds=60)
 async def raid_announcer():
-    await check_raid()
-    from pokebot.boards import refresh                 # the live boards (guild directory, leaderboards, calendar)
-    await refresh()
+    try:                                               # (an error must never stop the loop: tasks.loop ends on one)
+        await check_raid()
+    except Exception as e:
+        LOGGER.warning("Raid post check failed: %s", e)
 
 
 @raid_announcer.error

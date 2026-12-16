@@ -428,7 +428,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     per window; `spawn_raid` too), as embeds in that server's language. `notify` never raises or waits.
     Live boards (`boards.py`, kinds `LIVE`: `guilds` directory, `leaders` = `point_zero.current_hall`, `calendar` =
     raid / legendary / boss / pass season / guild week / gym region with `<t:..:R>` countdowns): one message each, edited
-    by `refresh` (every minute from `raid_announcer`, only when changed, at most `EDIT_EVERY`; reposted if deleted;
+    by `refresh` (`board_loop` every `TICK` 15 s, own loop that never dies on an error; only when changed, at most `EDIT_EVERY` per board: leaderboards 15 s, others 60 s; reposted if deleted;
     `msg:<board>` = channel:message). Tickets (`tickets.py`, Home's "Contact the team" `ticketSheet`, `POST /api/ticket`,
     `/api/me` "tickets" = a channel is picked): category + text, `MAX_PER_DAY` 3, kept in `tickets`, posted to kind "ticket".
   - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and

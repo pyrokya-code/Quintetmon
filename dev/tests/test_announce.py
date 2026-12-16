@@ -1,7 +1,7 @@
 """Posts to the official Discord (announce.py): nothing without a channel, market listings / requests, feed lines,
 world bosses and one post per raid window, each kind in its own picked channel, in the server's language; the dev
 panel's route (channel list, save, test posts), developers only."""
-import asyncio, json
+import asyncio, json, time
 from fakes import *  # noqa: F401,F403
 from pokebot.database import db, init_db
 init_db()
@@ -227,6 +227,16 @@ async def main():
     assert any("Team Rocket" in f.name for f in ch.messages[gid][0].fields)
     del ch.messages[gid]                                                     # deleted by hand
     assert (await BD.refresh(force=True))["guilds"] == "posted" and len(ch.sent) == 4
+    # the leaderboards are live: a change shows within EDIT_EVERY["leaders"] (15 s), not before
+    assert BD.EDIT_EVERY["leaders"] <= 15 and BD.TICK <= 15
+    with db() as c:
+        c.execute("UPDATE trainers SET coins = coins + 999999 WHERE user_id = 2")
+    assert (await BD.refresh())["leaders"] == "same"                         # just edited: waits
+    BD._last["leaders"] = (BD._last["leaders"][0], time.time() - 16)
+    assert (await BD.refresh())["leaders"] == "edited"
+    lid = BD._stored("leaders")[1]
+    coins = {f.name: f.value for f in ch.messages[lid][0].fields}["💰 Monedas"]
+    assert coins.index("Misty") < coins.index("Ash"), coins
     print("boards ok")
 
     # ---- tickets --------------------------------------------------------------------------------------------------------

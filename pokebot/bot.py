@@ -24,6 +24,9 @@ class PokeBot(commands.AutoShardedBot):
         from pokebot.announce import raid_announcer          # new raids in the official Discord's channel
         if not raid_announcer.is_running():
             raid_announcer.start()
+        from pokebot.boards import board_loop                # the live boards (leaderboards every ~15 s)
+        if not board_loop.is_running():
+            board_loop.start()
         if getattr(self, "daily_backup", None) is not None:
             self.daily_backup.start()
         if getattr(self, "boss_spawner", None) is not None:
@@ -50,6 +53,8 @@ class PokeBot(commands.AutoShardedBot):
         legend_announcer.cancel()
         from pokebot.announce import raid_announcer
         raid_announcer.cancel()
+        from pokebot.boards import board_loop
+        board_loop.cancel()
         if getattr(self, "daily_backup", None) is not None:
             self.daily_backup.cancel()
         if getattr(self, "boss_spawner", None) is not None:
