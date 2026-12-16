@@ -4557,7 +4557,7 @@ const DEVT = {
         k_hatch: "Eclosiones shiny de suerte", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
         k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas",
         k_guilds: "Directorio de gremios (se actualiza solo)", k_leaders: "Rankings (en vivo)", k_calendar: "Calendario de eventos (en vivo)",
-        k_ticket: "Tickets de jugadores", vfSec: "Verificación", vfNone: "Sin configurar en este servidor.", vfSetup: "Configurar verificación", vfRedo: "Rehacer permisos", vfList: "Verificados", vfOn: "Rol @{r} · canal #{c} · {n} verificados", vfOther: "Configurada en otro servidor.", vfMissing: "Al bot le faltan permisos:", vfReinvite: "Darle permisos", vfSure: "Esto crea el rol Verificado y el canal de verificación, y le saca Ver canales a @everyone (el resto de roles y canales no se tocan). ¿Seguir?", vfDoneSetup: "Verificación lista", vfOpen: "Estos canales siguen abiertos a @everyone por su propio permiso (no los toqué):", vfErr_perms: "Al bot le faltan permisos", vfErr_own_view: "El rol del bot no tiene Ver canales: perdería la vista del servidor", vfErr_guild: "El bot no está en ese servidor", vfErr_discord: "Discord rechazó un cambio", vfEmpty: "Nadie verificado todavía.", vfUnlink: "Quitar", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        k_ticket: "Tickets de jugadores", vfSec: "Verificación", vfNone: "Sin configurar en este servidor.", vfSetup: "Configurar verificación", vfRedo: "Rehacer permisos", vfList: "Verificados", vfOn: "Rol @{r} · canal #{c} · {n} verificados", vfOther: "Configurada en otro servidor.", vfMissing: "Al bot le faltan permisos:", vfReinvite: "Darle permisos", vfSure: "Esto crea el rol Verificado y el canal de verificación, y en cada canal le niega Ver canal a @everyone y se lo permite a Verificado (los canales ya cerrados a @everyone y los demás roles no se tocan). ¿Seguir?", vfDoneSetup: "Verificación lista", vfChan: "Canal de verificación", vfNew: "— Crear uno nuevo —", vfHidden: "{n} canales: @everyone no los ve, Verificado sí.", vfPrivate: "Ya estaban cerrados a @everyone (privados, sin tocar):", vfFailed: "No se pudieron cambiar:", vfErr_perms: "Al bot le faltan permisos", vfErr_own_view: "El rol del bot no tiene Ver canales: perdería la vista del servidor", vfErr_guild: "El bot no está en ese servidor", vfErr_discord: "Discord rechazó un cambio", vfEmpty: "Nadie verificado todavía.", vfUnlink: "Quitar", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4576,7 +4576,7 @@ const DEVT = {
         k_hatch: "Lucky shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
         k_boss: "World bosses", k_raid: "New raids",
         k_guilds: "Guild directory (kept up to date)", k_leaders: "Leaderboards (live)", k_calendar: "Event calendar (live)",
-        k_ticket: "Players' tickets", vfSec: "Verification", vfNone: "Not set up in this server.", vfSetup: "Set up verification", vfRedo: "Redo permissions", vfList: "Verified", vfOn: "Role @{r} · channel #{c} · {n} verified", vfOther: "Set up in another server.", vfMissing: "The bot lacks permissions:", vfReinvite: "Grant them", vfSure: "This creates the Verified role and the verification channel, and takes View Channels off @everyone (other roles and channels are left alone). Go on?", vfDoneSetup: "Verification ready", vfOpen: "These channels stay open to @everyone through their own permission (left untouched):", vfErr_perms: "The bot lacks permissions", vfErr_own_view: "The bot's role lacks View Channels: it would lose sight of the server", vfErr_guild: "The bot isn't in that server", vfErr_discord: "Discord refused a change", vfEmpty: "Nobody verified yet.", vfUnlink: "Remove", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        k_ticket: "Players' tickets", vfSec: "Verification", vfNone: "Not set up in this server.", vfSetup: "Set up verification", vfRedo: "Redo permissions", vfList: "Verified", vfOn: "Role @{r} · channel #{c} · {n} verified", vfOther: "Set up in another server.", vfMissing: "The bot lacks permissions:", vfReinvite: "Grant them", vfSure: "This creates the Verified role and the verification channel, and in every channel denies View Channel to @everyone and allows it for Verified (channels already closed to @everyone and other roles are left alone). Go on?", vfDoneSetup: "Verification ready", vfChan: "Verification channel", vfNew: "— Create a new one —", vfHidden: "{n} channels: hidden from @everyone, open to Verified.", vfPrivate: "Already closed to @everyone (private, left alone):", vfFailed: "Couldn't change:", vfErr_perms: "The bot lacks permissions", vfErr_own_view: "The bot's role lacks View Channels: it would lose sight of the server", vfErr_guild: "The bot isn't in that server", vfErr_discord: "Discord refused a change", vfEmpty: "Nobody verified yet.", vfUnlink: "Remove", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
@@ -4680,6 +4680,7 @@ async function showDev() {
       : v.set ? dt("vfOther") : dt("vfNone");
     return `<div class="sect" style="margin-top:12px"><h3>🔐 ${esc(dt("vfSec"))}</h3></div><div class="dim">${esc(info)}</div>
       ${missing.length ? `<div class="dim" style="margin-top:6px">⚠️ ${esc(dt("vfMissing"))} ${esc(missing.join(", "))} ${btn("dv-vf-invite", esc(dt("vfReinvite")))}</div>` : ""}
+      ${line(`# ${esc(dt("vfChan"))}`, sel("dv-vf-chan", [["", dt("vfNew")], ...guild.channels.map((c) => [c.id, `${c.category ? c.category + " › " : ""}#${c.name}`])]))}
       <div class="dv-btns">${btn("dv-vf-setup", dt(set ? "vfRedo" : "vfSetup"), set ? "" : "primary")}${v.count ? btn("dv-vf-list", dt("vfList")) : ""}</div>`;
   };
   // the official Discord (announce.py): pick the server first, then a channel of that server per kind of post
@@ -4706,16 +4707,23 @@ async function showDev() {
     $("#dv-ann-guild").onchange = (e) => annDraw(a, "", e.target.value);
     on("dv-ann-invite", () => openLink(a.invite));
     on("dv-vf-invite", () => openLink(a.invite));
+    if ($("#dv-vf-chan")) {
+      const v = a.verify || {}, ids2 = new Set(guild.channels.map((c) => c.id));
+      const want = (v.set && v.set.guild === guild.id && v.set.channel_id) || (v.found || {})[guild.id] || "";
+      $("#dv-vf-chan").value = ids2.has(want) ? want : "";
+    }
     on("dv-vf-setup", async () => {
       if (!(await askConfirm(dt("vfSure")))) return;
       const b = $("#dv-vf-setup"); if (b) b.disabled = true;
-      const r = await post({ verify_setup: guild.id });
+      const r = await post({ verify_setup: guild.id, verify_channel: val("dv-vf-chan") });
       if (!r) return annDraw(a, "", guild.id);
       const s = r.setup || {};
       annDraw(r, "", guild.id);
       if (!s.ok) return toast([`${dt("vfErr_" + s.error) || s.error}${s.missing ? ": " + s.missing.join(", ") : ""}${s.detail ? " (" + s.detail + ")" : ""}`]);
       openSheet(`<h2 style="margin-top:0">✅ ${esc(dt("vfDoneSetup"))}</h2><div>@${esc(s.role)} · #${esc(s.channel)}</div>
-        ${s.open && s.open.length ? `<div class="dim" style="margin-top:8px">${esc(dt("vfOpen"))} ${s.open.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}`);
+        <div class="dim" style="margin-top:8px">${esc(dt("vfHidden").replace("{n}", (s.hidden || []).length))}</div>
+        ${s.private && s.private.length ? `<div class="dim" style="margin-top:8px">${esc(dt("vfPrivate"))} ${s.private.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}
+        ${s.failed && s.failed.length ? `<div class="dim" style="margin-top:8px">⚠️ ${esc(dt("vfFailed"))} ${s.failed.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}`);
     });
     on("dv-vf-list", async () => {
       const draw = (rows) => openSheet(`<h2 style="margin-top:0">${esc(dt("vfList"))} (${rows.length})</h2>

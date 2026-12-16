@@ -2932,7 +2932,7 @@ async def dev_announce(request, user_id):
             return web.json_response({**AN.panel_json(), "tested": await AN.test_posts()})
         if str(body.get("verify_setup") or "").isdigit():                      # verify.py: role, channel, permissions
             try:
-                report = await V.setup_server(int(body["verify_setup"]))
+                report = await V.setup_server(int(body["verify_setup"]), str(body.get("verify_channel") or "")[:24])
             except Exception as e:
                 LOGGER.warning("verification setup failed: %s", e)
                 report = {"ok": False, "error": "discord", "detail": str(e)[:200]}
