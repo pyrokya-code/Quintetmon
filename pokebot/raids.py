@@ -147,9 +147,41 @@ async def _species_of_tier(tier, rng):
     for _ in range(60):
         dex = rng.randint(1, MAX_DEX)
         sp = await get_species(str(dex))
-        if sp and await family_rarity(dex, sp) == tier and await get_pokemon_base(dex):
-            return dex
+        if sp and await family_rarity(dex, sp) == tier:
+            final = await final_stage(dex, sp, rng)        # raids are always the line's last evolution (Dec 16)
+            if await get_pokemon_base(final):
+                return final
     return None
+
+
+def _species_id(node):
+    try:
+        return int(node["species"]["url"].rstrip("/").rsplit("/", 1)[-1])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+async def final_stage(dex, species, rng=random):
+    """The last evolution of `dex`'s line from `dex` on (a branch picked at random: Eevee -> any Eeveelution); `dex`
+    itself when it doesn't evolve or the chain can't be read."""
+    from pokebot.api import get_evolution_chain
+    try:
+        chain = await get_evolution_chain((species or {}).get("evolution_chain"))
+    except Exception:
+        chain = None
+    todo, node = [chain] if chain else [], None
+    while todo:                                         # find dex's own node in the chain
+        n = todo.pop()
+        if _species_id(n) == dex:
+            node = n
+            break
+        todo.extend(n.get("evolves_to") or [])
+    while node and node.get("evolves_to"):
+        nxt = [n for n in node["evolves_to"] if (_species_id(n) or MAX_DEX + 1) <= MAX_DEX]
+        if not nxt:
+            break
+        node = rng.choice(nxt)
+    return _species_id(node) if node else dex
 
 
 PITY_LOW, PITY_HIGH = (1, 2), (4, 5)     # after a 1-2 star raid, the next one is 4-5 stars

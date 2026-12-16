@@ -121,7 +121,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`hints.known_ability_of`); before that the intel lists the possible ones (`possible_abilities`). The scene draws animated weather (`.bwx`) and terrain
     (`.bterr tr-<terrain>`). Fonts are
     self-hosted in `activity/fonts/` (Discord only lets the Activity load its own address).
-- Species rarity (`wild.family_rarity`, Dec 16): a whole evolution family has its first stage's tier (capture rate); used by spawns, raids, missions, hunts, Hidden Ability odds, drops, the Pokedex page ("rarity") and the wild HUD (`opp["rarity"]`, initials in the tier color, `.hrar`). `rarity_of` is one species' own.
+- Species rarity (`wild.family_rarity`, Dec 16): a whole evolution family has its first stage's tier (capture rate); used by spawns, raids, missions, hunts, Hidden Ability odds, drops, the Pokedex page ("rarity") and the wild HUD (`opp["rarity"]`, initials in the tier color, `.hrar`). `rarity_of` is one species' own. Raid floors (`raids._species_of_tier`) are always the line's last evolution (`raids.final_stage`, a random branch).
 - Systems:
   - Explore (`wild.find_route` / `route_pool`): everything (`wild-area`, the "All" mode), type trails, regions (`region-<name>`, dex ranges) and egg-group routes
     (`egg-<key>`, one route per egg group, no Undiscovered route; every egg route adds Ditto and, as a surprise bonus not told to players, every legend / mythical / paradox / UB at the usual legendary odds (`route_pool`), `egg_route_label`; `OLD_EGG_KEYS` maps earlier keys); tables in `route_data.py`. EXP (`engine/stats.calc_exp_yield`): a share of
