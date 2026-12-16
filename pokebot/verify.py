@@ -11,8 +11,9 @@ name as their nickname; the message is deleted and the Discord account is linked
 (`discord_links`, one each way: a newer link replaces an older one, whose member loses the role). The code is used up:
 the app shows a new one next time. Staff can unlink a member from the dev panel (role taken away).
 
-Wrong codes: `MAX_FAILS` a member per `FAIL_WINDOW`, then they wait (no guessing 8 digits). Staff (Manage Messages)
-can talk in the channel; everybody else's messages are deleted after being read.
+Wrong codes: `MAX_FAILS` a member per `FAIL_WINDOW`, then they wait (no guessing 8 digits). Every message typed in
+the channel is deleted (the owner: only the guide stays), staff's too (theirs with no answer). The answer (verified or
+why not) goes by DM; only when the member's DMs are closed it is posted in the channel, gone after `REPLY_SECONDS`.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from pokebot.database import db
 CODE_DIGITS = 8
 CODE_TTL = 60                         # seconds a shown code works (the owner: made on the spot, lasts a few seconds)
 MAX_FAILS, FAIL_WINDOW = 5, 3600
-REPLY_SECONDS = 20                    # the bot's answers in the channel go away after this
+REPLY_SECONDS = 15                    # the bot's answers in the channel go away after this
 ROLE_NAMES = {"es": "Verificado", "en": "Verified"}
 CHANNEL_NAMES = {"es": "verificación", "en": "verification"}
 KNOWN_ROLE_NAMES = {"verificado", "verified"}
@@ -60,12 +61,14 @@ GUIDE = {
            "1. Open Quintetmon (the Activity with /play, the Android or Windows app).\n"
            "2. On Home, tap **Verify on Discord** and then **Show code**.\n"
            "3. Type that code here, as a plain message, within " + str(CODE_TTL) + " seconds.\n"
-           "Your nickname here becomes your trainer's name. Each code works once."),
+           "Your message is deleted and the bot tells you by DM how it went. Your nickname here becomes your trainer's "
+           "name. Each code works once."),
     "es": ("**Español** · Para ver el resto del servidor, vinculá tu cuenta de Quintetmon:\n"
            "1. Abrí Quintetmon (la Actividad con /play, o la app de Android o Windows).\n"
            "2. En Inicio, tocá **Verificarte en Discord** y después **Mostrar código**.\n"
            "3. Escribí ese código acá, como un mensaje normal, antes de " + str(CODE_TTL) + " segundos.\n"
-           "Tu apodo acá pasa a ser el nombre de tu entrenador. Cada código sirve una sola vez."),
+           "Tu mensaje se borra y el bot te avisa por MD cómo salió. Tu apodo acá pasa a ser el nombre de tu "
+           "entrenador. Cada código sirve una sola vez."),
 }
 
 
@@ -346,12 +349,12 @@ async def handle_message(message):
         return None
     text = (message.content or "").strip()
     staff = member.guild_permissions.manage_messages or member.guild_permissions.administrator
-    if staff and not re.fullmatch(r"[\d\s\-.]+", text):
-        return None                                      # staff talk there
     try:
-        await message.delete()
+        await message.delete()                           # nothing stays under the guide
     except discord.HTTPException:
         pass
+    if staff and not re.fullmatch(r"[\d\s\-.]+", text):
+        return None                                      # staff's notes: gone, no answer
     try:
         user_id, extra = use_code(text, member.id, str(member))
         if user_id is None:
@@ -369,12 +372,22 @@ async def handle_message(message):
     except Exception as e:
         LOGGER.warning("verification of %s failed: %s", member, e)
         outcome, line = "error", REPLIES["error"].format(mention=member.mention)
-    try:
-        await message.channel.send(line, delete_after=REPLY_SECONDS,
-                                   allowed_mentions=discord.AllowedMentions(users=[member]))
-    except discord.HTTPException:
-        pass
+    await _answer(member, message.channel, line)
     return outcome
+
+
+async def _answer(member, channel, line):
+    """By DM (the owner's ask); in the channel for a while when the member's DMs are closed."""
+    try:
+        await member.send(line.replace(f"{member.mention} ", ""))
+        return "dm"
+    except Exception:
+        pass
+    try:
+        await channel.send(line, delete_after=REPLY_SECONDS, allowed_mentions=discord.AllowedMentions(users=[member]))
+        return "channel"
+    except discord.HTTPException:
+        return None
 
 
 async def unverify(discord_id):

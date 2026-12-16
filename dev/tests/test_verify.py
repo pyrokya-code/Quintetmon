@@ -60,6 +60,12 @@ class Member(discord.Member):
         self.guild_permissions = perms or discord.Permissions()
         self.mention = f"<@{mid}>"
         self.fail_nick = False
+        self.dms, self.dm_closed = [], False
+
+    async def send(self, content=None, **kw):
+        if self.dm_closed:
+            raise discord.Forbidden("DMs closed")
+        self.dms.append(content)
 
     @property
     def roles(self):
@@ -191,13 +197,18 @@ class Msg:
 m5 = Member(5, "ash#1")
 G.members[5] = m5
 msg = Msg(m5, "12345678")
+sent_before = len(chan.sent)
 assert run(V.handle_message(msg)) == "wrong" and msg.deleted and role not in m5.roles
-assert chan.sent[-1][2]["delete_after"] == V.REPLY_SECONDS
+assert len(chan.sent) == sent_before and m5.dms[-1].startswith("❌ Wrong")     # by DM, no mention, nothing in the channel
+m5.dm_closed = True                                                  # DMs closed: in the channel for a while
+assert run(V.handle_message(Msg(m5, "12345679"))) == "wrong"
+assert chan.sent[-1][2]["delete_after"] == V.REPLY_SECONDS and "<@5>" in chan.sent[-1][0]
+m5.dm_closed = False
 # the right one, with spaces: role, nickname, link, code used up
 msg = Msg(m5, f"{c1b[:4]} {c1b[4:]}")
 assert run(V.handle_message(msg)) == "ok" and msg.deleted
 assert role in m5.roles and m5.nick == "Ash"
-assert "Ash" in chan.sent[-1][0] and "verificado" in chan.sent[-1][0]
+assert "Ash" in m5.dms[-1] and "verificado" in m5.dms[-1] and "<@5>" not in m5.dms[-1]
 assert V.trainer_of(5) == 1 and V.link_of(1)["discord_id"] == "5"
 msg = Msg(Member(6, "other"), c1b)
 assert run(V.handle_message(msg)) == "wrong"                         # used up
@@ -221,10 +232,10 @@ for i in range(V.MAX_FAILS):
 assert run(V.handle_message(Msg(m9, V.code_for(2)))) == "slow"
 V.FAILS.clear()
 
-# staff can talk there (not deleted); a non-staff chat line is deleted and answered
+# everything typed there is deleted: staff's lines with no answer, a player's chat line answered
 staff = Member(10, "mod", discord.Permissions(manage_messages=True))
 msg = Msg(staff, "Hola, escriban su código acá")
-assert run(V.handle_message(msg)) is None and not msg.deleted
+assert run(V.handle_message(msg)) is None and msg.deleted            # gone too, with no answer
 msg = Msg(Member(11, "chatty"), "hola!!")
 assert run(V.handle_message(msg)) == "wrong" and msg.deleted
 V.FAILS.clear()

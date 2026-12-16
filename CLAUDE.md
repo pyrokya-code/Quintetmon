@@ -433,7 +433,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     (`verifySheet`, `POST /api/verify`): a code made on the spot, `CODE_TTL` 60 s (the owner's ask). Typed in the channel
     (`handle_message`, listener from `setup_listener` in `app.load_features`): message deleted, role + nickname = trainer
     name, `discord_links` (one each way; a newer link takes the role off the older member), `MAX_FAILS` wrong ones an
-    hour; staff (Manage Messages) can chat there. A rename in the game moves the nickname (`renamed`). `test_verify.py`.
+    hour; every message typed there is deleted (staff's too, unanswered); the answer goes by DM
+    (`_answer`; closed DMs: in the channel, gone after `REPLY_SECONDS`). A rename in the game moves the nickname (`renamed`). `test_verify.py`.
     Live boards (`boards.py`, kinds `LIVE`: `guilds` directory, `leaders` = `point_zero.current_hall`, `calendar` =
     raid / legendary / boss / pass season / guild week / gym region with `<t:..:R>` countdowns): one message each, edited
     by `refresh` (`board_loop` every `TICK` 15 s, own loop that never dies on an error; only when changed, at most `EDIT_EVERY` per board: leaderboards 15 s, others 60 s; reposted if deleted;
