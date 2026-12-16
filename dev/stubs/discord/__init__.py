@@ -42,6 +42,17 @@ class File:
 
 class Member: pass
 
+class AllowedMentions:
+    def __init__(self, **kw): self.__dict__.update(kw)
+    @classmethod
+    def none(cls): return cls(everyone=False, users=False, roles=False)
+
+class utils:
+    @staticmethod
+    def escape_markdown(text, **kw):
+        import re
+        return re.sub(r"([*_`~|>\\])", r"\\\1", text)
+
 from . import ui  # noqa
 
 class Intents:

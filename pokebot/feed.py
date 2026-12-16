@@ -36,6 +36,11 @@ def post(user_id, kind, now=None, **data):
             conn.execute("DELETE FROM feed WHERE id NOT IN (SELECT id FROM feed ORDER BY id DESC LIMIT ?)", (KEEP,))
     except Exception as e:
         LOGGER.warning("feed post %s for %s: %s", kind, user_id, e)
+    try:
+        from pokebot.announce import from_feed                          # and to the official Discord's channel
+        from_feed(user_id, kind, data)
+    except Exception as e:
+        LOGGER.warning("announce %s for %s: %s", kind, user_id, e)
 
 
 def _species(poke):

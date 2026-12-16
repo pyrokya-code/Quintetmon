@@ -37,6 +37,7 @@ COMMANDS = {
     "backup": ("backup", False, False, ""),
     "appcheck": ("appcheck", False, False, ""),
     "abuselog": ("abuselog", False, False, "[count]"),
+    "announce": ("announce", False, False, "here|<channel id>|off|test / <kind> on|off"),
 }
 
 

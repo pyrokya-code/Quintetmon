@@ -81,6 +81,8 @@ async def announce(spawn):
         conn.execute("UPDATE boss_spawns SET announced = 1 WHERE id = ?", (spawn["id"],))
     from pokebot.alerts import boss_appeared                     # and by DM to whoever asked (alerts.py)
     boss_appeared(boss["name"], boss["level"], spawn["ends_at"])
+    from pokebot.announce import notify                          # and in the official Discord's channel
+    notify("boss", name=boss["name"], level=boss["level"], ends=spawn["ends_at"])
 
 
 @tasks.loop(seconds=60)
