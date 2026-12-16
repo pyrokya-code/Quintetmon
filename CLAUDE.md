@@ -428,8 +428,8 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     per window; `spawn_raid` too), as embeds in that server's language (catch / hatch / Pokemon listings with IVs, nature, ability: `_mon_fields`, from the feed's `mon`). `notify` never raises or waits. `backfill_once` (first `board_loop` tick, marker `backfill_mon_fields`, set only when every channel could be read) edited the older catch posts that lacked them, matched to feed lines by picture and time.
     Verification (`verify.py`, Dec 16): the card's 🔐 part (`verify_setup` / `unverify` / `?links=1` on `/api/dev/announce`) makes or
     reuses the role "Verificado" / "Verified" and the channel "verificación" (open to everyone, hidden from the role),
-    takes View Channel off @everyone, gives it to the role and moves any @everyone view-allow overwrite to the role
-    (`setup_server`, refuses without `NEEDED` perms; `INVITE_PERMS` asks for them). Home's "Verify on Discord"
+    takes View Channel off @everyone and gives it to the role; nothing else is touched (the owner's ask: other roles, other
+    channels' overwrites; `open_to_everyone` only names channels still open to @everyone) (`setup_server`, refuses without `NEEDED` perms; `INVITE_PERMS` asks for them). Home's "Verify on Discord"
     (`verifySheet`, `POST /api/verify`): a code made on the spot, `CODE_TTL` 60 s (the owner's ask). Typed in the channel
     (`handle_message`, listener from `setup_listener` in `app.load_features`): message deleted, role + nickname = trainer
     name, `discord_links` (one each way; a newer link takes the role off the older member), `MAX_FAILS` wrong ones an
