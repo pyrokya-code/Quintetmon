@@ -1147,6 +1147,12 @@ label.toggle input { width: 42px; height: 24px; margin-top: 0; }
 .dl-banner .dl-ic { font-size: 24px; }
 .help-banner { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; margin-top: 8px; }
 .help-banner .help-arrow { font-size: 22px; color: var(--muted); }
+.vf-box { text-align: center; }
+.vf-code { font-size: 34px; font-weight: 800; letter-spacing: 4px; font-variant-numeric: tabular-nums; margin: 6px 0; user-select: all; }
+.vf-bar { height: 6px; border-radius: 3px; background: var(--line, rgba(127,127,127,.25)); overflow: hidden; margin: 4px 0 6px; }
+.vf-bar i { display: block; height: 100%; background: var(--accent, #3ba55d); transition: width 1s linear; }
+.vf-left { font-size: 12px; margin-bottom: 8px; }
+.vf-ok { font-weight: 700; padding: 10px 0; }
 .dl-banner .grow { flex: 1; min-width: 0; }
 .dl-banner b { display: block; }
 .dl-banner small { display: block; color: var(--muted); font-size: 12px; }

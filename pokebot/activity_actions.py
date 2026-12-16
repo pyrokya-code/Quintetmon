@@ -278,6 +278,8 @@ def rename(user_id, new_name, lang, now=None):
         conn.execute("UPDATE trainers SET name = ? WHERE user_id = ?", (new_name, user_id))
         conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'renamed_at', ?) "
                      "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, str(now)))
+    from pokebot.verify import renamed
+    renamed(user_id, new_name)                       # the official Discord's nickname follows (verify.py)
     return 200, [tr(f"Your name is now {new_name}!", lang)]
 
 

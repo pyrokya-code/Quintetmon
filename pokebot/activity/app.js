@@ -165,7 +165,7 @@ const TEXT = {
     gdBossRewardsHint: "El lunes se paga la semana: cobra cada miembro que haya peleado contra el jefe, según el puesto de su guild por daño total.",
     gdBossOthers: "Del 4° para abajo", gdBossOver: "¡Intento terminado!", gdBossDealt: "Daño hecho: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "Las misiones semanales y el jefe de la guild arrancan en", gdWeeklyWhat: "El lunes a las 00:00 (hora de Argentina) se activan solos, y desde ahí se renuevan cada lunes.", gdWeekEnds: "Semana {0} de la guild: termina en {1}", gdStorage: "Almacén", gdStorageHint: "Cualquier miembro guarda y saca; todo queda en el registro. Los objetos repetidos ocupan un solo lugar.", gdItems: "Objetos", gdMons: "Pokémon", gdTake: "Sacar", gdPut: "Guardar", gdTakeMon: "Sacar a mi caja", gdPutItem: "Guardar objeto", gdPutMon: "Guardar Pokémon", gdPutBy: "de {0}", gdEmptyItems: "No hay objetos guardados.", gdEmptyMons: "No hay Pokémon guardados.", gdNoBagItems: "No tenés objetos que se puedan guardar.", gdLogPutItem: "{0} guardó {1} × {2}", gdLogTakeItem: "{0} sacó {1} × {2}", gdLogPutMon: "{0} guardó {1}", gdLogTakeMon: "{0} sacó {1}", gdTitle: "Guilds", gdWhat: "Una guild es un grupo de entrenadores con su propio chat y almacén. Crece con las donaciones, las misiones semanales y el jefe semanal.", gdWait: "Saliste de una guild hace poco: podés unirte a otra en {0} h.", gdMyRequests: "Tus solicitudes", gdCancel: "Cancelar", gdFind: "Buscar una guild", gdSearch: "Nombre o etiqueta…", gdFound: "Fundar una guild", gdFoundCost: "Cuesta {0} monedas. Vas a ser su líder.", gdName: "Nombre (3 a 24)", gdTagHint: "Etiqueta (2 a 4, ej. QTM)", gdFoundBtn: "Fundar ({0} <i class='coin-i'></i>)", gdLevel: "Nivel", gdOpen: "abierta", gdClosed: "con solicitud", gdAsked: "Pedida", gdFull: "Llena", gdJoin: "Unirme", gdAsk: "Pedir unirme", gdNone: "No hay guilds con ese nombre.", gdMembersShort: "miembros", gdMax: "nivel máximo", gdChat: "Chat de la guild", gdSettings: "Ajustes", gdDonate: "Donar", gdDonateHint: "Podés donar hasta {0} monedas por día. Cada 1.000 monedas dan {1} XP a la guild.", gdDonatedToday: "Hoy donaste {0} / {1}.", gdDonatedAll: "Ya donaste todo lo de hoy. ¡Gracias!", gdRequests: "Solicitudes", gdAccept: "Aceptar", gdMembers: "Miembros", gdLog: "Registro", gdLeave: "Salir de la guild", gdLeaveAsk: "¿Salir de la guild? Vas a tener que esperar 24 h para unirte a otra.", gdCloseAsk: "Sos el único miembro: la guild se va a cerrar para siempre. ¿Seguro?", gdLeader: "Líder", gdOfficer: "Oficial", gdMember: "Miembro", gdMakeOfficer: "Hacer oficial", gdMakeMember: "Quitar oficial", gdMakeLeader: "Pasarle el liderazgo", gdKick: "Expulsar", gdKickAsk: "¿Expulsar a {0}?", gdLeaderAsk: "¿Pasarle el liderazgo a {0}? Vos quedás como oficial.", gdOpenDesc: "Abierta: cualquiera entra sin pedir", gdEmblem: "Emblema", gdLogoUp: "Cambiar imagen", gdLogoPick: "Elegir imagen", gdLogoHint: "Una imagen de tu dispositivo: después la ubicás y la acercás en el cuadrado (queda de 128×128). Se puede cambiar después.", cropTitle: "Ubicá el emblema", cropHint: "Arrastrala para moverla; acercá o alejá con la barra, la rueda del mouse o dos dedos.", cropUse: "Usar", cropCancel: "Cancelar", gdLogoBad: "Ese archivo no es una imagen.", gdLogLogo: "{0} cambió la imagen de la guild", gdLogRename: "{0} le cambió el nombre a la guild: {1}", gdNameTag: "Nombre y etiqueta", gdRenameSave: "Guardar nombre", gdJoining: "Ingreso", gdEditT: "Cambiar nombre e imagen", gdLogFound: "{0} fundó la guild", gdLogJoin: "{0} se unió", gdLogLeave: "{0} se fue", gdLogKick: "{1} expulsó a {0}", gdLogDonate: "{0} donó {1} monedas (+{2} XP)", gdLogRole: "{0} ahora es {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
-    nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", tkTitle: "Contactar al equipo", tkDesc: "Reportá un error, hacé una pregunta o mandá una idea", tkHint: "Le llega al equipo en el Discord oficial. Contá todo lo que puedas.",
+    nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", vfTitle: "Verificarte en Discord", vfDesc: "Vinculá tu cuenta para ver el servidor oficial", vfDone: "Verificado en Discord", vfDoneAs: "Como {n}. Tocá para usar otra cuenta de Discord", vfHint: "En el servidor oficial de Discord, solo los jugadores verificados ven los canales. Tocá Mostrar código y escribilo en el canal de verificación como un mensaje normal. Tu apodo allá pasa a ser tu nombre de entrenador.", vfShow: "Mostrar código", vfAgain: "Mostrar otro código", vfCopy: "Copiar", vfCopied: "Código copiado", vfOpen: "Abrir el canal", vfLeft: "Vence en {n} s", vfExpired: "El código venció. Mostrá otro.", vfSuccess: "¡Listo! Ya estás verificado en Discord.", vfErr: "No se pudo crear el código.", tkTitle: "Contactar al equipo", tkDesc: "Reportá un error, hacé una pregunta o mandá una idea", tkHint: "Le llega al equipo en el Discord oficial. Contá todo lo que puedas.",
     tkPlaceholder: "¿Qué pasó? ¿Qué estabas haciendo?", tkSend: "Enviar", tkSent: "¡Ticket #{n} enviado! El equipo lo va a ver en Discord.",
     tk_bug: "🐞 Error", tk_question: "❓ Pregunta", tk_report: "🚩 Reportar a un jugador", tk_idea: "💡 Idea", tk_other: "📝 Otro",
     tkErr_closed: "Los tickets no están abiertos ahora.", tkErr_short: "Escribí un poco más (al menos 10 letras).",
@@ -350,7 +350,7 @@ const TEXT = {
     gdBossRewardsHint: "The week pays out on Monday: every member who fought the boss gets paid, by their guild's rank in total damage.",
     gdBossOthers: "4th and below", gdBossOver: "Attempt over!", gdBossDealt: "Damage dealt: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "The guild's weekly missions and boss start in", gdWeeklyWhat: "They switch on by themselves on Monday at 00:00 (Argentina time), and renew every Monday from then on.", gdWeekEnds: "Guild week {0}: ends in {1}", gdStorage: "Storage", gdStorageHint: "Any member puts in and takes out; everything goes in the log. Repeated items take a single slot.", gdItems: "Items", gdMons: "Pokémon", gdTake: "Take", gdPut: "Store", gdTakeMon: "Take to my box", gdPutItem: "Store an item", gdPutMon: "Store a Pokémon", gdPutBy: "from {0}", gdEmptyItems: "No items stored.", gdEmptyMons: "No Pokémon stored.", gdNoBagItems: "You have no items that can be stored.", gdLogPutItem: "{0} stored {1} × {2}", gdLogTakeItem: "{0} took {1} × {2}", gdLogPutMon: "{0} stored {1}", gdLogTakeMon: "{0} took {1}", gdTitle: "Guilds", gdWhat: "A guild is a group of trainers with its own chat and storage. It grows with donations, weekly missions and the weekly boss.", gdWait: "You left a guild recently: you can join another in {0} h.", gdMyRequests: "Your requests", gdCancel: "Cancel", gdFind: "Find a guild", gdSearch: "Name or tag…", gdFound: "Found a guild", gdFoundCost: "It costs {0} coins. You'll be its leader.", gdName: "Name (3 to 24)", gdTagHint: "Tag (2 to 4, e.g. QTM)", gdFoundBtn: "Found ({0} <i class='coin-i'></i>)", gdLevel: "Level", gdOpen: "open", gdClosed: "by request", gdAsked: "Requested", gdFull: "Full", gdJoin: "Join", gdAsk: "Ask to join", gdNone: "No guild with that name.", gdMembersShort: "members", gdMax: "max level", gdChat: "Guild chat", gdSettings: "Settings", gdDonate: "Donate", gdDonateHint: "You can donate up to {0} coins a day. Every 1,000 coins give the guild {1} XP.", gdDonatedToday: "Donated today: {0} / {1}.", gdDonatedAll: "You donated everything for today. Thanks!", gdRequests: "Requests", gdAccept: "Accept", gdMembers: "Members", gdLog: "Log", gdLeave: "Leave the guild", gdLeaveAsk: "Leave the guild? You'll have to wait 24 h to join another.", gdCloseAsk: "You're the only member: the guild will close for good. Sure?", gdLeader: "Leader", gdOfficer: "Officer", gdMember: "Member", gdMakeOfficer: "Make officer", gdMakeMember: "Remove officer", gdMakeLeader: "Hand over the guild", gdKick: "Kick", gdKickAsk: "Kick {0}?", gdLeaderAsk: "Hand the guild over to {0}? You stay as an officer.", gdOpenDesc: "Open: anyone joins without asking", gdEmblem: "Emblem", gdLogoUp: "Change picture", gdLogoPick: "Pick a picture", gdLogoHint: "A picture from your device: then you place and zoom it in the square (it ends up 128×128). You can change it later.", cropTitle: "Place the emblem", cropHint: "Drag it to move it; zoom in or out with the slider, the mouse wheel or two fingers.", cropUse: "Use", cropCancel: "Cancel", gdLogoBad: "That file isn't a picture.", gdLogLogo: "{0} changed the guild's picture", gdLogRename: "{0} renamed the guild: {1}", gdNameTag: "Name and tag", gdRenameSave: "Save name", gdJoining: "Joining", gdEditT: "Change name and picture", gdLogFound: "{0} founded the guild", gdLogJoin: "{0} joined", gdLogLeave: "{0} left", gdLogKick: "{1} kicked {0}", gdLogDonate: "{0} donated {1} coins (+{2} XP)", gdLogRole: "{0} is now {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
-    nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", tkTitle: "Contact the team", tkDesc: "Report a bug, ask a question or send an idea", tkHint: "It reaches the team on the official Discord. Tell us as much as you can.",
+    nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", vfTitle: "Verify on Discord", vfDesc: "Link your account to see the official server", vfDone: "Verified on Discord", vfDoneAs: "As {n}. Tap to use another Discord account", vfHint: "On the official Discord server only verified players see the channels. Tap Show code and type it in the verification channel as a plain message. Your nickname there becomes your trainer name.", vfShow: "Show code", vfAgain: "Show another code", vfCopy: "Copy", vfCopied: "Code copied", vfOpen: "Open the channel", vfLeft: "Expires in {n} s", vfExpired: "The code expired. Show another one.", vfSuccess: "Done! You're verified on Discord.", vfErr: "Couldn't make the code.", tkTitle: "Contact the team", tkDesc: "Report a bug, ask a question or send an idea", tkHint: "It reaches the team on the official Discord. Tell us as much as you can.",
     tkPlaceholder: "What happened? What were you doing?", tkSend: "Send", tkSent: "Ticket #{n} sent! The team will see it on Discord.",
     tk_bug: "🐞 Bug", tk_question: "❓ Question", tk_report: "🚩 Report a player", tk_idea: "💡 Idea", tk_other: "📝 Other",
     tkErr_closed: "Tickets aren't open right now.", tkErr_short: "Write a bit more (at least 10 letters).",
@@ -922,6 +922,9 @@ async function profilePage() {
     ${dlBanner()}
     ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
       <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
+    ${state.me.verify ? `<button class="dl-banner help-banner" id="verify-go"><span class="dl-ic">${state.me.verify.linked ? "✅" : "🔐"}</span>
+      <span class="grow"><b>${t(state.me.verify.linked ? "vfDone" : "vfTitle")}</b><small>${state.me.verify.linked
+        ? esc(t("vfDoneAs").replace("{n}", state.me.verify.linked.name || "Discord")) : t("vfDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     ${state.me.tickets ? `<button class="dl-banner help-banner" id="ticket-go"><span class="dl-ic">🎫</span>
       <span class="grow"><b>${t("tkTitle")}</b><small>${t("tkDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div class="sect"><h3>${t("playNow")}</h3></div>
@@ -1005,6 +1008,7 @@ async function profilePage() {
   }));
   if ($("#help-go")) $("#help-go").onclick = () => openLink(`${state.me.site}help?lang=${state.lang === "es" ? "es" : "en"}`);
   if ($("#ticket-go")) $("#ticket-go").onclick = ticketSheet;
+  if ($("#verify-go")) $("#verify-go").onclick = verifySheet;
   if ($("#dl-go")) {
     $("#dl-go").onclick = () => openLink(state.me.site);
     $("#dl-x").onclick = () => { try { localStorage.setItem("qm_dl_hidden", "1"); } catch (e) { /* only for now */ } $("#dl-banner").remove(); };
@@ -2268,6 +2272,53 @@ function askConfirm(text) {
 }
 
 // a support ticket (tickets.py): posted to the official Discord's ticket channel
+// the official Discord's verification (verify.py): a one-time code made when asked for, good for a few seconds; typed
+// in the server's verification channel it gives the Verified role and links the Discord account to this one
+function verifySheet() {
+  const v = state.me.verify || {};
+  const before = v.linked ? v.linked.discord_id : null;
+  let timer = null;
+  openSheet(`<h2 style="margin-top:0">🔐 ${esc(t("vfTitle"))}</h2><div class="dim" style="font-size:13px;margin-bottom:10px">${esc(t("vfHint"))}</div>
+    <div id="vf-box" class="vf-box"></div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="vf-show">${esc(t("vfShow"))}</button>
+      ${v.url ? `<button class="btn" id="vf-open">${esc(t("vfOpen"))}</button>` : ""}</div>`);
+  const stop = () => { if (timer) clearInterval(timer); timer = null; };
+  const box = () => $("#vf-box");
+  if ($("#vf-open")) $("#vf-open").onclick = () => openLink(v.url);
+  $("#vf-show").onclick = async () => {
+    stop();
+    const b = $("#vf-show"); b.disabled = true;
+    const r = await api("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+    b.disabled = false;
+    if (!r || !r.code || !box()) return toast([t("vfErr")]);
+    b.textContent = t("vfAgain");
+    const end = Date.now() + r.ttl * 1000;
+    box().innerHTML = `<div class="vf-code">${esc(r.code.slice(0, 4))} ${esc(r.code.slice(4))}</div>
+      <div class="vf-bar"><i id="vf-fill"></i></div><div class="dim vf-left" id="vf-left"></div>
+      <button class="btn small" id="vf-copy">${esc(t("vfCopy"))}</button>`;
+    $("#vf-copy").onclick = () => { try { navigator.clipboard.writeText(r.code); toast([t("vfCopied")], 2000); } catch (e) { /* no clipboard */ } };
+    let ticks = 0;
+    const tick = async () => {
+      if (!box()) return stop();                              // the sheet was closed
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (!left) { stop(); box().innerHTML = `<div class="dim">${esc(t("vfExpired"))}</div>`; return; }
+      $("#vf-left").textContent = t("vfLeft").replace("{n}", left);
+      $("#vf-fill").style.width = `${(100 * (end - Date.now())) / (r.ttl * 1000)}%`;
+      if (++ticks % 3 === 0) {                                // typed in Discord yet?
+        const me = await api("/api/me").catch(() => null);
+        const now = me && me.verify && me.verify.linked;
+        if (now && (now.discord_id !== before || now.at !== (v.linked || {}).at)) {
+          stop(); state.me = me;
+          if (box()) box().innerHTML = `<div class="vf-ok">✅ ${esc(t("vfSuccess"))}</div>`;
+          if (state.tab === "profile") profilePage();
+        }
+      }
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  };
+}
+
 function ticketSheet() {
   const cats = ["bug", "question", "report", "idea", "other"];
   openSheet(`<h2 style="margin-top:0">🎫 ${esc(t("tkTitle"))}</h2><div class="dim" style="font-size:13px;margin-bottom:8px">${esc(t("tkHint"))}</div>
@@ -4506,7 +4557,7 @@ const DEVT = {
         k_hatch: "Eclosiones shiny de suerte", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
         k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas",
         k_guilds: "Directorio de gremios (se actualiza solo)", k_leaders: "Rankings (en vivo)", k_calendar: "Calendario de eventos (en vivo)",
-        k_ticket: "Tickets de jugadores", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        k_ticket: "Tickets de jugadores", vfSec: "Verificación", vfNone: "Sin configurar en este servidor.", vfSetup: "Configurar verificación", vfRedo: "Rehacer permisos", vfList: "Verificados", vfOn: "Rol @{r} · canal #{c} · {n} verificados", vfOther: "Configurada en otro servidor.", vfMissing: "Al bot le faltan permisos:", vfReinvite: "Darle permisos", vfSure: "Esto crea el rol Verificado y el canal de verificación, y oculta todos los canales a quien no tenga el rol (los admins siguen viendo todo). ¿Seguir?", vfDoneSetup: "Verificación lista", vfMoved: "Canales que antes veía @everyone y ahora solo el rol:", vfFailed: "No se pudieron cambiar:", vfErr_perms: "Al bot le faltan permisos", vfErr_own_view: "El rol del bot no tiene Ver canales: perdería la vista del servidor", vfErr_guild: "El bot no está en ese servidor", vfErr_discord: "Discord rechazó un cambio", vfEmpty: "Nadie verificado todavía.", vfUnlink: "Quitar", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4525,7 +4576,7 @@ const DEVT = {
         k_hatch: "Lucky shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
         k_boss: "World bosses", k_raid: "New raids",
         k_guilds: "Guild directory (kept up to date)", k_leaders: "Leaderboards (live)", k_calendar: "Event calendar (live)",
-        k_ticket: "Players' tickets", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        k_ticket: "Players' tickets", vfSec: "Verification", vfNone: "Not set up in this server.", vfSetup: "Set up verification", vfRedo: "Redo permissions", vfList: "Verified", vfOn: "Role @{r} · channel #{c} · {n} verified", vfOther: "Set up in another server.", vfMissing: "The bot lacks permissions:", vfReinvite: "Grant them", vfSure: "This creates the Verified role and the verification channel, and hides every channel from anyone without the role (admins still see everything). Go on?", vfDoneSetup: "Verification ready", vfMoved: "Channels @everyone used to see that are now for the role only:", vfFailed: "Couldn't change:", vfErr_perms: "The bot lacks permissions", vfErr_own_view: "The bot's role lacks View Channels: it would lose sight of the server", vfErr_guild: "The bot isn't in that server", vfErr_discord: "Discord refused a change", vfEmpty: "Nobody verified yet.", vfUnlink: "Remove", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
@@ -4621,6 +4672,16 @@ async function showDev() {
     } catch (e) { toast([t("devBackupFail")]); }
     b.disabled = false;
   });
+  // its verification part (verify.py): set it up in the picked server, the permissions the bot lacks, who is verified
+  const verifyHtml = (v, guild) => {
+    const missing = (v.missing || {})[guild.id] || [];
+    const set = v.set && v.set.guild === guild.id;
+    const info = set ? dt("vfOn").replace("{r}", v.set.role || "?").replace("{c}", v.set.channel || "?").replace("{n}", v.count || 0)
+      : v.set ? dt("vfOther") : dt("vfNone");
+    return `<div class="sect" style="margin-top:12px"><h3>🔐 ${esc(dt("vfSec"))}</h3></div><div class="dim">${esc(info)}</div>
+      ${missing.length ? `<div class="dim" style="margin-top:6px">⚠️ ${esc(dt("vfMissing"))} ${esc(missing.join(", "))} ${btn("dv-vf-invite", esc(dt("vfReinvite")))}</div>` : ""}
+      <div class="dv-btns">${btn("dv-vf-setup", dt(set ? "vfRedo" : "vfSetup"), set ? "" : "primary")}${v.count ? btn("dv-vf-list", dt("vfList")) : ""}</div>`;
+  };
   // the official Discord (announce.py): pick the server first, then a channel of that server per kind of post
   const annDraw = (a, note = "", guildId = null) => {
     const box = $("#dv-ann");
@@ -4640,10 +4701,41 @@ async function showDev() {
       (guild.channels.length ? "" : `<div class="dim">${esc(dt("annNoChannels"))}</div>`) +
       (a.kinds || []).map((k) => line(esc(dt(`k_${k.key}`)), sel(`dv-ann-${k.key}`, opts))).join("") +
       `<div class="dv-btns">${btn("dv-ann-save", dt("save"), "primary")}${btn("dv-ann-test", dt("test"))}</div>` +
-      (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") + invite;
+      (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") + invite + verifyHtml(a.verify || {}, guild);
     $("#dv-ann-guild").value = guild.id;
     $("#dv-ann-guild").onchange = (e) => annDraw(a, "", e.target.value);
     on("dv-ann-invite", () => openLink(a.invite));
+    on("dv-vf-invite", () => openLink(a.invite));
+    on("dv-vf-setup", async () => {
+      if (!(await askConfirm(dt("vfSure")))) return;
+      const b = $("#dv-vf-setup"); if (b) b.disabled = true;
+      const r = await post({ verify_setup: guild.id });
+      if (!r) return annDraw(a, "", guild.id);
+      const s = r.setup || {};
+      annDraw(r, "", guild.id);
+      if (!s.ok) return toast([`${dt("vfErr_" + s.error) || s.error}${s.missing ? ": " + s.missing.join(", ") : ""}${s.detail ? " (" + s.detail + ")" : ""}`]);
+      openSheet(`<h2 style="margin-top:0">✅ ${esc(dt("vfDoneSetup"))}</h2><div>@${esc(s.role)} · #${esc(s.channel)}</div>
+        ${s.moved && s.moved.length ? `<div class="dim" style="margin-top:8px">${esc(dt("vfMoved"))} ${s.moved.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}
+        ${s.failed && s.failed.length ? `<div class="dim" style="margin-top:8px">${esc(dt("vfFailed"))} ${s.failed.map((n) => "#" + esc(n)).join(", ")}</div>` : ""}`);
+    });
+    on("dv-vf-list", async () => {
+      const draw = (rows) => openSheet(`<h2 style="margin-top:0">${esc(dt("vfList"))} (${rows.length})</h2>
+        <div class="dim" style="font-size:13px;margin-bottom:6px"><input id="vf-q" placeholder="${esc(dt("find"))}" style="width:100%"></div>
+        <div id="vf-rows">${rows.length ? rows.map((l) => `<div class="srow" data-vfq="${esc(((l.trainer || "") + " " + (l.discord_name || "") + " " + l.discord_id + " " + l.user_id).toLowerCase())}">
+          <span class="grow"><b>${esc(l.trainer || "?")}</b> <small class="dim">#${esc(l.user_id)}</small><small>${esc(l.discord_name || "")} · ${esc(l.discord_id)} · ${new Date(l.at * 1000).toLocaleDateString()}</small></span>
+          <button class="btn small ds-danger" data-vfout="${esc(l.discord_id)}">${esc(dt("vfUnlink"))}</button></div>`).join("") : `<div class="dim">${esc(dt("vfEmpty"))}</div>`}</div>`);
+      const bind = () => {
+        const q = $("#vf-q");
+        if (q) q.oninput = () => document.querySelectorAll("[data-vfq]").forEach((r) => (r.style.display = r.dataset.vfq.includes(q.value.trim().toLowerCase()) ? "" : "none"));
+        document.querySelectorAll("[data-vfout]").forEach((b) => (b.onclick = async () => {
+          if (!(await askConfirm(`${dt("sure")} ${dt("vfUnlink")}`))) return;
+          const r = await post({ unverify: b.dataset.vfout });
+          if (r) { draw(r.links || []); bind(); a.verify = r.verify; }
+        }));
+      };
+      const r = await api("/api/dev/announce?links=1").catch(() => null);
+      draw((r && r.links) || []); bind();
+    });
     const ids = new Set(guild.channels.map((c) => c.id));
     (a.kinds || []).forEach((k) => { const el = $(`#dv-ann-${k.key}`); const cur = (a.routes || {})[k.key]; if (el) el.value = ids.has(cur) ? cur : ""; });
     const post = (body) => api("/api/dev/announce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })

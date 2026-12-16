@@ -44,6 +44,16 @@ class File:
 
 class Member: pass
 
+class Permissions:
+    def __init__(self, **kw):
+        self.__dict__.update({"administrator": False, "view_channel": False}); self.__dict__.update(kw)
+    def __getattr__(self, name): return False
+
+class PermissionOverwrite:
+    def __init__(self, **kw): self.__dict__.update(kw)
+    def __getattr__(self, name): return None
+    def is_empty(self): return not any(v is not None for v in self.__dict__.values())
+
 class AllowedMentions:
     def __init__(self, **kw): self.__dict__.update(kw)
     @classmethod
