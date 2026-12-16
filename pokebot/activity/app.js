@@ -118,7 +118,8 @@ const TEXT = {
     dexUnseenInfo: "Todavía no lo viste.", dexSeenInfo: "Lo viste, pero no lo atrapaste: atrapalo para ver sus datos.",
     dexCaughtN: "Atrapados", dexSeenN: "Vistos", dexShown: "mostrando", dexSort: "Orden", dexSortNum: "Número", dexSortName: "Nombre",
     baseStats: "Estadísticas base", abilities: "Habilidades", hiddenAb: "Oculta", captureRate: "Captura",
-    growth: "Crecimiento", legendaryTag: "Legendario", customAb: "Habilidad propia del bot",
+    growth: "Crecimiento", legendaryTag: "Legendario", dexRarity: "Rareza",
+    dexTiers: { common: "Común", uncommon: "Poco común", rare: "Raro", very_rare: "Muy raro", legendary: "Legendario" }, customAb: "Habilidad propia del bot",
     welcome: "¡Bienvenido a Quintetmon!", welcomeDesc: "Registrate como entrenador y elegí tu primer Pokémon para empezar.",
     registerBtn: "Registrarme", pickStarter: "Elegí tu Pokémon inicial", pickStarterDesc: "Empieza en nivel 5. ¡Elegí bien!",
     starterConfirm: "¿Empezar con", choose: "Elegir",
@@ -297,7 +298,8 @@ const TEXT = {
     dexUnseenInfo: "You haven't seen it yet.", dexSeenInfo: "Seen but not caught: catch it to see its data.",
     dexCaughtN: "Caught", dexSeenN: "Seen", dexShown: "showing", dexSort: "Sort", dexSortNum: "Number", dexSortName: "Name",
     baseStats: "Base stats", abilities: "Abilities", hiddenAb: "Hidden", captureRate: "Capture rate",
-    growth: "Growth", legendaryTag: "Legendary", customAb: "This bot's own ability",
+    growth: "Growth", legendaryTag: "Legendary", dexRarity: "Rarity",
+    dexTiers: { common: "Common", uncommon: "Uncommon", rare: "Rare", very_rare: "Very rare", legendary: "Legendary" }, customAb: "This bot's own ability",
     welcome: "Welcome to Quintetmon!", welcomeDesc: "Register as a trainer and pick your first Pokémon to begin.",
     registerBtn: "Register", pickStarter: "Choose your starter Pokémon", pickStarterDesc: "It starts at level 5. Choose well!",
     starterConfirm: "Start with", choose: "Choose",
@@ -2824,6 +2826,7 @@ function dexCardHtml(d) {
         <div class="dim" style="font-size:12px;margin-top:4px">${t(d.hunting ? "huntOn" : "huntDesc")}</div>` : ""}</div></div>
     <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
     <div class="kv" style="margin-top:12px">
+      ${d.rarity ? `<span class="k">${t("dexRarity")}</span><span><span class="rar r-${d.rarity === "very_rare" ? "epic" : d.rarity}">${esc(t("dexTiers")[d.rarity] || d.rarity)}</span></span>` : ""}
       <span class="k">${t("captureRate")}</span><span>${d.capture_rate ?? "-"}</span>
       <span class="k">${t("growth")}</span><span>${esc(d.growth || "-")}</span>
       ${d.egg_groups ? `<span class="k">${t("eggGroupLabel")}</span><span>🥚 ${esc(d.egg_groups.length ? d.egg_groups.join(" · ") : "-")}</span>` : ""}
@@ -3484,7 +3487,7 @@ function hudHtml(m, side) {
   const known = [m.ability ? `<b>${esc(m.ability)}</b>` : m.abilities && m.abilities.length ? `<span class="dim">${m.abilities.map(esc).join(" / ")}</span>` : "",
                  m.item ? `<b>${esc(m.item)}</b>` : ""].filter(Boolean);
   return `<div class="hud ${side}" data-tip="${activeTip(side)}">
-    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}<span class="lv">${t("level")} ${m.level}</span></div>
+    <div class="hn">${m.dex ? `<i class="dexball ${m.dex}" title="${t(m.dex === "caught" ? "dexCaught" : "dexNew")}"></i>` : ""}<b>${esc(m.name)}</b>${gender}${m.shiny ? '<span class="sh">★</span>' : ""}${!own && m.rarity ? `<span class="rar r-${m.rarity === "very_rare" ? "epic" : esc(m.rarity)}">${esc(t("dexTiers")[m.rarity] || m.rarity)}</span>` : ""}<span class="lv">${t("level")} ${m.level}</span></div>
     <div class="hrow"><div class="hpbar"><i data-hp="${side}" style="width:${m.pct}%;background:${hpColor(m.pct)}"></i></div>
       <span class="hpt" data-hpt="${side}">${hpText}</span></div>
     ${own && m.exp != null ? `<div class="xp"><i style="width:${m.exp}%"></i></div>` : ""}

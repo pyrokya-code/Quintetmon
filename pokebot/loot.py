@@ -46,10 +46,10 @@ MEGA_RARE = ("venusaurite", "beedrillite", "pidgeotite", "steelixite", "pinsirit
 MEGA_EPIC = ("charizardite-x", "charizardite-y", "alakazite", "scizorite", "gyaradosite", "tyranitarite", "swampertite",
              "sablenite", "mawilite", "medichamite", "latiasite", "lopunnite", "garchompite", "diancite",
              "clefablite", "dragoninite", "froslassite", "excadrite", "barbaracite", "golisopite", "glimmoranite",
-             "raichunite-y", "absolite-z", "garchompite-z")
+             "raichunite-y", "absolite-z", "garchompite-z", "heatranite")
 MEGA_LEGENDARY = ("gengarite", "kangaskhanite", "mewtwonite-x", "mewtwonite-y", "blazikenite", "salamencite",
                   "metagrossite", "lucarionite",
-                  "starminite", "baxcalibrite", "lucarionite-z", "heatranite")
+                  "starminite", "baxcalibrite", "lucarionite-z")
 
 MINTS = ("quintetos-1",) * 21       # Quintetos where the 21 Mints were (quintetos.py); each Quintetos pack sits one
                                     # tier above where it started (Dec 13): 1 rare, 3 epic, 5 legendary; 12 / 15 no longer drop
