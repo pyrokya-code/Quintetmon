@@ -161,12 +161,17 @@ async def main():
     # ---- legendary and shiny catches, each to its own channel -------------------------------------------------------
     ch.sent.clear(); en.sent.clear()
     AN.set_routes({"legend": 555, "shiny": 777})
-    F.caught(1, {"species": "mewtwo", "is_legendary": True}, 150)
+    F.caught(1, {"species": "mewtwo", "is_legendary": True}, 150,
+             mon={"ivs": {"hp": 31, "attack": 31, "defense": 31, "special-attack": 31, "special-defense": 31, "speed": 0},
+                  "nature": "Timid", "ability": "Unnerve", "hidden_ability": True})
     F.caught(1, {"species": "pikachu", "shiny": True}, 25)
     F.caught(1, {"species": "lugia", "shiny": True, "is_legendary": True}, 249)       # both channels
     await settle()
     assert [e.description.split("**")[3] for e in ch.sent] == ["Mewtwo", "Lugia"], [e.description for e in ch.sent]
     assert [e.description.split("**")[3] for e in en.sent] == ["Pikachu", "Lugia"], [e.description for e in en.sent]
+    mf = {f.name: f.value for f in ch.sent[0].fields}
+    assert mf["IVs"] == "31/31/31/31/31/0 (5×31)" and "Unnerve" in mf["Habilidad"] and "oculta" in mf["Habilidad"], mf
+    assert "Naturaleza" in mf and not ch.sent[1].fields                    # no summary: no fields
     AN.set_routes({"shiny": 555}); ch.sent.clear()
     F.caught(1, {"species": "lugia", "shiny": True, "is_legendary": True}, 249)       # same channel: once
     await settle()
