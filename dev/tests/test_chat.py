@@ -331,3 +331,22 @@ with db() as c:
 assert run(A.chat_send(Req({"room": "global", "lang": "fr"}))).status == 400
 print("global chat ok")
 print("ok")
+
+# ---- a name tapped in the chat (chat.who): the trainer behind the sender key, friendship as the viewer sees it
+with db() as c:
+    for uid, name in ((704, "Ethan"), (705, "Lyra"), (706, "Kris")):
+        c.execute("INSERT OR IGNORE INTO trainers (user_id, name, coins, next_poke_id) VALUES (?, ?, 0, 1)", (uid, name))
+        c.execute("DELETE FROM friends WHERE user_id = ? OR friend_id = ?", (uid, uid))
+w = C.who(706, C.sid(704))
+assert w["trainer"] and w["id"] == "704" and w["name"] == "Ethan" and w["friend"] is None and not w["me"], w
+F.request(704, 705)
+assert C.who(705, C.sid(704))["friend"] == "received" and C.who(704, C.sid(705))["friend"] == "sent"
+F.accept(705, 704)
+assert C.who(704, C.sid(705))["friend"] == "friends"
+assert C.who(704, C.sid(704))["me"] and C.who(704, C.sid(704))["friend"] is None
+assert C.who(704, "nobody") == {"trainer": False} and C.who(704, C.sid(-5)) == {"trainer": False}
+calm()
+C.send(704, "Ethan", "f:705", "hey")
+got = C.fetch(705, "f:704")
+assert "av" in got["messages"][-1] and got["peer"] == C.sid(704) and "704" not in str(got["messages"])
+print("chat who ok")

@@ -561,6 +561,40 @@ def _tags(*ids):
             f"WHERE m.user_id IN ({','.join('?' * len(ids))})", ids).fetchall()}
 
 
+def _avatars(*ids):
+    """Trainer pictures (the Profile's avatar) of these senders, for the chat's round pictures; None without one."""
+    from pokebot.activity_api import avatar_of
+    return {i: avatar_of(i) for i in ids}
+
+
+_SIDS = {}                        # sid -> trainer id, filled on a miss (a few hundred trainers: cheap)
+
+
+def user_of_sid(key):
+    """The trainer behind a chat sender key, or None (raid bots, ranked bots, unknown keys)."""
+    key = str(key or "")[:12]
+    if key not in _SIDS:
+        with db() as conn:
+            for r in conn.execute("SELECT user_id FROM trainers").fetchall():
+                _SIDS[sid(r["user_id"])] = r["user_id"]
+    return _SIDS.get(key)
+
+
+def who(viewer, key):
+    """What tapping a name in the chat shows: the trainer (name, guild tag, avatar, title) and the viewer's friendship
+    with them. The real id goes out only here, for the profile / friend buttons; a bot is just "not a trainer"."""
+    uid = user_of_sid(key)
+    if uid is None:
+        return {"trainer": False}
+    from pokebot import friends as F
+    from pokebot.titles import badge
+    names = _names(uid)
+    if uid not in names:
+        return {"trainer": False}
+    return {"trainer": True, "id": str(uid), "name": names[uid], "tag": _tags(uid).get(uid), "av": _avatars(uid)[uid],
+            "title": badge(uid), "me": uid == viewer, "friend": None if uid == viewer else F.status(viewer, uid)}
+
+
 def _mark_read(user_id, peer, last):
     with db() as conn:
         conn.execute("INSERT INTO chat_reads (user_id, peer_id, last_id) VALUES (?, ?, ?) ON CONFLICT(user_id, peer_id) "
@@ -604,13 +638,14 @@ def fetch(user_id, room_name, after=0, now=None):
                                               "AND id > ? ORDER BY id DESC LIMIT ?", (lang, after, FETCH_MAX)).fetchall()))
         names = _names(*{r["sender"] for r in rows}) if rows else {}
         tags = _tags(*{r["sender"] for r in rows}) if rows else {}
+        avs = _avatars(*{r["sender"] for r in rows})
         if rows:
             _mark_read(user_id, GLOBAL_PEERS[lang], rows[-1]["id"])
         from pokebot.chat_bridge import origins
         via = origins(r["id"] for r in rows)                   # lines written in the official Discord
         return {"room": "global", "kind": "global", "title": "", "dev": _is_dev(user_id), "lang": lang,
                 "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                     viewer=user_id, mon=r["mon"]), "tag": tags.get(r["sender"]),
+                                     viewer=user_id, mon=r["mon"]), "tag": tags.get(r["sender"]), "av": avs.get(r["sender"]),
                                 **({"discord": True} if r["id"] in via else {})} for r in rows]}
     if room_name == "guild":
         gid, title = _guild_check(user_id)
@@ -618,24 +653,26 @@ def fetch(user_id, room_name, after=0, now=None):
             rows = list(reversed(conn.execute("SELECT id, sender, at, text, quick, mon FROM chat_guild WHERE guild_id = ? "
                                               "AND id > ? ORDER BY id DESC LIMIT ?", (gid, after, FETCH_MAX)).fetchall()))
         names = _names(*{r["sender"] for r in rows}) if rows else {}
+        avs = _avatars(*{r["sender"] for r in rows})
         if rows:
             _mark_read(user_id, -gid, rows[-1]["id"])
         from pokebot.chat_bridge import origins
         via = origins((r["id"] for r in rows), "guild")
         return {"room": "guild", "kind": "guild", "title": title,
                 "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                     viewer=user_id, mon=r["mon"]), **({"discord": True} if r["id"] in via else {})}
-                             for r in rows]}
+                                     viewer=user_id, mon=r["mon"]), "av": avs.get(r["sender"]),
+                                 **({"discord": True} if r["id"] in via else {})} for r in rows]}
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
         _friend_check(user_id, friend)
         rows = _dm_rows(user_id, friend, after)
         names = _names(user_id, friend)
+        avs = _avatars(user_id, friend)
         if rows:
             _mark_read(user_id, friend, rows[-1]["id"])
-        return {"room": room_name, "kind": "friend", "title": names.get(friend, "?"),
-                "messages": [_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                  viewer=user_id, mon=r["mon"]) for r in rows]}
+        return {"room": room_name, "kind": "friend", "title": names.get(friend, "?"), "peer": sid(friend),
+                "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
+                                     viewer=user_id, mon=r["mon"]), "av": avs.get(r["sender"])} for r in rows]}
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         return {"room": room_name, "kind": None, "gone": True, "messages": []}
