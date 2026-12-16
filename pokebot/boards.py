@@ -269,6 +269,11 @@ async def board_loop():
         await sync()                                   # each guild's private channel (guild_channels.py)
     except Exception as e:
         LOGGER.warning("Guild channels sync failed: %s", e)
+    try:
+        from pokebot.verify import sync_links
+        await sync_links()                             # a Verified role taken away / a member gone: unlinked
+    except Exception as e:
+        LOGGER.warning("Verification sync failed: %s", e)
 
 
 @board_loop.before_loop

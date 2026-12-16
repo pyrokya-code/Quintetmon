@@ -263,7 +263,29 @@ assert m7.nick == "Ash Ketchum", m7.nick
 assert any(l["discord_id"] == "7" and l["trainer"] == "Ash Ketchum" for l in V.links())
 assert run(V.unverify(7)) and V.trainer_of(7) is None and role not in m7.roles
 
-# ---- the app
+# ---- links follow Discord: role removed by hand, member gone
+async def fetch_member(mid):
+    if mid in G.members:
+        return G.members[mid]
+    raise discord.NotFound("gone")
+G.fetch_member = fetch_member
+G.get_member = lambda mid: None                                     # no member cache (no members intent)
+m20, m21, m22 = Member(20, "keep", roles=[role]), Member(21, "lost-role"), Member(22, "left")
+G.members.update({20: m20, 21: m21})
+for did, uid in ((20, 1), (21, 2), (22, 777)):
+    V.use_code(V.code_for(uid), did, "x")
+V._cursor[0] = 0
+gone = run(V.sync_links())
+assert sorted(gone) == [21, 22] and V.trainer_of(20) == 1 and V.trainer_of(21) is None and V.trainer_of(22) is None, gone
+assert run(V.sync_links()) == []
+V.unlink(20)
+G.get_member = lambda mid: G.members.get(mid)
+async def gone_member(mid):
+    raise discord.NotFound("gone")
+G.fetch_member = gone_member
+m8.roles_.append(role)
+V.use_code(V.code_for(2), 8, "owner")                                # back as before for the checks below
+
 import pokebot.activity_api as A
 st = V.status_json(1)
 assert st["linked"] is None and st["url"].endswith("/4242/600")
