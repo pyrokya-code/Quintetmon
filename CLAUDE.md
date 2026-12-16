@@ -419,12 +419,13 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     bars] (client `rbSetHp(..., bars)`, `[data-bars]` "×N"). The end (`guild_boss_over`) records the damage
     (`guild_boss_damage`, `guild_boss_hits` per member via `g.dealt`). `settle` (on any guild page look) pays ended
     weeks once: `RANK_REWARDS` 1-3, `OTHER_REWARD` below, to members who fought; guild XP. `test_guild_weekly.py`.
-  - Official Discord channel (`announce.py`, Dec 16): `!announce here` (or a channel id; the dev panel's Server >
-    Official Discord) picks one channel; then market listings / requests (`market.create_listing` / `list_pokemon`,
-    `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary / shiny catches, shiny hatches,
-    Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once per
-    window; `spawn_raid` too) post an embed there in the server's language. `!announce <kind> off` mutes one kind
-    (`KINDS`). `notify` never raises or waits; nothing without a channel (`announce_settings` table, never wiped).
+  - Official Discord channels (`announce.py`, Dec 16): no commands (the owner doesn't want any). The dev panel's
+    "Official Discord" card (`GET/POST /api/dev/announce`, `panel_json`: the text channels the bot can post in, per server
+    and category) picks one channel per kind (`KINDS`, "off" = none; `announce_settings` rows `route:<kind>`, never
+    wiped) and sends test posts. Posted: market listings / requests (`market.create_listing` / `list_pokemon`,
+    `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary / shiny catches, shiny
+    hatches, Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once
+    per window; `spawn_raid` too), as embeds in that server's language. `notify` never raises or waits.
   - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★

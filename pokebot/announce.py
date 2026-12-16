@@ -1,15 +1,11 @@
 """Posts to the official Discord server: new market listings and requests, rare catches, shiny hatches, new Champions,
-epic / legendary titles, world bosses and new raids, each as an embed in one channel the developers pick.
+epic / legendary titles, world bosses and new raids, each kind in the channel the developers picked for it.
 
-    !announce here          this channel (in the official server) gets the posts
-    !announce <channel id>  that channel
-    !announce off           no more posts
-    !announce test          a sample post, to check the bot can write there
-    !announce <kind> on|off one kind of post (KINDS); all of them are on by default
-
-The dev panel (Server > Official Discord) runs the same command. The language is the server's (Discord's server
-language, like welcome.py). notify() never raises and never waits: a post must never break a sale or a catch, and it
-does nothing when no channel is set (tests, other hosts).
+No commands: the dev panel's "Official Discord" card lists the text channels the bot can post in (every server it is
+in, by category) and has one picker per kind (KINDS): a channel or "off" (`GET /api/dev/announce`, `POST` saves /
+tests). Posts go only to the picked channels, in that server's language (Discord's server language, like welcome.py).
+notify() never raises and never waits: a post must never break a sale or a catch, and it does nothing for a kind with
+no channel (tests, other hosts).
 """
 
 from __future__ import annotations
@@ -75,7 +71,7 @@ TEXT = {
 }
 
 
-# ---- settings ---------------------------------------------------------------------------------------------------------
+# ---- settings: kind -> channel id ---------------------------------------------------------------------------------
 def _table(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS announce_settings (key TEXT PRIMARY KEY, value TEXT)")
 
@@ -92,37 +88,36 @@ def _set(conn, key, value):
         conn.execute("INSERT OR REPLACE INTO announce_settings (key, value) VALUES (?, ?)", (key, str(value)))
 
 
-def settings():
-    """{"channel": id or None, "off": {kinds switched off}}."""
+def routes():
+    """{kind: channel id} for the kinds that are posted."""
     with db() as conn:
         _table(conn)
-        channel, off = _get(conn, "channel"), _get(conn, "off")
-    return {"channel": int(channel) if channel and channel.isdigit() else None,
-            "off": {k for k in (off or "").split(",") if k in KINDS}}
+        rows = conn.execute("SELECT key, value FROM announce_settings WHERE key LIKE 'route:%'").fetchall()
+    out = {}
+    for r in rows:
+        kind = r["key"][6:]
+        if kind in KINDS and str(r["value"]).isdigit():
+            out[kind] = int(r["value"])
+    return out
 
 
-def set_channel(channel_id):
+def set_routes(new):
+    """Saves {kind: channel id or None/""}; kinds left out stay as they were."""
     with db() as conn:
         _table(conn)
-        _set(conn, "channel", int(channel_id) if channel_id else None)
-
-
-def set_kind(kind, on):
-    off = settings()["off"]
-    off = off - {kind} if on else off | {kind}
-    with db() as conn:
-        _table(conn)
-        _set(conn, "off", ",".join(k for k in KINDS if k in off))
+        for kind, cid in (new or {}).items():
+            if kind in KINDS:
+                cid = str(cid or "").strip()
+                _set(conn, f"route:{kind}", int(cid) if cid.isdigit() else None)
 
 
 def wanted(kind):
     """The channel id when posts of this kind go out, else None."""
     try:
-        s = settings()
+        return routes().get(kind)
     except Exception as e:
         LOGGER.warning("announce settings: %s", e)
         return None
-    return s["channel"] if s["channel"] and kind in KINDS and kind not in s["off"] else None
 
 
 # ---- what a post says -------------------------------------------------------------------------------------------------
@@ -321,49 +316,33 @@ async def _before_raid_announcer():
     await bot.wait_until_ready()
 
 
-# ---- the developers' command ------------------------------------------------------------------------------------------
-def status_text():
-    s = settings()
-    where = f"<#{s['channel']}> (`{s['channel']}`)" if s["channel"] else "no channel (posts are off)"
-    kinds = ", ".join(f"{'✅' if k not in s['off'] else '❌'} `{k}` {KIND_LABELS[k]}" for k in KINDS)
-    return (f"**Official channel:** {where}\n{kinds}\n"
-            "`!announce here` / `!announce <channel id>` / `!announce off` / `!announce test` / `!announce <kind> on|off`")
+# ---- the dev panel ----------------------------------------------------------------------------------------------
+def channels_json():
+    """Every text channel the bot can post in, server by server, in Discord's order:
+    [{"id", "name", "channels": [{"id", "name", "category"}]}]."""
+    from pokebot.bot import bot
+    out = []
+    for guild in getattr(bot, "guilds", None) or []:
+        me = guild.me
+        chans = []
+        for channel in sorted(guild.text_channels, key=lambda c: (getattr(c.category, "position", -1), c.position)):
+            perms = channel.permissions_for(me) if me is not None else None
+            if perms is not None and not (perms.send_messages and perms.embed_links):
+                continue
+            chans.append({"id": str(channel.id), "name": channel.name,
+                          "category": getattr(channel.category, "name", None) or ""})
+        out.append({"id": str(guild.id), "name": guild.name, "channels": chans})
+    return out
 
 
-async def command(ctx, *args):
-    """`!announce ...` (see the module's doc). Returns the reply."""
-    args = [a.strip().lower() for a in args if a and a.strip()]
-    if not args:
-        return status_text()
-    first = args[0]
-    if first == "off":
-        set_channel(None)
-        return "Posts to the official channel are off."
-    if first == "here":
-        channel = getattr(ctx, "channel", None)
-        if channel is None or getattr(channel, "guild", None) is None:
-            return "Use `!announce here` in a channel of the official server (or give the channel's id)."
-        first = str(channel.id)
-    first = first.strip("<#>")
-    if first.isdigit():
-        try:
-            channel = await _channel(int(first))
-        except Exception:
-            return "I can't see that channel: is the bot in that server, and can it read the channel?"
-        me = getattr(getattr(channel, "guild", None), "me", None)
-        perms = channel.permissions_for(me) if me is not None and hasattr(channel, "permissions_for") else None
-        if perms is not None and not (perms.send_messages and perms.embed_links):
-            return "The bot can't post there: it needs Send Messages and Embed Links in that channel."
-        set_channel(channel.id)
-        await asyncio.ensure_future(send("test", {}, channel.id))      # (its own task: the language it sets stays there)
-        return f"The game's news now goes to <#{channel.id}> ({channel_lang(channel)}). A test post was sent there."
-    if first == "test":
-        s = settings()
-        if not s["channel"]:
-            return "No channel set yet: `!announce here` in the official server first."
-        message = await asyncio.ensure_future(send("test", {}, s["channel"]))
-        return "Test post sent." if message else "The test post failed: check the bot's permissions in that channel."
-    if first in KINDS and len(args) > 1 and args[1] in ("on", "off"):
-        set_kind(first, args[1] == "on")
-        return status_text()
-    return status_text()
+def panel_json():
+    return {"kinds": [{"key": k, "label": KIND_LABELS[k]} for k in KINDS],
+            "routes": {k: str(v) for k, v in routes().items()}, "servers": channels_json()}
+
+
+async def test_posts():
+    """A test post in every picked channel. Returns {channel id: sent?}."""
+    out = {}
+    for cid in sorted(set(routes().values())):
+        out[str(cid)] = bool(await asyncio.ensure_future(send("test", {}, cid)))   # (own task: its language stays there)
+    return out
