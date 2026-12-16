@@ -426,6 +426,11 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     `market_requests.create_*`), Home's feed lines (`feed.post` -> `from_feed`: legendary / shiny catches, shiny
     hatches, Champions, epic+ titles), world bosses (`cmds/boss.announce`) and each raid window (`raid_announcer`, once
     per window; `spawn_raid` too), as embeds in that server's language. `notify` never raises or waits.
+    Live boards (`boards.py`, kinds `LIVE`: `guilds` directory, `leaders` = `point_zero.current_hall`, `calendar` =
+    raid / legendary / boss / pass season / guild week / gym region with `<t:..:R>` countdowns): one message each, edited
+    by `refresh` (every minute from `raid_announcer`, only when changed, at most `EDIT_EVERY`; reposted if deleted;
+    `msg:<board>` = channel:message). Tickets (`tickets.py`, Home's "Contact the team" `ticketSheet`, `POST /api/ticket`,
+    `/api/me` "tickets" = a channel is picked): category + text, `MAX_PER_DAY` 3, kept in `tickets`, posted to kind "ticket".
   - `chat.py`: chat rooms (`global` for every registered trainer and `f:<id>` friends, kept in SQLite; `battle` and
     `raid`, in memory). Free text everywhere. Global and friend lines can carry up to `MAX_MONS` (3) shown Pokemon (`mons`: snapshots from
     `activity_api.chat_mon`; the text places them with `{m0}`, `{m1}`; drawn as their names in their first type's color, ★

@@ -165,7 +165,12 @@ const TEXT = {
     gdBossRewardsHint: "El lunes se paga la semana: cobra cada miembro que haya peleado contra el jefe, según el puesto de su guild por daño total.",
     gdBossOthers: "Del 4° para abajo", gdBossOver: "¡Intento terminado!", gdBossDealt: "Daño hecho: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "Las misiones semanales y el jefe de la guild arrancan en", gdWeeklyWhat: "El lunes a las 00:00 (hora de Argentina) se activan solos, y desde ahí se renuevan cada lunes.", gdWeekEnds: "Semana {0} de la guild: termina en {1}", gdStorage: "Almacén", gdStorageHint: "Cualquier miembro guarda y saca; todo queda en el registro. Los objetos repetidos ocupan un solo lugar.", gdItems: "Objetos", gdMons: "Pokémon", gdTake: "Sacar", gdPut: "Guardar", gdTakeMon: "Sacar a mi caja", gdPutItem: "Guardar objeto", gdPutMon: "Guardar Pokémon", gdPutBy: "de {0}", gdEmptyItems: "No hay objetos guardados.", gdEmptyMons: "No hay Pokémon guardados.", gdNoBagItems: "No tenés objetos que se puedan guardar.", gdLogPutItem: "{0} guardó {1} × {2}", gdLogTakeItem: "{0} sacó {1} × {2}", gdLogPutMon: "{0} guardó {1}", gdLogTakeMon: "{0} sacó {1}", gdTitle: "Guilds", gdWhat: "Una guild es un grupo de entrenadores con su propio chat y almacén. Crece con las donaciones, las misiones semanales y el jefe semanal.", gdWait: "Saliste de una guild hace poco: podés unirte a otra en {0} h.", gdMyRequests: "Tus solicitudes", gdCancel: "Cancelar", gdFind: "Buscar una guild", gdSearch: "Nombre o etiqueta…", gdFound: "Fundar una guild", gdFoundCost: "Cuesta {0} monedas. Vas a ser su líder.", gdName: "Nombre (3 a 24)", gdTagHint: "Etiqueta (2 a 4, ej. QTM)", gdFoundBtn: "Fundar ({0} <i class='coin-i'></i>)", gdLevel: "Nivel", gdOpen: "abierta", gdClosed: "con solicitud", gdAsked: "Pedida", gdFull: "Llena", gdJoin: "Unirme", gdAsk: "Pedir unirme", gdNone: "No hay guilds con ese nombre.", gdMembersShort: "miembros", gdMax: "nivel máximo", gdChat: "Chat de la guild", gdSettings: "Ajustes", gdDonate: "Donar", gdDonateHint: "Podés donar hasta {0} monedas por día. Cada 1.000 monedas dan {1} XP a la guild.", gdDonatedToday: "Hoy donaste {0} / {1}.", gdDonatedAll: "Ya donaste todo lo de hoy. ¡Gracias!", gdRequests: "Solicitudes", gdAccept: "Aceptar", gdMembers: "Miembros", gdLog: "Registro", gdLeave: "Salir de la guild", gdLeaveAsk: "¿Salir de la guild? Vas a tener que esperar 24 h para unirte a otra.", gdCloseAsk: "Sos el único miembro: la guild se va a cerrar para siempre. ¿Seguro?", gdLeader: "Líder", gdOfficer: "Oficial", gdMember: "Miembro", gdMakeOfficer: "Hacer oficial", gdMakeMember: "Quitar oficial", gdMakeLeader: "Pasarle el liderazgo", gdKick: "Expulsar", gdKickAsk: "¿Expulsar a {0}?", gdLeaderAsk: "¿Pasarle el liderazgo a {0}? Vos quedás como oficial.", gdOpenDesc: "Abierta: cualquiera entra sin pedir", gdEmblem: "Emblema", gdLogoUp: "Cambiar imagen", gdLogoPick: "Elegir imagen", gdLogoHint: "Una imagen de tu dispositivo: después la ubicás y la acercás en el cuadrado (queda de 128×128). Se puede cambiar después.", cropTitle: "Ubicá el emblema", cropHint: "Arrastrala para moverla; acercá o alejá con la barra, la rueda del mouse o dos dedos.", cropUse: "Usar", cropCancel: "Cancelar", gdLogoBad: "Ese archivo no es una imagen.", gdLogLogo: "{0} cambió la imagen de la guild", gdLogRename: "{0} le cambió el nombre a la guild: {1}", gdNameTag: "Nombre y etiqueta", gdRenameSave: "Guardar nombre", gdJoining: "Ingreso", gdEditT: "Cambiar nombre e imagen", gdLogFound: "{0} fundó la guild", gdLogJoin: "{0} se unió", gdLogLeave: "{0} se fue", gdLogKick: "{1} expulsó a {0}", gdLogDonate: "{0} donó {1} monedas (+{2} XP)", gdLogRole: "{0} ahora es {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
-    nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
+    nav_home: "Inicio", dlTitle: "Descargá Quintetmon", dlDesc: "App para Android y Windows, con notificaciones", dlGo: "Descargar", dlHide: "Ocultar", tkTitle: "Contactar al equipo", tkDesc: "Reportá un error, hacé una pregunta o mandá una idea", tkHint: "Le llega al equipo en el Discord oficial. Contá todo lo que puedas.",
+    tkPlaceholder: "¿Qué pasó? ¿Qué estabas haciendo?", tkSend: "Enviar", tkSent: "¡Ticket #{n} enviado! El equipo lo va a ver en Discord.",
+    tk_bug: "🐞 Error", tk_question: "❓ Pregunta", tk_report: "🚩 Reportar a un jugador", tk_idea: "💡 Idea", tk_other: "📝 Otro",
+    tkErr_closed: "Los tickets no están abiertos ahora.", tkErr_short: "Escribí un poco más (al menos 10 letras).",
+    tkErr_limit: "Ya mandaste 3 tickets hoy: probá mañana.", tkErr_category: "Elegí un tipo.", tkErr_net: "No se pudo enviar, probá de nuevo.",
+    helpTitle: "Guía y ayuda", helpDesc: "Funciones, IVs / EVs, stats y cómo criar un Pokémon perfecto", nav_team: "Pokémon", nav_play: "Combatir", nav_market: "Mercado", nav_goals: "Misiones", nav_more: "Más", speciesShort: "especies", coinsWord: "Monedas",
     playNow: "Jugar ahora", chainNone: "Cacería shiny: quedate en una misma ruta y cada 20 salvajes los shiny salen más seguido.", chainOn: "Racha shiny", chainOdds: "probabilidad", chainNext: "mejora en {n}", chainMax: "al máximo", chainElse: "Tu racha shiny de {n} es en {route}: explorar acá empieza otra.", charmLine: "Amuleto Shiny de Beta Tester: una tirada shiny más en cada salvaje (1/{odds}).", hallTitle: "Salón de la Fama · Beta", hallBoards: "Clasificaciones", hallCurrent: "Actual", hallLive: "En vivo: el top 10 de esta temporada, se actualiza mientras jugás.", hallEmpty: "Todavía no hay nadie acá.", hallDesc: "Así terminó la beta, antes del punto cero. Queda para siempre.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Monedas", hallPass: "Pase", hallSpecies: "especies", hallLevel: "Nv.", playedLabel: "jugadas", playedHint: "Tu tiempo en el juego (cuenta mientras jugás de verdad, no con la pestaña olvidada abierta).", tileExplore: "Tipos, regiones y grupos huevo", tileRaid: "En equipo de 4", tileRanked: "Subí de rango", tileMissions: "Diarias y semanales",
     themeTitle: "Tema", th_aurora: "Aurora", th_sakura: "Sakura Noche", th_neon: "Neón Arcade", th_forest: "Bosque Dorado",
     training: "Entrenamiento",
@@ -345,7 +350,12 @@ const TEXT = {
     gdBossRewardsHint: "The week pays out on Monday: every member who fought the boss gets paid, by their guild's rank in total damage.",
     gdBossOthers: "4th and below", gdBossOver: "Attempt over!", gdBossDealt: "Damage dealt: {0}",
     nav_guild: "Guild", guild: "Guild", gdWeeklySoon: "The guild's weekly missions and boss start in", gdWeeklyWhat: "They switch on by themselves on Monday at 00:00 (Argentina time), and renew every Monday from then on.", gdWeekEnds: "Guild week {0}: ends in {1}", gdStorage: "Storage", gdStorageHint: "Any member puts in and takes out; everything goes in the log. Repeated items take a single slot.", gdItems: "Items", gdMons: "Pokémon", gdTake: "Take", gdPut: "Store", gdTakeMon: "Take to my box", gdPutItem: "Store an item", gdPutMon: "Store a Pokémon", gdPutBy: "from {0}", gdEmptyItems: "No items stored.", gdEmptyMons: "No Pokémon stored.", gdNoBagItems: "You have no items that can be stored.", gdLogPutItem: "{0} stored {1} × {2}", gdLogTakeItem: "{0} took {1} × {2}", gdLogPutMon: "{0} stored {1}", gdLogTakeMon: "{0} took {1}", gdTitle: "Guilds", gdWhat: "A guild is a group of trainers with its own chat and storage. It grows with donations, weekly missions and the weekly boss.", gdWait: "You left a guild recently: you can join another in {0} h.", gdMyRequests: "Your requests", gdCancel: "Cancel", gdFind: "Find a guild", gdSearch: "Name or tag…", gdFound: "Found a guild", gdFoundCost: "It costs {0} coins. You'll be its leader.", gdName: "Name (3 to 24)", gdTagHint: "Tag (2 to 4, e.g. QTM)", gdFoundBtn: "Found ({0} <i class='coin-i'></i>)", gdLevel: "Level", gdOpen: "open", gdClosed: "by request", gdAsked: "Requested", gdFull: "Full", gdJoin: "Join", gdAsk: "Ask to join", gdNone: "No guild with that name.", gdMembersShort: "members", gdMax: "max level", gdChat: "Guild chat", gdSettings: "Settings", gdDonate: "Donate", gdDonateHint: "You can donate up to {0} coins a day. Every 1,000 coins give the guild {1} XP.", gdDonatedToday: "Donated today: {0} / {1}.", gdDonatedAll: "You donated everything for today. Thanks!", gdRequests: "Requests", gdAccept: "Accept", gdMembers: "Members", gdLog: "Log", gdLeave: "Leave the guild", gdLeaveAsk: "Leave the guild? You'll have to wait 24 h to join another.", gdCloseAsk: "You're the only member: the guild will close for good. Sure?", gdLeader: "Leader", gdOfficer: "Officer", gdMember: "Member", gdMakeOfficer: "Make officer", gdMakeMember: "Remove officer", gdMakeLeader: "Hand over the guild", gdKick: "Kick", gdKickAsk: "Kick {0}?", gdLeaderAsk: "Hand the guild over to {0}? You stay as an officer.", gdOpenDesc: "Open: anyone joins without asking", gdEmblem: "Emblem", gdLogoUp: "Change picture", gdLogoPick: "Pick a picture", gdLogoHint: "A picture from your device: then you place and zoom it in the square (it ends up 128×128). You can change it later.", cropTitle: "Place the emblem", cropHint: "Drag it to move it; zoom in or out with the slider, the mouse wheel or two fingers.", cropUse: "Use", cropCancel: "Cancel", gdLogoBad: "That file isn't a picture.", gdLogLogo: "{0} changed the guild's picture", gdLogRename: "{0} renamed the guild: {1}", gdNameTag: "Name and tag", gdRenameSave: "Save name", gdJoining: "Joining", gdEditT: "Change name and picture", gdLogFound: "{0} founded the guild", gdLogJoin: "{0} joined", gdLogLeave: "{0} left", gdLogKick: "{1} kicked {0}", gdLogDonate: "{0} donated {1} coins (+{2} XP)", gdLogRole: "{0} is now {1}", gdLogXp: "+{0} XP ({1})", chatGuild: "Guild", 
-    nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
+    nav_home: "Home", dlTitle: "Get Quintetmon", dlDesc: "Android and Windows apps, with notifications", dlGo: "Download", dlHide: "Hide", tkTitle: "Contact the team", tkDesc: "Report a bug, ask a question or send an idea", tkHint: "It reaches the team on the official Discord. Tell us as much as you can.",
+    tkPlaceholder: "What happened? What were you doing?", tkSend: "Send", tkSent: "Ticket #{n} sent! The team will see it on Discord.",
+    tk_bug: "🐞 Bug", tk_question: "❓ Question", tk_report: "🚩 Report a player", tk_idea: "💡 Idea", tk_other: "📝 Other",
+    tkErr_closed: "Tickets aren't open right now.", tkErr_short: "Write a bit more (at least 10 letters).",
+    tkErr_limit: "You already sent 3 tickets today: try tomorrow.", tkErr_category: "Pick a kind.", tkErr_net: "Couldn't send it, try again.",
+    helpTitle: "Guide & help", helpDesc: "Features, IVs / EVs, stats and how to breed a perfect Pokémon", nav_team: "Pokémon", nav_play: "Battle", nav_market: "Market", nav_goals: "Missions", nav_more: "More", speciesShort: "species", coinsWord: "Coins",
     playNow: "Play now", chainNone: "Shiny hunt: stay on one route and every 20 wild ones shinies show up more often.", chainOn: "Shiny chain", chainOdds: "odds", chainNext: "better in {n}", chainMax: "maxed out", chainElse: "Your shiny chain of {n} is on {route}: exploring here starts a new one.", charmLine: "Beta Tester Shiny Charm: one more shiny roll on every wild Pokémon (1/{odds}).", hallTitle: "Hall of Fame · Beta", hallBoards: "Leaderboards", hallCurrent: "Current", hallLive: "Live: this season's top 10, updated as you play.", hallEmpty: "Nobody here yet.", hallDesc: "How the beta ended, right before point zero. It stays forever.", hallRanked: "Ranked", hallDex: "Pokédex", hallCoins: "Coins", hallPass: "Pass", hallSpecies: "species", hallLevel: "Lv.", playedLabel: "played", playedHint: "Your time in the game (it counts while you really play, not with a forgotten tab open).", tileExplore: "Types, regions, egg groups", tileRaid: "Team of 4", tileRanked: "Climb the ranks", tileMissions: "Daily and weekly",
     themeTitle: "Theme", th_aurora: "Aurora", th_sakura: "Sakura Night", th_neon: "Neon Arcade", th_forest: "Golden Forest",
     training: "Training",
@@ -912,6 +922,8 @@ async function profilePage() {
     ${dlBanner()}
     ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
       <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
+    ${state.me.tickets ? `<button class="dl-banner help-banner" id="ticket-go"><span class="dl-ic">🎫</span>
+      <span class="grow"><b>${t("tkTitle")}</b><small>${t("tkDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div class="sect"><h3>${t("playNow")}</h3></div>
     <div class="tiles">
       ${tile("fight", "t-explore", t("explore"), t("tileExplore"), 470)}
@@ -992,6 +1004,7 @@ async function profilePage() {
     act("alerts", { kind: box.dataset.alert, on: box.checked, channel: APP_PUSH ? "push" : "dm" });
   }));
   if ($("#help-go")) $("#help-go").onclick = () => openLink(`${state.me.site}help?lang=${state.lang === "es" ? "es" : "en"}`);
+  if ($("#ticket-go")) $("#ticket-go").onclick = ticketSheet;
   if ($("#dl-go")) {
     $("#dl-go").onclick = () => openLink(state.me.site);
     $("#dl-x").onclick = () => { try { localStorage.setItem("qm_dl_hidden", "1"); } catch (e) { /* only for now */ } $("#dl-banner").remove(); };
@@ -2252,6 +2265,23 @@ function askConfirm(text) {
     $("#ask-no").onclick = () => finish(false);
     $("#sheet-card .close").onclick = () => finish(false);
   });
+}
+
+// a support ticket (tickets.py): posted to the official Discord's ticket channel
+function ticketSheet() {
+  const cats = ["bug", "question", "report", "idea", "other"];
+  openSheet(`<h2 style="margin-top:0">🎫 ${esc(t("tkTitle"))}</h2><div class="dim" style="font-size:13px;margin-bottom:8px">${esc(t("tkHint"))}</div>
+    <select id="tk-cat" style="width:100%">${cats.map((c) => `<option value="${c}">${esc(t(`tk_${c}`))}</option>`).join("")}</select>
+    <textarea id="tk-text" rows="6" maxlength="1000" placeholder="${esc(t("tkPlaceholder"))}" style="width:100%;margin-top:8px;box-sizing:border-box;font:inherit"></textarea>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="tk-send">${esc(t("tkSend"))}</button></div>`);
+  $("#tk-send").onclick = async () => {
+    const b = $("#tk-send"); b.disabled = true;
+    const r = await fetch("/api/ticket", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.session}` },
+      body: JSON.stringify({ category: $("#tk-cat").value, text: $("#tk-text").value }) }).then((x) => x.json()).catch(() => ({ error: "net" }));
+    if (r.ok) { closeSheet(); toast([t("tkSent").replace("{n}", r.id)]); return; }
+    b.disabled = false;
+    toast([t(`tkErr_${r.error}`) !== `tkErr_${r.error}` ? t(`tkErr_${r.error}`) : t("tkErr_net")]);
+  };
 }
 
 function openSheet(html) {
@@ -4474,7 +4504,9 @@ const DEVT = {
         annError: "No se pudieron cargar los servidores: reiniciá el bot con !reload", sent: "enviado", failed: "falló",
         k_market: "Ventas del mercado", k_request: "Peticiones del mercado", k_catch: "Capturas legendarias / shiny",
         k_hatch: "Eclosiones shiny de suerte", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
-        k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
+        k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas",
+        k_guilds: "Directorio de gremios (se actualiza solo)", k_leaders: "Rankings (en vivo)", k_calendar: "Calendario de eventos (en vivo)",
+        k_ticket: "Tickets de jugadores", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
         force: "Forzar", rankReset: "Borrar todo el ranked", wipe: "Borrar", sure: "¿Seguro?", fill: "Completá los datos primero." },
   en: { whoHint: "Whatever says “to the player” goes to this one. Empty = you.", give: "Give to the player", giveDesc: "Coins, Quintetos, items and Pokémon",
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
@@ -4491,7 +4523,9 @@ const DEVT = {
         annError: "Couldn't load the servers: restart the bot with !reload", sent: "sent", failed: "failed",
         k_market: "Market listings", k_request: "Market requests", k_catch: "Legendary / shiny catches",
         k_hatch: "Lucky shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
-        k_boss: "World bosses", k_raid: "New raids", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
+        k_boss: "World bosses", k_raid: "New raids",
+        k_guilds: "Guild directory (kept up to date)", k_leaders: "Leaderboards (live)", k_calendar: "Event calendar (live)",
+        k_ticket: "Players' tickets", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
         force: "Force", rankReset: "Wipe all of ranked", wipe: "Wipe", sure: "Sure?", fill: "Fill in the fields first." },
 };
 const dt = (k) => (DEVT[state.lang] || DEVT.es)[k] || k;
