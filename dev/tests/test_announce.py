@@ -158,7 +158,9 @@ async def main():
     dev = next(iter(DEV_IDS))
     r = json.loads((await A.dev_announce(Req(dev, "POST", {"routes": {"raid": ""}}))).text)
     assert "raid" not in r["routes"] and r["routes"]["market"] == "555" and len(r["kinds"]) == len(AN.KINDS)
-    assert isinstance(r["servers"], list)
+    assert isinstance(r["servers"], list) and "invite" in r
+    import os; os.environ["DISCORD_CLIENT_ID"] = "42"
+    assert "client_id=42" in AN.invite_url() and "scope=bot" in AN.invite_url()
     print("panel ok")
 
 

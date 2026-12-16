@@ -4469,7 +4469,9 @@ const DEVT = {
         server: "Servidor", serverDesc: "Estado, jugadores, combates, copias", status: "Estado", players: "Jugadores", battles: "Combates",
         apps: "Apps", abuse: "Abusos", official: "Discord oficial", officialDesc: "En qué canal se publica cada cosa", off: "— No publicar —",
         test: "Mensaje de prueba", save: "Guardar", saved: "Guardado", noServers: "El bot no está en ningún servidor donde pueda escribir.",
-        annChannels: "Canales que ve el bot", sent: "enviado", failed: "falló",
+        annServer: "Servidor", annNoChannels: "El bot no puede escribir en ningún canal de este servidor (le faltan permisos).",
+        annMissing: "¿No está tu servidor?", annInvite: "Invitar el bot", annNone: "Elegí al menos un canal.",
+        annError: "No se pudieron cargar los servidores: reiniciá el bot con !reload", sent: "enviado", failed: "falló",
         k_market: "Ventas del mercado", k_request: "Peticiones del mercado", k_catch: "Capturas legendarias / shiny",
         k_hatch: "Eclosiones shiny", k_champion: "Nuevos Campeones", k_title: "Títulos épicos / legendarios",
         k_boss: "Jefes mundiales", k_raid: "Incursiones nuevas", find: "Página o nombre", cancel: "Cancelar combate #", cancelBtn: "Cancelar", reload: "Recargar el bot",
@@ -4484,7 +4486,9 @@ const DEVT = {
         server: "Server", serverDesc: "Status, players, battles, backups", status: "Status", players: "Players", battles: "Battles",
         apps: "Apps", abuse: "Abuse log", official: "Official Discord", officialDesc: "Which channel gets each kind of post", off: "— Don't post —",
         test: "Test post", save: "Save", saved: "Saved", noServers: "The bot isn't in any server where it can write.",
-        annChannels: "Channels the bot sees", sent: "sent", failed: "failed",
+        annServer: "Server", annNoChannels: "The bot can't write in any channel of this server (missing permissions).",
+        annMissing: "Server not listed?", annInvite: "Invite the bot", annNone: "Pick at least one channel.",
+        annError: "Couldn't load the servers: restart the bot with !reload", sent: "sent", failed: "failed",
         k_market: "Market listings", k_request: "Market requests", k_catch: "Legendary / shiny catches",
         k_hatch: "Shiny hatches", k_champion: "New Champions", k_title: "Epic / legendary titles",
         k_boss: "World bosses", k_raid: "New raids", find: "Page or name", cancel: "Cancel battle #", cancelBtn: "Cancel", reload: "Reload the bot",
@@ -4583,34 +4587,48 @@ async function showDev() {
     } catch (e) { toast([t("devBackupFail")]); }
     b.disabled = false;
   });
-  // the official Discord: one channel picker per kind of post (announce.py), and the channel list the bot sees
-  const annDraw = (a, note = "") => {
+  // the official Discord (announce.py): pick the server first, then a channel of that server per kind of post
+  const annDraw = (a, note = "", guildId = null) => {
     const box = $("#dv-ann");
     if (!box) return;
     const servers = a.servers || [];
-    if (!servers.length) { box.innerHTML = `<div class="dim">${esc(dt("noServers"))}</div>`; return; }
-    const opts = [["", dt("off")]];
-    servers.forEach((g) => g.channels.forEach((c) => opts.push([c.id, `${servers.length > 1 ? g.name + " · " : ""}${c.category ? c.category + " › " : ""}#${c.name}`])));
-    box.innerHTML = (a.kinds || []).map((k) => line(esc(dt(`k_${k.key}`)), sel(`dv-ann-${k.key}`, opts))).join("") +
+    const invite = a.invite ? `<div class="dim" style="margin-top:6px">${esc(dt("annMissing"))} ${btn("dv-ann-invite", esc(dt("annInvite")))}</div>` : "";
+    if (!servers.length) {
+      box.innerHTML = `<div class="dim">${esc(dt("noServers"))}</div>${invite}`;
+      on("dv-ann-invite", () => openLink(a.invite));
+      return;
+    }
+    const routed = Object.values(a.routes || {});
+    const gid = guildId || (servers.find((g) => g.channels.some((c) => routed.includes(c.id))) || servers[0]).id;
+    const guild = servers.find((g) => g.id === gid) || servers[0];
+    const opts = [["", dt("off")], ...guild.channels.map((c) => [c.id, `${c.category ? c.category + " › " : ""}#${c.name}`])];
+    box.innerHTML = line(`🏠 ${esc(dt("annServer"))}`, sel("dv-ann-guild", servers.map((g) => [g.id, g.name]))) +
+      (guild.channels.length ? "" : `<div class="dim">${esc(dt("annNoChannels"))}</div>`) +
+      (a.kinds || []).map((k) => line(esc(dt(`k_${k.key}`)), sel(`dv-ann-${k.key}`, opts))).join("") +
       `<div class="dv-btns">${btn("dv-ann-save", dt("save"), "primary")}${btn("dv-ann-test", dt("test"))}</div>` +
-      (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") +
-      `<details style="margin-top:8px"><summary class="dim">${esc(dt("annChannels"))}</summary><pre class="log dv-out">${esc(servers.map((g) =>
-        `${g.name}\n` + g.channels.map((c) => `  ${c.category ? c.category + " › " : ""}#${c.name}`).join("\n")).join("\n\n"))}</pre></details>`;
-    (a.kinds || []).forEach((k) => { const el = $(`#dv-ann-${k.key}`); if (el) el.value = (a.routes || {})[k.key] || ""; });
-    const post = async (body) => {
-      const r = await api("/api/dev/announce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-      return r;
-    };
+      (note ? `<div class="dim" style="margin-top:6px">${note}</div>` : "") + invite;
+    $("#dv-ann-guild").value = guild.id;
+    $("#dv-ann-guild").onchange = (e) => annDraw(a, "", e.target.value);
+    on("dv-ann-invite", () => openLink(a.invite));
+    const ids = new Set(guild.channels.map((c) => c.id));
+    (a.kinds || []).forEach((k) => { const el = $(`#dv-ann-${k.key}`); const cur = (a.routes || {})[k.key]; if (el) el.value = ids.has(cur) ? cur : ""; });
+    const post = (body) => api("/api/dev/announce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .catch((e) => { toast([`${dt("annError")} (${e.message})`]); return null; });
     const picked = () => Object.fromEntries((a.kinds || []).map((k) => [k.key, val(`dv-ann-${k.key}`)]));
-    on("dv-ann-save", async () => { const r = await post({ routes: picked() }); if (r) { annDraw(r, esc(dt("saved"))); toast([dt("saved")]); } });
+    on("dv-ann-save", async () => { const r = await post({ routes: picked() }); if (r) { annDraw(r, esc(dt("saved")), guild.id); toast([dt("saved")]); } });
     on("dv-ann-test", async () => {
       const r = await post({ routes: picked(), test: true });
       if (!r) return;
-      const names = Object.fromEntries(servers.flatMap((g) => g.channels.map((c) => [c.id, `#${c.name}`])));
-      annDraw(r, Object.entries(r.tested || {}).map(([id, ok]) => `${esc(names[id] || id)}: ${ok ? "✅ " + esc(dt("sent")) : "❌ " + esc(dt("failed"))}`).join(" · "));
+      const names = Object.fromEntries(guild.channels.map((c) => [c.id, `#${c.name}`]));
+      const tested = Object.entries(r.tested || {});
+      annDraw(r, tested.length ? tested.map(([id, ok]) => `${esc(names[id] || id)}: ${ok ? "✅ " + esc(dt("sent")) : "❌ " + esc(dt("failed"))}`).join(" · ")
+        : esc(dt("annNone")), guild.id);
     });
   };
-  api("/api/dev/announce").then((a) => annDraw(a)).catch(() => {});
+  api("/api/dev/announce").then((a) => annDraw(a)).catch((e) => {
+    const box = $("#dv-ann");
+    if (box) box.innerHTML = `<div class="dim">${esc(dt("annError"))} (${esc(e.message)})</div>`;
+  });
   const startTest = async (command, args) => {
     const st2 = await api("/api/play/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command, args }) });
     if (st2.main) { state.tab = "fight"; renderPlay(st2); } else result(command, st2.notes || []);

@@ -335,9 +335,20 @@ def channels_json():
     return out
 
 
+INVITE_PERMS = 2048 | 16384 | 1024          # Send Messages, Embed Links, View Channel
+
+
+def invite_url():
+    """The link that adds the bot to a server (for one it isn't in yet), or None without an application id."""
+    from pokebot.activity_api import client_id
+    cid = client_id()
+    return (f"https://discord.com/oauth2/authorize?client_id={cid}&scope=bot+applications.commands"
+            f"&permissions={INVITE_PERMS}") if cid else None
+
+
 def panel_json():
     return {"kinds": [{"key": k, "label": KIND_LABELS[k]} for k in KINDS],
-            "routes": {k: str(v) for k, v in routes().items()}, "servers": channels_json()}
+            "routes": {k: str(v) for k, v in routes().items()}, "servers": channels_json(), "invite": invite_url()}
 
 
 async def test_posts():
