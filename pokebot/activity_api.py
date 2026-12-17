@@ -1320,6 +1320,15 @@ async def raid_view(request, user_id):
             last = {"id": lid, "name": row["nickname"] or species_label(row["pokemon_name"]), "level": row["level"],
                     "shiny": bool(row["shiny"]),
                     "sprite": sprite_url(base.get("front_shiny" if row["shiny"] else "front") or base.get("front"))}
+    guild_card = None                                    # the guild's weekly boss, fought from here too (guild_weekly.raid_card)
+    if not g:
+        from pokebot import guild_weekly as GW
+        wk = GW.week_of()[0]
+        guild_card = GW.raid_card(user_id, base=await GW.week_base(wk)) if wk >= 0 else None
+        if guild_card:
+            gbase = await get_pokemon_base(guild_card["dex"]) or {}
+            guild_card.update(name=species_label(gbase.get("species") or gbase.get("name") or str(guild_card["dex"])),
+                              sprite=sprite_url(gbase.get("front")), types=gbase.get("types") or [])
     if group and g.state == "cleared":
         group["floor_mon"] = await mon(g.floor_info["dex"])
     if group and RD.is_guild(g):                         # the guild boss: who can be invited, the attempt's result
@@ -1348,6 +1357,7 @@ async def raid_view(request, user_id):
         "invites": [{"id": i.id, "leader": i.names.get(i.leader, "?")} for i in RD.invites_for(user_id)],
         "guild_boss": bool(g and RD.is_guild(g)),
         "last": last,
+        "guild": guild_card,
         "rules": {"turns": GW_TURNS if g and RD.is_guild(g) else RD.TURNS_PER_FLOOR, "cheers": RD.CHEERS, "tera": RD.TERA_CHARGES, "size": RD.GROUP_SIZE},
         "queue": {"count": RD.queue_count(), "me": user_id in RD.QUEUE,
                   "since": RD.QUEUE[user_id]["since"] if user_id in RD.QUEUE else None, "wait": RD.QUEUE_WAIT},

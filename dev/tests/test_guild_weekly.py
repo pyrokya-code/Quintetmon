@@ -195,6 +195,10 @@ assert W.guild_total(g1, 0) == dealt and sum(grp.dealt.values()) <= dealt
 w = W.week_json(1, now=T)
 assert w["boss"]["damage"] == dealt and w["boss"]["tried"] and w["boss"]["rank"] == 1
 assert {f["name"] for f in w["boss"]["fighters"]} == {"Ash", "Misty"}
+card = W.raid_card(1, now=T)                                                              # the Raids page's card
+assert card["tried"] and (card["bars"], card["bar_left"], card["bar_size"]) == (w["boss"]["bars"], w["boss"]["bar_left"], w["boss"]["bar_size"])
+assert card["dex"] == 25 and card["turns"] == W.BOSS_TURNS and W.raid_card(3, now=T) is None    # Brock: no guild
+assert W.raid_card(1, now=G.WEEKLY_START - 10) is None and not W.raid_card(4, now=T)["tried"] and W.raid_card(4, now=T)["bars"] == 0
 R.guild_boss_over(grp)                                                                    # recorded once
 assert W.guild_total(g1, 0) == dealt
 R.leave(1); R.leave(2)
