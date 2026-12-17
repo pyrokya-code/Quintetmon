@@ -513,6 +513,10 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   "→ eff" when it differs from the listed power. Text filters work as you type everywhere (no Enter): local lists
   filter on `input`, server searches (box, market `showShop({focus})`, dex lookup, friends) wait 300-350 ms and drop
   stale answers.
+- Custom content (Dec 17, the owner's ask): the game ships NO custom Pokemon, abilities or moves (`custom/content.py`
+  is empty, `GIFTS = {}`); the battle pass Pokemon are real species. The helpers (`custom/tools.py`, `registry.py`
+  hooks, `crit_drop`, `terrain_locked`) stay; tests register a sample set with `dev/tests/custom_fixture.py`.
+  Nobody owned any of the removed ones (checked on the Dec 17 backup). Born to Rule's engine code (Royal Aura) is gone.
 - i18n: templates in `pokebot/i18n.py` + `locales/es.py` (an English sentence with `{0}` holes mapped to Spanish),
   names in `locales/names_es.py`. The client has its own string tables in `app.js`.
 - Apps: `android-app/` (Capacitor): targets SDK 35, so on Android 15+ it is edge-to-edge and the WebView reports no insets; `app.js`

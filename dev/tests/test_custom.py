@@ -1,15 +1,19 @@
-"""Custom moves / abilities / Mega / !give (pokebot/custom/content.py) end to end, offline."""
+"""The custom content helpers (custom/tools.py: moves / abilities / Mega / !give) end to end, offline. The game ships
+no custom content: custom_fixture.py registers a sample set for this test."""
 import asyncio
 from fakes import *
 from discord.ext import commands as dcmds
 from pokebot.database import init_db, db
 init_db()
 import pokebot.app as app
-app.load_features()                                   # imports custom/content.py
+app.load_features()
+import custom_fixture  # noqa: F401  (test-only custom content: the game ships none)                                   # imports custom/content.py
 from pokebot.bot import bot
 from pokebot import api
 from pokebot.builder import attach_forms, build_pokemon, pokemon_from_row
 from pokebot.custom.content import GIFTS
+from pokebot.custom import content as _content
+assert _content.GIFTS is GIFTS and set(GIFTS) == {"zuper-ampharos"}   # only the fixture's preset
 from pokebot.custom.registry import ABILITIES
 from pokebot.engine.ai import new_field
 from pokebot.engine.core import apply_on_entry_abilities, can_mega, mega_evolve, ab

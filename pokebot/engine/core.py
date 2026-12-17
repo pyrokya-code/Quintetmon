@@ -40,7 +40,7 @@ ATE_ABILITIES = {"pixilate": "Fairy", "aerilate": "Flying", "refrigerate": "Ice"
                  "dragonize": "Dragon"}
 
 
-MOLD_BREAKERS = {"mold-breaker", "teravolt", "turboblaze", "born-to-rule"}
+MOLD_BREAKERS = {"mold-breaker", "teravolt", "turboblaze"}
 ANNOUNCED_ON_ENTRY = MOLD_BREAKERS | {"pressure", "dark-aura", "fairy-aura", "aura-break", "frisk", "forewarn",
                                      "anticipation", "unnerve", "as-one-glastrier", "as-one-spectrier", "cloud-nine",
                                      "air-lock", "neutralizing-gas", "intimidate", "trace", "download", "comatose"}
@@ -933,11 +933,6 @@ def set_weather(field, w, log, text, turns=5, primal=None, setter=None):
     """`setter` is the Pokemon that started it: holding the matching rock makes ordinary weather last 8 turns."""
     if field.get("primal") and not primal:
         return False                        # primal weather can't be replaced by ordinary weather
-    if field.get("primal") == "royal" and primal != "royal":
-        # (custom) Born to Rule's Royal Aura can't be replaced at all while it's on the field - not even by another
-        # primal weather (Desolate Land, Primordial Sea, Delta Stream), which in the games would take over
-        log.append("The royal aura can't be replaced!")
-        return False
     if field.get("weather") == w and field.get("primal") == primal:
         return False
     if setter is not None and not primal and it(setter) == WEATHER_ROCKS.get(w):
@@ -1103,8 +1098,6 @@ def apply_on_entry_abilities(att, dfn, log, field):
         dfn["item_revealed"] = dfn.get("held_item")          # Frisk shows the foe's item
     elif hab == "pressure":
         log.append(f"{who} is exerting its Pressure!")
-    elif hab == "born-to-rule":                         # (custom) its own entrance
-        log.append(f"All kneel! {who} takes the throne, and no ability stands before the crown!")
     elif hab in MOLD_BREAKERS:
         log.append(f"{who} breaks the mold!")
     elif hab in ("dark-aura", "fairy-aura", "aura-break"):
@@ -1292,7 +1285,7 @@ def avoids_move(att, dfn, move, field):
 
     if hab in CUSTOM_ABILITIES and run_ability_hook("immune", hab, att, dfn, move, mtype, field):
         return hab
-    if hab in ("good-as-gold", "born-to-rule") and status:
+    if hab == "good-as-gold" and status:
         return hab
     if hab == "soundproof" and slug in SOUND_MOVES:
         return hab
