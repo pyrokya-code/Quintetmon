@@ -13,7 +13,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## The Activity's tabs
 - **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sounds/music
   with volume sliders, DM alerts; sprites are Gen 5 style for everyone), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
-  *Bag* (items sorted by rarity, with filters), *Training* (IVs, nature, ability, gender, EVs, Tera Type), *Badges*.
+  *Bag* (items sorted by rarity, with filters), *Training* (IVs, nature, ability, gender, EVs), *Badges*.
 - **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
 - **Raid**: the current raid and its groups.
 - **Casino** (its own section, 🎰): a lobby plus roulette, slots, blackjack and Texas Hold'em for coins.
@@ -61,7 +61,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   Quintetos" changes its IVs (1.5 per IV point raised; lowering is free), nature (30), ability (15 for a regular one, 40
   for the Hidden Ability) and gender (10). They can't be bought, sold or traded: they come from the daily and vote
   roulettes, battle loot and the battle pass. Mints, Bottle Caps and the Ability Capsule / Patch no longer exist.
-- The **Tera Type** changes for free on the Training page (there are no Tera Shards). EVs can be lowered too.
+- The **Tera Type** changes for free on the Pokemon's summary (there are no Tera Shards). A Pokemon holding its Mega Stone or a Z-Crystal can't Terastallize, so its summary shows no Tera Type. EVs can be lowered on the Training page.
 - **Held items**: equip from the Pokémon's page or the Bag. Mega Stones, Z-Crystals and Tera are once per battle each,
   on different Pokémon; a Pokémon holding a Mega Stone or Z-Crystal can't Terastallize.
 
