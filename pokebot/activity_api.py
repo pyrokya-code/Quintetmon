@@ -2354,8 +2354,18 @@ async def dex(request, user_id):
         "shiny": shiny, "sprite_shiny": sprite_url(base.get("front_shiny")) if shiny else None,
         "hunting": base["id"] in _hunt_of(user_id),
         "hunt_legend": base["id"] in ALL_LEGENDARY_MYTHICAL_SET,       # which hunt it takes (hunt.py: one of each)
+        "forms": await _dex_forms(base, lang_of(user_id), shiny),     # its Megas / regional forms... (dex_forms.py)
         **await dex_extras(base, species, lang_of(user_id)),
     })
+
+
+async def _dex_forms(base, lang, shiny):
+    from pokebot.dex_forms import forms_json
+    try:
+        return await forms_json(base, lang, shiny)
+    except Exception as e:                               # noqa: BLE001 - the page still shows the species without them
+        LOGGER.warning("dex forms of %s: %s", base.get("name"), e)
+        return []
 
 
 def _gender_json(rate):
