@@ -4,7 +4,8 @@ from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import init_db
 init_db()
 import pokebot.app as app
-app.load_features()                                        # registers custom/content.py (Zuperbia Blessing)
+app.load_features()
+import custom_fixture  # noqa: F401  (test-only custom content: the game ships none)                                        # registers custom/content.py (Zuperbia Blessing)
 from pokebot import api
 from pokebot.bot import bot
 from pokebot.i18n import set_pref, tr, use_user

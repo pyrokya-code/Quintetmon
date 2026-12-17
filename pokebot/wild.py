@@ -267,7 +267,7 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     the overworld abilities (Synchronize: the nature, SYNCHRONIZE_CHANCE; Cute Charm: the other gender, CUTE_CHARM_CHANCE).
     Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py: a number or a
     list, a normal one and a legendary one): a hunted family's stage of the rolled tier is picked HUNT_CHANCE of the
-    time, when the route has one (hunt_by_tier)."""
+    time (the legendary slot's LEGEND_HUNT_CHANCE), when the route has one (hunt_by_tier)."""
     sync = party_ability(party, "synchronize")
     nature = sync["nature"] if sync and random.random() < SYNCHRONIZE_CHANCE else None
     charm = party_ability(party, "cute-charm")
@@ -281,17 +281,19 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
     forced = await spawn(pool) if spawn else None
-    hunted = {}                                       # the hunted families (a normal one and a legendary one)
+    from pokebot.hunt import HUNT_CHANCE, LEGEND_HUNT_CHANCE
+    hunted, chance = {}, {}                           # the hunted families (a normal one and a legendary one)
     for h in ([hunt] if isinstance(hunt, int) else hunt or []):
+        odds = LEGEND_HUNT_CHANCE if h in ALL_LEGENDARY_MYTHICAL_SET else HUNT_CHANCE
         for tier, ids in (await hunt_by_tier(h, pool)).items():
             hunted.setdefault(tier, []).extend(i for i in ids if i not in hunted.get(tier, []))
-    from pokebot.hunt import HUNT_CHANCE
+            chance[tier] = max(chance.get(tier, 0), odds)
     for attempt in range(attempts):
         if forced and attempt == 0:
             species_id = forced
         else:
             tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
-            if hunted.get(tier) and random.random() < HUNT_CHANCE:
+            if hunted.get(tier) and random.random() < chance[tier]:
                 species_id = random.choice(hunted[tier])      # the hunted family's stage of this tier (hunt.py)
             else:
                 species_id = await pick_species_id(pool, tier)

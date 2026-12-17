@@ -642,8 +642,7 @@ def field_timeline(steps, lines, start, now):
 
 WEATHER_STARTS = [(key, re.compile(pat)) for key, pat in (
     ("rain", r"made it rain!|made a heavy rain fall!"), ("sun", r"made the sunlight (fierce|extremely harsh)!"),
-    ("sand", r"whipped up a sandstorm!"), ("snow", r"made it snow!"), ("wind", r"created mysterious strong winds!"),
-    ("royal", r"summoned the royal aura!"))]
+    ("sand", r"whipped up a sandstorm!"), ("snow", r"made it snow!"), ("wind", r"created mysterious strong winds!"))]
 
 
 def _form_mon(steps, k, labels, now):

@@ -375,6 +375,26 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-official-only",
+        "en": ("📘 Dec 17 · Official Pokémon only", """
+            • The few Pokémon, moves and abilities made just for Quintetmon are gone: everything in the game is now official.
+            • The battle pass Pokémon stay as they are.
+        """),
+        "es": ("📘 17 dic · Solo Pokémon oficiales", """
+            • Los pocos Pokémon, movimientos y habilidades hechos solo para Quintetmon se fueron: ahora todo en el juego es oficial.
+            • Los Pokémon del pase de batalla siguen igual.
+        """),
+    },
+    {
+        "id": "2026-12-17-legend-hunt",
+        "en": ("🎯 Dec 17 · Stronger legendary hunts", """
+            • Hunting a legendary now pays off much more: when a legendary shows up on a route where it lives, it's far more likely to be the one you hunt.
+        """),
+        "es": ("🎯 17 dic · Cacerías legendarias más fuertes", """
+            • Cazar un legendario ahora rinde mucho más: cuando aparece un legendario en una ruta donde vive, es mucho más probable que sea el que cazás.
+        """),
+    },
+    {
         "id": "2026-12-17-shiny-odds",
         "en": ("✨ Dec 17 · New shiny odds", """
             • Shiny odds are now 1 in 8192, and 1 in 4096 once you've beaten this season's Champion (it resets when the gym region changes). Beta testers get a small extra boost. Shiny chains are gone.

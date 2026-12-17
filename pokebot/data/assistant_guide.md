@@ -146,7 +146,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 ## Market and coins
 - There is **no shop**: items come from playing (wild battles, exploring, gyms, the world boss, rewards) and from other
   players in the **Market**, where prices are set by players. A listing lasts 48 hours; each sale pays a 5% tax (it goes
-  to the lottery pool). Pokémon can be sold too (not custom ones, not your last party Pokémon).
+  to the lottery pool). Pokémon can be sold too (not your last party Pokémon).
 - Item rarities: common, uncommon, rare, epic, legendary.
 
 ## Casino
@@ -183,10 +183,6 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   Terastallization (each Pokémon has a Tera Type; it changes for free on the Training page). There is no Dynamax.
 - Move buttons show the real power (abilities like Technician or Tough Claws included) and type effectiveness hints;
   the rival's revealed moves and their PP are shown.
-
-## Custom content of this bot
-- Some Pokémon, moves and abilities exist only here (marked "custom" in the Info tab). Their descriptions are in the
-  Info tab and on the Pokémon's page.
 
 ## Alerts
 - By DM, each switched on in Profile: a new legendary window, a world boss, the daily reward ready, a gym rematch

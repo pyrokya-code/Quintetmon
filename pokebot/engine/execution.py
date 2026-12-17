@@ -113,7 +113,7 @@ def _hit_damage(att, dfn, move, is_crit, field):
 def priority_blocked(att, dfn, move, field):
     d_hab = def_ab(att, dfn)
     if move_priority(att, move, field) > 0:
-        if d_hab in ("dazzling", "queenly-majesty", "armor-tail", "born-to-rule"):
+        if d_hab in ("dazzling", "queenly-majesty", "armor-tail"):
             return dfn["ability"]
         if field.get("terrain") == "psychic" and is_grounded(dfn):
             return "Psychic Terrain"

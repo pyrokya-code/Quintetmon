@@ -160,7 +160,6 @@ assert a["steps"][1]["fx"] == {"me": fx_end["me"]}, a["steps"]
 # the weather overlay comes in on the line that sets it (Drizzle on entry, a move), not when the turn starts
 assert SC.weather_change("Kyogre's Drizzle made it rain!") == "rain"
 assert SC.weather_change("Harsh Sunlight began! (Gengar's Sunny Day)") == "sun"
-assert SC.weather_change("Piplup's Born to Rule summoned the royal aura!") == "royal"
 assert SC.weather_change("The rain stopped.") == "" and SC.weather_change("Gengar used Rain Dance!") is None
 lines = ["Makuhita used Stealth Rock!", "Stealth Rock was set on the foe's side!", "Gengar used Sunny Day!",
          "Harsh Sunlight began! (Gengar's Sunny Day)"]
