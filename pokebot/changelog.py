@@ -311,6 +311,15 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-casino-always-open",
+        "en": ("🎰 Dec 17 · The casino takes every bet", """
+            • The casino no longer turns bets down when its bank runs low: any bet you can afford is always accepted, at every table.
+        """),
+        "es": ("🎰 17 dic · El casino acepta todas las apuestas", """
+            • El casino ya no rechaza apuestas cuando su banca anda corta: cualquier apuesta que puedas pagar se acepta siempre, en todas las mesas.
+        """),
+    },
+    {
         "id": "2026-12-17-guild-boss-raids",
         "en": ("👹 Dec 17 · Guild boss in the Raids page", """
             • The guild's weekly boss now has its own card on the Raids page: see its bars and fight it from there, even while the regular raid is closed. Guild mates' boss invites show up there at any time too.

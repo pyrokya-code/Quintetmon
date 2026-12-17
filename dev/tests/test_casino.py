@@ -177,8 +177,12 @@ assert h["over"] and h["result"] == "no_qualify" and h["won"] == 400 and h["bet"
 assert coins(901) == c0 + 100 and coins(901) + bank()["bank"] == c0 + b0
 h = CA.poker(901, "deal", 100, rng=poker_deck()); h = CA.poker(901, "fold")
 assert h["result"] == "fold" and h["won"] == 0 and coins(901) == c0
-try: CA.poker(901, "deal", 10_000); raise AssertionError("no top limit, but the bank must cover a royal flush")
-except CA.CasinoError as e: assert "cover" in str(e), e
+with db() as c:
+    c.execute("UPDATE casino SET bank = 1000 WHERE id = 1")                    # far below a royal flush's 1,020,000
+c2 = coins(901); h = CA.poker(901, "deal", 10_000, rng=poker_deck()); h = CA.poker(901, "fold")   # taken anyway
+assert h["result"] == "fold" and coins(901) == c2 - 10_000
+with db() as c:
+    c.execute("UPDATE casino SET bank = 1_000_000 WHERE id = 1")
 c1 = coins(901); r = CA.roulette(901, [{"kind": "red", "amount": 20_000}], rng=Fixed(0))     # over the old 10,000 cap
 assert r["won"] == 0 and coins(901) == c1 - 20_000
 with db() as c:
@@ -195,11 +199,21 @@ assert {"jackpot", "natural", "on-the-number"} <= set(new) and "royal-flush" not
 assert all(TT.TITLES[k]["category"] == "casino" for k in ("jackpot", "royal-flush", "high-roller", "card-shark"))
 print("titles ok")
 
-# ---- the bank can't be overdrawn, and it repays the loan when it doubles
+# ---- the bank goes into debt rather than refuse a bet, and it repays the loan when it doubles
 with db() as c:
     c.execute("UPDATE casino SET bank = 5000")
-try: CA.roulette(901, [{"kind": "n1", "amount": 200}]); raise AssertionError("over the bank")     # could cost 7000
-except CA.CasinoError as e: assert "can't cover" in str(e)
+c0 = coins(901)
+r = CA.roulette(901, [{"kind": "n1", "amount": 200}], rng=Fixed(1))         # pays 7200 out of a 5000 bank
+assert r["won"] == 7200 and coins(901) == c0 + 7000 and bank()["bank"] == -2000, (r, bank())
+with db() as c:
+    c.execute("UPDATE casino SET bank = 0, reserved = 0")
+c0 = coins(901)
+h = CA.blackjack(901, "deal", 500)                                          # an empty bank still deals
+assert coins(901) == c0 - 500
+while not h.get("over"):
+    h = CA.blackjack(901, "stand")
+with db() as c:
+    c.execute("UPDATE casino SET bank = 5000")
 c0 = coins(901)
 CA.roulette(901, [{"kind": "red", "amount": 1000}], rng=Fixed(2))           # 2 is black: the bank wins 1000
 assert coins(901) == c0 - 1000 and bank()["bank"] == 6000
