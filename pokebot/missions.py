@@ -11,7 +11,7 @@ Each trainer gets their own missions:
            done, with extra rolls on the streak's days STREAK_REWARDS (a 7 day cycle; missing a day starts it over).
            While a daily or weekly line mission is unfinished, its line's Pokemon are easier to catch (MISSION_CATCH)
            and show up more on routes where they live (MISSION_SPAWN): both end as soon as the goal is caught. Likelier
-           shiny (MISSION_SHINY times the odds) and Hidden Ability (MISSION_HIDDEN times) last while the mission is
+           Hidden Ability (MISSION_HIDDEN times) lasts while the mission is
            there, done or not, until the next day's / week's missions replace it.
 A line mission names a species: any stage of its evolution line counts. Players never see rarities (they are the
 bot's hidden wild rarity, wild.rarity_of, of the line's first stage): they only pick the line and how many to catch.
@@ -41,7 +41,6 @@ DAILY_BALLS = {0: ("great-ball", 3), 1: ("ultra-ball", 2)}          # by daily s
 STREAK_CYCLE = 7
 STREAK_REWARDS = {3: "streak_3", 5: "streak_5", 7: "streak_7"}       # day of the cycle -> loot.py source
 MISSION_CATCH = 1.25                     # an unfinished mission's line (daily or weekly): catch rate x this
-MISSION_SHINY = 3                        # shiny odds x this (also once the mission is done, until it's replaced)
 MISSION_HIDDEN = 3                       # Hidden Ability odds (config.WILD_HIDDEN_ODDS) x this (the same)
 MISSION_SPAWN = 0.15                     # and this share of the encounters on a route where it lives is that line
 WEEKLY_ITEMS = 2                         # the weekly mission also gives 2 items, each epic (85%) or legendary (15%)
@@ -343,7 +342,7 @@ def streak(user_id, now=None):
     return 0, False
 
 
-# ---- the mission lines' perks: easier to catch, likelier shiny, likelier to show up ----------------------------------
+# ---- the mission lines' perks: easier to catch, likelier Hidden Ability, likelier to show up ----------------------------------
 def open_lines(user_id, now=None, finished=False):
     """The trainer's unfinished line missions (dailies and weekly lines; not the weekly legendary): their params.
     `finished`: the done ones too (every line mission there is now)."""
@@ -371,10 +370,9 @@ daily_target = mission_target              # (the old name)
 
 
 async def mark_daily_target(user_id, poke, rng=random, now=None):
-    """A wild Pokemon of a mission's line (daily or weekly): MISSION_SHINY times the shiny odds and MISSION_HIDDEN times
-    the Hidden Ability odds (the extra rolls) while the mission is there, done or not; flagged (MISSION_CATCH at the
+    """A wild Pokemon of a mission's line (daily or weekly): MISSION_HIDDEN times the Hidden Ability odds (shinies stay a flat
+    SHINY_ODDS) (the extra rolls) while the mission is there, done or not; flagged (MISSION_CATCH at the
     ball) only while it's unfinished. Returns True when it is flagged."""
-    from pokebot.config import SHINY_ODDS
     if not poke:
         return False
     species = poke.get("species") or poke.get("name")
@@ -384,12 +382,6 @@ async def mark_daily_target(user_id, poke, rng=random, now=None):
     if target:
         poke["mission_target"] = True
     await _roll_hidden(poke, rng)
-    if not poke.get("shiny") and any(rng.randint(1, SHINY_ODDS) == 1 for _ in range(MISSION_SHINY - 1)):
-        from pokebot.api import get_pokemon_base
-        base = await get_pokemon_base(poke.get("id") or poke.get("species")) or {}
-        poke["shiny"] = True
-        poke["front_sprite"] = base.get("front_shiny") or poke.get("front_sprite")
-        poke["back_sprite"] = base.get("back_shiny") or poke.get("back_sprite")
     return target
 
 

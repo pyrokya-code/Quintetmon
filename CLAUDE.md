@@ -239,16 +239,17 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Hidden Ability odds: `config.HIDDEN_ODDS` (1/50) for any random ability; wild ones by rarity tier
     (`WILD_HIDDEN_ODDS`: 1/50 common -> 1/10 legendary, `wild.generate_wild` -> `build_pokemon(hidden_odds=)`).
   - Missions' line perks (`missions.py`): easier catch (`MISSION_CATCH`) and more spawns (`MISSION_SPAWN`) end when the
-    goal is caught; x3 shiny and x3 Hidden Ability (`MISSION_SHINY` / `MISSION_HIDDEN`) last until the missions are
+    goal is caught; x3 Hidden Ability (`MISSION_HIDDEN`) lasts until the missions are
     replaced (`mark_daily_target`, `open_lines(finished=True)`).
   - Species hunt (`hunt.py`): the Pokedex page of a caught species has a Hunt button (`POST /api/hunt` {"id"} / {"stop"}):
     two at a time, one per slot, a normal species (`user_settings` "hunt") and a legendary / mythical / paradox / UB one
     ("hunt_legend", `slot_of`); a new one replaces only its own slot; `hunt.get` = the list. Exploring (`wild.generate_wild(hunt=)`): when the rolled tier is the hunted species' tier
     and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, all in the first stage's tier (`wild.family_rarity`, `hunt_by_tier` / `chain_ids`): hunting Pidgey, a common roll is one of its line 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
-  - Shiny hunt (`shiny_hunt.py`): each wild encounter on the same Explore route counts (`shiny_chains`, wiped at point
-    zero); every 20 adds one extra shiny roll (max 39, ~1/102 at 780; was 9 until Dec 16, the owner chose better odds over a guaranteed shiny). Another route restarts it at 1; any shiny ends it.
-    Called from `start_wild_battle`; `/api/me` `shiny_chain`, shown under the route chips (`renderChain` in `app.js`).
-    Beta testers (`title:beta`) carry a permanent Shiny Charm (`charm`): one more roll on every wild Pokemon, route or not.
+  - Shinies (`shiny.py`, Dec 17, the owner's ask): `config.SHINY_ODDS` 1/8192, `CHAMPION_ODDS` 1/4096 once this season's
+    Champion is beaten (`gyms.progress`, resets with the region), beta testers x`BETA_BOOST` (1.25) on top; `odds(uid)` -> `/api/me` "shiny_odds" (a line under the
+    route chips, the breeding preview). Wild: `generate_wild` rolls the base, `top_up` in `start_wild_battle` brings it to
+    the trainer's odds; `build_legend(user_id=)`, eggs `shiny.roll`. The shiny chain (`shiny_hunt.py`) and the missions'
+    x3 shiny were removed. A shiny parent leaving in breeding still makes a sure shiny.
   - Beta testers (the kept `title:beta`) get `point_zero.BETA_GIFT` (25,000 coins, 30 Quintetos, 10 Ultra Balls) once,
     when they `!register` again after point zero (`beta_gift`, marker `user_settings` `beta_gift`).
   - Download banner on Home (`dlBanner` in `app.js`): "Get Quintetmon" with a button to the download page
@@ -306,8 +307,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     Every overworld ability works from any party slot (`wild.party_ability`): Trace, Synchronize, Cute Charm, Flame Body /
     Magma Armor (eggs), Pickup / Compound Eyes / Super Luck (`loot.PICKUP_CHANCE` 35%), Ball Fetch (first missed ball
     back, once a battle). The help page lists them.
-    A route encounter carries `shiny_chain` ({n, odds}), shown as a chip on the battle screen (`scene_json` "chain").
-    On an egg route it also carries `egg_groups` (`wild_battle.species_egg_groups`), a 🥚 chip (`scene_json` "eggs").
+    On an egg route a wild Pokemon carries `egg_groups` (`wild_battle.species_egg_groups`), a 🥚 chip (`scene_json` "eggs").
   - Met location (`met.py`, `pokedex.met`): a route key (`route:fire`, `route:region-kanto`, `route:egg-field`,
     `route:wild-area`, set on the wild Pokemon in `start_wild_battle` via `of_route`) or `legendary` / `dev` / `egg` /
     `starter` / `raid` / `boss` / `gym` / `pass` / `gift` (`add_pokemon(met=)`, `give_pokemon(met=)`, default gift).

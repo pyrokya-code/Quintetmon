@@ -1471,7 +1471,6 @@ html[data-theme="neon"] .hud { border-radius: .6cqw; }
 .bfield .bincub { background: #fff3d6; color: #5a3b00; border: 0; }
 .bfield .bincub.ready { background: linear-gradient(90deg, #a8e063, #56ab2f); color: #10300a; }
 .charm.incub .dim { opacity: .7; }
-.bfield .bchain { background: linear-gradient(90deg, #f6d365, #fda085); color: #3a2400; border: 0; }
 .bfield .beggs { background: #f3ead2; color: #4a3a12; border: 0; }
 .bfield .btrace { background: linear-gradient(90deg, #a1c4fd, #c2e9fb); color: #0d2a4a; border: 0; }
 .bmsg { z-index: 4; border-radius: 1.4cqw; background: rgba(8, 8, 20, .88); border-color: rgba(255, 255, 255, .2); box-shadow: 0 .8cqw 2.4cqw rgba(0, 0, 0, .45);

@@ -62,11 +62,13 @@ def set_legend_status(user_id, window, new, expected):
         return cur.rowcount == 1
 
 
-async def build_legend(pokemon_id, hidden_odds=None):
-    """The timed spawn: Hidden Ability 1 in LEGEND_SPAWN_HIDDEN_ODDS; the weekly mission's passes the wild legendary odds."""
+async def build_legend(pokemon_id, hidden_odds=None, user_id=None):
+    """The timed spawn: Hidden Ability 1 in LEGEND_SPAWN_HIDDEN_ODDS; the weekly mission's passes the wild legendary odds.
+    `user_id`: the trainer's shiny odds (shiny.py)."""
     from pokebot.config import LEGEND_SPAWN_HIDDEN_ODDS
-    return await build_pokemon(pokemon_id, level=LEGENDARY_LEVEL, shiny=random.randint(1, SHINY_ODDS) == 1, wild=True,
-                               hidden_odds=hidden_odds or LEGEND_SPAWN_HIDDEN_ODDS)
+    from pokebot.shiny import odds
+    return await build_pokemon(pokemon_id, level=LEGENDARY_LEVEL, shiny=random.randint(1, odds(user_id) if user_id else SHINY_ODDS) == 1,
+                               wild=True, hidden_odds=hidden_odds or LEGEND_SPAWN_HIDDEN_ODDS)
 
 
 class LegendaryView(LocalizedView):
@@ -95,7 +97,7 @@ class LegendaryView(LocalizedView):
         await interaction.response.edit_message(view=None)
         self.stop()
         started = await start_wild_battle(self.ctx, LEGEND_ROUTE, self.lead_name,
-                                          opp_factory=lambda: build_legend(self.pokemon_id))
+                                          opp_factory=lambda: build_legend(self.pokemon_id, user_id=self.ctx.author.id))
         if not started:                      # nothing happened (bad lead name, API error...): give the chance back
             set_legend_status(self.ctx.author.id, self.window, "assigned", "fought")
 

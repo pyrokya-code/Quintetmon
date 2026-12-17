@@ -30,10 +30,10 @@ from pokebot import quintetos as QT
 from pokebot.builder import OWNED_COLS, apply_battle_level, as_shown, pokemon_from_row, shown_sprite, as_mega
 from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET, DEV_IDS, DONATE_URL, LOGGER
 from pokebot import playtime
-from pokebot.shiny_hunt import chain as shiny_chain_of
 from pokebot.battlepass import owned_cosmetics
 from pokebot.point_zero import pending as point_zero_pending
 from pokebot.schedule import hours as window_hours
+from pokebot.shiny import odds as shiny_odds_of
 from pokebot.database import db, exp_share_enabled
 from pokebot.gyms import (GYMS, REGIONS, badges_of, current_region, elite_done, gym_keys, gym_level, history as badge_history,
                           is_rematch, locked_reason, open_keys, rematches_of, title_of, wild_ceiling)
@@ -742,8 +742,8 @@ async def me(request, user_id):
         "quintetos": QT.balance(user_id), "quinteto_costs": QT.costs(),
         "dev": user_id in DEV_IDS,
         "played": playtime.played(user_id),
-        "shiny_chain": shiny_chain_of(user_id),
         "last_route": user_setting(user_id, "last_route"),   # Explore opens on the route used last
+        "shiny_odds": shiny_odds_of(user_id),              # 1 in X (shiny.py: Champion / beta tester), shown on Explore
         "hunt": await hunt_json(user_id),                  # the hunted species (hunt.py), shown on Explore
         "incubator": incubator_status(user_id, lang),   # the eggs' progress, shown on Explore and in battles
         "autorelease": autorelease_settings(user_id),       # the Box's auto-release of new catches

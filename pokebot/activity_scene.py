@@ -1038,7 +1038,6 @@ def scene_json(msg, viewer_id, lang):
                       fx={"me": field_fx(sides.get("player")), "foe": field_fx(sides.get("opp"))},
                       weather=wx(field), field=field) if turns else None,
         "over": bool(getattr(view, "over", False)),
-        "chain": None if pvp else foe.get("shiny_chain"),    # the shiny chain this wild Pokemon was met at
         "eggs": None if pvp else _egg_names(foe.get("egg_groups"), lang),    # its egg groups, met on an egg route
         "trace": None if pvp or not foe.get("traced") else       # Trace in the party: the wild one's ability (and HA)
             {"ability": foe.get("original_ability") or foe.get("ability"), "hidden": bool(foe.get("is_hidden_ability"))},

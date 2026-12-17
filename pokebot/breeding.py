@@ -10,7 +10,7 @@ bred, so it stays), one egg comes out. Coins buy what items do in the games.
     count toward DIRECT. So two parents with the same IV in a stat always pass it. (No Destiny Knot: it was taken out.)
   * Nature: random, or a parent's (NATURE_COST). Gender: random by species, or chosen (GENDER_COST) when the species
     has both. Ability: the mother's always passes (the parents are lost, so it's never left to chance): her hidden
-    ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: SHINY_ODDS like the wild, but a shiny
+    ability (HIDDEN_CHANCE, 100%) or her regular one, by its slot (inherit_ability). Shiny: the trainer's odds like the wild (shiny.py), but a shiny
     parent that leaves (not a Ditto) and is of the egg's own family (the same evolution chain) makes it shiny for sure
     (shiny_kept).
   * Every coin spent is gone (the economy's sink): nothing goes to the lottery or to other players.
@@ -26,8 +26,9 @@ import json
 import random
 import time
 
-from pokebot.config import LOGGER, SHINY_ODDS
+from pokebot.config import LOGGER
 from pokebot.database import db
+from pokebot.shiny import roll as shiny_roll
 from pokebot.gamedata import GENDER_FEMALE, GENDER_MALE, GENDER_NONE, NATURES, ROLLED_NATURES, STAT_KEYS
 
 BASE_COST = 1_000
@@ -331,7 +332,7 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
     data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(ROLLED_NATURES),
             "gender": gender or roll_gender(info["gender_rate"], rng),
             "ability": base["hidden_abilities"][0] if hidden else passed or rng.choice(std), "hidden": hidden,
-            "shiny": kept or rng.randint(1, SHINY_ODDS) == 1, "shiny_kept": kept, "hours": hatch_hours(info["hatch_counter"]),
+            "shiny": kept or shiny_roll(user_id, rng), "shiny_kept": kept, "hours": hatch_hours(info["hatch_counter"]),
             "parents": [rows["a"]["pokemon_name"], rows["b"]["pokemon_name"]], "paid": price}
     with db() as conn:
         if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:

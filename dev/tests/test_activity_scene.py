@@ -355,8 +355,8 @@ _s = a["steps"][0]
 assert _s["kind"] == "tera" and _s["types"] == {"me": []} and "Tera Fighting" in _s["tags"]["me"], _s
 assert "Tera Fighting" not in a["start_tags"]["me"] and "tera" not in _s, a["start_tags"]
 print("TERA STEP OK")
-# the shiny chain a wild Pokemon was met at shows on the battle screen
-assert '"chain": None if pvp else foe.get("shiny_chain")' in open("../../pokebot/activity_scene.py").read()
+# no shiny chains any more (flat 1/8192, Dec 17)
+assert "shiny_chain" not in open("../../pokebot/activity_scene.py").read()
 # met on an egg route: its egg groups by their own names (species_egg_groups -> scene "eggs")
 from pokebot.activity_scene import _egg_names
 assert _egg_names(["water1", "ground"], "en") == ["Water 1", "Field"] and _egg_names(["ground"], "es") == ["Campo"]

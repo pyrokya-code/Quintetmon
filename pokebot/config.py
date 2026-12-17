@@ -78,7 +78,7 @@ LEGENDARY_LEVEL = 70         # legendary / mythical Pokemon are always this leve
 MAX_POKEDEX_ID = 1025
 
 
-SHINY_ODDS = 4096            # 1 in 4096, like the main games
+SHINY_ODDS = 8192            # 1 in 8192 (owner, Dec 17); a Champion / beta tester gets better odds (shiny.py)
 
 
 ALL_LEGENDARY_MYTHICAL_IDS = [ # Legendary Pokémon
