@@ -339,4 +339,13 @@ ENTRIES = [
             • El buscador de la Caja ahora también encuentra Pokémon por su apodo, con solo escribirlo.
         """),
     },
+    {
+        "id": "2026-12-17-guild-boss-raids",
+        "en": ("👹 Dec 17 · Guild boss in the Raids page", """
+            • The guild's weekly boss now has its own card on the Raids page: see its bars and fight it from there, even while the regular raid is closed. Guild mates' boss invites show up there at any time too.
+        """),
+        "es": ("👹 17 dic · El jefe de la guild en Raid", """
+            • El jefe semanal de la guild ahora tiene su propia tarjeta en la página de Raid: mirá sus barras y peleale desde ahí, aunque la raid normal esté cerrada. Las invitaciones de tus compañeros al jefe también aparecen ahí en cualquier momento.
+        """),
+    },
 ]
