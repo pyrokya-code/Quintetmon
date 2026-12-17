@@ -497,6 +497,13 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   color from the name), muted senders folded into one row. Pinned to the newest line (`CHAT.stick`, a ResizeObserver;
   scrolled up -> "New messages" button). Every name / picture opens `chatWho`: `GET /api/chat/who?sid=` (`chat.who`,
   the only place the real id goes out) -> profile, add / accept friend, private message, mute. Phones: full height.
+- Raid invitations in the chat (`chat.post_invite` from `raids.invite`): a friend gets a private line from the leader
+  (quick `raid_invite`; non-friends only the Raid screen), a guild boss invite is a guild chat line (quick `guild_invite`,
+  text = the mate's name, bridged to Discord); the invited one gets a Join button (`fetch` "invite" -> `data-cjoin`).
+  Table `chat_invites`; lines go on join / start / disband (`drop_invites`) or when stale / `INVITE_TTL` 5 min
+  (`sweep_invites`, run by `summary` / `fetch`); `fetch` "drop" lets an open chat remove them; the Discord message goes
+  too (`chat_bridge.deleted_in_game(id, "guild")`, and `_post` deletes one whose line went while posting).
+  `test_raid_invite_chat.py`.
 - Chat 🐾: a picked Pokemon opens its summary first (`previewChatMon`: Back to the list, same filter, or Show in chat).
 - Market: the default tab is All (items + Pokemon in one list, newest first, one search for both), then Items / Pokemon / 📜 Requests
   (`market_requests.py`, table `market_requests`, `mktRequestsHtml` / `newRequestSheet` / `deliverMonSheet`): a trainer asks

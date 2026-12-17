@@ -436,4 +436,17 @@ ENTRIES = [
             • Ahora podés teracristalizar en el jefe semanal de la guild, una vez por intento. El jefe sigue sin hacerlo.
         """),
     },
+    {
+        "id": "2026-12-17-raid-invites-chat",
+        "en": ("📨 Dec 17 · Raid invitations in the chat", """
+            • Raid invitations from a friend now also arrive in your private chat with them, with a Join button.
+            • Guild boss invitations show up in the guild chat (and its Discord channel).
+            • These messages go away once you join or after a little while if nobody answers. Invitations still show on the Raid screen too.
+        """),
+        "es": ("📨 17 dic · Invitaciones de raid en el chat", """
+            • Las invitaciones a raids de un amigo ahora también llegan a tu chat privado, con un botón para unirte.
+            • Las invitaciones al jefe de la guild aparecen en el chat de la guild (y en su canal de Discord).
+            • Estos mensajes se borran cuando te unís o al rato si nadie responde. Las invitaciones siguen apareciendo en la pantalla de Raid.
+        """),
+    },
 ]

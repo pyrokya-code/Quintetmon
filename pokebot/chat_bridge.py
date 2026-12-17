@@ -39,6 +39,10 @@ QUICK_TEXT = {
     "es": {"hi": "¡Hola!", "gl": "¡Suerte!", "gg": "¡Buena partida!", "wp": "¡Bien jugado!", "nice": "¡Buena jugada!",
            "wow": "¡Wow!", "oops": "¡Ups!", "thanks": "¡Gracias!", "sorry": "¡Perdón!", "go": "¡Vamos!"},
 }
+INVITE_TEXT = {                    # chat.py's guild boss invitation lines ({0}: the invited guild mate)
+    "en": {"guild_invite": "📨 Invited **{0}** to fight the guild boss! (join from the game)"},
+    "es": {"guild_invite": "📨 ¡Invitó a **{0}** a pelear contra el jefe de la guild! (se une desde el juego)"},
+}
 ATTACHMENT = "📎"
 SLOW = "🐢"
 TEST_TEXT = {"en": "✅ This channel is now linked to the game's English chat.",
@@ -131,6 +135,8 @@ async def _channel(channel_id):
 # ---- game -> Discord --------------------------------------------------------------------------------------------------
 def discord_text(text, quick, mons, lang):
     """What a game line says in the channel: quick phrases in the room's language, {m0}... as the Pokemon's names."""
+    if quick in INVITE_TEXT["en"]:
+        return INVITE_TEXT.get(lang, INVITE_TEXT["en"])[quick].replace("{0}", _md(_no_pings(text or "?")))
     if quick:
         return QUICK_TEXT.get(lang, QUICK_TEXT["en"]).get(quick, quick)
     mons = mons or []
@@ -219,6 +225,11 @@ async def _post(msg_id, user_id, name, tag, lang, content, channel_id, room="glo
             if sent is None:
                 who = _md(webhook_name(name, tag))
                 sent = await channel.send(f"**{who}**: {content}", allowed_mentions=none)
+            with db() as conn:
+                gone = not conn.execute(f"SELECT 1 FROM {ROOMS[room][1]} WHERE id = ?", (msg_id,)).fetchone()
+            if gone:                           # the line went while it was being posted (an invitation accepted at once)
+                await _delete_discord({"channel_id": channel_id, "discord_id": sent.id, "origin": "game"})
+                return None
             _remember(msg_id, sent.id, channel_id, "game", room)
             return sent
         except Exception as e:
@@ -277,14 +288,15 @@ async def _delete_discord(pair):
         return False
 
 
-def deleted_in_game(msg_id):
-    """A developer removed a global line: its Discord message goes too (background)."""
+def deleted_in_game(msg_id, room="global"):
+    """A game line went (a developer removed a global line, a raid invitation in a guild's chat ended): its Discord
+    message goes too (background)."""
     try:
-        pair = _pair_of(msg_id=int(msg_id))
+        pair = _pair_of(msg_id=int(msg_id), room=room)
         if pair is None:
             return None
         with db() as conn:
-            conn.execute("DELETE FROM chat_bridge WHERE msg_id = ?", (int(msg_id),))
+            conn.execute(f"DELETE FROM {ROOMS[room][0]} WHERE msg_id = ?", (int(msg_id),))
         return _spawn(_delete_discord(pair))
     except Exception as e:
         LOGGER.warning("chat bridge: %s", e)

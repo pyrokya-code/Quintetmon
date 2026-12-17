@@ -202,7 +202,7 @@ const TEXT = {
     chatViaDiscord: "Escrito en el Discord oficial", chatMute: "¿Silenciar a {n}? No vas a ver sus mensajes (en este dispositivo).", chatUnmute: "¿Volver a mostrar los mensajes de {n}?",
     
     chatRaidTip: "Los bots leen el chat: pediles lo que necesites («Ace, pegale con lo más fuerte», «alguien cure a Gold», «Rex, animá»).",
-    qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
+    qc_raid_invite: "📨 ¡Te invitó a su grupo de raid!", qc_guild_invite: "📨 ¡Invitó a {0} a pelear contra el jefe de la guild!", chatJoin: "Unirme", qc_hi: "¡Hola!", qc_gl: "¡Suerte!", qc_gg: "¡Buena partida!", qc_wp: "¡Bien jugado!", qc_nice: "¡Buena jugada!", qc_wow: "¡Wow!",
     qc_oops: "¡Ups!", qc_thanks: "¡Gracias!", qc_sorry: "¡Perdón!", qc_go: "¡Vamos!",
   },
   en: {
@@ -389,7 +389,7 @@ const TEXT = {
     chatViaDiscord: "Written in the official Discord", chatMute: "Mute {n}? You won't see their messages (on this device).", chatUnmute: "Show {n}'s messages again?",
     
     chatRaidTip: "The bots read the chat: ask them for what you need (“Ace, hit it with your strongest move”, “someone heal Gold”, “Rex, cheer us on”).",
-    qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
+    qc_raid_invite: "📨 Invited you to their raid group!", qc_guild_invite: "📨 Invited {0} to fight the guild boss!", chatJoin: "Join", qc_hi: "Hi!", qc_gl: "Good luck!", qc_gg: "Good game!", qc_wp: "Well played!", qc_nice: "Nice move!", qc_wow: "Wow!",
     qc_oops: "Oops!", qc_thanks: "Thanks!", qc_sorry: "Sorry!", qc_go: "Let's go!",
   },
 };
@@ -4839,7 +4839,7 @@ const CHAT = { open: false, room: null, last: 0, lines: [], gone: false, title: 
 const MUTE_KEY = "qm_chat_muted";
 function chatMuted() { try { return new Set(JSON.parse(localStorage.getItem(MUTE_KEY) || "[]")); } catch { return new Set(); } }
 function setChatMuted(set) { try { localStorage.setItem(MUTE_KEY, JSON.stringify([...set])); } catch { /* private window */ } }
-const chatText = (m) => (m.quick ? t(`qc_${m.quick}`)
+const chatText = (m) => (m.quick ? t(`qc_${m.quick}`).replace("{0}", m.text || "?")
   : String(m.text || "").replace(/\{m(\d)\}/g, (all, n) => (m.mons || [])[+n] ? `[${m.mons[+n].name}]` : all));
 const chatUnread = (room) => {
   const s = CHAT.summary;
@@ -5051,9 +5051,12 @@ async function pullChat(first) {
   if (room === "global" && CHAT.summary && CHAT.summary.global) { CHAT.summary.global = 0; chatButton(); renderChatRooms(); }
   if (r.gone) { CHAT.gone = true; clearInterval(CHAT.timer); }
   const fresh = (r.messages || []).filter((m) => m.id > CHAT.last);
+  const drop = new Set(r.drop || []), before = CHAT.lines.length;    // raid invitation lines that went (joined / expired)
+  if (drop.size) CHAT.lines = CHAT.lines.filter((m) => !drop.has(m.id));
+  const dropped = CHAT.lines.length !== before;
   if (fresh.length) { CHAT.lines.push(...fresh); CHAT.lines = CHAT.lines.slice(-150); CHAT.last = fresh[fresh.length - 1].id; }
   if (first) renderChatFoot();                                   // the box first: the lines then end right above it
-  if (first || fresh.length || r.gone) renderChatBody(first, first ? 0 : fresh.filter((m) => !m.me).length);
+  if (first || fresh.length || r.gone || dropped) renderChatBody(first, first ? 0 : fresh.filter((m) => !m.me).length);
   if (CHAT.summary) {                                            // read now: off the button's count
     const n = chatUnread(room);
     if (n) {
@@ -5131,6 +5134,12 @@ function renderChatBody(first, fresh = 0) {
     renderChatBody(false);
   }));
   body.querySelectorAll("[data-who]").forEach((b) => (b.onclick = () => chatWho(b.dataset.who, b.dataset.name)));
+  body.querySelectorAll("[data-cjoin]").forEach((b) => (b.onclick = async () => {   // a raid invitation: join, then the raid
+    b.disabled = true;
+    await raidAct("join", { group: Number(b.dataset.cjoin) }).catch(() => null);
+    closeChat();
+    go("raid");
+  }));
   const mine = lines.length && lines[lines.length - 1].me && !first && fresh === 0;
   if (first || CHAT.stick || mine) chatToEnd();
   else if (fresh) {                                               // scrolled up: say new lines came instead of jumping
@@ -5228,7 +5237,7 @@ function chatMonName(m, n) {
   return `<button class="cm-pk" data-mon="${m.id}" data-n="${n}" style="--pk:${typeColor((p.types || [])[0])}">${esc(p.name || "?")}${p.shiny ? " ★" : ""}</button>`;
 }
 function chatLineHtml(m) {
-  if (m.quick) return esc(chatText(m));
+  if (m.quick) return esc(chatText(m)) + (m.invite ? ` <button class="btn primary cm-join" data-cjoin="${m.invite}">${t("chatJoin")}</button>` : "");
   const mons = m.mons || [], used = new Set();
   let html = esc(m.text || "").replace(/\{m(\d)\}/g, (all, n) => mons[+n] ? (used.add(+n), chatMonName(m, +n)) : all);
   mons.forEach((_, n) => { if (!used.has(n)) html += `${html ? " " : ""}${chatMonName(m, n)}`; });
