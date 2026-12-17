@@ -55,8 +55,8 @@ def add_pokemon(conn, user_id, poke, original_ability=None, met=None, to_box=Fal
     box_slot = None if slot else first_free_box_slot(conn, user_id)
     conn.execute(
         "INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, exp, moves, ivs, evs, nature, friendship, "
-        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball, ot_id, ot_name, met, favorite) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "slot, box_slot, shiny, ability, is_hidden_ability, gender, tera_type, ball, ot_id, ot_name, met, favorite, "
+        "lucky_shiny) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (user_id, new_id, poke["id"], poke["name"], poke["level"], poke["exp"],
          json.dumps([m["slug"] for m in poke["moves"]]), json.dumps(poke["ivs"]), json.dumps(poke["evs"]),
          poke["nature"], 70, slot, box_slot, int(poke["shiny"]),
@@ -64,8 +64,18 @@ def add_pokemon(conn, user_id, poke, original_ability=None, met=None, to_box=Fal
          poke.get("caught_ball"),                        # the ball it was caught in (its send-out animation)
          user_id, trainer_name_of(conn, user_id),        # its original trainer (OT): trades and gifts keep it
          met or poke.get("met"),
-         int(auto_favorite(poke))))                     # shinies and legends start as ♥ favorites (no release by mistake)
+         int(auto_favorite(poke)),                      # shinies and legends start as ♥ favorites (no release by mistake)
+         int(lucky_of(poke, met or poke.get("met")))))  # a shiny found by luck (the shiny titles count only those)
     return new_id, slot, box_slot
+
+
+def lucky_of(poke, met):
+    """A new Pokemon's lucky_shiny: a shiny rolled by luck where it was met (shiny_luck.LUCKY_METS); poke["lucky_shiny"]
+    says it outright (a hatch kept from a shiny parent: that parent's)."""
+    from pokebot.shiny_luck import lucky_met
+    if "lucky_shiny" in poke:
+        return bool(poke.get("shiny") and poke["lucky_shiny"])
+    return bool(poke.get("shiny")) and lucky_met(met)
 
 
 def auto_favorite(poke):
@@ -209,7 +219,7 @@ async def party_target(ctx, target=None):
 # moves the fused Pokemon with its partner inside.
 FUSION_KEEP = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny",
                "ability", "is_hidden_ability", "gender", "held_item", "nickname", "form", "tera_type", "battle_level",
-               "ot_id", "ot_name", "no_breed", "met")
+               "ot_id", "ot_name", "no_breed", "met", "lucky_shiny")
 
 
 def find_fusion_partner(conn, user_id, partner_dex, exclude_id):

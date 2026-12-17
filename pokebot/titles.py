@@ -99,7 +99,7 @@ TITLES = {
     "researcher": _t("Researcher", "Investigador", "📖", "common", "collection", ("species", 50),
                      "Register 50 species as caught in your Pokédex.", "Registrar 50 especies atrapadas en tu Pokédex.", hue=180),
     "shiny-hunter": _t("Shiny Hunter", "Cazashiny", "✨", "rare", "collection", ("shinies", 1),
-                       "Own a shiny Pokémon.", "Tener un Pokémon shiny.", hue=50),
+                       "Own a shiny Pokémon you found yourself.", "Tener un Pokémon shiny que encontraste vos.", hue=50),
     "myth-seeker": _t("Myth Seeker", "Buscamitos", "🔮", "rare", "collection", ("legends", 1),
                       "Own a legendary or mythical Pokémon.", "Tener un Pokémon legendario o mítico.", hue=265),
     "poke-collector": _t("Poké Collector", "Coleccionista", "🎒", "rare", "collection", ("catch", 500),
@@ -107,7 +107,7 @@ TITLES = {
     "professor": _t("Professor", "Profesor", "🔬", "epic", "collection", ("species", 151),
                     "Register 151 species as caught.", "Registrar 151 especies atrapadas.", hue=170),
     "sparkle": _t("Sparkle Collector", "Brillo Eterno", "🌟", "epic", "collection", ("shinies", 10),
-                  "Own 10 shiny Pokémon.", "Tener 10 Pokémon shiny.", hue=48),
+                  "Own 10 shiny Pokémon you found yourself.", "Tener 10 Pokémon shiny que encontraste vos.", hue=48),
     "legend-keeper": _t("Legend Keeper", "Guardián de Leyendas", "🏺", "epic", "collection", ("legends", 10),
                         "Own 10 different legendary or mythical species.", "Tener 10 especies legendarias o míticas distintas.",
                         hue=255),
@@ -154,7 +154,7 @@ TITLES = {
     "perfectionist": _t("Perfectionist", "Perfeccionista", "💎", "epic", "breeding", ("hatch_6iv", 1),
                         "Hatch a baby with all six IVs at 31.", "Que nazca un bebé con los seis IVs en 31.", hue=195),
     "golden-hatch": _t("Golden Hatch", "Eclosión Dorada", "🌈", "legendary", "breeding", ("hatch_shiny", 1),
-                       "Hatch a shiny baby.", "Que nazca un bebé shiny.", style="lucky"),
+                       "Hatch a shiny baby by pure luck.", "Que nazca un bebé shiny por pura suerte.", style="lucky"),
 
     # ---- casino (casino.py) ----
     "lucky-chip": _t("Lucky Chip", "Ficha de la Suerte", "🎲", "common", "casino", ("casino_game", 10),
@@ -197,15 +197,15 @@ TITLES = {
                    f"Atrapar todos los legendarios, singulares, paradoja y Ultraentes ({len(LEGENDS)} especies).",
                    style="m-pantheon"),
     "prismatic": _t("Prismatic", "Prismático", "💫", "mythical", "mythical", ("shiny_species", 100),
-                    "Register 100 different species as shiny in your Pokédex.",
-                    "Registrar 100 especies distintas shiny en tu Pokédex.", style="m-prism"),
+                    "Register 100 different species as shiny in your Pokédex, from shinies you found yourself.",
+                    "Registrar 100 especies distintas shiny en tu Pokédex, con shinies que encontraste vos.", style="m-prism"),
     "eternal-champion": _t("Eternal Champion", "Campeón Eterno", "🏵️", "mythical", "mythical", ("champion_rematch", 50),
                            "Beat the Champion's rematch 50 times.", "Ganar la revancha del Campeón 50 veces.",
                            style="m-champion"),
     "sovereign": _t("Sovereign", "Soberano", "☄️", "mythical", "mythical", ("ranked_peak", 2000),
                     "Reach a ranked rating of 2000.", "Llegar a 2000 de puntaje clasificatorio.", style="m-sovereign"),
     "genesis": _t("Genesis", "Génesis", "🧬", "mythical", "mythical", ("hatch_shiny", 10),
-                  "Hatch 10 shiny babies.", "Que nazcan 10 bebés shiny.", style="m-genesis"),
+                  "Hatch 10 shiny babies by pure luck.", "Que nazcan 10 bebés shiny por pura suerte.", style="m-genesis"),
     "arceus-chosen": _t("Arceus' Chosen", "Elegido de Arceus", "⚜️", "mythical", "mythical", ("titles", 0),
                         "Earn every other title you can unlock by playing.",
                         "Conseguir todos los demás títulos que se desbloquean jugando.", style="m-arceus"),
@@ -309,12 +309,14 @@ def stats(user_id):
         for key, _label, lo, hi in REGION_ROUTES:
             out[f"dex:{key}"] = sum(1 for i in caught if lo <= i <= hi)
         out["legends_caught"] = len(caught & LEGENDS)
-        out["shiny_species"] = conn.execute("SELECT COUNT(*) FROM dex_entries WHERE user_id = ? AND shiny = 1 "
+        # shinies: only the lucky ones the trainer found themselves (shiny_luck.py)
+        out["shiny_species"] = conn.execute("SELECT COUNT(*) FROM dex_entries WHERE user_id = ? AND lucky_shiny = 1 "
                                             "AND pokemon_id BETWEEN 1 AND ?", (user_id, MAX_POKEDEX_ID)).fetchone()[0]
         have = {r[0][6:] for r in conn.execute("SELECT key FROM cosmetics WHERE user_id = ? AND key LIKE 'title:%'",
                                                (user_id,))}
         out["titles"] = len(have & set(EARNABLE))
-        out["shinies"] = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND shiny = 1", (user_id,)).fetchone()[0]
+        out["shinies"] = conn.execute("SELECT COUNT(*) FROM pokedex WHERE user_id = ? AND shiny = 1 AND lucky_shiny = 1 "
+                                      "AND ot_id = user_id", (user_id,)).fetchone()[0]
         dexes = {r[0] for r in conn.execute("SELECT DISTINCT pokemon_id FROM pokedex WHERE user_id = ?", (user_id,))}
         out["legends"] = len(dexes & set(ALL_LEGENDARY_MYTHICAL_SET))
         row = conn.execute("SELECT coins FROM trainers WHERE user_id = ?", (user_id,)).fetchone()

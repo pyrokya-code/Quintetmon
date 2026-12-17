@@ -193,7 +193,7 @@ def listings(search=None, rarity=None, seller_id=None, exclude_seller=None, now=
 
 KEPT = ("pokemon_id", "pokemon_name", "level", "exp", "moves", "ivs", "evs", "nature", "friendship", "shiny", "ability",
         "is_hidden_ability", "gender", "nickname", "form", "tera_type", "battle_level", "fused_with", "capture_date",
-        "ot_id", "ot_name", "no_breed", "met")
+        "ot_id", "ot_name", "no_breed", "met", "lucky_shiny")
 
 
 def _is_custom(row):

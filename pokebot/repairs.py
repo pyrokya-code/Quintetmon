@@ -53,6 +53,12 @@ async def run_repairs():
         LOGGER.exception("Ability repair failed; it will try again at the next start")
     try:
         import asyncio
+        from pokebot.shiny_luck import recount_once
+        await asyncio.to_thread(recount_once)               # (once) the shiny titles count only lucky shinies
+    except Exception:
+        LOGGER.exception("Lucky shiny recount failed; it will try again at the next start")
+    try:
+        import asyncio
         from pokebot.point_zero import rebuild_beta_hall
         await asyncio.to_thread(rebuild_beta_hall)          # (once) the beta's Hall of Fame, developers included
     except Exception:
