@@ -310,4 +310,13 @@ ENTRIES = [
             • Los avisos de incursión nueva en este servidor ahora dicen qué Pokémon es el jefe, con su imagen y el Pokémon de cada piso.
         """),
     },
+    {
+        "id": "2026-12-17-casino-always-open",
+        "en": ("🎰 Dec 17 · The casino takes every bet", """
+            • The casino no longer turns bets down when its bank runs low: any bet you can afford is always accepted, at every table.
+        """),
+        "es": ("🎰 17 dic · El casino acepta todas las apuestas", """
+            • El casino ya no rechaza apuestas cuando su banca anda corta: cualquier apuesta que puedas pagar se acepta siempre, en todas las mesas.
+        """),
+    },
 ]
