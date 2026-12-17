@@ -1949,15 +1949,33 @@ async def profile_view(request, user_id):
 
 @need_user
 async def showcase_set(request, user_id):
-    """POST /api/showcase {ids}: the Pokemon (up to 6, in order) your profile shows."""
+    """POST /api/showcase {ids}: the Pokemon (up to 6, in order) your profile shows; {"look": {"id", "key"}}: one of
+    them in a Mega / item form whose item you own ("key" empty = as it is; profiles.set_look)."""
     from pokebot import profiles
     from pokebot.i18n import tr
     body = await request.json() if request.can_read_body else {}
     try:
-        ids = profiles.set_showcase(user_id, body.get("ids") or [])
+        if isinstance(body.get("look"), dict):
+            await profiles.set_look(user_id, body["look"].get("id"), str(body["look"].get("key") or "")[:40])
+            ids = profiles.showcase_ids(user_id)
+        else:
+            ids = profiles.set_showcase(user_id, body.get("ids") or [])
     except profiles.ProfileError as e:
         return web.json_response({"messages": [tr(str(e), lang_of(user_id))]}, status=400)
     return web.json_response({"ids": ids, "showcase": await profiles.showcase(user_id)})
+
+
+@need_user
+async def showcase_looks(request, user_id):
+    """GET /api/showcase/looks?id=<pokemon id>: the Mega / item forms that shown Pokemon can wear (profiles.look_options)."""
+    from pokebot import profiles
+    try:
+        looks = await profiles.look_options(user_id, _int_field(request.query, "id", low=1) or 0)
+    except profiles.ProfileError as e:
+        return web.json_response({"looks": [], "messages": [tr(str(e), lang_of(user_id))]}, status=400)
+    mon_id = _int_field(request.query, "id", low=1) or 0
+    return web.json_response({"looks": looks, "look": profiles.looks_of(user_id).get(mon_id),
+                              "plain": await profiles.plain_sprite(user_id, mon_id)})
 
 
 @need_user
@@ -2080,14 +2098,15 @@ CHAT_MON_KEYS = ("dex", "name", "species", "nickname", "level", "types", "gender
                  "friendship", "met", "egg_groups", "aura", "pass_bound", "battle_level")
 
 
-async def chat_mon(user_id, mon_id):
-    """A snapshot of one of the player's Pokemon for the chat (what its summary shows), or None if it isn't theirs."""
+async def chat_mon(user_id, mon_id, shown=None):
+    """A snapshot of one of the player's Pokemon for the chat (what its summary shows), or None if it isn't theirs.
+    `shown`: that Pokemon already built in another look (the showcase's Mega / item forms, profiles._looked)."""
     with db() as conn:
         row = conn.execute(f"SELECT {OWNED_COLS} FROM pokedex WHERE user_id = ? AND id = ?", (user_id, mon_id)).fetchone()
     poke = await pokemon_from_row(row) if row else None
     if not poke:
         return None
-    data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
+    data = pokemon_json(shown or await as_shown(apply_battle_level(poke, row)), row)
     data["egg_groups"] = await _egg_groups_safe(poke)
     return {k: data.get(k) for k in CHAT_MON_KEYS}
 
@@ -3026,6 +3045,7 @@ def add_routes(app):
     app.router.add_get("/api/feed", feed_view)
     app.router.add_get("/api/profile/{id}", profile_view)
     app.router.add_post("/api/showcase", showcase_set)
+    app.router.add_get("/api/showcase/looks", showcase_looks)
     app.router.add_get("/api/push/inbox", push_inbox)
     app.router.add_post("/api/settings/sprites", set_sprites)
     app.router.add_post("/api/settings/avatar", set_avatar)

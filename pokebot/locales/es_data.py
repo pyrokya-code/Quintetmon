@@ -1637,6 +1637,8 @@ TEMPLATES = {
     "You can't sell the last Pokemon in your party.": 'No puedes vender el último Pokémon de tu equipo.',
     "That Pokemon isn't yours.": 'Ese Pokémon no es tuyo.',
     'You can show at most 6 Pokemon.': 'Puedes mostrar hasta 6 Pokémon.',
+    "That Pokemon isn't in your showcase.": 'Ese Pokémon no está en tus destacados.',
+    'You need the item for that form.': 'Necesitas el objeto de esa forma.',
     'Finish your battle or trade first.': 'Termina primero tu combate o intercambio.',
     'Write a price.': 'Escribe un precio.',
     "That item can't be sold on the market.": 'Ese ítem no se puede vender en el mercado.',

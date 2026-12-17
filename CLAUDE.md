@@ -267,7 +267,7 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Public profiles (`profiles.py`, `GET /api/profile/<id|me>`, `openProfile` in `app.js`; the friend list's 👤): avatar,
     guild, title, time played, numbers (`titles.stats`, Elo, badges, pass level), the trainer's latest feed lines
     (`feed.recent(user=)`) and a showcase of up to `SHOWCASE_MAX` (6) of their Pokemon (`user_settings` "showcase", ids
-    per trainer; `POST /api/showcase`; drawn live with `chat_mon`, a released one drops out). Home's profile card
+    per trainer; `POST /api/showcase`; drawn live with `chat_mon`, a released one drops out; looks: a shown Pokemon can wear its Mega / Primal / Ultra Burst / item form (Crowned Zacian, Origin Giratina, Ogerpon masks) when the trainer owns the item in the bag or held by any of their Pokemon, Mega Rayquaza always: `profiles.look_keys` / `look_options` / `set_look`, user_settings "showcase_looks", `GET /api/showcase/looks`, POST `{look: {id, key}}`, the editor's ✨ Form button `pickShowcaseLook`; a look whose item is gone is just not drawn). Home's profile card
     (`.hero`: a CSS scene, `.hero-sky` rays / stage / sparks, in the equipped title's colors: `titleColors` / `heroColors` set `--ha` / `--hb`, the theme's accents with no title) has a "⭐ Showcase N/6" pill (`#pf-open`, `fillShowcase` fills the count) that opens the editor sheet (`editShowcase`). `chat_mon` / feed snapshots carry the whole summary (`CHAT_MON_KEYS`: item, friendship,
     met, egg groups, aura...), drawn by `monInfoHtml`.
   - Leaderboards on Home (`fillHall`): season buttons ("Current" live from `point_zero.current_hall`, then each past
