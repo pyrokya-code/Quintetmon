@@ -945,13 +945,6 @@ async function profilePage() {
         <button class="hstat" data-go="badges"><b>${me.badges}/${me.badges_total}</b><span>${t("badges")}</span></button>
         <button class="hstat" data-go="versus"><b>${me.rank ? me.rank.rating : "-"}</b><span>${t("versus")}</span></button></div>
     </div>
-    ${dlBanner()}
-    ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
-      <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
-    ${state.me.verify && !state.me.verify.linked ? `<button class="dl-banner help-banner" id="verify-go"><span class="dl-ic">🔐</span>
-      <span class="grow"><b>${t("vfTitle")}</b><small>${t("vfDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
-    ${state.me.tickets ? `<button class="dl-banner help-banner" id="ticket-go"><span class="dl-ic">🎫</span>
-      <span class="grow"><b>${t("tkTitle")}</b><small>${t("tkDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div class="sect"><h3>${t("playNow")}</h3></div>
     <div class="tiles">
       ${tile("fight", "t-explore", t("explore"), t("tileExplore"), 470)}
@@ -959,8 +952,15 @@ async function profilePage() {
       ${tile("versus", "t-ranked", t("versus"), me.rank ? `Elo ${me.rank.rating}` : t("tileRanked"), 445)}
       ${tile("missions", "t-missions", t("missions"), !me.daily_next || me.daily_next <= now ? `🎁 ${t("dailyClaim")}` : t("tileMissions"), 25)}
     </div>
+    ${state.me.verify && !state.me.verify.linked ? `<button class="dl-banner help-banner" id="verify-go"><span class="dl-ic">🔐</span>
+      <span class="grow"><b>${t("vfTitle")}</b><small>${t("vfDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div id="feed-slot"></div>
     <div id="hall-slot"></div>
+    ${dlBanner()}
+    ${state.me.site ? `<button class="dl-banner help-banner" id="help-go"><span class="dl-ic">❓</span>
+      <span class="grow"><b>${t("helpTitle")}</b><small>${t("helpDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
+    ${state.me.tickets ? `<button class="dl-banner help-banner" id="ticket-go"><span class="dl-ic">🎫</span>
+      <span class="grow"><b>${t("tkTitle")}</b><small>${t("tkDesc")}</small></span><span class="help-arrow">›</span></button>` : ""}
     <div class="sect"><h3>${t("themeTitle")}</h3></div>
     <div class="themes">${THEMES.map((k) => `<button class="theme-opt th-${k} ${k === cur ? "on" : ""}" data-theme-pick="${k}">
       <span class="sw"><i></i><i></i><i></i></span><b>${t("th_" + k)}</b></button>`).join("")}</div>
@@ -1773,11 +1773,11 @@ async function showRaid() {
       <div class="card" style="margin-top:10px">${body}</div>` : `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
         <div class="rd-count" data-until="${until}"></div>
         <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>${gbCard}
+      <div class="card" style="margin-top:10px">${body}</div>
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
         <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>
       <div class="rd-floors">${floors}</div>
-      <div class="muted" style="font-size:12px;margin-top:6px">${t("rdRules").replace("{turns}", d.rules.turns).replace("{tera}", d.rules.tera).replace("{cheers}", d.rules.cheers)}</div></div>
-      <div class="card" style="margin-top:10px">${body}</div>`;
+      <div class="muted" style="font-size:12px;margin-top:6px">${t("rdRules").replace("{turns}", d.rules.turns).replace("{tera}", d.rules.tera).replace("{cheers}", d.rules.cheers)}</div></div>`;
     if (html === state.rdHtml && $("#raid-panel .rd-count")) return;
     state.rdHtml = html;
     const scrollY = window.scrollY, found = $("#rd-found") ? $("#rd-found").innerHTML : "";
@@ -1989,14 +1989,14 @@ async function showShop(opts = {}) {
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <div class="muted">${t("coins")}: <b style="color:var(--text)">${data.coins.toLocaleString()}</b></div>
       <div class="muted">${t("mktPool")}: <b style="color:var(--text)">${data.pool.toLocaleString()}</b></div></div>
-    ${reqTab ? mktRequestsHtml(data) : `<div class="muted" style="font-size:13px;margin-bottom:10px">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>
-    ${allTab ? `<div class="row" style="margin-bottom:10px"><input id="mkt-aq" placeholder="${t("search")}" value="${esc(q)}" style="flex:1"></div>` : `
+    ${reqTab ? mktRequestsHtml(data) : `${allTab ? `<div class="row" style="margin-bottom:10px"><input id="mkt-aq" placeholder="${t("search")}" value="${esc(q)}" style="flex:1"></div>` : `
     <div class="row${monsTab ? " toolbar" : ""}" style="margin-bottom:10px">${monsTab
       ? `<input id="mkt-mq" placeholder="${t("search")}" value="${esc(mq)}" style="flex:1"><button class="btn" id="mkt-filters">⚙ ${t("bfTitle")}</button>`
       : `<input id="mkt-q" placeholder="${t("mktSearch")}" value="${esc(q)}">`}
       ${monsTab ? "" : `<button class="pill ${rar ? "" : "on"}" data-rar="">${t("mktAll")}</button>
       ${data.rarities.map((r) => `<button class="pill ${r.key === rar ? "on" : ""}" data-rar="${r.key}">${esc(r.label)}</button>`).join("")}`}</div>`}
-    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}`}`;
+    ${allTab ? allHtml : monsTab ? monsHtml : itemsHtml}
+    <div class="muted mkt-desc">${t("mktDesc").replace("{tax}", Math.round(data.tax * 100)).replace("{hours}", data.hours)}</div>`}`;
   const mact = async (what, body) => {
     const res = await api(`/api/market/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     toast(res.messages || []); state.me = await api("/api/me"); showShop();
@@ -3464,7 +3464,7 @@ async function showTraining(menu = false) {
     <div class="grid list">
       <div class="card"><div class="m"><img class="qt-i big" src="/static/quinteto.svg" alt=""> ${t("lowerTitle")}
           <span class="dim" style="font-weight:400;font-size:13px">· ${t("qtHave")} <b>${o.balance}</b></span></div>
-        <div class="d muted">${t("lowerDesc")}</div>
+        <div class="d muted" style="font-size:13px">${t("lowerDesc")}</div>
         <div class="qt-prices dim">${t("qtPrices").replace("{iv}", c.iv_point).replace("{nat}", c.nature).replace("{ab}", c.ability)
           .replace("{ha}", c.hidden).replace("{g}", c.gender)}</div>
         ${state.me.busy ? `<div class="muted">${t("busy")}</div>` : ""}
