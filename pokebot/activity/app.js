@@ -137,7 +137,7 @@ const TEXT = {
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
     bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden y los objetos que llevan (hasta {n}). Al cargar uno, los demás van a la caja y cada uno recupera su objeto (de la mochila o de otro Pokémon tuyo).", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_tera: "Teralitos", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre, apodo o especie", bfAbility: "Habilidad", bfMove: "Puede aprender el movimiento", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfGift: "Regalos 🎁", bfBaby: "Bebés (Pichu, Magby…)", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfRegion: "Región", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre o apodo, #25, shiny, !legendario, habilidad:levitate, aprende:earthquake, huevo:campo, región:kanto, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
-    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", seeNormal: "Ver forma normal", seeMega: "Ver Mega", ability: "Habilidad", item: "Objeto", pfSee: "Ver perfil", pfMissing: "No se encontró ese perfil.", pfCatches: "Capturas", pfHatched: "Huevos", pfTitles: "Títulos", pfPass: "Nivel de pase", pfShowcase: "Pokémon destacados", pfShowEmpty: "Todavía no eligió Pokémon para mostrar.", pfShowEmptyMe: "Todavía no elegiste Pokémon para mostrar: hacelo en tu Perfil.", pfLatest: "Últimos logros", pfNoFeed: "Sin logros recientes.", pfShowHint: "Elegí hasta 6 Pokémon para que todos los vean en tu perfil.", pfSeeMine: "Ver mi perfil público", pfAlready: "Ese Pokémon ya está en tus destacados.", pfLook: "Forma", pfLookTitle: "¿Cómo se muestra?", pfLookPlain: "Como está", pfLookNone: "Para mostrar su Mega o su forma necesitás el objeto (alcanza con tenerlo en la mochila, no hace falta equiparlo).", nature: "Naturaleza", natNeutral: "neutra", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
+    dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexForms: "Formas", dexFormItem: "Necesita: {0}", dexFormMove: "Necesita conocer {0}", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", seeNormal: "Ver forma normal", seeMega: "Ver Mega", ability: "Habilidad", item: "Objeto", pfSee: "Ver perfil", pfMissing: "No se encontró ese perfil.", pfCatches: "Capturas", pfHatched: "Huevos", pfTitles: "Títulos", pfPass: "Nivel de pase", pfShowcase: "Pokémon destacados", pfShowEmpty: "Todavía no eligió Pokémon para mostrar.", pfShowEmptyMe: "Todavía no elegiste Pokémon para mostrar: hacelo en tu Perfil.", pfLatest: "Últimos logros", pfNoFeed: "Sin logros recientes.", pfShowHint: "Elegí hasta 6 Pokémon para que todos los vean en tu perfil.", pfSeeMine: "Ver mi perfil público", pfAlready: "Ese Pokémon ya está en tus destacados.", pfLook: "Forma", pfLookTitle: "¿Cómo se muestra?", pfLookPlain: "Como está", pfLookNone: "Para mostrar su Mega o su forma necesitás el objeto (alcanza con tenerlo en la mochila, no hace falta equiparlo).", nature: "Naturaleza", natNeutral: "neutra", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
     leader: "Líder", eliteFour: "Alto Mando", champion: "Campeón", mixedType: "Variado", party_short: "Equipo", box_short: "Caja", ivs: "IV", evs: "EV", slot: "Espacio",
     daily: "Recompensa diaria", dailyNext: "Próxima", vote: "Votar en top.gg", claimVote: "Reclamar voto",
@@ -324,7 +324,7 @@ const TEXT = {
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
     bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order, with their held items (up to {n}). Loading one sends the others to the box and gives each its item back (from the bag or another of your Pokémon).", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_tera: "Tera Shards", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name, nickname or species", bfAbility: "Ability", bfMove: "Can learn the move", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfGift: "Gifts 🎁", bfBaby: "Babies (Pichu, Magby…)", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfRegion: "Region", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name or nickname, #25, shiny, !legendary, ability:levitate, move:earthquake, egg:field, region:kanto, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
-    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", seeNormal: "See normal form", seeMega: "See Mega", ability: "Ability", item: "Item", pfSee: "See profile", pfMissing: "That profile wasn't found.", pfCatches: "Catches", pfHatched: "Eggs", pfTitles: "Titles", pfPass: "Pass level", pfShowcase: "Showcase", pfShowEmpty: "No Pokémon picked to show yet.", pfShowEmptyMe: "You haven't picked any Pokémon to show yet: do it on your Profile.", pfLatest: "Latest achievements", pfNoFeed: "No recent achievements.", pfShowHint: "Pick up to 6 Pokémon for everyone to see on your profile.", pfSeeMine: "See my public profile", pfAlready: "That Pokémon is already in your showcase.", pfLook: "Form", pfLookTitle: "How is it shown?", pfLookPlain: "As it is", pfLookNone: "To show its Mega or form you need the item (having it in your bag is enough, no need to equip it).", nature: "Nature", natNeutral: "neutral", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
+    dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexForms: "Forms", dexFormItem: "Needs: {0}", dexFormMove: "Needs to know {0}", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", seeNormal: "See normal form", seeMega: "See Mega", ability: "Ability", item: "Item", pfSee: "See profile", pfMissing: "That profile wasn't found.", pfCatches: "Catches", pfHatched: "Eggs", pfTitles: "Titles", pfPass: "Pass level", pfShowcase: "Showcase", pfShowEmpty: "No Pokémon picked to show yet.", pfShowEmptyMe: "You haven't picked any Pokémon to show yet: do it on your Profile.", pfLatest: "Latest achievements", pfNoFeed: "No recent achievements.", pfShowHint: "Pick up to 6 Pokémon for everyone to see on your profile.", pfSeeMine: "See my public profile", pfAlready: "That Pokémon is already in your showcase.", pfLook: "Form", pfLookTitle: "How is it shown?", pfLookPlain: "As it is", pfLookNone: "To show its Mega or form you need the item (having it in your bag is enough, no need to equip it).", nature: "Nature", natNeutral: "neutral", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
     leader: "Leader", eliteFour: "Elite Four", champion: "Champion", mixedType: "Mixed", party_short: "Party", box_short: "Box", ivs: "IV", evs: "EV", slot: "Slot",
     daily: "Daily reward", dailyNext: "Next", vote: "Vote on top.gg", claimVote: "Claim vote",
@@ -2943,12 +2943,17 @@ async function showDex() {
 }
 
 // One species' page (types, base stats, capture rate, growth, abilities); both sprites when the trainer has it shiny.
-function dexCardHtml(d) {
+// `form` (an index into d.forms: its Megas, regional forms... dex_forms.py) shows that form's picture, types, stats and
+// abilities instead; the rest (capture rate, line, routes) is the species'.
+function dexCardHtml(d, form) {
   if (d.hidden) return `<div class="detail-head"><div class="dex-unknown big">?</div><div><div style="font-size:20px;font-weight:700">#${d.id} ???</div>
     <div class="muted" style="margin-top:6px">${t("dexUnseenInfo")}</div></div></div>`;
   if (d.dex === "seen") return `<div class="detail-head">${sprite(d.sprite, "dex-grey")}<div><div style="font-size:20px;font-weight:700">#${d.id} ${esc(d.name)}</div>
     <div class="row" style="margin-top:6px">${d.types.map(chip).join("")}</div>
     <div class="muted" style="margin-top:6px">${t("dexSeenInfo")}</div></div></div>`;
+  const base = d, f = form != null && d.forms && d.forms[form];
+  if (f) d = { ...d, name: f.name, types: f.types, stats: f.stats, total: f.total, abilities: f.abilities,
+               hidden_abilities: f.hidden_abilities, sprite: f.sprite, sprite_shiny: d.shiny ? f.sprite_shiny || null : null };
   const names = t("statNames"), keys = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
   const bars = keys.map((k) => {
     const v = d.stats[k] || 0, pct = Math.min(100, Math.round((v / 200) * 100));
@@ -2963,6 +2968,7 @@ function dexCardHtml(d) {
       ${d.owned ? `<div class="muted" style="font-size:13px;margin-top:4px">${t("owned")}: ${d.owned}</div>` : ""}
       ${d.dex === "caught" ? `<div class="row" style="margin-top:6px"><button class="btn small ${d.hunting ? "primary" : ""}" data-hunt="${d.id}"${d.hunting ? " data-stop" : ""}>${d.hunt_legend ? "⭐" : "🎯"} ${t(d.hunting ? "huntStop" : "huntBtn")}</button></div>
         <div class="dim" style="font-size:12px;margin-top:4px">${t(d.hunting ? "huntOn" : "huntDesc")}</div>` : ""}</div></div>
+    ${dexFormsHtml(base, form)}
     <h2>${t("baseStats")} <span class="dim" style="font-size:12px;font-weight:400">Total ${d.total}</span></h2><div class="bars wide">${bars}</div>
     <div class="kv" style="margin-top:12px">
       ${d.rarity ? `<span class="k">${t("dexRarity")}</span><span><span class="rar r-${d.rarity === "very_rare" ? "epic" : d.rarity}">${esc(t("dexTiers")[d.rarity] || d.rarity)}</span></span>` : ""}
@@ -2990,14 +2996,34 @@ function bindDexAbilities(root, back) {
 }
 
 // A species from the Pokedex grid, in the sheet over it.
-async function openDexSheet(id) {
+async function openDexSheet(id, form) {
   openSheet(`<div class="muted">${t("loading")}</div>`);
   const d = await api(`/api/dex?q=${encodeURIComponent(id)}`);
   if (!d.found) { openSheet(`<div class="muted">${t("dexNotFound")}</div>`); return; }
-  openSheet(dexCardHtml(d));
-  $("#sheet-card").querySelectorAll("[data-dexevo]").forEach((b) => { if (Number(b.dataset.dexevo) !== d.id) b.onclick = () => openDexSheet(b.dataset.dexevo); });
-  bindDexAbilities($("#sheet-card"), () => openDexSheet(id));
-  bindHunt($("#sheet-card"), () => openDexSheet(id));
+  drawDexSheet(d, form);
+}
+
+function drawDexSheet(d, form) {
+  openSheet(dexCardHtml(d, form));
+  const card = $("#sheet-card");
+  card.querySelectorAll("[data-dexevo]").forEach((b) => { if (Number(b.dataset.dexevo) !== d.id) b.onclick = () => openDexSheet(b.dataset.dexevo); });
+  card.querySelectorAll("[data-dexform]").forEach((b) => (b.onclick = () => {
+    const i = b.dataset.dexform === "" ? null : Number(b.dataset.dexform);
+    if (i !== (form ?? null)) drawDexSheet(d, i);
+  }));
+  bindDexAbilities(card, () => openDexSheet(d.id, form));
+  bindHunt(card, () => openDexSheet(d.id, form));
+}
+
+// The species' forms (dex_forms.py) as a row of picture buttons, the normal one first; the one shown is lit, and a
+// Mega / Primal / item form names what it takes.
+function dexFormsHtml(d, form) {
+  if (!d.forms || !d.forms.length) return "";
+  const cur = form ?? null, f = cur != null ? d.forms[cur] : null;
+  const btn = (i, name, pic) => `<button class="dex-form${i === cur ? " on" : ""}" data-dexform="${i ?? ""}">${sprite(pic)}<span>${esc(name)}</span></button>`;
+  const how = f && f.item ? `<div class="dex-how">${f.item.icon ? `<img src="${esc(f.item.icon)}" alt="">` : ""}${esc(t("dexFormItem").replace("{0}", f.item.name))}</div>`
+    : f && f.move ? `<div class="dex-how">${esc(t("dexFormMove").replace("{0}", f.move))}</div>` : "";
+  return `<h2>${t("dexForms")}</h2><div class="dex-forms">${btn(null, d.name, d.sprite)}${d.forms.map((x, i) => btn(i, x.name, x.sprite)).join("")}</div>${how}`;
 }
 
 // A raid catch at a glance: which stats are at 31, its ability (HA) and nature; the full summary is a tap away.

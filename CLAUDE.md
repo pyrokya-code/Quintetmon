@@ -318,6 +318,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Pokedex page (`activity_api.dex` + `dex_extras`, `dexCardHtml`): base stats, abilities, capture rate, growth, egg
     groups, gender ratio, the evolution line (each stage opens its page, with its level or item) and the Explore routes
     it shows up on (All, its type trails, its region, its egg routes; not the egg routes' secret legends).
+    Its other forms (`dex_forms.py`, `/api/dex` "forms", `dexFormsHtml`): PokeAPI's varieties of the species (Megas the
+    game has a stone for, Primal, Ultra Necrozma, regional, Origin / Rotom / masks...; no Gigantamax / Totem / caps), each
+    with EN / ES names and the item or move it needs; tapping one swaps the sheet's picture, types, stats and abilities.
   - Raid catch: the throw answers with `mon` (`chat_mon`) and the page shows `caughtBox` (IVs at 31 lit, ability / HA,
     nature) with a button to the full summary.
   - Exploring: the move buttons keep their old height while a turn plays (`renderPlay`: `compsH`; an ending battle has none, the log under them jumped up), and the "looking for another one" bar, the session's loot / missions list and the toasts wait until the

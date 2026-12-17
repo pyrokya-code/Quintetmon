@@ -449,4 +449,15 @@ ENTRIES = [
             • Estos mensajes se borran cuando te unís o al rato si nadie responde. Las invitaciones siguen apareciendo en la pantalla de Raid.
         """),
     },
+    {
+        "id": "2026-12-17-dex-forms",
+        "en": ("📖 Dec 17 · Forms in the Pokédex", """
+            • A species' Pokédex page now shows its other forms: Megas, Primal forms, regional forms and more.
+            • Tap one to see its picture, types, stats and abilities, and what it needs.
+        """),
+        "es": ("📖 17 dic · Formas en la Pokédex", """
+            • La página de cada especie en la Pokédex ahora muestra sus otras formas: Megas, formas primigenias, formas regionales y más.
+            • Tocá una para ver su imagen, tipos, estadísticas y habilidades, y qué necesita.
+        """),
+    },
 ]
