@@ -39,7 +39,7 @@ from pokebot.gyms import (GYMS, REGIONS, badges_of, current_region, elite_done, 
                           is_rematch, locked_reason, open_keys, rematches_of, title_of, wild_ceiling)
 from pokebot import activity_actions as actions
 from pokebot import activity_play as play
-from pokebot.engine.core import move_type_for
+from pokebot.engine.core import move_type_for, tera_shown
 from pokebot.i18n import get_pref, tr
 from pokebot.items import ITEM_CATEGORIES, ITEMS, get_inventory, is_built_in, item_icon_url, item_name
 
@@ -624,7 +624,8 @@ def pokemon_json(poke, row):
         "level": row["level"], "battle_level": poke["level"] if poke.get("true_level") else None,
         "types": poke["types"], "gender": poke.get("gender"), "shiny": bool(poke.get("shiny")), "nature": poke["nature"],
         "ability": poke.get("ability"), "hidden_ability": bool(poke.get("is_hidden_ability")),
-        "item": item_name(poke["held_item"]) if poke.get("held_item") else None, "tera_type": poke.get("tera_type"),
+        "item": item_name(poke["held_item"]) if poke.get("held_item") else None,
+        "tera_type": poke.get("tera_type") if tera_shown(poke) else None,    # none for a Mega / Z-Crystal holder
         "item_built_in": is_built_in(poke.get("held_item")),   # Arceus' plate / Silvally's memory: no "Remove item"
         "item_icon": item_icon_src(item_icon_url(poke.get("held_item"))),
         "friendship": poke.get("friendship"), "stats": stats, "ivs": poke.get("ivs"), "evs": poke.get("evs"),
@@ -641,6 +642,18 @@ def pokemon_json(poke, row):
         "type_choice": type_choice(row),
         "pass_bound": bool(row.get("no_breed")),           # a 🎁 reward: never bred, traded, given, sold or released
     }
+
+
+async def tera_choice(row, poke):
+    """The summary's Tera Type picker: every type (free), or None when it is fixed (Ogerpon's masks, Terapagos) or the
+    Pokemon can't Terastallize as it is (a Mega Stone / Z-Crystal holder: the summary shows no Tera Type then)."""
+    if not tera_shown(poke):
+        return None
+    try:
+        base, _ = await QT._species(row)
+    except Exception:
+        return None
+    return {"types": QT.TERA_TYPES} if QT.tera_choosable(row, base) else None
 
 
 def type_choice(row):
@@ -844,9 +857,10 @@ async def pokemon(request, user_id):
     data = pokemon_json(await as_shown(apply_battle_level(poke, row)), row)
     mega = None if poke.get("skin") else await as_mega(apply_battle_level(poke, row))
     if mega:                                         # a Mega Stone holder shows its Mega; "normal" has the plain form
-        normal = {k: data[k] for k in ("name", "species", "sprite", "types", "ability", "hidden_ability", "stats")}
+        normal = {k: data[k] for k in ("name", "species", "sprite", "types", "ability", "hidden_ability", "stats", "tera_type")}
         data = {**data, **{k: v for k, v in pokemon_json(mega, row).items() if k in normal}, "normal": normal}
     data["egg_groups"] = await egg_groups_json(poke)
+    data["tera_choice"] = await tera_choice(row, poke)
     from pokebot import item_fit                     # the equip picker hides items that do nothing on it
     data["fit"] = {"names": item_fit.names_of(poke, dict(row)), "evolves": bool(poke.get("not_fully_evolved"))}
     if poke.get("skin"):                             # a skin never Mega Evolves: its stone does nothing on it
