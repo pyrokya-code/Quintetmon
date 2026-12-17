@@ -649,6 +649,7 @@ def fetch(user_id, room_name, after=0, now=None):
                                 **({"discord": True} if r["id"] in via else {})} for r in rows]}
     if room_name == "guild":
         gid, title = _guild_check(user_id)
+        sweep_invites(now)
         with db() as conn:
             rows = list(reversed(conn.execute("SELECT id, sender, at, text, quick, mon FROM chat_guild WHERE guild_id = ? "
                                               "AND id > ? ORDER BY id DESC LIMIT ?", (gid, after, FETCH_MAX)).fetchall()))
@@ -658,21 +659,28 @@ def fetch(user_id, room_name, after=0, now=None):
             _mark_read(user_id, -gid, rows[-1]["id"])
         from pokebot.chat_bridge import origins
         via = origins((r["id"] for r in rows), "guild")
-        return {"room": "guild", "kind": "guild", "title": title,
+        inv = _invite_marks("guild", (r["id"] for r in rows if r["quick"] in INVITE_QUICK), user_id)
+        return {"room": "guild", "kind": "guild", "title": title, "drop": [d[0] for d in DROPPED.get(f"g:{gid}", [])],
                 "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
                                      viewer=user_id, mon=r["mon"]), "av": avs.get(r["sender"]),
-                                 **({"discord": True} if r["id"] in via else {})} for r in rows]}
+                                 **({"discord": True} if r["id"] in via else {}),
+                                 **({"invite": inv[r["id"]]} if r["id"] in inv else {})} for r in rows]}
     if room_name.startswith("f:"):
         friend = _friend_id(room_name)
         _friend_check(user_id, friend)
+        sweep_invites(now)
         rows = _dm_rows(user_id, friend, after)
         names = _names(user_id, friend)
         avs = _avatars(user_id, friend)
         if rows:
             _mark_read(user_id, friend, rows[-1]["id"])
+        inv = _invite_marks("dm", (r["id"] for r in rows if r["quick"] in INVITE_QUICK), user_id)
+        a, b = _pair(user_id, friend)
         return {"room": room_name, "kind": "friend", "title": names.get(friend, "?"), "peer": sid(friend),
+                "drop": [d[0] for d in DROPPED.get(f"f:{a}:{b}", [])],
                 "messages": [{**_msg(r["id"], r["sender"], names.get(r["sender"], "?"), r["at"], r["text"], r["quick"],
-                                     viewer=user_id, mon=r["mon"]), "av": avs.get(r["sender"])} for r in rows]}
+                                     viewer=user_id, mon=r["mon"]), "av": avs.get(r["sender"]),
+                              **({"invite": inv[r["id"]]} if r["id"] in inv else {})} for r in rows]}
     room = _room_for(user_id, room_name, now)
     if room is None or user_id not in room.members:
         return {"room": room_name, "kind": None, "gone": True, "messages": []}
@@ -838,6 +846,7 @@ def summary(user_id, now=None):
     {"rooms": [{"room", "kind", "title", "unread"}], "friends": {friend id: unread}, "unread": total}"""
     now = now or time.time()
     cleanup(now)
+    sweep_invites(now)
     rooms = []
     for name in ("battle", "raid"):
         room = _room_for(user_id, name, now)
@@ -880,3 +889,129 @@ def forget_pair(a, b):
     with db() as conn:
         conn.execute("DELETE FROM chat_messages WHERE a = ? AND b = ?", (a, b))
         conn.execute("DELETE FROM chat_reads WHERE (user_id = ? AND peer_id = ?) OR (user_id = ? AND peer_id = ?)", (a, b, b, a))
+
+
+# ---- raid invitations as chat lines ---------------------------------------------------------------------------------
+# An invitation to a raid group also lands in the chat: a line from the leader in their private chat with the invited
+# friend (quick "raid_invite"), and for the guild's weekly boss a line in the guild's chat (quick "guild_invite", text =
+# the invited mate's name; also posted in the guild's Discord channel). The line carries a Join button for the invited
+# trainer (`fetch` adds "invite": the group) and is deleted when they join, when the group starts or closes, when the
+# invitation is gone, or INVITE_TTL after it was sent (ignored); its Discord message goes too. An open chat drops the
+# lines it still shows through `fetch`'s "drop" (DROPPED, kept DROP_KEEP).
+INVITE_TTL = 300
+INVITE_QUICK = ("raid_invite", "guild_invite")
+DROP_KEEP = 900
+DROPPED = {}                        # room key ("f:a:b" / "g:guild id") -> [(line id, when)]
+
+
+def _invite_table(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS chat_invites (msg_id INTEGER NOT NULL, room TEXT NOT NULL, group_id INTEGER "
+                 "NOT NULL, target INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (room, msg_id))")
+
+
+def post_invite(group, target_id, now=None):
+    """The leader invited `target_id` to `group` (raids.invite): the chat line(s). Never raises."""
+    now = now or time.time()
+    try:
+        drop_invites(group.id, target_id)                      # invited again: one line, the newest
+        leader = group.leader
+        name = group.names.get(leader) or _names(leader).get(leader, "?")
+        if getattr(group, "guild", None):
+            target_name = _names(target_id).get(target_id, "?")
+            mid = store_guild(leader, group.guild, target_name, "guild_invite", None, now)
+            with db() as conn:
+                _invite_table(conn)
+                conn.execute("INSERT INTO chat_invites VALUES (?, 'guild', ?, ?, ?)", (mid, group.id, target_id, int(now)))
+            from pokebot.chat_bridge import to_discord_guild
+            to_discord_guild(mid, leader, name, group.guild, target_name, "guild_invite")
+            return mid
+        from pokebot.friends import is_friend
+        if not is_friend(leader, target_id):                   # a private chat is only between friends
+            return None
+        a, b = _pair(leader, target_id)
+        with db() as conn:
+            _invite_table(conn)
+            mid = conn.execute("INSERT INTO chat_messages (a, b, sender, at, text, quick) VALUES (?, ?, ?, ?, NULL, "
+                               "'raid_invite')", (a, b, leader, int(now))).lastrowid
+            conn.execute("INSERT INTO chat_invites VALUES (?, 'dm', ?, ?, ?)", (mid, group.id, target_id, int(now)))
+        _mark_read(leader, target_id, mid)
+        return mid
+    except Exception as e:
+        from pokebot.config import LOGGER
+        LOGGER.warning("chat: raid invite line not posted: %s", e)
+        return None
+
+
+def _drop_rows(rows, now):
+    if not rows:
+        return 0
+    with db() as conn:
+        for r in rows:
+            if r["room"] == "guild":
+                line = conn.execute("SELECT guild_id FROM chat_guild WHERE id = ?", (r["msg_id"],)).fetchone()
+                conn.execute("DELETE FROM chat_guild WHERE id = ?", (r["msg_id"],))
+                key = f"g:{line['guild_id']}" if line else None
+            else:
+                line = conn.execute("SELECT a, b FROM chat_messages WHERE id = ?", (r["msg_id"],)).fetchone()
+                conn.execute("DELETE FROM chat_messages WHERE id = ?", (r["msg_id"],))
+                key = f"f:{line['a']}:{line['b']}" if line else None
+            conn.execute("DELETE FROM chat_invites WHERE room = ? AND msg_id = ?", (r["room"], r["msg_id"]))
+            if key:
+                DROPPED.setdefault(key, []).append((r["msg_id"], now))
+    for r in rows:
+        if r["room"] == "guild":
+            from pokebot.chat_bridge import deleted_in_game
+            deleted_in_game(r["msg_id"], "guild")              # its message in the guild's Discord channel goes too
+    return len(rows)
+
+
+def drop_invites(group_id, target_id=None, now=None):
+    """The invitation lines of a group (one trainer's, or all of them) go. Never raises; returns how many."""
+    now = now or time.time()
+    try:
+        with db() as conn:
+            _invite_table(conn)
+            q = "SELECT msg_id, room FROM chat_invites WHERE group_id = ?" + (" AND target = ?" if target_id is not None else "")
+            rows = conn.execute(q, (group_id,) + ((target_id,) if target_id is not None else ())).fetchall()
+        return _drop_rows(rows, now)
+    except Exception as e:
+        from pokebot.config import LOGGER
+        LOGGER.warning("chat: raid invite lines not dropped: %s", e)
+        return 0
+
+
+def _invite_live(group_id, target_id):
+    from pokebot import raids
+    g = raids.GROUPS.get(group_id)
+    return bool(g and g.state == "lobby" and target_id in g.invited and target_id not in g.members)
+
+
+def sweep_invites(now=None):
+    """Invitation lines whose invitation is gone (joined, started, closed...) or older than INVITE_TTL go."""
+    now = now or time.time()
+    for key in list(DROPPED):
+        DROPPED[key] = [d for d in DROPPED[key] if now - d[1] < DROP_KEEP]
+        if not DROPPED[key]:
+            DROPPED.pop(key, None)
+    try:
+        with db() as conn:
+            _invite_table(conn)
+            rows = conn.execute("SELECT msg_id, room, group_id, target, at FROM chat_invites").fetchall()
+        return _drop_rows([r for r in rows if now - r["at"] >= INVITE_TTL or not _invite_live(r["group_id"], r["target"])],
+                          now)
+    except Exception as e:
+        from pokebot.config import LOGGER
+        LOGGER.warning("chat: raid invite sweep: %s", e)
+        return 0
+
+
+def _invite_marks(room, ids, viewer):
+    """{line id: group id} of the invitation lines among `ids` addressed to `viewer` (they get the Join button)."""
+    ids = [int(i) for i in ids]
+    if not ids:
+        return {}
+    with db() as conn:
+        _invite_table(conn)
+        rows = conn.execute(f"SELECT msg_id, group_id FROM chat_invites WHERE room = ? AND target = ? AND msg_id IN "
+                            f"({','.join('?' * len(ids))})", (room, viewer, *ids)).fetchall()
+    return {r["msg_id"]: r["group_id"] for r in rows}

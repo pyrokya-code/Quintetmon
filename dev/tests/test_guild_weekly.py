@@ -177,15 +177,18 @@ c.bar_check([])
 assert c.boss["stat_stages"]["atk"] == 0
 st = c.state_json(1, "en")
 assert st["boss"]["bars"] == 3 and st["boss"]["max"] == W.bar_size(3, B) and st["turns_max"] == W.BOSS_TURNS
-assert not st["me"]["tera_ready"] and c.orb_full(c.seats[0]) is False                   # no Tera
+assert st["me"]["tera_ready"] and c.orb_full(c.seats[0]) and "tera" not in st["boss"].get("tags", [])  # players' Tera Orb works
+assert not c.boss.get("terastallized")                                                  # the boss never Terastallizes
 random.seed(5)
 for turn in range(W.BOSS_TURNS):
     if c.over:
         break
-    c.choose(1, "close-combat"); c.choose(2, "close-combat")
+    c.choose(1, "close-combat", tera=turn == 0); c.choose(2, "close-combat")
     events = c.play_turn(now=T + turn)
     if turn == 0:
         lines = [l for e in events for l in e["lines"]]
+        assert any(l.startswith("Hariyama terastallized") for l in lines) and c.seats[0].mon.get("terastallized"), lines  # Tera Orb used
+        assert not c.boss.get("terastallized") and not c.orb_full(c.seats[0])                # once per attempt
         assert sum(1 for l in lines if l.startswith(c.boss["label"]) and " used " in l) == 2, lines  # two moves a turn
         assert not any("shield" in l.lower() for l in lines)
 assert c.over == "failed" and grp.state == "failed" and c.turn == W.BOSS_TURNS == 5     # 5 turns, faints or not
