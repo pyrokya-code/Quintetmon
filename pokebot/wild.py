@@ -258,12 +258,13 @@ async def hunt_by_tier(hunt, pool):
     return out
 
 
-async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, spawn=None, party=None, hunt=None):
+async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weights=None, missions=None, party=None, hunt=None):
     """Rolls a rarity tier, then a species of that tier from the route, then a level that fits the species.
     `max_level` caps the level of common wild Pokemon (legendaries keep their fixed level): species whose whole level
     band is above the cap are re-rolled a few times, and if none fits the level is simply clamped. `ceiling` and `weights`
-    come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `spawn(pool)`: an async hook that can
-    pick the species first (the trainer's mission lines, missions.mission_spawn). `party`: the trainer's Pokemon, for
+    come from the trainer's gym badges (gyms.wild_ceiling / gyms.rarity_weights). `missions(pool)`: an async hook giving
+    the trainer's unfinished mission lines' species on this route (missions.mission_species): like a hunt, when their
+    tier comes up one of them is picked MISSION_CHANCE of the time, stacked with the hunt (chances add up). `party`: the trainer's Pokemon, for
     the overworld abilities (Synchronize: the nature, SYNCHRONIZE_CHANCE; Cute Charm: the other gender, CUTE_CHARM_CHANCE).
     Each works once, however many party Pokemon have it. `hunt`: the trainer's hunted species (hunt.py: a number or a
     list, a normal one and a legendary one): a hunted family's stage of the rolled tier is picked HUNT_CHANCE of the
@@ -280,23 +281,27 @@ async def generate_wild(route=None, max_level=None, ceiling=WILD_MAX_LEVEL, weig
     has_legendary = any(i in ALL_LEGENDARY_MYTHICAL_SET for i in pool)
     tiers = [t for t in RARITY_ORDER if t != "legendary" or has_legendary]
     attempts = 6 if max_level else 3
-    forced = await spawn(pool) if spawn else None
     from pokebot.hunt import HUNT_CHANCE, LEGEND_HUNT_CHANCE
+    from pokebot.missions import MISSION_CHANCE
     hunted, chance = {}, {}                           # the hunted families (a normal one and a legendary one)
     for h in ([hunt] if isinstance(hunt, int) else hunt or []):
         odds = LEGEND_HUNT_CHANCE if h in ALL_LEGENDARY_MYTHICAL_SET else HUNT_CHANCE
         for tier, ids in (await hunt_by_tier(h, pool)).items():
             hunted.setdefault(tier, []).extend(i for i in ids if i not in hunted.get(tier, []))
             chance[tier] = max(chance.get(tier, 0), odds)
+    lines = {}                                        # the mission lines' species on this route, by tier
+    for sid in (await missions(pool) if missions else None) or []:
+        tier = await family_rarity(sid, await get_species(sid) or {})
+        lines.setdefault(tier, []).append(sid)
     for attempt in range(attempts):
-        if forced and attempt == 0:
-            species_id = forced
+        tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
+        roll = random.random()                        # one roll: hunt first, then the missions on top (they stack)
+        if hunted.get(tier) and roll < chance[tier]:
+            species_id = random.choice(hunted[tier])      # the hunted family's stage of this tier (hunt.py)
+        elif lines.get(tier) and roll < chance.get(tier, 0) + MISSION_CHANCE:
+            species_id = random.choice(lines[tier])       # a mission line's species of this tier (missions.py)
         else:
-            tier = random.choices(tiers, weights=[weights[t] for t in tiers], k=1)[0]
-            if hunted.get(tier) and random.random() < chance[tier]:
-                species_id = random.choice(hunted[tier])      # the hunted family's stage of this tier (hunt.py)
-            else:
-                species_id = await pick_species_id(pool, tier)
+            species_id = await pick_species_id(pool, tier)
         base = await get_pokemon_base(species_id)
         if not base:
             continue

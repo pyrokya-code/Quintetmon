@@ -930,11 +930,11 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges, elite = progress(ctx.author.id)       # gym badges (and the Elite Four): higher levels, rarer finds
-                from pokebot.missions import mark_daily_target, mission_spawn
+                from pokebot.missions import mark_daily_target, mission_species
                 from pokebot.hunt import get as hunt_of
                 uid = ctx.author.id
                 opp = await generate_wild(route, max_level=cap, ceiling=wild_ceiling(badges, elite), weights=rarity_weights(badges, elite),
-                                          spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
+                                          missions=lambda pool: mission_species(uid, pool),  # mission lines: likelier in their tier
                                           party=party_pokes,                          # Synchronize, Cute Charm
                                           hunt=hunt_of(uid))                          # the hunted species (hunt.py)
                 from pokebot.shiny import top_up

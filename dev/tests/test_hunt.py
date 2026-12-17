@@ -100,6 +100,25 @@ W.get_species, W.get_evolution_chain = real_sp, real_chain
 H.HUNT_CHANCE = 0.25
 assert H.LEGEND_HUNT_CHANCE == 0.5
 print("family ok")
+# mission lines work like a hunt inside the rolled tier, and stack with it (missions.MISSION_CHANCE)
+from pokebot import missions as MS
+pool = [25, 297, 94, 65]
+async def lines_94(p): return [i for i in [94] if i in p]
+H.HUNT_CHANCE, MS.MISSION_CHANCE = 0.0, 1.0
+assert all(run(W.generate_wild(missions=lines_94, weights=UNC))["id"] == 94 for _ in range(10))
+MS.MISSION_CHANCE = 0.0
+assert len({run(W.generate_wild(missions=lines_94, weights=UNC))["id"] for _ in range(40)}) > 1
+H.HUNT_CHANCE, MS.MISSION_CHANCE = 0.5, 0.5                      # 50% hunt + 50% mission: always one of the two
+seen = {run(W.generate_wild(hunt=297, missions=lines_94, weights=UNC))["id"] for _ in range(60)}
+assert seen == {297, 94}, seen
+async def lines_297(p): return [297]
+assert all(run(W.generate_wild(hunt=297, missions=lines_297, weights=UNC))["id"] == 297 for _ in range(20))   # same: adds up
+MS.MISSION_CHANCE = 1.0
+W.rarity_of = lambda i, sp: "rare" if i == 94 else real(i, sp)  # its tier isn't the one rolled: nothing
+assert all(run(W.generate_wild(missions=lines_94, weights=UNC))["id"] != 94 for _ in range(10))
+W.rarity_of = real
+H.HUNT_CHANCE, MS.MISSION_CHANCE = 0.25, 0.25
+print("missions ok")
 print("exploring ok")
 
 # ---- the API ----------------------------------------------------------------------------------------------------------

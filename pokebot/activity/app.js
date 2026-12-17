@@ -60,7 +60,7 @@ const TEXT = {
     msWeeklyReward: "Todo completo: un ticket para el sorteo del sábado y 2 ítems, cada uno épico o legendario.", msResets: "Se renuevan", msLottery: "Sorteo semanal",
     msPool: "Pozo", msDraw: "Sorteo", msTicket: "¡Tenés tu ticket para este sorteo!", msNoTicket: "Todavía no tenés ticket: completá la misión semanal.",
     msHolders: "tickets en juego", msLast: "Último sorteo", msWon: "ganó", msNobody: "Nadie tenía ticket: el pozo se acumuló.", msYouWon: "¡Ganaste vos!",
-    msLegendHint: "Aparece explorando:", msDone: "Completada",
+    msLegendHint: "Aparece explorando:", msDone: "Completada", msBoostOn: "🎯 Aparece más: sí", msBoostOff: "🎯 Aparece más: no", msBoostTip: "Tocá para que esta línea aparezca más (o no) al explorar. La captura más fácil y la habilidad oculta x3 siguen igual.",
     mktPool: "Pozo del sorteo", mktDesc: "Los ítems salen de los combates y se venden entre jugadores. Cada venta paga un {tax}% de impuesto que va al pozo del sorteo semanal. Las publicaciones duran {hours} horas; si nadie compra, el ítem vuelve a tu mochila.",
     mktItems: "Ítems", mktMons: "Pokémon", mktSellMon: "Vender en el mercado", mktView: "Ver", mktMonsEmpty: "No hay Pokémon a la venta todavía. Vendé uno desde su ficha (Equipo o Caja).",
     mktMonNote: "Su objeto vuelve a tu mochila. Si nadie lo compra en 48 horas, vuelve a tu caja.", mktIvs: "IVs",
@@ -247,7 +247,7 @@ const TEXT = {
     msWeeklyReward: "All of it: a ticket for Saturday's draw and 2 items, each epic or legendary.", msResets: "Renew", msLottery: "Weekly lottery",
     msPool: "Pool", msDraw: "Draw", msTicket: "You have your ticket for this draw!", msNoTicket: "No ticket yet: complete the weekly mission.",
     msHolders: "tickets in play", msLast: "Last draw", msWon: "won", msNobody: "Nobody had a ticket: the pool carried over.", msYouWon: "You won!",
-    msLegendHint: "Shows up exploring:", msDone: "Done",
+    msLegendHint: "Shows up exploring:", msDone: "Done", msBoostOn: "🎯 Shows up more: on", msBoostOff: "🎯 Shows up more: off", msBoostTip: "Tap to make this line show up more (or not) while exploring. The easier catch and x3 Hidden Ability stay the same.",
     mktPool: "Lottery pool", mktDesc: "Items drop in battles and players sell them to each other. Every sale pays a {tax}% tax that goes to the weekly lottery pool. Listings last {hours} hours; if nobody buys, the item goes back to your bag.",
     mktItems: "Items", mktMons: "Pokémon", mktSellMon: "Sell on the market", mktView: "View", mktMonsEmpty: "No Pokémon for sale yet. Sell one from its page (Party or Box).",
     mktMonNote: "Its held item goes back to your bag. If nobody buys it within 48 hours, it comes back to your box.", mktIvs: "IVs",
@@ -1843,7 +1843,8 @@ async function showMissions() {
       <div class="ms-main"><div class="m">${esc(m.kind === "catch_legend" ? m.text.replace(/ \(.*\)$/, "") : m.text)}</div>
         ${m.types.length ? `<div class="d">${t("msLegendHint")} ${m.types.map(chip).join("")}</div>` : ""}
         ${bar(m)}<div class="dim" style="font-size:12px">${m.done ? `✓ ${t("msDone")}` : `${m.progress} / ${m.goal}`}${m.reward
-          ? ` · 🎁 ${m.reward.icon ? `<img class="ms-ball" src="${esc(m.reward.icon)}" alt="">` : ""}${m.reward.count}× ${esc(m.reward.ball)}` : ""}</div></div></div>`;
+          ? ` · 🎁 ${m.reward.icon ? `<img class="ms-ball" src="${esc(m.reward.icon)}" alt="">` : ""}${m.reward.count}× ${esc(m.reward.ball)}` : ""}</div>
+        ${m.line && !m.done ? `<button class="btn ms-boost ${m.boost ? "on" : ""}" data-line="${m.line}" data-on="${m.boost ? 1 : 0}" title="${esc(t("msBoostTip"))}">${t(m.boost ? "msBoostOn" : "msBoostOff")}</button>` : ""}</div></div>`;
   const st = d.streak, pos = st.days ? ((st.days - 1) % st.cycle) + 1 : 0;
   const dots = Array.from({ length: st.cycle }, (_, i) => i + 1).map((n) => `<span class="sk-day ${n <= pos ? "on" : ""} ${st.rewards.includes(n) ? "gift" : ""}">${st.rewards.includes(n) ? "🎁" : n}</span>`).join("");
   const streakCard = `<div class="card streak"><div class="row" style="justify-content:space-between"><div class="m">🔥 ${t("msStreak")}</div>
@@ -1888,6 +1889,12 @@ async function showMissions() {
     if (res && res.roulette) { await playRoulette(res.roulette, res.reel || res.roulette, res.pack_reel); toast(res.messages || []); }  // no spoilers
     else toast((res && res.messages) || []);
   };
+  document.querySelectorAll(".ms-boost").forEach((b) => (b.onclick = async () => {   // a line's encounter boost on / off
+    b.disabled = true;
+    const res = await api("/api/missions/boost", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ line: +b.dataset.line, on: b.dataset.on !== "1" }) });
+    if (res && res.ok) await showMissions(); else { b.disabled = false; toast((res && res.messages) || []); }
+  }));
   if ($("#vote-open")) $("#vote-open").onclick = () => openLink(me.vote.url);
   if ($("#vote-claim")) $("#vote-claim").onclick = async () => {
     $("#vote-claim").disabled = true;

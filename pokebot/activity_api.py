@@ -1237,6 +1237,7 @@ async def missions_view(request, user_id):
     lang = lang_of(user_id)
     daily, weekly = await MS.ensure(user_id)
     week = MS.week_key()
+    off = MS.boost_off(user_id)
 
     async def row_json(r):
         info = json.loads(r["params"])
@@ -1248,7 +1249,9 @@ async def missions_view(request, user_id):
         return {"text": tr(MS.mission_text(r), lang), "progress": min(r["progress"], r["goal"]), "goal": r["goal"],
                 "reward": {"ball": tr(item_name(ball[0]), lang), "count": ball[1], "icon": item_icon_src(item_icon_url(ball[0]))} if ball else None,
                 "done": bool(r["done"]), "kind": r["kind"], "sprite": sprite, "types": info.get("types") or [],
-                "tier": info.get("tier")}
+                "tier": info.get("tier"),
+                "line": info.get("dex") if r["kind"] == "catch_line" else None,          # the boost switch (missions.set_boost)
+                "boost": info.get("dex") not in off}
     last = MS.last_draw()
     winner = None
     if last and last.get("winner_id"):
@@ -1262,6 +1265,21 @@ async def missions_view(request, user_id):
         "last": {"winner": winner, "amount": last["amount"], "tickets": last["tickets"], "at": last["drawn_at"],
                  "me": last.get("winner_id") == user_id} if last else None,
     })
+
+
+@need_user
+async def mission_boost(request, user_id):
+    """POST /api/missions/boost {"line": first stage's dex, "on": bool}: switches that mission line's encounter boost
+    (missions.set_boost)."""
+    from pokebot import missions as MS
+    body = await _body(request)
+    try:
+        off = MS.set_boost(user_id, int(body.get("line")), bool(body.get("on")))
+    except (TypeError, ValueError):
+        off = None
+    if off is None:
+        return web.json_response({"ok": False, "messages": [tr("That doesn't look right. Check the values and try again.", lang_of(user_id))]}, status=400)
+    return web.json_response({"ok": True, "off": sorted(off)})
 
 
 @need_user
@@ -3039,6 +3057,7 @@ def add_routes(app):
     app.router.add_get("/api/market/fit", market_fit)
     app.router.add_post("/api/market/{what}", market_act)
     app.router.add_get("/api/missions", missions_view)
+    app.router.add_post("/api/missions/boost", mission_boost)
     app.router.add_get("/api/raid", raid_view)
     app.router.add_post("/api/raid/{what}", raid_act)
     app.router.add_get("/api/bag", bag)
