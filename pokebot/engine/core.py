@@ -518,6 +518,14 @@ def can_tera(p):
         and p.get("species") not in NO_TERA_SPECIES
 
 
+def tera_shown(p):
+    """Whether a Pokemon's Tera Type means anything (summaries, snapshots, tooltips): not for a Mega (Evolved, holding
+    its Mega Stone, or a Mega look such as a showcase's) or a Z-Crystal holder, which can never Terastallize."""
+    from pokebot.zmoves import holds_z_crystal
+    return bool(p.get("tera_type")) and not p.get("mega_done") and not p.get("mega_look") \
+        and not holds_mega_stone(p) and not holds_z_crystal(p) and p.get("species") not in NO_TERA_SPECIES
+
+
 def ogerpon_mask(p):
     """The PokeAPI form of an Ogerpon ("ogerpon-cornerstone-mask"...), or None for any other Pokemon."""
     name = ((p.get("forms") or {}).get("base") or {}).get("name")

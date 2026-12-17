@@ -244,6 +244,11 @@ def _team(party, active, own, seen, lang, preview=False, field=None):
 SPEED_STAT = "speed"
 
 
+def _tera_shown(m):
+    from pokebot.engine.core import tera_shown
+    return tera_shown(m)
+
+
 def _tip(m, own, lang, field=None):
     """What hovering / tapping a team icon shows (Showdown's tooltip): level, types, HP, status, ability (yours, or the
     rival's revealed / possible ones), item, moves with PP (the rival's seen ones), stats (yours; the rival's Speed as a
@@ -254,7 +259,7 @@ def _tip(m, own, lang, field=None):
     alive = m.get("current_hp", 0) > 0
     out = {"level": m.get("level"), "types": list(m.get("types") or []),
            "tera": m.get("tera_type") if m.get("terastallized") else None,
-           "tera_type": m.get("tera_type") if own and not m.get("terastallized") else None,     # yours: what it would become
+           "tera_type": m.get("tera_type") if own and not m.get("terastallized") and _tera_shown(m) else None,     # yours: what it would become
            "hp": [m.get("current_hp", 0), m.get("max_hp", 1)] if own else None,
            "status": m.get("status") if alive else None}
     if own:
