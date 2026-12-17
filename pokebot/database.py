@@ -225,7 +225,9 @@ ADDED_COLUMNS = {
                 "extra_moves": "TEXT", "skin": "TEXT", "aura": "TEXT",
                 "ot_id": "INTEGER", "ot_name": "TEXT",        # the original trainer: who caught / hatched / got it first
                 "no_breed": "INTEGER DEFAULT 0",              # 1: never breeds (battle pass Pokemon, battlepass.PASS_POKEMON)
-                "met": "TEXT"},                               # where it was met (met.py): a route key, "egg", "raid"...
+                "met": "TEXT",                                # where it was met (met.py): a route key, "egg", "raid"...
+                "lucky_shiny": "INTEGER DEFAULT 0"},          # 1: a shiny its OT found by luck (shiny_luck.py)
+    "dex_entries": {"lucky_shiny": "INTEGER DEFAULT 0"},          # 1: registered shiny from a lucky one (shiny_luck.py)
     "alerts": {"rematch": "INTEGER DEFAULT 0", "raid": "INTEGER DEFAULT 0", "friends": "INTEGER DEFAULT 0",
                # the app's push switches (alerts.CHANNELS): NULL = the same as the Discord one, until it is changed
                **{f"push_{k}": "INTEGER" for k in ("legendary", "boss", "daily", "rematch", "raid", "friends")}},

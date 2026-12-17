@@ -204,6 +204,9 @@ run(B.hatch(SH, shiny_egg(True), now=10))
 assert feed_hatches() == n0
 run(B.hatch(SH, shiny_egg(False), now=10))
 assert feed_hatches() == n0 + 1
+with db() as c:                                       # only the lucky one counts for the titles (shiny_luck.py)
+    assert c.execute("SELECT n FROM title_stats WHERE user_id = ? AND key = 'hatch_shiny'", (SH,)).fetchone()["n"] == 1
+    assert [r["lucky_shiny"] for r in c.execute("SELECT lucky_shiny FROM pokedex WHERE user_id = ? ORDER BY id", (SH,))] == [0, 1]
 print("shiny hatch feed ok")
 
 # two incubators at most; the last party Pokemon stays; no coins, no egg
@@ -318,7 +321,8 @@ class _NoShiny(random.Random):
     def randint(self, a, b): return b                     # the wild roll never hits
 _egg = run(B.breed(UID, 42, 2, rng=_NoShiny(3), now=7000))
 with db() as c:
-    assert json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (_egg,)).fetchone()["data"])["shiny"] is True
+    _d = json.loads(c.execute("SELECT data FROM eggs WHERE id = ?", (_egg,)).fetchone()["data"])
+    assert _d["shiny"] is True and _d["kept_lucky"] is False          # (that parent wasn't a lucky find of theirs)
 print("shiny kept ok")
 # the picker / preview: the baby's ability with this one as the mother
 from pokebot.activity_api import _breed_candidate

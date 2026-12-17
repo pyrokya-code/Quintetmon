@@ -89,8 +89,8 @@ assert cat["pantheon"]["progress"] == 4                                  # the b
 with db() as c:
     c.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, 151, 1, 0)", (V,))
 assert set(T.check(V)) == {"dex-kanto", "professor"}
-with db() as c:                                                          # the whole National Dex, every species shiny
-    c.executemany("INSERT OR REPLACE INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, ?, 1, 1)",
+with db() as c:                                                          # the whole National Dex, every species shiny (lucky ones)
+    c.executemany("INSERT OR REPLACE INTO dex_entries (user_id, pokemon_id, caught, shiny, lucky_shiny) VALUES (?, ?, 1, 1, 1)",
                   [(V, i) for i in range(1, 1026)])
 got = set(T.check(V))
 assert {"pokemon-master", "pantheon", "prismatic", "dex-paldea", "living-dex"} <= got, got

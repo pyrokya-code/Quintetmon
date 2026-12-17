@@ -394,4 +394,15 @@ ENTRIES = [
             • Cazar un legendario ahora rinde mucho más: cuando aparece un legendario en una ruta donde vive, es mucho más probable que sea el que cazás.
         """),
     },
+    {
+        "id": "2026-12-17-lucky-shinies",
+        "en": ("✨ Dec 17 · Shiny titles are for lucky finds", """
+            • Shiny titles now only count shinies you found yourself by luck: bought, traded, gifted or passed-down shinies don't count.
+            • Progress from those was recounted, and titles earned that way were taken back.
+        """),
+        "es": ("✨ 17 dic · Los títulos shiny son para la suerte", """
+            • Los títulos shiny ahora cuentan solo los shiny que encontraste vos por suerte: los comprados, intercambiados, regalados o heredados no cuentan.
+            • El progreso que venía de esos se recontó, y los títulos ganados así se quitaron.
+        """),
+    },
 ]

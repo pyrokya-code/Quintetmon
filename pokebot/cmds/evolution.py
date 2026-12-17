@@ -122,7 +122,8 @@ async def evolve(ctx, *, args: str = None):
     # the Pokedex: the evolution counts as caught (by its species' National Dex number: a regional form's own id is
     # past the National Dex)
     from pokebot.dex_registry import dex_number, mark_caught
-    mark_caught(ctx.author.id, await dex_number(evolved), evolved.get("shiny"))
+    from pokebot.shiny_luck import row_is_lucky
+    mark_caught(ctx.author.id, await dex_number(evolved), evolved.get("shiny"), lucky=row_is_lucky(row, ctx.author.id))
     embed = discord.Embed(
         title="What? Your Pokemon is evolving!",
         description=f"**{ctx.author.name}**, your **{pname}** evolved into **{evolution_label(target)}**!",
