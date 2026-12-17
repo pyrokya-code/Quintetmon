@@ -34,7 +34,7 @@ const TEXT = {
     brBreed: "Criar", brFull: "Las incubadoras están llenas.", brPoor: "No te alcanzan las monedas.", brLeft: "Tenés {0}: te quedan {1}.",
     brPickBoth: "Elegí dos Pokémon compatibles para ver el bebé.", brCompatible: "Compatibles", brTwoDitto: "Dos Ditto no pueden criar.",
     brGenderless: "Un Pokémon sin género solo cría con Ditto.", brSameGender: "Necesitan ser de géneros distintos.", brNoGroup: "No comparten grupo huevo.",
-    brBase: "Crianza", brFav: "Favorito: quitalo de favoritos para criarlo", brNone: "No tenés Pokémon que puedan criar.",
+    brBase: "Crianza", brFav: "Favorito: te vamos a preguntar antes de criarlo", brFavWarn: "⚠️ {0} es un favorito ♥. Si lo criás, se va para siempre.", brNone: "No tenés Pokémon que puedan criar.",
     brConfirm: "¿Criar a {0} y {1} por {2} monedas? Los dos se van para siempre.", brConfirmDitto: "¿Criar a {0} con Ditto por {2} monedas? {0} se va para siempre; Ditto se queda.", brHatched: "¡Nació {0}!", brToParty: "Se unió a tu equipo.", brToBox: "Fue a tu caja.",
     profile: "Perfil", party: "Equipo", box: "Caja", shop: "Mercado", mktLast: "Última venta", mktSeller: "Vende", mktLeft: "Quedan", mktEnds: "Termina", mktCancel: "Retirar",
     raid: "Raid", 
@@ -222,7 +222,7 @@ const TEXT = {
     brBreed: "Breed", brFull: "The incubators are full.", brPoor: "You don't have enough coins.", brLeft: "You have {0}: {1} left after.",
     brPickBoth: "Pick two compatible Pokémon to see the baby.", brCompatible: "Compatible", brTwoDitto: "Two Ditto can't breed.",
     brGenderless: "A genderless Pokémon only breeds with Ditto.", brSameGender: "They need different genders.", brNoGroup: "They share no egg group.",
-    brBase: "Breeding", brFav: "Favorite: unfavorite it to breed it", brNone: "You have no Pokémon that can breed.",
+    brBase: "Breeding", brFav: "Favorite: you'll be asked before breeding it", brFavWarn: "⚠️ {0} is a ♥ favorite. If you breed it, it's gone forever.", brNone: "You have no Pokémon that can breed.",
     brConfirm: "Breed {0} and {1} for {2} coins? Both leave forever.", brConfirmDitto: "Breed {0} with Ditto for {2} coins? {0} leaves forever; Ditto stays.", brHatched: "{0} hatched!", brToParty: "It joined your party.", brToBox: "It went to your box.",
     profile: "Profile", party: "Party", box: "Box", shop: "Market", mktLast: "Last sale", mktSeller: "Seller", mktLeft: "Left", mktEnds: "Ends", mktCancel: "Take down",
     raid: "Raid", 
@@ -5849,18 +5849,18 @@ function brPick(k) {
     // compatible first; among them the hatched ones on top, the latest first (ids only grow), then the most 31s
     .sort((p, q) => (!!p.why - !!q.why) || (!!q.m.bred - !!p.m.bred) || (p.m.bred && q.m.bred ? q.m.id - p.m.id : 0)
       || ((q.m.ivs && Object.values(q.m.ivs).filter((x) => x === 31).length) - Object.values(p.m.ivs).filter((x) => x === 31).length));
-  const favOff = (m) => m.fav && m.dex !== 132;                   // a ♥ Ditto is fine: it stays (breeding.py)
+  const favWarn = (m) => m.fav && m.dex !== 132;                  // a ♥ one can go in, with a warning at Breed (a ♥ Ditto stays: nothing to warn)
   const short = BR_SHORT[state.lang] || BR_SHORT.es;
   const perfect = (m) => {                                        // which stats are at 31
     const at = BR_STATS.map((s, i) => (m.ivs[s] === 31 ? short[i] : null)).filter(Boolean);
     return `<div class="br-31">${at.length ? `<b>${at.length}×31</b> ${at.map((x) => `<span>${x}</span>`).join("")}` : `<b class="none">0×31</b>`}</div>`;
   };
-  const card = ({ m, why }) => `<button class="card mon br-pick${why || favOff(m) ? " off" : ""}" data-id="${m.id}" ${why || favOff(m) ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
+  const card = ({ m, why }) => `<button class="card mon br-pick${why ? " off" : ""}" data-id="${m.id}" ${why ? "disabled" : ""}>${sprite(m.sprite)}<div class="info">
       <div class="name">${esc(m.name)}${brGender(m.gender)}${m.shiny ? " ★" : ""}</div>
       <div class="muted" style="font-size:12px">${t("level")} ${m.level} · ${esc(natureText(m.nature))}${m.party ? ` · ${t("party")}` : ""}</div>
       <div style="font-size:12px">🧬 ${esc(m.ability || "-")}${m.hidden ? ` <span class="ha-tag">HA</span>` : ""}</div>
       ${perfect(m)}
-      ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favOff(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
+      ${why ? `<div style="font-size:11px;color:var(--bad)">${esc(why)}</div>` : favWarn(m) ? `<div style="font-size:11px;color:var(--dim)">♥ ${t("brFav")}</div>` : ""}</div></button>`;
   // filters (kept between openings): text, compatible only, gender, HA, how many 31s, which stats at 31, nature, egg group, sort
   // (each parent slot keeps its own: the second one doesn't open with the first one's search)
   // every opening starts clean: no search text, no filters (nothing is remembered)
@@ -5893,7 +5893,7 @@ function brPick(k) {
   const paint = () => {
     const q = fold(F.q.trim());
     const shown = list.filter(({ m, why }) => (!q || [m.name, m.species, m.ability, m.nature].some((x) => fold(x || "").includes(q)))
-      && (!F.ok || (!why && !favOff(m))) && (!F.gender || m.gender === F.gender) && (!F.ha || m.hidden)
+      && (!F.ok || !why) && (!F.gender || m.gender === F.gender) && (!F.ha || m.hidden)
       && n31(m) >= F.min31 && F.stats.every((s) => m.ivs[s] === 31) && (!F.nature || m.nature === F.nature)
       && (!F.eggs.length || (m.groups || []).some((g) => F.eggs.includes(g))));      // any of the picked egg groups
     if (F.sort === "level") shown.sort((p, q2) => (!!p.why - !!q2.why) || q2.m.level - p.m.level);
@@ -5934,8 +5934,11 @@ async function brStart() {
   const keeps = brDitto(a, b);
   const ask = keeps ? t("brConfirmDitto").replace(/\{0\}/g, keeps.name) : t("brConfirm").replace("{0}", a.name).replace("{1}", b.name);
   if (!(await askConfirm(ask.replace("{2}", brNum(brCost().total))))) return;
+  // a ♥ favorite that would be lost (not a Ditto: it stays) gets its own warning, one per favorite
+  const favs = [a, b].filter((m) => m && m.fav && m.dex !== 132);
+  for (const m of favs) if (!(await askConfirm(t("brFavWarn").replace("{0}", m.name)))) return;
   const res = await api("/api/breed/start", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ a: BR.a, b: BR.b, locks: BR.locks, nature: BR.nature, gender: BR.gender }) }).catch(() => null);
+    body: JSON.stringify({ a: BR.a, b: BR.b, locks: BR.locks, nature: BR.nature, gender: BR.gender, favorites_ok: favs.length > 0 }) }).catch(() => null);
   toast((res && res.messages) || []);
   if (res && res.egg) {
     Object.assign(BR, { a: null, b: null, locks: { a: null, b: null }, nature: null, gender: null });

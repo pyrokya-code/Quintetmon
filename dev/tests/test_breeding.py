@@ -109,7 +109,7 @@ def refused(msg, *a, **k):
         raise AssertionError("not refused: " + msg)
 
 refused("That Pokemon can't breed.", 3, 2)                        # legendary
-refused("Favorites can't be used for breeding (unmark the ♥ first).", 4, 2)
+refused("That's a ♥ favorite: confirm that you want to breed it (it will be gone).", 4, 2)    # only once the player said yes (favorites_ok)
 refused("The parents need opposite genders.", 1, 5)
 refused("Each parent has to pass a different stat.", 1, 2, locks={"a": "speed", "b": "speed"})
 assert coins() == 100000
@@ -293,6 +293,14 @@ except B.BreedError as e:
 with db() as c:
     assert c.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (UID,)).fetchone()[0] == 1
 print("favorite ditto ok")
+# a ♥ partner goes in only once the player confirmed (favorites_ok), and then it's gone like any parent
+put(42, 134, "Vaporeon", "F", A, box=42, fav=1)
+refused("That's a ♥ favorite: confirm that you want to breed it (it will be gone).", 42, 2, now=7000)
+run(B.breed(UID, 42, 2, rng=random.Random(2), now=7000, favorites_ok=True))
+with db() as c:
+    ids = {r["id"] for r in c.execute("SELECT id FROM pokedex WHERE user_id = ?", (UID,))}
+assert 2 in ids and 42 not in ids
+print("confirmed favorite ok")
 # a shiny parent that leaves, of the egg's family, makes the egg shiny; a shiny Ditto (it stays) or another family doesn't
 _ev = "https://pokeapi.co/api/v2/evolution-chain/67/"
 _f = lambda dex, chain: {"dex": dex, "chain": chain}
