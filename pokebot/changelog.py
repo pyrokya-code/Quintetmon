@@ -274,4 +274,13 @@ ENTRIES = [
             • Un chat del juego renovado, con salas en inglés y en español.
         """),
     },
+    {
+        "id": "2026-12-16-shiny-chains",
+        "en": ("✨ Dec 16 · Longer shiny chains", """
+            • Shiny chains on an Explore route now keep improving your odds for much longer: the longer you stay on one route, the better your chances.
+        """),
+        "es": ("✨ 16 dic · Cadenas shiny más largas", """
+            • Las cadenas shiny en una ruta de Explorar ahora siguen mejorando tus chances por mucho más tiempo: cuanto más te quedes en una ruta, mejores probabilidades.
+        """),
+    },
 ]

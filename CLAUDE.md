@@ -12,7 +12,7 @@ favor: be careful, be honest about what's verified and what isn't, and take prid
 
 - Reply in the owner's language: they mix Spanish and English; answer in whichever their last message used.
   `ROADMAP.md` is in Spanish.
-- After every change: run the tests, commit, open a PR, merge it, fast-forward the working branch to `main`, then tell
+- After every change: add a `pokebot/changelog.py` entry when players will notice it (below), run the tests, commit, open a PR, merge it, fast-forward the working branch to `main`, then tell
   the owner to run `!reload` (hot-reloads the bot). They expect merged work, not open PRs.
 - Every PR with a player-facing change also appends an entry to `pokebot/changelog.py` (EN + ES, short and vague: no
   exact odds / formulas, no security / anti-cheat / moderation / verification internals, no dev-only or internal
