@@ -1017,6 +1017,12 @@ table.train input.qt-iv { width: 56px; text-align: right; padding: 4px 6px; }
                   font-weight: 800; font-size: 13px; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s; }
 #subtabs button.on { background: var(--btn); color: var(--btn-text); box-shadow: 0 4px 14px rgba(0, 0, 0, .22); }
 html[data-theme="neon"] #subtabs, html[data-theme="neon"] #subtabs button { border-radius: 4px; }
+/* phones: a section's pages wrap onto a second row instead of hiding past the right edge (Team's Training / Badges /
+   Pokedex, Casino's Poker were only reachable by swiping the bar sideways) */
+@media (max-width: 640px) {
+  #subtabs { flex-wrap: wrap; overflow-x: visible; border-radius: 20px; }
+  #subtabs button { flex: 1 1 auto; padding: 7px 10px; }
+}
 
 /* ---- the bottom bar */
 #tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sab)); z-index: 8;
@@ -1195,6 +1201,8 @@ html[data-theme="neon"] .btn.primary { box-shadow: 0 0 14px rgba(255, 62, 200, .
 input:not([type]), input[type="text"], input[type="number"], input[type="search"], .toolbar input, .field input, input.search, select, .qty, textarea {
   background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 12px; }
 html[data-theme="neon"] :is(input, select, textarea) { border-radius: 4px; }
+/* a text box with no class of its own (market search, raid invite search...) got the browser's tiny default */
+:where(input:not([type]), input[type="text"], input[type="search"]) { padding: 9px 12px; font: inherit; font-size: 14px; min-width: 0; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 select { appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23aaa' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -2227,3 +2235,12 @@ main { padding-bottom: calc(86px + var(--sab)); }
 .tip-pop .tp-desc { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--line); font-size: 12.5px; line-height: 1.4; }
 .tip-pop .mcat { font-size: 9.5px; padding: 1px 6px; border-radius: 5px; font-weight: 800; }
 .share-bar { justify-content: space-between; margin: 8px 0; }
+
+/* the market's explanation sits under the listings (it was above the search, pushing the listings down) */
+.mkt-desc { font-size: 12px; margin-top: 16px; }
+/* the Box pager on phones: "Page 1 of 3" on one line, smaller buttons */
+.pager .muted { white-space: nowrap; }
+@media (max-width: 480px) {
+  .pager { gap: 6px; }
+  .pager .btn { padding-left: 12px; padding-right: 12px; }
+}

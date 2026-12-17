@@ -310,4 +310,19 @@ ENTRIES = [
             • Los avisos de incursión nueva en este servidor ahora dicen qué Pokémon es el jefe, con su imagen y el Pokémon de cada piso.
         """),
     },
+    {
+        "id": "2026-12-17-tidier-layout",
+        "en": ("🧹 Dec 17 · Tidier menus on phones", """
+            • On phones, every page of a section now fits on screen: the Pokédex, Training, Badges and Poker no longer hide past the right edge.
+            • Home shows Play now right under your profile; the download and guide cards moved further down.
+            • Raids show the queue and your group first, and the market shows its search and listings before the explanation.
+            • Tidier search boxes, Box pages and Training texts.
+        """),
+        "es": ("🧹 17 dic · Menús más prolijos en el celu", """
+            • En el celu, todas las páginas de cada sección entran en pantalla: la Pokédex, Entrenamiento, Medallas y Póker ya no quedan escondidas a la derecha.
+            • El Inicio muestra Jugar ahora justo debajo de tu perfil; la descarga y la guía bajaron.
+            • Las raids muestran primero la cola y tu grupo, y el mercado muestra la búsqueda y lo que está a la venta antes de la explicación.
+            • Buscadores, páginas de la Caja y textos de Entrenamiento más prolijos.
+        """),
+    },
 ]
