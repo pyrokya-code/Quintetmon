@@ -310,4 +310,13 @@ ENTRIES = [
             • Los avisos de incursión nueva en este servidor ahora dicen qué Pokémon es el jefe, con su imagen y el Pokémon de cada piso.
         """),
     },
+    {
+        "id": "2026-12-17-quinteto-roulettes",
+        "en": ("💜 Dec 17 · Rarer big Quinteto prizes", """
+            • The 5 Quintetos prize is now the jackpot of the daily and vote roulettes: much harder to land than before.
+        """),
+        "es": ("💜 17 dic · Premios grandes de Quintetos más raros", """
+            • El premio de 5 Quintetos ahora es el gran premio de las ruletas diaria y de voto: sale mucho menos que antes.
+        """),
+    },
 ]
