@@ -22,7 +22,7 @@ from pokebot.movedata import CONDITIONAL_DOUBLE_MOVES, SOUND_MOVES, UNSPECIFIED_
 
 OWNED_COLS = ("id, user_id, pokemon_id, pokemon_name, level, moves, ivs, evs, friendship, exp, nature, shiny, "
               "slot, box_slot, ability, is_hidden_ability, gender, held_item, nickname, form, tera_type, battle_level, "
-              "fused_with, favorite, ball, extra_moves, skin, aura, ot_id, ot_name, no_breed, met")
+              "fused_with, favorite, ball, extra_moves, skin, aura, ot_id, ot_name, no_breed, met, lucky_shiny")
 
 
 NON_LEVEL_EVOLUTION_LEVEL = 30     # a Pokemon whose line has NO level-up evolution to leave by is treated as "leaves at 30"

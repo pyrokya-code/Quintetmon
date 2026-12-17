@@ -730,7 +730,8 @@ class BattleView(LocalizedView):
                 from pokebot.dex_registry import dex_number, has_caught, mark_caught
                 number = await dex_number(o)
                 first_of_species = not has_caught(self.owner.id, number)        # (auto-release never takes the first one)
-                mark_caught(self.owner.id, number, o.get("shiny"))              # the Pokedex: caught (kept after a release)
+                from pokebot.shiny_luck import lucky_met                       # the Pokedex: caught (kept after a release)
+                mark_caught(self.owner.id, number, o.get("shiny"), lucky=lucky_met(o.get("met")))
                 from pokebot import feed
                 if feed.worth(o):                                             # a legendary or a shiny: Home's feed
                     from pokebot.activity_api import battle_mon_snapshot

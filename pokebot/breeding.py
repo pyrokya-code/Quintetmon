@@ -329,10 +329,13 @@ async def breed(user_id, id_a, id_b, locks=None, nature=None, gender=None, rng=r
     mom_base = await get_pokemon_base(rows[mom]["pokemon_id"])
     passed = None if hidden else inherit_ability(rows[mom]["ability"], (mom_base or {}).get("std_abilities") or [], std)
     kept = shiny_kept(rows, facts, info)                           # a shiny parent's: guaranteed, not luck
+    from pokebot.shiny_luck import row_is_lucky                    # ...the baby carries that parent's luck (shiny_luck.py)
+    kept_lucky = kept and any(row_is_lucky(rows[k], user_id) and facts[k]["dex"] != DITTO
+                              and facts[k].get("chain") == info.get("chain") for k in rows)
     data = {"ivs": baby_ivs, "nature": rows[nature]["nature"] if nature else rng.choice(ROLLED_NATURES),
             "gender": gender or roll_gender(info["gender_rate"], rng),
             "ability": base["hidden_abilities"][0] if hidden else passed or rng.choice(std), "hidden": hidden,
-            "shiny": kept or shiny_roll(user_id, rng), "shiny_kept": kept, "hours": hatch_hours(info["hatch_counter"]),
+            "shiny": kept or shiny_roll(user_id, rng), "shiny_kept": kept, "kept_lucky": kept_lucky, "hours": hatch_hours(info["hatch_counter"]),
             "parents": [rows["a"]["pokemon_name"], rows["b"]["pokemon_name"]], "paid": price}
     with db() as conn:
         if conn.execute("SELECT COUNT(*) FROM eggs WHERE user_id = ?", (user_id,)).fetchone()[0] >= INCUBATORS:
@@ -383,11 +386,13 @@ async def hatch(user_id, egg_id, now=None):
     if not poke:
         raise BreedError("Something went wrong. Please try again.")
     poke["caught_ball"] = None
+    kept = bool(data.get("shiny_kept"))
+    poke["lucky_shiny"] = bool(data.get("kept_lucky")) if kept else bool(data["shiny"])   # (shiny_luck.py)
     with db() as conn:
         if not conn.execute("DELETE FROM eggs WHERE user_id = ? AND id = ?", (user_id, egg_id)).rowcount:
             raise BreedError("That egg isn't yours.")                # (opened twice at once)
         new_id, slot, box_slot = add_pokemon(conn, user_id, poke, met="egg", to_box=True)   # hatches go to the box
-    dex_registry.mark_caught(user_id, poke["id"], poke["shiny"])
+    dex_registry.mark_caught(user_id, poke["id"], poke["shiny"], lucky=poke["lucky_shiny"])
     from pokebot import feed
     if not data.get("shiny_kept"):                                 # a lucky shiny only: a kept one isn't news
         from pokebot.activity_api import chat_mon
@@ -402,7 +407,7 @@ async def hatch(user_id, egg_id, now=None):
     mission_event(user_id, "hatch", 1, now)
     if len(data["ivs"]) == 6 and all(v == 31 for v in data["ivs"].values()):
         track(user_id, "hatch_6iv")
-    if data["shiny"]:
+    if data["shiny"] and not kept:                                 # a lucky hatch only: a kept one is no luck
         track(user_id, "hatch_shiny")
     return {"id": new_id, "name": poke["name"], "dex": poke["id"], "shiny": bool(poke["shiny"]), "slot": slot,
             "box_slot": box_slot, "ivs": data["ivs"], "nature": data["nature"], "gender": data["gender"],

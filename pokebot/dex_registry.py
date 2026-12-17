@@ -91,31 +91,37 @@ def mark_seen(user_id, pokemon_id):
                          (user_id, int(pokemon_id)))
 
 
-def mark_caught(user_id, pokemon_id, shiny=False):
+_UPSERT = ("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny, lucky_shiny) VALUES (?, ?, 1, ?, ?) "
+           "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny), "
+           "lucky_shiny = MAX(COALESCE(lucky_shiny, 0), excluded.lucky_shiny)")
+
+
+def mark_caught(user_id, pokemon_id, shiny=False, lucky=False):
+    """Caught (kept after a release). `lucky`: a shiny the trainer found by luck (shiny_luck.py): only those count
+    for the shiny titles; a traded, bought, gifted or kept-from-a-parent shiny only marks the species shiny."""
     pokemon_id = species_number(pokemon_id)                # a form counts as its species
     if pokemon_id:
         with db() as conn:
-            conn.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, ?, 1, ?) "
-                         "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny)",
-                         (user_id, int(pokemon_id), int(bool(shiny))))
+            conn.execute(_UPSERT, (user_id, int(pokemon_id), int(bool(shiny)), int(bool(shiny and lucky))))
 
 
 def sync_owned(conn, user_id):
-    """Every species the trainer owns now counts as caught."""
-    for table, owner in (("pokedex", "user_id"), ("market_pokemon", "seller_id")):
-        conn.execute(f"INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) "
-                     f"SELECT ?, pokemon_id, 1, MAX(COALESCE(shiny, 0)) FROM {table} "
+    """Every species the trainer owns now counts as caught (shiny / lucky shiny as they are: shiny_luck.py)."""
+    for table, owner, lucky in (("pokedex", "user_id", "CASE WHEN shiny = 1 AND lucky_shiny = 1 AND ot_id = user_id "
+                                                       "THEN 1 ELSE 0 END"),
+                                ("market_pokemon", "seller_id", "0")):
+        conn.execute(f"INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny, lucky_shiny) "
+                     f"SELECT ?, pokemon_id, 1, MAX(COALESCE(shiny, 0)), MAX({lucky}) FROM {table} "
                      f"WHERE {owner} = ? AND pokemon_id BETWEEN 1 AND ? GROUP BY pokemon_id "
-                     "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny)",
+                     "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny), "
+                     "lucky_shiny = MAX(COALESCE(lucky_shiny, 0), excluded.lucky_shiny)",
                      (user_id, user_id, MAX_POKEDEX_ID))
         # forms (ids past the National Dex): as their species, when it is known (species_number / resolve_forms)
-        for r in conn.execute(f"SELECT pokemon_id, MAX(COALESCE(shiny, 0)) AS shiny FROM {table} WHERE {owner} = ? "
-                              "AND pokemon_id > ? GROUP BY pokemon_id", (user_id, MAX_POKEDEX_ID)).fetchall():
+        for r in conn.execute(f"SELECT pokemon_id, MAX(COALESCE(shiny, 0)) AS shiny, MAX({lucky}) AS lucky FROM {table} "
+                              f"WHERE {owner} = ? AND pokemon_id > ? GROUP BY pokemon_id", (user_id, MAX_POKEDEX_ID)).fetchall():
             number = species_number(r["pokemon_id"])
             if number:
-                conn.execute("INSERT INTO dex_entries (user_id, pokemon_id, caught, shiny) VALUES (?, ?, 1, ?) "
-                             "ON CONFLICT(user_id, pokemon_id) DO UPDATE SET caught = 1, shiny = MAX(shiny, excluded.shiny)",
-                             (user_id, number, int(bool(r["shiny"]))))
+                conn.execute(_UPSERT, (user_id, number, int(bool(r["shiny"])), int(bool(r["lucky"]))))
 
 
 CAUGHT_SQL = ("SELECT user_id, pokemon_id FROM dex_entries WHERE caught = 1 AND pokemon_id BETWEEN 1 AND {n} UNION "
