@@ -311,6 +311,44 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-casino-always-open",
+        "en": ("🎰 Dec 17 · The casino takes every bet", """
+            • The casino no longer turns bets down when its bank runs low: any bet you can afford is always accepted, at every table.
+        """),
+        "es": ("🎰 17 dic · El casino acepta todas las apuestas", """
+            • El casino ya no rechaza apuestas cuando su banca anda corta: cualquier apuesta que puedas pagar se acepta siempre, en todas las mesas.
+        """),
+    },
+    {
+        "id": "2026-12-17-quinteto-roulettes",
+        "en": ("💜 Dec 17 · Rarer big Quinteto prizes", """
+            • The 5 Quintetos prize is now the jackpot of the daily and vote roulettes: much harder to land than before.
+        """),
+        "es": ("💜 17 dic · Premios grandes de Quintetos más raros", """
+            • El premio de 5 Quintetos ahora es el gran premio de las ruletas diaria y de voto: sale mucho menos que antes.
+        """),
+    },
+    {
+        "id": "2026-12-17-bag-search",
+        "en": ("🔎 Dec 17 · Search your bag and nicknames", """
+            • The bag has a search box: type part of an item's name or what it does to find it in any pocket.
+            • The Box search now finds Pokémon by their nickname too, just by typing it.
+        """),
+        "es": ("🔎 17 dic · Buscá en la mochila y por apodo", """
+            • La mochila tiene un buscador: escribí parte del nombre de un objeto o de lo que hace para encontrarlo en cualquier bolsillo.
+            • El buscador de la Caja ahora también encuentra Pokémon por su apodo, con solo escribirlo.
+        """),
+    },
+    {
+        "id": "2026-12-17-guild-boss-raids",
+        "en": ("👹 Dec 17 · Guild boss in the Raids page", """
+            • The guild's weekly boss now has its own card on the Raids page: see its bars and fight it from there, even while the regular raid is closed. Guild mates' boss invites show up there at any time too.
+        """),
+        "es": ("👹 17 dic · El jefe de la guild en Raid", """
+            • El jefe semanal de la guild ahora tiene su propia tarjeta en la página de Raid: mirá sus barras y peleale desde ahí, aunque la raid normal esté cerrada. Las invitaciones de tus compañeros al jefe también aparecen ahí en cualquier momento.
+        """),
+    },
+    {
         "id": "2026-12-17-tidier-layout",
         "en": ("🧹 Dec 17 · Tidier menus on phones", """
             • On phones, every page of a section now fits on screen: the Pokédex, Training, Badges and Poker no longer hide past the right edge.
