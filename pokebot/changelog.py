@@ -428,6 +428,15 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-guild-boss-tera",
+        "en": ("💎 Dec 17 · Tera against the guild boss", """
+            • You can now Terastallize in the guild's weekly boss fight, once per attempt. The boss itself still never does.
+        """),
+        "es": ("💎 17 dic · Tera contra el jefe de la guild", """
+            • Ahora podés teracristalizar en el jefe semanal de la guild, una vez por intento. El jefe sigue sin hacerlo.
+        """),
+    },
+    {
         "id": "2026-12-17-raid-invites-chat",
         "en": ("📨 Dec 17 · Raid invitations in the chat", """
             • Raid invitations from a friend now also arrive in your private chat with them, with a Join button.

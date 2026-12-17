@@ -535,7 +535,7 @@ async def create(user_id, name, now=None, test_stars=None):
 
 async def create_guild_boss(user_id, name, now=None):
     """A group for the guild's weekly boss (guild_weekly.py): alone with bots, or with up to 3 guild mates invited.
-    The floor: this week's legendary at level 100, no Tera; its HP is the guild's bars (guild_weekly.pool_from)."""
+    The floor: this week's legendary at level 100, never Terastallized (the trainers' Tera Orb works); its HP is the guild's bars (guild_weekly.pool_from)."""
     from pokebot import guild_weekly as GW
     from pokebot.guilds import GuildError
     cleanup(now)
