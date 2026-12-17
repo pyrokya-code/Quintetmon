@@ -452,6 +452,8 @@ async def as_form(poke, info):
                  front_sprite=sprite or poke.get("front_sprite"))
     if not poke.get("nickname"):
         shown["name"] = info["label"]
+    if info.get("kind") == "mega":                     # a Mega never Terastallizes: no Tera Type shown
+        shown["mega_look"] = True
     apply_stats(shown, heal_to_full=True)
     return shown
 

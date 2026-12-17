@@ -348,4 +348,15 @@ ENTRIES = [
             • El jefe semanal de la guild ahora tiene su propia tarjeta en la página de Raid: mirá sus barras y peleale desde ahí, aunque la raid normal esté cerrada. Las invitaciones de tus compañeros al jefe también aparecen ahí en cualquier momento.
         """),
     },
+    {
+        "id": "2026-12-17-tera-summary",
+        "en": ("💎 Dec 17 · Tera Type on the summary", """
+            • Change a Pokémon's Tera Type right from its summary, still for free. It's no longer on the Training page.
+            • Pokémon that can't Terastallize (holding their Mega Stone or a Z-Crystal) no longer show a Tera Type.
+        """),
+        "es": ("💎 17 dic · El teratipo en el resumen", """
+            • Cambiá el teratipo de un Pokémon directo desde su resumen, sigue siendo gratis. Ya no está en Entrenamiento.
+            • Los Pokémon que no pueden teracristalizar (con su megapiedra o un cristal Z) ya no muestran teratipo.
+        """),
+    },
 ]
