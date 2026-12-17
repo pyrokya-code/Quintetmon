@@ -1633,19 +1633,14 @@ async def versus_trade(request, user_id):
 
 @need_user
 async def fight_status(request, user_id):
-    """The Fight tab's cooldowns: when this trainer's legendary and world boss can be fought again (None: now)."""
+    """The Fight tab's cooldowns: when this trainer's world boss can be fought again (None: now)."""
     from pokebot.cmds.boss import active_spawn, attempt_status, next_spawn_time
     from pokebot.bosses import BOSSES
-    from pokebot.legendary import legend_window, legend_window_end
     now = time.time()
-    window = legend_window(now)
-    with db() as conn:
-        row = conn.execute("SELECT status FROM legend_spawns WHERE window = ? AND user_id = ?", (window, user_id)).fetchone()
-    legend_next = legend_window_end(window) if row and row["status"] != "assigned" else None
     spawn = active_spawn(now)
     boss_next = (spawn["ends_at"] if attempt_status(spawn["id"], user_id) else None) if spawn else next_spawn_time(now)
     boss_name = BOSSES[spawn["boss_key"]]["name"] if spawn and spawn["boss_key"] in BOSSES else None
-    return web.json_response({"legendary": legend_next, "boss": boss_next, "boss_name": boss_name, "now": now})
+    return web.json_response({"boss": boss_next, "boss_name": boss_name, "now": now})
 
 
 @need_user

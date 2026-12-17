@@ -32,9 +32,8 @@ FEATURE_MODULES = (
     "pokebot.cmds.vote",
     "pokebot.cmds.boss",
     "pokebot.cmds.gyms",
-    "pokebot.legendary",
     "pokebot.welcome",                 # the first message in a new server
-    "pokebot.alerts",                  # opt-in DM alerts (legendaries, world bosses, the daily reward)
+    "pokebot.alerts",                  # opt-in DM alerts (world bosses, the daily reward, raids...)
     "pokebot.gateway",                 # in Discord: /play opens the Activity; other commands point to it
 )
 

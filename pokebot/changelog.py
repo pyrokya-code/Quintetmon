@@ -416,4 +416,15 @@ ENTRIES = [
             • Tu probabilidad shiny se ve debajo de las rutas de Explorar.
         """),
     },
+    {
+        "id": "2026-12-17-no-timed-legendary",
+        "en": ("⭐ Dec 17 · No more personal legendary", """
+            • The personal legendary that showed up twice a day is gone, along with its alert.
+            • Legendaries still appear while exploring, through the weekly mission and hunts, and in raids and bosses.
+        """),
+        "es": ("⭐ 17 dic · Se va el legendario personal", """
+            • El legendario personal que aparecía dos veces por día ya no existe, y su aviso tampoco.
+            • Los legendarios siguen apareciendo al explorar, con la misión semanal y la caza, y en raids y jefes.
+        """),
+    },
 ]

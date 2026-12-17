@@ -6,20 +6,17 @@ init_db()
 import pokebot.app as app
 app.load_features()
 from pokebot import point_zero as PZ, schedule as S
-from pokebot import raids as RD, legendary as LG
+from pokebot import raids as RD
 
 R = S.SWITCH_AT
 # ---- the windows: 3 h before Dec 3 (SWITCH_AT), 12 h after at fixed Argentina times ----
-assert RD.raid_window(R - 1) == LG.legend_window(R - 1) == int((R - 1) // 10800)
-assert LG.legend_window_end(LG.legend_window(R - 1)) == R
-lw = LG.legend_window(R)
-assert S.start("legend", lw) == R - 2 * 3600 and LG.legend_window_end(lw) == R + 10 * 3600     # 22:00 -> 10:00 ART
+assert RD.raid_window(R - 1) == int((R - 1) // 10800) and RD.window_end(RD.raid_window(R - 1)) == R
 rw = RD.raid_window(R + 4 * 3600)                                                                 # 04:00 ART
 assert S.start("raid", rw) == R + 4 * 3600 and RD.window_end(rw) == R + 16 * 3600                 # -> 16:00 ART
 assert RD.is_open(R + 4 * 3600 + 11 * 3600) and not RD.is_open(R + 4 * 3600 + 11 * 3600 + 55 * 60)   # closes 10 min before
 assert RD.closes_at(R + 5 * 3600) == R + 16 * 3600 - 600
 assert S.hours(R - 1) == 3 and S.hours(R) == 12
-assert LG.legend_window(R + 13 * 3600) == lw + 1 and lw > S.NEW_BASE
+assert RD.raid_window(R + 16 * 3600) == rw + 1 and rw > S.NEW_BASE
 print("windows ok")
 R = S.RESET_AT
 

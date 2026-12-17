@@ -40,7 +40,6 @@ TEXT = {
         "empty": "Nobody yet.",
         "calendar": "📅 Event calendar", "calendar_desc": "Times show in your own time zone.",
         "raid": "🛡️ Raid", "raid_open": "Open now: closes {end}.", "raid_next": "Next one opens {start}.",
-        "legend": "⭐ Legendary", "legend_now": "Your own legendary is out: it leaves {end}. Next one {next}.",
         "boss": "👹 World boss", "boss_now": "**{name}** (level {level}) is here: it leaves {end}.", "boss_next": "Next one {start}.",
         "season": "🎟️ Battle pass", "season_now": "Season **{name}** ends {end}.", "season_next": "Season **{name}** starts {start}.",
         "season_none": "No season right now.",
@@ -57,7 +56,6 @@ TEXT = {
         "empty": "Nadie todavía.",
         "calendar": "📅 Calendario de eventos", "calendar_desc": "Las horas se muestran en tu zona horaria.",
         "raid": "🛡️ Incursión", "raid_open": "Abierta ahora: cierra {end}.", "raid_next": "La próxima abre {start}.",
-        "legend": "⭐ Legendario", "legend_now": "Tu legendario está suelto: se va {end}. El próximo {next}.",
         "boss": "👹 Jefe mundial", "boss_now": "**{name}** (nivel {level}) está aquí: se va {end}.", "boss_next": "El próximo {start}.",
         "season": "🎟️ Pase de batalla", "season_now": "La temporada **{name}** termina {end}.",
         "season_next": "La temporada **{name}** empieza {start}.", "season_none": "No hay temporada ahora.",
@@ -121,7 +119,6 @@ def calendar_embeds(lang, now=None):
     from pokebot import raids as R, schedule
     from pokebot.battlepass import SEASONS
     from pokebot.guilds import WEEKLY_START, week_of
-    from pokebot.legendary import legend_window, legend_window_end
     now = time.time() if now is None else now
     t = _t(lang)
     embed = discord.Embed(title=t["calendar"], description=t["calendar_desc"], color=0xEB459E)
@@ -131,10 +128,6 @@ def calendar_embeds(lang, now=None):
     else:
         raid = t["raid_next"].format(start=_rel(R.opens_at(now)))
     embed.add_field(name=t["raid"], value=raid, inline=False)
-    # legendary window
-    w = legend_window(now)
-    embed.add_field(name=t["legend"], value=t["legend_now"].format(end=_rel(legend_window_end(w)),
-                                                                   next=_rel(schedule.start("legend", w + 1))), inline=False)
     # world boss
     try:
         from pokebot.bosses import BOSSES

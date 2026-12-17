@@ -175,7 +175,9 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
     dev's `testgym` fights any). An Elite Four run stores its `region` (`elite.current` drops another region's). Titles:
     `badges:<region>` stats (Kanto Ace, Johto Ace), `johto-champion`. Tests pin the region (`_G.current_region`).
   - Features: `raids.py` + `raid_combat.py`, `gyms.py` / `gym_teams.py` / `elite.py` (one region a season, above),
-    `bosses.py` (world bosses), `legendary.py`, `battlepass.py` + `titles.py`.
+    `bosses.py` (world bosses), `battlepass.py` + `titles.py`. The personal 12-hour legendary (Fight > Legendary, its
+    alert, `!spawnlegend`, the calendar line) was removed Dec 17 (the owner's ask); `legendary.py` keeps only
+    `build_legend` (weekly mission's legendary). The `legend_spawns` table and `alerts.legendary` columns are left unused.
   - Titles (`titles.py`): shown without their emoji (`titleHtml` leaves `icon` out: the owner doesn't want them); ~77, tiers common / rare / epic / legendary / mythical (fancier badge each), categories
     mythical / battle / collection / economy / social / breeding / special. A region title per `REGION_ROUTES` entry
     (`dex-<region>`, stat `dex:<region>`, epic). Mythical = super achievements (`.ttl-mythical`: spinning conic rim,

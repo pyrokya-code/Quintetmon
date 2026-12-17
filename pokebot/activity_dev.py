@@ -27,7 +27,6 @@ COMMANDS = {
     "spawnraid": ("spawnraid", False, True, "[stars]"),
     "testraid": ("testraid", False, False, "[stars]"),
     "resetboss": ("resetboss", True, False, ""),
-    "spawnlegend": ("spawnlegend", True, False, ""),
     "devrank": ("devrank", True, False, "<rating>"),
     "rankreset": ("rankreset", False, True, ""),
     "status": ("status", False, False, ""),

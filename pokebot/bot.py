@@ -16,11 +16,9 @@ class PokeBot(commands.AutoShardedBot):
     """AutoShardedBot: Discord requires shards past 2,500 servers; below that it simply runs one shard."""
 
     async def setup_hook(self):
-        from pokebot.legendary import legend_announcer       # imported lazily: legendary.py itself needs `bot`
         from pokebot.slash import sync_slash
         await get_session()
         await sync_slash(self, force=SLASH_SYNC)
-        legend_announcer.start()
         from pokebot.announce import raid_announcer          # new raids in the official Discord's channel
         if not raid_announcer.is_running():
             raid_announcer.start()
@@ -49,8 +47,6 @@ class PokeBot(commands.AutoShardedBot):
         self.loop.create_task(watch())                     # point zero (2026-12-07): wipe everything on time, then restart
 
     async def close(self):
-        from pokebot.legendary import legend_announcer
-        legend_announcer.cancel()
         from pokebot.announce import raid_announcer
         raid_announcer.cancel()
         from pokebot.boards import board_loop

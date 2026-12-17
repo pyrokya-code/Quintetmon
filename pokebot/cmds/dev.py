@@ -26,7 +26,6 @@ from pokebot.engine.stats import exp_for_level
 from pokebot.gamedata import NATURES, STAT_KEYS
 from pokebot.i18n import LocalizedView
 from pokebot.items import ITEMS, add_item, find_item_slug, item_name, remove_item
-from pokebot.legendary import legend_window
 from pokebot.ranked import RANKED_LEVEL, get_rating, tier_of
 from pokebot.views.wild_battle import start_wild_battle
 
@@ -47,10 +46,9 @@ DEV_HELP = """**Developer commands** (a @mention targets that player instead of 
 `!testgym <leader> [rematch]` - a gym battle without rewards (no badge, coins, items or rematch used)
 `!testraid [stars]` - a test raid straight into floor 1 with your lead and bots (no rewards; nobody's raid spent)
 `!spawnraid [stars]` - a new raid for this window right now, open 2 h 50 min, everyone can do it again
-**Bosses, legendaries, ranked**
+**Bosses, ranked**
 `!spawnboss [boss]` / `!spawnboss end` - make a boss appear now / remove the current one
 `!resetboss` - give back the try against the current boss
-`!spawnlegend` - a fresh legendary for this window
 `!devrank <rating>` - set a ranked rating
 `!rankreset` - wipe every ranked rating, match and season (asks first)
 **The bot**
@@ -351,15 +349,6 @@ async def resetboss(ctx, *args):
         cur = conn.execute("DELETE FROM boss_attempts WHERE spawn_id = ? AND user_id = ?", (spawn["id"], target.id))
     await ctx.send(f"{target.display_name} can fight {BOSSES[spawn['boss_key']]['name']} again." if cur.rowcount
                    else f"{target.display_name} hadn't used their try yet.")
-
-
-@dev_command("spawnlegend")
-async def spawnlegend(ctx, *args):
-    target, _ = split_target(ctx, args)
-    window = legend_window()
-    with db() as conn:
-        conn.execute("DELETE FROM legend_spawns WHERE window = ? AND user_id = ?", (window, target.id))
-    await ctx.send(f"{target.display_name} gets a fresh legendary for this window (Activity: Battle > Legendary).")
 
 
 @dev_command("devrank")
