@@ -2,7 +2,7 @@
 
     !box                      everything
     !box 3                    page 3
-    !box pikachu              every Pikachu (partial names work: `pika`)
+    !box pikachu              every Pikachu (partial names work: `pika`); a nickname matches too (`!box sparky`)
     !box pikachu, eevee 2     Pikachu OR Eevee, page 2
     !box #25                  Pokedex number 25
     !box -rattata             everything except Rattata (a leading - excludes)
@@ -379,6 +379,7 @@ def parse_box_args(text):
 def matches(row, flt):
     """True when a pokedex row (needs pokemon_id, pokemon_name, shiny) passes every part of the filter."""
     name = normalize_name(row["pokemon_name"])
+    nick = _nickname(row)
     if flt.shiny and not row["shiny"]:
         return False
     if flt.legendary and row["pokemon_id"] not in ALL_LEGENDARY_MYTHICAL_SET:
@@ -417,16 +418,25 @@ def matches(row, flt):
             value = sum(ivs.values()) if what == "iv" else (row.get("level") or 0) if what == "level" else ivs.get(what, 0)
             if not OPS[op](value, n):
                 return False
-    if any(term in name for term in flt.exclude):
+    if any(term in name or term in nick for term in flt.exclude):
         return False
     if any(matches(row, n) for n in flt.nots):
         return False
     if flt.include or flt.numbers:
-        by_name = any(term in name for term in flt.include)
+        by_name = any(term in name or term in nick for term in flt.include)
         by_number = row["pokemon_id"] in flt.numbers
         if not (by_name or by_number):
             return False
     return True
+
+
+def _nickname(row):
+    """The row's nickname as names are compared ("" without one): a plain name in a search matches it too."""
+    try:
+        nick = row["nickname"]
+    except (KeyError, IndexError):
+        return ""
+    return normalize_name(nick) if nick else ""
 
 
 def _is_baby(pokemon_id):

@@ -329,6 +329,17 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-bag-search",
+        "en": ("🔎 Dec 17 · Search your bag and nicknames", """
+            • The bag has a search box: type part of an item's name or what it does to find it in any pocket.
+            • The Box search now finds Pokémon by their nickname too, just by typing it.
+        """),
+        "es": ("🔎 17 dic · Buscá en la mochila y por apodo", """
+            • La mochila tiene un buscador: escribí parte del nombre de un objeto o de lo que hace para encontrarlo en cualquier bolsillo.
+            • El buscador de la Caja ahora también encuentra Pokémon por su apodo, con solo escribirlo.
+        """),
+    },
+    {
         "id": "2026-12-17-guild-boss-raids",
         "en": ("👹 Dec 17 · Guild boss in the Raids page", """
             • The guild's weekly boss now has its own card on the Raids page: see its bars and fight it from there, even while the regular raid is closed. Guild mates' boss invites show up there at any time too.
