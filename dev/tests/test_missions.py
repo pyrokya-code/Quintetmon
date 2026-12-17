@@ -75,14 +75,14 @@ assert run(MS.mark_daily_target(1, {"name": "pikachu", "species": "pikachu", "sh
 assert run(MS.mission_target(1, "hariyama", now=tue))                             # the weekly very rare line
 async def ids(chain): return {"c/pika": {172, 25, 26}, "c/gas": {92, 93, 94}, "c/abra": {63, 64, 65}, "c/maku": {296, 297}}.get(chain, set())
 MS.line_ids = ids
-class Always:
-    def random(self): return 0.0
-    def choice(self, seq): return seq[0]
-class Never(Always):
-    def random(self): return 0.99
-assert run(MS.mission_spawn(1, [1, 4, 297], Always(), now=tue)) == 297
-assert run(MS.mission_spawn(1, [1, 4, 297], Never(), now=tue)) is None
-assert run(MS.mission_spawn(1, [1, 4, 7], Always(), now=tue)) is None              # none of them lives here
+assert run(MS.mission_species(1, [1, 4, 297], now=tue)) == [297]
+assert run(MS.mission_species(1, [1, 4, 7], now=tue)) == []                       # none of them lives here
+# the Missions page's switch: a line's encounter boost off (kept by its first stage), then on again
+assert MS.set_boost(1, 296, False, tue) == {296} and MS.boost_off(1) == {296}
+assert run(MS.mission_species(1, [1, 4, 297], now=tue)) == []
+assert MS.set_boost(1, 999, False, tue) is None                                     # not one of the trainer's lines
+assert MS.set_boost(1, 296, True, tue) == set()
+assert run(MS.mission_species(1, [1, 4, 297], now=tue)) == [297]
 lines = run(MS.record_catch(1, "gengar", 94, now=tue)) + run(MS.record_catch(1, "gengar", 94, now=tue))
 assert lines[0].startswith("Daily mission complete!") and lines[1].startswith("Item found:") \
     and lines[2].startswith("All daily missions done!"), lines
@@ -139,7 +139,7 @@ assert all("(Epic)" in l or "(Legendary)" in l for l in lines[1:]), lines
 assert sum(get_inventory(1).values()) == inv_before + 2 - sum("Quinteto" in l for l in lines[1:]), lines   # Quintetos go to the balance
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
 assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: catch / spawn end
-assert run(MS.mission_spawn(1, [297], Always(), now=tue)) is None
+assert run(MS.mission_species(1, [297], now=tue)) == []
 # ...but its Hidden Ability boost lasts until the missions are replaced
 assert run(MS.mission_target(1, "hariyama", now=tue, finished=True))
 async def base_ha(x): return {"front_shiny": "fs", "back_shiny": "bs", "hidden_abilities": ["Sheer Force"]}
