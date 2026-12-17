@@ -1112,6 +1112,7 @@ html[data-theme="neon"] #tabs { border-radius: 6px; border-color: var(--accent);
 .cg-main > .cb:nth-child(2) { border-top-left-radius: 16px; }
 .cg-main > .cb:last-child { border-bottom-left-radius: 16px; }
 .cb.quick { font-weight: 700; }
+.cm-join { display: inline-block; margin: 4px 0 0 6px; padding: 3px 12px; font-size: 12px; vertical-align: middle; }
 .cg.me { justify-content: flex-end; }
 .cg.me .cg-main { align-items: flex-end; max-width: 82%; }
 .cg.me .cb { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 62%, var(--solid, #111)), color-mix(in srgb, var(--accent-2, var(--accent)) 42%, var(--solid, #111)));

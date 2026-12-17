@@ -415,6 +415,9 @@ def cleanup(now=None):
 
 def disband(group):
     GROUPS.pop(group.id, None)
+    if group.invited:
+        from pokebot.chat import drop_invites
+        drop_invites(group.id)
     for uid in group.members:
         if MEMBER_OF.get(uid) == group.id:
             MEMBER_OF.pop(uid, None)
@@ -571,6 +574,8 @@ def invite(leader_id, target_id):
     if target_id in g.members:
         raise RaidError("They're already in your group.")
     g.invited.add(target_id)
+    from pokebot.chat import post_invite
+    post_invite(g, target_id)                        # also in the chat: a private line, or the guild's chat
     return g
 
 
@@ -594,6 +599,8 @@ def join(user_id, name, group_id):
     elif not g.test and ran_this_window(user_id, g.window):
         g.helpers.add(user_id)                       # already did it: invited, they can still help (no catches or items)
     g.invited.discard(user_id)
+    from pokebot.chat import drop_invites
+    drop_invites(g.id, user_id)                      # accepted: the invitation's chat line goes
     g.members.append(user_id)
     g.names[user_id] = name
     MEMBER_OF[user_id] = g.id
@@ -686,6 +693,8 @@ def start(leader_id, now=None):
         raise RaidError(f"Waiting for a Pokemon from: {', '.join(missing)}.")
     g.bots = GROUP_SIZE - len(g.members)
     g.invited.clear()
+    from pokebot.chat import drop_invites
+    drop_invites(g.id)
     if is_guild(g):                                  # the guild boss: today's try is spent
         from pokebot import guild_weekly as GW
         GW.spend_tries(g.members, now)
