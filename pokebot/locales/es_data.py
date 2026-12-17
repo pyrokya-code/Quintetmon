@@ -1751,7 +1751,7 @@ TEMPLATES = {
     # breeding.py
     'Pick two different Pokemon.': 'Elegí dos Pokémon distintos.',
     'Each parent has to pass a different stat.': 'Cada padre tiene que heredar una stat distinta.',
-    "Favorites can't be used for breeding (unmark the ♥ first).": 'Los favoritos no se pueden usar para criar (sacale el ♥ primero).',
+    "That's a ♥ favorite: confirm that you want to breed it (it will be gone).": 'Es un favorito ♥: confirmá que querés criarlo (se va a ir).',
     "That Pokemon can't breed.": 'Ese Pokémon no puede criar.',
     "This species' gender can't be chosen.": 'El género de esta especie no se puede elegir.',
     'Both incubators are busy: hatch an egg first.': 'Las dos incubadoras están ocupadas: abrí un huevo primero.',

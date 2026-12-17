@@ -283,4 +283,13 @@ ENTRIES = [
             • Las cadenas shiny en una ruta de Explorar ahora siguen mejorando tus chances por mucho más tiempo: cuanto más te quedes en una ruta, mejores probabilidades.
         """),
     },
+    {
+        "id": "2026-12-17-breed-favorites",
+        "en": ("♥ Dec 17 · Breed your favorites", """
+            • ♥ favorites can now be picked as breeding parents. The game warns you and asks to confirm before one goes in.
+        """),
+        "es": ("♥ 17 dic · Criá a tus favoritos", """
+            • Ahora podés elegir favoritos ♥ como padres para criar. El juego te avisa y te pide confirmación antes de usar uno.
+        """),
+    },
 ]

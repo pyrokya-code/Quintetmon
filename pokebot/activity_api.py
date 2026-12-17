@@ -1748,7 +1748,7 @@ async def breed_act(request, user_id):
             locks = body.get("locks") if isinstance(body.get("locks"), dict) else {}
             egg = await BR.breed(user_id, _int_field(body, "a"), _int_field(body, "b"),
                                  locks={k: locks.get(k) for k in ("a", "b")}, nature=body.get("nature") or None,
-                                 gender=body.get("gender") or None)
+                                 gender=body.get("gender") or None, favorites_ok=body.get("favorites_ok") is True)
             return web.json_response({"egg": egg, "messages": [tr("The egg is in the incubator!", lang)]})
         if what == "hatch":
             baby = await BR.hatch(user_id, _int_field(body, "egg"))
