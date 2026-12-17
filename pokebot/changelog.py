@@ -374,4 +374,13 @@ ENTRIES = [
             • Buscadores, páginas de la Caja y textos de Entrenamiento más prolijos.
         """),
     },
+    {
+        "id": "2026-12-17-legend-hunt",
+        "en": ("🎯 Dec 17 · Stronger legendary hunts", """
+            • Hunting a legendary now pays off much more: when a legendary shows up on a route where it lives, it's far more likely to be the one you hunt.
+        """),
+        "es": ("🎯 17 dic · Cacerías legendarias más fuertes", """
+            • Cazar un legendario ahora rinde mucho más: cuando aparece un legendario en una ruta donde vive, es mucho más probable que sea el que cazás.
+        """),
+    },
 ]
