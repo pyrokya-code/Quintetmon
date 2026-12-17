@@ -375,6 +375,17 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-official-only",
+        "en": ("📘 Dec 17 · Official Pokémon only", """
+            • The few Pokémon, moves and abilities made just for Quintetmon are gone: everything in the game is now official.
+            • The battle pass Pokémon stay as they are.
+        """),
+        "es": ("📘 17 dic · Solo Pokémon oficiales", """
+            • Los pocos Pokémon, movimientos y habilidades hechos solo para Quintetmon se fueron: ahora todo en el juego es oficial.
+            • Los Pokémon del pase de batalla siguen igual.
+        """),
+    },
+    {
         "id": "2026-12-17-lucky-shinies",
         "en": ("✨ Dec 17 · Shiny titles are for lucky finds", """
             • Shiny titles now only count shinies you found yourself by luck: bought, traded, gifted or passed-down shinies don't count.

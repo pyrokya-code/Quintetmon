@@ -112,8 +112,6 @@ def move_hint(att, dfn, move, field):
         mult *= get_type_multiplier("Flying", d_types)
     if field.get("primal") == "wind" and "Flying" in d_types and TYPE_CHART.get(mtype, {}).get("Flying", 1.0) > 1:
         mult /= TYPE_CHART[mtype]["Flying"]
-    if field.get("primal") == "royal" and "Water" in d_types and TYPE_CHART.get(mtype, {}).get("Water", 1.0) > 1:
-        mult /= TYPE_CHART[mtype]["Water"]
     if mult == 0:
         out["immune"] = "type"
     out["mult"] = mult

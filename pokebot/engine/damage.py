@@ -233,10 +233,6 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
         fly = TYPE_CHART.get(mtype, {}).get("Flying", 1.0)
         if fly > 1:
             type_mult /= fly                # Delta Stream: Flying-type weaknesses are neutralised
-    if field.get("primal") == "royal" and "Water" in d_types:
-        wat = TYPE_CHART.get(mtype, {}).get("Water", 1.0)
-        if wat > 1:
-            type_mult /= wat                # (custom) Royal Aura: Water-type weaknesses are neutralised
     if type_mult == 0:
         return 0, 0.0, 1.0
     if d_hab == "tera-shell" and dfn["current_hp"] == dfn["max_hp"]:
@@ -378,7 +374,7 @@ def calc_damage(att, dfn, move, is_crit=False, field=None):
             dmg = poke_mod(dmg, 1.5 if mtype == "Fire" else 0.5 if mtype == "Water" else 1)
 
     if is_crit:
-        dmg = int(dmg * (2.25 if a_hab in ("sniper", "born-to-rule") else 1.5))
+        dmg = int(dmg * (2.25 if a_hab == "sniper" else 1.5))
     if slug in ("collision-course", "electro-drift") and type_mult > 1.0:
         dmg = int(dmg * 4 / 3)
 

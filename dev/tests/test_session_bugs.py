@@ -262,30 +262,17 @@ random.seed(4); _plain = _cd(_pk, _tgt, _tk2, False, {})[0]
 _pk["held_item"] = "light-ball"; random.seed(4); assert _cd(_pk, _tgt, _tk2, False, {})[0] > 1.8 * _plain, _plain
 _h["held_item"] = "light-ball"; _h["ability"] = "Guts"; random.seed(4); _x1 = _cd(_h, _tgt, _tk2, False, {})[0]
 _h["held_item"] = None; random.seed(4); assert _cd(_h, _tgt, _tk2, False, {})[0] == _x1
-# Born to Rule (custom): always crits (x2.25), blocks priority and status moves, the Royal Aura neutralises Water weaknesses;
-# Twin Magnum: 2 hits, each critical hit lowers Sp. Def by 2
-from pokebot.engine.core import apply_on_entry_abilities as _entry, avoids_move as _avoid
-from pokebot.engine.execution import use_attack as _ua, priority_blocked as _pb2
-from pokebot.engine.restrictions import crit_chance_for as _ccf
+# a custom move's crit_drop (custom/tools.register_move): each critical hit lowers the target's stat
+from pokebot.engine.execution import use_attack as _ua
 import pokebot.app as _app
 _app.load_features()
-_q = asyncio.new_event_loop().run_until_complete(build_pokemon("pikachu", level=100)); _q["ability"], _q["types"] = "Born to Rule", ["Water"]
+_q = asyncio.new_event_loop().run_until_complete(build_pokemon("pikachu", level=100)); _q["laser_focus"] = 1
 _w = asyncio.new_event_loop().run_until_complete(build_pokemon("hariyama", level=100)); _w["side"] = "opp"
 _w["max_hp"] = _w["current_hp"] = 99999
-_fr = new_field([_q], _w); _lg = []
-_entry(_q, _w, _lg, _fr); assert _fr["primal"] == "royal", _lg
-assert _lg[0].startswith("All kneel!") and not any("breaks the mold" in l for l in _lg), _lg
-from pokebot.i18n import tr as _tr
-assert _tr(_lg[0], "es").startswith("¡Todos de rodillas! Pikachu asciende al trono"), _tr(_lg[0], "es")
+_fr = new_field([_q], _w)
 _twin = make_move(slug="twin-magnum", name="Twin Magnum", power=100, type="Water", **{"class": "special"}, min_hits=2, max_hits=2,
                   crit_drop=[{"stat": "spd", "change": -2}])
-assert _ccf(_q, _w, _twin, _fr) == 1.0
-_lg = []; _ua(_q, _w, _twin, _lg, _fr); assert _w["stat_stages"]["spd"] == -4, _lg
-_bolt = make_move(slug="thunderbolt", name="Thunderbolt", power=90, type="Electric", **{"class": "special"})
-assert move_hint(_w, _q, _bolt, _fr)["mult"] == 1.0                  # Electric on Water: neutral in the Royal Aura
-_qa = make_move(slug="quick-attack", name="Quick Attack", power=40, type="Normal", **{"class": "physical"}, priority=1)
-_tw = make_move(slug="thunder-wave", name="Thunder Wave", type="Electric", **{"class": "status"}, effect="ailment", arg="par")
-assert _pb2(_w, _q, _qa, _fr) == "Born to Rule" and _avoid(_w, _q, _tw, _fr)
+_lg = []; _ua(_q, _w, _twin, _lg, _fr); assert _w["stat_stages"]["spd"] <= -2, _lg      # the first hit (Laser Focus) crits
 # Showdown's Gen 5 sprites: PokeAPI names -> Showdown sprite ids
 from pokebot.activity_api import showdown_id as _sid, SPRITE_PARTS as _SP
 assert [_sid(a, b) for a, b in (("mr-mime", "mr-mime"), ("charizard", "charizard-mega-x"), ("necrozma", "necrozma-dusk"),

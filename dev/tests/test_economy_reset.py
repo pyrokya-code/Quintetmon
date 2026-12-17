@@ -7,6 +7,7 @@ from pokebot.database import db, init_db
 init_db()
 import pokebot.app as app
 app.load_features()
+import custom_fixture  # noqa: F401  (test-only custom content: the game ships none)
 from pokebot import economy_reset as E, market as M, backup as B
 from pokebot.items import add_item, get_inventory
 
