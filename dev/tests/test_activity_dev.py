@@ -36,7 +36,7 @@ status, msgs = run(D.run(DEV, "Dev", "players", "", "", "en"))
 assert status == 200 and "**2 trainers**" in msgs[0] and "**Juli** `5`" in msgs[0], msgs
 assert run(D.run(DEV, "Dev", "abuselog", "5", "", "en"))[0] == 200
 data = D.panel_data()
-assert {"Dev", "Juli"} <= set(data["trainers"]) and data["presets"] and data["bosses"][0]["key"] and data["bosses"][0]["name"]
+assert {"Dev", "Juli"} <= set(data["trainers"]) and data["presets"] == [] and data["bosses"][0]["key"] and data["bosses"][0]["name"]
 assert not hasattr(D, "console")
 # ---- developers own nothing for free: titles and auras are earned like everyone's
 from pokebot import titles as TT, battlepass as BP
