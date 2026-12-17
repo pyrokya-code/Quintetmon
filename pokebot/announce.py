@@ -51,6 +51,8 @@ TEXT = {
         "title": ("🎖️ New title", "**{who}** unlocked the title **{title}**."),
         "boss": ("👹 A world boss appeared!", "**{name}** is here, team level {level}. One try each: it leaves <t:{ends}:R>."),
         "raid": ("🛡️ A new raid is open!", "A **{stars}★** raid with {floors} floors. Open until <t:{ends}:t>."),
+        "raid_boss": ("🛡️ A new raid is open: {boss}!", "A **{stars}★** raid with {floors} floors. Final boss: **{boss}**. Open until <t:{ends}:t>."),
+        "raid_floors": "Floors", "raid_floor": "Floor {n}",
         "test": ("✅ Quintetmon", "The game's news will be posted in this channel."),
         "ticket": ("🎫 Ticket #{id} · {category}", "{text}"), "trainer": "Trainer",
         "cats": {"bug": "Bug", "question": "Question", "report": "Player report", "idea": "Idea", "other": "Other"},
@@ -72,6 +74,8 @@ TEXT = {
         "title": ("🎖️ Nuevo título", "**{who}** consiguió el título **{title}**."),
         "boss": ("👹 ¡Apareció un jefe mundial!", "**{name}** está aquí, equipo de nivel {level}. Un intento cada uno: se va <t:{ends}:R>."),
         "raid": ("🛡️ ¡Nueva incursión abierta!", "Una incursión de **{stars}★** con {floors} pisos. Abierta hasta las <t:{ends}:t>."),
+        "raid_boss": ("🛡️ ¡Nueva incursión abierta: {boss}!", "Una incursión de **{stars}★** con {floors} pisos. Jefe final: **{boss}**. Abierta hasta las <t:{ends}:t>."),
+        "raid_floors": "Pisos", "raid_floor": "Piso {n}",
         "test": ("✅ Quintetmon", "Las novedades del juego se publicarán en este canal."),
         "ticket": ("🎫 Ticket #{id} · {category}", "{text}"), "trainer": "Entrenador",
         "cats": {"bug": "Error", "question": "Pregunta", "report": "Reporte de jugador", "idea": "Idea", "other": "Otro"},
@@ -236,7 +240,16 @@ def embed_for(kind, data, lang):
     elif kind == "boss":
         key, fmt = "boss", {"name": data.get("name", "?"), "level": data.get("level", "?"), "ends": int(data.get("ends") or 0)}
     elif kind == "raid":
-        key, fmt = "raid", {"stars": data.get("stars", "?"), "floors": data.get("floors", "?"), "ends": int(data.get("ends") or 0)}
+        fmt = {"stars": data.get("stars", "?"), "floors": data.get("floors", "?"), "ends": int(data.get("ends") or 0)}
+        lineup = [f for f in (data.get("lineup") or []) if f.get("species")]
+        key = "raid"
+        if lineup:                                       # the boss = the last floor's Pokemon; every floor listed
+            boss = lineup[-1]
+            key, fmt["boss"] = "raid_boss", _species(boss["species"], lang)
+            thumb = _sprite(boss.get("dex"))
+            if len(lineup) > 1:
+                fields.append((t["raid_floors"], "\n".join(
+                    f"{t['raid_floor'].format(n=i + 1)}: {_species(f['species'], lang)}" for i, f in enumerate(lineup))))
     elif kind == "ticket":
         key = "ticket"
         fmt = {"id": data.get("id", "?"), "category": t["cats"].get(data.get("category"), "?"),
@@ -417,13 +430,41 @@ async def check_raid(now=None):
             return None
         _set(conn, "raid_window", window)
     raid = await R.current_raid(now)
-    return notify("raid", stars=raid["stars"], floors=len(raid["floors"]), ends=int(R.closes_at(now)))
+    return notify("raid", **await raid_post(raid, now))
+
+
+async def raid_lineup(raid):
+    """Each floor's Pokemon, in order: [{"dex", "species"}] (species None when its data can't be read)."""
+    from pokebot.api import get_pokemon_base
+    out = []
+    for floor in raid.get("floors") or []:
+        dex, name = floor.get("dex"), None
+        if dex:
+            try:
+                base = await get_pokemon_base(dex) or {}
+                name = base.get("species") or base.get("name")
+            except Exception as e:
+                LOGGER.warning("raid post: floor %s: %s", dex, e)
+        out.append({"dex": dex, "species": name})
+    return out
+
+
+async def raid_post(raid, now=None):
+    from pokebot import raids as R
+    return {"stars": raid["stars"], "floors": len(raid["floors"]), "ends": int(R.closes_at(now)),
+            "lineup": await raid_lineup(raid)}
 
 
 def raid_spawned(raid, now=None):
     """A developer's spawnraid: a fresh raid in this window."""
-    from pokebot import raids as R
-    notify("raid", stars=raid["stars"], floors=len(raid["floors"]), ends=int(R.closes_at(now)))
+    if wanted("raid") is None:
+        return None
+    async def post():
+        notify("raid", **await raid_post(raid, now))
+    try:
+        return asyncio.get_running_loop().create_task(post())
+    except RuntimeError:
+        return None
 
 
 @tasks.loop(seconds=60)

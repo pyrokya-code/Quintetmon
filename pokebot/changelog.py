@@ -301,4 +301,13 @@ ENTRIES = [
             • Tus destacados ahora pueden mostrar a un Pokémon como su Mega, su forma Primigenia o la forma de su objeto (Zacian Espada Suprema, Giratina Origen, las máscaras de Ogerpon...) con solo tener el objeto: no hace falta equiparlo. Mega-Rayquaza no necesita nada.
         """),
     },
+    {
+        "id": "2026-12-17-raid-boss-posts",
+        "en": ("🛡️ Dec 17 · Raid posts name the boss", """
+            • The new raid posts on this server now say which Pokémon is the raid's boss, with its picture and every floor's Pokémon.
+        """),
+        "es": ("🛡️ 17 dic · Las incursiones dicen su jefe", """
+            • Los avisos de incursión nueva en este servidor ahora dicen qué Pokémon es el jefe, con su imagen y el Pokémon de cada piso.
+        """),
+    },
 ]

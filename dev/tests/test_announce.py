@@ -151,6 +151,28 @@ async def main():
     await settle()
     assert len(ch.sent) == 1 and "5★" in ch.sent[0].description and "5 pisos" in ch.sent[0].description, ch.sent
     ch.sent.clear()
+
+    # the boss (the last floor's Pokemon) is named, with its picture and every floor listed
+    names = {16: "pidgeotto", 150: "mewtwo"}
+    async def fake_base(dex):
+        return {"species": names[dex]} if dex in names else None
+    import pokebot.api as API
+    real_base, API.get_pokemon_base = API.get_pokemon_base, fake_base
+    raid = {"window": RD.raid_window(now), "stars": 2, "floors": [{"dex": 16}, {"dex": 150}]}
+    AN.notify("raid", **await AN.raid_post(raid, now))
+    await settle()
+    e = ch.sent[0]
+    assert "Mewtwo" in e.title and "Jefe final: **Mewtwo**" in e.description and "/150.png" in e.thumbnail, e.description
+    assert "Piso 1: Pidgeotto" in e.fields[0].value and "Piso 2: Mewtwo" in e.fields[0].value, e.fields
+    en_embed = AN.embed_for("raid", {"stars": 2, "floors": 2, "ends": 1, "lineup": await AN.raid_lineup(raid)}, "en")
+    assert "Final boss: **Mewtwo**" in en_embed.description and en_embed.fields[0].name == "Floors"
+    raid["floors"].append({"dex": 99999})                                   # a floor whose data can't be read: no crash
+    assert (await AN.raid_lineup(raid))[-1]["species"] is None
+    AN.raid_spawned(raid, now)                                             # a dev's spawnraid posts the same way
+    await settle(); await settle()
+    assert len(ch.sent) == 2 and "Mewtwo" in ch.sent[1].title, ch.sent
+    API.get_pokemon_base = real_base
+    ch.sent.clear()
     print("feed / boss / raid ok")
 
     # ---- another channel (an English server) for one kind --------------------------------------------------------
