@@ -37,7 +37,7 @@ def vote_url():
 
 # ---- the training roulette: every vote spins it once; streak days give packs of several spins --------------------------
 # (what to get, weight): only the epic and legendary training items
-ROULETTE = (("quintetos-5", 85), ("quintetos-3", 15))     # 12 / 15 taken out (Dec 16): their share went to the 3
+ROULETTE = (("quintetos-3", 90), ("quintetos-5", 10))     # 12 / 15 out (Dec 16); the 5, the only legendary left, made rare (Dec 17)
 STREAK_EPIC_EVERY, STREAK_LEGENDARY_EVERY = 3, 7
 SMALL_PACK, BIG_PACK = 1, 2                     # spins in the 3-day pack and in the 7-day one
 
