@@ -1698,7 +1698,9 @@ async function showRaid() {
     let body = "";
     if (!g) {
       const q = d.queue;
-      body = !d.open ? `<div class="muted">${t("rdClosed")}</div>`
+      const inv = d.invites.length ? `<h2>${t("rdInvites")}</h2>${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
+              <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : "";
+      body = !d.open ? `<div class="muted">${t("rdClosed")}</div>${inv}`       // a guild mate's boss invite works any time
         : d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>
            ${d.invites.length ? `<h2>${t("rdInvites")}</h2><div class="muted" style="font-size:13px">${t("rdHelper")}</div>
              ${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
@@ -1756,11 +1758,21 @@ async function showRaid() {
     const until = d.open ? d.closes : d.opens;
     // the panel is only rebuilt when something in it changed (the countdown ticks by itself): rebuilding it every poll
     // emptied the invite search for a moment and threw phones back to the top of the page
+    const gb = !g && d.guild;                                  // the guild's weekly boss, also fought from here
+    const gbCard = gb ? `<div class="card gd-boss" style="margin-top:10px"><h3 style="margin:0 0 6px">👹 ${t("gdBoss")}</h3>
+        <div class="row" style="gap:10px;align-items:center">${gb.sprite ? sprite(gb.sprite, "gd-boss-spr") : ""}<div style="flex:1;min-width:0">
+          <div><b>${esc(gb.name || "?")}</b> <span class="dim">${t("level")} ${gb.level}</span> ${(gb.types || []).map((ty) => chip(ty)).join(" ")}</div>
+          <div class="row" style="gap:8px;align-items:center"><span class="gd-bars">×${gb.bars}</span>
+            <div class="gd-xp gd-hp" style="flex:1"><i style="width:${Math.round((100 * gb.bar_left) / gb.bar_size)}%"></i></div></div></div></div>
+        <div class="dim" style="font-size:12px;margin:6px 0">${fillTpl(t("gdBossHint"), gb.turns)}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${gb.tried ? `<span class="good">✓ ${t("gdBossTried")}</span>`
+          : `<button class="btn primary" id="rd-guild">⚔️ ${t("gdBossFight")}</button>`}
+          <button class="btn" id="rd-guildpage">🏰 ${t("nav_guild")}</button></div></div>` : "";
     const html = d.guild_boss ? `<div class="card" style="margin-top:10px"><div class="row" style="gap:10px">${floors}</div>
         <div class="muted" style="font-size:12px;margin-top:6px">${fillTpl(t("gdBossHint"), d.rules.turns)}</div></div>
       <div class="card" style="margin-top:10px">${body}</div>` : `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
         <div class="rd-count" data-until="${until}"></div>
-        <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>
+        <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>${gbCard}
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
         <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>
       <div class="rd-floors">${floors}</div>
@@ -1789,6 +1801,8 @@ async function showRaid() {
       if (res && res.pokemon_id) (res.mon ? caughtBox(res.mon, res.pokemon_id) : openPokemon(res.pokemon_id)); });
     on("#rd-next", async () => { await raidAct("next"); draw(); });
     on("#rd-toguild", async () => { await raidAct("leave"); go("guild"); });
+    on("#rd-guild", async () => { await raidAct("guild"); draw(); });         // its lobby, right here
+    on("#rd-guildpage", () => go("guild"));
     on("#rd-pick", async () => {
       pickAnyMon(async (where, id) => { if (id) { await raidAct("pick", { id }); draw(); } });      // party or box
     });
