@@ -328,4 +328,15 @@ ENTRIES = [
             • El premio de 5 Quintetos ahora es el gran premio de las ruletas diaria y de voto: sale mucho menos que antes.
         """),
     },
+    {
+        "id": "2026-12-17-bag-search",
+        "en": ("🔎 Dec 17 · Search your bag and nicknames", """
+            • The bag has a search box: type part of an item's name or what it does to find it in any pocket.
+            • The Box search now finds Pokémon by their nickname too, just by typing it.
+        """),
+        "es": ("🔎 17 dic · Buscá en la mochila y por apodo", """
+            • La mochila tiene un buscador: escribí parte del nombre de un objeto o de lo que hace para encontrarlo en cualquier bolsillo.
+            • El buscador de la Caja ahora también encuentra Pokémon por su apodo, con solo escribirlo.
+        """),
+    },
 ]
