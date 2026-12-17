@@ -142,7 +142,7 @@ ACTIONS = {
                                                    + (f"box {_int(d.get('box_slot'), 1)}" if d.get("box_slot")
                                                       else str(_int(d.get("slot"), 1, 6)))})),
     "expshare": ("expshare", False, lambda d: (("on" if d.get("on") else "off",), {})),
-    "alerts": ("alerts", False, lambda d: ((_choice(d.get("kind"), ("legendary", "boss", "daily", "rematch", "raid", "friends", "all")),
+    "alerts": ("alerts", False, lambda d: ((_choice(d.get("kind"), ("boss", "daily", "rematch", "raid", "friends", "all")),
                                             "on" if d.get("on") else "off"), {})),
     "language": ("language", False, lambda d: ((_choice(d.get("lang"), ("es", "en", "auto")),), {})),
     "starter": ("starter", False, lambda d: ((), {"starter_name": _slug(d.get("starter"))})),

@@ -14,7 +14,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - **Player** (sub-tabs): *Profile* (trainer card, trainer sprite, settings: language, sounds/music
   with volume sliders, DM alerts; sprites are Gen 5 style for everyone), *Party*, *Box* (filters: type, ability, nature, gender, IVs, level, favorites),
   *Bag* (items sorted by rarity, with filters), *Training* (IVs, nature, ability, gender, EVs), *Badges*.
-- **Fight**: wild battles, exploring, gyms, Elite Four, the world boss, the legendary of the moment.
+- **Fight**: wild battles, exploring, gyms, Elite Four, the world boss.
 - **Raid**: the current raid and its groups.
 - **Casino** (its own section, 🎰): a lobby plus roulette, slots, blackjack and Texas Hold'em for coins.
 - **Missions**: the daily reward, the top.gg vote, daily/weekly missions and the weekly lottery.
@@ -45,9 +45,8 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Beating or catching gives EXP. **Exp. Share** (Profile setting) shares EXP with the rest of the party.
 - Wild levels are capped; each gym badge raises the cap (and makes rarer Pokémon more common). Beating the Champion
   raises it to 100.
-- **Legendaries**: every trainer gets their own legendary (or mythical, paradox, Ultra Beast) encounter per window and
-  can fight it once. Until point zero the windows are 3 hours; from point zero (Monday 7 December 2026, 00:00 Argentina
-  time) a new legendary comes at 10:00 and 22:00 Argentina time.
+- **Legendaries**: there is no timed or personal legendary any more (removed Dec 17). They come from exploring
+  (routes of their type, the weekly mission's legendary, a legendary hunt), raids and bosses.
 - Catching follows the main games' odds (weaken it, use status, use better balls). EXP is three times the games'.
 
 ## Pokémon
@@ -185,7 +184,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   the rival's revealed moves and their PP are shown.
 
 ## Alerts
-- By DM, each switched on in Profile: a new legendary window, a world boss, the daily reward ready, a gym rematch
+- By DM, each switched on in Profile: a world boss, the daily reward ready, a gym rematch
   ready, a raid opening, friends online.
 
 ## Point zero

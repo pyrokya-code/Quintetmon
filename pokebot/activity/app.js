@@ -182,7 +182,6 @@ const TEXT = {
     statNames: { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. Esp.", "special-defense": "Def. Esp.", speed: "Velocidad" },
     msWeeklyShort: "semanal", msDailyShort: "diaria", huntLoot: "Objetos de esta exploración", huntBattled: "Pokémon combatidos", huntLegends: "Legendarios encontrados", explore: "Explorar", exploreDesc: "Salvajes de todos lados, o de un tipo, una región o un grupo huevo, uno tras otro hasta que huyas.", explore_all: "Todo", explore_type: "Tipo", explore_region: "Región", explore_egg: "Grupo huevo",
     hunting: "Explorando: al terminar viene otro. Huye para terminar.", nextOne: "Buscando otro Pokémon…", stop: "Parar", legendary: "Tu legendario",
-    legendaryDesc: "Uno distinto cada {h} horas, una sola pelea.",
     boss: "Jefe mundial", bossDesc: "Siempre hay uno: un intento por día (cambia a las 00:00 UTC).", gyms: "Gimnasios", gymsDesc: "Medallas y revanchas diarias. Por la medalla, tus Pokémon pelean como máximo al nivel del líder. Solo Pokémon de {0} (#{1}-{2} y sus formas), de los dos lados. La región cambia con cada pase de batalla.", bdgRegion: "Región de esta temporada: {0}", bdgHistory: "Medallas de temporadas anteriores", bdgHistoryHint: "Se guardan para siempre. Lo que dan las medallas (nivel de los salvajes, raros más seguidos) cuenta solo con las de la región actual.",
     lead: "Inicial", leadAuto: "El primero del equipo", start: "Empezar", back: "Volver", 
     battleLog: "Registro del combate", battleStart: "Inicio", turn: "Turno", skip: "Tocá para saltar", sound: "Sonido",
@@ -190,7 +189,7 @@ const TEXT = {
     qtEdit: "Entrenar (Quintetos)", qtTeraFree: "Gratis", qtTeraFixed: "no se puede cambiar", qtDittoIvs: "Los IVs de Ditto no se cambian: se queda al criar.", qtPrices: "Precios: {iv} por punto de IV subido · naturaleza {nat} (neutras, Lax y Gentle gratis) · habilidad {ab} · habilidad oculta {ha} · género {g}", qtMax: "Todo a 31", qtHidden: "oculta", qtNoAbility: "Su habilidad no se puede cambiar.", qtGender: "Género", qtMale: "Macho", qtFemale: "Hembra", qtCost: "Cuesta", qtHave: "Tienes", qtApply: "Aplicar",
     alerts: "Alertas por MD", alertsDesc: "Te avisamos por mensaje privado de Discord. Todas vienen apagadas.",
     alertsPush: "Notificaciones", alertsPushDesc: "Te llegan como notificación a este celular. Todas vienen apagadas.", alertsPushDescPC: "Te llegan como notificaciones de Windows mientras la app está abierta o en la bandeja (al lado del reloj). Todas vienen apagadas.", deskUpdate: "Nueva versión de la app de Windows", deskUpdateDesc: "Ahora avisa con notificaciones de Windows (legendarios, jefe, raids, amigos...). Bajá el instalador y abrilo: se instala encima de la que tenés.",
-    alert_legendary: "Cuando aparece tu legendario", alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
+    alert_boss: "Cuando aparece el jefe mundial del día", alert_daily: "Cuando tu recompensa diaria está lista", alert_rematch: "Cuando una revancha de gimnasio está lista", alert_raid: "Cuando abre una raid (cada {h} horas)", alert_friends: "Cuando un amigo se conecta (como mucho cada 3 h por amigo)",
     rematchReady: "Revancha lista", rematchesReady: "revanchas listas", rematchNext: "Revancha",
     chat: "Chat", chatBattle: "Combate", chatRaid: "Raid", chatFriends: "Amigos", chatGlobal: "Global", chatLangTip: "Sala del chat global: inglés o español", chatShare: "Mostrar un Pokémon", chatShareGo: "Mostrar en el chat",
     chatShareDesc: "Va al mensaje como su nombre, donde estaba el cursor: todos los del chat lo tocan y lo ven tal como está ahora (no se lo das).", chatMaxMons: "Hasta {n} Pokémon por mensaje.", chatTapInfo: "Tocá para ver todo", chatSharedBy: "Lo mostró {0}.",
@@ -370,7 +369,6 @@ const TEXT = {
     statNames: { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Sp. Atk", "special-defense": "Sp. Def", speed: "Speed" },
     msWeeklyShort: "weekly", msDailyShort: "daily", huntLoot: "Items found while exploring", huntBattled: "Pokémon battled", huntLegends: "Legendary encounters", explore: "Explore", exploreDesc: "Wild Pokémon from anywhere, or of one type, region or egg group, one after another until you flee.", explore_all: "All", explore_type: "Type", explore_region: "Region", explore_egg: "Egg group",
     hunting: "Exploring: another one follows. Flee to stop.", nextOne: "Looking for another Pokémon…", stop: "Stop", legendary: "Your legendary",
-    legendaryDesc: "A different one every {h} hours, one fight.",
     boss: "World boss", bossDesc: "There's always one: one try per day (a new one at 00:00 UTC).", gyms: "Gyms", gymsDesc: "Badges and daily rematches. For the badge, your Pokémon fight at the leader's level at most. {0} Pokémon only (#{1}-{2} and their forms), on both sides. The region changes with every battle pass.", bdgRegion: "This season's region: {0}", bdgHistory: "Badges from earlier seasons", bdgHistoryHint: "Kept forever. What badges do (wild levels, rarer finds) only counts the current region's.",
     lead: "Lead", leadAuto: "Your first Pokémon", start: "Start", back: "Back", 
     battleLog: "Battle log", battleStart: "Start", turn: "Turn", skip: "Tap to skip", sound: "Sound",
@@ -378,7 +376,7 @@ const TEXT = {
     qtEdit: "Train (Quintetos)", qtTeraFree: "Free", qtTeraFixed: "can't be changed", qtDittoIvs: "Ditto's IVs can't be changed: it stays after breeding.", qtPrices: "Prices: {iv} per IV point raised · nature {nat} (neutral, Lax and Gentle free) · ability {ab} · Hidden Ability {ha} · gender {g}", qtMax: "All to 31", qtHidden: "hidden", qtNoAbility: "Its ability can't be changed.", qtGender: "Gender", qtMale: "Male", qtFemale: "Female", qtCost: "Cost", qtHave: "You have", qtApply: "Apply",
     alerts: "DM alerts", alertsDesc: "We let you know by Discord private message. All of them start off.",
     alertsPush: "Notifications", alertsPushDesc: "They reach this phone as notifications. All of them start off.", alertsPushDescPC: "They show up as Windows notifications while the app is open or in the tray (next to the clock). All of them start off.", deskUpdate: "New version of the Windows app", deskUpdateDesc: "It now alerts you with Windows notifications (legendaries, the boss, raids, friends...). Download the installer and run it: it installs over the one you have.",
-    alert_legendary: "When your legendary appears", alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
+    alert_boss: "When the day's world boss appears", alert_daily: "When your daily reward is ready", alert_rematch: "When a gym rematch is ready", alert_raid: "When a raid opens (every {h} hours)", alert_friends: "When a friend comes online (at most every 3 h per friend)",
     rematchReady: "Rematch ready", rematchesReady: "rematches ready", rematchNext: "Rematch",
     chat: "Chat", chatBattle: "Battle", chatRaid: "Raid", chatFriends: "Friends", chatGlobal: "Global", chatLangTip: "Global chat room: English or Spanish", chatShare: "Show a Pokémon", chatShareGo: "Show in chat",
     chatShareDesc: "It goes into your message as its name, where the cursor was: everyone in the chat taps it to see it as it is now (you don't give it away).", chatMaxMons: "Up to {n} Pokémon per message.", chatTapInfo: "Tap to see everything", chatSharedBy: "Shown by {0}.",
@@ -989,7 +987,7 @@ async function profilePage() {
       ${line(t("musicVol"), `<input type="range" id="set-music-vol" min="0" max="1" step="0.05" value="${music.vol}">`)}
     </details>
     <details class="card set"><summary>🔔 ${t(APP_PUSH ? "alertsPush" : "alerts")}<small>${t(NATIVE ? "alertsPushDesc" : APP_PUSH ? "alertsPushDescPC" : "alertsDesc")}</small></summary>
-      ${["legendary", "boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
+      ${["boss", "daily", "rematch", "raid", "friends"].map((k) => sw(`data-alert="${k}"`, alertPrefs(me)[k], t("alert_" + k))).join("")}
     </details>`;
   fillFeed();
   fillShowcase();
@@ -2724,7 +2722,6 @@ async function showFight(menu = false) {
           `<button class="${m === state.routeMode ? "on" : ""}" data-rmode="${m}">${t("explore_" + m)}</button>`).join("")}</div>
         <div class="type-pick" id="route-chips">${chips(state.routeMode, route)}</div>
         <div class="shiny-chain" id="shiny-chain"></div>`, null, art(routeArt(route)[0]), "g-explore")}
-      ${card("f-legend", t("legendary"), t("legendaryDesc"), "", cd.legendary, art(151), "g-legend")}
       ${card("f-boss", t("boss") + (cd.boss_name ? `: ${esc(cd.boss_name)}` : ""), t("bossDesc"), "", cd.boss, art(150), "g-boss")}
       ${card("f-gym", t("gyms") + (readyGyms.length ? ` <span class="tag ready">${readyGyms.length === 1
         ? t("rematchReady") : `${readyGyms.length} ${t("rematchesReady")}`}</span>` : ""), fillTpl(t("gymsDesc"), gymRegion.name, gymRegion.dex[0], gymRegion.dex[1]),
@@ -2768,7 +2765,6 @@ async function showFight(menu = false) {
     if (st2.main) renderPlay(st2); else { toast(st2.notes || []); showFight(true); }
   };
   $("#f-explore").onclick = () => begin("explore", { route_name: $("#route").value });
-  if ($("#f-legend")) $("#f-legend").onclick = () => begin("legendary");
   if ($("#f-boss")) $("#f-boss").onclick = () => begin("boss");
   clearInterval(state.cdTimer);                               // the countdowns tick while the tab is open
   state.cdTimer = setInterval(() => {
@@ -4601,7 +4597,7 @@ const DEVT = {
         coins: "Monedas", item: "Objeto", amount: "cant.", mon: "Pokémon", shiny: "Shiny", perfect: "IVs 31", monMore: "Más (opcional)",
         preset: "Regalo especial", level: "Nivel de un Pokémon", slot: "Espacio", elo: "Elo de ranked", giveBtn: "Dar", setBtn: "Poner",
         events: "Eventos", eventsDesc: "Jefe mundial, legendarios y raids", boss: "Jefe mundial", random: "Al azar", spawn: "Aparecer",
-        remove: "Quitar", bossReset: "Reiniciar sus intentos al jefe", reset: "Reiniciar", legend: "Su legendario ahora", raid: "Raid",
+        remove: "Quitar", bossReset: "Reiniciar sus intentos al jefe", reset: "Reiniciar", raid: "Raid",
         stars: "Estrellas", auto: "Auto", raidOpen: "Abrir para todos", raidTest: "Probar sola", tests: "Combates de prueba",
         testsDesc: "No dan recompensas", wild: "Salvaje a medida", gym: "Líder de gimnasio", rematch: "Revancha", fight: "Pelear",
         server: "Servidor", serverDesc: "Estado, jugadores, combates, copias", status: "Estado", players: "Jugadores", battles: "Combates",
@@ -4620,7 +4616,7 @@ const DEVT = {
         coins: "Coins", item: "Item", amount: "qty", mon: "Pokémon", shiny: "Shiny", perfect: "31 IVs", monMore: "More (optional)",
         preset: "Special gift", level: "A Pokémon's level", slot: "Slot", elo: "Ranked Elo", giveBtn: "Give", setBtn: "Set",
         events: "Events", eventsDesc: "World boss, legendaries and raids", boss: "World boss", random: "Random", spawn: "Spawn",
-        remove: "Remove", bossReset: "Reset their boss attempts", reset: "Reset", legend: "Their legendary now", raid: "Raid",
+        remove: "Remove", bossReset: "Reset their boss attempts", reset: "Reset", raid: "Raid",
         stars: "Stars", auto: "Auto", raidOpen: "Open for everyone", raidTest: "Test alone", tests: "Test battles",
         testsDesc: "No rewards", wild: "Custom wild one", gym: "Gym leader", rematch: "Rematch", fight: "Fight",
         server: "Server", serverDesc: "Status, players, battles, backups", status: "Status", players: "Players", battles: "Battles",
@@ -4669,7 +4665,6 @@ async function showDev() {
       ${line(`👹 ${dt("boss")}`, sel("dv-boss", [["", dt("random")], ...(d.bosses || []).map((b) => [b.key, b.name])]) +
         btn("dv-boss-go", dt("spawn"), "primary") + btn("dv-boss-end", dt("remove")))}
       ${line(`🔁 ${dt("bossReset")}`, btn("dv-boss-reset", dt("reset")))}
-      ${line(`⭐ ${dt("legend")}`, btn("dv-legend", dt("spawn"), "primary"))}
       ${line(`🛡️ ${dt("raid")}`, sel("dv-stars", [["", `${dt("stars")}: ${dt("auto")}`], ...[1, 2, 3, 4, 5].map((n) => [n, "★".repeat(n)])]) +
         btn("dv-raid-test", dt("raidTest")) + btn("dv-raid-open", dt("raidOpen"), "ds-danger"))}`)}
     ${group("⚔️", dt("tests"), dt("testsDesc"), `
@@ -4709,7 +4704,6 @@ async function showDev() {
   on("dv-boss-go", () => run("spawnboss", val("dv-boss")));
   on("dv-boss-end", () => run("spawnboss", "end", { confirm: true }));
   on("dv-boss-reset", () => run("resetboss"));
-  on("dv-legend", () => run("spawnlegend"));
   on("dv-raid-test", () => run("testraid", val("dv-stars")));
   on("dv-raid-open", () => run("spawnraid", val("dv-stars"), { confirm: true }));
   document.querySelectorAll("[data-dv]").forEach((b) => (b.onclick = () => run(b.dataset.dv)));

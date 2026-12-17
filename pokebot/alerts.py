@@ -1,4 +1,4 @@
-"""Alerts by DM, each one switched on by the player (all off by default): a new legendary window, a world boss, the
+"""Alerts by DM, each one switched on by the player (all off by default): a world boss, the
 daily reward ready again, a gym rematch ready again, a raid opening. The Activity's Profile has the switches (and `!alerts`); every DM has a Play button that
 opens the Activity.
 
@@ -19,7 +19,7 @@ from pokebot.config import LOGGER
 from pokebot.database import db, disk_get, disk_set
 from pokebot.i18n import use_user
 
-KINDS = ("legendary", "boss", "daily", "rematch", "raid", "friends")
+KINDS = ("boss", "daily", "rematch", "raid", "friends")      # (the "legendary" columns stay: the timed legendary is gone)
 DM_PAUSE = 1.0
 PLAY_ID = "quintetmon:play"
 
@@ -138,7 +138,7 @@ async def _push(user_id, title, text):
 
 async def send_alert(user_id, title, text, kind=None):
     """One DM, in the player's language. False when it couldn't be sent (DMs closed, unknown user). Every DM of the
-    bot's alerts goes through one queue, DM_PAUSE apart, so two alerts at once (a boss and a legendary) never trip
+    bot's alerts goes through one queue, DM_PAUSE apart, so two alerts at once (a boss and a raid) never trip
     Discord's limit; if it does say "too fast", it waits and tries again. With `kind` (one of KINDS), only the platforms
     whose switch for it is on get it (the DM, the app's push, or both); without it (a sale, a gift...) both do."""
     global _DM_LOCK
@@ -192,16 +192,6 @@ def _spawn(coro):
 
 
 # ---- the three alerts ------------------------------------------------------------------------------------------
-def legendary_window_opened(window, ends_at):
-    """Called by the legendary announcer each time a new window opens (once per window, whatever the servers)."""
-    hit, last = disk_get("alerts:legend_window")
-    if hit and last >= window:
-        return None
-    disk_set("alerts:legend_window", window)
-    return _spawn(broadcast("legendary", "A legendary presence stirs...",
-                            f"Your own legendary is waiting. Meet it in Quintetmon (Fight > Legendary) - it leaves <t:{ends_at}:R>."))
-
-
 def boss_appeared(name, level, ends_at):
     return _spawn(broadcast("boss", f"A world boss appeared: {name}!",
                             f"Its team is level {level}. You get one try - it leaves <t:{ends_at}:R>."))
@@ -299,7 +289,7 @@ bot.daily_checker = daily_checker
 # ---- !alerts (the Activity's switches run it too) -----------------------------------------------------------
 @bot.hybrid_command(name="alerts", aliases=["notifications"])
 async def alerts_cmd(ctx, kind: str = None, mode: str = None):
-    """DM alerts, each one on or off: `!alerts` shows them, `!alerts legendary on`, `!alerts boss off`,
+    """DM alerts, each one on or off: `!alerts` shows them, `!alerts boss on`, `!alerts boss off`,
     `!alerts daily on`, `!alerts rematch on`, `!alerts raid on`, `!alerts friends on`, `!alerts all off`."""
     current = prefs(ctx.author.id)
     kind = (kind or "").lower()

@@ -2,7 +2,7 @@
 through an inbox it checks every minute while it runs (open or in the tray) and shows as Windows notifications.
 
 The app registers its device token (POST /api/push/register) after the player allows notifications; every alert the
-bot sends (alerts.send_alert: a legendary, the world boss, the daily reward, a rematch, a raid, friends) also goes to
+bot sends (alerts.send_alert: the world boss, the daily reward, a rematch, a raid, friends) also goes to
 that player's phones, in their language, following the same on/off switches in Profile. Players who signed in with
 Google only (no Discord DMs) get their alerts this way.
 

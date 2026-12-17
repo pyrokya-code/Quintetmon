@@ -1,5 +1,5 @@
 """Developer commands (cmds/dev.py): !devmon, !devitem, !devcoins, !devlevel, !devbattle, !spawnboss end, !resetboss,
-!spawnlegend, !devrank, !rankreset, !status, !battles (cancel) and !reload."""
+!devrank, !rankreset, !status, !battles (cancel) and !reload."""
 import asyncio, json
 from fakes import *  # noqa: F401,F403  (stubs + temporary database)
 from pokebot.database import db, init_db
@@ -39,7 +39,7 @@ with db() as c:
 ana = Obj(id=20, name="ana", display_name="Ana", mention="<@20>")
 
 # ---- every dev command is hidden and prefix only ----
-for name in ("devhelp", "devmon", "devitem", "devcoins", "devlevel", "devbattle", "resetboss", "spawnlegend", "devrank",
+for name in ("devhelp", "devmon", "devitem", "devcoins", "devlevel", "devbattle", "resetboss", "devrank",
              "rankreset", "status", "battles", "reload"):
     assert bot.get_command(name).hidden, name
 ctx = Ctx(); run(cmd("devhelp")(ctx)); assert "!devmon" in ctx.last() and "!reload" in ctx.last()
@@ -104,15 +104,6 @@ assert "Ana can fight" in ctx.last() and C.attempt_status(spawn["id"], 20) is No
 ctx = Ctx(); run(cmd("spawnboss")(ctx, "end")); assert "left" in ctx.last() and C.active_spawn() is None
 ctx = Ctx(); run(cmd("resetboss")(ctx)); assert "no boss up" in ctx.last()
 print("boss ok")
-
-# ---- !spawnlegend: a fresh legendary for this window ----
-from pokebot.legendary import assign_legend, legend_window
-w = legend_window()
-with db() as c:
-    c.execute("INSERT INTO legend_spawns (window, user_id, pokemon_id, status) VALUES (?, 10, 150, 'fought')", (w,))
-ctx = Ctx(); run(cmd("spawnlegend")(ctx))
-assert assign_legend(10, w)["status"] == "assigned" and "fresh legendary" in ctx.last()
-print("legend ok")
 
 # ---- ranked: !devrank, !rankreset (asks first) ----
 from pokebot.ranked import get_rating

@@ -151,7 +151,7 @@ RARITY_WEIGHTS = {"common": 40.0, "uncommon": 27.0, "rare": 20.0, "very_rare": 1
 HIDDEN_ODDS = 50
 WILD_HIDDEN_ODDS = {"common": 50, "uncommon": 40, "rare": 30, "very_rare": 20, "legendary": 2}
 # legendary / mythical / paradox / UB: 1 in 2 everywhere (wild, egg routes, weekly mission, raids: raids.HA_CHANCE),
-# except the timed legendary spawn (legendary.py, 10:00 / 22:00): 1 in LEGEND_SPAWN_HIDDEN_ODDS
+# (LEGEND_SPAWN_HIDDEN_ODDS: build_legend's default when no odds are given; the timed legendary that used it is gone)
 LEGEND_SPAWN_HIDDEN_ODDS = 10
 RARITY_CAPTURE_RATE = (("common", 190), ("uncommon", 100), ("rare", 50), ("very_rare", 0))
 
