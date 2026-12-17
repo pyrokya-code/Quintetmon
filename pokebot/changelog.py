@@ -311,6 +311,15 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-casino-always-open",
+        "en": ("🎰 Dec 17 · The casino takes every bet", """
+            • The casino no longer turns bets down when its bank runs low: any bet you can afford is always accepted, at every table.
+        """),
+        "es": ("🎰 17 dic · El casino acepta todas las apuestas", """
+            • El casino ya no rechaza apuestas cuando su banca anda corta: cualquier apuesta que puedas pagar se acepta siempre, en todas las mesas.
+        """),
+    },
+    {
         "id": "2026-12-17-quinteto-roulettes",
         "en": ("💜 Dec 17 · Rarer big Quinteto prizes", """
             • The 5 Quintetos prize is now the jackpot of the daily and vote roulettes: much harder to land than before.

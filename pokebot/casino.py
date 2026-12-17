@@ -4,8 +4,9 @@ The bank (table casino, one row):
     The casino opens with a LOAN of 1,000,000 coins from the server: that's its whole bank. Every bet lost goes into it,
     every prize is paid from it: nothing is printed. When the bank doubles (REPAY_AT: 2,000,000) it pays the loan back
     (those coins leave the game) and from then on keeps everything it makes to pay future prizes.
-    A bet is only taken if the bank can pay its worst case (`reserved` holds what open blackjack hands could still cost),
-    so the bank never goes below zero. No top limit on a bet otherwise.
+    Every bet is taken, whatever the bank holds: when prizes outrun it the bank goes below zero, a further debt to the
+    server it works off with the bets it wins (the owner's ask, Dec 17: no bet refused because the house is short).
+    `reserved` still tracks what open blackjack / poker hands could cost (shown to devs). No top limit on a bet.
 The odds (the house edge, shown in the Activity):
     roulette   European, one zero: 37 pockets, a number pays 35:1, dozens / columns 2:1, red / black / odd / even /
                1-18 / 19-36 1:1. The zero beats every outside bet: the house keeps 1/37 = 2.70%.
@@ -33,7 +34,7 @@ from pokebot.database import db
 
 LOAN = 1_000_000
 REPAY_AT = 2 * LOAN
-MIN_BET = 10                    # no top limit: only what the bank can cover
+MIN_BET = 10                    # no top limit: the bank may go into debt to pay
 RNG = secrets.SystemRandom()
 
 
@@ -78,10 +79,8 @@ def _free(conn):
 
 
 def _take(conn, user_id, amount, worst):
-    """The player's stake into the bank, if they have it and the bank can still pay `worst` (its largest possible net
-    loss on this bet) on top of what's already reserved."""
-    if _free(conn) < worst:
-        raise CasinoError("The casino can't cover that bet right now. Try a smaller one.")
+    """The player's stake into the bank, if they have it. `worst` (the bank's largest possible net loss on this bet) no
+    longer limits anything: the bank can go below zero."""
     if not conn.execute("UPDATE trainers SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
                         (amount, user_id, amount)).rowcount:
         raise CasinoError("You don't have enough coins.")
@@ -426,8 +425,6 @@ def _blackjack(user_id, action, bet, rng):
         if action == "split":
             if not can_split(hand):
                 raise CasinoError("You can only split a pair, once, on your first two cards.")
-            if _free(conn) < hand["bet"] * BJ_WORST:
-                raise CasinoError("The casino can't cover a split right now.")
             _stake_more(conn, user_id, hand["bet"])
             conn.execute("UPDATE casino SET reserved = reserved + ? WHERE id = 1", (hand["bet"] * BJ_WORST,))
             first, second = cur["cards"]
