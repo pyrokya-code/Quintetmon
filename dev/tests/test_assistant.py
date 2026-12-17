@@ -7,6 +7,7 @@ from pokebot.database import db, init_db
 init_db()
 import pokebot.app as app
 app.load_features()
+import custom_fixture  # noqa: F401  (test-only custom content: the game ships none)
 from pokebot import assistant as AS
 from pokebot.i18n import tr
 
@@ -23,7 +24,7 @@ m = AS.lookup_move("Population Bomb")
 assert m["power"] == 20 and m["hits"] == [10, 10] and "10 times" in m["effect"]
 assert AS.lookup_move("Twin Magnum")["custom"] and "twice" in AS.lookup_move("twin magnum")["effect"]
 assert "error" in AS.lookup_move("Kamehameha")
-assert AS.lookup_ability("Born to Rule")["custom"] and "Intimidate" in AS.lookup_ability("intimidate")["name"]
+assert AS.lookup_ability("Zuperbia Blessing")["custom"] and "Intimidate" in AS.lookup_ability("intimidate")["name"]
 assert AS.lookup_item("Wide Lens")["rarity_tier"] == "rare" and "accuracy" in AS.lookup_item("wide lens")["effect"]
 assert "error" in AS.lookup_item("Potion of Gold")
 st = AS.get_my_status(601)

@@ -148,8 +148,6 @@ def crit_chance_for(att, dfn, move, field=None):
         return 0.0
     if field and field["sides"][side_key(dfn)].get("lucky_chant"):
         return 0.0
-    if ab(att) == "born-to-rule":              # (custom) every hit is a critical hit
-        return 1.0
     if att.get("laser_focus"):                 # Laser Focus: the next attack is a critical hit
         att["laser_focus"] = 0
         return 1.0

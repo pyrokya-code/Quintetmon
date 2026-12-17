@@ -166,19 +166,10 @@ assert len(hits) == 2 and [s[0] for s in log.steps][:2] == hits, (list(log), log
 assert log.steps[0][1]["d"][0] > log.steps[1][1]["d"][0]
 print("RAID TRACKLOG OK")
 
-# ---- (custom) Born to Rule's Royal Aura can't be replaced, not even by a primal weather ----
+# ---- primal weathers: ordinary weather can't replace one, another primal one takes over ----
 from pokebot.engine.core import set_weather
-from pokebot.i18n import tr
-f = new_field([mon()], mon("hariyama"))
-assert set_weather(f, "royal", [], "royal aura", turns=999, primal="royal")
-log = []
-assert not set_weather(f, "sun", log, "Desolate Land!", turns=999, primal="sun")         # Primal Groudon comes in
-assert f["weather"] == "royal" and f["primal"] == "royal" and log == ["The royal aura can't be replaced!"]
-assert not set_weather(f, "rain", [], "rain", turns=5)                                    # ordinary weather: no either
-assert f["weather"] == "royal"
-f2 = new_field([mon()], mon("hariyama"))                                                  # the games' rule still holds
-set_weather(f2, "wind", [], "Delta Stream", turns=999, primal="wind")                     # for the real primal weathers
+f2 = new_field([mon()], mon("hariyama"))
+set_weather(f2, "wind", [], "Delta Stream", turns=999, primal="wind")
+assert not set_weather(f2, "rain", [], "rain", turns=5) and f2["weather"] == "wind"
 assert set_weather(f2, "sun", [], "Desolate Land", turns=999, primal="sun") and f2["weather"] == "sun"
-assert set_weather(f2, "royal", [], "royal", turns=999, primal="royal") and f2["weather"] == "royal"   # and it takes over
-assert tr("The royal aura can't be replaced!", "es") == "¡El aura real no se puede reemplazar!"
-print("ROYAL AURA OK")
+print("PRIMAL WEATHER OK")
