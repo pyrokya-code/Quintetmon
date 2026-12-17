@@ -214,3 +214,14 @@ assert _names("baby") == ["pichu", "magby"] and _names("bebé") == ["pichu", "ma
 assert _names("gift") == ["greninja"] and _names("regalo") == ["greninja"] and _names("🎁") == ["greninja"]
 assert _names("!gift !baby") == ["pikachu"]
 print("gift / baby filters ok")
+
+# a plain name also matches nicknames (no prefix); "-name" / "!name" leave them out too
+_rows = [{"pokemon_id": 25, "pokemon_name": "pikachu", "shiny": 0, "nickname": "Sparky"},
+         {"pokemon_id": 133, "pokemon_name": "eevee", "shiny": 0, "nickname": "Señor Pika"},
+         {"pokemon_id": 1, "pokemon_name": "bulbasaur", "shiny": 0, "nickname": None},
+         {"pokemon_id": 4, "pokemon_name": "charmander", "shiny": 0}]
+assert _names("sparky") == ["pikachu"] and _names("spark") == ["pikachu"] and _names("SPARKY") == ["pikachu"]
+assert _names("pika") == ["pikachu", "eevee"] and _names("senor pika") == ["eevee"] and _names("señor") == ["eevee"]
+assert _names("bulba") == ["bulbasaur"] and _names("sparky, charm") == ["pikachu", "charmander"]
+assert _names("-sparky") == ["eevee", "bulbasaur", "charmander"] and _names("!sparky") == ["eevee", "bulbasaur", "charmander"]
+print("nickname search ok")

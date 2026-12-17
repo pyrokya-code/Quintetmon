@@ -295,6 +295,23 @@ def settle(now=None):
     return paid
 
 
+def raid_card(user_id, now=None, base=BAR_BASE):
+    """The Raids page's guild boss card (the guild page has the full week): None outside a guild or before the first
+    week; else this week's boss, where the guild's bars stand and whether the trainer already fought today."""
+    week, until = week_of(now)
+    if week < 0:
+        return None
+    with db() as conn:
+        tables(conn)
+        gid = _gid(conn, user_id)
+        if gid is None:
+            return None
+        tried = tried_today(conn, user_id, now)
+    bars, left, size = bars_at(guild_total(gid, week), base)
+    return {"dex": boss_dex(week), "level": BOSS_LEVEL, "turns": BOSS_TURNS, "bars": bars, "bar_left": left,
+            "bar_size": size, "tried": tried, "until": until}
+
+
 def week_json(user_id, lang="en", now=None, base=BAR_BASE):
     """The guild page's weekly part: missions, the boss (this week's species, where it stands, the ranking, whether
     the trainer can still fight today), last week's result."""

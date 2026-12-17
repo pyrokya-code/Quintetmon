@@ -135,7 +135,7 @@ const TEXT = {
     noRanked: "Nadie jugó ranked esta temporada todavía.", 
     coins: "Monedas", rank: "Ranked", record: "Récord", species: "Especies",
     wildCap: "Salvajes hasta Nv.", emptyParty: "Tu equipo está vacío.", emptyBox: "Tu caja está vacía.",
-    bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden y los objetos que llevan (hasta {n}). Al cargar uno, los demás van a la caja y cada uno recupera su objeto (de la mochila o de otro Pokémon tuyo).", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_tera: "Teralitos", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre o especie", bfAbility: "Habilidad", bfMove: "Puede aprender el movimiento", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfGift: "Regalos 🎁", bfBaby: "Bebés (Pichu, Magby…)", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfRegion: "Región", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre, #25, shiny, !legendario, habilidad:levitate, aprende:earthquake, huevo:campo, región:kanto, 6iv, atk:0, nv>=50, orden:nivel…",
+    bfTitle: "Filtros", soundTitle: "Sonido", soundDesc: "Cada uno por separado (se guarda en este dispositivo). El botón 🔊 del combate silencia todo junto.", soundFx: "Efectos de sonido (golpes, bolas, clics…)", soundCries: "Gritos de los Pokémon", soundVol: "Volumen", musicOn: "Música de combate", musicDesc: "La música oficial que usa Pokémon Showdown.", musicGen: "Música al explorar", musicAuto: "La de la generación del Pokémon salvaje", musicVol: "Volumen de la música", avatarPick: "Elegí tu entrenador", avatarSearch: "Buscar (cynthia, ash, rocket, gym...)", avatarMore: "Ver más", avatarCount: "entrenadores", avatarHint: "Tocá la imagen para elegir tu entrenador (se ve en combates y para tus amigos).", tmTitle: "Equipos guardados", tmEmpty: "Todavía no guardaste ninguno.", tmName: "Nombre (ej: raid, ranked)", tmSave: "Guardar este equipo", tmLoad: "Cargar", tmDelAsk: "¿Borrar el equipo", tmGone: "Ya no es tuyo", tmHint: "Guarda tu equipo actual con su orden y los objetos que llevan (hasta {n}). Al cargar uno, los demás van a la caja y cada uno recupera su objeto (de la mochila o de otro Pokémon tuyo).", favOn: "Marcar como favorito (no se puede liberar, vender ni regalar)", favOff: "Quitar de favoritos", favAdded: "♥ Favorito: no se puede liberar, vender ni regalar.", favRemoved: "Ya no es favorito.", effNone: "No le afecta", effBlocked: "Lo bloquea", effSuper: "Súper eficaz", effWeak: "Poco eficaz", bg_tera: "Teralitos", bg_battle: "Combate", bg_type: "Tipo", bg_field: "Clima / campo", bg_legend: "Legendarios", bg_other: "Otros", bfName: "Nombre, apodo o especie", bfAbility: "Habilidad", bfMove: "Puede aprender el movimiento", bfNature: "Naturaleza", bfHA: "Habilidad oculta", bfFavs: "Favoritos ♥", bfGift: "Regalos 🎁", bfBaby: "Bebés (Pichu, Magby…)", bfHeld: "Objeto equipado", bfOnly: "Solo esos", bfExclude: "Excluirlos", bfEgg: "Grupo huevo", bfRegion: "Región", bfGender: "Género", bfPerfect: "IVs perfectos (31)", bfIvTotal: "Total de IVs mínimo (máx. 186)", bfStatIv: "IV de cada stat", bfLevel: "Nivel", bfLegend: "Legendario", bfSort: "Orden", bfSlot: "Espacio de caja", bfSortLevel: "Nivel", bfSortIv: "Total de IVs", bfSortName: "Nombre", bfSortRecent: "Más recientes", bfApply: "Aplicar", bfClear: "Limpiar", bfAny: "Cualquiera", noMatch: "Ningún Pokémon coincide.", search: "Filtrar: nombre o apodo, #25, shiny, !legendario, habilidad:levitate, aprende:earthquake, huevo:campo, región:kanto, 6iv, atk:0, nv>=50, orden:nivel…",
     page: "Página", of: "de", prev: "Anterior", next: "Siguiente", level: "Nv.", battleAt: "combate a Nv.",
     dexGender: "Género", dexGenderless: "Sin género", dexLine: "Línea evolutiva", dexWhere: "Dónde encontrarlo (Explorar)", dexNowhere: "No aparece en ninguna ruta de Explorar.", eggGroupLabel: "Grupo huevo", seeNormal: "Ver forma normal", seeMega: "Ver Mega", ability: "Habilidad", item: "Objeto", pfSee: "Ver perfil", pfMissing: "No se encontró ese perfil.", pfCatches: "Capturas", pfHatched: "Huevos", pfTitles: "Títulos", pfPass: "Nivel de pase", pfShowcase: "Pokémon destacados", pfShowEmpty: "Todavía no eligió Pokémon para mostrar.", pfShowEmptyMe: "Todavía no elegiste Pokémon para mostrar: hacelo en tu Perfil.", pfLatest: "Últimos logros", pfNoFeed: "Sin logros recientes.", pfShowHint: "Elegí hasta 6 Pokémon para que todos los vean en tu perfil.", pfSeeMine: "Ver mi perfil público", pfAlready: "Ese Pokémon ya está en tus destacados.", pfLook: "Forma", pfLookTitle: "¿Cómo se muestra?", pfLookPlain: "Como está", pfLookNone: "Para mostrar su Mega o su forma necesitás el objeto (alcanza con tenerlo en la mochila, no hace falta equiparlo).", nature: "Naturaleza", natNeutral: "neutra", tera: "Teratipo", friendship: "Amistad", otLabel: "Entrenador original", metLabel: "Conocido en",
     none: "Ninguno", stats: "Estadísticas", moves: "Movimientos", won: "Conseguida", missing: "Pendiente",
@@ -146,7 +146,7 @@ const TEXT = {
     voteHint: "Votá cada 12 h y girá la ruleta de entrenamiento. Votá todos los días para no perder la racha.",
     roulette: "Ruleta de entrenamiento", dailyPack: "{n} tiradas épicas/legendarias",
     dailyHint: "Reclamá todos los días (antes de 48 h) para no perder la racha: cada 3 días 1 tirada de la ruleta del voto, cada 7 días 2.", rouletteSpin: "Tirada", rouletteDone: "¡Listo!", roulettePack: "Pack de racha",
-    buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", equip: "Equipar", unequip: "Quitar objeto",
+    buy: "Comprar", owned: "Tenés", emptyBag: "Tu mochila está vacía.", bagSearch: "Buscar en la mochila (nombre o efecto)", bagNoMatch: "Ningún objeto coincide.", equip: "Equipar", unequip: "Quitar objeto",
     use: "Usar", pickMon: "¿En qué Pokémon?", cancel: "Cancelar", save: "Guardar",
     actions: "Acciones", toBox: "Mandar a la caja", toParty: "Al equipo", swapWith: "Cambiar por…",
     moveUp: "Subir", moveDown: "Bajar", battleLevel: "Nivel de combate", nickname: "Apodo", reset: "Quitar",
@@ -323,7 +323,7 @@ const TEXT = {
     noRanked: "Nobody has played ranked this season yet.", 
     coins: "Coins", rank: "Ranked", record: "Record", species: "Species",
     wildCap: "Wild up to Lv.", emptyParty: "Your party is empty.", emptyBox: "Your Storage Box is empty.",
-    bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order, with their held items (up to {n}). Loading one sends the others to the box and gives each its item back (from the bag or another of your Pokémon).", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_tera: "Tera Shards", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name or species", bfAbility: "Ability", bfMove: "Can learn the move", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfGift: "Gifts 🎁", bfBaby: "Babies (Pichu, Magby…)", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfRegion: "Region", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name, #25, shiny, !legendary, ability:levitate, move:earthquake, egg:field, region:kanto, 6iv, atk:0, lv>=50, sort:level…",
+    bfTitle: "Filters", soundTitle: "Sound", soundDesc: "Each one on its own (kept on this device). The battle's 🔊 button mutes everything at once.", soundFx: "Sound effects (hits, balls, clicks…)", soundCries: "Pokémon cries", soundVol: "Volume", musicOn: "Battle music", musicDesc: "The official music Pokémon Showdown uses.", musicGen: "Music while exploring", musicAuto: "The wild Pokémon's generation", musicVol: "Music volume", avatarPick: "Pick your trainer", avatarSearch: "Search (cynthia, ash, rocket, gym...)", avatarMore: "Show more", avatarCount: "trainers", avatarHint: "Tap the picture to pick your trainer (shown in battles and to your friends).", tmTitle: "Saved teams", tmEmpty: "You haven't saved any yet.", tmName: "Name (e.g. raid, ranked)", tmSave: "Save this team", tmLoad: "Load", tmDelAsk: "Delete the team", tmGone: "Not yours anymore", tmHint: "Saves your current party in its order, with their held items (up to {n}). Loading one sends the others to the box and gives each its item back (from the bag or another of your Pokémon).", favOn: "Mark as favorite (it can't be released, sold or given away)", favOff: "Remove from favorites", favAdded: "♥ Favorite: it can't be released, sold or given away.", favRemoved: "No longer a favorite.", effNone: "It doesn't affect it", effBlocked: "Blocked by", effSuper: "Super effective", effWeak: "Not very effective", bg_tera: "Tera Shards", bg_battle: "Battle", bg_type: "Type", bg_field: "Weather / field", bg_legend: "Legendary", bg_other: "Other", bfName: "Name, nickname or species", bfAbility: "Ability", bfMove: "Can learn the move", bfNature: "Nature", bfHA: "Hidden ability", bfFavs: "Favorites ♥", bfGift: "Gifts 🎁", bfBaby: "Babies (Pichu, Magby…)", bfHeld: "Held item", bfOnly: "Only those", bfExclude: "Exclude them", bfEgg: "Egg group", bfRegion: "Region", bfGender: "Gender", bfPerfect: "Perfect IVs (31)", bfIvTotal: "Minimum IV total (max 186)", bfStatIv: "Each stat's IV", bfLevel: "Level", bfLegend: "Legendary", bfSort: "Sort", bfSlot: "Box slot", bfSortLevel: "Level", bfSortIv: "IV total", bfSortName: "Name", bfSortRecent: "Newest", bfApply: "Apply", bfClear: "Clear", bfAny: "Any", noMatch: "No Pokémon match.", search: "Filter: name or nickname, #25, shiny, !legendary, ability:levitate, move:earthquake, egg:field, region:kanto, 6iv, atk:0, lv>=50, sort:level…",
     page: "Page", of: "of", prev: "Previous", next: "Next", level: "Lv.", battleAt: "battles at Lv.",
     dexGender: "Gender", dexGenderless: "Genderless", dexLine: "Evolution line", dexWhere: "Where to find it (Explore)", dexNowhere: "Not on any Explore route.", eggGroupLabel: "Egg group", seeNormal: "See normal form", seeMega: "See Mega", ability: "Ability", item: "Item", pfSee: "See profile", pfMissing: "That profile wasn't found.", pfCatches: "Catches", pfHatched: "Eggs", pfTitles: "Titles", pfPass: "Pass level", pfShowcase: "Showcase", pfShowEmpty: "No Pokémon picked to show yet.", pfShowEmptyMe: "You haven't picked any Pokémon to show yet: do it on your Profile.", pfLatest: "Latest achievements", pfNoFeed: "No recent achievements.", pfShowHint: "Pick up to 6 Pokémon for everyone to see on your profile.", pfSeeMine: "See my public profile", pfAlready: "That Pokémon is already in your showcase.", pfLook: "Form", pfLookTitle: "How is it shown?", pfLookPlain: "As it is", pfLookNone: "To show its Mega or form you need the item (having it in your bag is enough, no need to equip it).", nature: "Nature", natNeutral: "neutral", tera: "Tera Type", friendship: "Friendship", otLabel: "Original Trainer", metLabel: "Met at",
     none: "None", stats: "Stats", moves: "Moves", won: "Earned", missing: "Not yet",
@@ -334,7 +334,7 @@ const TEXT = {
     voteHint: "Vote every 12 h and spin the training roulette. Vote every day to keep your streak.",
     roulette: "Training roulette", dailyPack: "{n} epic/legendary spins",
     dailyHint: "Claim every day (within 48 h) to keep the streak: every 3 days 1 spin of the vote roulette, every 7 days 2.", rouletteSpin: "Spin", rouletteDone: "Done!", roulettePack: "Streak pack",
-    buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", equip: "Equip", unequip: "Remove item",
+    buy: "Buy", owned: "Owned", emptyBag: "Your bag is empty.", bagSearch: "Search the bag (name or effect)", bagNoMatch: "No item matches.", equip: "Equip", unequip: "Remove item",
     use: "Use", pickMon: "On which Pokémon?", cancel: "Cancel", save: "Save",
     actions: "Actions", toBox: "Send to the box", toParty: "To the party", swapWith: "Swap with…",
     moveUp: "Move up", moveDown: "Move down", battleLevel: "Battle level", nickname: "Nickname", reset: "Remove",
@@ -1698,7 +1698,9 @@ async function showRaid() {
     let body = "";
     if (!g) {
       const q = d.queue;
-      body = !d.open ? `<div class="muted">${t("rdClosed")}</div>`
+      const inv = d.invites.length ? `<h2>${t("rdInvites")}</h2>${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
+              <button class="btn primary" data-rjoin="${i.id}">${t("rdJoin")}</button></div>`).join("")}` : "";
+      body = !d.open ? `<div class="muted">${t("rdClosed")}</div>${inv}`       // a guild mate's boss invite works any time
         : d.done ? `<div class="muted">${t("rdDone")} ${relTime(d.ends)}.</div>
            ${d.invites.length ? `<h2>${t("rdInvites")}</h2><div class="muted" style="font-size:13px">${t("rdHelper")}</div>
              ${d.invites.map((i) => `<div class="row"><b>${esc(i.leader)}</b>
@@ -1756,11 +1758,21 @@ async function showRaid() {
     const until = d.open ? d.closes : d.opens;
     // the panel is only rebuilt when something in it changed (the countdown ticks by itself): rebuilding it every poll
     // emptied the invite search for a moment and threw phones back to the top of the page
+    const gb = !g && d.guild;                                  // the guild's weekly boss, also fought from here
+    const gbCard = gb ? `<div class="card gd-boss" style="margin-top:10px"><h3 style="margin:0 0 6px">👹 ${t("gdBoss")}</h3>
+        <div class="row" style="gap:10px;align-items:center">${gb.sprite ? sprite(gb.sprite, "gd-boss-spr") : ""}<div style="flex:1;min-width:0">
+          <div><b>${esc(gb.name || "?")}</b> <span class="dim">${t("level")} ${gb.level}</span> ${(gb.types || []).map((ty) => chip(ty)).join(" ")}</div>
+          <div class="row" style="gap:8px;align-items:center"><span class="gd-bars">×${gb.bars}</span>
+            <div class="gd-xp gd-hp" style="flex:1"><i style="width:${Math.round((100 * gb.bar_left) / gb.bar_size)}%"></i></div></div></div></div>
+        <div class="dim" style="font-size:12px;margin:6px 0">${fillTpl(t("gdBossHint"), gb.turns)}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${gb.tried ? `<span class="good">✓ ${t("gdBossTried")}</span>`
+          : `<button class="btn primary" id="rd-guild">⚔️ ${t("gdBossFight")}</button>`}
+          <button class="btn" id="rd-guildpage">🏰 ${t("nav_guild")}</button></div></div>` : "";
     const html = d.guild_boss ? `<div class="card" style="margin-top:10px"><div class="row" style="gap:10px">${floors}</div>
         <div class="muted" style="font-size:12px;margin-top:6px">${fillTpl(t("gdBossHint"), d.rules.turns)}</div></div>
       <div class="card" style="margin-top:10px">${body}</div>` : `<div class="card rd-clock ${d.open ? "open" : ""}"><div class="dim">${d.open ? t("rdClosesIn") : t("rdNextIn")}</div>
         <div class="rd-count" data-until="${until}"></div>
-        <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>
+        <div class="rd-looking">👥 <b>${d.queue.count}</b> ${t("rdLooking")}</div></div>${gbCard}
       <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between">
         <div class="m" style="font-size:18px">${t("rdNow")} <span style="color:var(--warn)">${stars}</span></div></div>
       <div class="rd-floors">${floors}</div>
@@ -1789,6 +1801,8 @@ async function showRaid() {
       if (res && res.pokemon_id) (res.mon ? caughtBox(res.mon, res.pokemon_id) : openPokemon(res.pokemon_id)); });
     on("#rd-next", async () => { await raidAct("next"); draw(); });
     on("#rd-toguild", async () => { await raidAct("leave"); go("guild"); });
+    on("#rd-guild", async () => { await raidAct("guild"); draw(); });         // its lobby, right here
+    on("#rd-guildpage", () => go("guild"));
     on("#rd-pick", async () => {
       pickAnyMon(async (where, id) => { if (id) { await raidAct("pick", { id }); draw(); } });      // party or box
     });
@@ -2226,14 +2240,32 @@ async function showBag(cached) {
   if (!cached) $("#view").innerHTML = `<div class="muted">${t("loading")}</div>`;
   const data = cached || await api("/api/bag");
   if (!data.items.length) { $("#view").innerHTML = `<div class="center muted">${t("emptyBag")}</div>`; return; }
-  // one window per category, like the Player tab's: only the categories with something in them
-  const cats = data.categories.filter((c) => data.items.some((i) => i.category === c.key));
-  if (!cats.some((c) => c.key === state.bagCat)) state.bagCat = cats[0].key;
-  const pills = cats.map((c) => `<button class="pill ${c.key === state.bagCat ? "on" : ""}" data-bagcat="${c.key}">${esc(c.label)}
-      <span class="dim">${data.items.filter((i) => i.category === c.key).reduce((n, i) => n + i.owned, 0)}</span></button>`).join("");
+  // a search box over every category (name or description, accents ignored); typing redraws only what's under it
+  $("#view").innerHTML = `<div class="field bag-search"><input id="bag-q" type="search" placeholder="${t("bagSearch")}" value="${esc(state.bagQ || "")}"></div><div id="bag-body"></div>`;
+  $("#bag-q").oninput = (e) => {
+    if (!(state.bagQ || "").trim() && e.target.value.trim()) { state.bagCat = ""; state.bagGroup = ""; }   // a new search: every category
+    state.bagQ = e.target.value; fillBag(data);
+  };
+  fillBag(data);
+}
+
+function fillBag(data) {
+  const q = fold((state.bagQ || "").trim());
+  const hit = (i) => !q || [i.name, i.slug, i.desc].some((x) => fold(x).includes(q));
+  const found = data.items.filter(hit);
+  // one window per category, like the Player tab's: only the categories with something in them (or a match)
+  const cats = data.categories.filter((c) => found.some((i) => i.category === c.key));
+  const body = $("#bag-body");
+  if (!cats.length) { body.innerHTML = `<div class="center muted">${t("bagNoMatch")}</div>`; return; }
+  // searching shows the matches of every category at once; a category pill narrows them down
+  if (q && !cats.some((c) => c.key === state.bagCat)) state.bagCat = "";
+  if (!q && !cats.some((c) => c.key === state.bagCat)) state.bagCat = cats[0].key;
+  const pills = (q ? `<button class="pill ${state.bagCat ? "" : "on"}" data-bagcat="">${t("mktAll")} <span class="dim">${found.length}</span></button>` : "")
+    + cats.map((c) => `<button class="pill ${c.key === state.bagCat ? "on" : ""}" data-bagcat="${c.key}">${esc(c.label)}
+      <span class="dim">${found.filter((i) => i.category === c.key).reduce((n, i) => n + (q ? 1 : i.owned), 0)}</span></button>`).join("");
   // the second row: training items by what they change, held items by use (only the groups you have)
-  const inCat = data.items.filter((x) => x.category === state.bagCat);
-  const groups = ["tera", "battle", "type", "field", "legend", "other"].filter((g) => inCat.some((i) => i.group === g));
+  const inCat = found.filter((x) => !state.bagCat || x.category === state.bagCat);
+  const groups = state.bagCat ? ["tera", "battle", "type", "field", "legend", "other"].filter((g) => inCat.some((i) => i.group === g)) : [];
   if (state.bagGroup && !groups.includes(state.bagGroup)) state.bagGroup = "";
   const gpills = groups.length > 1 ? `<div class="row" style="flex-wrap:wrap;margin:-4px 0 10px"><button class="pill ${state.bagGroup ? "" : "on"}" data-baggrp="">${t("mktAll")}</button>
       ${groups.map((g) => `<button class="pill ${state.bagGroup === g ? "on" : ""}" data-baggrp="${g}">${t("bg_" + g)}</button>`).join("")}</div>` : "";
@@ -2246,15 +2278,15 @@ async function showBag(cached) {
     html += `<div class="card item"><div class="item-main"><div class="m">${itemPic(i)}${esc(i.name)} <span class="dim">x${i.owned}</span> ${rarityTag(i)}</div>
       <div class="d">${esc(i.desc)}</div></div><div class="item-buy"><div class="row">${button}${sell}</div></div></div>`;
   }
-  $("#view").innerHTML = `<div class="subtabs bag-cats">${pills}</div>${gpills}<div class="grid list">${html}</div>`;
-  $("#view").querySelectorAll("[data-bagcat]").forEach((b) => (b.onclick = () => { state.bagCat = b.dataset.bagcat; state.bagGroup = ""; showBag(data); }));
-  $("#view").querySelectorAll("[data-baggrp]").forEach((b) => (b.onclick = () => { state.bagGroup = b.dataset.baggrp; showBag(data); }));
-  $("#view").querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
+  body.innerHTML = `<div class="subtabs bag-cats">${pills}</div>${gpills}<div class="grid list">${html}</div>`;
+  body.querySelectorAll("[data-bagcat]").forEach((b) => (b.onclick = () => { state.bagCat = b.dataset.bagcat; state.bagGroup = ""; fillBag(data); }));
+  body.querySelectorAll("[data-baggrp]").forEach((b) => (b.onclick = () => { state.bagGroup = b.dataset.baggrp; fillBag(data); }));
+  body.querySelectorAll("[data-hold]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
     await act("hold", { item: b.dataset.hold, ...where }); showBag();
   }));
-  $("#view").querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => sellSheet(data.items.find((x) => x.slug === b.dataset.sell), showBag)));
-  $("#view").querySelectorAll("[data-qsell]").forEach((b) => (b.onclick = () => quickSellSheet(data.items.find((x) => x.slug === b.dataset.qsell), showBag)));
-  $("#view").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
+  body.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => sellSheet(data.items.find((x) => x.slug === b.dataset.sell), showBag)));
+  body.querySelectorAll("[data-qsell]").forEach((b) => (b.onclick = () => quickSellSheet(data.items.find((x) => x.slug === b.dataset.qsell), showBag)));
+  body.querySelectorAll("[data-use]").forEach((b) => b.onclick = () => pickAnyMon(async (where) => {
     await act("use", { item: b.dataset.use, ...where }); showBag();
   }));
 }
