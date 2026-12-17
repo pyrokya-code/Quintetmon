@@ -320,6 +320,15 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-quinteto-roulettes",
+        "en": ("💜 Dec 17 · Rarer big Quinteto prizes", """
+            • The 5 Quintetos prize is now the jackpot of the daily and vote roulettes: much harder to land than before.
+        """),
+        "es": ("💜 17 dic · Premios grandes de Quintetos más raros", """
+            • El premio de 5 Quintetos ahora es el gran premio de las ruletas diaria y de voto: sale mucho menos que antes.
+        """),
+    },
+    {
         "id": "2026-12-17-guild-boss-raids",
         "en": ("👹 Dec 17 · Guild boss in the Raids page", """
             • The guild's weekly boss now has its own card on the Raids page: see its bars and fight it from there, even while the regular raid is closed. Guild mates' boss invites show up there at any time too.

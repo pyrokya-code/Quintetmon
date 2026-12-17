@@ -17,7 +17,7 @@ DAILY_COOLDOWN = 24 * 3600
 # (what to get, weight): Quintetos where the training items used to be (quintetos.py: a Mint's slot 1, a Silver
 # Bottle Cap's 3, the Ability Capsule's 5, the Patch's 12, the Gold Bottle Cap's 15); the Tera Shards' 35 went to the 1
 # 12 / 15 taken out (Dec 16): their 0.5% went to the 5
-DAILY_ROULETTE = (("quintetos-1", 80), ("quintetos-3", 17), ("quintetos-5", 3))
+DAILY_ROULETTE = (("quintetos-1", 82), ("quintetos-3", 17), ("quintetos-5", 1))      # the 5: the only legendary, rare (Dec 17)
 
 
 def daily_spin(rng=random):
@@ -27,7 +27,7 @@ def daily_spin(rng=random):
 def daily_reel():
     """A sample of what the daily roulette holds, for the Activity's reel."""
     return ["quintetos-1", "quintetos-3", "quintetos-1", "quintetos-5", "quintetos-1", "quintetos-3",
-            "quintetos-1", "quintetos-5", "quintetos-1", "quintetos-3", "quintetos-1", "quintetos-3"]
+            "quintetos-1", "quintetos-3", "quintetos-1", "quintetos-3", "quintetos-1", "quintetos-1"]
 
 
 # ---- daily streak: a claim within DAILY_STREAK_WINDOW of the previous one keeps it going. Its packs are spins of the
