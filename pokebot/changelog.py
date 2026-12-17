@@ -460,4 +460,17 @@ ENTRIES = [
             • Tocá una para ver su imagen, tipos, estadísticas y habilidades, y qué necesita.
         """),
     },
+    {
+        "id": "2026-12-17-mission-boost-like-hunt",
+        "en": ("🎯 Dec 17 · Mission lines work like hunts", """
+            • Pokémon from your mission lines now show up more the same way a hunt does: when their rarity comes up on a route where they live.
+            • It stacks with your hunt, so hunting a mission line makes it even likelier.
+            • Each line on the Missions page has a switch to turn its extra encounters off (and back on).
+        """),
+        "es": ("🎯 17 dic · Las líneas de misión funcionan como las cazas", """
+            • Los Pokémon de tus líneas de misión ahora aparecen más igual que con una caza: cuando sale su rareza en una ruta donde viven.
+            • Se suma a tu caza, así que cazar una línea de misión la hace todavía más probable.
+            • Cada línea en la página de Misiones tiene un interruptor para apagar (y volver a prender) que aparezca más.
+        """),
+    },
 ]

@@ -10,7 +10,8 @@ Each trainer gets their own missions:
            (loot.py, source "daily"); finishing both gives one more (loot.py, source "daily") and keeps the streak going: days in a row with both
            done, with extra rolls on the streak's days STREAK_REWARDS (a 7 day cycle; missing a day starts it over).
            While a daily or weekly line mission is unfinished, its line's Pokemon are easier to catch (MISSION_CATCH)
-           and show up more on routes where they live (MISSION_SPAWN): both end as soon as the goal is caught. Likelier
+           and show up more on routes where they live (MISSION_CHANCE, like a hunt: when their rarity comes up, stacked
+           with the hunt): both end as soon as the goal is caught. Likelier
            Hidden Ability (MISSION_HIDDEN times) lasts while the mission is
            there, done or not, until the next day's / week's missions replace it.
 A line mission names a species: any stage of its evolution line counts. Players never see rarities (they are the
@@ -42,7 +43,8 @@ STREAK_CYCLE = 7
 STREAK_REWARDS = {3: "streak_3", 5: "streak_5", 7: "streak_7"}       # day of the cycle -> loot.py source
 MISSION_CATCH = 1.25                     # an unfinished mission's line (daily or weekly): catch rate x this
 MISSION_HIDDEN = 3                       # Hidden Ability odds (config.WILD_HIDDEN_ODDS) x this (the same)
-MISSION_SPAWN = 0.15                     # and this share of the encounters on a route where it lives is that line
+MISSION_CHANCE = 0.25                    # and when its rarity comes up on a route where it lives, it's picked this often
+                                         # (like hunt.HUNT_CHANCE, on top of it: wild.generate_wild)
 WEEKLY_ITEMS = 2                         # the weekly mission also gives 2 items, each epic (85%) or legendary (15%)
 PICK_TRIES = 80
 PREPARE_TIMEOUT = 120
@@ -425,20 +427,46 @@ async def line_ids(chain_url):
     return ids
 
 
-async def mission_spawn(user_id, pool, rng=random, now=None):
-    """Exploring: MISSION_SPAWN of the time, a species of one of the trainer's unfinished mission lines that lives on
-    this route (`pool`: the route's species) shows up instead of a random one. Returns its Pokedex number or None."""
+BOOST_OFF_KEY = "mission_boost_off"
+
+
+def boost_off(user_id):
+    """The lines (their first stage's Pokedex number) whose encounter boost the trainer switched off on the Missions
+    page (user_settings "mission_boost_off", a JSON list). Kept across missions: the same line later stays off."""
+    with db() as conn:
+        row = conn.execute("SELECT value FROM user_settings WHERE user_id = ? AND key = ?", (user_id, BOOST_OFF_KEY)).fetchone()
     try:
-        if rng.random() >= MISSION_SPAWN:
-            return None
-        pool = set(pool)
-        choices = []
-        for info in open_lines(user_id, now):
-            choices += sorted(await line_ids(info.get("chain")) & pool)
-        return rng.choice(choices) if choices else None
-    except Exception as e:
-        LOGGER.warning("Mission spawn failed: %s", e)
+        return {int(x) for x in json.loads(row["value"])} if row else set()
+    except (TypeError, ValueError):
+        return set()
+
+
+def set_boost(user_id, dex, on, now=None):
+    """Switches one line's encounter boost on / off. Only a line of one of the trainer's current line missions.
+    Returns the set of lines switched off, or None when `dex` isn't one of them."""
+    if dex not in {info.get("dex") for info in open_lines(user_id, now, finished=True)}:
         return None
+    off = boost_off(user_id)
+    off = off - {dex} if on else off | {dex}
+    with db() as conn:
+        conn.execute("INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) "
+                     "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value", (user_id, BOOST_OFF_KEY, json.dumps(sorted(off))))
+    return off
+
+
+async def mission_species(user_id, pool, now=None):
+    """Exploring: the species of the trainer's unfinished mission lines that live on this route (`pool`: the route's
+    species), sorted. wild.generate_wild picks one of them MISSION_CHANCE of the time when its rarity tier comes up."""
+    try:
+        pool, found = set(pool), set()
+        off = boost_off(user_id)
+        for info in open_lines(user_id, now):
+            if info.get("dex") not in off:                    # the trainer switched this line's boost off
+                found |= await line_ids(info.get("chain")) & pool
+        return sorted(found)
+    except Exception as e:
+        LOGGER.warning("Mission species failed: %s", e)
+        return []
 
 
 # ---- the lottery -----------------------------------------------------------------------------------------------
