@@ -6,7 +6,7 @@ time.
 
 Two hunts at a time, one per slot: a "normal" species and a legendary one (legendary / mythical / paradox / Ultra
 Beast: config.ALL_LEGENDARY_MYTHICAL_SET), each working on its own tier. A species goes to its own slot, replacing
-what was there. Kept in user_settings ("hunt" / "hunt_legend": the Pokedex number)."""
+what was there. The legendary slot's family is picked LEGEND_HUNT_CHANCE of the time instead. Kept in user_settings ("hunt" / "hunt_legend": the Pokedex number)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pokebot.config import ALL_LEGENDARY_MYTHICAL_SET
 from pokebot.database import db
 
 HUNT_CHANCE = 0.25
+LEGEND_HUNT_CHANCE = 0.5                       # the legendary slot's hunt (the owner's ask, Dec 17)
 KEY = "hunt"
 LEGEND_KEY = "hunt_legend"
 SLOTS = (KEY, LEGEND_KEY)

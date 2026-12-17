@@ -386,6 +386,15 @@ ENTRIES = [
         """),
     },
     {
+        "id": "2026-12-17-legend-hunt",
+        "en": ("🎯 Dec 17 · Stronger legendary hunts", """
+            • Hunting a legendary now pays off much more: when a legendary shows up on a route where it lives, it's far more likely to be the one you hunt.
+        """),
+        "es": ("🎯 17 dic · Cacerías legendarias más fuertes", """
+            • Cazar un legendario ahora rinde mucho más: cuando aparece un legendario en una ruta donde vive, es mucho más probable que sea el que cazás.
+        """),
+    },
+    {
         "id": "2026-12-17-lucky-shinies",
         "en": ("✨ Dec 17 · Shiny titles are for lucky finds", """
             • Shiny titles now only count shinies you found yourself by luck: bought, traded, gifted or passed-down shinies don't count.

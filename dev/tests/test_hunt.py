@@ -74,6 +74,11 @@ pool = [25, 297, 94, 65, 150]
 LEG = {"common": 0, "uncommon": 0, "rare": 0, "very_rare": 0, "legendary": 1}
 assert all(run(W.generate_wild(hunt=[297, 150], weights=UNC))["id"] == 297 for _ in range(10))
 assert all(run(W.generate_wild(hunt=[297, 150], weights=LEG))["id"] == 150 for _ in range(5))
+H.HUNT_CHANCE, H.LEGEND_HUNT_CHANCE = 0.0, 1.0                   # the legendary slot has its own chance
+assert all(run(W.generate_wild(hunt=[297, 150], weights=LEG))["id"] == 150 for _ in range(5))
+H.HUNT_CHANCE, H.LEGEND_HUNT_CHANCE = 1.0, 0.0
+assert all(run(W.generate_wild(hunt=[297, 150], weights=UNC))["id"] == 297 for _ in range(10))
+H.HUNT_CHANCE, H.LEGEND_HUNT_CHANCE = 1.0, 0.5
 assert all(run(W.generate_wild(hunt=[], weights=UNC))["id"] != 150 for _ in range(10))
 pool = [25, 297, 94, 65]
 # the family: every stage counts, each in its own tier (Pidgey common, Pidgeot very rare)
@@ -93,6 +98,7 @@ assert run(W.hunt_by_tier(16, [17, 25])) == {"uncommon": [17]}                 #
 assert run(W.hunt_by_tier(16, [25])) == {}
 W.get_species, W.get_evolution_chain = real_sp, real_chain
 H.HUNT_CHANCE = 0.25
+assert H.LEGEND_HUNT_CHANCE == 0.5
 print("family ok")
 print("exploring ok")
 
