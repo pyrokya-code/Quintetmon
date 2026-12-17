@@ -108,11 +108,11 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   can still join to help, without catches or items.
 
 ## Missions, daily reward, vote
-- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 80%,
-  3 Quintetos 17%, 5 Quintetos 3%. Claiming it within 48 h of the
+- **Daily reward** (every 24 h): 10,000 coins, Poké Balls and a spin of the daily roulette: 1 Quinteto 82%,
+  3 Quintetos 17%, 5 Quintetos 1%. Claiming it within 48 h of the
   previous one keeps a **daily streak**: every 3 days 1 spin of the vote roulette, every 7 days 2.
-- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (5 Quintetos 85%, 3
-  Quintetos 15%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
+- **Vote** for the bot on top.gg every 12 hours, then claim: a spin of the vote roulette (3 Quintetos 90%, 5
+  Quintetos 10%). Voting on consecutive days builds a **vote streak**: every 3 days 1 extra spin,
   every 7 days 2.
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).

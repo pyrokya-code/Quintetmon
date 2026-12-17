@@ -54,9 +54,9 @@ picks = [D.daily_spin(_rd.Random(i)) for i in range(1500)]
 picks += [D.daily_spin(_rd.Random(i)) for i in range(1500, 6000)]
 share = lambda x: picks.count(x) / len(picks)
 assert {L.RARITY.get(x) or L.PRIZE_RARITY.get(x) for x in picks} == {"rare", "epic", "legendary"}       # Quintetos 1 is rare since Dec 13
-assert 0.13 < share("quintetos-3") < 0.21 and 0.015 < share("quintetos-5") < 0.045
+assert 0.13 < share("quintetos-3") < 0.21 and 0.003 < share("quintetos-5") < 0.02    # the 5: rare (Dec 17)
 assert set(picks) == {"quintetos-1", "quintetos-3", "quintetos-5"}           # no 12 / 15 since Dec 16
-assert 0.75 < share("quintetos-1") < 0.85                                    # the Mints' and the Tera Shards' slots
+assert 0.77 < share("quintetos-1") < 0.87                                    # the Mints' and the Tera Shards' slots
 assert D.daily_row(201)["legend_id"] is None and "view" not in ctx.sent[0][1]
 ctx = Ctx(201); run(daily(ctx))
 assert coins(201) == 10_000 and ctx.sent[0][0].startswith("You already claimed your daily reward. Come back <t:")
@@ -141,7 +141,7 @@ assert all(ITEMS[x]["category"] == "currency" for g in got for x in [g["spin"], 
 spins = [V.spin(_r.Random(i)) for i in range(2000)]
 share = lambda pred: sum(map(pred, spins)) / len(spins)
 assert set(spins) == {"quintetos-5", "quintetos-3"}                            # no 12 / 15 since Dec 16
-assert 0.80 < share(lambda x: x == "quintetos-5") < 0.90 and 0.10 < share(lambda x: x == "quintetos-3") < 0.20
+assert 0.85 < share(lambda x: x == "quintetos-3") < 0.95 and 0.06 < share(lambda x: x == "quintetos-5") < 0.14   # the 5: rare (Dec 17)
 second = V.grant_reward(209, t0 + 13 * DAY + 13 * 3600)                # the day's second vote: same streak, no pack
 assert second["streak"] == 14 and second["pack"] == []
 assert V.streak_of(209, t0 + 14 * DAY)["streak"] == 14                  # tomorrow it still counts...

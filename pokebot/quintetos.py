@@ -4,7 +4,7 @@ of those used to drop (the daily and vote roulettes, battle loot, the battle pas
 with Quintetos) on its IVs, nature, ability and gender. They can't be traded or bought: only played for.
 
 Balance (worked out with the drop tables): a player who claims the daily reward and votes once a day
-earns about 450 a month (~245 of it from the vote roulette, ~70 from the battle pass; Dec 16: no 12 / 15 in the roulettes), daily only about 235. A "perfect"
+earns about 350 a month (~165 of it from the vote roulette, ~70 from the battle pass; Dec 16-17: no 12 / 15 in the roulettes and the 5 made rare), daily only about 215. A "perfect"
 Pokemon from a fresh catch (6 IVs from ~15 to 31, its nature, its Hidden Ability, its gender) costs about 220, so that
 player makes 2-3 a month (a bred one, with some 31s already, costs less; that's breeding's reward).
 
