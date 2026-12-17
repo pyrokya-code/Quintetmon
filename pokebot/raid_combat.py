@@ -331,8 +331,6 @@ class RaidCombat:
                 "z": not seat.z_used and z_move_for(seat.mon, move) is not None}
 
     def orb_full(self, seat):
-        if self.guild:                                   # the guild boss: no Tera at all
-            return False
         key = seat.user_id if seat.user_id is not None else seat.key
         return self.group.charges.get(key, 0) >= self.R.TERA_CHARGES and key not in self.group.tera_used
 

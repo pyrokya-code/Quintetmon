@@ -4,7 +4,8 @@ missions   MISSIONS_PER_WEEK per guild and week, drawn from POOL (the same draw 
            progress counts (mission_event, from battlepass.event, breeding, donations and the boss); the goal is the
            kind's amount per member x the guild's members when the week's missions were drawn (at least MIN_MEMBERS).
            A finished one gives the guild MISSION_XP and every member who helped MISSION_REWARD.
-boss       a final-stage legendary (BOSSES, one a week), level 100, no Tera, two moves a turn, fought on the raid engine
+boss       a final-stage legendary (BOSSES, one a week), level 100, never Terastallizes (the trainers' Tera Orb
+           works as in a raid: once per attempt), two moves a turn, fought on the raid engine
            (raids.create_guild_boss: alone with bots or with up to 3 guild mates) for BOSS_TURNS turns, once a day
            per trainer (Argentina's day). Its HP is a row of bars, each bigger than the one before (bar_size); the
            guild's damage of the week decides where it stands (bars_at), and every bar broken makes it stronger
