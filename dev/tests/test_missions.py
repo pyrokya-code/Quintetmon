@@ -54,7 +54,7 @@ assert [r["kind"] for r in run(MS.ensure(2, tue))[0]] == ["catch_line", "catch_l
 assert run(MS.record_catch(1, "rattata", 19, now=tue)) == []                                # another line: nothing
 
 lines = []
-# a wild Pokemon of an open daily's line: flagged (easier to catch) and given extra shiny rolls
+# a wild Pokemon of an open daily's line: flagged (easier to catch), no extra shiny rolls
 class Shiny:
     def randint(self, a, b): return 1
     def choice(self, seq): return seq[0]
@@ -64,9 +64,9 @@ async def base_of(x): return {"front": "f", "front_shiny": "fs", "back": "b", "b
 API.get_pokemon_base = base_of
 wild = {"name": "pikachu", "species": "pikachu", "id": 25, "shiny": False, "front_sprite": "f"}
 assert run(MS.mark_daily_target(1, wild, NoShiny(), now=tue)) and wild["mission_target"] and not wild["shiny"]
-assert run(MS.mark_daily_target(1, wild, Shiny(), now=tue)) and wild["shiny"] and wild["front_sprite"] == "fs"
+assert run(MS.mark_daily_target(1, wild, Shiny(), now=tue)) and not wild["shiny"]     # no shiny boost any more (Dec 17)
 assert not run(MS.mark_daily_target(1, {"name": "rattata", "species": "rattata"}, Shiny(), now=tue))
-assert MS.MISSION_CATCH > 1 and MS.MISSION_SHINY > 1
+assert MS.MISSION_CATCH > 1 and not hasattr(MS, "MISSION_SHINY")
 for name in ("pikachu", "raichu", "pikachu", "raichu", "pikachu"):            # any stage of the line counts
     lines += run(MS.record_catch(1, name, 25, now=tue))
 assert lines[0] == "Daily mission complete! +1,500 coins and 3 Great Balls." and lines[1].startswith("Item found:"), lines
@@ -140,14 +140,14 @@ assert sum(get_inventory(1).values()) == inv_before + 2 - sum("Quinteto" in l fo
 assert MS.has_ticket(1, MS.week_key(tue)) and run(MS.weekly_legend_for(1, {"types": ["Psychic"]}, tue, Hit())) is None
 assert not run(MS.mission_target(1, "hariyama", now=tue))                         # its weekly goal done: catch / spawn end
 assert run(MS.mission_spawn(1, [297], Always(), now=tue)) is None
-# ...but its shiny and Hidden Ability boosts last until the missions are replaced
+# ...but its Hidden Ability boost lasts until the missions are replaced
 assert run(MS.mission_target(1, "hariyama", now=tue, finished=True))
 async def base_ha(x): return {"front_shiny": "fs", "back_shiny": "bs", "hidden_abilities": ["Sheer Force"]}
 API.get_pokemon_base = base_ha
 done_wild = {"name": "hariyama", "species": "hariyama", "id": 297, "shiny": False, "ability": "Thick Fat",
              "original_ability": "Thick Fat", "is_hidden_ability": False}
 assert not run(MS.mark_daily_target(1, done_wild, Shiny(), now=tue))             # not flagged: no easier catch
-assert done_wild["shiny"] and done_wild["is_hidden_ability"] and done_wild["ability"] == "Sheer Force"
+assert not done_wild["shiny"] and done_wild["is_hidden_ability"] and done_wild["ability"] == "Sheer Force"
 assert "mission_target" not in done_wild
 plain = dict(done_wild, shiny=False, ability="Thick Fat", is_hidden_ability=False)
 run(MS.mark_daily_target(1, plain, NoShiny(), now=tue))

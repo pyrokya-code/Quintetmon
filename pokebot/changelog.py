@@ -405,4 +405,15 @@ ENTRIES = [
             • El progreso que venía de esos se recontó, y los títulos ganados así se quitaron.
         """),
     },
+    {
+        "id": "2026-12-17-shiny-odds",
+        "en": ("✨ Dec 17 · New shiny odds", """
+            • Shiny odds are now 1 in 8192, and 1 in 4096 once you've beaten this season's Champion (it resets when the gym region changes). Beta testers get a small extra boost. Shiny chains are gone.
+            • Your current shiny odds show under the Explore routes.
+        """),
+        "es": ("✨ 17 dic · Nuevas probabilidades shiny", """
+            • La probabilidad shiny ahora es 1 en 8192, y 1 en 4096 cuando venciste al Campeón de la temporada (se reinicia cuando cambia la región de los gimnasios). Los beta testers tienen un pequeño extra. Las cadenas shiny ya no existen.
+            • Tu probabilidad shiny se ve debajo de las rutas de Explorar.
+        """),
+    },
 ]

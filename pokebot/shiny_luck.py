@@ -1,7 +1,7 @@
 """Lucky shinies: the shiny titles count only shinies a trainer found by luck themselves.
 
     lucky      a shiny rolled where it was met (LUCKY_METS: exploring, the wild, a legendary encounter, a raid, the
-               starter) or hatched by luck (1 in SHINY_ODDS); a baby kept shiny from a shiny parent (breeding.shiny_kept)
+               starter) or hatched by luck (the trainer's odds, shiny.py); a baby kept shiny from a shiny parent (breeding.shiny_kept)
                carries that parent's luck (egg data "kept_lucky"), so breeding one never adds a lucky shiny
     not lucky  given by hand / by developers (met "gift", "dev"), rewards ("pass", "boss", "gym"), and every shiny whose
                original trainer is someone else (bought, traded, gifted, guild storage, market requests)

@@ -31,7 +31,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Weaken the Pokémon, then throw a ball. Status (sleep, paralysis...) and lower HP make catching easier. Balls:
   Poké, Great, Ultra, Quick (better on the first turn), Master (always catches) and others. The ball a Pokémon was
   caught in is remembered.
-- Shiny Pokémon are 1 in 4096 (3 times likelier for an unfinished mission's line).
+- Shiny Pokémon are 1 in 8192, 1 in 4096 once the trainer has beaten this season's Champion (it resets with the gym region each season, like the badges' wild perks); beta testers get x1.25 on top. No chains or mission boosts.
 - **Legendaries while exploring**: a route's Pokémon have a rarity, shown on a caught species' Pokédex page (common, uncommon, rare, very rare,
   legendary). Only routes (types) that have legendary or mythical Pokémon of that type can give one: the chance per
   encounter is 0.5% with no badges, about 0.7% with 4 badges, 0.9% with all 8 and about 1% after beating the Champion.
@@ -117,7 +117,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   The Missions tab shows both streaks, the best ones and when the next pack comes.
 - **Missions**: daily missions (catch Pokémon of given evolution lines) and weekly ones (lines plus one legendary).
   Pokémon of an unfinished mission's line are easier to catch and show up more where they live (both end once the goal
-  is caught). They also get 3x the shiny and Hidden Ability odds while the mission is there, even done, until it's replaced.
+  is caught). They also get 3x the Hidden Ability odds while the mission is there, even done, until it's replaced.
   Each daily mission pays coins and balls; finishing both gives an item (uncommon 70%, rare 30%) and keeps a missions
   streak (day 3: an item, mostly rare; day 5: a rare; day 7: epic 85% / legendary 15%). Finishing the weekly gives a
   **lottery** ticket and 2 items (each epic 85% / legendary 15%).

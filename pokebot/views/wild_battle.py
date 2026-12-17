@@ -926,7 +926,7 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
             elif legend:                 # exploring a trail of its type: the trainer's weekly-mission legendary
                 from pokebot.legendary import build_legend
                 from pokebot.config import WILD_HIDDEN_ODDS
-                opp = await build_legend(legend, hidden_odds=WILD_HIDDEN_ODDS["legendary"])
+                opp = await build_legend(legend, hidden_odds=WILD_HIDDEN_ODDS["legendary"], user_id=ctx.author.id)
             else:      # common wild Pokemon stay within WILD_LEVEL_MARGIN levels of the party's average level
                 cap = round(sum(p["level"] for p in party_pokes) / len(party_pokes)) + WILD_LEVEL_MARGIN
                 badges, elite = progress(ctx.author.id)       # gym badges (and the Elite Four): higher levels, rarer finds
@@ -937,12 +937,9 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                                           spawn=lambda pool: mission_spawn(uid, pool),    # mission lines show up more
                                           party=party_pokes,                          # Synchronize, Cute Charm
                                           hunt=hunt_of(uid))                          # the hunted species (hunt.py)
+                from pokebot.shiny import top_up
+                await top_up(uid, opp)                     # the trainer's shiny odds: Champion / beta tester (shiny.py)
                 await mark_daily_target(uid, opp)          # a mission's line: likelier shiny / HA (until replaced), easier to catch (until done)
-                from pokebot.shiny_hunt import encounter as shiny_chain
-                n = await shiny_chain(uid, route.get("key"), opp)   # staying on one route: a shiny chain (shiny_hunt.py)
-                if n:                                      # shown on the battle screen (activity_scene "chain")
-                    from pokebot.shiny_hunt import charm, odds
-                    opp["shiny_chain"] = {"n": n, "odds": odds(n, charm(uid))}
                 if route.get("egg_groups"):                # an egg-group route: its egg groups on the battle screen
                     opp["egg_groups"] = await species_egg_groups(opp)
             if not opp:
