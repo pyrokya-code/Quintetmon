@@ -15,8 +15,10 @@ def run(coro): return LOOP.run_until_complete(coro)
 UID = 1
 with db() as c:
     c.execute("INSERT INTO trainers (user_id, name, coins) VALUES (1, 'Ash', 0)")
-    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves) "
-              "VALUES (1, 1, 16, 'pidgey', 5, 1, '{}', '{}', '[]')")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, slot, ivs, evs, moves, ability) "
+              "VALUES (1, 1, 16, 'pidgey', 5, 1, '{}', '{}', '[]', 'Keen Eye')")
+    c.execute("INSERT INTO pokedex (user_id, id, pokemon_id, pokemon_name, level, box_slot, ivs, evs, moves, ability, "
+              "is_hidden_ability) VALUES (1, 2, 16, 'pidgey', 5, 1, '{}', '{}', '[]', 'big-pecks', 1)")
 
 STATS = ("hp", "attack", "defense", "special-attack", "special-defense", "speed")
 def mon(pid=16, ivs=20, hidden=False, shiny=False, nature="Hardy", level=5):
@@ -51,6 +53,13 @@ o = mon(hidden=True, level=30); o["ivs"]["attack"] = o["ivs"]["speed"] = 31
 assert kr(o) == ["Kept Pidgey: it has 2x31 (Atk, Spe).", "Kept Pidgey: it has its Hidden Ability.",
                  "Kept Pidgey: it doesn't match your extra filter."], kr(o)
 assert kr(mon(pid=19)) == ["Kept Pidgey: you don't have its species in your party or box."]
+# one of each species + ability is always kept, whatever the conditions
+AR.save(UID, True, ["0iv"], "")
+t = mon(); t["ability"] = "Tangled Feet"
+assert not rel(t) and rel(mon())
+assert kr(t) == ["Kept Pidgey: you don't have one with Tangled Feet in your party or box."], kr(t)
+t["original_ability"] = "keen-eye"                  # the stored ability counts, spelled either way
+assert rel(t)
 # switched off: nothing
 AR.save(UID, False, ["0iv"], "")
 assert not rel(mon())

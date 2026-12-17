@@ -1790,6 +1790,7 @@ TEMPLATES = {
     'Kept {0}: it has {1}x31 ({2}).': 'Te quedaste con {0}: tiene {1}x31 ({2}).',
     'Kept {0}: it has its Hidden Ability.': 'Te quedaste con {0}: tiene su habilidad oculta.',
     "Kept {0}: you don't have its species in your party or box.": 'Te quedaste con {0}: no tenés su especie en el equipo ni en la caja.',
+    "Kept {0}: you don't have one with {1} in your party or box.": 'Te quedaste con {0}: no tenés uno con {1} en el equipo ni en la caja.',
     "Kept {0}: it doesn't match your extra filter.": 'Te quedaste con {0}: no cumple tu filtro extra.',
     'Kept {0}.': 'Te quedaste con {0}.',
     '{0}: {1}x31 IVs ({2}/186), {3} nature, {4}.': '{0}: {1}x31 en IVs ({2}/186), naturaleza {3}, {4}.',

@@ -5,8 +5,9 @@ Conditions (all the ones turned on must match; they combine like the Box's filte
 - the presets in PRESETS ("0iv": no IV at 31, "noha": no Hidden Ability, "dup": a species already in the party / box);
 - an optional extra filter in the Box's own syntax (boxfilter.py: "iv<100", "!nature:jolly", "lv<20"...).
 
-Never released, whatever the conditions: shinies, legendaries / mythicals / paradox Pokemon / Ultra Beasts, and the
-first one of a species the trainer ever caught. Kept in user_settings ("autorelease": JSON {on, rules, query}).
+Never released, whatever the conditions: shinies, legendaries / mythicals / paradox Pokemon / Ultra Beasts, the
+first one of a species the trainer ever caught, and a catch whose species + ability the trainer has none of in the party /
+box right now (`owned`): one of each of a species' abilities is always kept (the owner's ask, Dec 17). Kept in user_settings ("autorelease": JSON {on, rules, query}).
 """
 from __future__ import annotations
 
@@ -52,8 +53,27 @@ def _row(o):
             "held_item": o.get("held_item"), "favorite": 0}
 
 
-def protected(o, first_of_species):
-    return bool(o.get("shiny") or o.get("id") in ALL_LEGENDARY_MYTHICAL_SET or o.get("is_legendary") or first_of_species)
+def _ability_key(name):
+    return "".join(ch for ch in str(name or "").lower() if ch.isalnum())
+
+
+def ability_of(o):
+    return o.get("original_ability") or o.get("ability")
+
+
+def owned(user_id, o):
+    """(species owned, species + this ability owned) over the party / box, before the catch is stored."""
+    with db() as conn:
+        rows = conn.execute("SELECT ability FROM pokedex WHERE user_id = ? AND pokemon_id = ?",
+                            (user_id, o.get("id"))).fetchall()
+    key = _ability_key(ability_of(o))
+    return bool(rows), any(_ability_key(r["ability"]) == key for r in rows)
+
+
+def protected(o, first_of_species, user_id=None):
+    if o.get("shiny") or o.get("id") in ALL_LEGENDARY_MYTHICAL_SET or o.get("is_legendary") or first_of_species:
+        return True
+    return user_id is not None and not owned(user_id, o)[1]      # the last one of its species + ability: kept
 
 
 async def should_release(user_id, o, first_of_species=False):
@@ -61,17 +81,11 @@ async def should_release(user_id, o, first_of_species=False):
     from pokebot.boxfilter import attach_needed, matches, parse_box_args
     try:
         cfg = get(user_id)
-        if not cfg["on"] or protected(o, first_of_species):
-            return False
+        if not cfg["on"] or protected(o, first_of_species, user_id):
+            return False                                    # (so "dup" always holds past this point)
         words = [PRESETS[r] for r in cfg["rules"] if PRESETS[r]]
         if cfg["query"]:
             words.append(cfg["query"])
-        if "dup" in cfg["rules"]:
-            with db() as conn:
-                owned = conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND pokemon_id = ? LIMIT 1",
-                                     (user_id, o.get("id"))).fetchone()
-            if not owned:
-                return False
         if not words:
             return bool(cfg["rules"])                       # only "dup", and it matched
         flt = parse_box_args(" ".join(words))
@@ -94,6 +108,11 @@ async def keep_reasons(user_id, o, first_of_species=False):
         return [f"Kept {label}: it's legendary."]
     if first_of_species:
         return [f"Kept {label}: the first of its species you've caught."]
+    has_species, has_ability = owned(user_id, o)          # (runs before the catch is stored)
+    if not has_species:
+        return [f"Kept {label}: you don't have its species in your party or box."]
+    if not has_ability:
+        return [f"Kept {label}: you don't have one with {ability_of(o)} in your party or box."]
     cfg, out = get(user_id), []
     if "0iv" in cfg["rules"]:
         perfect = [STAT_SHORT[s] for s in STAT_SHORT if (o.get("ivs") or {}).get(s) == 31]
@@ -101,12 +120,6 @@ async def keep_reasons(user_id, o, first_of_species=False):
             out.append(f"Kept {label}: it has {len(perfect)}x31 ({', '.join(perfect)}).")
     if "noha" in cfg["rules"] and o.get("is_hidden_ability"):
         out.append(f"Kept {label}: it has its Hidden Ability.")
-    if "dup" in cfg["rules"]:
-        with db() as conn:
-            owned = conn.execute("SELECT 1 FROM pokedex WHERE user_id = ? AND pokemon_id = ? LIMIT 1",
-                                 (user_id, o.get("id"))).fetchone()      # (runs before the catch is stored)
-        if not owned:
-            out.append(f"Kept {label}: you don't have its species in your party or box.")
     if cfg["query"]:
         try:
             flt = parse_box_args(cfg["query"])

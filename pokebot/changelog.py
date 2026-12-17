@@ -473,4 +473,15 @@ ENTRIES = [
             • Cada línea en la página de Misiones tiene un interruptor para apagar (y volver a prender) que aparezca más.
         """),
     },
+    {
+        "id": "2026-12-17-autorelease-abilities",
+        "en": ("🔒 Dec 17 · Auto-release keeps one of each ability", """
+            • Auto-release now always keeps a catch if you don't have that species with that ability in your party or box.
+            • So you keep one of each of a species' abilities, and the log tells you why it was kept.
+        """),
+        "es": ("🔒 17 dic · La liberación automática guarda una de cada habilidad", """
+            • La liberación automática ahora siempre se queda con una captura si no tenés esa especie con esa habilidad en el equipo o la caja.
+            • Así guardás uno de cada habilidad de una especie, y el registro te dice por qué se quedó.
+        """),
+    },
 ]
