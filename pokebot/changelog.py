@@ -292,4 +292,13 @@ ENTRIES = [
             • Ahora podés elegir favoritos ♥ como padres para criar. El juego te avisa y te pide confirmación antes de usar uno.
         """),
     },
+    {
+        "id": "2026-12-17-showcase-forms",
+        "en": ("⭐ Dec 17 · Megas and forms in your showcase", """
+            • Your showcase can now show a Pokémon as its Mega, Primal or item form (Crowned Zacian, Origin Giratina, Ogerpon's masks...) just by owning the item: no need to equip it. Mega Rayquaza needs nothing at all.
+        """),
+        "es": ("⭐ 17 dic · Megas y formas en tus destacados", """
+            • Tus destacados ahora pueden mostrar a un Pokémon como su Mega, su forma Primigenia o la forma de su objeto (Zacian Espada Suprema, Giratina Origen, las máscaras de Ogerpon...) con solo tener el objeto: no hace falta equiparlo. Mega-Rayquaza no necesita nada.
+        """),
+    },
 ]

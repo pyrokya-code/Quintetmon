@@ -424,21 +424,10 @@ def held_form_info(poke):
 
 
 async def as_shown(poke):
-    """The Pokemon as the party / detail screens show it: Primal Groudon / Kyogre and Mega Rayquaza in that form (name,
-    sprite, types, ability and stats). A copy: battles still start from the normal form and change in battle."""
+    """The Pokemon as the party / detail screens show it: Primal Groudon / Kyogre in that form (name, sprite, types,
+    ability and stats). A copy: battles still start from the normal form and change in battle."""
     info = held_form_info(poke) if poke else None
-    data = await get_pokemon_base(info["form"]) if info else None
-    if not data:
-        return poke
-    shown = dict(poke)
-    sprite = data["front_shiny"] if poke.get("shiny") and data.get("front_shiny") else data.get("front")
-    shown.update(types=list(data["types"]), base_stats=data["stats"], shown_label=info["label"],
-                 ability=(data.get("std_abilities") or [poke.get("ability")])[0], is_hidden_ability=False,
-                 front_sprite=sprite or poke.get("front_sprite"))
-    if not poke.get("nickname"):
-        shown["name"] = info["label"]
-    apply_stats(shown, heal_to_full=True)
-    return shown
+    return (await as_form(poke, info) if info else None) or poke
 
 
 async def as_mega(poke):
@@ -447,6 +436,12 @@ async def as_mega(poke):
     info = mega_info(poke) if poke else None
     if not info or info["kind"] != "mega":              # a Mega Stone, or Rayquaza knowing Dragon Ascent
         return None
+    return await as_form(poke, info)
+
+
+async def as_form(poke, info):
+    """A copy of the Pokemon in the Mega / Primal / Ultra Burst form `info` names (mega_info's shape), or None when
+    that form's data can't be loaded."""
     data = await get_pokemon_base(info["form"])
     if not data:
         return None
