@@ -163,6 +163,19 @@ H.stop(1, 150)                                                   # stopping: sta
 H.set_hunt(1, 150)
 assert H.chain(1, H.LEGEND_KEY) == 0
 assert run(H.odds_of(1, H.KEY, 297, 80)) == 500
+from pokebot import activity_scene as SC                         # the battle's chain chip
+assert SC._hunt_chain({"hunt_chain": 41, "hunt_odds": 205}) == {"n": 42, "odds": 205, "shiny": False}
+assert SC._hunt_chain({"hunt_chain": 42, "hunt_odds": 198, "shiny": True}) == {"n": 42, "odds": 198, "shiny": True}
+assert SC._hunt_chain({"id": 25}) is None
+S.top_up = real_top_up
+mon = {"id": 297}
+async def no_base(x): return {}
+import pokebot.api as API
+API.get_pokemon_base, real_gpb = no_base, API.get_pokemon_base
+run(H.encounter(1, mon, 297))
+API.get_pokemon_base = real_gpb
+assert mon["hunt_chain"] == 0 and mon["hunt_odds"] == round(1 / S.chain_chance(1, "uncommon", 0)), mon
+S.top_up = fake_top_up
 H.set_hunt(1, None)
 with db() as c:
     assert not c.execute("SELECT 1 FROM user_settings WHERE user_id = 1 AND key LIKE 'hunt%'").fetchone()

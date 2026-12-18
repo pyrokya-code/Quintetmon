@@ -1052,7 +1052,18 @@ def scene_json(msg, viewer_id, lang):
         "trainers": _trainers(view, viewer_id, viewer_side),
         "music": _music(view, viewer_id),
         "incubator": _incubator(view, viewer_id, lang),
+        "chain": None if pvp else _hunt_chain(foe),               # a hunted family's wild one: the hunt's shiny chain
     }
+
+
+def _hunt_chain(foe):
+    """{"n", "odds", "shiny"} for a wild Pokemon of a hunted family (hunt.encounter): the chain it brought the hunt to
+    and the shiny odds it was met at (a shiny: the chain it ended)."""
+    n = (foe or {}).get("hunt_chain")
+    if n is None or not foe.get("hunt_odds"):
+        return None
+    shiny = bool(foe.get("shiny"))
+    return {"n": int(n) if shiny else int(n) + 1, "odds": int(foe["hunt_odds"]), "shiny": shiny}
 
 
 def _incubator(view, viewer_id, lang):
