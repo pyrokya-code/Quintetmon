@@ -3735,7 +3735,7 @@ function tipHtml(m, own) {
   const rows = [];
   rows.push(`<div class="tp-h"><b>${esc(m.name)}</b><span class="tp-lv">${t("level")} ${p.level}</span><span class="tp-ty">${types}</span></div>`);
   rows.push(`<div class="tp-hp"><span>HP</span><i class="tp-bar"><b style="width:${m.pct}%;background:${hpColor(m.pct)}"></b></i>
-    <b>${p.hp ? `${p.hp[0]}/${p.hp[1]}` : pctText(m.pct)}</b>${m.status ? `<em class="tp-st" style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</div>`);
+    <b>${p.hp ? `${p.hp[0]}/${p.hp[1]} <span class="tp-pct">(${pctText(100 * p.hp[0] / Math.max(1, p.hp[1]))})</span>` : pctText(m.pct)}</b>${m.status ? `<em class="tp-st" style="background:${m.status_color || "#777"}">${esc(m.status)}</em>` : ""}</div>`);
   const abil = p.ability ? `<b>${esc(p.ability[0])}</b>${p.ability[1] ? ' <span class="tp-ha">HA</span>' : ""}`
     : p.abilities && p.abilities.length ? `<span class="dim">${t("tipMaybe")}</span> ${p.abilities.map(esc).join(" / ")}` : `<span class="dim">?</span>`;
   const item = p.item === "-" ? `<span class="dim">${t("tipNoItem")}</span>` : p.item ? `<b>${esc(p.item)}</b>` : `<span class="dim">${t("tipUnknown")}</span>`;

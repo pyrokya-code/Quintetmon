@@ -493,4 +493,15 @@ ENTRIES = [
             • Cuando el rival cambiaba a mitad del turno y el Pokémon que entraba se debilitaba por las trampas, tu movimiento se salteaba. Ahora movimientos como Danza Dragón igual se usan.
         """),
     },
+    {
+        "id": "2026-12-18-multi-hit-total",
+        "en": ("⚔️ Dec 18 · Multi-hit totals and HP in tooltips", """
+            • Multi-hit moves now show the total damage they dealt at the end, next to how many times they hit.
+            • Your Pokémon's tooltip in battle shows how much HP it has left as a percentage too.
+        """),
+        "es": ("⚔️ 18 dic · Daño total de golpes múltiples y PS en el cuadro de info", """
+            • Los movimientos de varios golpes ahora muestran el daño total al final, junto a cuántas veces golpearon.
+            • El cuadro de info de tu Pokémon en combate también muestra sus PS en porcentaje.
+        """),
+    },
 ]

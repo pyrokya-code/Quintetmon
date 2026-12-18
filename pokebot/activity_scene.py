@@ -22,6 +22,7 @@ from pokebot.items import item_name
 # what a log line does (the engine's English text, before it is translated)
 ATTACK = re.compile(r" used (?P<move>.+?) for (?P<dmg>\d+) DMG")
 USED = re.compile(r" used (?![i]ts )(?P<move>[^.!]+)")       # never "X used its Mirror Herb ...": an item, not a move
+HIT_COUNT = re.compile(r"Hit (\d+) times?!$")
 HP_LOSS = re.compile(r"\(-(\d+) HP\)\s*$")
 HP_GAIN = re.compile(r"\(\+(\d+) HP\)\s*$")
 FAINT = re.compile(r" fainted!(?:\s|$)")         # also "Torracat fainted! You earned 290 PokeCoins."
@@ -494,7 +495,13 @@ def percentify(lines, parties, snap, now=None):
     other = {"player": "opp", "opp": "player"}
     out_now = {side: ((snap or {}).get(side) or {}).get("label") or (now or {}).get(side) for side in ("player", "opp")}
     result = []
+    multi = None                  # a multi-hit move's hits so far: [attacker, move, target, damage]
     for line in lines:
+        count = HIT_COUNT.match(line)
+        if count and multi and int(count.group(1)) > 1 and multi[2] in by_label:
+            line = f"{line} ({_pct(multi[3], by_label[multi[2]][1])}% DMG in total)"
+        if count:
+            multi = None
         if SWITCH.search(line):
             label = _named(line, by_label)
             if label:
@@ -505,6 +512,8 @@ def percentify(lines, parties, snap, now=None):
             target_label = out_now.get(other[by_label[starter][0]])
             if target_label in by_label:
                 dmg = int(hit.group("dmg"))
+                key = (starter, hit.group("move"), target_label)
+                multi = [*key, (multi[3] if multi and tuple(multi[:3]) == key else 0) + dmg]
                 line = line[:hit.start("dmg")] + f"{_pct(dmg, by_label[target_label][1])}%" + line[hit.end("dmg"):]
         elif (loss or gain) and starter:
             m = loss or gain

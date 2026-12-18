@@ -695,3 +695,16 @@ try:
 finally:
     _W.get_species = _old
 print("family rarity ok")
+
+# A multi-hit move's "Hit N times!" line ends with the total share of HP it took (Showdown style).
+_parties = {"player": [{"label": "Cloyster", "max_hp": 200, "current_hp": 200}],
+            "opp": [{"label": "Garchomp (rival)", "max_hp": 300, "current_hp": 10}]}
+_snap = {"player": {"label": "Cloyster"}, "opp": {"label": "Garchomp (rival)"}}
+_out = SC.percentify(["Cloyster used Icicle Spear for 40 DMG!", "Cloyster used Icicle Spear for 40 DMG! A critical hit!",
+                     "Cloyster used Icicle Spear for 41 DMG!", "Hit 3 times!",
+                     "Garchomp (rival) used Earthquake for 50 DMG!", "Hit 1 time!"], _parties, _snap)
+assert _out[3] == "Hit 3 times! (40% DMG in total)", _out
+assert _out[5] == "Hit 1 time!", _out
+from pokebot.i18n import tr as _tr
+assert _tr(_out[3], "es") == "¡Golpeó 3 veces! (40% de daño en total)"
+print("multi-hit total ok")
