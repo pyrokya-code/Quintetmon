@@ -500,6 +500,21 @@ def _after_move(att, dfn, field, pending=None):
     return None
 
 
+def _needs_target(move):
+    return bool(move) and (move.get("class") != "status" or move.get("target") == "target")
+
+
+def _late_move(att, dfn, move, log, field):
+    """A move still to come this turn whose target may be gone (fainted by itself, or a replacement that fainted to
+    entry hazards): an attack fails with no target, a move on the user / the field (Dragon Dance, Stealth Rock...) still
+    happens, as in Showdown."""
+    if dfn["current_hp"] <= 0 and _needs_target(move):
+        log.append(f"{att['label']} used {move['name']}... but there was no target!")
+        return
+    execute_move(att, dfn, move, log, field)
+    announce_faints(log, att, dfn)
+
+
 def play_turn(player, opp, p_move, o_move, log, field):
     begin_turn(player, opp, field)
     p_move, o_move = locked_move(player, p_move), locked_move(opp, o_move)
@@ -524,13 +539,8 @@ def play_turn(player, opp, p_move, o_move, log, field):
         if side_key(second_p) in pivoted:     # Emergency Exit / Wimp Out: leaves before it can move
             field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None
             return
-        if first_p["current_hp"] <= 0 and second_m and (second_m.get("class") != "status"
-                                                         or second_m.get("target") == "target"):
-            # the first mover fainted by itself (Memento, Explosion, Healing Wish): nothing left to aim at
-            log.append(f"{second_p['label']} used {second_m['name']}... but there was no target!")
-        else:
-            execute_move(second_p, first_p, second_m, log, field)
-            announce_faints(log, second_p, first_p)
+        # the first mover may have fainted by itself (Memento, Explosion, Healing Wish): nothing left to aim at
+        _late_move(second_p, first_p, second_m, log, field)
     if _after_move(second_p, first_p, field):
         return
     if ev & set(PIVOT_EVENT.values()):        # the slower one U-turned (or the faster one's Emergency Exit): the switch
@@ -547,9 +557,8 @@ def resume_turn(player, opp, log, field):
     field["pending_side"] = None
     if pending:
         att, dfn = (player, opp) if side_ == "player" else (opp, player)
-        if att["current_hp"] > 0 and dfn["current_hp"] > 0:     # the replacement may have fainted to hazards
-            execute_move(att, dfn, pending, log, field)
-            announce_faints(log, att, dfn)
+        if att["current_hp"] > 0:              # (the replacement may have fainted to hazards: only an attack fails)
+            _late_move(att, dfn, pending, log, field)
             if _after_move(att, dfn, field):
                 return
             if PIVOT_EVENT[side_key(att)] in field["events"]:   # it U-turned too: that switch first, then the end
@@ -566,9 +575,8 @@ def continue_after_force(player, opp, log, field):
         field["events"].discard(key)
     if move:
         att, dfn = (player, opp) if side_ == "player" else (opp, player)
-        if att["current_hp"] > 0 and dfn["current_hp"] > 0:
-            execute_move(att, dfn, move, log, field)
-            announce_faints(log, att, dfn)
+        if att["current_hp"] > 0:
+            _late_move(att, dfn, move, log, field)
             if _after_move(att, dfn, field):
                 return
             if PIVOT_EVENT[side_key(att)] in field["events"]:
