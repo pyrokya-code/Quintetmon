@@ -246,12 +246,12 @@ Pokémon data (PokeAPI), use a script with its own `POKEMON_DB` that patches `ai
   - Species hunt (`hunt.py`): the Pokedex page of a caught species has a Hunt button (`POST /api/hunt` {"id"} / {"stop"}):
     two at a time, one per slot, a normal species (`user_settings` "hunt") and a legendary / mythical / paradox / UB one
     ("hunt_legend", `slot_of`); a new one replaces only its own slot; `hunt.get` = the list. Exploring (`wild.generate_wild(hunt=)`): when the rolled tier is the hunted species' tier
-    and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, all in the first stage's tier (`wild.family_rarity`, `hunt_by_tier` / `chain_ids`): hunting Pidgey, a common roll is one of its line 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips.
+    and the route has it, it's picked `HUNT_CHANCE` (25%) of the time. The whole family counts, all in the first stage's tier (`wild.family_rarity`, `hunt_by_tier` / `chain_ids`): hunting Pidgey, a common roll is one of its line 25% of the time. `/api/me` "hunt" (a list), a line each under the route chips. Shiny chain (Dec 18, the owner's ask): each slot counts its family's non-shiny Pokemon met while exploring (`hunt.encounter` in `start_wild_battle`, instead of `top_up`; user_settings `hunt_chain` / `hunt_legend_chain` = "<dex>:<n>"), chance a straight line from 1/8192 to `shiny.CHAIN_CAP` 1/500 (legendary hunt `LEGEND_CHAIN_CAP` 1/10) over `CHAIN_STEPS[tier]` (120 / 80 / 50 / 30, legendary 10), Champion keeps at least 1/4096, beta x1.25 on top (1/400, 1/8); a shiny, another species in the slot or stopping resets it (`shiny.chain_chance`; `hunt_json` "chain" / "odds" on the hunt line).
   - Shinies (`shiny.py`, Dec 17, the owner's ask): `config.SHINY_ODDS` 1/8192, `CHAMPION_ODDS` 1/4096 once this season's
     Champion is beaten (`gyms.progress`, resets with the region), beta testers x`BETA_BOOST` (1.25) on top; `odds(uid)` -> `/api/me` "shiny_odds" (a line under the
     route chips, the breeding preview). Wild: `generate_wild` rolls the base, `top_up` in `start_wild_battle` brings it to
-    the trainer's odds; `build_legend(user_id=)`, eggs `shiny.roll`. The shiny chain (`shiny_hunt.py`) and the missions'
-    x3 shiny were removed. A shiny parent leaving in breeding still makes a sure shiny.
+    the trainer's odds; `build_legend(user_id=)`, eggs `shiny.roll`. The old route chain (`shiny_hunt.py`) and the missions'
+    x3 shiny were removed; the hunt has its own chain (Species hunt above). A shiny parent leaving in breeding still makes a sure shiny.
   - Beta testers (the kept `title:beta`) get `point_zero.BETA_GIFT` (25,000 coins, 30 Quintetos, 10 Ultra Balls) once,
     when they `!register` again after point zero (`beta_gift`, marker `user_settings` `beta_gift`).
   - Download banner on Home (`dlBanner` in `app.js`): "Get Quintetmon" with a button to the download page

@@ -938,7 +938,9 @@ async def start_wild_battle(ctx, route, slot=None, opp_factory=None, view_factor
                                           party=party_pokes,                          # Synchronize, Cute Charm
                                           hunt=hunt_of(uid))                          # the hunted species (hunt.py)
                 from pokebot.shiny import top_up
-                await top_up(uid, opp)                     # the trainer's shiny odds: Champion / beta tester (shiny.py)
+                from pokebot.hunt import encounter as hunt_encounter
+                if not await hunt_encounter(uid, opp):     # a hunted family's: the hunt's shiny chain (hunt.py)
+                    await top_up(uid, opp)                 # the trainer's shiny odds: Champion / beta tester (shiny.py)
                 await mark_daily_target(uid, opp)          # a mission's line: likelier shiny / HA (until replaced), easier to catch (until done)
                 if route.get("egg_groups"):                # an egg-group route: its egg groups on the battle screen
                     opp["egg_groups"] = await species_egg_groups(opp)

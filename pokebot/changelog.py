@@ -513,4 +513,17 @@ ENTRIES = [
             • El cuadro de info de tu Pokémon en combate también muestra sus PS en porcentaje.
         """),
     },
+    {
+        "id": "2026-12-18-hunt-shiny-chain",
+        "en": ("✨ Dec 18 · Shiny chains for your hunts", """
+            • Every Pokémon of your hunted family that shows up not shiny raises your shiny odds for it, until the shiny comes.
+            • Rarer families climb faster, and legendary hunts have a chain too.
+            • Changing or stopping a hunt starts its chain over. You can see the chain and your odds under the routes.
+        """),
+        "es": ("✨ 18 dic · Cadenas shiny para tus cazas", """
+            • Cada Pokémon de la familia que cazás que aparece sin ser shiny sube tu probabilidad shiny para ella, hasta que sale el shiny.
+            • Las familias más raras suben más rápido, y las cazas legendarias también tienen cadena.
+            • Cambiar o dejar una caza reinicia su cadena. La cadena y tu probabilidad se ven debajo de las rutas.
+        """),
+    },
 ]

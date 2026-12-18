@@ -31,7 +31,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
 - Weaken the Pokémon, then throw a ball. Status (sleep, paralysis...) and lower HP make catching easier. Balls:
   Poké, Great, Ultra, Quick (better on the first turn), Master (always catches) and others. The ball a Pokémon was
   caught in is remembered.
-- Shiny Pokémon are 1 in 8192, 1 in 4096 once the trainer has beaten this season's Champion (it resets with the gym region each season, like the badges' wild perks); beta testers get x1.25 on top. No chains or mission boosts.
+- Shiny Pokémon are 1 in 8192, 1 in 4096 once the trainer has beaten this season's Champion (it resets with the gym region each season, like the badges' wild perks); beta testers get x1.25 on top. A species hunt builds a shiny chain: each non-shiny of the hunted family met while exploring raises that family's shiny odds, faster the rarer the family, up to 1 in 500 (1 in 10 for a legendary hunt; beta testers x1.25); a shiny, or changing / stopping the hunt, resets it. No chains or mission boosts.
 - **Legendaries while exploring**: a route's Pokémon have a rarity, shown on a caught species' Pokédex page (common, uncommon, rare, very rare,
   legendary). Only routes (types) that have legendary or mythical Pokémon of that type can give one: the chance per
   encounter is 0.5% with no badges, about 0.7% with 4 badges, 0.9% with all 8 and about 1% after beating the Champion.
