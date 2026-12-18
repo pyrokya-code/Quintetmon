@@ -2447,9 +2447,10 @@ async def dex_extras(base, species, lang):
 
 
 async def hunt_json(user_id):
-    """The hunted species for the page: [{"id", "name", "sprite", "legend"}] (the normal one first; none, one or two)."""
+    """The hunted species for the page: [{"id", "name", "sprite", "legend", "chain", "odds"}] (the normal one first; none,
+    one or two; "chain" / "odds": the hunt's shiny chain and its shiny odds now, 1 in X)."""
     from pokebot.api import get_pokemon_base
-    from pokebot.hunt import LEGEND_KEY, hunts
+    from pokebot.hunt import LEGEND_KEY, chain, hunts, odds_of
     out = []
     for slot, dex in sorted(hunts(user_id).items(), key=lambda kv: kv[0] == LEGEND_KEY):
         try:
@@ -2457,7 +2458,12 @@ async def hunt_json(user_id):
         except Exception:
             base = None
         name = tr(species_label(base["name"]), lang_of(user_id)) if base else f"#{dex}"
-        out.append({"id": dex, "name": name, "sprite": dex_sprite(dex), "legend": slot == LEGEND_KEY})
+        n = chain(user_id, slot)
+        try:
+            odds = await odds_of(user_id, slot, dex, n)
+        except Exception:
+            odds = None
+        out.append({"id": dex, "name": name, "sprite": dex_sprite(dex), "legend": slot == LEGEND_KEY, "chain": n, "odds": odds})
     return out
 
 

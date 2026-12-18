@@ -121,6 +121,56 @@ H.HUNT_CHANCE, MS.MISSION_CHANCE = 0.25, 0.25
 print("missions ok")
 print("exploring ok")
 
+# ---- the hunt's shiny chain (Dec 18) ----------------------------------------------------------------------------------
+from pokebot import shiny as S
+assert (S.CHAIN_CAP, S.LEGEND_CHAIN_CAP, S.BETA_BOOST) == (500, 10, 1.25)
+assert S.CHAIN_STEPS == {"common": 120, "uncommon": 80, "rare": 50, "very_rare": 30, "legendary": 10}
+ch = lambda tier, n, uid=9: round(1 / S.chain_chance(uid, tier, n))
+assert ch("common", 0) == 8192 and ch("common", 120) == 500 and ch("common", 999) == 500
+assert ch("common", 60) == round(1 / ((1 / 8192 + 1 / 500) / 2))                # a straight line in between
+assert ch("very_rare", 30) == 500 and ch("very_rare", 15) < ch("common", 15)     # rarer: climbs faster
+assert ch("legendary", 0) == 8192 and ch("legendary", 5) == round(1 / ((1 / 8192 + 1 / 10) / 2)) and ch("legendary", 10) == 10
+with db() as c:
+    c.execute("INSERT INTO cosmetics (user_id, key) VALUES (8, 'title:beta')")
+assert ch("common", 500, 8) == 400 and ch("legendary", 10, 8) == 8 and ch("common", 0, 8) == round(8192 / 1.25)
+S_rolls = []
+async def fake_top_up(uid, poke, rng=None, want=None):
+    S_rolls.append(want)
+    poke["shiny"] = bool(poke.get("make_shiny"))
+    return poke
+real_top_up = S.top_up
+S.top_up = fake_top_up
+H.set_hunt(1, 297)
+H.set_hunt(1, 150)
+assert H.chain(1, H.KEY) == 0
+for _ in range(3):
+    assert run(H.encounter(1, {"id": 297}, 297)) is True
+assert H.chain(1, H.KEY) == 3 and H.chain(1, H.LEGEND_KEY) == 0
+assert S_rolls == [S.chain_chance(1, "uncommon", n) for n in range(3)], S_rolls   # each one at the chain it was met at
+assert run(H.encounter(1, {"id": 25}, 25)) is False and H.chain(1, H.KEY) == 3          # not the family: no count
+assert run(H.encounter(1, {"id": 150}, 150)) is True and H.chain(1, H.LEGEND_KEY) == 1   # the legendary slot: its own
+assert S_rolls[-1] == S.chain_chance(1, "legendary", 0)
+assert run(H.encounter(1, {"id": 297, "make_shiny": True}, 297)) and H.chain(1, H.KEY) == 0   # a shiny: over
+run(H.encounter(1, {"id": 297}, 297))
+H.set_hunt(1, 297)                                               # the same species again: kept
+assert H.chain(1, H.KEY) == 1
+H.set_hunt(1, 25)                                                # another one in the slot: starts over
+assert H.chain(1, H.KEY) == 0 and H.chain(1, H.LEGEND_KEY) == 1
+run(H.encounter(1, {"id": 25}, 25))
+H.set_hunt(1, 297)
+assert H.chain(1, H.KEY) == 0
+H.stop(1, 150)                                                   # stopping: starts over too
+H.set_hunt(1, 150)
+assert H.chain(1, H.LEGEND_KEY) == 0
+assert run(H.odds_of(1, H.KEY, 297, 80)) == 500
+H.set_hunt(1, None)
+with db() as c:
+    assert not c.execute("SELECT 1 FROM user_settings WHERE user_id = 1 AND key LIKE 'hunt%'").fetchone()
+S.top_up = real_top_up
+src = open("../../pokebot/views/wild_battle.py").read()
+assert "if not await hunt_encounter(uid, opp):" in src
+print("chain ok")
+
 # ---- the API ----------------------------------------------------------------------------------------------------------
 class Req:
     def __init__(self, session, body=None, query=None):
@@ -132,7 +182,8 @@ def call(handler, **kw):
     r = run(handler(Req(ses, **kw)))
     return r.status, json.loads(r.text)
 st, out = call(A.set_hunt, body={"id": 297})
-assert st == 200 and out["hunt"] == [{"id": 297, "name": "Hariyama", "sprite": out["hunt"][0]["sprite"], "legend": False}], out
+assert st == 200 and out["hunt"] == [{"id": 297, "name": "Hariyama", "sprite": out["hunt"][0]["sprite"], "legend": False,
+                                      "chain": 0, "odds": 8192}], out
 st, out = call(A.set_hunt, body={"id": 94})
 assert st == 400 and out["messages"] == ["Primero atrapá esa especie para poder cazarla."], out
 assert H.get(1) == [297]

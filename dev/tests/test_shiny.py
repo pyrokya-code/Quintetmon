@@ -43,5 +43,5 @@ assert not run(S.top_up(1, {"id": 1, "shiny": False}, Miss()))["shiny"]
 assert S.roll(1, Hit()) and not S.roll(1, Miss())
 assert not os.path.exists("../../pokebot/shiny_hunt.py")
 src = open("../../pokebot/views/wild_battle.py").read()
-assert "top_up(uid, opp)" in src and "user_id=ctx.author.id" in src
+assert "await top_up(uid, opp)" in src and "user_id=ctx.author.id" in src
 print("SHINY TESTS PASSED")
