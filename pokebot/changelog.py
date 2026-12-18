@@ -484,4 +484,13 @@ ENTRIES = [
             • Así guardás uno de cada habilidad de una especie, y el registro te dice por qué se quedó.
         """),
     },
+    {
+        "id": "2026-12-18-move-after-hazard-faint",
+        "en": ("🛠️ Dec 18 · Your move no longer gets skipped", """
+            • When a rival switched out mid-turn and the Pokémon coming in fainted to entry hazards, your move was skipped. Now moves like Dragon Dance still happen.
+        """),
+        "es": ("🛠️ 18 dic · Tu movimiento ya no se salta", """
+            • Cuando el rival cambiaba a mitad del turno y el Pokémon que entraba se debilitaba por las trampas, tu movimiento se salteaba. Ahora movimientos como Danza Dragón igual se usan.
+        """),
+    },
 ]
