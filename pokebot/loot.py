@@ -86,7 +86,7 @@ def rarity_of(slug):
 # where items drop: (chance of a roll, {rarity: weight in %})
 SOURCES = {
     "wild": (0.25, {"common": 75, "uncommon": 22, "rare": 2.3, "epic": 0.6, "legendary": 0.1}),
-    "gym": (1.0, {"uncommon": 55, "rare": 38, "epic": 6.5, "legendary": 0.5}),        # rematches only
+    "gym": (1.0, {"rare": 60, "epic": 39, "legendary": 1}),                          # rematches only: a rare at least
     "boss": (1.0, {"rare": 50, "epic": 45, "legendary": 5}),
     "daily": (1.0, {"uncommon": 70, "rare": 30}),                                      # all daily missions done
     "weekly": (1.0, {"epic": 85, "legendary": 15}),                                    # the weekly mission: 2 rolls

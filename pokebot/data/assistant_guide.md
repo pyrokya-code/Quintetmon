@@ -77,7 +77,7 @@ commands still exist (`/daily`, `/vote`, `/info`, `/pokedex`...), but the Activi
   (Ice), Clair (Dragon); Elite Four Will, Koga, Bruno, Karen; Champion Lance.
 - **Gyms**: the 8 leaders of the season's region. First win: the badge and 10,000 coins (unlimited tries, any order; your Pokémon fight
   at the leader's level at most). After winning a badge: a daily **rematch** against the leader's level 100
-  team, with 10,000 coins and an item (uncommon 55%, rare 38%, epic 6.5%, legendary 0.5%).
+  team, with 10,000 coins and an item (rare 60%, epic 39%, legendary 1%).
 - **Elite Four**: opens with all 8 badges; in Kanto Lorelei, Bruno and Agatha, then Lance (Johto: Will, Koga, Bruno,
   then Karen), in one run. Between battles there's
   a short rest (status cured, PP and items restored, half HP back, fainted Pokémon revived at half HP). Changing the
