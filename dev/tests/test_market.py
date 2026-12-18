@@ -93,9 +93,10 @@ for slug, tier, _qty in got:
 assert worst < L.PITY_RARE, worst
 assert L.pick_rarity({"common": 100}, since_rare=19) == "rare" and L.pick_rarity({"common": 100}, since_epic=59) == "epic"
 assert L.pick_rarity({"common": 100}, since_rare=3) == "common"
-# a gym always drops, never common; no item type is favoured anywhere
+# a gym rematch always drops, a rare at least; no item type is favoured anywhere
 gym = [L.roll(2, "gym", rng=rng) for _ in range(300)]
-assert all(gym) and all(t != "common" for _, t, _ in gym)
+assert all(gym) and all(L.RARITIES.index(t) >= 2 for _, t, _ in gym)
+assert L.SOURCES["gym"][1] == {"rare": 60, "epic": 39, "legendary": 1}
 assert not hasattr(L, "trail_type") and not hasattr(L, "THEMED_SHARE")
 # the Poke Ball: much likelier than the other common items (the other balls: like any item)
 import random as _r
