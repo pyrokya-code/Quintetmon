@@ -28,7 +28,7 @@ from pokebot.engine.core import (
 )
 from pokebot.engine.restrictions import apply_hazards, forced_move, locked_move, usable_moves, z_base_moves
 from pokebot.engine.status_moves import execute_move
-from pokebot.engine.turn import begin_turn, end_turn, play_turn, resume_turn
+from pokebot.engine.turn import begin_turn, end_turn, late_move, play_turn, resume_turn
 from pokebot.zmoves import z_options
 
 SAMPLES = 8
@@ -139,16 +139,16 @@ def one_sided_turn(att, dfn, move, log, field):
     """Only `att` attacks this turn (the other side switched or did something that takes no move)."""
     player, opp = (att, dfn) if side_key(att) == "player" else (dfn, att)
     begin_turn(player, opp, field)
-    if att["current_hp"] > 0 and dfn["current_hp"] > 0:
+    if att["current_hp"] > 0:              # (the foe's switch-in may have fainted to hazards: only an attack fails)
         move = locked_move(att, move)
         att["chosen_move"] = move
-        execute_move(att, dfn, move, log, field)
+        late_move(att, dfn, move, log, field)
         if field["events"] & STOP_EVENTS:
             return
         if PIVOT_EVENT[side_key(att)] in field["events"]:      # Teleport / U-turn: the switch comes before the end of
             field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None   # the turn (resume_turn)
             return
-        end_turn(player, opp, log, field)
+    end_turn(player, opp, log, field)
 
 
 def run_turn(field, ai_action, player_move):

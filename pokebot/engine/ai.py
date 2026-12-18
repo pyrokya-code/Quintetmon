@@ -10,7 +10,7 @@ from pokebot.engine.execution import hit_damage
 from pokebot.engine.restrictions import locked_move, usable_moves
 from pokebot.engine.stats import exp_for_level, get_type_multiplier
 from pokebot.engine.status_moves import execute_move
-from pokebot.engine.turn import begin_turn, end_turn
+from pokebot.engine.turn import begin_turn, end_turn, late_move
 from pokebot.gamedata import SIDE_TIMERS, WEATHER_NAMES
 
 
@@ -293,13 +293,13 @@ def choose_ai_move(att, dfn, field):
 def opponent_turn(player, opp, log, field, move=None):
     """The opponent acts alone (after catch attempts and voluntary switches). `move`: what the planner chose."""
     begin_turn(player, opp, field)
-    if opp["current_hp"] > 0 and player["current_hp"] > 0:
+    if opp["current_hp"] > 0:          # (the player's switch-in may have fainted to hazards: only an attack fails)
         move = locked_move(opp, move) or choose_ai_move(opp, player, field)
         opp["chosen_move"] = move
-        execute_move(opp, player, move, log, field)
+        late_move(opp, player, move, log, field)
         if field["events"] & STOP_EVENTS:
             return
         if PIVOT_EVENT["opp"] in field["events"]:              # its U-turn / Teleport: the switch comes before the end of
             field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None   # the turn (resume_turn)
             return
-        end_turn(player, opp, log, field)
+    end_turn(player, opp, log, field)
