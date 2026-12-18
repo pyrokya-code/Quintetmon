@@ -40,3 +40,31 @@ print("dragon dance after a hazard faint ok")
 me, log = turn(tackle)
 assert any("no target" in l for l in log), log
 print("PIVOT HAZARD FAINT TESTS PASSED")
+
+
+# ---- the leader switched (not a pivot) into a Pokemon that fainted to hazards: the player's move still resolves ------
+from pokebot.engine.ai import opponent_turn
+from pokebot.engine.planner import one_sided_turn
+for my_move in (dd, tackle):
+    me, foe = mon("hariyama"), mon("pikachu")
+    f = new_field([me], foe)
+    f["trainer"] = True
+    foe["side"] = "opp"
+    foe["current_hp"] = 0                          # sent in, and Stealth Rock took it down
+    log = []
+    one_sided_turn(me, foe, my_move, log, f)
+    if my_move is dd:
+        assert me["stat_stages"]["atk"] == 1, log
+    else:
+        assert any("no target" in l for l in log), log
+print("leader switch-in hazard faint ok")
+
+# ---- the mirror: the player's switch-in fainted to hazards, the foe's Dragon Dance still happens ---------------------
+me, foe = mon("hariyama"), mon("pikachu")
+f = new_field([me], foe)
+foe["side"] = "opp"
+me["current_hp"] = 0
+log = []
+opponent_turn(me, foe, log, f, move=dd)
+assert foe["stat_stages"]["atk"] == 1, log
+print("SWITCH HAZARD FAINT TESTS PASSED")

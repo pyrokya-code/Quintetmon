@@ -504,7 +504,7 @@ def _needs_target(move):
     return bool(move) and (move.get("class") != "status" or move.get("target") == "target")
 
 
-def _late_move(att, dfn, move, log, field):
+def late_move(att, dfn, move, log, field):
     """A move still to come this turn whose target may be gone (fainted by itself, or a replacement that fainted to
     entry hazards): an attack fails with no target, a move on the user / the field (Dragon Dance, Stealth Rock...) still
     happens, as in Showdown."""
@@ -540,7 +540,7 @@ def play_turn(player, opp, p_move, o_move, log, field):
             field["turn_open"], field["pending_move"], field["pending_side"] = True, None, None
             return
         # the first mover may have fainted by itself (Memento, Explosion, Healing Wish): nothing left to aim at
-        _late_move(second_p, first_p, second_m, log, field)
+        late_move(second_p, first_p, second_m, log, field)
     if _after_move(second_p, first_p, field):
         return
     if ev & set(PIVOT_EVENT.values()):        # the slower one U-turned (or the faster one's Emergency Exit): the switch
@@ -558,7 +558,7 @@ def resume_turn(player, opp, log, field):
     if pending:
         att, dfn = (player, opp) if side_ == "player" else (opp, player)
         if att["current_hp"] > 0:              # (the replacement may have fainted to hazards: only an attack fails)
-            _late_move(att, dfn, pending, log, field)
+            late_move(att, dfn, pending, log, field)
             if _after_move(att, dfn, field):
                 return
             if PIVOT_EVENT[side_key(att)] in field["events"]:   # it U-turned too: that switch first, then the end
@@ -576,7 +576,7 @@ def continue_after_force(player, opp, log, field):
     if move:
         att, dfn = (player, opp) if side_ == "player" else (opp, player)
         if att["current_hp"] > 0:
-            _late_move(att, dfn, move, log, field)
+            late_move(att, dfn, move, log, field)
             if _after_move(att, dfn, field):
                 return
             if PIVOT_EVENT[side_key(att)] in field["events"]:

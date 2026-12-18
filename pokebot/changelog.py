@@ -487,10 +487,10 @@ ENTRIES = [
     {
         "id": "2026-12-18-move-after-hazard-faint",
         "en": ("🛠️ Dec 18 · Your move no longer gets skipped", """
-            • When a rival switched out mid-turn and the Pokémon coming in fainted to entry hazards, your move was skipped. Now moves like Dragon Dance still happen.
+            • When the Pokémon coming in fainted to entry hazards (after a switch or a move like Volt Switch), the other side's move was skipped. Now moves like Dragon Dance or Calm Mind still happen, and an attack with nothing left to hit fails as in competitive battles.
         """),
         "es": ("🛠️ 18 dic · Tu movimiento ya no se salta", """
-            • Cuando el rival cambiaba a mitad del turno y el Pokémon que entraba se debilitaba por las trampas, tu movimiento se salteaba. Ahora movimientos como Danza Dragón igual se usan.
+            • Cuando el Pokémon que entraba se debilitaba por las trampas (tras un cambio o un movimiento como Voltiocambio), el movimiento del otro lado se salteaba. Ahora movimientos como Danza Dragón o Paz Mental igual se usan, y un ataque que ya no tiene a quién golpear falla como en los combates competitivos.
         """),
     },
     {
