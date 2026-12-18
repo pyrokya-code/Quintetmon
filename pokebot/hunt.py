@@ -126,8 +126,9 @@ async def encounter(user_id, poke, number=None):
             continue
         from pokebot.shiny import chain_chance, top_up
         n = chain(user_id, slot)
-        await top_up(user_id, poke, want=chain_chance(user_id, await tier_of(dex), n))
+        want = chain_chance(user_id, await tier_of(dex), n)
+        await top_up(user_id, poke, want=want)
         _set_chain(user_id, slot, dex, 0 if poke.get("shiny") else n + 1)
-        poke["hunt_chain"] = n
+        poke["hunt_chain"], poke["hunt_odds"] = n, max(1, round(1 / want))      # the battle's chain chip (scene_json)
         return True
     return False

@@ -519,11 +519,13 @@ ENTRIES = [
             • Every Pokémon of your hunted family that shows up not shiny raises your shiny odds for it, until the shiny comes.
             • Rarer families climb faster, and legendary hunts have a chain too.
             • Changing or stopping a hunt starts its chain over. You can see the chain and your odds under the routes.
+            • In battle, a chip on the field shows the chain a hunted Pokémon brought you to and the odds it appeared at.
         """),
         "es": ("✨ 18 dic · Cadenas shiny para tus cazas", """
             • Cada Pokémon de la familia que cazás que aparece sin ser shiny sube tu probabilidad shiny para ella, hasta que sale el shiny.
             • Las familias más raras suben más rápido, y las cazas legendarias también tienen cadena.
             • Cambiar o dejar una caza reinicia su cadena. La cadena y tu probabilidad se ven debajo de las rutas.
+            • En combate, un chip en el campo muestra a qué cadena te llevó un Pokémon cazado y con qué probabilidad apareció.
         """),
     },
 ]
