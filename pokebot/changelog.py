@@ -502,4 +502,15 @@ ENTRIES = [
             • Las revanchas de gimnasio y del Alto Mando ahora siempre dan un objeto raro o mejor, con muchas más chances de los más raros.
         """),
     },
+    {
+        "id": "2026-12-18-multi-hit-total",
+        "en": ("⚔️ Dec 18 · Multi-hit totals and HP in tooltips", """
+            • Multi-hit moves now show the total damage they dealt at the end, next to how many times they hit.
+            • Your Pokémon's tooltip in battle shows how much HP it has left as a percentage too.
+        """),
+        "es": ("⚔️ 18 dic · Daño total de golpes múltiples y PS en el cuadro de info", """
+            • Los movimientos de varios golpes ahora muestran el daño total al final, junto a cuántas veces golpearon.
+            • El cuadro de info de tu Pokémon en combate también muestra sus PS en porcentaje.
+        """),
+    },
 ]

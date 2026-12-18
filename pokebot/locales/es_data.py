@@ -923,6 +923,7 @@ TEMPLATES = {
     '{0} (hit {1})': '{0} (golpe {1})',
     'Hit {0} times!': '¡Golpeó {0} veces!',
     'Hit {0} time!': '¡Golpeó {0} vez!',
+    'Hit {0} times! ({1}% DMG in total)': '¡Golpeó {0} veces! ({1}% de daño en total)',
     " It's super effective!": ' ¡Es supereficaz!',
     " It's not very effective...": ' No es muy eficaz...',
     ' (STAB)': ' (STAB)',
